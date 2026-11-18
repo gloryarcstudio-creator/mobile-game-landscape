@@ -34,7 +34,8 @@
     "base": "node shot.js \"\" base59.js",
     "summer": "node shot.js \"\" life60.js",
     "games": "node shot.js \"\" life61.js",
-    "maslenitsa": "node shot.js \"\" life62.js"
+    "maslenitsa": "node shot.js \"\" life62.js",
+    "kupala": "node shot.js \"\" life63.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
