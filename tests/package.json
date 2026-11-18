@@ -24,7 +24,8 @@
     "sights": "node shot.js \"\" sight51.js",
     "forest": "node shot.js \"\" forest52.js",
     "garden": "node shot.js \"\" garden53.js",
-    "perf": "python3 mkperf.py && LL_HTML=landscape-perf.html node shot.js \"\" perf49.js"
+    "perf": "python3 mkperf.py && LL_HTML=landscape-perf.html node shot.js \"\" perf49.js",
+    "crafts": "node shot.js \"\" craft54.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
