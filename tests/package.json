@@ -36,7 +36,8 @@
     "games": "node shot.js \"\" life61.js",
     "maslenitsa": "node shot.js \"\" life62.js",
     "kupala": "node shot.js \"\" life63.js",
-    "storyteller": "node shot.js \"\" life64.js"
+    "storyteller": "node shot.js \"\" life64.js",
+    "ropeswing": "node shot.js \"\" life65.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
