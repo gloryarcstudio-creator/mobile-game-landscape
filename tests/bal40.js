@@ -1,7 +1,7 @@
 // Fast-forward bot: plays the opening the way the goals suggest and logs when each milestone lands.
 const SP = (process.env.SHOTS || require('path').join(__dirname, 'shots')) + '/';
 module.exports = async (run) => {
-  await run('bal39', 844, 390, async page => {
+  await run('bal40', 844, 390, async page => {
     await page.click('#helpGo');
     const out = await page.evaluate(() => { const g = window.__game, log = [], seen = {}; const T = () => Math.round(g.time);
       const mark = (k) => { if (!seen[k]) { seen[k] = T(); log.push(T() + 's  ' + k + '  [w' + g.wood + ' p' + g.planks + ' s' + g.stone + ' f' + g.food + ' pop' + g.pop + ' free' + g.free + ']'); } };
@@ -28,6 +28,9 @@ module.exports = async (run) => {
           if (!has('museum') && !g.lock('museum')) { if (g.build('museum')) log.push(T() + 's  museum placed' + st()); else want('museum'); }
           for (const k of ['light', 'pavil', 'tower']) if (g.buildings.some(x => x.t === k && x.ruin)) { if (g.restore(k)) log.push(T() + 's  restoring ' + k + st()); else want(k); break; }
           for (const k of ['light', 'pavil', 'tower']) if (done(k)) mark(k + ' restored');
+          if (done('tower') && !g.isle.includes('found true')) { g.revealIsle(true); mark('isle revealed ' + g.isle); }
+          if (g.isle.includes('found true') && g.buildings.some(x => x.t === 'obs' && x.ruin)) { if (!seen.isleBr) { const r = g.isleBridge(); log.push(T() + 's  isle bridge: ' + r); if (!r.startsWith('none')) seen.isleBr = 1; } if (seen.isleBr) { if (g.restore('obs')) log.push(T() + 's  restoring obs' + st()); else want('obs'); } }
+          if (done('obs')) mark('obs restored');
           if (dd[14] !== '✓' && done('pier')) { const sh = g.ship; if (!sh.startsWith('dock')) { const r = g.shipNow(); if (!seen.shipR) { seen.shipR = 1; log.push(T() + 's  ship: ' + r + ' | ' + g.ship); } } else if (sh.startsWith('dock')) { if (g.shipBuy()) log.push(T() + 's  bought from ship: ' + g.rare + st()); else want('ship price'); }
             const stock = JSON.parse(g.rare); for (const k of Object.keys(stock)) if (stock[k] > 0) { let put = false; for (const h of houses) { for (const c of cellsNear(h, 3)) if (g.decorPut(k, c % 50, (c - c % 50) / 50)) { put = true; break; } if (put) break; } if (!put) want('rare spot'); } }
           if (dd[5] !== '✓') { let up = false; for (const k of ['lumber', 'gather', 'fisher', 'quarry', 'sawmill', 'farm', 'store', 'market']) if (g.upgrade(k)) { up = true; break; } if (!up) want('upgrade5'); }
@@ -81,6 +84,6 @@ module.exports = async (run) => {
       return log.join('\n') + '\nWAITS (s spent wanting): ' + JSON.stringify(waits) + '\nOLD ' + g.buildings.filter(b => ['light', 'pavil', 'tower', 'museum'].includes(b.t)).map(b => b.t + '@' + b.i + ',' + b.j + ' ruin ' + b.ruin + ' done ' + b.done + ' prog ' + (b.prog || 0).toFixed(2) + ' nb ' + b.nb + ' reach ' + g.reach[b.j * 50 + b.i]).join('; ') + ' | DBG ' + g.shipDbg() + ' | SHIP ' + g.ship + ' rare ' + g.rare + ' placed ' + Array.from(g.obj).filter(v => v >= 17 && v <= 21).length + ' shipNow ' + g.shipNow() + ' then ' + g.ship + ' buy ' + g.shipBuy() + ' ' + g.rare + ' | free folk states ' + JSON.stringify(g.folk.filter(f => f.role < 0).slice(0, 8).map(f => f.state + '/' + (f.job ? f.job.kind : '-') + '/' + (f.rest ? 'rest' : ''))) + '\nEND [w' + g.wood + ' p' + g.planks + ' s' + g.stone + ' f' + g.food + ' pop' + g.pop + '] trees ' + Array.from(g.obj).filter(v => v === 1).length + ' bushes ' + Array.from(g.obj).filter(v => v === 5).length + '/' + Array.from(g.obj).filter(v => v === 6).length; });
     console.log(out); await page.waitForTimeout(2500);
     await page.evaluate(() => { for (const id of ['finale', 'journal']) document.getElementById(id).hidden = true; });
-    for (const [t, e, d] of [['museum', 0, 9]]) { await page.evaluate(([t, e, d]) => { const g = window.__game, b = g.buildings.find(x => x.t === t); g.setEve(e ? 1 : 0); g.cam.tx = b.i + 1; g.cam.tz = b.j + 2; g.cam.dist = d; g.applyCam(); }, [t, e, d]); await page.waitForTimeout(3000); await page.screenshot({ path: SP + 's39-bot-' + t + '.png' }); } console.log('FINALE sheet open:', await page.evaluate(() => !document.getElementById('finale').hidden + ' | ' + [...document.querySelectorAll('#finList .goal')].map(e => e.textContent.replace(/^·/, '')).join('; ') + ' | task chip: ' + document.getElementById('taskBtn').textContent));
+    for (const [t, e, d] of [['museum', 0, 9]]) { await page.evaluate(([t, e, d]) => { const g = window.__game, b = g.buildings.find(x => x.t === t); g.setEve(e ? 1 : 0); g.cam.tx = b.i + 1; g.cam.tz = b.j + 2; g.cam.dist = d; g.applyCam(); }, [t, e, d]); await page.waitForTimeout(3000); await page.screenshot({ path: SP + 's40-bot-' + t + '.png' }); } console.log('FINALE sheet open:', await page.evaluate(() => !document.getElementById('finale').hidden + ' | ' + [...document.querySelectorAll('#finList .goal')].map(e => e.textContent.replace(/^·/, '')).join('; ') + ' | task chip: ' + document.getElementById('taskBtn').textContent));
   });
 };
