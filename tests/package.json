@@ -4,10 +4,11 @@
   "description": "Проверки HTML5-прототипа в браузере без экрана (Playwright + Chromium)",
   "scripts": {
     "smoke": "node shot.js \"\" smoke.js",
-    "playthrough": "node shot.js \"\" bal3.js",
+    "playthrough": "node shot.js \"\" bal39.js",
     "saves": "node compat.js",
     "soak": "node shot.js \"\" monkey37.js",
-    "seasons": "node shot.js \"\" season38.js"
+    "seasons": "node shot.js \"\" season38.js",
+    "finds": "node shot.js \"\" finds39.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

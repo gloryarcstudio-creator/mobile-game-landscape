@@ -245,6 +245,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Цели</dt><dd>Нажмите на строку «Задача», чтобы открыть журнал целей.</dd>
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
       <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
+      <dt>Находки</dt><dd>Жители иногда приносят с работы находки: рыбаки ракушки, лесорубы перья, каменотёсы красивые камни, а при раскопках и стройке попадаются старые монеты и черепки. Пять коллекций по четыре находки записаны в журнале. За собранную коллекцию жители дарят подарок.</dd>
       <dt>Корабль</dt><dd>К причалу приходит торговый корабль с редкими украшениями. Нажмите на корабль, чтобы посмотреть товар.</dd>
     </dl>
     <button class="btn yes" id="helpGo">Играть</button>
@@ -279,6 +280,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: коллекции находок. Рыбаки находят в сетях ракушки, лесорубы перья, каменотёсы красивые камни, а при раскопках и стройке попадаются старые монеты и черепки. Пять коллекций по четыре находки записаны в журнале, за каждую собранную жители дарят подарок. С четырёх находок можно построить Кабинет находок: жители приходят рассматривать коллекции, а каждая собранная добавляет уют. А ещё на лугах вдали от домов живут зайцы, зимой они белеют.</span></div>
       <div class="goal"><i>★</i><span>Новое: времена года. Каждые 6 минут игры меняется сезон. Весной трава ярче и летают бабочки, осенью деревья желтеют и роняют листья, а жители празднуют урожай, зимой долину засыпает снегом. Хозяйство от сезона не зависит. Выключить можно в окне «?» вместе с погодой.</span></div>
       <div class="goal"><i>★</i><span>Новое: торговый корабль. Когда построен причал, к нему время от времени приходит корабль с диковиной: статуей, солнечными часами, скворечником, флюгером или расписной вазой. Нажмите на корабль или на причал. Купец берёт дерево, камень, еду или доски и ждёт без срока. Диковины ставят как украшения, а если убрать, они возвращаются в запас. Журнал стал короче: после всех целей сверху идут несделанные дела.</span></div>
       <div class="goal"><i>★</i><span>Новое: три забытых места. Старый маяк на берегу главного острова, беседка на острове с садом и смотровая башня на нагорье. Это большие поздние стройки: нажмите на руины в режиме «Камера», чтобы увидеть цену. Маяк светит по вечерам и помогает рыбакам, беседка добавляет уют, башня даёт место новым жителям.</span></div>
@@ -350,6 +352,7 @@ const B={ hall:{name:'Дом управления'},
   garden:{name:'Садовый домик',restore:{planks:8,stone:4},time:6,ok:'Сад плодоносит: фрукты собирают собиратели'},
   light:{name:'Старый маяк',restore:{planks:20,stone:30},time:12,ok:'Маяк светит по вечерам: рыбаки приносят на 1 еды больше'},
   pavil:{name:'Старая беседка',restore:{wood:20,planks:14},time:10,ok:'В беседке собираются по вечерам: уют +2'},
+  museum:{name:'Кабинет находок',wood:8,planks:8,stone:6,time:7,one:true,desc:'Здесь хранят находки жителей, и свободные жители приходят их рассматривать. Каждая собранная коллекция добавляет 1 уют.',ok:''},
   tower:{name:'Смотровая башня',restore:{wood:30,planks:20,stone:20},time:12,ok:'С башни видно всю долину: в поселении есть место ещё для 2 жителей'} };
 const OLD_NEW=['light','pavil','tower']; // forgotten places added in version 35: late projects, not part of the 14 goals
 const UP={ house:[{planks:6,stone:4},{planks:10,stone:8}], lumber:[{planks:5,stone:3}], gather:[{wood:4,planks:4}], fisher:[{wood:4,planks:5}], farm:[{planks:6,stone:3}],
@@ -360,7 +363,7 @@ const RES_OF={lumber:'wood',gather:'food',fisher:'food',farm:'food',quarry:'ston
 const upCost=b=>{ const u=UP[b.t]; return (u&&b.done&&!b.ruin&&u[(b.lvl||1)-1])||null; };
 const maxW=b=>(B[b.t].max||0)+((b.lvl||1)>=2&&UP[b.t]&&!UP_TXT[b.t]?1:0);
 const TRADES2=[{t:'4 доски → 7 камня',g:['planks',4],r:['stone',7]},{t:'8 еды → 5 дерева',g:['food',8],r:['wood',5]},{t:'8 камня → 3 доски',g:['stone',8],r:['planks',3]}];
-const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer'];
+const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer','museum'];
 const STAIR_COST=2;
 const TRADES=[{t:'6 дерева → 3 камня',g:['wood',6],r:['stone',3]},{t:'6 камня → 3 дерева',g:['stone',6],r:['wood',3]},{t:'6 еды → 2 доски',g:['food',6],r:['planks',2]},{t:'3 доски → 5 еды',g:['planks',3],r:['food',5]}];
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -373,6 +376,14 @@ const DECOR={ flower:{name:'Клумба',wood:1,t:10,desc:'Цветы у дом
   statue:{name:'Статуя рыбака',t:17,rare:true,desc:'Каменный рыбак с уловом.'}, sundial:{name:'Солнечные часы',t:18,rare:true,desc:'Тень показывает время дня.'}, birdhouse:{name:'Скворечник',t:19,rare:true,desc:'Домик для птиц на высоком шесте.'},
   vane:{name:'Флюгер',t:20,rare:true,desc:'Показывает, откуда дует ветер.'}, vase:{name:'Расписная ваза',t:21,rare:true,desc:'Большая ваза с заморскими цветами.'} };
 const DECOR_BY_T={10:'flower',11:'lantern',12:'bench',13:'well',14:'fence',15:'fountain',16:'blossom',17:'statue',18:'sundial',19:'birdhouse',20:'vane',21:'vase'};
+const FINDS=[ // collections: 5 sets of 4 finds, saved as bit masks in `fd`
+  {name:'Старые монеты',who:'находят, когда копают землю и открывают тайники',items:['медная монета','серебряная монета','монета с короной','золотая монета'],r:{stone:10}},
+  {name:'Черепки',who:'находят строители и в руинах забытых мест',items:['осколок кувшина','расписная плитка','глиняная птичка','целая чаша'],r:{planks:8}},
+  {name:'Ракушки',who:'приносят рыбаки',items:['ребристая ракушка','витая ракушка','морской гребешок','жемчужина'],r:{food:15}},
+  {name:'Перья',who:'приносят лесорубы',items:['перо сойки','перо совы','перо цапли','пустое гнездо'],r:{wood:12}},
+  {name:'Камни',who:'приносят каменотёсы и те, кто расчищает валуны',items:['кварц','агат','янтарь','аметист'],r:{stone:12}} ];
+let finds=[0,0,0,0,0], findP=[0,0,0,0,0];
+const bitsN=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1), findsN=()=>finds.reduce((a,m)=>a+bitsN(m),0), setsDone=()=>finds.filter(m=>m===15).length;
 const RARE=['statue','sundial','birdhouse','vane','vase']; let rareN={}; // rareN: rare decorations bought from the ship and not placed yet
 const levelY = h => h<=0 ? DEEP_Y : h*STEP;
 const idx = (i,j) => j*W+i;
@@ -417,7 +428,7 @@ function markRegionB(){
   }
 }
 function generate(){
-  playT=0; ptFull=true; rareN={}; loadedOffer=null; wish=null; wishN=0; wishT=25; wishLast=''; heights.fill(0); rock.fill(0); obj.fill(0); bld.fill(0); bridgeAt.fill(0); bridgeEnd.fill(0); bridgeLvl.fill(0);
+  playT=0; ptFull=true; rareN={}; finds=[0,0,0,0,0]; findP=[0,0,0,0,0]; loadedOffer=null; wish=null; wishN=0; wishT=25; wishLast=''; heights.fill(0); rock.fill(0); obj.fill(0); bld.fill(0); bridgeAt.fill(0); bridgeEnd.fill(0); bridgeLvl.fill(0);
   buildings=[]; bridges=[]; stairs=[]; indexStairs(); wood=14; stone=8; food=6; planks=0; furn=0; cloth=0; pathM.fill(0); gDone=[]; dDone=[]; found=false; foundC=false; hintC=false; didEarth=false; mark.fill(0); bushT.fill(0); regrowT.fill(0); growS.fill(1); reserved.clear(); secret.fill(0);
   for(let j=0;j<H;j++) for(let i=0;i<W;i++){
     const x=i+.5, z=j+.5, c=idx(i,j), n=fbm(x*.18,z*.18);
@@ -495,7 +506,7 @@ function save(){
   try{ const o=[]; for(let c=0;c<N;c++) if(obj[c]) o.push(c,obj[c]); const mk=[]; for(let c=0;c<N;c++) if(mark[c]) mk.push(c);
     const sec=[]; for(let c=0;c<N;c++) if(secret[c]) sec.push(c);
     const b=buildings.map((x,k)=>({t:x.t,i:x.i,j:x.j,done:x.done,prog:x.prog,lvl:x.lvl||1,ruin:!!x.ruin,workers:folk.filter(f=>f.role===k).length})); const pa=[]; for(let c=0;c<N;c++) if(pathM[c]) pa.push(c); const rg=[]; for(let c=0;c<N;c++) if(regrowT[c]>0) rg.push(c);
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,pt:ptFull?Math.round(playT):undefined,wi:wish||undefined,wn:wishN||undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,didEarth,pop:folk.length||START_FOLK}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,pt:ptFull?Math.round(playT):undefined,wi:wish||undefined,wn:wishN||undefined,fd:findsN()?finds:undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,didEarth,pop:folk.length||START_FOLK}));
   }catch(e){}
 }
 let loadedPop=START_FOLK;
@@ -504,7 +515,7 @@ function load(){
     heights.set(s.h); rock.set(s.r); obj.fill(0); for(let k=0;k<s.o.length;k+=2) obj[s.o[k]]=s.o[k+1];
     mark.fill(0); (s.mk||[]).forEach(c=>{ if(obj[c]) mark[c]=1; }); bushT.fill(0); regrowT.fill(0); growS.fill(1); reserved.clear();
     for(let c=0;c<N;c++) if(obj[c]===T_BUSH_EMPTY) bushT[c]=10+Math.random()*20;
-    buildings=s.b||[]; bridges=s.br||[]; stairs=s.st||[]; indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; wishN=s.wn|0; wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[c]=1); (s.rg||[]).forEach(c=>{ regrowT[c]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[c]=1); found=!!s.found; foundC=!!s.fc; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
+    buildings=s.b||[]; bridges=s.br||[]; stairs=s.st||[]; indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; wishN=s.wn|0; wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[c]=1); (s.rg||[]).forEach(c=>{ regrowT[c]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[c]=1); found=!!s.found; foundC=!!s.fc; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
     indexBuildings(); indexBridges(); return true;
   }catch(e){ return false; }
 }
@@ -894,7 +905,15 @@ GEO.gardenRuin=merge([
     {geo:new THREE.ConeGeometry(.92,.46,4),m:M4(0,2.48,0,1,1,1,Math.PI/4),color:0x8a5a3c}, BX(.03,.5,.03,0,2.94,0,0x6b4a30), BX(.3,.17,.02,.16,3.08,0,0xe8a23a), BX(.2,.36,.06,0,.2,.51,0x6b4a30),
     {geo:new THREE.BoxGeometry(.3,1.2,.04),m:RXg(0,1.1,.62,-.22),color:0x9a7a55}]);
   GEO.towerRuin=merge([BX(1.0,.34,1.0,0,.17,0,0xa3a9a6), BX(1.08,.1,1.08,0,.05,0,0x9d9d94), BX(.09,.7,.09,-.38,.68,-.38,0x7c6a55), BX(.09,.36,.09,.38,.5,.38,0x7c6a55),
-    BX(1.2,.07,.1,.35,.38,-.1,0x6b5a47,.6), BX(.9,.07,.1,-.3,.1,.72,0x6b5a47,-.3), BX(.26,.16,.24,.74,.08,.5,0xb7bcb6,.5), BX(.2,.12,.18,-.72,.06,.2,0xc2c7c1,.2), BUSH(.2,.66,-.6,0x4a965a), BUSH(.16,-.62,-.62,0x3f8a52)]); }
+    BX(1.2,.07,.1,.35,.38,-.1,0x6b5a47,.6), BX(.9,.07,.1,-.3,.1,.72,0x6b5a47,-.3), BX(.26,.16,.24,.74,.08,.5,0xb7bcb6,.5), BX(.2,.12,.18,-.72,.06,.2,0xc2c7c1,.2), BUSH(.2,.66,-.6,0x4a965a), BUSH(.16,-.62,-.62,0x3f8a52)]);
+  GEO.museum=merge([BX(1.62,.12,1.4,0,.06,0,0xb9b4a4), BX(1.36,.72,.84,0,.48,-.22,0xefe7d6), BX(1.48,.08,1.04,0,.88,-.12,0xd8cfbb),
+    {geo:new THREE.ConeGeometry(1.02,.42,4),m:M4(0,1.13,-.12,1,1,.74,Math.PI/4),color:0x5f7f8f},
+    {geo:new THREE.SphereGeometry(.25,12,6,0,Math.PI*2,0,Math.PI/2),m:M4(0,1.24,-.22),color:0xd4ae4e}, CY(.02,.02,.2,6,0,1.58,-.22,0xd4ae4e),
+    BX(.92,.06,.3,0,.15,.36,0xc9c5b6), BX(.7,.06,.22,0,.09,.56,0xc9c5b6)]
+    .concat([-.56,-.2,.2,.56].map(x=>CY(.05,.056,.7,8,x,.53,.38,0xf7f2e6)),
+    [BX(1.4,.08,.14,0,.91,.38,0xd8cfbb), BX(.26,.44,.05,0,.4,.21,0x6b4a30), BX(.44,.12,.03,0,.74,.22,0x3f6f86), BX(.17,.26,.05,-.42,.5,.21,0x8fc1d0), BX(.17,.26,.05,.42,.5,.21,0x8fc1d0),
+     BX(.16,.26,.16,.68,.25,.6,0xd8cfbb), {geo:new THREE.IcosahedronGeometry(.1,1),m:M4(.68,.47,.6,1,1.2,1),color:0xc0704a},
+     BX(.16,.26,.16,-.68,.25,.6,0xd8cfbb), {geo:new THREE.IcosahedronGeometry(.085,0),m:M4(-.68,.46,.6),color:0x9b7fd0}])); }
 const beamMesh=new THREE.Mesh(new THREE.ConeGeometry(.55,3.4,10,1,true).translate(0,-1.7,0).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));
 beamMesh.visible=false; beamMesh.renderOrder=4; scene.add(beamMesh);
 function updateBeam(t){ const k=eve>.05?buildings.findIndex(b=>b.t==='light'&&b.done&&!b.ruin):-1; if(k<0||!bldMeshes[k]){ beamMesh.visible=false; return; }
@@ -1045,8 +1064,11 @@ const boatMesh=new THREE.Mesh(merge([
   {geo:new THREE.IcosahedronGeometry(.07,0),m:M4(0,.22,-.22),color:0x3f6f86},{geo:new THREE.IcosahedronGeometry(.05,0),m:M4(0,.33,-.22),color:0xf0c9a4}]),matFlat);
 boatMesh.castShadow=true; boatMesh.visible=false; scene.add(boatMesh);
 const boat={st:'none',x:0,z:0,rot:0,wait:0,path:null,pi:0,dock:-1,retry:0}, bPrev=new Int16Array(N), bDist=new Int16Array(N);
+function openWater(c0){ // true when the water at c0 is not a small closed pond (dug ponds next to the pier must not trap the boat or the ship)
+  const seen=new Set([c0]), q=[c0]; for(let h=0;h<q.length;h++){ const c=q[h], i=c%W, j=(c-i)/W; if(i<=1||j<=1||i>=W-2||j>=H-2||seen.size>=40) return true;
+    for(const dd of DIRS){ const ni=i+dd[0], nj=j+dd[1]; if(!inb(ni,nj)) continue; const nc=idx(ni,nj); if(seen.has(nc)||!duckWater(nc)) continue; seen.add(nc); q.push(nc); } } return false; }
 function boatDock(){ const b=buildings.find(x=>x.t==='pier'&&x.done); if(!b) return -1; let best=-1, bd=99;
-  for(let j=b.j-1;j<=b.j+2;j++) for(let i=b.i-1;i<=b.i+2;i++){ if(!inb(i,j)) continue; const c=idx(i,j); if(!duckWater(c)) continue; const d=Math.abs(i-b.i-.5)+Math.abs(j-b.j-1.5); if(d<bd){ bd=d; best=c; } } return best; }
+  for(let j=b.j-1;j<=b.j+2;j++) for(let i=b.i-1;i<=b.i+2;i++){ if(!inb(i,j)) continue; const c=idx(i,j); if(!duckWater(c)) continue; const d=Math.abs(i-b.i-.5)+Math.abs(j-b.j-1.5)+(openWater(c)?0:50); if(d<bd){ bd=d; best=c; } } return best; }
 function boatRoute(from,toDock){ // breadth-first over open water, at most 9 cells away
   bDist.fill(-1); const q=[from]; bDist[from]=0; bPrev[from]=-1; const far=[];
   for(let h=0;h<q.length;h++){ const c=q[h], i=c%W, j=(c-i)/W; if(toDock&&c===boat.dock) break; if(bDist[c]>=9) continue; if(bDist[c]>=4) far.push(c);
@@ -1141,6 +1163,35 @@ function updateHens(dt,t){
     else { const sp=Math.min(d,.55*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; let da=Math.atan2(dx,dz)-h.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; h.rot+=da*Math.min(1,dt*6); hop=Math.abs(Math.sin(t*12+h.ph))*.02; }
     dummy.position.set(h.x+wdx(h.x,h.z),standY(h.x,h.z)+hop,h.z+wdz(h.x,h.z)); dummy.rotation.set(peck*.7,h.rot,0); dummy.scale.setScalar(1); dummy.updateMatrix(); henMesh.setMatrixAt(n++,dummy.matrix); }
   henMesh.count=n; if(n) henMesh.instanceMatrix.needsUpdate=true; }
+/* hares in the meadows away from town: they hop off when someone comes close and turn white in winter */
+const HARE_N=6, hareMesh=new THREE.InstancedMesh(merge([
+  {geo:new THREE.IcosahedronGeometry(.075,1),m:M4(0,.075,-.02,1,.85,1.35),color:0xffffff},{geo:new THREE.IcosahedronGeometry(.046,1),m:M4(0,.135,.085,1,1,1.15),color:0xffffff},
+  {geo:new THREE.BoxGeometry(.018,.1,.03),m:M4(-.018,.21,.07),color:0xffffff},{geo:new THREE.BoxGeometry(.018,.1,.03),m:M4(.018,.21,.07),color:0xffffff},
+  {geo:new THREE.IcosahedronGeometry(.026,0),m:M4(0,.09,-.12),color:0xfaf6ea},{geo:new THREE.BoxGeometry(.012,.012,.012),m:M4(0,.14,.14),color:0x3a2a20}]),matFlat,HARE_N), hares=[]; let hareT=0;
+hareMesh.frustumCulled=false; hareMesh.castShadow=true; hareMesh.count=0; scene.add(hareMesh);
+const hareC=new THREE.Color(), HARE_SUMMER=new THREE.Color(0xa98563), HARE_WINTER=new THREE.Color(0xe6e2da);
+for(let k=0;k<HARE_N;k++){ hares.push({x:0,z:0,tx:0,tz:0,wait:0,rot:k*1.7,ph:k*2.3,ok:false,fast:false,hp:0,flee:0,grow:0}); hareMesh.setColorAt(k,HARE_SUMMER); }
+const hareOk=c=>{ const k=obj[c]; return heights[c]>=2&&!rock[c]&&!bld[c]&&!hidden(c)&&!pathM[c]&&!bridgeAt[c]&&(!k||k===T_TREE||k===T_BUSH||k===T_BUSH_EMPTY||k===10||k===16)&&!(op&&op.type==='earth'&&op.cells.has(c)); };
+function hareFar(c){ const i=c%W, j=(c-i)/W; for(let y=j-2;y<=j+2;y++) for(let x=i-2;x<=i+2;x++) if(inb(x,y)&&bld[idx(x,y)]) return false; return true; }
+function hareGoal(h,fx,fz){ const c0=cellAt(h.x,h.z), h0=heights[c0];
+  for(let n=0;n<12;n++){ const away=fx!==undefined, a=away?Math.atan2(h.x-fx,h.z-fz)+(Math.random()-.5)*1.6:Math.random()*Math.PI*2, r=away?2.2+Math.random()*1.6:.7+Math.random()*2;
+    const x=h.x+Math.sin(a)*r, z=h.z+Math.cos(a)*r, i=Math.floor(x), j=Math.floor(z); if(!inb(i,j)) continue; const c=idx(i,j), m=cellAt((h.x+x)/2,(h.z+z)/2);
+    if(!hareOk(c)||!hareOk(m)||Math.abs(heights[c]-h0)>1||Math.abs(heights[m]-h0)>1) continue; h.tx=clamp(x,i+.15,i+.85); h.tz=clamp(z,j+.15,j+.85); return true; }
+  return false; }
+function updateHares(dt,t){
+  if((hareT-=dt)<=0){ hareT=3; for(const h of hares){ if(h.ok) continue;
+    for(let n=0;n<40;n++){ const c=Math.floor(Math.random()*N); if(!hareOk(c)||!hareFar(c)) continue; const x=c%W+.5, z=Math.floor(c/W)+.5; if(folk.some(f=>Math.abs(f.x-x)+Math.abs(f.z-z)<4)) continue;
+      h.x=h.tx=x; h.z=h.tz=z; h.ok=true; h.wait=1+Math.random()*4; h.grow=0; h.fast=false; break; } } }
+  hareC.copy(HARE_SUMMER).lerp(HARE_WINTER,seasonK.winter);
+  let n=0; for(const h of hares){ if(!h.ok) continue; const c=cellAt(h.x,h.z); if(!hareOk(c)){ h.ok=false; continue; }
+    if((h.flee-=dt)<=0){ for(const f of folk){ if(Math.abs(f.x-h.x)+Math.abs(f.z-h.z)<1.4){ if(hareGoal(h,f.x,f.z)){ h.fast=true; h.flee=1.2; } break; } } }
+    const dx=h.tx-h.x, dz=h.tz-h.z, d=Math.hypot(dx,dz); let y=0, tilt=0;
+    if(d<.03){ h.fast=false; h.hp=0; if((h.wait-=dt)<=0){ if(!hareFar(c)&&Math.random()<.4){ h.ok=false; continue; } hareGoal(h); h.wait=2+Math.random()*6; } tilt=Math.max(0,Math.sin(t*.8+h.ph))>.95?-.35:Math.sin(t*1.3+h.ph)*.05; }
+    else { const sp=Math.min(d,(h.fast?2.6:1.2)*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; h.hp+=dt*(h.fast?5:3.4); y=Math.abs(Math.sin(h.hp*Math.PI))*(h.fast?.13:.08); tilt=.12;
+      let da=Math.atan2(dx,dz)-h.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; h.rot+=da*Math.min(1,dt*12); }
+    h.grow=Math.min(1,h.grow+dt*1.5);
+    dummy.position.set(h.x+wdx(h.x,h.z),standY(h.x,h.z)+y,h.z+wdz(h.x,h.z)); dummy.rotation.set(tilt,h.rot,0); dummy.scale.setScalar(h.grow*1.3); dummy.updateMatrix(); hareMesh.setMatrixAt(n,dummy.matrix); hareMesh.setColorAt(n,hareC); n++; }
+  hareMesh.count=n; if(n){ hareMesh.instanceMatrix.needsUpdate=true; hareMesh.instanceColor.needsUpdate=true; } }
 function updateBirds(t){
   const hide=weather.cur==='rain'?clamp(weather.k*2,0,1):0, cx=13+Math.sin(t*.021)*9, cz=12+Math.cos(t*.017)*4;
   for(let k=0;k<BIRD_N;k++){ const a=t*.33+k*.42, r=6.5+k*.45, x=cx+Math.cos(a)*r+Math.sin(k*2.1)*.8, z=cz+Math.sin(a)*r*.7, y=6+Math.sin(t*.5+k)*.35+k*.12+hide*5;
@@ -1205,13 +1256,15 @@ function isRockSide(c){ if(heights[c]<2) return false; if(rock[c]) return true; 
 function go(f,path,next){ f.path=path; f.pi=0; f.segOK=false; f.next=next; f.state='walk'; if(!path.length) arrive(f); }
 function endRest(f){ if(f.restC>=0){ const n=(resting.get(f.restC)||1)-1; if(n>0) resting.set(f.restC,n); else resting.delete(f.restC); } f.restC=-1; f.rest=false; f.sitY=0; }
 function unseat(c){ folk.forEach(f=>{ if(f.restC===c&&f.rest) f.wait=0; }); }
-function sit(f){ const c=f.restC, k=obj[c]; if(k!==12&&k!==13&&k!==15){ endRest(f); f.wait=.3; return; }
+const musB=()=>buildings.find(b=>b.t==='museum'&&b.done&&!b.ruin)||null;
+function sit(f){ const c=f.restC, k=obj[c]; if(k!==12&&k!==13&&k!==15){ const mb=!k&&musB(); if(mb&&inRing(c,mb)){ f.x=c%W+.5; f.z=Math.floor(c/W)+.5; f.g.rotation.y=Math.atan2(mb.i+1-f.x,mb.j+1-f.z); f.sitY=0; f.wait=6+Math.random()*8; f.rest=true; return; } endRest(f); f.wait=.3; return; }
   const i=c%W, j=(c-i)/W, a=Math.round(hash(i+5,j+9)*4)*Math.PI/2;
   if(k===12){ const u=(f.ph>3?.13:-.13); f.x=i+.5+Math.cos(a)*u+Math.sin(a)*.03; f.z=j+.5-Math.sin(a)*u+Math.cos(a)*.03; f.g.rotation.y=a; f.sitY=.1; f.wait=8+Math.random()*9; }
   else { const sd=(resting.get(c)||1)>1?-1:1; f.x=i+.5+sd*.4; f.z=j+.5+sd*.12; f.g.rotation.y=Math.atan2(i+.5-f.x,j+.5-f.z); f.sitY=0; f.wait=5+Math.random()*6; }
   f.rest=true; }
-function seekRest(f){ const c0=cellOf(f), i0=c0%W, j0=(c0-i0)/W;
-  const p=bfsPath(c0,x=>{ const k=obj[x]; if(k!==12&&k!==13&&k!==15) return false; if((resting.get(x)||0)>=(k===12?1:2)) return false; const i=x%W; return Math.abs(i-i0)<=10&&Math.abs((x-i)/W-j0)<=10; });
+function seekRest(f){ const c0=cellOf(f), i0=c0%W, j0=(c0-i0)/W, mb=musB(), mOk=!!mb&&folk.filter(x=>x.restC>=0&&inRing(x.restC,mb)).length<3;
+  const p=bfsPath(c0,x=>{ const k=obj[x], i=x%W; if(Math.abs(i-i0)>10||Math.abs((x-i)/W-j0)>10) return false;
+    if(k!==12&&k!==13&&k!==15) return mOk&&!k&&!bridgeAt[x]&&inRing(x,mb)&&!resting.get(x); return (resting.get(x)||0)<(k===12?1:2); });
   if(!p) return false; const g=p.length?p[p.length-1]:c0; resting.set(g,(resting.get(g)||0)+1); f.restC=g; go(f,p,'rest'); return true; }
 function abortJob(f){
   endRest(f);
@@ -1222,7 +1275,7 @@ function rescue(f){ abortJob(f); const p=hallSpot(Math.floor(Math.random()*12));
 function deposit(f){ if(!f.carry) return; const r=f.carry.r, n=f.carry.n+(r==='food'&&worksAs('mill')?1:0)+(r==='stone'&&worksAs('oldq')?1:0)+(r==='food'&&f.role>=0&&buildings[f.role]&&buildings[f.role].t==='fisher'&&worksAs('light')?1:0);
   addR(r,n); const chip={wood:'chipWood',stone:'chipStone',food:'chipFood',planks:'chipPlanks'}[r]; if(chip) bump(chip); floatText(f.x,f.z,chip?'+'+n:'+'+n+' уют',r); SFX.coin();
   if(chip&&getR(r)>=storeCap()&&!fullSaid[r]){ fullSaid[r]=1; toast('Склад полон: '+({wood:'дерево',stone:'камень',food:'еда',planks:'доски'})[r]+'. Добытчики отдыхают. Постройте или улучшите склад','',4200); }
-  f.carry=null; f.pack.visible=false; dirtySave=true; updateUI(); }
+  f.carry=null; f.pack.visible=false; dirtySave=true; if(f.find){ const q=f.find; f.find=null; gainFind(q[0],q[1],q[2],f.x,f.z); } updateUI(); }
 function arrive(f){
   f.path=null;
   if(f.next==='take'){ f.job=null; f.state='idle'; f.wait=.15; const pr=f.role>=0&&buildings[f.role]?PROC[buildings[f.role].t]:null; if(pr&&getR(pr.in)>=pr.n){ addR(pr.in,-pr.n); f.load=true; f.pack.material.color.setHex(PACK_COL[pr.in]); f.pack.visible=true; updateUI(); } return; }
@@ -1265,7 +1318,7 @@ function assignWork(f){
 }
 function wander(f){
   if(festT>3&&f.role<0&&!f.carry&&seekFest(f)) return;
-  if(restN&&f.role<0&&!f.carry&&Math.random()<.3&&seekRest(f)) return;
+  if((restN||musB())&&f.role<0&&!f.carry&&Math.random()<.3&&seekRest(f)) return;
   const c=cellOf(f), i=c%W, j=(c-i)/W, opts=[];
   for(const d of DIRS){ const ni=i+d[0], nj=j+d[1]; if(inb(ni,nj)&&canStep(c,idx(ni,nj))) opts.push(idx(ni,nj)); }
   if(!opts.length){ if(++f.stuck>3) rescue(f); f.wait=1; return; }
@@ -1274,10 +1327,12 @@ function wander(f){
 function removeObj(c){ const k=obj[c]; obj[c]=0; mark[c]=0; dying.push({c,type:k,t:0}); return k; }
 function finishGather(f){
   const j=f.job, c=j.c, k=obj[c]; reserved.delete(c); f.job=null; f.state='idle'; f.wait=0;
-  if(j.kind==='clear'){ if(!mark[c]||!k) return; removeObj(c); f.carry = k===T_TREE?{r:'wood',n:GAIN_TREE}: k===T_BOULDER?{r:'stone',n:GAIN_ROCK}:{r:'food',n:k===T_BUSH?GAIN_BUSH:1}; }
-  else if(j.kind==='chop'){ if(k!==T_TREE) return; removeObj(c); regrowT[c]=26+Math.random()*14; f.carry={r:'wood',n:GAIN_TREE}; }
-  else if(j.kind==='fish'){ f.carry={r:'food',n:2+(worksAs('pier')?1:0)}; }
-  else if(j.kind==='mine'){ f.carry={r:'stone',n:2}; }
+  const fnd=(s,ch,pity,who)=>{ const q=rollFind(s,ch,pity); if(q>=0) f.find=[s,q,who]; };
+  if(j.kind==='clear'){ if(!mark[c]||!k) return; removeObj(c); f.carry = k===T_TREE?{r:'wood',n:GAIN_TREE}: k===T_BOULDER?{r:'stone',n:GAIN_ROCK}:{r:'food',n:k===T_BUSH?GAIN_BUSH:1};
+    if(k===T_TREE) fnd(3,1/18,30,'Жители нашли при расчистке'); else if(k===T_BOULDER) fnd(4,1/7,12,'Жители нашли под валуном'); }
+  else if(j.kind==='chop'){ if(k!==T_TREE) return; removeObj(c); regrowT[c]=26+Math.random()*14; f.carry={r:'wood',n:GAIN_TREE}; fnd(3,1/18,30,'Лесорубы нашли в лесу'); }
+  else if(j.kind==='fish'){ f.carry={r:'food',n:2+(worksAs('pier')?1:0)}; fnd(2,1/12,20,'Рыбаки нашли в сетях'); }
+  else if(j.kind==='mine'){ f.carry={r:'stone',n:2}; fnd(4,1/14,24,'Каменотёсы нашли в породе'); }
   else if(j.kind==='farm'){ const b=buildings[f.role]; f.carry={r:'food',n:3+(b&&wellNear(b)?1:0)+(b&&b.lvl>=2?1:0)}; }
   else if(j.kind==='dig'){ return; }
   else if(j.pr){ const pr=PROC[j.pr]; f.load=false; f.carry={r:pr.out,n:pr.m}; }
@@ -1298,6 +1353,7 @@ function finishBuilding(k){
   if(!tipWork&&buildings.filter(x=>x.done&&!x.ruin&&B[x.t].max).length>=1&&B[buildings[k].t].max){ tipWork=true; try{ localStorage.setItem(PREF_KEY+'-tipw','1'); }catch(e){} setTimeout(()=>toast('Все работы в одном списке: нажмите на счётчик жителей вверху','',4200),3200); }
   SFX.done();
   const b=buildings[k]; b.done=true; b.prog=1; b.nb=0; finishBuildingMesh(k);
+  if(B[b.t].restore){ const q=rollFind(1,1,1); if(q>=0) gainFind(1,q,'В руинах нашли',undefined,undefined,5200); }
   if(B[b.t].max){ const need=Math.max(1,b.keepW|0); let got=0; b.keepW=0;
     while(got<need&&got<maxW(b)){ const f=folk.find(x=>x.role<0&&!x.job&&!x.carry)||folk.find(x=>x.role<0&&!x.carry); if(!f) break; abortJob(f); f.role=k; f.wait=0; got++; }
     toast((b.lvl>1?'Улучшено: ':'Готово: ')+B[b.t].name+(got?'. Работников: '+got:'. Свободных жителей нет'),got?'good':'',3200); }
@@ -1306,6 +1362,7 @@ function finishBuilding(k){
   else if(b.t==='oldq'){ toast('Старая каменоломня снова работает: каждая доставка камня даёт на 1 больше','good',4000); }
   else if(b.t==='light'){ startFest(12); toast('Маяк снова светит: вечером его видно издалека, а рыбаки приносят на 1 еды больше','good',5000); }
   else if(b.t==='pavil'){ startFest(12); toast('Беседка восстановлена: поселение стало уютнее','good',4500); }
+  else if(b.t==='museum'){ startFest(10); toast('Кабинет находок открыт: жители приходят посмотреть на коллекции. Каждая собранная коллекция добавляет 1 уют','good',5000); }
   else if(b.t==='tower'){ startFest(12); toast('Смотровая башня стоит: в поселении есть место ещё для 2 жителей','good',4500); }
   else if(b.t==='tools'){ toast('Мастерская готова: любая работа теперь идёт быстрее','good',3500); }
   else if(b.t==='pier'){ toast('Причал готов: рыбаки приносят больше рыбы','good',3500); }
@@ -1340,7 +1397,7 @@ const freeFolk=()=>folk.filter(f=>f.role<0).length;
 function wellNear(b){ for(let j=b.j-4;j<=b.j+5;j++) for(let i=b.i-4;i<=b.i+5;i++) if(inb(i,j)&&obj[idx(i,j)]===13) return true; return false; }
 const houseN=()=>buildings.filter(b=>b.t==='house'&&b.done).length;
 const goodsCap=()=>2*houseN();
-function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0);
+function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0);
   for(let c=0;c<N;c++){ if(obj[c]<10) continue; const i=c%W, j=(c-i)/W; if(hs.some(b=>i>=b.i-3&&i<=b.i+4&&j>=b.j-3&&j<=b.j+4)) n++; } return n; }
 const comfortNeed=()=>Math.max(2,2*buildings.filter(b=>b.t==='house'&&b.done).length);
 const folkPrice=()=>FOOD_PER_FOLK+Math.floor(Math.max(0,folk.length-START_FOLK)/4)-(comfort()>=comfortNeed()&&buildings.some(b=>b.t==='house'&&b.done)?1:0);
@@ -1465,6 +1522,7 @@ function lockReason(kind){ const has=t=>buildings.some(b=>b.t===t&&b.done), pop=
   if(kind==='tools') return has('sawmill')&&has('quarry')?'':'Нужны лесопилка и каменоломня';
   if(kind==='explorer') return found&&pop>=12?'':'Нужны открытый остров и 12 жителей';
   if(kind==='store') return has('house')?'':'Нужен жилой дом';
+  if(kind==='museum') return findsN()>=4?'':'Нужно 4 находки, сейчас '+findsN()+'. Они записаны в журнале';
   if(kind==='fisher') return pop>=6?'':'Нужно 6 жителей';
   if(kind==='farm') return pop>=8?'':'Нужно 8 жителей';
   if(kind==='quarry') return has('lumber')?'':'Нужен дом лесорубов';
@@ -1489,15 +1547,28 @@ const thumps=[];
 function openCache(c){ // a buried cache is found by digging there or by building on top of it
   if(!secret[c]) return ''; secret[c]=0; dirtySave=true; const pick=Math.floor(hash(c,7)*3);
   if(pick===0){ planks+=6; bump('chipPlanks'); return '6 досок'; } if(pick===1){ stone+=8; bump('chipStone'); return '8 камня'; } food+=10; bump('chipFood'); return '10 еды'; }
+function rollFind(s,ch,pity){ // a missing piece of collection s, or -1; `pity` tries in a row guarantee one
+  if(finds[s]===15) return -1; findP[s]++; if(Math.random()>=ch&&findP[s]<pity) return -1; findP[s]=0;
+  const miss=[0,1,2,3].filter(i=>!(finds[s]>>i&1)); return miss[Math.floor(Math.random()*miss.length)]; }
+const findQ=[]; let findBusy=false;
+function noteFind(msg,ms){ findQ.push([msg,ms]); if(!findBusy) nextFind(); }
+function nextFind(){ const q=findQ.shift(); if(!q){ findBusy=false; return; } findBusy=true; toast(q[0],'good',q[1]); setTimeout(nextFind,q[1]+250); }
+function gainFind(s,i,who,x,z,delay){ if(i<0||i>3||(finds[s]>>i&1)) return; finds[s]|=1<<i; dirtySave=true; const F=FINDS[s], full=finds[s]===15; let msg, ms;
+  if(full){ Object.keys(F.r).forEach(q=>addR(q,F.r[q])); startFest(10); bump('taskBtn'); ms=5600;
+    msg='Коллекция «'+F.name+'» собрана: '+F.items.join(', ')+'. Жители празднуют и дарят: '+giftText(F.r)+(worksAs('museum')?'. В кабинете находок стало уютнее':''); }
+  else { ms=4200; msg=who+': '+F.items[i]+'. Коллекция «'+F.name+'»: '+bitsN(finds[s])+' из 4. Все находки в журнале'; }
+  const tell=()=>{ if(full) SFX.found(); else SFX.hello(); if(x!==undefined) floatText(x,z,F.items[i],'find'); noteFind(msg,ms); };
+  if(delay) setTimeout(tell,delay); else tell(); updateUI(); }
 function confirmOp(){
   if(!op) return;
   if(op.type==='earth'){
     if(op.blocked){ toast('Так поселение потеряет путь к зданию','bad'); return; }
     if(op.stone>stone){ toast('Не хватает камня: нужно '+op.stone+', есть '+stone+'. Расчистите валуны','bad'); return; }
-    stone-=op.stone; let k=0, loot='';
-    op.cells.forEach((nh,c)=>{ if(nh<heights[c]) loot=openCache(c)||loot;
+    stone-=op.stone; let k=0, loot='', dug=0;
+    op.cells.forEach((nh,c)=>{ if(nh<heights[c]){ loot=openCache(c)||loot; dug++; }
       heights[c]=nh; if(nh<2) pathM[c]=0; thumps.push({c,t:(k++)*.035}); });
     if(loot) toast('Под землёй нашёлся старый тайник: '+loot,'good',4000);
+    { const q=loot?rollFind(0,1,1):dug?rollFind(0,Math.min(.4,dug*.06),8):-1; if(q>=0) gainFind(0,q,loot?'В тайнике лежала':'В земле нашлась',undefined,undefined,loot?2400:700); }
     const site=[...op.cells.keys()]; let helpers=0;
     for(const f of folk){ if(helpers>=3) break; if(f.role>=0||f.job||f.carry||f.state==='work') continue; const fc=cellOf(f);
       const q=bfsPath(fc,x=>site.some(c=>Math.max(Math.abs(x%W-c%W),Math.abs(Math.floor(x/W)-Math.floor(c/W)))<=1)); if(!q||q.length>14) continue;
@@ -1508,7 +1579,8 @@ function confirmOp(){
     if(!op.ok){ toast(op.why,'bad'); return; }
     const miss=lack(d); if(miss){ toast(miss,'bad'); return; }
     pay(d); const b={t:op.kind,i:op.i,j:op.j,done:false,prog:0,lvl:1,workers:0,nb:0}; buildings.push(b); indexBuildings(); addBuildingMesh(b);
-    { let l=''; [idx(b.i,b.j),idx(b.i+1,b.j),idx(b.i,b.j+1),idx(b.i+1,b.j+1)].forEach(c=>{ const q=openCache(c); if(q){ l=q; markDirty(c); } }); if(l) setTimeout(()=>toast('Строители нашли под фундаментом старый тайник: '+l,'good',4400),1100); }
+    { let l=''; [idx(b.i,b.j),idx(b.i+1,b.j),idx(b.i,b.j+1),idx(b.i+1,b.j+1)].forEach(c=>{ const q=openCache(c); if(q){ l=q; markDirty(c); } }); if(l) setTimeout(()=>toast('Строители нашли под фундаментом старый тайник: '+l,'good',4400),1100);
+      const q=rollFind(1,.18,7); if(q>=0) gainFind(1,q,'Строители нашли в земле',undefined,undefined,l?5800:1400); }
     for(let y=b.j;y<b.j+2;y++) for(let x=b.i;x<b.i+2;x++){ const c=idx(x,y); if(pathM[c]){ pathM[c]=0; markDirty(c); } }
     ghostHouse.visible=false; op=null; bump('chipWood'); toast(freeFolk()?'Стройка начата: жители уже идут':'Стройка начата, но свободных жителей нет','good'); wakeFolk(); afterChange();
   } else if(op.type==='stair'){
@@ -1561,7 +1633,7 @@ const JOB_TXT={clear:'расчищает место',chop:'рубит дерев
 const RES_TXT={wood:'дерево',stone:'камень',food:'еду',planks:'доски',furn:'мебель',cloth:'ткань'};
 const folkName=k=>FOLK_NAMES[k%FOLK_NAMES.length]+(k>=FOLK_NAMES.length?' '+(Math.floor(k/FOLK_NAMES.length)+1):'');
 function folkStatus(f){ const hb=f.role>=0?buildings[f.role]:null; let a;
-  if(f.rest) a=obj[f.restC]===13?'отдыхает у колодца':obj[f.restC]===15?'отдыхает у фонтана':'отдыхает на скамье';
+  if(f.rest) a=obj[f.restC]===13?'отдыхает у колодца':obj[f.restC]===15?'отдыхает у фонтана':obj[f.restC]===12?'отдыхает на скамье':'рассматривает коллекции в кабинете находок';
   else if(f.carry) a='несёт '+(RES_TXT[f.carry.r]||'груз')+' на склад';
   else if(f.state==='work'&&f.job) a=(JOB_TXT[f.job.kind]||'работает')+(f.job.kind==='build'&&buildings[f.job.b]?': '+B[buildings[f.job.b].t].name.toLowerCase():'');
   else if(f.state==='walk'&&f.next==='rest') a='идёт отдохнуть';
@@ -1833,7 +1905,7 @@ const DEEDS=[
   {t:'Найдите три старых тайника под землёй',n:3,v:()=>4-cnt(secret,k=>k),r:{planks:6}},
   {t:'Улучшите пять рабочих зданий',n:5,v:()=>buildings.filter(b=>b.done&&b.t!=='house'&&(b.lvl||1)>=2).length,r:{wood:12}},
   {t:'Улучшите три жилых дома до третьего уровня',n:3,v:()=>buildings.filter(b=>b.t==='house'&&b.lvl>=3).length,r:{stone:10}},
-  {t:'Постройте по одному зданию каждого вида',n:PLACE.length,v:()=>PLACE.filter(k=>buildings.some(b=>b.t===k&&b.done)).length,r:{food:15}},
+  {t:'Постройте по одному зданию каждого вида',n:PLACE.length-1,v:()=>PLACE.filter(k=>k!=='museum'&&buildings.some(b=>b.t===k&&b.done)).length,r:{food:15}},
   {t:'Соберите 20 жителей',n:20,v:()=>folk.length,r:{planks:10}},
   {t:'Измените форму земли на 60 клетках',n:60,v:()=>landCnt((h,b)=>h!==b),r:{stone:8}},
   {t:'Выкопайте пруд или канал из 6 клеток',n:6,v:()=>landCnt((h,b)=>b>=2&&h<=1),r:{food:12}},
@@ -1841,7 +1913,9 @@ const DEEDS=[
   {t:'Выполните пять просьб жителей',n:5,v:()=>wishN,r:{planks:8}},
   {t:'Восстановите три забытых места: маяк, беседку и смотровую башню',n:3,v:()=>OLD_NEW.filter(worksAs).length,r:{food:20}},
   {t:'Поставьте три диковины с торгового корабля',n:3,v:()=>cnt(obj,k=>k>=17&&k<=21),r:{stone:12}},
-  {t:'Проживите в долине целый год: весну, лето, осень и зиму',n:4,v:()=>Math.min(4,Math.floor(playT/SEASON_LEN)+1),r:{wood:15}}
+  {t:'Проживите в долине целый год: весну, лето, осень и зиму',n:4,v:()=>Math.min(4,Math.floor(playT/SEASON_LEN)+1),r:{wood:15}},
+  {t:'Соберите две коллекции находок',n:2,v:()=>setsDone(),r:{planks:10}},
+  {t:'Соберите все пять коллекций находок',n:5,v:()=>setsDone(),r:{food:25}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -1991,8 +2065,15 @@ shipMesh.castShadow=true; shipMesh.visible=false; shipMesh.scale.setScalar(1.25)
 const shipMark=new THREE.Mesh(wishMesh.geometry,matFlat); shipMark.visible=false; shipMark.frustumCulled=false; shipMark.scale.setScalar(1.2); scene.add(shipMark);
 const ship={st:'away',t:90,x:0,z:0,rot:0,path:null,pi:0,offer:null}, sPrev=new Int16Array(N), sDist=new Int16Array(N);
 const SHIP_PRICE=[['wood',20],['stone',20],['food',25],['planks',12]], RES_NOM={wood:'дерево',stone:'камень',food:'еда',planks:'доски'};
-function shipRoute(){ // open water from the edge of the map to a berth two cells off the pier
-  const d=boatDock(); if(d<0) return null; sDist.fill(-1); const q=[d]; sDist[d]=0; sPrev[d]=-1; let edge=-1;
+function shipRoute(){ const d=boatDock(); return d<0?null:shipBerth(d)||shipAnchor(); }
+function shipAnchor(){ // a bridge or a dam closes the bay: the ship anchors in the open water nearest to the pier
+  const b=buildings.find(x=>x.t==='pier'&&x.done); if(!b) return null; sDist.fill(-1); const q=[];
+  for(let c=0;c<N;c++){ const i=c%W, j=(c-i)/W; if((i<=1||j<=1||i>=W-2||j>=H-2)&&duckWater(c)){ sDist[c]=0; sPrev[c]=-1; q.push(c); } }
+  let best=-1, bd=1e9; for(let h=0;h<q.length;h++){ const c=q[h], i=c%W, j=(c-i)/W, e=Math.abs(i-b.i-.5)+Math.abs(j-b.j-.5); if(sDist[c]>=4&&e<bd){ bd=e; best=c; }
+    for(const dd of DIRS){ const ni=i+dd[0], nj=j+dd[1]; if(!inb(ni,nj)) continue; const nc=idx(ni,nj); if(sDist[nc]>=0||!duckWater(nc)) continue; sDist[nc]=sDist[c]+1; sPrev[nc]=c; q.push(nc); } }
+  if(best<0||bd>9) return null; const p=[]; for(let c=best;c>=0;c=sPrev[c]) p.push(c); p.reverse(); return p.length>=2?p:null; }
+function shipBerth(d){ // open water from the edge of the map to a berth two cells off the pier
+  sDist.fill(-1); const q=[d]; sDist[d]=0; sPrev[d]=-1; let edge=-1;
   for(let h=0;h<q.length&&edge<0;h++){ const c=q[h], i=c%W, j=(c-i)/W; if(i<=1||j<=1||i>=W-2||j>=H-2){ edge=c; break; }
     for(const dd of DIRS){ const ni=i+dd[0], nj=j+dd[1]; if(!inb(ni,nj)) continue; const nc=idx(ni,nj); if(sDist[nc]>=0||!duckWater(nc)) continue; sDist[nc]=sDist[c]+1; sPrev[nc]=c; q.push(nc); } }
   if(edge<0||sDist[edge]<4) return null; const p=[]; for(let c=edge;c>=0&&sDist[c]>=2;c=sPrev[c]) p.push(c); return p; }
@@ -2023,6 +2104,7 @@ function openFinale(){ const L=$('finList'); L.textContent=''; checkDeeds();
   [['Жителей',folk.length],['Зданий',buildings.filter(b=>b.done&&!b.ruin).length],['Украшений',cnt(obj,k=>k>=10)],['Изменено клеток земли',landCnt((h,b)=>h!==b)],['Дел поселения сделано',deedsDone()+' из '+DEEDS.length]].concat(ptFull?[['Времени в игре',playText()]]:[]).forEach(q=>{ const r=document.createElement('div'); r.className='goal'; const m=document.createElement('i'); m.textContent='·'; const t=document.createElement('span'); t.textContent=q[0]+': '+q[1]; r.append(m,t); L.appendChild(r); });
   cancelOp(); startFest(22); SFX.found(); $('finale').hidden=false; }
 let jGoals=false; // after the finale the finished goals are folded into one row
+function openFinds(){ openJournal(); const h=$('jFinds'); if(h) h.scrollIntoView({block:'start'}); }
 function openJournal(keep){
   const L=$('jList'), gi=goalIdx(), allG=gi>=GOALS.length; if(keep!==true) jGoals=false; L.textContent='';
   const head=(txt,top)=>{ const h=document.createElement('div'); h.className='lh'; if(top) h.style.marginTop='0'; h.textContent=txt; L.appendChild(h); };
@@ -2035,8 +2117,12 @@ function openJournal(keep){
   const deedsPart=()=>{ const di=checkDeeds(); head('Дела поселения: '+deedsDone()+' из '+DEEDS.length+'. За каждое жители дарят подарок',gi<WISH_FROM&&allG);
     const order=DEEDS.map((d,k)=>k); if(allG) order.sort((a,b)=>(dDone[a]?1:0)-(dDone[b]?1:0)||a-b); // unfinished first once the goals are done
     order.forEach(k=>{ const d=DEEDS[k], ok=!!dDone[k]; row(ok?'✓':'·',d.t+(ok?'':' · '+deedVals[k]+' из '+d.n+' · подарок: '+giftText(d.r)),ok?' done':k===di&&allG?' cur':''); }); };
-  if(!allG){ if(gi>=WISH_FROM) head('Цели'); goalsPart(); deedsPart(); }
-  else { deedsPart(); head('Цели'); const r=row('✓','Все '+GOALS.length+' целей выполнены',' done'); btn(r,jGoals?'Свернуть':'Показать цели','jGoals',false,()=>{ SFX.tap(); jGoals=!jGoals; openJournal(true); }); if(jGoals) goalsPart(); }
+  const findsPart=()=>{ if(!findsN()&&gi<4) return; head('Коллекции находок: '+findsN()+' из 20, собрано '+setsDone()+' из 5'); L.lastChild.id='jFinds';
+    FINDS.forEach((F,s)=>{ const m=finds[s], got=F.items.filter((x,i)=>m>>i&1), ok=m===15;
+      row(ok?'✓':'·',F.name+' '+[0,1,2,3].map(i=>m>>i&1?'●':'○').join('')+(got.length?': '+got.join(', '):'')+(ok?'':'. Их '+F.who+' · подарок: '+giftText(F.r)),ok?' done':''); });
+    if(!buildings.some(b=>b.t==='museum')) row('·','Кабинет находок: '+(lockReason('museum')||'можно построить, он в списке «Здания»'),''); };
+  if(!allG){ if(gi>=WISH_FROM) head('Цели'); goalsPart(); deedsPart(); findsPart(); }
+  else { deedsPart(); findsPart(); head('Цели'); const r=row('✓','Все '+GOALS.length+' целей выполнены',' done'); btn(r,jGoals?'Свернуть':'Показать цели','jGoals',false,()=>{ SFX.tap(); jGoals=!jGoals; openJournal(true); }); if(jGoals) goalsPart(); }
   $('jTitle').textContent=allG?'Журнал: цели выполнены':'Журнал целей: '+gi+' из '+GOALS.length; $('journal').hidden=false;
 }
 function updateUI(){
@@ -2059,8 +2145,8 @@ function updateUI(){
   const pan=$('panel'), sb=(mode==='camera'&&selB>=0)?buildings[selB]:null, sf=(mode==='camera'&&selF>=0)?folk[selF]:null; pan.hidden=!sb&&!sf;
   if(sf){ $('pName').textContent=folkName(selF); $('pInfo').textContent=folkStatus(sf); $('pMinus').hidden=true; $('pPlus').hidden=true; $('pAct').hidden=false; $('pAct').textContent=followF===sf?'Не следить':'Следить'; }
   if(sb){ const d=B[sb.t], n=folk.filter(f=>f.role===selB).length; $('pName').textContent=d.name;
-    $('pInfo').textContent = sb.ruin ? 'Руины. Восстановление: '+costText(d.restore) : !sb.done ? 'Строится: '+Math.round(sb.prog*100)+'%' : d.ok ? d.ok : sb.t==='explorer' ? (foundC?'Все земли вокруг открыты':'Исследователи '+n+' из '+d.max+'. Им нужен путь к земле на востоке: мост через пролив') : d.max ? 'Работники '+n+' из '+maxW(sb)+' · свободны '+freeFolk()+(fullOf(sb.t)?' · склад полон':sb.t==='sawmill'&&planks>=20?' · досок достаточно':sb.t==='sawmill'&&wood<12?' · ждёт 12 дерева':'')+(sb.t==='carpenter'?' · мебель '+Math.min(furn,goodsCap())+' из '+goodsCap():sb.t==='weaver'?' · ткань '+Math.min(cloth,goodsCap())+' из '+goodsCap():'') : sb.t==='house' ? 'Место для '+2*(sb.lvl||1)+' жителей' : sb.t==='market' ? 'Торговец меняет излишки' : sb.t==='hall' ? 'Склад '+storeCap()+' · жителей '+folk.length+' из '+popCap()+' · уют '+comfort()+' из '+comfortNeed()+' · житель стоит '+folkPrice()+' еды'+(veryCozy()?'. Очень уютно: +1 место в каждом доме':houseN()?'. Уют '+2*comfortNeed()+' даст +1 место в каждом доме':'') : 'Все склады вместе вмещают '+storeCap()+' каждого ресурса';
-    const uc=upCost(sb), act=$('pAct'), up=!!uc&&sb.t!=='market', tr=sb.done&&sb.t==='market'; if(up) $('pInfo').textContent+='. Улучшение, '+(UP_TXT[sb.t]||'+1 работник')+': '+costText(uc); const shp=sb.t==='pier'&&sb.done&&ship.st==='dock'; if(shp) $('pInfo').textContent+='. У причала ждёт торговый корабль'; act.hidden=!(up||tr||sb.ruin||shp); act.textContent=sb.ruin?'Восстановить':shp?'Торговый корабль':up?'Улучшить':'Торговать';
+    $('pInfo').textContent = sb.ruin ? 'Руины. Восстановление: '+costText(d.restore) : !sb.done ? 'Строится: '+Math.round(sb.prog*100)+'%' : d.ok ? d.ok : sb.t==='explorer' ? (foundC?'Все земли вокруг открыты':'Исследователи '+n+' из '+d.max+'. Им нужен путь к земле на востоке: мост через пролив') : d.max ? 'Работники '+n+' из '+maxW(sb)+' · свободны '+freeFolk()+(fullOf(sb.t)?' · склад полон':sb.t==='sawmill'&&planks>=20?' · досок достаточно':sb.t==='sawmill'&&wood<12?' · ждёт 12 дерева':'')+(sb.t==='carpenter'?' · мебель '+Math.min(furn,goodsCap())+' из '+goodsCap():sb.t==='weaver'?' · ткань '+Math.min(cloth,goodsCap())+' из '+goodsCap():'') : sb.t==='museum' ? 'Находок '+findsN()+' из 20, собрано коллекций '+setsDone()+' из 5 · уют +'+setsDone() : sb.t==='house' ? 'Место для '+2*(sb.lvl||1)+' жителей' : sb.t==='market' ? 'Торговец меняет излишки' : sb.t==='hall' ? 'Склад '+storeCap()+' · жителей '+folk.length+' из '+popCap()+' · уют '+comfort()+' из '+comfortNeed()+' · житель стоит '+folkPrice()+' еды'+(veryCozy()?'. Очень уютно: +1 место в каждом доме':houseN()?'. Уют '+2*comfortNeed()+' даст +1 место в каждом доме':'') : 'Все склады вместе вмещают '+storeCap()+' каждого ресурса';
+    const uc=upCost(sb), act=$('pAct'), up=!!uc&&sb.t!=='market', tr=sb.done&&sb.t==='market'; if(up) $('pInfo').textContent+='. Улучшение, '+(UP_TXT[sb.t]||'+1 работник')+': '+costText(uc); const shp=sb.t==='pier'&&sb.done&&ship.st==='dock'; if(shp) $('pInfo').textContent+='. У причала ждёт торговый корабль'; const mus=sb.t==='museum'&&sb.done; act.hidden=!(up||tr||sb.ruin||shp||mus); act.textContent=sb.ruin?'Восстановить':shp?'Торговый корабль':mus?'Коллекции':up?'Улучшить':'Торговать';
     const w=!!(sb.done&&d.max&&!(sb.t==='explorer'&&foundC)); $('pMinus').hidden=!w; $('pPlus').hidden=!w; $('pMinus').disabled=n<=0; $('pPlus').disabled=n>=maxW(sb)||!freeFolk(); }
   if(!$('work').hidden) renderWork(false);
   const bar=$('confirm'); bar.hidden=!op; refreshCoach(); if(!op) return;
@@ -2090,7 +2176,7 @@ Object.keys(RES_TIP).forEach(id=>{ const el=$(id), go=()=>{ SFX.tap(); toast(RES
 $('finGo').addEventListener('click',()=>{ $('finale').hidden=true; }); $('finPhoto').addEventListener('click',()=>{ $('finale').hidden=true; setPhoto(true); });
 $('catClose').addEventListener('click',()=>{ $('catalog').hidden=true; }); $('tradeClose').addEventListener('click',()=>{ $('trade').hidden=true; });
 $('pAct').addEventListener('click',()=>{ if(selB<0&&selF>=0&&folk[selF]){ SFX.tap(); if(followF===folk[selF]) followF=null; else { followF=folk[selF]; followD=Math.min(cam.dist,15); } updateUI(); return; }
-  const b=buildings[selB]; if(!b) return; if(b.ruin) restoreRuin(); else if(b.t==='pier'&&ship.st==='dock') openShip(); else if(b.t==='market') openTrade(); else upgradeB(selB); });
+  const b=buildings[selB]; if(!b) return; if(b.ruin) restoreRuin(); else if(b.t==='museum'&&b.done){ SFX.tap(); openFinds(); } else if(b.t==='pier'&&ship.st==='dock') openShip(); else if(b.t==='market') openTrade(); else upgradeB(selB); });
 let weatherOn=!matchMedia('(prefers-reduced-motion: reduce)').matches; try{ const w=localStorage.getItem(PREF_KEY+'-weather'); if(w) weatherOn=w==='1'; }catch(e){}
 const hapticLabel=()=>{ $('hapticBtn').textContent='Вибрация: '+(hapticOn?'включена':'выключена'); }; hapticLabel(); $('hapticBtn').hidden=!navigator.vibrate||!coarse;
 $('hapticBtn').addEventListener('click',()=>{ hapticOn=!hapticOn; hapticLabel(); try{ localStorage.setItem(PREF_KEY+'-haptic',hapticOn?'1':'0'); }catch(e){} buzz(20); });
@@ -2190,7 +2276,7 @@ function addOldPlaces(){ // lighthouse on the main island's shore, pavilion on t
 }
 function startWorld(){
   addOldPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
-  wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); lilyT=0; festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
+  wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); lilyT=0; festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
   rebuild(0,W-1,0,H-1);
   while(bldGroup.children.length) bldGroup.remove(bldGroup.children[0]); bldMeshes.length=0; buildings.forEach(b=>{ b.nb=0; addBuildingMesh(b); });
@@ -2200,7 +2286,7 @@ function startWorld(){
 }
 markRegionB(); generate(); if(!load()) generate(); // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=38;
+const VERSION=39;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -2344,7 +2430,7 @@ function frame(now){
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -2356,7 +2442,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ setSeason(v){ seasonForce=v; }, get season(){ return seasonNow+' '+SEASON_NAMES[Math.max(0,seasonNow)]+' snow '+SEA.uSnow.value.toFixed(2)+' leaf '+SEA.uLeafK.value.toFixed(2)+' grass '+SEA.uGrassK.value.toFixed(2)+' leaves '+leafMesh.count+' bflies '+bflyMesh.count+' flakes '+(snowPts.visible?snowGeo.drawRange.count:0); }, get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
+window.__game={ shipBlockTest(){ const b=buildings.find(x=>x.t==='pier'&&x.done); if(!b) return 'no pier'; const keep=bridgeAt.slice(), r0=shipRoute(); for(let c=0;c<N;c++){ const e=Math.abs(c%W-b.i-.5)+Math.abs(Math.floor(c/W)-b.j-.5); if(heights[c]<=1&&e>=3&&e<4.5) bridgeAt[c]=1; } const r1=shipBerth(boatDock()), r2=shipRoute(), end=r2&&r2[r2.length-1]; bridgeAt.set(keep); return 'before '+(r0?r0.length:'none')+' | ring: berth '+(r1?r1.length:'none')+' anchor '+(r2?r2.length+' at '+(end%W)+','+Math.floor(end/W)+' pier '+b.i+','+b.j:'none'); }, shipDbg(){ const d=boatDock(), r1=shipRoute(), keep=bridgeAt.slice(); bridgeAt.fill(0); const r2=shipRoute(); bridgeAt.set(keep); return 'dock '+(d%W)+','+Math.floor(d/W)+' open '+openWater(d)+' route '+(r1?r1.length:'none')+' without bridges '+(r2?r2.length:'none')+' bridges '+JSON.stringify(bridges); }, get finds(){ return finds.map(bitsN).join(',')+' sets '+setsDone()+' n '+findsN(); }, giveFind(s,i){ gainFind(s,i,'Тест'); }, rollFind, openFinds, get hares(){ return hares.filter(h=>h.ok).map(h=>[+h.x.toFixed(1),+h.z.toFixed(1)]); }, setSeason(v){ seasonForce=v; }, get season(){ return seasonNow+' '+SEASON_NAMES[Math.max(0,seasonNow)]+' snow '+SEA.uSnow.value.toFixed(2)+' leaf '+SEA.uLeafK.value.toFixed(2)+' grass '+SEA.uGrassK.value.toFixed(2)+' leaves '+leafMesh.count+' bflies '+bflyMesh.count+' flakes '+(snowPts.visible?snowGeo.drawRange.count:0); }, get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
   finale:()=>openFinale(), setGoals:n=>{ gDone=GOALS.map((g,k)=>k<n?1:0); updateUI(); }, showGoal:k=>showGoal(k), get ui(){ return 'mode '+mode+' tool '+tool.build+'/'+tool.earth+' place '+placeKind+' selB '+selB+' fly '+(camFly?camFly.tx.toFixed(1)+','+camFly.tz.toFixed(1):'-'); }, get music(){ return (musicOn?'on':'off')+' bars '+musBar+' next '+(actx?(musNext-actx.currentTime).toFixed(2):'-')+' bus '+(musBus?musBus.gain.value.toFixed(2):'-'); },
   musicProbe:async sec=>{ const C=new OfflineAudioContext(1,44100*sec,44100), out=C.createGain(); out.gain.value=.8*.6; out.connect(C.destination); let seed=5, notes=0; const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff; for(let b=0;b*MUS_BAR<sec;b++) notes+=musicBar(C,out,b*MUS_BAR+.05,b,false,rnd); const buf=await C.startRendering(), d=buf.getChannelData(0); let pk=0, sq=0; for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(v>pk) pk=v; sq+=v*v; }
     const C2=new OfflineAudioContext(1,44100,44100), o2=C2.createGain(); o2.gain.value=.6; o2.connect(C2.destination); [523,659,784].forEach((f,i)=>mNote(C2,o2,f,.01+i*.11,i<2?.2:.34,.1,'triangle',.01)); const d2=(await C2.startRendering()).getChannelData(0); let pk2=0; for(let i=0;i<d2.length;i++) pk2=Math.max(pk2,Math.abs(d2[i]));
