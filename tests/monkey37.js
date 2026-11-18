@@ -18,8 +18,10 @@ module.exports = async (run) => {
     const check = async tag => { const r = await page.evaluate(() => { const g = window.__game, bad = []; ['wood', 'stone', 'food', 'planks'].forEach(k => { if (!(g[k] >= 0) || !isFinite(g[k])) bad.push(k + '=' + g[k]); });
       g.folk.forEach((f, n) => { if (!isFinite(f.x) || !isFinite(f.z) || !isFinite(f.g.position.y)) bad.push('folk' + n + ' NaN'); if (f.role >= g.buildings.length) bad.push('folk' + n + ' role ' + f.role); });
       if (g.free < 0 || g.free > g.pop) bad.push('free ' + g.free + '/' + g.pop); return { bad, s: 'w' + g.wood + ' p' + g.planks + ' s' + g.stone + ' f' + g.food + ' pop' + g.pop + ' free' + g.free + ' b' + g.buildings.length + ' decor' + g.decor().length + ' resting' + g.resting().length + ' goal' + g.goalIdx() }; }); if (r.bad.length) console.log('BROKEN at', tag, r.bad.join(', ')); return r.s; };
-    const builds = ['Жилой дом', 'Дом лесорубов', 'Хижина собирателя', 'Склад', 'Ферма', 'Лесопилка', 'Каменоломня', 'Рыбацкая хижина', 'Пекарня', 'Столярная'], decors = ['Клумба', 'Фонарь', 'Скамья', 'Колодец', 'Ограда', 'Фонтан', 'Цветущее дерево'];
-    const pickItem = async name => { await tool('place'); await page.waitForTimeout(120); const k = await vis('#catalog .item:has-text("' + name + '")'); if (k) { await k.click(O); return true; } await closeSheets(); return false; };
+    const builds = ['Жилой дом', 'Дом лесорубов', 'Хижина собирателя', 'Склад', 'Ферма', 'Лесопилка', 'Каменоломня', 'Рыбацкая хижина', 'Пекарня', 'Столярная'], decors = ['Клумба', 'Фонарь', 'Скамья', 'Колодец', 'Ограда', 'Фонтан', 'Цветущее дерево', 'Собачья будка', 'Голубятня', 'Подсолнухи', 'Карусель'];
+    const pickItem = async name => { await tool('place'); await page.waitForTimeout(120); const sel = '#catalog .item:has-text("' + name + '")'; let k = await vis(sel);
+      for (const t of ['b', 'd']) { if (k) break; const tb = await vis('.ctab[data-tab="' + t + '"]'); if (tb) { await tb.click(O); await page.waitForTimeout(80); } k = await vis(sel); } // v46: the list has two tabs
+      if (k) { await k.click(O); return true; } await closeSheets(); return false; };
     const count = {}; let fails = 0;
     for (let n = 0; n < Number(process.env.N || 150); n++) {
       const a = ri(100); let m = '';
