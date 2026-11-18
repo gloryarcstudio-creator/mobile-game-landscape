@@ -300,6 +300,8 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: дети. В домах второго и третьего уровня подрастают дети. Днём они бегают у дома, играют в песочнице, катаются с горки, прыгают вокруг стога сена, зимой водят хороводы у снеговиков, а весной у майского дерева. Они приходят на праздники, а вечером и в дождь убегают домой. Нажмите на ребёнка, чтобы узнать, чем он занят.</span></div>
+      <div class="goal"><i>★</i><span>Новое: пять украшений. Песочница, детская горка, стог сена, улей и бочка с цветами. Весной и летом от ульев к цветам и садам летают пчёлы. Жители просят площадки для детей, ульи и стога сена в своих просьбах.</span></div>
       <div class="goal"><i>★</i><span>Новое: имя поселения и летопись. В журнале появилась строка с кнопками «Дать имя» и «Летопись». Летопись сама записывает главные события по годам и временам года, имя видно в журнале, в летописи и на снимках долины.</span></div>
       <div class="goal"><i>★</i><span>Новое: зимой пруды замерзают и жители лепят снеговиков у домов, весной снеговики тают, а на лугах цветут полевые цветы.</span></div>
       <div class="goal"><i>★</i><span>Новое: праздники сезонов. В начале каждого времени года жители празднуют у ратуши, а рядом появляется украшение: весной майское дерево с лентами, летом костёр, осенью урожай, зимой ёлка с огоньками. Жители приходят к нему, а летним вечером собираются у костра.</span></div>
@@ -421,9 +423,12 @@ const DECOR={ flower:{name:'Клумба',wood:1,t:10,desc:'Цветы у дом
   fence:{name:'Ограда',wood:1,t:14,desc:'Соседние ограды сами соединяются в ряд.'}, fountain:{name:'Фонтан',stone:5,t:15,desc:'Жители отдыхают у воды.'}, blossom:{name:'Цветущее дерево',wood:2,t:16,desc:'Его не рубят.'},
   swing:{name:'Качели',wood:3,t:22,desc:'Жители качаются на них, когда отдыхают.'}, scarecrow:{name:'Пугало',wood:2,t:23,desc:'Стережёт поле от ворон.'}, arch:{name:'Цветочная арка',wood:1,planks:2,t:24,desc:'Арка, увитая цветами.'},
   woodpile:{name:'Поленница',wood:4,t:25,desc:'Дрова на зиму, сложенные ровными рядами.'}, birdbath:{name:'Поилка для птиц',stone:2,t:26,desc:'Каменная чаша с водой, к ней прилетают птицы.'},
+  sandbox:{name:'Песочница',wood:2,stone:1,t:27,desc:'Дети строят в ней песочные замки.'}, slide:{name:'Детская горка',wood:2,planks:2,t:28,desc:'Дети забираются по лесенке и скатываются вниз, зимой тоже.'},
+  haystack:{name:'Стог сена',wood:1,t:29,desc:'Сено для овец на зиму, дети прыгают вокруг него.'}, beehive:{name:'Улей',wood:2,planks:1,t:30,desc:'Весной и летом пчёлы летают к цветам и садам вокруг.'},
+  barrel:{name:'Бочка с цветами',wood:2,t:31,desc:'Старая бочка, полная цветов.'},
   statue:{name:'Статуя рыбака',t:17,rare:true,desc:'Каменный рыбак с уловом.'}, sundial:{name:'Солнечные часы',t:18,rare:true,desc:'Тень показывает время дня.'}, birdhouse:{name:'Скворечник',t:19,rare:true,desc:'Домик для птиц на высоком шесте.'},
   vane:{name:'Флюгер',t:20,rare:true,desc:'Показывает, откуда дует ветер.'}, vase:{name:'Расписная ваза',t:21,rare:true,desc:'Большая ваза с заморскими цветами.'} };
-const DECOR_BY_T={10:'flower',11:'lantern',12:'bench',13:'well',14:'fence',15:'fountain',16:'blossom',17:'statue',18:'sundial',19:'birdhouse',20:'vane',21:'vase',22:'swing',23:'scarecrow',24:'arch',25:'woodpile',26:'birdbath'};
+const DECOR_BY_T={10:'flower',11:'lantern',12:'bench',13:'well',14:'fence',15:'fountain',16:'blossom',17:'statue',18:'sundial',19:'birdhouse',20:'vane',21:'vase',22:'swing',23:'scarecrow',24:'arch',25:'woodpile',26:'birdbath',27:'sandbox',28:'slide',29:'haystack',30:'beehive',31:'barrel'};
 const FINDS=[ // collections: 5 sets of 4 finds, saved as bit masks in `fd`
   {name:'Старые монеты',who:'находят, когда копают землю и открывают тайники',items:['медная монета','серебряная монета','монета с короной','золотая монета'],r:{stone:10}},
   {name:'Черепки',who:'находят строители и в руинах забытых мест',items:['осколок кувшина','расписная плитка','глиняная птичка','целая чаша'],r:{planks:8}},
@@ -767,7 +772,7 @@ function placeInst(mesh,k,c,scaleMul){
   dummy.position.set(x+wdx(x,z),curY[c],z+wdz(x,z)); dummy.rotation.set(0,r3*6.28,0); dummy.scale.setScalar((.85+r3*.4)*scaleMul); dummy.updateMatrix(); mesh.setMatrixAt(k,dummy.matrix);
 }
 function refreshObjects(){
-  const rc=[0,0,0,0,0], nc=[0,0,0,0,0]; let t=0,o=0,r=0,bu=0,be=0,fr=0,d1=0,d2=0,d3=0,d4=0,d5=0,d5r=0,d6=0,d7=0; archMesh.visible=false; restN=0; fountCells.length=0;
+  const rc=[0,0,0,0,0], nc=[0,0,0,0,0], n3=[0,0,0,0,0]; hiveCells.length=0; let t=0,o=0,r=0,bu=0,be=0,fr=0,d1=0,d2=0,d3=0,d4=0,d5=0,d5r=0,d6=0,d7=0; archMesh.visible=false; restN=0; fountCells.length=0;
   for(let c=0;c<N;c++){ const k=obj[c]; if(!k||(dragD&&dragD.c===c)) continue;
     if(k===T_TREE) placeInst(treeMesh,t++,c,growS[c]); else if(k===T_ORCHARD) placeInst(orchMesh,o++,c,1.05); else if(k===T_FRUIT) placeInst(fruitMesh,fr++,c,1.05); else if(k===T_BOULDER) placeInst(rockMesh,r++,c,1);
     else if(k===T_BUSH) placeInst(bushMesh,bu++,c,1.15); else if(k===T_BUSH_EMPTY) placeInst(bushEMesh,be++,c,1.15);
@@ -779,11 +784,12 @@ function refreshObjects(){
     else if(k===15){ restN++; if(d6<40){ fountCells.push(c); placeDecor(fountMesh,d6++,c); } } else if(k===16){ if(d7<160) placeDecor(blossomMesh,d7++,c); }
     else if(k>=17&&k<=21){ if(rc[k-17]<30) placeDecor(RARE_MESH[k-17],rc[k-17]++,c); }
     else if(k>=22&&k<=26){ if(k===22) restN++; if(nc[k-22]<120) placeDecor(DECO2_MESH[k-22],nc[k-22]++,c); }
+    else if(k>=27&&k<=31){ if(k===30&&!hidden(c)) hiveCells.push(c); if(n3[k-27]<120) placeDecor(DECO3_MESH[k-27],n3[k-27]++,c); }
     else if(k===T_ARCH){ const i=c%W, j=(c-i)/W; archMesh.visible=true; archMesh.position.set(i+.5+wdx(i+.5,j+.5),curY[c],j+.5+wdz(i+.5,j+.5)); archMesh.rotation.y=.3; } }
   dying.forEach(d=>{ const s=Math.max(.001,1-d.t); if(d.type===T_TREE) placeInst(treeMesh,t++,d.c,s); else if(d.type===T_BOULDER) placeInst(rockMesh,r++,d.c,s); else placeInst(bushEMesh,be++,d.c,s*1.15); });
   treeMesh.count=t; orchMesh.count=o; fruitMesh.count=fr; rockMesh.count=r; bushMesh.count=bu; bushEMesh.count=be;
   glowMesh.count=d2; poolMesh.count=d2; glowMesh.instanceMatrix.needsUpdate=true; poolMesh.instanceMatrix.needsUpdate=true;
-  RARE_MESH.forEach((m,q)=>{ m.count=rc[q]; m.instanceMatrix.needsUpdate=true; }); DECO2_MESH.forEach((m,q)=>{ m.count=nc[q]; m.instanceMatrix.needsUpdate=true; });
+  RARE_MESH.forEach((m,q)=>{ m.count=rc[q]; m.instanceMatrix.needsUpdate=true; }); DECO2_MESH.forEach((m,q)=>{ m.count=nc[q]; m.instanceMatrix.needsUpdate=true; }); DECO3_MESH.forEach((m,q)=>{ m.count=n3[q]; m.instanceMatrix.needsUpdate=true; }); beeV++;
   flowerMesh.count=d1; lanternMesh.count=d2; benchMesh.count=d3; wellMesh.count=d4; wellMesh.instanceMatrix.needsUpdate=true; fenceMesh.count=d5; railMesh.count=d5r; fountMesh.count=d6; blossomMesh.count=d7; [fenceMesh,railMesh,fountMesh,blossomMesh].forEach(m=>m.instanceMatrix.needsUpdate=true);
   [treeMesh,orchMesh,fruitMesh,rockMesh,bushMesh,bushEMesh,flowerMesh,lanternMesh,benchMesh].forEach(m=>m.instanceMatrix.needsUpdate=true); shadowDirty=true;
 }
@@ -1034,7 +1040,24 @@ const DECO2_MESH=(()=>{ const CY2=(rt,rb,h,n,x,y,z,color)=>({geo:new THREE.Cylin
   [LOG(.065,-.13), LOG(.065,0), LOG(.065,.13), LOG(.18,-.065), LOG(.18,.065), LOG(.29,0), BX(.03,.36,.03,-.29,.18,-.2,0x7c5c3c), BX(.03,.36,.03,-.29,.18,.2,0x7c5c3c), BX(.03,.36,.03,.29,.18,-.2,0x7c5c3c), BX(.03,.36,.03,.29,.18,.2,0x7c5c3c)],
   [CY2(.06,.09,.3,8,0,.15,0,0xb7bcb6), CY2(.2,.1,.08,10,0,.34,0,0xc2c7c1), CY2(.17,.17,.01,10,0,.381,0,0x58b4c9), IC(.045,.13,.42,0,0x8a6a47), IC(.03,.17,.46,0,0x8a6a47), BX(.04,.01,.02,.205,.46,0,0xe8a23a)]
   ].map(parts=>{ const m=new THREE.InstancedMesh(merge(parts),matFlat,120); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.count=0; scene.add(m); return m; }); })();
-const DECOR_MESH={10:flowerMesh,11:lanternMesh,12:benchMesh,13:wellMesh,14:{geometry:fenceGhostGeo},15:fountMesh,16:blossomMesh,17:RARE_MESH[0],18:RARE_MESH[1],19:RARE_MESH[2],20:RARE_MESH[3],21:RARE_MESH[4],22:DECO2_MESH[0],23:DECO2_MESH[1],24:DECO2_MESH[2],25:DECO2_MESH[3],26:DECO2_MESH[4]};
+const hiveCells=[]; let beeV=0;
+const DECO3_MESH=(()=>{ const CY3=(rt,rb,h,n,x,y,z,color)=>({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M4(x,y,z),color}), IC3=(r,d,x,y,z,color,sy=1)=>({geo:new THREE.IcosahedronGeometry(r,d),m:M4(x,y,z,1,sy,1),color});
+  const L=Math.hypot(.51,.59), th=Math.atan2(.51,.59), CH=(w,h,x,y,color)=>({geo:new THREE.BoxGeometry(w,h,L).rotateX(th),m:M4(x,y,.125),color});
+  return [
+  [BX(.72,.09,.06,0,.045,-.33,0xa8794e), BX(.72,.09,.06,0,.045,.33,0xa8794e), BX(.06,.09,.6,-.33,.045,0,0xa8794e), BX(.06,.09,.6,.33,.045,0,0xa8794e),
+   BX(.6,.05,.6,0,.04,0,0xf0d9a0), IC3(.11,1,.12,.07,-.1,0xe6cb8a,.6), BX(.08,.07,.08,-.13,.095,-.13,0xe6cb8a), BX(.045,.05,.045,-.13,.15,-.13,0xe6cb8a),
+   CY3(.045,.035,.07,8,-.16,.1,.15,0xe0533f), BX(.02,.012,.15,.17,.075,.12,0x7c5c3c,.6), BX(.06,.012,.06,.21,.075,.18,0x4f86c6,.6)],
+  [BX(.03,.6,.03,-.11,.3,-.36,0x7c5c3c), BX(.03,.6,.03,.11,.3,-.36,0x7c5c3c)].concat([.12,.24,.36,.48].map(y=>BX(.22,.025,.025,0,y,-.36,0xc79a62)),
+   [BX(.03,.56,.03,-.12,.28,-.18,0x7c5c3c), BX(.03,.56,.03,.12,.28,-.18,0x7c5c3c), BX(.28,.04,.21,0,.56,-.27,0xc79a62), BX(.02,.14,.2,-.13,.64,-.27,0x7c5c3c), BX(.02,.14,.2,.13,.64,-.27,0x7c5c3c),
+    CH(.22,.03,0,.305,0xe0533f), CH(.025,.07,-.115,.335,0xc8433a), CH(.025,.07,.115,.335,0xc8433a), BX(.22,.03,.08,0,.05,.44,0xe0533f)]),
+  [IC3(.3,1,0,.2,0,0xe6c35c,.9), IC3(.2,1,0,.4,0,0xdcb54e,.8), IC3(.09,0,0,.55,0,0xd4ad48), CY3(.014,.014,.8,5,0,.4,0,0x7c5c3c), BX(.14,.02,.04,.27,.01,.22,0xe6c35c,.5), BX(.12,.02,.04,-.25,.01,.25,0xdcb54e,-.4)],
+  [BX(.04,.2,.04,-.14,.1,-.14,0x6b4a30), BX(.04,.2,.04,.14,.1,-.14,0x6b4a30), BX(.04,.2,.04,-.14,.1,.14,0x6b4a30), BX(.04,.2,.04,.14,.1,.14,0x6b4a30), BX(.4,.04,.4,0,.21,0,0x8a6a47),
+   CY3(.17,.19,.09,10,0,.275,0,0xd9a441), CY3(.155,.17,.08,10,0,.36,0,0xc9923a), CY3(.12,.155,.08,10,0,.44,0,0xd9a441), CY3(.06,.12,.07,10,0,.515,0,0xc9923a), IC3(.06,0,0,.56,0,0xd9a441),
+   BX(.07,.04,.02,0,.255,.185,0x3a2a20), IC3(.035,0,.24,.05,.16,0xf28ab0), IC3(.03,0,-.22,.05,.2,0xffd166), BX(.012,.05,.012,.24,.025,.16,0x5aa55a), BX(.012,.05,.012,-.22,.025,.2,0x5aa55a)],
+  [CY3(.17,.15,.16,10,0,.08,0,0xa0703f), CY3(.15,.17,.16,10,0,.24,0,0xa0703f), CY3(.176,.176,.025,10,0,.07,0,0x5a4a3c), CY3(.176,.176,.025,10,0,.25,0,0x5a4a3c), CY3(.15,.15,.01,10,0,.322,0,0x5a3f2a),
+   IC3(.08,0,-.06,.37,.04,0x5aa55a), IC3(.07,0,.07,.36,-.05,0x4a965a)].concat([[0,.44,0,0xf28ab0],[-.09,.42,-.06,0xffd166],[.09,.41,.06,0xfff4dc],[.08,.43,-.08,0xd9694f],[-.08,.4,.09,0xb58be0],[.02,.41,.12,0xf28ab0],[-.12,.38,-.01,0xfff4dc]].map(p=>IC3(.048,0,p[0],p[1],p[2],p[3])))
+  ].map(parts=>{ const m=new THREE.InstancedMesh(merge(parts),matFlat,120); m.castShadow=true; m.receiveShadow=true; m.frustumCulled=false; m.count=0; scene.add(m); return m; }); })();
+const DECOR_MESH={10:flowerMesh,11:lanternMesh,12:benchMesh,13:wellMesh,14:{geometry:fenceGhostGeo},15:fountMesh,16:blossomMesh,17:RARE_MESH[0],18:RARE_MESH[1],19:RARE_MESH[2],20:RARE_MESH[3],21:RARE_MESH[4],22:DECO2_MESH[0],23:DECO2_MESH[1],24:DECO2_MESH[2],25:DECO2_MESH[3],26:DECO2_MESH[4],27:DECO3_MESH[0],28:DECO3_MESH[1],29:DECO3_MESH[2],30:DECO3_MESH[3],31:DECO3_MESH[4]};
 const ghostDecor=new THREE.Mesh(flowerMesh.geometry,matFlat); ghostDecor.visible=false; ghostDecor.castShadow=true; scene.add(ghostDecor);
 const ghostTile=new THREE.Mesh(new THREE.RingGeometry(.3,.47,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x8be28a,transparent:true,opacity:.9,depthWrite:false,depthTest:false})); ghostTile.visible=false; ghostTile.renderOrder=5; scene.add(ghostTile);
 
@@ -1438,6 +1461,7 @@ function chronList(){ const L=[], ok=(k,v,t)=>{ if(v) L.push([k,t]); };
   ok('ship',ship.st==='dock','К причалу впервые пришёл торговый корабль'); ok('rare1',Object.keys(rareN).some(k=>rareN[k]>0),'Купец с корабля привёз первую диковину');
   ok('set1',setsDone()>=1,'Собрана первая коллекция находок'); ok('set5',setsDone()>=5,'Собраны все пять коллекций находок');
   ok('win1',weatherOn&&seasonForce<0&&seasonNow===3,'Первая зима: долину засыпало снегом');
+  { let pl=false, hv=false; for(let c=0;c<N;c++){ if(obj[c]===27||obj[c]===28) pl=true; else if(obj[c]===30) hv=true; } ok('play1',pl,'Для детей устроили первую площадку'); ok('hive1',hv,'Поставили первый улей: над цветами летают пчёлы'); }
   const y=Math.floor(Math.max(0,playT)/1440)+1; if(y>=2) ok('y'+y,true,'Начался '+(ORD[y]||y+'-й')+' год жизни в долине');
   return L; }
 function chronScan(quiet){ for(const [k,t] of chronList()){ if(chronKeys.has(k)) continue; chronKeys.add(k); if(!quiet) chronAdd(t); } }
@@ -1703,6 +1727,109 @@ function updateFolk(dt,t){
   }
   drawFolk();
 }
+/* version 43: children by the improved houses; they play in sandboxes, on slides, round haystacks, snowmen and the maypole, come to the feasts and run home in the evening */
+const KID_N=8, KID_NM=['Тёма','Маша','Лёва','Соня','Ваня','Даша','Миша','Варя'], KID_COL=[0xf2a65a,0x6fb3e0,0xf06f8f,0x8cc65a,0xb58be0,0xf2d04f,0x5fc7b5,0xe8845a].map(c=>new THREE.Color(c));
+const kidBody=new THREE.InstancedMesh(bodyGeo,new THREE.MeshLambertMaterial({color:0xffffff}),KID_N), kidHead=new THREE.InstancedMesh(headGeo,headMat,KID_N), kidBlob=new THREE.InstancedMesh(blobGeo,blobMat,KID_N), kidD=new THREE.Object3D(), kids=[]; let kidT=0;
+[kidBody,kidHead,kidBlob].forEach(m=>{ m.frustumCulled=false; m.count=0; scene.add(m); });
+for(let k=0;k<KID_N;k++) kids.push({b:null,k,x:0,z:0,y:0,tx:0,tz:0,wait:0,rot:0,ph:k*2.3,ok:false,grow:0,st:'home',path:null,pi:0,next:'',play:-1,pk:0,pt:0,t0:0,slot:0,think:0,fested:false,col:KID_COL[k]});
+const KID_CAP={27:3,28:2,29:2,snow:2,may:4};
+const kidLand=(c,b)=>heights[c]>=2&&Math.abs(heights[c]-heights[idx(b.i,b.j)])<=1&&!bld[c]&&!hidden(c)&&!bridgeAt[c]&&!stairCell[c]&&c!==decC&&(!obj[c]||obj[c]===10)&&!(op&&op.type==='earth'&&op.cells&&op.cells.has(c));
+function kidSpot(b){ for(let n=0;n<14;n++){ const front=Math.random()<.75, x=front?b.i-.6+Math.random()*3.2:(Math.random()<.5?b.i-1:b.i+2)+Math.random(), z=front?b.j+2+Math.random()*.95:b.j+Math.random()*2.9, i=Math.floor(x), j=Math.floor(z);
+  if(!inb(i,j)||!kidLand(idx(i,j),b)) continue; return [clamp(x,i+.15,i+.85),clamp(z,j+.15,j+.85)]; }
+  const L=[]; for(let j=b.j-2;j<=b.j+3;j++) for(let i=b.i-2;i<=b.i+3;i++) if(inb(i,j)&&kidLand(idx(i,j),b)) L.push([i,j]); // a cramped house: any free cell close by
+  if(!L.length) return null; const q=L[Math.floor(Math.random()*L.length)]; return [q[0]+.2+Math.random()*.6,q[1]+.2+Math.random()*.6]; }
+function kidPlayKind(c){ const k=obj[c], w=seasonK.winter>.5; if(hidden(c)) return 0;
+  if(k===28) return 28; if((k===27||k===29)&&!w) return k;
+  if(!k&&w&&snowmen.some(q=>q.c===c&&!q.melt&&q.g>.8)) return 'snow'; return 0; }
+const kidAt=(c,me)=>kids.filter(h=>h!==me&&h.b&&h.ok&&h.play===c&&(h.st==='play'||h.st==='walk'&&h.next==='play')).length;
+const kidDoor=h=>x=>{ const b=h.b, i=x%W, j=(x-i)/W; return j===b.j+2&&(i===b.i||i===b.i+1)&&!bld[x]; };
+const kidNear=h=>x=>inRing(x,h.b)&&kidLand(x,h.b);
+const kidFest=x=>{ const hb=buildings[0], i=x%W, j=(x-i)/W; return !!hb&&!bld[x]&&x!==decC&&heights[x]>=2&&j>=hb.j+2&&j<=hb.j+3&&i>=hb.i-1&&i<=hb.i+2; };
+function kidGo(h,goal,next,max){ const p=bfsPath(cellAt(h.x,h.z),goal); if(!p||p.length>max) return false; h.path=p; h.pi=0; h.next=next; h.st='walk'; return true; }
+function kidTryPlay(h){
+  if(decShown()&&seasonNow===0&&Math.random()<.5&&kidAt(decC,h)<KID_CAP.may&&kidGo(h,x=>decRing(x)&&!bld[x]&&heights[x]>=2,'play',16)){ h.play=decC; h.pk='may'; return true; }
+  let any=false; for(let c=0;c<N&&!any;c++) if(obj[c]>=27&&obj[c]<=29) any=true; if(!any&&!snowmen.length) return false;
+  if(!kidGo(h,x=>{ const pk=kidPlayKind(x); return !!pk&&kidAt(x,h)<KID_CAP[pk]; },'play',16)) return false;
+  const g=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.play=g; h.pk=kidPlayKind(g); return true; }
+function kidArrive(h,t){ h.path=null;
+  if(h.next==='play'){ h.st='play'; h.pt=14+Math.random()*14; h.t0=t; const used=new Set(kids.filter(o=>o!==h&&o.st==='play'&&o.play===h.play).map(o=>o.slot)); let q=0; while(used.has(q)) q++; h.slot=q; }
+  else if(h.next==='fest'){ h.st='fest'; h.wait=1+Math.random(); }
+  else if(h.next==='in') h.st='in';
+  else { h.st='home'; h.tx=h.x; h.tz=h.z; h.wait=1+Math.random()*3; } }
+function kidPose(h,t){ const c=h.play, i=c%W, j=(c-i)/W, cx=i+.5, cz=j+.5, u=t-h.t0, m=reducedMotion?.4:1;
+  if(h.pk==='may'){ const p=decPos(), a=u*.9+h.slot*Math.PI/2; h.x=p[0]+Math.sin(a)*.62; h.z=p[1]+Math.cos(a)*.62; h.rot=a+Math.PI/2; return [null,Math.abs(Math.sin(t*6+h.ph))*.08*m]; }
+  if(h.pk==='snow'){ const a=u*.7+h.slot*Math.PI; h.x=cx+Math.sin(a)*.36; h.z=cz+Math.cos(a)*.36; h.rot=a+Math.PI/2; return [null,Math.abs(Math.sin(t*7+h.ph))*.05*m]; }
+  if(h.pk===29){ const a=u*1.1+h.slot*Math.PI; h.x=cx+Math.sin(a)*.42; h.z=cz+Math.cos(a)*.42; h.rot=a+Math.PI/2; return [null,Math.abs(Math.sin(t*5+h.ph))*.14*m]; }
+  const r=Math.round(hash(i+5,j+9)*4)*Math.PI/2, cs=Math.cos(r), sn=Math.sin(r), P=(lx,lz)=>{ h.x=cx+lx*cs+lz*sn; h.z=cz-lx*sn+lz*cs; }, F=a=>{ h.rot=a+r; };
+  if(h.pk===27){ const S=[[-.15,-.12],[.16,.04],[-.04,.19]][h.slot%3]; P(S[0],S[1]); F(Math.atan2(-S[0],-S[1])); const dig=Math.sin(t*1.3+h.ph)>.6; return [curY[c]+.03,dig?Math.abs(Math.sin(t*9+h.ph))*.1*m:Math.abs(Math.sin(t*7+h.ph))*.012]; }
+  const v=(u+h.slot*2.15)%4.3; // the slide: climb the ladder, sit at the top, slide down, run round to the ladder again
+  if(v<1){ P(0,-.47+.1*v); F(0); return [curY[c]+.56*v,0]; }
+  if(v<1.4){ P(0,-.27); F(0); return [curY[c]+.58,0]; }
+  if(v<2){ const e=((v-1.4)/.6)**2; P(0,-.17+.59*e); F(0); return [curY[c]+.58-.51*e,0]; }
+  if(v<2.3){ P(0,.5); F(0); return [curY[c],Math.abs(Math.sin((v-2)/.3*Math.PI))*.1*m]; }
+  const L1=.37, L2=.86, L3=.36, d=(v-2.3)/2*(L1+L2+L3);
+  if(d<L1){ const e=d/L1; P(-.36*e,.5-.1*e); F(Math.atan2(-.36,-.1)); }
+  else if(d<L1+L2){ const e=(d-L1)/L2; P(-.36,.4-.86*e); F(Math.PI); }
+  else { const e=Math.min(1,(d-L1-L2)/L3); P(-.36+.36*e,-.46); F(Math.PI/2); }
+  return [null,Math.abs(Math.sin(t*12+h.ph))*.05*m]; }
+function kidAct(h){ if(h.st==='play') return {27:'лепит куличики в песочнице',28:seasonK.winter>.5?'катается с горки по снегу':'катается с горки',29:'прыгает вокруг стога сена',snow:'водит хоровод вокруг снеговика',may:'водит хоровод у майского дерева'}[h.pk]||'играет';
+  if(h.st==='fest') return 'празднует у ратуши'; if(h.st==='walk') return h.next==='play'?'бежит играть':h.next==='in'?'бежит домой':h.next==='fest'?'бежит на праздник':'возвращается к дому'; return 'играет у дома'; }
+function updateKids(dt,t){
+  if((kidT-=dt)<=0){ kidT=2.5; homeOut(buildings.filter(b=>b.t==='house'&&b.done&&(b.lvl||1)>=2&&!hidden(idx(b.i,b.j))),b=>(b.lvl||1)>=3?2:1,kids);
+    if(!chronKeys.has('kid1')&&kids.some(h=>h.b)){ chronOnce('kid1','В улучшенных домах подросли первые дети'); toast('В улучшенном доме подрос ребёнок. Дети бегают у дома, а песочницы и горки из списка украшений им особенно нравятся','good',6000); }
+    if(kids.filter(h=>h.b).length>=KID_N) chronOnce('kid8','В долине уже восемь детей'); }
+  const wantIn=eve>.7||(weather.cur==='rain'&&weather.k>.5), fest=festT>2&&!!buildings[0];
+  let n=0;
+  for(const h of kids){ if(!h.b){ h.st='home'; h.play=-1; continue; } const b=h.b;
+    if(!h.ok){ const p=kidSpot(b); if(!p) continue; h.x=h.tx=p[0]; h.z=h.tz=p[1]; h.ok=true; h.grow=0; h.st=wantIn?'in':'home'; h.path=null; h.play=-1; h.wait=1+Math.random()*3; h.think=Math.random(); }
+    if(!fest) h.fested=false;
+    if((h.think-=dt)<=0){ h.think=.8+Math.random()*.6;
+      if(wantIn&&h.st!=='in'&&!(h.st==='walk'&&h.next==='in')){ h.play=-1; if(!kidGo(h,kidDoor(h),'in',40)) h.st='in'; }
+      else if(!wantIn&&h.st==='in'&&h.grow<=.01&&Math.random()<.35){ const p=kidLand(cellAt(b.i+1,b.j+2.15),b)?[b.i+1,b.j+2.15]:kidSpot(b); if(p){ h.x=p[0]; h.z=p[1]; h.st='home'; const q=kidSpot(b); h.tx=q?q[0]:h.x; h.tz=q?q[1]:h.z; h.wait=0; } }
+      else if(fest&&!wantIn&&(h.st==='home'||h.st==='play')&&!h.fested){ h.fested=true; h.play=-1; kidGo(h,kidFest,'fest',30); } }
+    let hop=0, lift=null;
+    if(h.st==='walk'){ const tc=h.path[h.pi];
+      if(tc===undefined) kidArrive(h,t);
+      else { if(!walkable(tc,realH)||bld[tc]||hidden(tc)){ h.ok=false; continue; }
+        const last=h.pi===h.path.length-1, o=last?(h.next==='play'?0:.3):.15, tx=tc%W+.5+Math.sin(h.ph)*o, tz=Math.floor(tc/W)+.5+Math.cos(h.ph)*o, dx=tx-h.x, dz=tz-h.z, d=Math.hypot(dx,dz), sp=1.7*(pathM[tc]?1.3:1)*dt;
+        if(d<=sp){ h.x=tx; h.z=tz; if(++h.pi>=h.path.length) kidArrive(h,t); } else { h.x+=dx/d*sp; h.z+=dz/d*sp; h.rot=Math.atan2(dx,dz); }
+        hop=Math.abs(Math.sin(t*12+h.ph))*.05; } }
+    else if(h.st==='home'){ const dx=h.tx-h.x, dz=h.tz-h.z, d=Math.hypot(dx,dz);
+      if(d<.03){ if((h.wait-=dt)<=0){ h.wait=2+Math.random()*5;
+          if(Math.hypot(h.x-b.i-1,h.z-b.j-1)>4.5){ if(!kidGo(h,kidNear(h),'home',40)) h.ok=false; }
+          else if(!(Math.random()<.5&&!wantIn&&!fest&&kidTryPlay(h))){ const p=kidSpot(b); if(p&&Math.hypot(p[0]-h.x,p[1]-h.z)<3.2&&kidLand(cellAt((h.x+p[0])/2,(h.z+p[1])/2),b)){ h.tx=p[0]; h.tz=p[1]; } else if(!p) h.ok=false; } }
+        else hop=reducedMotion?0:Math.sin(t*.5+h.ph)>.3?Math.max(0,Math.sin(t*5+h.ph))*.07:0; }
+      else { const sp=Math.min(d,1.1*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; h.rot=Math.atan2(dx,dz); hop=Math.abs(Math.sin(t*12+h.ph))*.05; } }
+    else if(h.st==='play'){ h.pt-=dt; const ok=h.pk==='may'?(decShown()&&seasonNow===0&&h.play===decC):kidPlayKind(h.play)===h.pk;
+      if(!ok||h.pt<=0){ h.play=-1; if(!kidGo(h,kidNear(h),'home',40)){ h.ok=false; continue; } }
+      else { const r=kidPose(h,t); lift=r[0]; hop=r[1]; } }
+    else if(h.st==='fest'){ const hb=buildings[0]; if(hb) h.rot=Math.atan2(hb.i+1-h.x,hb.j+1-h.z); hop=reducedMotion?0:Math.abs(Math.sin(t*6.5+h.ph))*.16; if(!fest&&(h.wait-=dt)<=0&&!kidGo(h,kidNear(h),'home',40)) h.ok=false; }
+    else if(h.st==='in'){ const dx=b.i+1-h.x, dz=b.j+2.02-h.z, d=Math.hypot(dx,dz);
+      if(d>.05&&h.grow>.01&&d<1.6){ const sp=Math.min(d,1.2*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; h.rot=Math.atan2(dx,dz); hop=Math.abs(Math.sin(t*12+h.ph))*.04; } else h.grow=Math.max(0,h.grow-dt*2.5); }
+    if(h.st!=='in') h.grow=Math.min(1,h.grow+dt*2);
+    if(h.grow<=.01) continue;
+    let wx, wz; if(h.st==='play'){ const pc=h.play, pi=pc%W, pj=(pc-pi)/W; wx=wdx(pi+.5,pj+.5); wz=wdz(pi+.5,pj+.5); } else { wx=wdx(h.x,h.z); wz=wdz(h.x,h.z); }
+    const gy=standY(h.x,h.z), y=(lift!==null?lift:gy)+hop, g=h.grow; h.y=y;
+    kidD.position.set(h.x+wx,y,h.z+wz); kidD.rotation.set(0,h.rot,0); kidD.scale.setScalar(.6*g); kidD.updateMatrix(); kidBody.setMatrixAt(n,kidD.matrix); kidBody.setColorAt(n,h.col);
+    kidD.position.y=y-.05*g; kidD.scale.setScalar(.76*g); kidD.updateMatrix(); kidHead.setMatrixAt(n,kidD.matrix);
+    kidD.position.y=Math.min(gy,y); kidD.scale.setScalar(.6*g); kidD.updateMatrix(); kidBlob.setMatrixAt(n,kidD.matrix); n++; }
+  kidBody.count=kidHead.count=kidBlob.count=n; if(n){ kidBody.instanceMatrix.needsUpdate=kidHead.instanceMatrix.needsUpdate=kidBlob.instanceMatrix.needsUpdate=true; kidBody.instanceColor.needsUpdate=true; } }
+/* bees fly from the hives to the flowers and gardens around in spring and summer */
+const BEE_N=48, beeMesh=new THREE.InstancedMesh(merge([{geo:new THREE.IcosahedronGeometry(.032,0),m:M4(0,0,0,1,1,1.4),color:0xf2c02c},{geo:new THREE.BoxGeometry(.066,.066,.018),m:M4(0,0,-.008),color:0x2f2a24},
+  {geo:new THREE.BoxGeometry(.055,.006,.03),m:M4(-.034,.03,-.004),color:0xf4f8ff},{geo:new THREE.BoxGeometry(.055,.006,.03),m:M4(.034,.03,-.004),color:0xf4f8ff}]),matFlat,BEE_N), beeFl=[]; let beeV2=-1;
+beeMesh.frustumCulled=false; beeMesh.count=0; scene.add(beeMesh);
+function updateBees(dt,t){
+  const s=seasonNow<0?1:seasonNow, per=s===3?0:s===2?2:(gfxFast?3:4), on=per>0&&eve<.55&&!(weather.cur==='rain'&&weather.k>.4)&&seasonK.winter<.4&&hiveCells.length>0;
+  if(!on){ beeMesh.count=0; return; }
+  if(beeV2!==beeV){ beeV2=beeV; beeFl.length=0; hiveCells.forEach(c0=>{ const i=c0%W, j=(c0-i)/W, L=[]; for(let y=j-3;y<=j+3;y++) for(let x=i-3;x<=i+3;x++){ if(!inb(x,y)) continue; const c=idx(x,y), k=obj[c]; if(k===10||k===16||k===24||k===31||k===T_ORCHARD||k===T_FRUIT||k===T_BUSH) L.push(c); } beeFl.push(L); }); }
+  let n=0; for(let q=0;q<hiveCells.length&&n<BEE_N;q++){ const c0=hiveCells[q], i=c0%W, j=(c0-i)/W, hx=i+.5, hz=j+.5, hy=curY[c0]+.32, L=beeFl[q]||[];
+    for(let e=0;e<per&&n<BEE_N;e++){ const ph=q*2.1+e*1.7, sp=.42+e*.11, f=L.length?L[(e*3+q)%L.length]:-1;
+      const pos=tt=>{ if(f>=0){ const fi=f%W, fj=(f-fi)/W, k=obj[f], fy=curY[f]+(k===T_ORCHARD||k===T_FRUIT?.6:k===16?.62:k===T_BUSH?.32:k===31?.46:.2), u=.5-.5*Math.cos(tt*sp+ph);
+          return [hx+(fi+.5-hx)*u+Math.sin(tt*5.3+ph)*.07, hy+(fy-hy)*u+Math.sin(u*Math.PI)*.35+Math.sin(tt*7+ph)*.03, hz+(fj+.5-hz)*u+Math.cos(tt*4.7+ph)*.07]; }
+        const a=tt*(.9+e*.2)+ph, r=.3+.12*Math.sin(tt*.7+e); return [hx+Math.cos(a)*r, hy+.12+Math.sin(tt*2+e)*.08, hz+Math.sin(a)*r]; };
+      const p=pos(t), p2=pos(t+.05);
+      dummy.position.set(p[0]+wdx(p[0],p[2]),p[1],p[2]+wdz(p[0],p[2])); dummy.rotation.set(0,Math.atan2(p2[0]-p[0],p2[2]-p[2]),0); dummy.scale.setScalar(1); dummy.updateMatrix(); beeMesh.setMatrixAt(n++,dummy.matrix); } }
+  beeMesh.count=n; if(n) beeMesh.instanceMatrix.needsUpdate=true; }
 const freeFolk=()=>folk.filter(f=>f.role<0).length;
 function wellNear(b){ for(let j=b.j-4;j<=b.j+5;j++) for(let i=b.i-4;i<=b.i+5;i++) if(inb(i,j)&&obj[idx(i,j)]===13) return true; return false; }
 const houseN=()=>buildings.filter(b=>b.t==='house'&&b.done).length;
@@ -1962,6 +2089,8 @@ function selectAt(sx,sy){
   const k=nearestOnScreen(sx,sy,46,put=>buildings.forEach((b,q)=>{ if(!hidden(idx(b.i,b.j))) put(q,b.i+1,levelY(heights[idx(b.i,b.j)])+.5,b.j+1); }));
   const dB=nearD, kd=decShown()?nearestOnScreen(sx,sy,30,put=>{ const p=decPos(); put(0,p[0],curY[decC]+.55,p[1]); }):-1, dD=nearD; nearD=dB;
   if(kd>=0&&kf<0&&(k<0||dD<dB)){ SFX.tap(); toast(DEC_TIP[Math.max(0,seasonNow)],'',3800); return; }
+  const kq=kf<0?nearestOnScreen(sx,sy,24,put=>kids.forEach((h,q)=>{ if(h.b&&h.ok&&h.grow>.5) put(q,h.x,h.y+.15,h.z); })):-1, dK=nearD; nearD=dB;
+  if(kq>=0&&(k<0||dK<dB)){ SFX.tap(); toast(KID_NM[kids[kq].k]+' '+kidAct(kids[kq])+'. Дети растут в домах второго и третьего уровня','',4200); return; }
   if(kf>=0&&(k<0||(dF<=196&&dF<=nearD))){ selB=-1; selF=kf; SFX.tap(); updateUI(); return; }
   selF=-1; selB=k; if(k>=0){ const e=bldMeshes[k]; if(buildings[k].done&&!pops.some(p=>p.m===e.m)){ e.m.scale.setScalar(.9); pops.push({m:e.m,t:.6}); } } updateUI();
 }
@@ -2323,7 +2452,7 @@ function showGoal(k){
   else if(k===13){ setM('build'); toast('Уют '+comfort()+' из '+2*comfortNeed()+'. Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая','',6500); }
   SFX.tap(); updateUI(); }
 /* ───────────── residents' wishes: small optional requests, no timers and no penalties ───────────── */
-const WISH_ACC={flower:'клумбу',lantern:'фонарь',bench:'скамью',well:'колодец',blossom:'цветущее дерево',fountain:'фонтан',swing:'качели',birdbath:'поилку для птиц',woodpile:'поленницу'}, WISH_TY=['decor','square','fence','flowers','path','pond','hill','shore','scare'], WISH_FROM=7;
+const WISH_ACC={flower:'клумбу',lantern:'фонарь',bench:'скамью',well:'колодец',blossom:'цветущее дерево',fountain:'фонтан',swing:'качели',birdbath:'поилку для птиц',woodpile:'поленницу',sandbox:'песочницу',slide:'детскую горку',haystack:'стог сена',beehive:'улей',barrel:'бочку с цветами'}, WISH_TY=['decor','square','fence','flowers','path','pond','hill','shore','scare','play','hive','hay'], WISH_FROM=7;
 let wish=null, wishT=25, wishN=0, wishLast='', wishC=0;
 const nearCnt=(b,r,fn)=>{ let n=0; for(let y=b.j-r;y<=b.j+1+r;y++) for(let x=b.i-r;x<=b.i+1+r;x++) if(inb(x,y)&&fn(idx(x,y))) n++; return n; };
 const waterNear=(x,y,r)=>{ for(let b=y-r;b<=y+r;b++) for(let a=x-r;a<=x+r;a++) if(inb(a,b)&&waterAt(idx(a,b))) return true; return false; };
@@ -2340,10 +2469,13 @@ function makeWish(only){
   const done=buildings.filter(b=>b.done&&!b.ruin&&!hidden(idx(b.i,b.j))), houses=done.filter(b=>b.t==='house'), hall=buildings[0]; if(!houses.length||!folk.length||!hall) return null;
   const pick=a=>a[Math.floor(Math.random()*a.length)], k=Math.floor(Math.random()*folk.length), who=folkName(k), h=pick(houses), opts=[];
   const at=(b,o)=>Object.assign({i:b.i,j:b.j,bt:b.t},o), room=(b,r)=>nearCnt(b,r,c=>heights[c]>=2&&!bld[c]&&!obj[c]&&!bridgeAt[c]&&!hidden(c));
-  if(room(h,3)>=2){ const dk=pick(['bench','lantern','flower','blossom','well','swing','birdbath','woodpile']); opts.push(at(h,{ty:'decor',dk,r:3,need:1,t:who+' просит '+WISH_ACC[dk]+' возле своего дома'})); }
+  if(room(h,3)>=2){ const dk=pick(['bench','lantern','flower','blossom','well','swing','birdbath','woodpile','barrel']); opts.push(at(h,{ty:'decor',dk,r:3,need:1,t:who+' просит '+WISH_ACC[dk]+' возле своего дома'})); }
   { const far=done.filter(b=>b!==hall&&nearCnt(b,1,c=>pathM[c]===1)===0&&room(b,1)>=1); if(far.length){ const b=pick(far); opts.push(at(b,{ty:'path',need:1,t:who+' просит дорожку к зданию «'+B[b.t].name+'»'})); } }
   { const low=houses.filter(b=>nearCnt(b,4,c=>heights[c]===2&&!bld[c]&&!obj[c]&&!rock[c]&&!pathM[c]&&!bridgeEnd[c]&&!stairCell[c])>=5); if(low.length) opts.push(at(pick(low),{ty:'pond',need:3,t:who+' мечтает о пруде у своего дома: опустите рядом 3 клетки земли до воды'})); }
   if(nearCnt(hall,4,c=>heights[c]>=2&&heights[c]<MAXL&&!bld[c]&&!obj[c]&&!rock[c]&&!bridgeEnd[c]&&!stairCell[c])>=5) opts.push(at(hall,{ty:'hill',need:3,t:who+' хочет холм с видом на ратушу: поднимите рядом с ней 3 клетки земли'}));
+  { const kh=houses.filter(b=>(b.lvl||1)>=2&&room(b,3)>=2&&nearCnt(b,3,c=>obj[c]===27||obj[c]===28)===0); if(kh.length){ const dk=pick(['sandbox','slide']); opts.push(at(pick(kh),{ty:'play',dk,r:3,need:1,t:who+' просит '+WISH_ACC[dk]+' для детей возле дома'})); } }
+  { const fs=done.filter(b=>(b.t==='farm'||b.t==='garden')&&room(b,3)>=2&&nearCnt(b,3,c=>obj[c]===30)===0); if(fs.length){ const b=pick(fs); opts.push(at(b,{ty:'hive',dk:'beehive',r:3,need:1,t:who+' просит улей у '+(b.t==='farm'?'фермы':'старого сада')+': пчёлы опылят цветы'})); } }
+  if(seasonNow===1||seasonNow===2){ const fs=done.filter(b=>b.t==='farm'&&room(b,3)>=2&&nearCnt(b,3,c=>obj[c]===29)===0); if(fs.length) opts.push(at(pick(fs),{ty:'hay',dk:'haystack',r:3,need:1,t:who+' просит сложить стог сена у фермы: овцам на зиму'})); }
   { const farms=done.filter(b=>b.t==='farm'&&room(b,3)>=2&&nearCnt(b,3,c=>obj[c]===23)===0); if(farms.length) opts.push(at(pick(farms),{ty:'scare',dk:'scarecrow',r:3,need:1,t:who+' просит пугало у фермы: вороны клюют урожай'})); }
   { const farms=done.filter(b=>b.t==='farm'&&room(b,3)>=5); if(farms.length) opts.push(at(pick(farms),{ty:'fence',dk:'fence',r:3,need:4,t:who+' просит оградить поле у фермы: 4 секции ограды рядом с ней'})); }
   if(done.some(b=>b.t==='quarry')&&nearCnt(hall,4,c=>obj[c]===15)===0&&room(hall,4)>=2) opts.push(at(hall,{ty:'square',dk:'fountain',r:4,need:1,t:who+' просит фонтан на площади у ратуши'}));
@@ -2641,7 +2773,7 @@ function revealIsle(quiet){ if(foundD||!isleOn) return; foundD=true; foundDT=qui
   if(!quiet){ SFX.found(); startFest(10); toast('С башни заметили дальний островок на юге: туман над ним рассеялся. Там стоит старая обсерватория, до неё можно дойти по мосту','good',6400); } updateUI(); }
 function startWorld(){ snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
   addIslet(); addOldPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
-  wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
+  wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; kidT=0; kids.forEach(h=>{ h.b=null; h.ok=false; h.st='home'; h.path=null; h.play=-1; h.fested=false; }); festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
   rebuild(0,W-1,0,H-1);
   while(bldGroup.children.length) bldGroup.remove(bldGroup.children[0]); bldMeshes.length=0; buildings.forEach(b=>{ b.nb=0; addBuildingMesh(b); });
@@ -2652,7 +2784,7 @@ function startWorld(){ snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
 }
 markRegionB(); generate(); if(!load()) generate(); // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=42;
+const VERSION=43;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -2796,7 +2928,7 @@ function frame(now){
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -2808,7 +2940,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ openFinale, get chron(){ return chron.map(e=>e[0]+' '+e[1]); }, get chronKeys(){ return [...chronKeys]; }, get town(){ return townName; }, setTownName, openChron, get ice(){ return iceMesh.visible+' '+iceMesh.count+' '+JSON.stringify((iceMesh.userData.cells||[]).slice(0,3).map(c=>[c%W,Math.floor(c/W)])); }, get snowmen(){ return snowmen.map(q=>[q.c%W,Math.floor(q.c/W),+q.g.toFixed(2),q.melt]); }, get wild(){ return wfMesh.visible+' '+wfMesh.count; }, takeSnap, get seaDec(){ return {c:decC,at:decC<0?null:[decC%W,Math.floor(decC/W)],s:decS,vis:SEA_DEC.g.visible,visitors:folk.filter(f=>f.rest&&decRing(f.restC)).map(f=>folkStatus(f).split('Сейчас ')[1])}; }, get sheep(){ return sheep.filter(h=>h.b&&h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),h.b.t]); }, get cats(){ return cats.filter(h=>h.b&&h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2)]); }, get deer(){ return deer.filter(h=>h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),h.out?'out':h.fast?'run':'calm']); }, deerAt(x,z){ const h=deer[0]; h.x=h.tx=x; h.z=h.tz=z; h.ok=true; h.out=h.leave=h.fast=h.home=false; h.grow=1; h.wait=30; return deerOk(cellAt(x,z)); }, isleBridge(){ const R=reachNow, tries=[]; for(let c=0;c<N;c++){ if(!regionD[c]||heights[c]<2||bld[c]) continue; const i=c%W, j=(c-i)/W; for(const d of DIRS){ for(let k=2;k<=7;k++){ const x=i+d[0]*k, y=j+d[1]*k; if(!inb(x,y)) break; const e=idx(x,y); if(regionD[e]) break; if(heights[e]>=2){ if(R[e]&&!bld[e]){ const r=this.bridgeTo(x,y,i,j); tries.push(x+','+y+'->'+i+','+j+': '+(r||'ok')); if(!r) return tries.join(' | '); } break; } } } } return 'none: '+tries.join(' | '); }, finishB(t){ const k=buildings.findIndex(b=>b.t===t&&!b.done&&!b.ruin); if(k>=0) finishBuilding(k); return k; }, revealIsle, get isle(){ return 'on '+isleOn+' found '+foundD+' cells '+cnt(regionD,v=>v)+' land '+cnt(heights.map((h,c)=>regionD[c]&&h>=2?1:0),v=>v)+' hidden '+hidden(idx(OBS.i,OBS.j)); }, get regionD(){ return regionD; }, get stars(){ return starPts.visible+' '+starGeo.drawRange.count+' op '+starMat.opacity.toFixed(2); }, shipBlockTest(){ const b=buildings.find(x=>x.t==='pier'&&x.done); if(!b) return 'no pier'; const keep=bridgeAt.slice(), r0=shipRoute(); for(let c=0;c<N;c++){ const e=Math.abs(c%W-b.i-.5)+Math.abs(Math.floor(c/W)-b.j-.5); if(heights[c]<=1&&e>=3&&e<4.5) bridgeAt[c]=1; } const r1=shipBerth(boatDock()), r2=shipRoute(), end=r2&&r2[r2.length-1]; bridgeAt.set(keep); return 'before '+(r0?r0.length:'none')+' | ring: berth '+(r1?r1.length:'none')+' anchor '+(r2?r2.length+' at '+(end%W)+','+Math.floor(end/W)+' pier '+b.i+','+b.j:'none'); }, shipDbg(){ const d=boatDock(), r1=shipRoute(), keep=bridgeAt.slice(); bridgeAt.fill(0); const r2=shipRoute(); bridgeAt.set(keep); return 'dock '+(d%W)+','+Math.floor(d/W)+' open '+openWater(d)+' route '+(r1?r1.length:'none')+' without bridges '+(r2?r2.length:'none')+' bridges '+JSON.stringify(bridges); }, get finds(){ return finds.map(bitsN).join(',')+' sets '+setsDone()+' n '+findsN(); }, giveFind(s,i){ gainFind(s,i,'Тест'); }, rollFind, openFinds, get hares(){ return hares.filter(h=>h.ok).map(h=>[+h.x.toFixed(1),+h.z.toFixed(1)]); }, setSeason(v){ seasonForce=v; }, get season(){ return seasonNow+' '+SEASON_NAMES[Math.max(0,seasonNow)]+' snow '+SEA.uSnow.value.toFixed(2)+' leaf '+SEA.uLeafK.value.toFixed(2)+' grass '+SEA.uGrassK.value.toFixed(2)+' leaves '+leafMesh.count+' bflies '+bflyMesh.count+' flakes '+(snowPts.visible?snowGeo.drawRange.count:0); }, get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
+window.__game={ openFinale, get kids(){ return kids.filter(h=>h.b&&h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),h.st,String(h.pk||''),h.next||'',+h.grow.toFixed(2)]); }, kidsPlay(){ return kids.filter(h=>h.b&&h.ok&&h.st==='home'&&kidTryPlay(h)).length; }, kidSay:q=>KID_NM[kids[q].k]+' '+kidAct(kids[q]), kidSim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateKids(.05,time); } }, get bees(){ return beeMesh.count+' hives '+hiveCells.length; }, putDecor(i,j,k){ const c=idx(i,j); if(!inb(i,j)||obj[c]||bld[c]||heights[c]<2||hidden(c)) return false; obj[c]=DECOR[k].t; refreshObjects(); return true; }, get chron(){ return chron.map(e=>e[0]+' '+e[1]); }, get chronKeys(){ return [...chronKeys]; }, get town(){ return townName; }, setTownName, openChron, get ice(){ return iceMesh.visible+' '+iceMesh.count+' '+JSON.stringify((iceMesh.userData.cells||[]).slice(0,3).map(c=>[c%W,Math.floor(c/W)])); }, get snowmen(){ return snowmen.map(q=>[q.c%W,Math.floor(q.c/W),+q.g.toFixed(2),q.melt]); }, get wild(){ return wfMesh.visible+' '+wfMesh.count; }, takeSnap, get seaDec(){ return {c:decC,at:decC<0?null:[decC%W,Math.floor(decC/W)],s:decS,vis:SEA_DEC.g.visible,visitors:folk.filter(f=>f.rest&&decRing(f.restC)).map(f=>folkStatus(f).split('Сейчас ')[1])}; }, get sheep(){ return sheep.filter(h=>h.b&&h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),h.b.t]); }, get cats(){ return cats.filter(h=>h.b&&h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2)]); }, get deer(){ return deer.filter(h=>h.ok).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2),h.out?'out':h.fast?'run':'calm']); }, deerAt(x,z){ const h=deer[0]; h.x=h.tx=x; h.z=h.tz=z; h.ok=true; h.out=h.leave=h.fast=h.home=false; h.grow=1; h.wait=30; return deerOk(cellAt(x,z)); }, isleBridge(){ const R=reachNow, tries=[]; for(let c=0;c<N;c++){ if(!regionD[c]||heights[c]<2||bld[c]) continue; const i=c%W, j=(c-i)/W; for(const d of DIRS){ for(let k=2;k<=7;k++){ const x=i+d[0]*k, y=j+d[1]*k; if(!inb(x,y)) break; const e=idx(x,y); if(regionD[e]) break; if(heights[e]>=2){ if(R[e]&&!bld[e]){ const r=this.bridgeTo(x,y,i,j); tries.push(x+','+y+'->'+i+','+j+': '+(r||'ok')); if(!r) return tries.join(' | '); } break; } } } } return 'none: '+tries.join(' | '); }, finishB(t){ const k=buildings.findIndex(b=>b.t===t&&!b.done&&!b.ruin); if(k>=0) finishBuilding(k); return k; }, revealIsle, get isle(){ return 'on '+isleOn+' found '+foundD+' cells '+cnt(regionD,v=>v)+' land '+cnt(heights.map((h,c)=>regionD[c]&&h>=2?1:0),v=>v)+' hidden '+hidden(idx(OBS.i,OBS.j)); }, get regionD(){ return regionD; }, get stars(){ return starPts.visible+' '+starGeo.drawRange.count+' op '+starMat.opacity.toFixed(2); }, shipBlockTest(){ const b=buildings.find(x=>x.t==='pier'&&x.done); if(!b) return 'no pier'; const keep=bridgeAt.slice(), r0=shipRoute(); for(let c=0;c<N;c++){ const e=Math.abs(c%W-b.i-.5)+Math.abs(Math.floor(c/W)-b.j-.5); if(heights[c]<=1&&e>=3&&e<4.5) bridgeAt[c]=1; } const r1=shipBerth(boatDock()), r2=shipRoute(), end=r2&&r2[r2.length-1]; bridgeAt.set(keep); return 'before '+(r0?r0.length:'none')+' | ring: berth '+(r1?r1.length:'none')+' anchor '+(r2?r2.length+' at '+(end%W)+','+Math.floor(end/W)+' pier '+b.i+','+b.j:'none'); }, shipDbg(){ const d=boatDock(), r1=shipRoute(), keep=bridgeAt.slice(); bridgeAt.fill(0); const r2=shipRoute(); bridgeAt.set(keep); return 'dock '+(d%W)+','+Math.floor(d/W)+' open '+openWater(d)+' route '+(r1?r1.length:'none')+' without bridges '+(r2?r2.length:'none')+' bridges '+JSON.stringify(bridges); }, get finds(){ return finds.map(bitsN).join(',')+' sets '+setsDone()+' n '+findsN(); }, giveFind(s,i){ gainFind(s,i,'Тест'); }, rollFind, openFinds, get hares(){ return hares.filter(h=>h.ok).map(h=>[+h.x.toFixed(1),+h.z.toFixed(1)]); }, setSeason(v){ seasonForce=v; }, get season(){ return seasonNow+' '+SEASON_NAMES[Math.max(0,seasonNow)]+' snow '+SEA.uSnow.value.toFixed(2)+' leaf '+SEA.uLeafK.value.toFixed(2)+' grass '+SEA.uGrassK.value.toFixed(2)+' leaves '+leafMesh.count+' bflies '+bflyMesh.count+' flakes '+(snowPts.visible?snowGeo.drawRange.count:0); }, get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
   finale:()=>openFinale(), setGoals:n=>{ gDone=GOALS.map((g,k)=>k<n?1:0); updateUI(); }, showGoal:k=>showGoal(k), get ui(){ return 'mode '+mode+' tool '+tool.build+'/'+tool.earth+' place '+placeKind+' selB '+selB+' fly '+(camFly?camFly.tx.toFixed(1)+','+camFly.tz.toFixed(1):'-'); }, get music(){ return (musicOn?'on':'off')+' bars '+musBar+' next '+(actx?(musNext-actx.currentTime).toFixed(2):'-')+' bus '+(musBus?musBus.gain.value.toFixed(2):'-'); },
   musicProbe:async sec=>{ const C=new OfflineAudioContext(1,44100*sec,44100), out=C.createGain(); out.gain.value=.8*.6; out.connect(C.destination); let seed=5, notes=0; const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff; for(let b=0;b*MUS_BAR<sec;b++) notes+=musicBar(C,out,b*MUS_BAR+.05,b,false,rnd); const buf=await C.startRendering(), d=buf.getChannelData(0); let pk=0, sq=0; for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(v>pk) pk=v; sq+=v*v; }
     const C2=new OfflineAudioContext(1,44100,44100), o2=C2.createGain(); o2.gain.value=.6; o2.connect(C2.destination); [523,659,784].forEach((f,i)=>mNote(C2,o2,f,.01+i*.11,i<2?.2:.34,.1,'triangle',.01)); const d2=(await C2.startRendering()).getChannelData(0); let pk2=0; for(let i=0;i<d2.length;i++) pk2=Math.max(pk2,Math.abs(d2[i]));
