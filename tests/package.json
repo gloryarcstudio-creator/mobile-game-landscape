@@ -13,7 +13,8 @@
     "holidays": "node shot.js \"\" fest41.js",
     "photo": "node shot.js \"\" snap41.js",
     "winter": "node shot.js \"\" winter42.js",
-    "kids": "node shot.js \"\" kids43.js"
+    "kids": "node shot.js \"\" kids43.js",
+    "water": "node shot.js \"\" water44.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
