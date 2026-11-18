@@ -1,0 +1,15 @@
+{
+  "name": "landscape-prototype-tests",
+  "private": true,
+  "description": "Проверки HTML5-прототипа в браузере без экрана (Playwright + Chromium)",
+  "scripts": {
+    "smoke": "node shot.js \"\" smoke.js",
+    "playthrough": "node shot.js \"\" bal3.js",
+    "saves": "node compat.js",
+    "soak": "node shot.js \"\" monkey37.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.40.0",
+    "three": "0.160.0"
+  }
+}
