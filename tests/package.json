@@ -27,7 +27,8 @@
     "perf": "python3 mkperf.py && LL_HTML=landscape-perf.html node shot.js \"\" perf49.js",
     "crafts": "node shot.js \"\" craft54.js",
     "home": "node shot.js \"\" home55.js",
-    "yard": "node shot.js \"\" yard56.js"
+    "yard": "node shot.js \"\" yard56.js",
+    "forge": "node shot.js \"\" forge57.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
