@@ -11,7 +11,8 @@
     "finds": "node shot.js \"\" finds39.js",
     "isle": "node shot.js \"\" isle40.js",
     "holidays": "node shot.js \"\" fest41.js",
-    "photo": "node shot.js \"\" snap41.js"
+    "photo": "node shot.js \"\" snap41.js",
+    "winter": "node shot.js \"\" winter42.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
