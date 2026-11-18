@@ -14,7 +14,8 @@
     "photo": "node shot.js \"\" snap41.js",
     "winter": "node shot.js \"\" winter42.js",
     "kids": "node shot.js \"\" kids43.js",
-    "water": "node shot.js \"\" water44.js"
+    "water": "node shot.js \"\" water44.js",
+    "fair": "node shot.js \"\" fair45.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
