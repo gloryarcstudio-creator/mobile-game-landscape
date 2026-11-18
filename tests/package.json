@@ -17,7 +17,8 @@
     "water": "node shot.js \"\" water44.js",
     "fair": "node shot.js \"\" fair45.js",
     "wind": "node shot.js \"\" wind46.js",
-    "birds": "node shot.js \"\" winter47.js"
+    "birds": "node shot.js \"\" winter47.js",
+    "rest": "node shot.js \"\" rest48.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
