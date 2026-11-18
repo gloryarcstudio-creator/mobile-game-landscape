@@ -31,7 +31,8 @@
     "forge": "node shot.js \"\" forge57.js",
     "rain": "node shot.js \"\" rain58.js",
     "world": "node shot.js \"\" world59.js",
-    "base": "node shot.js \"\" base59.js"
+    "base": "node shot.js \"\" base59.js",
+    "summer": "node shot.js \"\" life60.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
