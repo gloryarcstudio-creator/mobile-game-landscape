@@ -29,7 +29,9 @@
     "home": "node shot.js \"\" home55.js",
     "yard": "node shot.js \"\" yard56.js",
     "forge": "node shot.js \"\" forge57.js",
-    "rain": "node shot.js \"\" rain58.js"
+    "rain": "node shot.js \"\" rain58.js",
+    "world": "node shot.js \"\" world59.js",
+    "base": "node shot.js \"\" base59.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
