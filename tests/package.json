@@ -28,7 +28,8 @@
     "crafts": "node shot.js \"\" craft54.js",
     "home": "node shot.js \"\" home55.js",
     "yard": "node shot.js \"\" yard56.js",
-    "forge": "node shot.js \"\" forge57.js"
+    "forge": "node shot.js \"\" forge57.js",
+    "rain": "node shot.js \"\" rain58.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
