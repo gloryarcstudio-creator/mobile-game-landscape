@@ -18,7 +18,9 @@
     "fair": "node shot.js \"\" fair45.js",
     "wind": "node shot.js \"\" wind46.js",
     "birds": "node shot.js \"\" winter47.js",
-    "rest": "node shot.js \"\" rest48.js"
+    "rest": "node shot.js \"\" rest48.js",
+    "evening": "node shot.js \"\" eve49.js",
+    "perf": "python3 mkperf.py && LL_HTML=landscape-perf.html node shot.js \"\" perf49.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

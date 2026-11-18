@@ -1,6 +1,6 @@
 import io,re,os
 h=io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','prototype','landscape.html'),encoding='utf-8').read()
-names=['tickWorld','updateFolk','updateClouds','updateMarks','updateHand','updateSmoke','updateBirds','updateClods','updateDucks','updateBoat','updateFest','updateFountains','updateWeather','updateAudio','refreshObjects','rebuild','updateUI','refreshWindows','assignWork','bfsPath','comfort','checkDeeds','renderWork','save','wander','seekRest','seekFest','placeBlades','goalIdx','drawFolk']
+names=sorted(set(re.findall(r'\nfunction (update[A-Za-z]*)\(',h)))+['tickWorld','refreshObjects','bfsPath','drawFolk','wander','seekRest','assignWork','kidTryPlay','rebuild','comfort','checkDeeds','save']
 have=[n for n in names if re.search(r'\nfunction '+n+r'\(',h)]
 inj="window.__dbg={renderer,weather,spawnFolk,obj,bld,hidden,folk,buildings,refreshObjects:()=>refreshObjects(),scene};\nwindow.__perfInit=()=>{ const P=window.__perf={t:{},n:{},frames:0,render:0};\n"
 for n in have:
