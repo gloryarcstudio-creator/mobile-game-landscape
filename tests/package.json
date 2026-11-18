@@ -6,7 +6,8 @@
     "smoke": "node shot.js \"\" smoke.js",
     "playthrough": "node shot.js \"\" bal3.js",
     "saves": "node compat.js",
-    "soak": "node shot.js \"\" monkey37.js"
+    "soak": "node shot.js \"\" monkey37.js",
+    "seasons": "node shot.js \"\" season38.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

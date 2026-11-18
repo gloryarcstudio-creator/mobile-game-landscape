@@ -253,13 +253,14 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Облака</dt><dd>Первый остров откроется, когда к нему появится путь. Дальнюю землю открывают исследователи.</dd>
       <dt>Цели</dt><dd>Нажмите на строку «Задача», чтобы открыть журнал целей.</dd>
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
+      <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
       <dt>Корабль</dt><dd>К причалу приходит торговый корабль с редкими украшениями. Нажмите на корабль, чтобы посмотреть товар.</dd>
     </dl>
     <button class="btn yes" id="helpGo">Играть</button>
     <button class="btn no" id="soundBtn">Звук: включён</button>
     <button class="btn no" id="musicBtn">Музыка: включена</button>
     <button class="btn no" id="gfxBtn">Графика: красивая</button>
-    <button class="btn no" id="weatherBtn">Погода и вечер: включены</button>
+    <button class="btn no" id="weatherBtn">Погода, вечер и сезоны: включены</button>
     <button class="btn no" id="hapticBtn" hidden>Вибрация: включена</button>
     <button class="btn no" id="photoBtn">Спрятать кнопки и полюбоваться</button>
     <button class="btn no" id="newsBtn">Что нового</button>
@@ -287,6 +288,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: времена года. Каждые 6 минут игры меняется сезон. Весной трава ярче и летают бабочки, осенью деревья желтеют и роняют листья, а жители празднуют урожай, зимой долину засыпает снегом. Хозяйство от сезона не зависит. Выключить можно в окне «?» вместе с погодой.</span></div>
       <div class="goal"><i>★</i><span>Новое: торговый корабль. Когда построен причал, к нему время от времени приходит корабль с диковиной: статуей, солнечными часами, скворечником, флюгером или расписной вазой. Нажмите на корабль или на причал. Купец берёт дерево, камень, еду или доски и ждёт без срока. Диковины ставят как украшения, а если убрать, они возвращаются в запас. Журнал стал короче: после всех целей сверху идут несделанные дела.</span></div>
       <div class="goal"><i>★</i><span>Новое: три забытых места. Старый маяк на берегу главного острова, беседка на острове с садом и смотровая башня на нагорье. Это большие поздние стройки: нажмите на руины в режиме «Камера», чтобы увидеть цену. Маяк светит по вечерам и помогает рыбакам, беседка добавляет уют, башня даёт место новым жителям.</span></div>
       <div class="goal"><i>★</i><span>Новое: просьбы жителей. Когда поселение встанет на ноги, жители время от времени просят о мелочах: скамью у дома, дорожку к мастерской, пруд, холм, ограду у фермы. Над зданием появляется значок, просьба записана в журнале, там же кнопки «Показать» и «Не сейчас». Срока нет, за выполненную просьбу дарят подарок. Если построить здание над старым тайником, строители найдут его сами.</span></div>
@@ -494,6 +496,7 @@ function indexBridges(){ bridgeAt.fill(0); bridgeEnd.fill(0);
     bridgeEnd[idx(b.ai,b.aj)]=1; bridgeEnd[idx(b.ai+b.di*(n+1),b.aj+b.dj*(n+1))]=1; }); }
 
 /* ───────────── save / load ───────────── */
+const SEASON_LEN=360, SEASON_NAMES=['весна','лето','осень','зима']; let seasonNow=-1, seasonForce=-1; // a season lasts six minutes of play; it changes the look only
 let playT=0, ptFull=true, ptSaved=0, loadedOffer=null; // seconds played in this world; ptFull is false for worlds saved before version 32
 const playText=()=>playT<3600?Math.max(1,Math.round(playT/60))+' мин':Math.floor(playT/3600)+' ч '+Math.round(playT%3600/60)+' мин';
 function save(){
@@ -1095,6 +1098,7 @@ const LILY_N=90, lilyMesh=new THREE.InstancedMesh(merge([{geo:new THREE.Cylinder
   {geo:new THREE.IcosahedronGeometry(.055,0),m:M4(.03,.04,-.02,1,.7,1),color:0xfbd0dc},{geo:new THREE.IcosahedronGeometry(.028,0),m:M4(.03,.075,-.02),color:0xffd866}]),matFlat,LILY_N), lilies=[]; let lilyT=0;
 lilyMesh.frustumCulled=false; lilyMesh.count=0; lilyMesh.renderOrder=3; scene.add(lilyMesh);
 function updateLilies(dt,t){
+  lilyMesh.visible=seasonK.winter<.5;
   if((lilyT-=dt)<=0){ lilyT=1; lilies.length=0;
     for(let c=0;c<N&&lilies.length<LILY_N;c++){ if(baseH[c]<2||heights[c]!==1||bridgeAt[c]||hidden(c)||Math.abs(curY[c]-levelY(1))>.05) continue; const i=c%W, j=(c-i)/W, r=hash(i*3.1+2,j*2.7+5); if(r>.62) continue;
       lilies.push({x:i+.3+hash(i+9,j+4)*.4,z:j+.3+hash(i+2,j+11)*.4,a:r*10,s:.8+hash(j+1,i+6)*.5}); } }
@@ -1120,7 +1124,7 @@ const FIRE_N=30, fireMat=new THREE.MeshBasicMaterial({color:0xfdffb8,transparent
 fireMesh.frustumCulled=false; fireMesh.count=0; fireMesh.renderOrder=4; scene.add(fireMesh);
 for(let k=0;k<FIRE_N;k++) flies.push({c:-1,ph:k*2.4,sp:.35+hash(k,3)*.4});
 function updateFireflies(dt,t){
-  const on=eve>.25&&!(weather.cur==='rain'&&weather.k>.3)&&!gfxFast; if(!on){ if(fireMesh.count) fireMesh.count=0; fireT=0; return; }
+  const on=eve>.25&&!(weather.cur==='rain'&&weather.k>.3)&&!gfxFast&&seasonNow<2; if(!on){ if(fireMesh.count) fireMesh.count=0; fireT=0; return; }
   if((fireT-=dt)<=0){ fireT=2.5; const ci=Math.floor(cam.tx), cj=Math.floor(cam.tz), list=[];
     const rx=Math.round(clamp(cam.dist*.45,4,11)), rz=Math.round(clamp(cam.dist*.36,3,9));
     for(let j=cj-rz;j<=cj+rz;j++) for(let i=ci-rx;i<=ci+rx;i++){ if(!inb(i,j)) continue; const c=idx(i,j), k=obj[c]; if((k===T_TREE||k===T_BUSH||k===T_BUSH_EMPTY||k===T_ORCHARD||k===10||k===16)&&!hidden(c)) list.push(c); }
@@ -1845,7 +1849,8 @@ const DEEDS=[
   {t:'Насыпьте холм: поднимите 5 клеток на два уровня',n:5,v:()=>landCnt((h,b)=>h-b>=2),r:{planks:8}},
   {t:'Выполните пять просьб жителей',n:5,v:()=>wishN,r:{planks:8}},
   {t:'Восстановите три забытых места: маяк, беседку и смотровую башню',n:3,v:()=>OLD_NEW.filter(worksAs).length,r:{food:20}},
-  {t:'Поставьте три диковины с торгового корабля',n:3,v:()=>cnt(obj,k=>k>=17&&k<=21),r:{stone:12}}
+  {t:'Поставьте три диковины с торгового корабля',n:3,v:()=>cnt(obj,k=>k>=17&&k<=21),r:{stone:12}},
+  {t:'Проживите в долине целый год: весну, лето, осень и зиму',n:4,v:()=>Math.min(4,Math.floor(playT/SEASON_LEN)+1),r:{wood:15}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -2098,7 +2103,7 @@ $('pAct').addEventListener('click',()=>{ if(selB<0&&selF>=0&&folk[selF]){ SFX.ta
 let weatherOn=!matchMedia('(prefers-reduced-motion: reduce)').matches; try{ const w=localStorage.getItem(PREF_KEY+'-weather'); if(w) weatherOn=w==='1'; }catch(e){}
 const hapticLabel=()=>{ $('hapticBtn').textContent='Вибрация: '+(hapticOn?'включена':'выключена'); }; hapticLabel(); $('hapticBtn').hidden=!navigator.vibrate||!coarse;
 $('hapticBtn').addEventListener('click',()=>{ hapticOn=!hapticOn; hapticLabel(); try{ localStorage.setItem(PREF_KEY+'-haptic',hapticOn?'1':'0'); }catch(e){} buzz(20); });
-const weatherLabel=()=>{ $('weatherBtn').textContent='Погода и вечер: '+(weatherOn?'включены':'выключены'); }; weatherLabel();
+const weatherLabel=()=>{ $('weatherBtn').textContent='Погода, вечер и сезоны: '+(weatherOn?'включены'+(seasonNow>=0?', сейчас '+SEASON_NAMES[seasonNow]:''):'выключены'); }; weatherLabel();
 /* sound: everything is synthesised, no audio files */
 let soundOn=true; try{ const w=localStorage.getItem(PREF_KEY+'-sound'); if(w) soundOn=w==='1'; }catch(e){}
 let musicOn=true; try{ const w=localStorage.getItem(PREF_KEY+'-music'); if(w) musicOn=w==='1'; }catch(e){}
@@ -2154,7 +2159,7 @@ function updateAudio(dt){
   rainGain.gain.value=soundOn&&isRain?weather.k*.085:0; windGain.gain.value=soundOn?.03+(isRain?weather.k*.02:0):0;
   updateMusic(isRain);
   if((birdT-=dt)<=0){ birdT=5+Math.random()*10; if(weather.k<.3&&eve<.6) SFX.bird(); }
-  if(eve>.35&&!isRain&&(crickT-=dt)<=0){ crickT=.7+Math.random()*2.4; SFX.cricket(); }
+  if(eve>.35&&!isRain&&seasonNow<2&&(crickT-=dt)<=0){ crickT=.7+Math.random()*2.4; SFX.cricket(); }
   if((seaT-=dt)<=0){ seaT=.5; seaK=shoreNear(); }
   const ct=actx.currentTime, sw=Math.max(0,Math.sin(ct*.83)+Math.sin(ct*.31+1)*.6); seaGain.gain.value=soundOn?seaK*(.006+.02*sw*sw):0;
 }
@@ -2204,9 +2209,9 @@ function startWorld(){
 }
 markRegionB(); generate(); if(!load()) generate(); // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=37;
+const VERSION=38;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
-  +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')
+  +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
   +'\nБраузер: '+navigator.userAgent; }
 $('verLine').textContent='Версия '+VERSION;
@@ -2247,21 +2252,89 @@ function updateWeather(dt,t){
   weather.k+=clamp(want-weather.k,-dt*.25,dt*.25); const k=weather.k, isRain=weather.cur==='rain';
   eve=eveForce>=0?eveForce:(weatherOn?eveAt(t):0);
   if(eve>.3&&!eveSaid&&eveForce<0){ eveSaid=true; toast(lanternMesh.count?'Вечереет: фонари зажглись':'Вечереет. Поставьте фонари, и вечером они будут светить','',3800); }
-  skyNow.copy(SKY).lerp(SKY_EVE,eve*.9).lerp(isRain?SKY_RAIN:SKY_FOG,k*(isRain?.85:.7)); scene.background=skyNow; scene.fog.color.copy(skyNow);
+  skyNow.copy(SKY).lerp(SKY_WINTER,seasonK.winter*.5).lerp(SKY_EVE,eve*.9).lerp(isRain?SKY_RAIN:SKY_FOG,k*(isRain?.85:.7)); scene.background=skyNow; scene.fog.color.copy(skyNow);
   sun.color.copy(SUN_DAY).lerp(SUN_EVE,eve); hemi.color.copy(HEMI_DAY).lerp(HEMI_EVE,eve);
   { const on=eve>.02; glowMesh.visible=poolMesh.visible=on; if(on){ const fl=.9+Math.sin(t*5.3)*.04+Math.sin(t*8.1)*.03; glowMat.opacity=eve*.6*fl; poolMat.opacity=eve*.34*fl; } winMesh.visible=doorPool.visible=on; if(on){ winMat.opacity=Math.min(1,eve*1.4); if((winT-=dt)<=0){ winT=1; refreshWindows(); } } else winT=0; }
   const cn=Math.max(55,cam.dist*1.5), cf=Math.max(130,cam.dist*3); scene.fog.near=lerp(cn,isRain?cam.dist*1.3:cam.dist*.6,k); scene.fog.far=lerp(cf,isRain?cam.dist*3.4:cam.dist*1.85,k);
   sun.intensity=lerp(2.3,isRain?1.35:1.8,k)*(1-.2*eve); hemi.intensity=lerp(2.1,isRain?1.85:2.2,k)*(1-.1*eve);
-  const on=isRain&&k>.02; rain.visible=on; if(!on) return; rain.material.opacity=k*.5;
+  const on=isRain&&k>.02&&seasonK.winter<.5; rain.visible=on; if(!on) return; rain.material.opacity=k*.5;
   for(let q=0;q<RAIN_N;q++){ const fall=(rainSeed[q*3+1]-t*13-q*.37)%14, y=(fall<0?fall+14:fall), x=cam.tx+rainSeed[q*3]+y*.12, z=cam.tz+rainSeed[q*3+2];
     rainPos[q*6]=x; rainPos[q*6+1]=y; rainPos[q*6+2]=z; rainPos[q*6+3]=x+.045; rainPos[q*6+4]=y+.38; rainPos[q*6+5]=z; }
   rainGeo.attributes.position.needsUpdate=true;
 }
 
+/* ───────────── seasons: spring, summer, autumn, winter; looks and ambient life only, the economy stays the same ───────────── */
+const SEASON_P=[ {g:0x9ad860,gk:.5,lk:0,sn:0,wa:0x58b4c9}, {g:0xffffff,gk:0,lk:0,sn:0,wa:0x58b4c9}, {g:0xc9b45a,gk:.5,lk:.9,sn:0,wa:0x5aa9bd}, {g:0xa9b394,gk:.35,lk:.3,sn:.8,wa:0x8bbccb} ];
+const SEASON_C=SEASON_P.map(q=>({g:new THREE.Color(q.g),wa:new THREE.Color(q.wa)}));
+const SEASON_MSG=['Пришла весна: трава зеленеет, над клумбами летают бабочки','Наступило лето','Пришла осень: листья желтеют и опадают. Жители празднуют урожай','Пришла зима: долину засыпает снегом'];
+const SEA={uSnow:{value:0},uGrass:{value:new THREE.Color(1,1,1)},uGrassK:{value:0},uLeafK:{value:0},uLeafA:{value:new THREE.Color(0xe8b13c)},uLeafB:{value:new THREE.Color(0xd8692a)},uLeafC:{value:new THREE.Color(0xb8402c)}};
+const SEASON_GLSL=k=>'{ vec3 sc=diffuseColor.rgb; float sg=smoothstep(.04,.12,sc.g-max(sc.r,sc.b)); float sl=dot(sc,vec3(.2126,.7152,.0722));\n'
+  +(k===0?'sc=mix(sc,uGrass*(.55+.9*sl),sg*uGrassK);\n':'')
+  +(k===1?'vec3 lf=vSeed<.45?uLeafA:(vSeed<.85?uLeafB:uLeafC); sc=mix(sc,lf*(.7+1.2*sl),sg*uLeafK);\n':'')
+  +'float sup=dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)); float ss=uSnow*smoothstep(.4,.78,sup)'+(k===0?'*(.4+.6*sg)':'')+';\n'
+  +'sc=mix(sc,vec3(.8,.84,.9),ss); diffuseColor.rgb=sc; }\n';
+function seasonize(mat,k){ // k 0: terrain (grass tint and snow), 1: trees and bushes (leaf colours and snow), 2: everything else (snow on top only)
+  mat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,SEA);
+    if(k===1) sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vSeed;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvSeed=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\n#else\nvSeed=.5;\n#endif');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSnow,uGrassK,uLeafK; uniform vec3 uGrass,uLeafA,uLeafB,uLeafC;'+(k===1?'\nvarying float vSeed;':''))
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+SEASON_GLSL(k)); };
+  mat.customProgramCacheKey=()=>'season'+k; mat.needsUpdate=true; }
+seasonize(terrain.material,0); seasonize(matSmooth,1); seasonize(matFlat,2);
+const seasonK={snow:0,leaf:0,spring:0,winter:0}, SKY_WINTER=new THREE.Color(0xe4ecf0);
+const seasonPos=()=>seasonForce>=0?seasonForce%4:!weatherOn?1:(Math.max(0,playT)/SEASON_LEN)%4;
+function updateSeason(){
+  const p=seasonPos(), s=Math.floor(p)%4, f=p-Math.floor(p), w=sstep(.93,1,f), s2=(s+1)%4, A=SEASON_P[s], Z=SEASON_P[s2];
+  SEA.uSnow.value=lerp(A.sn,Z.sn,w); SEA.uGrassK.value=lerp(A.gk,Z.gk,w); SEA.uLeafK.value=lerp(A.lk,Z.lk,w);
+  SEA.uGrass.value.copy(SEASON_C[s].g).lerp(SEASON_C[s2].g,w); water.material.color.copy(SEASON_C[s].wa).lerp(SEASON_C[s2].wa,w);
+  const part=q=>(s===q?1-w:0)+(s2===q?w:0); seasonK.snow=SEA.uSnow.value; seasonK.leaf=part(2); seasonK.spring=part(0); seasonK.winter=part(3);
+  const cur=w>.5?s2:s; if(cur!==seasonNow){ const first=seasonNow<0; seasonNow=cur; weatherLabel(); if(!first&&unlockReady&&weatherOn&&seasonForce<0){ toast(SEASON_MSG[cur],'good',5200); if(cur===2) startFest(12); } } }
+// snowflakes
+const SNOW_N=420, snowPos=new Float32Array(SNOW_N*3), snowSeed=new Float32Array(SNOW_N*3), snowGeo=new THREE.BufferGeometry(); for(let q=0;q<SNOW_N*3;q++) snowSeed[q]=Math.random();
+snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+const flakeTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'), g=x.createRadialGradient(16,16,0,16,16,16); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.45,'rgba(255,255,255,.85)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); })();
+const snowPts=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.17,map:flakeTex,transparent:true,opacity:0,depthWrite:false}));
+snowPts.frustumCulled=false; snowPts.visible=false; snowPts.renderOrder=5; scene.add(snowPts);
+function updateSnow(t,amt){ snowPts.visible=amt>.02; if(!snowPts.visible) return; snowPts.material.opacity=Math.min(1,.4+amt);
+  const box=clamp(cam.dist*1.1,16,60), n=Math.round(SNOW_N*Math.min(1,.3+amt*.7)*(gfxFast?.6:1));
+  for(let q=0;q<n;q++){ const a=snowSeed[q*3], b=snowSeed[q*3+1], c=snowSeed[q*3+2], h=((b*12-t*(.6+c*.5))%12+12)%12;
+    snowPos[q*3]=cam.tx+(a-.5)*box+Math.sin(t*.8+q)*.3; snowPos[q*3+1]=.6+h; snowPos[q*3+2]=cam.tz+(c-.5)*box*.8+Math.cos(t*.6+q*1.3)*.3; }
+  snowGeo.setDrawRange(0,n); snowGeo.attributes.position.needsUpdate=true; }
+// autumn leaves and spring petals
+const LEAF_N=60, leafMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(.13,.09),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),LEAF_N), leaves=[];
+leafMesh.frustumCulled=false; leafMesh.count=0; scene.add(leafMesh); { const cc=new THREE.Color(); for(let k=0;k<LEAF_N;k++) leafMesh.setColorAt(k,cc.setHex(0xffffff)); leafMesh.instanceColor.needsUpdate=true; }
+const LEAF_COL=[0xd99a36,0xc96a2a,0xb3452b,0xdcb646], PETAL_COL=[0xf2a9c0,0xf7cdd9,0xfff3f6]; let leafT=0; const leafC=new THREE.Color();
+function updateLeaves(dt,t){
+  const spring=seasonK.spring>.5, rate=Math.max(seasonK.leaf,seasonK.spring*.6)*(gfxFast?.5:1);
+  if(rate>.05&&(leafT-=dt)<=0&&leaves.length<LEAF_N){ leafT=.22/rate;
+    const ci=Math.floor(cam.tx), cj=Math.floor(cam.tz), R=Math.max(5,Math.min(14,Math.round(cam.dist*.45))); let c=-1;
+    for(let k=0;k<16&&c<0;k++){ const i=ci+Math.round((Math.random()*2-1)*R), j=cj+Math.round((Math.random()*2-1)*R*.7); if(!inb(i,j)) continue; const q=idx(i,j), o=obj[q]; if(hidden(q)) continue; if(spring?(o===T_ORCHARD||o===T_FRUIT||o===16):(o===T_TREE&&growS[q]>.6)) c=q; }
+    if(c>=0){ const i=c%W, j=(c-i)/W, x=i+.5+wdx(i+.5,j+.5), z=j+.5+wdz(i+.5,j+.5), pal=spring?PETAL_COL:LEAF_COL;
+      leaves.push({x:x+(Math.random()-.5)*.6,y:curY[c]+(spring?.7:.95)+Math.random()*.35,z:z+(Math.random()-.5)*.6,vx:(Math.random()-.5)*.3+.12,vz:(Math.random()-.5)*.3,r:Math.random()*6,a:Math.random()*6,rest:0,col:pal[Math.floor(Math.random()*pal.length)]}); } }
+  let n=0; for(let k=leaves.length-1;k>=0;k--){ const L=leaves[k], g=sampleY(L.x,L.z)+.025;
+    if(L.y>g){ L.y=Math.max(g,L.y-dt*(.3+.1*Math.sin(t*3+L.a))); L.x+=(L.vx+Math.sin(t*1.7+L.a)*.35)*dt; L.z+=(L.vz+Math.cos(t*1.3+L.a)*.3)*dt; L.r+=dt*2.2; } else if((L.rest+=dt)>5){ leaves.splice(k,1); continue; } }
+  for(const L of leaves){ if(n>=LEAF_N) break; dummy.position.set(L.x,L.y,L.z); if(L.rest>0) dummy.rotation.set(-Math.PI/2,0,L.a); else dummy.rotation.set(Math.sin(L.r)*1.2,L.r,Math.cos(L.r*.7)*.8); dummy.scale.setScalar(L.rest>3.5?Math.max(.01,(5-L.rest)/1.5):1); dummy.updateMatrix(); leafMesh.setMatrixAt(n,dummy.matrix); leafMesh.setColorAt(n,leafC.setHex(L.col)); n++; }
+  leafMesh.count=n; if(n){ leafMesh.instanceMatrix.needsUpdate=true; leafMesh.instanceColor.needsUpdate=true; } }
+// butterflies in spring and summer days, over flower beds, bushes and blossom trees
+const BFLY_N=14, bflyGeo=new THREE.BufferGeometry(); bflyGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,-.1,0,.06,-.09,0,-.05, 0,0,0,.1,0,.06,.09,0,-.05],3));
+const bflyMesh=new THREE.InstancedMesh(bflyGeo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),BFLY_N), bflies=[]; bflyMesh.frustumCulled=false; bflyMesh.count=0; scene.add(bflyMesh);
+{ const cols=[0xfff3d0,0xf5c842,0xe98f35,0x86bde8,0xf09ab5], cc=new THREE.Color(); for(let k=0;k<BFLY_N;k++) bflyMesh.setColorAt(k,cc.setHex(cols[k%cols.length])); bflyMesh.instanceColor.needsUpdate=true; }
+let bflyT=0;
+function updateButterflies(dt,t){
+  const on=(seasonNow===0||seasonNow===1)&&seasonK.winter<.1&&eve<.3&&!(weather.cur==='rain'&&weather.k>.3); if(!on){ if(bflyMesh.count){ bflyMesh.count=0; bflies.length=0; } bflyT=0; return; }
+  if((bflyT-=dt)<=0){ bflyT=3; const ci=Math.floor(cam.tx), cj=Math.floor(cam.tz), R=12, list=[];
+    for(let j=cj-R;j<=cj+R;j++) for(let i=ci-R;i<=ci+R;i++){ if(!inb(i,j)) continue; const c=idx(i,j), o=obj[c]; if(!hidden(c)&&(o===10||o===16||o===21||o===T_BUSH||o===T_ORCHARD)) list.push(c); }
+    const want=Math.min(gfxFast?7:BFLY_N,Math.ceil(list.length/2)); while(bflies.length>want) bflies.pop();
+    while(bflies.length<want) bflies.push({c:list[Math.floor(Math.random()*list.length)],a:Math.random()*6,s:.6+Math.random()*.6,ph:Math.random()*6,r:.25+Math.random()*.35});
+    for(const b of bflies) if(obj[b.c]===0&&list.length) b.c=list[Math.floor(Math.random()*list.length)]; }
+  let n=0; for(const b of bflies){ const i=b.c%W, j=(b.c-i)/W, x=i+.5+wdx(i+.5,j+.5), z=j+.5+wdz(i+.5,j+.5); b.a+=dt*b.s;
+    dummy.position.set(x+Math.cos(b.a)*b.r+Math.sin(b.a*2.3)*.12,curY[b.c]+.42+Math.sin(t*2.1+b.ph)*.12,z+Math.sin(b.a*1.3)*b.r); dummy.rotation.set(0,-b.a+Math.PI/2,0);
+    dummy.scale.set(.25+.75*Math.abs(Math.sin(t*14+b.ph)),1,1); dummy.updateMatrix(); bflyMesh.setMatrixAt(n++,dummy.matrix); }
+  bflyMesh.count=n; if(n) bflyMesh.instanceMatrix.needsUpdate=true; }
+
 let last=performance.now(), time=0, slowSum=0, slowN=0, fpsAvg=0, fpsMin=999, fpsT=0; const bootAt=last;
 if(gfxFast) applyGfx();
 function frame(now){
-  const raw=(now-last)/1000, dt=Math.min(.05,raw); last=now; time+=dt; playT+=Math.min(1,raw);
+  const raw=(now-last)/1000, dt=Math.min(.05,raw); last=now; time+=dt; playT+=clamp(raw,0,1);
   if(raw>0&&raw<1&&!document.hidden){ const f=1/raw; fpsAvg=fpsAvg?fpsAvg*.97+f*.03:f; if((fpsT+=raw)>10&&fpsAvg<fpsMin) fpsMin=fpsAvg; }
   if(!gfxUser&&!gfxFast&&!document.hidden){ const el=(now-bootAt)/1000; if(el>2&&el<8){ if(raw<.5){ slowSum+=raw; slowN++; } } else if(el>=8&&slowN>20&&slowSum/slowN>1/24){ gfxFast=true; applyGfx(); toast('Включена быстрая графика, чтобы игра шла плавнее. Вернуть можно в окне «?»','',4200); } else if(el>=8) gfxUser=true; }
   if(spin){ cam.yaw+=spin*dt*1.6; applyCam(); }
@@ -2282,7 +2355,7 @@ function frame(now){
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
   tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
-  updateWeather(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt);
+  updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt);
   if(blades.visible) blades.rotation.z=time*1.1;
   const sbd=(op&&op.type==='demolish')?bldMeshes[op.k]:(mode==='camera'&&selB>=0)?bldMeshes[selB]:null; selRing.visible=!!sbd; if(!sbd&&mode==='camera'&&selF>=0&&folk[selF]){ const g=folk[selF].g.position; selRing.visible=true; selRing.position.set(g.x,g.y+.04,g.z); selRing.scale.set(.26,.26,1); if((selFT-=dt)<=0){ selFT=.4; $('pInfo').textContent=folkStatus(folk[selF]); } }
   if(sbd){ selRing.position.set(sbd.m.position.x,sbd.m.position.y+.05,sbd.m.position.z); const pu=1+Math.sin(time*4)*.03; selRing.scale.set(pu,pu,1); }
@@ -2292,7 +2365,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
+window.__game={ setSeason(v){ seasonForce=v; }, get season(){ return seasonNow+' '+SEASON_NAMES[Math.max(0,seasonNow)]+' snow '+SEA.uSnow.value.toFixed(2)+' leaf '+SEA.uLeafK.value.toFixed(2)+' grass '+SEA.uGrassK.value.toFixed(2)+' leaves '+leafMesh.count+' bflies '+bflyMesh.count+' flakes '+(snowPts.visible?snowGeo.drawRange.count:0); }, get ship(){ return ship.st+(ship.offer?' '+ship.offer.k+' '+priceText(ship.offer.p):''); }, get shipXZ(){ return [ship.x,ship.z]; }, set shipT(v){ ship.t=v; }, shipNow(){ const p=shipRoute(); if(!p) return 'no route'; ship.path=p; ship.pi=p.length; const c=p[p.length-1]; ship.x=c%W+.5; ship.z=Math.floor(c/W)+.5; ship.st='dock'; if(!ship.offer) ship.offer=makeOffer(); updateUI(); return 'dock at '+(c%W)+','+Math.floor(c/W)+' path '+p.length; }, shipBuy, shipLeave, openShip, get rare(){ return JSON.stringify(rareN); }, give(w,p,st,f){ wood+=w||0; planks+=p||0; stone+=st||0; food+=f||0; updateUI(); }, finishAll(){ buildings.forEach(b=>{ if(!b.done){ b.prog=.999; } }); }, reveal(){ found=true; foundC=true; afterChange(); buildClouds(); updateUI(); }, earth(t,cells){ cancelOp(); const km=mode, kt=tool.earth; mode='earth'; tool.earth=t; stroke={visited:new Set(),src:0,li:0,lj:0,first:-1}; cells.forEach(c=>applyCell(c)); stroke=null; let r='none'; if(op&&op.type==='earth'){ r=(op.blocked?'blocked ':'')+'bad '+op.bad+' stone '+op.stone+'/'+stone+' cells '+op.cells.size; if(!op.blocked&&op.stone<=stone){ confirmOp(); r='ok '+r; } else cancelOp(); } mode=km; tool.earth=kt; updateUI(); return r; }, earthWhy:(c,d)=>earthReason(c,heights[c],heights[c]+(d||-1)), get secrets(){ const a=[]; for(let c=0;c<N;c++) if(secret[c]) a.push(c); return a; }, hiddenAt:c=>hidden(c), get bridgesN(){ return bridges.length; }, get pathM(){ return pathM; }, get bld(){ return bld; }, get rock(){ return rock; }, get wish(){ return wish; }, get wishN(){ return wishN; }, wishNow(ty){ wish=null; const w=makeWish(ty); if(w) setWish(w); return w?w.ty+': '+w.t:''; }, wishVal:()=>wish?wishVal(wish)+' need '+(wish.base+wish.need):'', showWish, skipWish, set wishT(v){ wishT=v; }, save, get playT(){ return playT; }, set playT(v){ playT=v; }, spot(kind){ const sp=suggestSpot(kind); return sp?sp.i+','+sp.j:'none'; }, whyNot(kind){ return lockReason(kind)||lack(B[kind])||(suggestSpot(kind)?'':'no spot'); }, buildAt(kind,i,j){ if(lockReason(kind)||lack(B[kind])||placeCheck(i,j,kind)) return false; op={type:'place',kind,i,j,ok:true,why:''}; confirmOp(); return true; }, pathAt(i,j){ const c=idx(i,j), keep=stroke; stroke={erase:false}; pathCell(c); stroke=keep; updateUI(); return pathM[c]; }, decorPut(kind,i,j){ const c=idx(i,j), d=DECOR[kind]; if(hidden(c)||heights[c]<2||bld[c]||obj[c]||bridgeAt[c]||decorLack(kind)) return false; decorPay(kind); obj[c]=d.t; refreshObjects(); dirtySave=true; updateUI(); return true; }, get comfortInfo(){ return comfort()+'/'+comfortNeed()+' furn '+furn+' cloth '+cloth+' cap '+goodsCap(); },
   finale:()=>openFinale(), setGoals:n=>{ gDone=GOALS.map((g,k)=>k<n?1:0); updateUI(); }, showGoal:k=>showGoal(k), get ui(){ return 'mode '+mode+' tool '+tool.build+'/'+tool.earth+' place '+placeKind+' selB '+selB+' fly '+(camFly?camFly.tx.toFixed(1)+','+camFly.tz.toFixed(1):'-'); }, get music(){ return (musicOn?'on':'off')+' bars '+musBar+' next '+(actx?(musNext-actx.currentTime).toFixed(2):'-')+' bus '+(musBus?musBus.gain.value.toFixed(2):'-'); },
   musicProbe:async sec=>{ const C=new OfflineAudioContext(1,44100*sec,44100), out=C.createGain(); out.gain.value=.8*.6; out.connect(C.destination); let seed=5, notes=0; const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff; for(let b=0;b*MUS_BAR<sec;b++) notes+=musicBar(C,out,b*MUS_BAR+.05,b,false,rnd); const buf=await C.startRendering(), d=buf.getChannelData(0); let pk=0, sq=0; for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(v>pk) pk=v; sq+=v*v; }
     const C2=new OfflineAudioContext(1,44100,44100), o2=C2.createGain(); o2.gain.value=.6; o2.connect(C2.destination); [523,659,784].forEach((f,i)=>mNote(C2,o2,f,.01+i*.11,i<2?.2:.34,.1,'triangle',.01)); const d2=(await C2.startRendering()).getChannelData(0); let pk2=0; for(let i=0;i<d2.length;i++) pk2=Math.max(pk2,Math.abs(d2[i]));
