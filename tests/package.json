@@ -22,6 +22,7 @@
     "evening": "node shot.js \"\" eve49.js",
     "pictures": "node shot.js \"\" list50.js",
     "sights": "node shot.js \"\" sight51.js",
+    "forest": "node shot.js \"\" forest52.js",
     "perf": "python3 mkperf.py && LL_HTML=landscape-perf.html node shot.js \"\" perf49.js"
   },
   "devDependencies": {
