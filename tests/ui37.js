@@ -2,7 +2,7 @@
 const fs = require('fs'), SP = require('path').join(__dirname, 'shots') + '/';
 module.exports = async (run) => {
   const save = fs.readFileSync(__dirname + '/latesave.json', 'utf8');
-  for (const [nm, w, h] of [['s', 667, 375], ['l', 844, 390], ['p', 390, 844]]) await run('ui37-' + nm, w, h, async (page) => {
+  for (const [nm, w, h] of [['s', 667, 375], ['l', 844, 390], ['p', 390, 844]]) { const pg = await run('ui37-' + nm, w, h, async (page) => {
     const O = { force: true, timeout: 15000 };
     await page.evaluate(s => { localStorage.setItem('living-landscape-proto-v4', s); localStorage.setItem('living-landscape-proto-v3-gfx', 'high'); localStorage.setItem('living-landscape-proto-v3-ver', '99'); window.__noSave = 1; }, save);
     await page.evaluate(s => { const set = localStorage.setItem.bind(localStorage); window.addEventListener('pagehide', () => set('living-landscape-proto-v4', s)); document.addEventListener('visibilitychange', () => set('living-landscape-proto-v4', s)); }, save);
@@ -24,5 +24,5 @@ module.exports = async (run) => {
     await page.evaluate(() => { document.getElementById('work').hidden = true; });
     await page.click('[data-mode="build"]', O); await page.waitForTimeout(200); await page.click('#placeBtn', O); await page.waitForTimeout(500); await shot('catalog');
     console.log(nm, 'catalog items', await page.evaluate(() => document.querySelectorAll('#catList .item').length));
-  });
+  }); await pg.close(); }
 };
