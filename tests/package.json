@@ -41,7 +41,8 @@
     "ringtoss": "node shot.js \"\" life66.js",
     "lands": "node shot.js \"\" world67.js",
     "voyage": "node shot.js \"\" persist67.js",
-    "ruins": "node shot.js \"\" world68.js"
+    "ruins": "node shot.js \"\" world68.js",
+    "school": "node shot.js \"\" world69.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

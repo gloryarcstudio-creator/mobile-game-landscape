@@ -7,7 +7,7 @@ module.exports = async (run) => {
     let seed = Number(process.env.SEED || 7); const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, ri = n => Math.floor(rnd() * n);
     const O = { timeout: 2500, force: true };
     const vis = async s => { const l = page.locator(s).first(); return (await l.count()) && await l.isVisible() ? l : null; };
-    const tapIf = async s => { const l = await vis(s); if (l && await l.isEnabled()) { await l.click(O); return true; } return false; };
+    const tapIf = async s => { try { const l = await vis(s); if (l && await l.isEnabled()) { await l.click(O); return true; } } catch (e) { console.log('  tapIf timeout', s); } return false; };
     const closeSheets = async () => { for (const s of ['#wX', '#jClose', '#catalog .btn.no', '#trade .btn.no', '#shipClose', '#finGo', '#newsClose', '#helpGo']) await tapIf(s); };
     const P = async (x, z) => page.evaluate(([x, z]) => window.__game.project(x, z), [x, z]);
     const cell = () => [6 + ri(38), 5 + ri(15)];
@@ -46,7 +46,7 @@ module.exports = async (run) => {
       if (n % 34 === 33) { await closeSheets(); console.log(n + 1, await check(n)); }
     }
     await closeSheets(); await tapIf('#noBtn'); await page.evaluate(() => window.__game.sim(60)); console.log('end', await check('end'), 'fails', fails, JSON.stringify(count));
-    await page.screenshot({ path: require('path').join(__dirname, 'shots', 'monkey-end.png') });
+    await page.screenshot({ path: '/tmp/claude-0/-home-claude/2299b5b6-fa9f-5a41-875a-30f6cf0ace19/scratchpad/monkey-end.png' });
     await page.waitForTimeout(3500); await page.reload(); await page.waitForTimeout(1500); console.log('reload', await check('reload'));
   });
 };
