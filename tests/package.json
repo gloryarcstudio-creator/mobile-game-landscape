@@ -42,7 +42,10 @@
     "lands": "node shot.js \"\" world67.js",
     "voyage": "node shot.js \"\" persist67.js",
     "ruins": "node shot.js \"\" world68.js",
-    "school": "node shot.js \"\" world69.js"
+    "school": "node shot.js \"\" world69.js",
+    "inn": "node shot.js \"\" world70.js",
+    "gates": "node shot.js \"\" gate70.js",
+    "cart": "node shot.js \"\" dbg70d.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
