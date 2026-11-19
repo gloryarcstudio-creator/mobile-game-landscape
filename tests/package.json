@@ -40,7 +40,8 @@
     "ropeswing": "node shot.js \"\" life65.js",
     "ringtoss": "node shot.js \"\" life66.js",
     "lands": "node shot.js \"\" world67.js",
-    "voyage": "node shot.js \"\" persist67.js"
+    "voyage": "node shot.js \"\" persist67.js",
+    "ruins": "node shot.js \"\" world68.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
