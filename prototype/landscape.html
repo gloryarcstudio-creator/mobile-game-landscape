@@ -262,9 +262,9 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
       <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
       <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись сама записывает главные события по годам и временам года: новые здания, открытые земли, гостей, первых снеговиков.</dd>
-      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 130 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
+      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 131 запись о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
       <dt>Зима и весна</dt><dd>Зимой пруды замерзают, а свободные жители лепят у домов снеговиков. Весной снеговики тают, а на лугах распускаются полевые цветы.</dd>
-      <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками.</dd>
+      <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками. Если на новой земле стоит Народный дом, жители и дети оттуда празднуют у него.</dd>
       <dt>Животные</dt><dd>У ткацкой мастерской и ферм пасутся овцы, у домов живут кошки, а на опушках леса иногда показываются олени. Олени пугливые: если житель подойдёт близко, они убегут в лес.</dd>
       <dt>Снимок долины</dt><dd>Кнопка «Сохранить снимок долины» в этом окне делает картинку без кнопок. Её можно сохранить на устройство или отправить.</dd>
       <dt>Дальний островок</dt><dd>Когда восстановлена смотровая башня, с неё видно островок на юге. На нём стоит старая обсерватория: проложите туда мост и восстановите её, и находки будут попадаться вдвое чаще.</dd>
@@ -322,6 +322,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: Народный дом, второе главное здание для праздников. Его строят на площадке 4×4 только на новой земле. Когда поселение празднует, жители и дети с новых земель собираются у Народного дома, а не идут к далёкой ратуше. Над площадью на ветру вьётся флаг, в тихую погоду он повисает, а тёплыми вечерами на скамье у крыльца играет гармонист. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 131 запись.</span></div>
       <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает четвёртое плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
       <div class="goal"><i>★</i><span>Новое: ещё два главных здания на площадке 4×4. Постоялый двор: путники с торгового корабля идут от причала к нему и сидят за длинным столом во дворе, ночью и в дождь уходят в дом, а вечером один из них играет на скрипке; при дворе есть место ещё для 3 жителей. Конюшня: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки, и строительство идёт на четверть быстрее. В блокноте наблюдений теперь 128 записей.</span></div>
       <div class="goal"><i>★</i><span>Школа и ветряная мельница, главные здания на площадке 4×4: их можно ставить и на новых землях. Школа: весной, осенью и зимой днём в неё идут дети, звенит звонок, на уроках они в классе, а на переменке бегают по двору; летом каникулы, а поселению школа добавляет 3 уюта. Ветряная мельница поворачивает крылья навстречу ветру, в ветреный день они крутятся быстрее, а каждая доставка еды с ферм даёт на 1 больше. В блокноте наблюдений теперь 126 записей.</span></div>
@@ -449,6 +450,7 @@ const B={ hall:{name:'Дом управления'},
   windmill:{name:'Ветряная мельница',wood:20,planks:16,stone:12,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4. Мельница поворачивает крылья навстречу ветру. Каждая доставка еды с ферм даёт на 1 больше.',ok:'Мельница мелет зерно с ферм: каждая доставка еды с ферм даёт на 1 больше'},
   inn:{name:'Постоялый двор',wood:18,planks:20,stone:10,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4. Здесь останавливаются путники с торговых кораблей. При дворе есть место ещё для 3 жителей.',ok:'Путники с кораблей сидят за длинным столом во дворе. При дворе есть место ещё для 3 жителей'},
   stable:{name:'Конюшня',wood:20,planks:12,stone:6,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4. В загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки: строительство идёт на четверть быстрее.',ok:'Телега подвозит материалы на стройки: строительство идёт на четверть быстрее'},
+  nhall:{name:'Народный дом',wood:22,planks:24,stone:12,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4, строят только на новой земле. Второе место для праздников: жители и дети с новых земель празднуют здесь, а не у далёкой ратуши. Над площадью вьётся флаг, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2.',ok:'Жители с новых земель празднуют у Народного дома, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2'},
   tools:{name:'Мастерская инструментов',planks:4,stone:4,time:6,one:true,desc:'С хорошими инструментами любая работа идёт на четверть быстрее.',ok:'Работает: любая работа идёт на четверть быстрее'},
   explorer:{name:'Дом исследователей',wood:6,planks:12,time:6,max:2,one:true,desc:'Исследователи идут к краю облаков и открывают скрытую землю на востоке.'},
   oldq:{name:'Старая каменоломня',restore:{wood:6,planks:10},time:8,ok:'Работает: каждая доставка камня даёт на 1 больше'},
@@ -472,7 +474,7 @@ const RES_OF={lumber:'wood',gather:'food',fisher:'food',farm:'food',quarry:'ston
 const upCost=b=>{ const u=UP[b.t]; return (u&&b.done&&!b.ruin&&u[(b.lvl||1)-1])||null; };
 const maxW=b=>(B[b.t].max||0)+((b.lvl||1)>=2&&UP[b.t]&&!UP_TXT[b.t]?1:0);
 const TRADES2=[{t:'4 доски → 7 камня',g:['planks',4],r:['stone',7]},{t:'8 еды → 5 дерева',g:['food',8],r:['wood',5]},{t:'8 камня → 3 доски',g:['stone',8],r:['planks',3]}];
-const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer','museum','shipyard','school','windmill','inn','stable'];
+const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer','museum','shipyard','school','windmill','inn','stable','nhall'];
 const bigB=t=>!!(B[t]&&B[t].big), natObj=k=>k===T_TREE||k===T_BUSH||k===T_BUSH_EMPTY||k===T_BOULDER;
 const STAIR_COST=2;
 const TRADES=[{t:'6 дерева → 3 камня',g:['wood',6],r:['stone',3]},{t:'6 камня → 3 дерева',g:['stone',6],r:['wood',3]},{t:'6 еды → 2 доски',g:['food',6],r:['planks',2]},{t:'3 доски → 5 еды',g:['planks',3],r:['food',5]}];
@@ -1183,6 +1185,41 @@ GEO.shipyard=merge([
     .concat([[.7,.6,.3],[1.2,1.0,1.2],[-.9,1.0,.4],[.1,1.5,2.0],[-1.5,-1.6,.9],[1.7,-1.5,1.6]].map(([x,z,r],q)=>LOG(.7,.05,x,.05,z,q%2?0x7a5a3e:0x6e5034,q%2)),
       [[-1.2,1.3],[.6,1.5],[1.6,.2],[-1.65,-.2],[.2,-1.75],[-.5,1.1]].map(([x,z],q)=>IC(.15+(q%3)*.04,x,.1,z,q%2?0x5d7a3a:0x6b8a42,.8)),
       [-1.8,-1.2,-.6,1.1,1.7].map((x,q)=>TILT(.04,.2,.04,x,.09,1.86,q%2?.3:-.2,0,0x6e5a44))));
+  /* version 72: the people's house: a long ochre house with white trim and a green roof, a gabled front bay with the porch, a cupola with
+     a spire, benches and flower beds on its square, a lamp, a flagpole (the flag is its own mesh) and a white fence with a gap for the path */
+  const NW=0xd9c27a, NT=0xf2ece0, NR=0x4f7f5c, NS=0x8f8a7e, ND=0x6a4a30, NG=0x3f6a8e;
+  const nWin=(x,z,s)=>[BX(.26,.36,.03,x,.62,z,NG), BX(.34,.04,.05,x,.42,z+.01*s,NT), BX(.34,.05,.05,x,.825,z+.01*s,NT), BX(.03,.38,.04,x-.145,.62,z+.006*s,NT), BX(.03,.38,.04,x+.145,.62,z+.006*s,NT)];
+  const nWinS=(x,s)=>[BX(.03,.36,.26,x,.62,-1.05,NG), BX(.05,.04,.34,x+.01*s,.42,-1.05,NT), BX(.05,.05,.34,x+.01*s,.825,-1.05,NT)];
+  const nBench=(x,z)=>[BX(.6,.04,.16,x,.2,z,0x9a7a52), BX(.6,.14,.03,x,.33,z-.075,0x9a7a52), BX(.04,.18,.12,x-.25,.09,z,0x6b4a30), BX(.04,.18,.12,x+.25,.09,z,0x6b4a30),
+    BX(.04,.42,.04,x-.25,.21,z-.075,0x6b4a30), BX(.04,.42,.04,x+.25,.21,z-.075,0x6b4a30)];
+  const NH_PARTS=[BX(3.9,.04,3.9,0,.02,0,0xc8b48a), BX(.9,.02,1.55,0,.045,1.225,0xd9c49a),
+    BX(3.1,.14,1.5,0,.07,-1.05,NS), BX(3.0,.9,1.4,0,.59,-1.05,NW), BX(3.08,.05,1.48,0,1.065,-1.05,NT), {geo:PRISM(1),m:M4(0,1.34,-1.05,1.66,.55,.95),color:NR},
+    BX(1.1,.14,.36,0,.07,-.195,NS), BX(1.0,1.1,.3,0,.69,-.2,NW), BX(1.06,.04,.34,0,1.22,-.19,NT), {geo:PRISM(1),m:M4(0,1.415,-.465,.485,.35,.64,Math.PI/2),color:NR},
+    {geo:PRISM(1),m:M4(0,1.4,.035,.02,.3,.55,Math.PI/2),color:NT}, {geo:new THREE.CylinderGeometry(.075,.075,.02,12).rotateX(Math.PI/2),m:M4(0,1.42,.06),color:NG},
+    BX(.36,.6,.03,0,.44,-.035,ND), BX(.02,.56,.035,0,.44,-.03,0x5a3c26), BX(.46,.05,.04,0,.765,-.03,NT), BX(.05,.64,.04,-.205,.46,-.03,NT), BX(.05,.64,.04,.205,.46,-.03,NT),
+    BX(1.1,.08,.5,0,.04,.2,NS), BX(.9,.07,.25,0,.105,.075,NS), BX(.06,.97,.06,-.45,.555,.38,NT), BX(.06,.97,.06,.45,.555,.38,NT), TILT(1.2,.04,.62,0,1.09,.12,.16,0,NR),
+    BX(.09,.9,.09,-1.5,.59,-.35,NT), BX(.09,.9,.09,1.5,.59,-.35,NT), BX(.09,.9,.09,-1.5,.59,-1.75,NT), BX(.09,.9,.09,1.5,.59,-1.75,NT), BX(.07,1.1,.07,-.5,.69,-.05,NT), BX(.07,1.1,.07,.5,.69,-.05,NT),
+    BX(.3,.45,.3,0,1.88,-1.05,NW), BX(.36,.04,.36,0,2.125,-1.05,NT), BX(.1,.16,.31,0,1.95,-1.05,NG), BX(.31,.16,.1,0,1.95,-1.05,NG),
+    {geo:new THREE.ConeGeometry(.24,.5,4).rotateY(Math.PI/4),m:M4(0,2.395,-1.05),color:NR}, IC(.045,0,2.68,-1.05,0xe8b83a),
+    BX(.16,.6,.16,-1.0,1.6,-1.35,0x8a5a44), BX(.2,.04,.2,-1.0,1.92,-1.35,0x6e4636),
+    BX(.14,.06,.14,1.5,.03,1.4,NS), CY(.022,.03,1.9,6,1.5,.95,1.4,0xe8e4da), IC(.04,1.5,1.92,1.4,0xe8b83a),
+    BX(.05,.8,.05,-1.5,.4,1.4,0x3a3a3a), BX(.12,.14,.12,-1.5,.87,1.4,0xffe9a8), BX(.16,.03,.16,-1.5,.955,1.4,0x3a3a3a),
+    BX(.56,.06,.16,-1.0,.03,-.22,0x6b4a30), BX(.56,.06,.16,1.0,.03,-.22,0x6b4a30),
+    IC(.24,-1.72,.17,-1.78,0x5d8a42,.8), IC(.22,1.72,.16,-1.78,0x6b9a48,.8)]
+    .concat([-1.22,-.8,.8,1.22].flatMap(x=>nWin(x,-.335,1)), [-1.0,-.4,.4,1.0].flatMap(x=>nWin(x,-1.765,-1)), nWinS(-1.515,-1), nWinS(1.515,1),
+      nBench(-1.2,.28), nBench(1.05,.28), [-1.2,-1.05,-.9,-.8,.8,.9,1.05,1.2].map((x,q)=>IC(.045,x,.1,-.22+(q%2?.03:-.03),FL[q%FL.length])),
+      [-1.85,-1.5,-1.15,-.8,-.5,.5,.8,1.15,1.5,1.85].map(x=>BX(.04,.22,.04,x,.11,1.86,NT)),
+      [-1.175,1.175].flatMap(x=>[BX(1.37,.03,.025,x,.17,1.86,NT), BX(1.37,.03,.025,x,.08,1.86,NT)]));
+  GEO.nhall=merge(NH_PARTS);
+  GEO.nhallTh=merge(NH_PARTS.concat([[.09,0x4f8a62],[0,0xe8b83a],[-.09,0x4f8a62]].map(([y,c])=>BX(.56,.09,.01,1.78,1.8+y,1.4,c))));
+  /* the accordion player: a seated man in a red shirt and a cap (the seat is his origin, he faces +z), and the accordion: bellows that
+     stretch and two end boards that move with them */
+  GEO.acc72=merge([{geo:new THREE.CapsuleGeometry(.085,.13,3,8),m:M4(0,.155,0),color:0xb8453c}, {geo:new THREE.SphereGeometry(.075,10,8),m:M4(0,.38,0),color:0xf0c9a0},
+    CY(.07,.078,.05,10,0,.44,-.005,0x3a3f52), BX(.09,.012,.06,0,.422,.07,0x2a2d38),
+    BX(.065,.06,.17,-.045,.03,.09,0x3a3f52), BX(.065,.06,.17,.045,.03,.09,0x3a3f52), BX(.06,.16,.06,-.045,-.08,.165,0x3a3f52), BX(.06,.16,.06,.045,-.08,.165,0x3a3f52),
+    BX(.065,.04,.1,-.045,-.16,.19,0x2a2420), BX(.065,.04,.1,.045,-.16,.19,0x2a2420), BX(.05,.05,.15,-.12,.26,.07,0xb8453c), BX(.05,.05,.15,.12,.26,.07,0xb8453c)]);
+  GEO.accB72=merge([-.045,-.015,.015,.045].map((x,q)=>BX(.03,.13,.09,x,0,0,q%2?0xe8d8b0:0x9a2f2a)));
+  GEO.accE72=merge([BX(.04,.15,.1,0,0,0,0x3a2a20), BX(.044,.11,.07,0,0,0,0xf2ece0)]);
   }
 { const CY=(rt,rb,h,n,x,y,z,color,ry=0)=>({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M4(x,y,z,1,1,1,ry),color}), IC=(r,x,y,z,color,sy=1)=>({geo:new THREE.IcosahedronGeometry(r,1),m:M4(x,y,z,1,sy,1),color}),
     TILT=(w,h,d,x,y,z,rx,ry,color)=>({geo:new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry||0),m:M4(x,y,z),color}), FL=[0xe2574c,0xf2c84b,0xf4f0f8,0xd877b0,0x9b7ad8];
@@ -2049,20 +2086,21 @@ function updateBoat(dt,t){
     else { boat.x+=dx/d*sp; boat.z+=dz/d*sp; let da=Math.atan2(dx,dz)-boat.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; boat.rot+=da*Math.min(1,dt*2.5); } }
   boatMesh.position.set(boat.x+wdx(boat.x,boat.z),WATER-.02+Math.sin(t*1.9)*.014,boat.z+wdz(boat.x,boat.z)); boatMesh.rotation.set(Math.sin(t*1.3)*.04,boat.rot,Math.sin(t*1.7)*.05); }
 /* a little celebration at the hall when the settlement finishes a deed or finds new land */
-const FEST_N=80, festMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(.2,.13),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),FEST_N), petals=[];
+const FEST_N=120, festMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(.2,.13),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),FEST_N), petals=[];
 festMesh.frustumCulled=false; festMesh.count=0; scene.add(festMesh);
 { const cols=[0xff8fa8,0xffd166,0xfff4dc,0x9ad7f0,0xf7a072,0xc8e68a], cc=new THREE.Color(); for(let k=0;k<FEST_N;k++){ festMesh.setColorAt(k,cc.setHex(cols[k%cols.length])); } festMesh.instanceColor.needsUpdate=true; }
 let festT=0, festEmit=0;
 function startFest(sec){ if(!buildings.length) return; festT=Math.max(festT,sec||12); folk.forEach(f=>{ if(f.role<0&&f.state==='idle'&&!f.rest&&!f.carry) f.wait=Math.min(f.wait,.2+Math.random()*1.2); });
   [784,988,1175,1568].forEach((q,i)=>tone(q,.5,.05,'sine',0,.55+i*.16)); }
-function seekFest(f){ const h=buildings[0], c0=cellOf(f);
-  const near=(x,front)=>{ const i=x%W, j=(x-i)/W; if(bld[x]||x===decC) return false; const dx=Math.max(h.i-i,0,i-h.i-1), dz=Math.max(h.j-j,0,j-h.j-1); return front?j>h.j+1&&dz<=2&&dx<=1:Math.max(dx,dz)<=2&&dz+dx>0; };
-  let p=bfsPath(c0,x=>near(x,true)); if(!p||p.length>26) p=bfsPath(c0,x=>near(x,false));
-  if(!p||p.length>26) return false; go(f,p,'fest'); return true; }
+function seekFest(f){ const c0=cellOf(f), h0=buildings[0], nb=nhB72(), hs=[h0];
+  if(nb){ if(Math.hypot(nb.i+1-f.x,nb.j+1-f.z)<Math.hypot(h0.i+1-f.x,h0.j+1-f.z)) hs.unshift(nb); else hs.push(nb); } // version 72: the nearer hall first
+  for(const h of hs){ let p=bfsPath(c0,x=>festNear72(h,x,true)); if(!p||p.length>26) p=bfsPath(c0,x=>festNear72(h,x,false));
+    if(p&&p.length<=26){ f.fN=h===nb; go(f,p,'fest'); return true; } }
+  return false; }
 function updateFest(dt,t){
   if(festT>0){ const h=buildings[0];
-    if(h&&festT>2&&!reducedMotion){ festEmit+=dt*(gfxFast?8:16); const hx=h.i+1, hz=h.j+1, hy=levelY(heights[idx(h.i,h.j)])+1.9;
-      while(festEmit>=1&&petals.length<FEST_N){ festEmit-=1; const a=Math.random()*6.283, r=.6+Math.random()*1.5; petals.push({x:hx,y:hy,z:hz,vx:Math.cos(a)*r,vy:2.4+Math.random()*1.8,vz:Math.sin(a)*r,ph:Math.random()*6.283,sp:3+Math.random()*4,life:0,c:Math.floor(Math.random()*FEST_N)}); } if(festEmit>=1) festEmit=0; } }
+    if(h&&festT>2&&!reducedMotion){ const nb=nhB72(); festEmit+=dt*(gfxFast?8:16)*(nb?1.5:1); const hx=h.i+1, hz=h.j+1, hy=levelY(heights[idx(h.i,h.j)])+1.9, nx=nb?nb.i+1:0, nz=nb?nb.j+1:0, ny=nb?levelY(heights[idx(nb.i,nb.j)])+2.5:0;
+      while(festEmit>=1&&petals.length<(nb?FEST_N:80)){ festEmit-=1; const a=Math.random()*6.283, r=.6+Math.random()*1.5; const Q=!!nb&&Math.random()<.5; petals.push({x:Q?nx:hx,y:Q?ny:hy,z:Q?nz:hz,vx:Math.cos(a)*r,vy:2.4+Math.random()*1.8,vz:Math.sin(a)*r,ph:Math.random()*6.283,sp:3+Math.random()*4,life:0,c:Math.floor(Math.random()*FEST_N)}); } if(festEmit>=1) festEmit=0; } }
   if(!petals.length){ if(festMesh.count){ festMesh.count=0; } return; }
   for(let k=petals.length-1;k>=0;k--){ const q=petals[k]; q.life+=dt; q.vy-=2.6*dt; if(q.vy<-.55) q.vy=-.55; const dr=Math.exp(-dt*.9); q.vx*=dr; q.vz*=dr;
     q.x+=(q.vx+Math.sin(t*2.1+q.ph)*.25)*dt; q.z+=(q.vz+Math.cos(t*1.7+q.ph)*.25)*dt; q.y+=q.vy*dt;
@@ -2300,7 +2338,7 @@ function updateDeer(dt,t){
     deerMesh.setMatrixAt(n++,aniD.matrix); if(k===0){ antlerMesh.setMatrixAt(0,aniD.matrix); an=1; } }
   deerMesh.count=n; antlerMesh.count=an; if(n){ deerMesh.instanceMatrix.needsUpdate=true; antlerMesh.instanceMatrix.needsUpdate=true; } }
 const CHRON_B={house:'Построен первый жилой дом',lumber:'Лесорубы получили свой дом у леса',gather:'Построена хижина собирателя',store:'Построен первый склад',fisher:'На берегу появилась рыбацкая хижина',pier:'Построен причал',farm:'Распахана первая ферма',
-  weaver:'Открылась ткацкая мастерская',quarry:'Заработала каменоломня',sawmill:'Заработала лесопилка',carpenter:'Открылась столярная',market:'Открылся рынок',bakery:'В пекарне испекли первый хлеб',tools:'Открылась мастерская инструментов',explorer:'Построен дом исследователей',shipyard:'У воды выросла верфь, главное здание поселения',school:'Открылась школа, и дети поселения пошли учиться',windmill:'Построена ветряная мельница',inn:'Открылся постоялый двор для путников с кораблей',stable:'Построена конюшня, и по дорогам поехала телега',museum:'Открылся кабинет находок',
+  weaver:'Открылась ткацкая мастерская',quarry:'Заработала каменоломня',sawmill:'Заработала лесопилка',carpenter:'Открылась столярная',market:'Открылся рынок',bakery:'В пекарне испекли первый хлеб',tools:'Открылась мастерская инструментов',explorer:'Построен дом исследователей',shipyard:'У воды выросла верфь, главное здание поселения',school:'Открылась школа, и дети поселения пошли учиться',windmill:'Построена ветряная мельница',inn:'Открылся постоялый двор для путников с кораблей',stable:'Построена конюшня, и по дорогам поехала телега',nhall:'На новой земле открылся Народный дом',museum:'Открылся кабинет находок',
   mill:'Старая мельница снова мелет зерно',garden:'Ожил старый садовый домик',oldq:'Старая каменоломня снова работает',light:'Старый маяк снова светит',pavil:'Восстановлена старая беседка',tower:'Восстановлена смотровая башня',obs:'Старая обсерватория снова открыта',manor:'Восстановлена старая усадьба на Южной земле',fort:'На Горном острове снова стоит крепость',lodge:'В лесной сторожке снова живёт лесник',terem:'На Большом острове восстановлен старый терем'};
 const ORD=['','первый','второй','третий','четвёртый','пятый','шестой','седьмой','восьмой','девятый','десятый'];
 function chronList(){ const L=[], ok=(k,v,t)=>{ if(v) L.push([k,t]); };
@@ -2461,7 +2499,7 @@ function updateShootingStars(dt,t){
 function starTap(sx,sy){ if(!ss||ss.wished) return false; const v=new THREE.Vector3(); let best=1e9;
   for(let k=0;k<6;k++){ const p=ssHead(ss,Math.max(0,Math.min(1,ss.t)-k*.04)); v.set(p[0],p[1],p[2]).project(camera); const px=(v.x*.5+.5)*vw, py=(-v.y*.5+.5)*vh; best=Math.min(best,Math.hypot(px-sx,py-sy)); }
   if(best>56) return false; ss.wished=true; starN++; dirtySave=true; const p=ssHead(ss,Math.min(1,ss.t));
-  for(let k=0;k<14&&petals.length<FEST_N;k++){ const a=Math.random()*6.283, r=.4+Math.random()*.9; petals.push({x:p[0],y:p[1],z:p[2],vx:Math.cos(a)*r,vy:.6+Math.random(),vz:Math.sin(a)*r,ph:Math.random()*6.283,sp:3+Math.random()*4,life:3.5,c:Math.floor(Math.random()*FEST_N)}); }
+  const cap72=nhB72()?FEST_N:80; for(let k=0;k<14&&petals.length<cap72;k++){ const a=Math.random()*6.283, r=.4+Math.random()*.9; petals.push({x:p[0],y:p[1],z:p[2],vx:Math.cos(a)*r,vy:.6+Math.random(),vz:Math.sin(a)*r,ph:Math.random()*6.283,sp:3+Math.random()*4,life:3.5,c:Math.floor(Math.random()*FEST_N)}); }
   [1175,1568,2093].forEach((q,i)=>tone(q,.6,.045,'sine',0,i*.12)); chronOnce('star1','Загадано первое желание на падающую звезду');
   toast('Вы загадали желание. Загадано желаний: '+starN,'good',4200); return true; }
 /* sky lanterns rise from the summer bonfire in the evening */
@@ -2960,6 +2998,7 @@ const SIGHT=[
   ['star','Вечер','Падающая звезда','Ясными вечерами пролетает по небу',()=>[ss&&ss.t<1?ssHead(ss,Math.min(1,ss.t)):null],1],
   ['fire','Вечер','Костёр','Вечером соседи собираются у кострища. Кострище есть в списке украшений',()=>[FP_FL]],
   ['music','Вечер','Гармонист','Когда у костра сидят хотя бы двое, кто-нибудь играет на гармошке',()=>[accM]],
+  ['nhall','Вечер','Гармонист у Народного дома','Тёплыми вечерами играет на скамье у крыльца Народного дома, а над площадью на ветру вьётся флаг',()=>[accSeen72()]],
   ['painter','Круглый год','Художник','Житель пишет картину у мольберта. Мольберт есть в списке украшений',()=>folk.filter(f=>f.rest&&f.paint).map(f=>[f.x,standY(f.x,f.z)+.4,f.z])],
   ['woodpecker','Круглый год','Дятел','Днём стучит по деревьям у домов',()=>[wpMesh]],
   ['potter','Круглый год','Гончар','Житель лепит кувшины на гончарном круге. Круг есть в списке украшений',()=>[potClay]],
@@ -5381,6 +5420,50 @@ function updateCranes71(dt,t){ const on=landOpen(4)&&seasonNow<=1&&eve<.7&&!(wea
   if(crnK>.7&&crnDance>0) chronOnce('crane71','У озера на Большом острове танцевали журавли'); }
 function updateLife71(dt,t){ updateBison71(dt,t); updateCranes71(dt,t); }
 
+/* version 72: the people's house, a second main building for festivals on a new land. Residents and children celebrate at the nearer of
+   the hall and the people's house. Its flag turns with the wind, hangs down in calm air and ripples in a breeze; on warm evenings an
+   accordion player sits on the bench by the porch and plays */
+CHIMNEY.nhall=[-1.0,1.98,-1.35];
+WIN.nhall=[[-1.22,.62,-.31],[-.8,.62,-.31],[.8,.62,-.31],[1.22,.62,-.31],[-1.5,.87,1.47]]; DOORP.nhall=[0,.62];
+const nhB72=()=>bOf70('nhall');
+// the hall or the people's house, whichever is nearer to (x,z); null when neither stands
+function festHall72(x,z){ const h=buildings[0]||null, nb=nhB72(); if(!h||!nb) return nb||h; return Math.hypot(nb.i+1-x,nb.j+1-z)<Math.hypot(h.i+1-x,h.j+1-z)?nb:h; }
+// a free cell near hall h (2x2 or 4x4): in front of it when front, else anywhere in the ring two cells wide around it
+function festNear72(h,x,front){ const i=x%W, j=(x-i)/W, g=bigB(h.t)?1:0; if(bld[x]||x===decC) return false; const dx=Math.max(h.i-g-i,0,i-h.i-1-g), dz=Math.max(h.j-g-j,0,j-h.j-1-g);
+  return front?j>h.j+1+g&&dz<=2&&dx<=1:Math.max(dx,dz)<=2&&dz+dx>0; }
+// children gather in the two rows in front of the hall or of the people's house, whichever they reach first
+const kidFest72=()=>{ const hb=buildings[0], nb=nhB72(); return x=>{ if(bld[x]||x===decC||heights[x]<2) return false; const i=x%W, j=(x-i)/W;
+  return !!hb&&j>=hb.j+2&&j<=hb.j+3&&i>=hb.i-1&&i<=hb.i+2||!!nb&&j>=nb.j+3&&j<=nb.j+4&&i>=nb.i-2&&i<=nb.i+3; }; };
+// the flag: three stripes on a plane whose points ripple; its base points are kept to bend it again each frame
+const NH_FLAG=merge([[.09,0x4f8a62],[0,0xe8b83a],[-.09,0x4f8a62]].map(([y,c])=>({geo:new THREE.PlaneGeometry(.56,.09,10,1).translate(.28,y,0),color:c}))), NH_FB=NH_FLAG.attributes.position.array.slice();
+let nhFP=0, nhDroop=0;
+const nhFlag=new THREE.Mesh(NH_FLAG,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})); nhFlag.visible=false; nhFlag.frustumCulled=false; scene.add(nhFlag);
+// the accordion player
+const accG=new THREE.Group(), accBody=new THREE.Mesh(GEO.acc72,matNoSnow), accBel=new THREE.Mesh(GEO.accB72,matNoSnow), accL=new THREE.Mesh(GEO.accE72,matNoSnow), accR=new THREE.Mesh(GEO.accE72,matNoSnow);
+accBel.position.set(0,.25,.16); accL.position.set(-.08,.25,.16); accR.position.set(.08,.25,.16); accG.add(accBody,accBel,accL,accR); accG.visible=false; scene.add(accG);
+const acc72={k:0,on:false,t:4,tunes:0, force:-1};
+const ACC72=[[0,4,7,4,5,4,2,0,2,4,5,2,0,-1,0,null],[7,9,7,5,4,5,4,2,0,2,4,5,4,2,0,null],[4,4,5,7,7,5,4,2,0,0,2,4,4,2,2,null]];
+const accWant72=()=>acc72.force>=0?acc72.force>0:eve>.3&&seasonNow!==3&&!(weather.cur==='rain'&&weather.k>.35);
+const accSeen72=()=>accG.visible&&acc72.k>.9?[accG.position.x,accG.position.y+.3,accG.position.z]:null;
+function updateLife72(dt,t){ const S=nhB72(), p=posOf70(S);
+  if(!p){ if(nhFlag.visible||accG.visible){ nhFlag.visible=false; accG.visible=false; } acc72.k=0; acc72.on=false; return; }
+  // the flag points downwind (it lies along its own +x), droops when the air is calm and ripples more in a strong wind
+  const ws=clamp(wind.s*1.5,0,1), A=reducedMotion?0:.012+.05*ws, w=3+5*ws, P=NH_FLAG.attributes.position.array; nhFP=(nhFP+dt*w)%(Math.PI*20); nhDroop=(1-ws)*1.05;
+  nhFlag.visible=true; nhFlag.position.set(p.x+1.5,p.y+1.8,p.z+1.4); nhFlag.rotation.set(0,wind.a-Math.PI/2,0);
+  const cd=Math.cos(nhDroop), sd=Math.sin(nhDroop); // the cloth hangs down from its hoist, which stays on the pole
+  for(let q=0;q<P.length;q+=3){ const x=NH_FB[q]; P[q]=x*cd; P[q+1]=NH_FB[q+1]-x*sd; P[q+2]=Math.sin(nhFP-x*11)*A*x*2; }
+  NH_FLAG.attributes.position.needsUpdate=true; NH_FLAG.computeVertexNormals();
+  // the accordion player comes out at dusk and plays through the warm night under the lamp; not in winter, not in the rain
+  const want=accWant72(); acc72.k=clamp(acc72.k+(want?dt:-dt)*1.2,0,1); acc72.on=want&&acc72.k>=1;
+  accG.visible=acc72.k>.01;
+  if(accG.visible){ const sq=acc72.on&&!reducedMotion?Math.sin(t*2.4):0, bw=1+.35*sq;
+    accG.position.set(p.x-1.2,p.y+.22,p.z+.28); accG.scale.setScalar(acc72.k); accG.rotation.set(0,0,acc72.on&&!reducedMotion?Math.sin(t*1.2)*.06:0);
+    accBel.scale.x=bw; accL.position.x=-(.06*bw+.02); accR.position.x=.06*bw+.02; }
+  if(!acc72.on){ acc72.t=Math.min(acc72.t,3); return; }
+  if((acc72.t-=dt)<=0){ acc72.t=10+Math.random()*5; if(nearBy58(S.i+1,S.j+1,14)){ acc72.tunes++; const M=ACC72[acc72.tunes%3];
+      M.forEach((n,q)=>{ if(n===null) return; const f=392*Math.pow(2,n/12), d=q*.2; tone(f,.19,.004,'square',0,d); tone(f*1.006,.19,.003,'sawtooth',0,d);
+        if(q%4===0) tone(98*Math.pow(2,(q%8?7:0)/12),.3,.007,'triangle',0,d); });
+      chronOnce('acc72','У Народного дома впервые заиграл гармонист'); } } }
 // snowmen: in winter free residents sometimes make one near the houses; they melt in spring
 const SNOWMAN_N=6, snowmanMesh=new THREE.InstancedMesh(merge([
   {geo:new THREE.IcosahedronGeometry(.17,1),m:M4(0,.15,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.125,1),m:M4(0,.38,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.09,1),m:M4(0,.56,0),color:0xf7f9fb},
@@ -5578,7 +5661,7 @@ function arrive(f){
     if(M!==undefined&&obj[M]===49){ f.g.rotation.y=Math.atan2(M%W+.5-f.x,Math.floor(M/W)+.5-f.z); mailUp.set(M,time); mailN++; tone(1320,.1,.018,'sine',1560,0); tone(1760,.12,.014,'sine',0,.12);
       if(chronOnce('mail1','Почтальон впервые разнёс письма')) toast('Почтальон разносит письма: на почтовом ящике поднимается красный флажок','good',4600); } if(mm) mm.k++; }
   else if(f.next==='rest'){ f.state='idle'; f.next='idle'; if(assignWork(f)){ endRest(f); return; } sit(f); }
-  else if(f.next==='fest'){ f.state='idle'; f.next='idle'; f.cheer=true; f.wait=1.4+Math.random()*1.6; const h=buildings[0]; f.g.rotation.y=Math.atan2(h.i+1-f.x,h.j+1-f.z)+(Math.random()-.5)*.8; }
+  else if(f.next==='fest'){ f.state='idle'; f.next='idle'; f.cheer=true; f.wait=1.4+Math.random()*1.6; const h=f.fN&&nhB72()||buildings[0]; f.g.rotation.y=Math.atan2(h.i+1-f.x,h.j+1-f.z)+(Math.random()-.5)*.8; }
   else f.state='idle';
 }
 function takeTarget(f,p,kind,stand){ const c=cellOf(f), t=p.length?p[p.length-1]:c; reserved.add(t); if(p.length&&!stand) p.pop(); f.job={kind,c:t}; go(f,p,'work'); }
@@ -5678,6 +5761,8 @@ function finishBuilding(k){
   else if(b.t==='school'){ startFest(12); toast('Школа открыта. Весной, осенью и зимой дети приходят сюда днём на уроки, а на переменках бегают по двору. Школа добавляет поселению 3 уюта','good',6000); }
   else if(b.t==='windmill'){ startFest(10); toast('Ветряная мельница готова: она поворачивает крылья к ветру, а каждая доставка еды с ферм теперь даёт на 1 больше','good',5200); }
   else if(b.t==='inn'){ startFest(12); toast('Постоялый двор открыт. Путники с торговых кораблей идут сюда от причала и сидят за длинным столом во дворе, а вечером один из них играет на скрипке. При дворе есть место ещё для 3 жителей','good',6400); }
+  else if(b.t==='nhall'){ startFest(14); const m72='Народный дом открыт. Теперь жители и дети с новых земель празднуют здесь, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2', k72=DEEDS.findIndex(d=>/Народный дом/.test(d.t));
+    if(k72<0||dDone[k72]) toast(m72,'good',6000); else setTimeout(()=>toast(m72,'good',6000),5400); } // the deed toast of the same moment goes first
   else if(b.t==='stable'){ startFest(10); toast('Конюшня готова: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки. Строительство теперь идёт на четверть быстрее','good',5600); }
   else if(NEW_RUINS.includes(b.t)){ startFest(12); toast(B[b.t].name+(b.t==='terem'?' восстановлен. ':' восстановлена. ')+B[b.t].ok,'good',5200); }
   else if(b.t==='house') toast(b.lvl>=2?'Дом улучшен: место ещё для 2 жителей':'Дом готов: место для 2 новых жителей','good',2600); else toast('Готово: '+B[b.t].name,'good');
@@ -5871,7 +5956,7 @@ function kidPose(h,t,dt){ if(h.pk==='school') return schPose(h,t,dt); const c=h.
   else { const e=Math.min(1,(d-L1-L2)/L3); P(-.36+.36*e,-.46); F(Math.PI/2); }
   return [null,Math.abs(Math.sin(t*12+h.ph))*.05*m]; }
 function kidAct(h){ if(h.st==='walk'&&h.next==='play'&&h.pk==='school') return schLesson()?'спешит на урок в школу':'идёт в школу'; if(h.st==='play'&&h.pk==='school') return h.schIn?'на уроке в школе':!schTime()?'уроки кончились, идёт со школьного двора':schLesson()?'бежит в класс, звенит звонок':'бегает по школьному двору на переменке'; if(h.st==='play'&&h.pk==='hide') return hsSay(h); if(h.st==='play'&&h.pk==='puddle') return 'прыгает по лужам'; if(h.st==='play'&&h.pk==='leaves') return 'прыгает в кучу листьев'; if(h.st==='play'&&h.pk==='sled') return 'катается на санках с горки'; if(h.st==='play'&&h.pk==='sball') return sbPartner(h)?'играет в снежки':'лепит снежки'; if(h.st==='play') return {27:'лепит куличики в песочнице',28:seasonK.winter>.5?'катается с горки по снегу':'катается с горки',29:'прыгает вокруг стога сена',33:'играет в моряков в лодке',35:'катается на карусели',47:'качается на балансире',48:'играет в домике на дереве',fair:'разглядывает игрушки на ярмарке',kite:'запускает воздушного змея',ice:'катается на коньках по пруду',snow:'водит хоровод вокруг снеговика',may:'водит хоровод у майского дерева',61:'играет в шалаше',65:'смотрит на кроликов',66:'гладит козу',hop:'прыгает в классики',bubble:'пускает мыльные пузыри',paper:'пускает бумажный кораблик',skip:'пускает блинчики по воде',angel:'делает снежного ангела',cream:'ест мороженое у тележки',net:'ловит бабочек сачком',puppet:'смотрит кукольный театр',msl:mslPh===2?'провожает зиму у костра Масленицы':'водит хоровод вокруг чучела Масленицы',82:'качается на лошадке-качалке',83:'качается на качелях-лодочке',87:'летает на «гигантских шагах»',88:'слушает сказку',89:'прыгает с тарзанки в пруд',90:'ходит на ходулях',92:'бросает кольца на колышки'}[h.pk]||'играет';
-  if(h.st==='fest') return 'празднует у ратуши'; if(h.st==='walk') return h.next==='play'?'бежит играть':h.next==='in'?'бежит домой':h.next==='fest'?'бежит на праздник':'возвращается к дому'; return 'играет у дома'; }
+  if(h.st==='fest'){ const hb=festHall72(h.x,h.z); return hb&&hb.t==='nhall'?'празднует у Народного дома':'празднует у ратуши'; } if(h.st==='walk') return h.next==='play'?'бежит играть':h.next==='in'?'бежит домой':h.next==='fest'?'бежит на праздник':'возвращается к дому'; return 'играет у дома'; }
 function updateKids(dt,t){
   if((kidT-=dt)<=0){ kidT=2.5; homeOut(buildings.filter(b=>b.t==='house'&&b.done&&(b.lvl||1)>=2&&!hidden(idx(b.i,b.j))),b=>(b.lvl||1)>=3?2:1,kids);
     if(!chronKeys.has('kid1')&&kids.some(h=>h.b)){ chronOnce('kid1','В улучшенных домах подросли первые дети'); toast('В улучшенном доме подрос ребёнок. Дети бегают у дома, а песочницы и горки из списка украшений им особенно нравятся','good',6000); }
@@ -5884,7 +5969,7 @@ function updateKids(dt,t){
     if((h.think-=dt)<=0){ h.think=.8+Math.random()*.6;
       if(wantIn&&h.st!=='in'&&!(h.st==='walk'&&h.next==='in')&&!(h.st==='play'&&h.pk==='school'&&eve<.7)){ h.play=-1; if(!kidGo(h,kidDoor(h),'in',h.pk==='school'?64:40)) h.st='in'; }
       else if(!wantIn&&h.st==='in'&&h.grow<=.01&&Math.random()<.35){ const p=kidLand(cellAt(b.i+1,b.j+2.15),b)?[b.i+1,b.j+2.15]:kidSpot(b); if(p){ h.x=p[0]; h.z=p[1]; h.st='home'; const q=kidSpot(b); h.tx=q?q[0]:h.x; h.tz=q?q[1]:h.z; h.wait=0; } }
-      else if(fest&&!wantIn&&(h.st==='home'||h.st==='play'&&h.pk!=='school')&&!h.fested){ h.fested=true; h.play=-1; kidGo(h,kidFest,'fest',30); } }
+      else if(fest&&!wantIn&&(h.st==='home'||h.st==='play'&&h.pk!=='school')&&!h.fested){ h.fested=true; h.play=-1; kidGo(h,kidFest72(),'fest',30); } }
     let hop=0, lift=null; h.tilt=0;
     if(h.st==='walk'){ const tc=h.path[h.pi];
       if(tc===undefined) kidArrive(h,t);
@@ -5901,7 +5986,7 @@ function updateKids(dt,t){
     else if(h.st==='play'){ h.pt-=dt; const ok=h.pk==='school'?schStay(h,dt):h.pk==='hide'?hsAlive(h):h.pk==='may'?(decShown()&&seasonNow===0&&h.play===decC):h.pk==='ice'?iceOk(h.play)&&!!h.sk&&iceId[h.play]===h.sk.id:h.pk==='fair'?fairC.includes(h.play)&&eve<.7:h.pk==='kite'?kiteOk(.22)&&!obj[h.play]&&!bld[h.play]:h.pk==='sball'?seasonK.winter>.5&&!obj[h.play]&&eve<.7:h.pk==='puddle'?pudAt(h.play)>.2&&eve<.7:h.pk==='leaves'?pileAt(h.play)>.3&&eve<.7:h.pk==='sled'?seasonK.winter>.5&&eve<.7&&sledDir(h.play)===h.sd:h.pk==='msl'?mslShown()&&h.play===mslC&&eve<.75:h.pk==='puppet'?eve<.75&&!!pupMaster(h.booth):h.pk==='cream'?creamOk()&&obj[h.cart]===75&&folk.some(f=>f.rest&&f.icv===1&&f.restC===h.cart):h.pk==='net'?netOk()&&!obj[h.play]&&!bld[h.play]:h.pk==='hop'?seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='bubble'?seasonNow<2&&seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='angel'?seasonK.winter>.5&&eve<.7&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]&&!pathM[h.play]:h.pk==='paper'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():h.pk==='skip'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():kidPlayKind(h.play)===h.pk;
       if(!ok||h.pt<=0){ if(h.pk==='ice'&&h.own>=0){ h.x=h.own%W+.5; h.z=Math.floor(h.own/W)+.5; } if(h.pk==='school'&&h.play>=0){ const c=cellAt(h.x,h.z), ci=c%W, cj=(c-ci)/W; if(h.grow<.5||bld[c]&&!DIRS.some(d=>inb(ci+d[0],cj+d[1])&&canStep(c,idx(ci+d[0],cj+d[1])))){ h.x=h.play%W+.5; h.z=Math.floor(h.play/W)+.5; } h.schIn=false; } h.play=-1; h.sk=null; if(!kidGo(h,kidNear(h),'home',h.pk==='school'?64:40)){ h.ok=false; continue; } }
       else { const r=kidPose(h,t,dt); lift=r[0]; hop=r[1]; } }
-    else if(h.st==='fest'){ const hb=buildings[0]; if(hb) h.rot=Math.atan2(hb.i+1-h.x,hb.j+1-h.z); hop=reducedMotion?0:Math.abs(Math.sin(t*6.5+h.ph))*.16; if(!fest&&(h.wait-=dt)<=0&&!kidGo(h,kidNear(h),'home',40)) h.ok=false; }
+    else if(h.st==='fest'){ const hb=festHall72(h.x,h.z); if(hb) h.rot=Math.atan2(hb.i+1-h.x,hb.j+1-h.z); hop=reducedMotion?0:Math.abs(Math.sin(t*6.5+h.ph))*.16; if(!fest&&(h.wait-=dt)<=0&&!kidGo(h,kidNear(h),'home',40)) h.ok=false; }
     else if(h.st==='in'){ const dx=b.i+1-h.x, dz=b.j+2.02-h.z, d=Math.hypot(dx,dz);
       if(d>.05&&h.grow>.01&&d<1.6){ const sp=Math.min(d,1.2*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; h.rot=Math.atan2(dx,dz); hop=Math.abs(Math.sin(t*12+h.ph))*.04; } else h.grow=Math.max(0,h.grow-dt*2.5); }
     if(h.st==='play'&&h.pk==='school'&&h.schIn) h.grow=Math.max(0,h.grow-dt*2.5); else if(h.st!=='in') h.grow=Math.min(1,h.grow+dt*2);
@@ -5932,7 +6017,7 @@ const freeFolk=()=>folk.filter(f=>f.role<0).length;
 function wellNear(b){ for(let j=b.j-4;j<=b.j+5;j++) for(let i=b.i-4;i<=b.i+5;i++) if(inb(i,j)&&obj[idx(i,j)]===13) return true; return false; }
 const houseN=()=>buildings.filter(b=>b.t==='house'&&b.done).length;
 const goodsCap=()=>2*houseN();
-function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0)+(worksAs('terem')?3:0);
+function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0)+(worksAs('terem')?3:0)+(worksAs('nhall')?2:0);
   for(let c=0;c<N;c++){ if(obj[c]<10) continue; const i=c%W, j=(c-i)/W; if(hs.some(b=>i>=b.i-3&&i<=b.i+4&&j>=b.j-3&&j<=b.j+4)) n++; } return n; }
 const comfortNeed=()=>Math.max(2,2*buildings.filter(b=>b.t==='house'&&b.done).length);
 const folkPrice=()=>FOOD_PER_FOLK+Math.floor(Math.max(0,folk.length-START_FOLK)/4)-(comfort()>=comfortNeed()&&buildings.some(b=>b.t==='house'&&b.done)?1:0);
@@ -6017,6 +6102,7 @@ function placeCheck(i,j,kind){
   const cs=bCells({t:kind,i,j}), h=heights[idx(i,j)], core=[idx(i,j),idx(i+1,j),idx(i,j+1),idx(i+1,j+1)], wetOk=c=>kind==='shipyard'&&h===2&&!core.includes(c)&&heights[c]<=1&&!bridgeAt[c]&&!obj[c];
   if(B[kind].one&&buildings.some(b=>b.t===kind)) return 'Такое здание уже есть';
   if(cs.some(c=>hidden(c))) return 'Эта земля ещё скрыта облаками';
+  if(kind==='nhall'&&cs.some(c=>!regionX[c])) return 'Народный дом строят только на новых землях: на Южной земле, Горном, Лесном или Большом острове';
   if(cs.some(c=>heights[c]<2&&!wetOk(c))) return kind==='shipyard'?'Середина площадки должна быть на суше':bg?'Вся площадка 4×4 должна быть на суше':'На воде строить нельзя';
   if(cs.some(c=>bld[c])) return 'Место занято';
   if(cs.some(c=>rock[c])) return 'На скале строить нельзя';
@@ -6068,6 +6154,7 @@ function lockReason(kind){ const has=t=>buildings.some(b=>b.t===t&&b.done), pop=
   if(kind==='windmill') return has('farm')&&pop>=16?'':'Нужны ферма и 16 жителей';
   if(kind==='inn') return has('pier')&&has('market')&&pop>=18?'':'Нужны причал, рынок и 18 жителей';
   if(kind==='stable') return landOpen(1)&&has('farm')&&pop>=16?'':'Нужны открытая Южная земля, где пасутся лошади, ферма и 16 жителей';
+  if(kind==='nhall') return landsOpen()>=1&&pop>=20?'':'Нужны открытая новая земля и 20 жителей';
   if(kind==='explorer') return found&&pop>=12?'':'Нужны открытый остров и 12 жителей';
   if(kind==='store') return has('house')?'':'Нужен жилой дом';
   if(kind==='museum') return findsN()>=4?'':'Нужно 4 находки, сейчас '+findsN()+'. Они записаны в журнале';
@@ -6203,8 +6290,8 @@ function folkStatus(f){ const hb=f.role>=0?buildings[f.role]:null; let a;
   else if(f.carry) a='несёт '+(RES_TXT[f.carry.r]||'груз')+' на склад';
   else if(f.state==='work'&&f.job) a=(JOB_TXT[f.job.kind]||'работает')+(f.job.kind==='build'&&buildings[f.job.b]?': '+B[buildings[f.job.b].t].name.toLowerCase():'');
   else if(f.state==='walk'&&f.next==='rest') a='идёт отдохнуть';
-  else if(f.state==='walk'&&f.next==='fest') a='идёт на праздник к ратуше';
-  else if(f.cheer&&festT>0) a='празднует у ратуши';
+  else if(f.state==='walk'&&f.next==='fest') a=f.fN&&nhB72()?'идёт на праздник к Народному дому':'идёт на праздник к ратуше';
+  else if(f.cheer&&festT>0) a=f.fN&&nhB72()?'празднует у Народного дома':'празднует у ратуши';
   else if(f.state==='walk'&&f.next==='deposit') a='идёт на склад';
   else if(f.state==='walk'&&f.job) a=f.job.kind==='build'?'идёт на стройку':f.job.kind==='take'?'идёт за сырьём':'идёт на работу';
   else if(f.load) a='несёт сырьё в мастерскую';
@@ -6511,14 +6598,15 @@ const DEEDS=[
   {t:'Постройте школу и ветряную мельницу',n:2,v:()=>(worksAs('school')?1:0)+(worksAs('windmill')?1:0),r:{planks:15}},
   {t:'Постройте постоялый двор и конюшню',n:2,v:()=>(worksAs('inn')?1:0)+(worksAs('stable')?1:0),r:{stone:15}},
   {t:'Откройте плаванием Большой остров на дальнем юге',n:1,v:()=>landOpen(4)?1:0,r:{food:30}},
-  {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}}
+  {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}},
+  {t:'Постройте Народный дом на новой земле',n:1,v:()=>worksAs('nhall')?1:0,r:{food:25}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
 function checkDeeds(){ // returns the index of the unfinished deed that is closest to done, or -1
   let best=-1, bp=-1; deedVals=DEEDS.map((d,k)=>{ const v=Math.min(d.n,d.v());
     if(!dDone[k]&&v>=d.n){ dDone[k]=1; dirtySave=true;
-      if(unlockReady){ Object.keys(d.r).forEach(n=>addR(n,d.r[n])); SFX.done(); startFest(14); bump('taskBtn'); toast('Дело сделано: «'+d.t+'». Жители празднуют у ратуши и дарят: '+giftText(d.r),'good',5200); } }
+      if(unlockReady){ Object.keys(d.r).forEach(n=>addR(n,d.r[n])); SFX.done(); startFest(14); bump('taskBtn'); toast('Дело сделано: «'+d.t+'». Жители празднуют '+(nhB72()?'у ратуши и у Народного дома':'у ратуши')+' и дарят: '+giftText(d.r),'good',5200); } }
     if(!dDone[k]&&v/d.n>bp){ bp=v/d.n; best=k; } return v; });
   return best; }
 const deedsDone=()=>DEEDS.filter((d,k)=>dDone[k]).length;
@@ -7037,7 +7125,7 @@ function addIslet(){ // the far islet of version 40; older worlds get it too, un
   buildings.push({t:'obs',i:OBS.i,j:OBS.j,done:true,prog:1,ruin:true,workers:0}); indexBuildings(); isleOn=true; dirtySave=true; return 1; }
 function revealIsle(quiet){ if(foundD||!isleOn) return; foundD=true; foundDT=quiet?99:0; dirtySave=true; reachNow=reach(realH);
   if(!quiet){ SFX.found(); startFest(10); toast('С башни заметили дальний островок на юге: туман над ним рассеялся. Там стоит старая обсерватория, до неё можно дойти по мосту','good',6400); } updateUI(); }
-function startWorld(){ bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
+function startWorld(){ acc72.k=0; acc72.on=false; acc72.t=4; accG.visible=false; nhFlag.visible=false; bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
   addIslet(); addOldPlaces(); addNewPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
   wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; fairC.fill(-1); fairT=0; fairWas=false; ss=null; ssT=14; lans.length=0; pumpS=-9; sunS=-9; dogs.forEach(d=>{ d.c=-1; d.ok=false; d.kid=null; d.st='home'; }); dogT=0; doveE.clear(); fws.length=0; fwQ=0; fwT=20; sbs.length=0; fbE.clear(); stE.clear(); frogs.forEach(f=>{ f.k=-1; f.nk=-1; f.st='sit'; }); firS=-9; puds.length=0; geese.on=false; geT=25; sawTh.clear(); mailUp.clear(); mailT=20; owl.st='off'; owl.c=-1; owlMesh.count=owlEye.count=0; batK=0; hogs.length=0; hogT=4; piles.length=0; pileT=3; dlK=0; rockA.clear(); fpK.clear(); rowBE.clear(); rowT=0; sledRuns=0; banT.clear(); mushes.length=0; mushRain=false; mushT=4; sqs.forEach(q=>{ q.on=false; }); fox.on=false; foxT=12; prints.length=0; swK=0; swCX=swCZ=swTX=swTZ=0; swT=0; heron.st='off'; heronT=10; appPick.clear(); paintS.clear(); aurK=0; aurOn=0; aurT=20; mistP.length=0; mistK=0; dfs.forEach(d=>{ d.on=false; }); wp.on=false; wpT=15; potS.clear(); ovenH.clear(); ovenL.clear(); ovenST.clear(); banks.clear(); stones.length=0; guK=0; guX=guZ=0; guT=0; GU_P.forEach(b=>{ b.dive=0; b.hit=0; }); hills.length=0; mole=null; chkS.clear(); jamS.clear(); angels.length=0; papers.length=0; drips.length=0; iceTips.length=0; icK55=0; icT55=0; murK=0; murOn=0; murT=20; rabS.clear(); goatS.clear(); telA.clear(); sdrops.length=0; sdGen=false; hays.clear(); car.on=0; car.k=0; carT=25; wwS.clear(); gsS.clear(); slts.length=0; dsgL.ok=false; beeNext=8; rsS.clear(); rsDr.length=0; grS.clear(); slgL.ok=false; jrbs.length=0; sels.length=0; rtS.clear(); cbS.clear(); cbBits.length=0; skTr.length=0; hsG=null; hsCool=20; clmC=null; mphs.length=0; swbS.clear(); bskS.clear(); kupW.length=0; flms.length=0; flmF.ok=false; mrms.length=0; mrmF.ok=false; arcS.clear(); rhS.clear(); mslC=-1; mslPh=0; mslB=0; mons.length=0; rdrs.length=0; rdrF.ok=false; gorS.clear(); pupS.clear(); loomS.clear(); camL.ok=false; ibxs.length=0; floes.length=0; wbS.clear(); shav.length=0; icS.clear(); shS.clear(); heatQ.length=0; heatFk=0; pars.length=0; lizs.length=0; eags.length=0; ptas.length=0; ptaF.ok=false; rbS.clear(); rbDrops.length=0; teaS.clear(); teaPuffs.length=0; rackS.clear(); grs.length=0; grsK=0; snails.length=0; snlWet=999; snlK=0; hops.length=0; anvS.clear(); sparks.length=0; spinS.clear(); bellS.clear(); bellReady=false; bubs.length=0; webs.length=0; webGen=false; webK=0; mothK=0; obsQ.length=0; obsT=1; obsQT=2; kidT=0; kids.forEach(h=>{ h.b=null; h.ok=false; h.st='home'; h.path=null; h.play=-1; h.fested=false; }); festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
@@ -7052,7 +7140,7 @@ function startWorld(){ bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; 
 }
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=71;
+const VERSION=72;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -7276,7 +7364,7 @@ function frame(now){
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateObs(dt);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateLife72(dt,time); updateObs(dt);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt); updateHeat60(dt,time);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -7288,7 +7376,8 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
+window.__game={ get nhall72(){ const S=nhB72(), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,flag:nhFlag.visible,ry:+nhFlag.rotation.y.toFixed(3),droop:+(-nhDroop).toFixed(3),wind:[+wind.a.toFixed(3),+wind.s.toFixed(3)],acc:{k:+acc72.k.toFixed(2),on:acc72.on,vis:accG.visible,tunes:acc72.tunes,bw:+accBel.scale.x.toFixed(3)},comfort:comfort(),fN:folk.filter(f=>f.fN&&f.state==='walk'&&f.next==='fest').length,cheerN:folk.filter(f=>f.fN&&f.cheer&&festT>0).length,pet:S?petals.filter(q=>Math.hypot(q.x-S.i-1,q.z-S.j-1)<5).length:0,pets:petals.length}; },
+  accForce(v){ acc72.force=v; }, accNow(){ acc72.t=0; }, windSet(a,s){ wind.a=wind.ta=a; wind.s=wind.ts=s; wind.t=999; }, festHallAt(x,z){ const h=festHall72(x,z); return h?h.t:null; }, get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
   life71sim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateLife71(.05,time); } }, craneDance(){ crnT=0; }, get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
     arrived:gstArr,tunes:innTunes,playing:innPlay,pop:popCap(),ship:ship.st,xy:S?[S.i+1,S.j+1]:null}; }, innTuneNow(){ innTuneT=0; }, innSpawn(){ gstT=0; }, get gst70(){ return gst.map(g=>[+g.x.toFixed(2),+g.z.toFixed(2),g.st,g.next,g.seat,+g.k.toFixed(2),g.lv?1:0]); },
   get stable70(){ const S=bOf70('stable'), P=posOf70(S); return {why:crt.why,own:S?buildings.indexOf(S)+1:0,p:P?[P.x,P.z]:null,rc:[crt.RX,crt.RZ],rh:[crt.HX,crt.HZ],n:S?1:0,cart:crt.st,ax:[+crt.ax.toFixed(2),+crt.az.toFixed(2)],a:+crt.a.toFixed(2),pv:crt.pv,rv:crt.rv,gates:S?crtGates70(S).length:0,next:crt.next,kind:crt.kind,load:crt.load,trips:crt.trips,tgt:crt.tgt?crt.tgt.t:null,xz:[+crt.x.toFixed(2),+crt.z.toFixed(2)],k:+crt.k.toFixed(2),horse:[+pdk.x.toFixed(2),+pdk.z.toFixed(2)],speed:worksAs('stable')?1.25:1,xy:S?[S.i+1,S.j+1]:null}; },

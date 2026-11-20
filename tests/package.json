@@ -47,7 +47,8 @@
     "gates": "node shot.js \"\" gate70.js",
     "cart": "node shot.js \"\" dbg70d.js",
     "bigisle": "node shot.js \"\" world71.js",
-    "herd": "node shot.js \"\" herd71.js"
+    "herd": "node shot.js \"\" herd71.js",
+    "nhall": "node shot.js \"\" world72.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
