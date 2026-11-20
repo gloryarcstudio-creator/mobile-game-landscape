@@ -45,7 +45,9 @@
     "school": "node shot.js \"\" world69.js",
     "inn": "node shot.js \"\" world70.js",
     "gates": "node shot.js \"\" gate70.js",
-    "cart": "node shot.js \"\" dbg70d.js"
+    "cart": "node shot.js \"\" dbg70d.js",
+    "bigisle": "node shot.js \"\" world71.js",
+    "herd": "node shot.js \"\" herd71.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

@@ -271,7 +271,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
       <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
       <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись сама записывает главные события по годам и временам года: новые здания, открытые земли, гостей, первых снеговиков.</dd>
-      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 128 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
+      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 130 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
       <dt>Зима и весна</dt><dd>Зимой пруды замерзают, а свободные жители лепят у домов снеговиков. Весной снеговики тают, а на лугах распускаются полевые цветы.</dd>
       <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками.</dd>
       <dt>Животные</dt><dd>У ткацкой мастерской и ферм пасутся овцы, у домов живут кошки, а на опушках леса иногда показываются олени. Олени пугливые: если житель подойдёт близко, они убегут в лес.</dd>
@@ -331,6 +331,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает четвёртое плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
       <div class="goal"><i>★</i><span>Новое: ещё два главных здания на площадке 4×4. Постоялый двор: путники с торгового корабля идут от причала к нему и сидят за длинным столом во дворе, ночью и в дождь уходят в дом, а вечером один из них играет на скрипке; при дворе есть место ещё для 3 жителей. Конюшня: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки, и строительство идёт на четверть быстрее. В блокноте наблюдений теперь 128 записей.</span></div>
       <div class="goal"><i>★</i><span>Школа и ветряная мельница, главные здания на площадке 4×4: их можно ставить и на новых землях. Школа: весной, осенью и зимой днём в неё идут дети, звенит звонок, на уроках они в классе, а на переменке бегают по двору; летом каникулы, а поселению школа добавляет 3 уюта. Ветряная мельница поворачивает крылья навстречу ветру, в ветреный день они крутятся быстрее, а каждая доставка еды с ферм даёт на 1 больше. В блокноте наблюдений теперь 126 записей.</span></div>
       <div class="goal"><i>★</i><span>Забытые места новых земель. На Южной земле стоит старая усадьба с колоннами, на Горном острове горная крепость, на Лесном острове лесная сторожка с вышкой. Проведите туда мост и восстановите их: в усадьбе появится место ещё для 4 жителей, на башне крепости по вечерам зажигают сигнальный огонь, и торговый корабль приходит вдвое чаще, а лесник помогает лесорубам. На лугах Южной земли пасутся дикие лошади, над горой кружат орлы, а по лесу бродят лоси. В блокноте наблюдений теперь 124 записи.</span></div>
@@ -435,7 +436,7 @@ const $ = id => document.getElementById(id);
 if(!window.THREE){ $('fail').hidden = false; return; }
 
 /* ───────────── constants ───────────── */
-const W=70, H=44, N=W*H, S=6, OW=50, OH=24; // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
+const W=70, H=62, N=W*H, S=6, OW=50, OH=24, PH=44; // version 71: the map grew south again; W x PH is the map of versions 67-70 // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
 const STEP=0.6, WATER=0.93, DEEP_Y=-0.9, MAXL=8;
 const COST_BRIDGE=2, GAIN_TREE=2, GAIN_ROCK=3, GAIN_BUSH=2, MAX_BRIDGE=10, START_FOLK=5, FOOD_PER_FOLK=3;
 const B={ hall:{name:'Дом управления'},
@@ -469,8 +470,9 @@ const B={ hall:{name:'Дом управления'},
   tower:{name:'Смотровая башня',restore:{wood:30,planks:20,stone:20},time:12,ok:'С башни видно всю долину: в поселении есть место ещё для 2 жителей'},
   manor:{name:'Старая усадьба',restore:{wood:24,planks:22,stone:14},time:14,big:true,ok:'В усадьбе снова живут: в поселении есть место ещё для 4 жителей'},
   fort:{name:'Горная крепость',restore:{planks:18,stone:40},time:16,big:true,ok:'По вечерам на башне горит сигнальный огонь: торговый корабль приходит вдвое чаще'},
-  lodge:{name:'Лесная сторожка',restore:{wood:18,planks:14,stone:8},time:12,big:true,ok:'Лесник бережёт лес: каждая доставка дерева даёт на 1 больше'} };
-const OLD_NEW=['light','pavil','tower'], LATE_RUINS=['light','pavil','tower','obs','manor','fort','lodge']; const NEW_RUINS=['manor','fort','lodge']; // forgotten places added in version 35: late projects, not part of the 14 goals
+  lodge:{name:'Лесная сторожка',restore:{wood:18,planks:14,stone:8},time:12,big:true,ok:'Лесник бережёт лес: каждая доставка дерева даёт на 1 больше'},
+  terem:{name:'Старый терем',restore:{wood:30,planks:26,stone:12},time:16,big:true,ok:'В тереме снова собираются по вечерам: уют поселения +3'} };
+const OLD_NEW=['light','pavil','tower'], LATE_RUINS=['light','pavil','tower','obs','manor','fort','lodge','terem']; const NEW_RUINS=['manor','fort','lodge','terem']; // forgotten places added in version 35: late projects, not part of the 14 goals
 const UP={ house:[{planks:6,stone:4},{planks:10,stone:8}], lumber:[{planks:5,stone:3}], gather:[{wood:4,planks:4}], fisher:[{wood:4,planks:5}], farm:[{planks:6,stone:3}],
   quarry:[{wood:4,planks:6}], sawmill:[{planks:6,stone:6}], store:[{planks:6,stone:6}], market:[{planks:8,stone:6}] };
 const UP_TXT={house:'+2 жителя',farm:'+1 еда с урожая',market:'новые обмены',store:'ещё +30 вместимости'};
@@ -569,7 +571,7 @@ let genV=2; // 1: the land of versions up to 58, 2: the taller hill of version 5
 function savedGen(txt){ try{ const s=JSON.parse(txt===undefined?(localStorage.getItem(SAVE_KEY)||'null'):txt); return s&&s.v===2&&s.h?(s.g===2?2:1):2; }catch(e){ return 2; } }
 const heights=new Int8Array(N), rock=new Uint8Array(N), obj=new Uint8Array(N), bld=new Uint8Array(N);
 const bridgeAt=new Uint8Array(N), bridgeLvl=new Float32Array(N), bridgeEnd=new Uint8Array(N), regionB=new Uint8Array(N), regionC=new Uint8Array(N), regionD=new Uint8Array(N), regionX=new Uint8Array(N);
-const oldA=c=>c%W<OW&&c<W*OH; let foundX=0; const foundXT=[0,99,99,99]; // regionX: 1..3 = the new lands of version 67, foundX: bit k set when land k is open
+const oldA=c=>c%W<OW&&c<W*OH; let foundX=0; const foundXT=[0,99,99,99,99]; // regionX: 1..3 = the new lands of version 67, foundX: bit k set when land k is open
 const curY=new Float32Array(N), tgtY=new Float32Array(N), selOK=new Float32Array(N), selBad=new Float32Array(N), flash=new Float32Array(N), secret=new Uint8Array(N);
 let buildings=[], bridges=[], stairs=[];
 const stairSet=new Set(), stairCell=new Uint8Array(N); const skey=(a,b)=>a<b?a*N+b:b*N+a;
@@ -596,12 +598,13 @@ function fbm(x,z){ return vnoise(x,z)*0.6 + vnoise(x*2.1+7,z*2.1+3)*0.3 + vnoise
 
 /* ───────────── world generation ───────────── */
 const LANDS=[null, // version 67: three new lands outside the old map, under clouds until a voyage from the shipyard reaches them
-  {name:'Южная земля',cx:22,cz:33.6,rx:18.6,rz:6.7,sea:'на юге',to:'на юг'}, {name:'Горный остров',cx:60.6,cz:11,rx:6.1,rz:8.1,sea:'на северо-востоке',to:'на северо-восток'}, {name:'Лесной остров',cx:59.4,cz:33.4,rx:7.4,rz:6.4,sea:'на юго-востоке',to:'на юго-восток'}];
-const landF=(k,x,z)=>{ const L=LANDS[k]; return 1-Math.hypot((x-L.cx)/L.rx,(z-L.cz)/L.rz)+(fbm(x*.16+k*13.7,z*.16+k*5.3)-.5)*.34; };
+  {name:'Южная земля',cx:22,cz:33.6,rx:18.6,rz:6.7,sea:'на юге',to:'на юг'}, {name:'Горный остров',cx:60.6,cz:11,rx:6.1,rz:8.1,sea:'на северо-востоке',to:'на северо-восток'}, {name:'Лесной остров',cx:59.4,cz:33.4,rx:7.4,rz:6.4,sea:'на юго-востоке',to:'на юго-восток'},
+  {name:'Большой остров',cx:35,cz:53.2,rx:28,rz:6.2,sea:'на дальнем юге',to:'на дальний юг',lobes:[[19,53.3,13.6,5.9],[35,53.9,10,5.3],[51,52.9,13,6.1]]}]; // version 71: the Big Island, south of the map of version 67
+const landF=(k,x,z)=>{ const L=LANDS[k]; if(L.lobes){ let m=-9; for(const o of L.lobes) m=Math.max(m,1-Math.hypot((x-o[0])/o[2],(z-o[1])/o[3])); return m+(fbm(x*.16+k*13.7,z*.16+k*5.3)-.5)*.34; } return 1-Math.hypot((x-L.cx)/L.rx,(z-L.cz)/L.rz)+(fbm(x*.16+k*13.7,z*.16+k*5.3)-.5)*.34; };
 const landOpen=k=>!!(foundX>>k&1);
 function markRegionB(){
-  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const c=idx(i,j); regionX[c]=0; if(oldA(c)||i===W-1||j===H-1) continue;
-    for(let k=1;k<=3;k++) if(landF(k,i+.5,j+.5)>-.42){ regionX[c]=k; break; } }
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const c=idx(i,j); regionX[c]=0; if(oldA(c)||i===W-1||j===H-1||j===PH-1) continue; // lands 1-3 keep the rows of versions 67-70, the Big Island takes the new rows
+    for(let k=1;k<=4;k++) if((k===4)===(j>=PH)&&landF(k,i+.5,j+.5)>-.42){ regionX[c]=k; break; } }
   for(let j=0;j<H;j++) for(let i=0;i<W;i++){
     const x=i+.5, z=j+.5; regionB[idx(i,j)] = (x>24.4 && Math.hypot((x-29.5)/4.2,(z-11.5)/6.5)<1.32) ? 1 : 0;
     regionC[idx(i,j)] = (x>35.6 && Math.hypot((x-42)/4.8,(z-12)/7.5)<1.32) ? 1 : 0;
@@ -684,19 +687,22 @@ function genLands(){ // version 67: the new lands; only cells outside the old ma
       if(k===1){ const hill=Math.exp(-((x-9.5)*(x-9.5)+(z-33)*(z-33))/26)*4.6+Math.exp(-((x-34)*(x-34)+(z-35.5)*(z-35.5))/18)*2.2+(n-.5)*.9; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*9)),0,5);
         const lk=Math.hypot((x-22.5)/3.1,(z-34.2)/2.2)+(n-.5)*.3; if(lk<1) h=lk<.55?0:1; }
       else if(k===2){ const hill=Math.exp(-((x-61.5)*(x-61.5)+(z-9.5)*(z-9.5))/16)*6.4+(n-.5)*1.1; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*11)),0,6); }
+      else if(k===4){ const hill=Math.exp(-((x-11.5)*(x-11.5)+(z-52.6)*(z-52.6))/24)*4.4+Math.exp(-((x-21)*(x-21)+(z-55.6)*(z-55.6))/10)*1.4+Math.exp(-((x-60)*(x-60)+(z-55.2)*(z-55.2))/9)*1.5+Math.exp(-((x-35.5)*(x-35.5)+(z-52.4)*(z-52.4))/7)*1.3+(n-.5)*.8; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*9)),0,5);
+        const lk=Math.hypot((x-50.5)/2.7,(z-52.6)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.55?0:1; }
       else { const hill=Math.exp(-((x-63.5)*(x-63.5)+(z-30.5)*(z-30.5))/8)*1.6; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*6)),0,1);
         const lk=Math.hypot((x-58.2)/2.5,(z-34)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.5?0:1; }
     }
     heights[c]=h; rock[c]=0; obj[c]=0; }
   const crag=(cx,cz,r,top,k)=>{ for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j); if(regionX[c]!==k||heights[c]<2) continue; const d=Math.hypot(i+.5-cx,j+.5-cz); if(d<r){ rock[c]=1; heights[c]=Math.min(MAXL,Math.max(heights[c],d<r*.55?top:top-1)); } } };
-  crag(8.4,31.2,1.6,6,1); crag(35.5,30.6,1.2,4,1); crag(62.6,8.2,1.8,8,2); crag(58.6,14.2,1.3,5,2); crag(64.2,13.4,1.1,5,2); crag(65.6,36.6,1.1,4,3);
+  crag(8.4,31.2,1.6,6,1); crag(35.5,30.6,1.2,4,1); crag(62.6,8.2,1.8,8,2); crag(58.6,14.2,1.3,5,2); crag(64.2,13.4,1.1,5,2); crag(65.6,36.6,1.1,4,3); crag(9.6,51.4,1.5,6,4); crag(62.2,56.2,1.0,4,4);
   for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j), k=regionX[c]; if(!k||heights[c]<2||rock[c]) continue;
     const f=vnoise(i*.31+k*20,j*.31+k*9), r=hash(i*3.7+k,j*5.3+2*k), r2=hash(i*1.9+11,j*2.7+k*4);
     if(k===1){ if(f>.6&&r<.7) obj[c]=T_TREE; else if(r2<.04) obj[c]=T_BOULDER; else if(f>.42&&r2>.82) obj[c]=T_BUSH; }
     else if(k===2){ if(r2<.12) obj[c]=T_BOULDER; else if(f>.55&&r<.4&&heights[c]<=5) obj[c]=T_TREE; else if(r<.04) obj[c]=T_BUSH; }
+    else if(k===4){ const wood=i<24?.5:i>56?.56:.7; if(f>wood&&r<.7) obj[c]=T_TREE; else if(r2<.025) obj[c]=T_BOULDER; else if(f>.4&&r2>.88) obj[c]=T_BUSH; }
     else { if(f>.3&&r<.78) obj[c]=T_TREE; else if(r2<.1) obj[c]=T_BUSH; else if(r2>.97) obj[c]=T_BOULDER; } }
   const cand=[]; for(let c=0;c<N;c++){ if(!regionX[c]||heights[c]<2||obj[c]||rock[c]) continue; const i=c%W, j=(c-i)/W; cand.push([hash(i*9.1+3,j*4.7+8),c]); }
-  cand.sort((a,b)=>a[0]-b[0]); const nk=[0,0,0,0]; for(const e of cand){ const k=regionX[e[1]]; if(nk[k]<(k===1?2:1)){ secret[e[1]]=1; nk[k]++; } }
+  cand.sort((a,b)=>a[0]-b[0]); const nk=[0,0,0,0,0]; for(const e of cand){ const k=regionX[e[1]]; if(nk[k]<(k===1||k===4?2:1)){ secret[e[1]]=1; nk[k]++; } }
 }
 function indexBuildings(){ bld.fill(0); buildings.forEach((b,k)=>{ const g=bigB(b.t)?1:0; for(let dj=-g;dj<2+g;dj++) for(let di=-g;di<2+g;di++) if(inb(b.i+di,b.j+dj)) bld[idx(b.i+di,b.j+dj)]=k+1; }); }
 function bCells(b){ const g=bigB(b.t)?1:0, a=[]; for(let dj=-g;dj<2+g;dj++) for(let di=-g;di<2+g;di++) if(inb(b.i+di,b.j+dj)) a.push(idx(b.i+di,b.j+dj)); return a; }
@@ -724,13 +730,13 @@ function save(){
 }
 let loadedPop=START_FOLK;
 function load(){
-  try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==2||!s.h) return false; const mig=s.h.length===OW*OH&&N!==OW*OH; if(s.h.length!==N&&!mig) return false;
+  try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==2||!s.h) return false; const mig=s.h.length===OW*OH&&N!==OW*OH, pad=s.h.length===W*PH&&N!==W*PH; if(s.h.length!==N&&!mig&&!pad) return false;
     const mc=c=>mig?c%OW+Math.floor(c/OW)*W:c, gObj=obj.slice(), gSec=secret.slice();
     if(mig){ for(let c=0;c<OW*OH;c++){ heights[mc(c)]=s.h[c]; rock[mc(c)]=s.r[c]; } } else { heights.set(s.h); rock.set(s.r); }
-    obj.fill(0); for(let k=0;k<s.o.length;k+=2) obj[mc(s.o[k])]=s.o[k+1]; if(mig) for(let c=0;c<N;c++) if(!oldA(c)) obj[c]=gObj[c];
+    obj.fill(0); for(let k=0;k<s.o.length;k+=2) obj[mc(s.o[k])]=s.o[k+1]; if(mig) for(let c=0;c<N;c++) if(!oldA(c)) obj[c]=gObj[c]; if(pad) for(let c=W*PH;c<N;c++) obj[c]=gObj[c];
     mark.fill(0); (s.mk||[]).forEach(c=>{ c=mc(c); if(obj[c]) mark[c]=1; }); bushT.fill(0); regrowT.fill(0); growS.fill(1); reserved.clear();
     for(let c=0;c<N;c++) if(obj[c]===T_BUSH_EMPTY) bushT[c]=10+Math.random()*20;
-    buildings=s.b||[]; bridges=s.br||[]; stairs=(s.st||[]).map(t=>Object.assign({},t,{a:mc(t.a),b:mc(t.b)})); indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; wishN=s.wn|0; starN=Math.max(0,s.ws|0); townName=typeof s.nm==='string'?s.nm.replace(/\s+/g,' ').trim().slice(0,24):''; chron=Array.isArray(s.lt)?s.lt.filter(e=>Array.isArray(e)&&typeof e[1]==='string'&&isFinite(e[0])).map(e=>[+e[0],e[1].slice(0,160)]).slice(-CHRON_MAX):[]; chronKeys.clear(); obsSeen.clear(); if(Array.isArray(s.ob)) s.ob.forEach(e=>{ if(Array.isArray(e)&&typeof e[0]==='string'&&SIGHT_BY[e[0]]) obsSeen.set(e[0],Math.max(0,+e[1]||0)); }); chronHad=Array.isArray(s.lk); if(chronHad) s.lk.forEach(k=>{ if(typeof k==='string') chronKeys.add(k); }); wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[mc(c)]=1); (s.rg||[]).forEach(c=>{ regrowT[mc(c)]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[mc(c)]=1); if(mig) for(let c=0;c<N;c++) if(!oldA(c)) secret[c]=gSec[c]; foundX=(s.fx|0)&14; voyLoad=clamp(s.vy|0,0,3); found=!!s.found; foundC=!!s.fc; foundD=!!s.f4; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
+    buildings=s.b||[]; bridges=s.br||[]; stairs=(s.st||[]).map(t=>Object.assign({},t,{a:mc(t.a),b:mc(t.b)})); indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; wishN=s.wn|0; starN=Math.max(0,s.ws|0); townName=typeof s.nm==='string'?s.nm.replace(/\s+/g,' ').trim().slice(0,24):''; chron=Array.isArray(s.lt)?s.lt.filter(e=>Array.isArray(e)&&typeof e[1]==='string'&&isFinite(e[0])).map(e=>[+e[0],e[1].slice(0,160)]).slice(-CHRON_MAX):[]; chronKeys.clear(); obsSeen.clear(); if(Array.isArray(s.ob)) s.ob.forEach(e=>{ if(Array.isArray(e)&&typeof e[0]==='string'&&SIGHT_BY[e[0]]) obsSeen.set(e[0],Math.max(0,+e[1]||0)); }); chronHad=Array.isArray(s.lk); if(chronHad) s.lk.forEach(k=>{ if(typeof k==='string') chronKeys.add(k); }); wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[mc(c)]=1); (s.rg||[]).forEach(c=>{ regrowT[mc(c)]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[mc(c)]=1); if(mig) for(let c=0;c<N;c++) if(!oldA(c)) secret[c]=gSec[c]; if(pad) for(let c=W*PH;c<N;c++) secret[c]=gSec[c]; foundX=(s.fx|0)&30; voyLoad=clamp(s.vy|0,0,4); found=!!s.found; foundC=!!s.fc; foundD=!!s.f4; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
     indexBuildings(); indexBridges(); return true;
   }catch(e){ return false; }
 }
@@ -748,7 +754,7 @@ const hemi=new THREE.HemisphereLight(0xffffff,0x9fb39a,2.1); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d0,2.3);
 sun.position.set(W/2-16,30,H/2+12); sun.target.position.set(W/2,0,H/2); scene.add(sun,sun.target);
 sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-42,right:42,top:31,bottom:-31,near:1,far:115}); sun.shadow.camera.updateProjectionMatrix();
+Object.assign(sun.shadow.camera,{left:-47,right:47,top:38,bottom:-38,near:1,far:115}); sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.035;
 let shadowDirty=true;
 
@@ -1162,6 +1168,30 @@ GEO.shipyard=merge([
     {geo:new THREE.ConeGeometry(.16,.52,6),m:M4(.2,.26,.5),color:0x3d6b3a}, {geo:new THREE.ConeGeometry(.13,.42,6),m:M4(1.5,.21,-.4),color:0x467a3e}, {geo:new THREE.ConeGeometry(.12,.38,6),m:M4(-1.5,.19,1.1),color:0x3d6b3a},
     IC(.2,-1.2,.13,1.1,0x5d7a3a,.8), IC(.18,.6,.12,1.5,0x6b8a42,.8), IC(.16,1.6,.12,-1.6,0x5d7a3a,.8)]
     .concat(cabin(3,[0x6e5a44,0x5f4c38]).filter((p,q)=>q!==5&&q!==10), [[.95,-1.0],[1.3,-1.35],[1.1,-.7],[.7,-1.75]].map(([x,z],q)=>LOG(.6,.055,x,.06,z,q%2?0x7a5a3e:0x6e5034,q%2))));
+  /* version 71: the old terem on the Big Island: a log house on a high ground floor under a tall tent roof, two towers with green roofs,
+     a carved porch, a gallery, white window frames with red tops, a birch on each side of the yard and a low fence with a gap for the gate */
+  const TW=0xbb8448, TD=0x8f5f36, TRR=0xa8473a, TGR=0x4f8a62, TF=0xf4e9cc, TB=0x3f6a8e, TK=0xc8453c, TY=0xe8b83a;
+  const tent=(r,h,x,y,z,sx,sz,color,tilt)=>({geo:new THREE.ConeGeometry(r,h,4).rotateY(Math.PI/4).rotateZ(tilt||0),m:M4(x,y,z,sx,1,sz),color});
+  const tWin=(x,y,z,s=1)=>[BX(.18,.24,.03,x,y,z,TB), BX(.25,.035,.04,x,y-.14,z+.006*s,TF), BX(.035,.28,.04,x-.11,y,z+.006*s,TF), BX(.035,.28,.04,x+.11,y,z+.006*s,TF), {geo:new THREE.ConeGeometry(.16,.1,3).rotateY(s>0?Math.PI:0),m:M4(x,y+.19,z+.006*s,1,1,.25),color:TK}];
+  const birch=(x,z,s)=>[CY(.035*s,.045*s,.75*s,6,x,.375*s,z,0xf0eee6), BX(.04*s,.03,.05*s,x,.3*s,z,0x2e2e2e), BX(.04*s,.03,.05*s,x+.01,.52*s,z,0x2e2e2e), IC(.3*s,x,.85*s,z,0x8cbf5a,1.1), IC(.22*s,x+.12*s,1.08*s,z-.05,0x9fcd66,1)];
+  GEO.terem=merge([BX(3.9,.05,3.9,0,.025,0,0xc2ad83), BX(1.0,.02,1.2,-.45,.05,1.2,0xd9c49a),
+    BX(1.9,.5,1.3,0,.25,-.7,TD), BX(2.04,.6,1.42,0,.8,-.7,TW), BX(2.1,.06,1.48,0,.53,-.7,TD), tent(1,1.05,0,1.62,-.7,1.48,1.05,TRR), CY(.03,.03,.3,6,0,2.25,-.7,0x5d4029), IC(.06,0,2.38,-.7,TY),
+    BX(.66,1.55,.66,-1.33,.78,-.95,TW), BX(.68,.5,.68,-1.33,.25,-.95,TD), BX(.72,.05,.72,-1.33,1.57,-.95,TD), tent(.52,.95,-1.33,2.07,-.95,1,1,TGR), IC(.05,-1.33,2.58,-.95,TY),
+    BX(.66,1.75,.66,1.33,.88,-.45,TW), BX(.68,.5,.68,1.33,.25,-.45,TD), BX(.72,.05,.72,1.33,1.77,-.45,TD), tent(.52,1.05,1.33,2.32,-.45,1,1,TGR), CY(.012,.012,.42,4,1.33,2.95,-.45,0x5d4029), BX(.2,.12,.012,1.43,3.06,-.45,TK),
+    TILT(.42,.05,1.05,-.45,.28,.48,.5,0,TD), BX(.05,.62,.05,-.64,.82,.12,0x6b4a30), BX(.05,.62,.05,-.26,.82,.12,0x6b4a30), {geo:PRISM(1),m:M4(-.45,1.2,.22,.26,.16,.24,Math.PI/2),color:TRR},
+    BX(1.0,.04,.36,.45,.53,.17,TD), BX(1.0,.03,.03,.45,.76,.34,TF), BX(.03,.23,.03,-.04,.65,.34,TF), BX(.03,.23,.03,.94,.65,.34,TF), BX(.05,.62,.05,-.02,.82,.32,0x6b4a30), BX(.05,.62,.05,.92,.82,.32,0x6b4a30), BX(1.0,.05,.4,.45,1.12,.17,TRR),
+    BX(.32,.5,.03,-.45,.79,.012,0x4e3826), BX(.4,.04,.04,-.45,1.06,.018,TF), BX(.6,.18,.03,1.33,.18,-.12,0x4e3826), BX(.16,.55,.16,.55,1.6,-1.05,0x8a5a44), BX(.2,.04,.2,.55,1.885,-1.05,0x6e4636)]
+    .concat([.06,.3,.54].map(y=>LOG(2.02,.022,0,.58+y,0,0x9a6c3c)), [.25,.67].flatMap(x=>tWin(x,.86,.012)), tWin(-.85,.86,.012), tWin(-1.33,1.2,-.61), tWin(1.33,1.32,-.11), [-.55,.0,.55].flatMap(x=>tWin(x,.86,-1.412,-1)), tWin(-1.33,1.2,-1.29,-1), tWin(1.33,1.32,-.79,-1), [.06,.3,.54].map(y=>LOG(2.02,.022,0,.58+y,-1.4,0x9a6c3c)),
+      [.1,.3,.5,.7,.9].map(x=>BX(.02,.2,.02,x,.64,.34,TF)), birch(-1.55,1.35,1), birch(1.6,1.15,.9),
+      [-1.8,-1.5,-1.2,-1.0].concat([.1,.4,.7,1.0,1.3,1.7]).map(x=>BX(.04,.22,.04,x,.11,1.86,0x8a6a47)), [BX(.85,.03,.03,-1.4,.17,1.86,0x8a6a47), BX(1.65,.03,.03,.9,.17,1.86,0x8a6a47)],
+      [[.6,1.25,0xe2574c],[.75,1.35,0xf2c84b],[.9,1.22,0xf4f0f8],[.68,1.45,0xd877b0]].map(([x,z,c])=>IC(.06,x,.07,z,c,.8)), [BX(.52,.05,.15,1.0,.2,.8,0x9a7650), BX(.04,.15,.12,.8,.08,.8,0x6b4a30), BX(.04,.15,.12,1.2,.08,.8,0x6b4a30)]));
+  GEO.teremRuin=merge([BX(3.9,.05,3.9,0,.025,0,0xa99a7c), BX(1.9,.5,1.3,0,.25,-.7,0x7d6a55), BX(2.0,.42,.12,0,.71,-1.34,0x8a7660), BX(.5,.32,1.2,-.73,.66,-.7,0x8a7660), BX(.12,.22,.6,.95,.61,-1.0,0x8a7660),
+    TILT(1.15,.04,.85,.3,.74,-.85,.5,.2,0x6e5a44), TILT(.9,.04,.6,-.35,.64,-.25,-.32,-.3,0x5d4a36), BX(.66,.85,.66,-1.33,.43,-.95,0x7d6a55), BX(.66,1.25,.66,1.33,.63,-.45,0x8a7660),
+    TILT(.5,.05,.45,1.75,.08,.15,.2,.6,0x55705a), TILT(.4,.05,.35,1.5,.07,.45,-.15,.2,0x4f6a54), BX(.66,.06,.66,1.33,1.28,-.45,0x6e5a44), TILT(.42,.05,1.05,-.5,.12,.62,.16,.3,0x6e5a44), {geo:new THREE.ConeGeometry(.15,.5,6),m:M4(.25,.25,.9),color:0x3d6b3a},
+    {geo:new THREE.ConeGeometry(.12,.4,6),m:M4(-1.6,.2,.4),color:0x467a3e}, CY(.02,.03,.5,5,1.5,.25,1.1,0xf0eee6), IC(.13,1.5,.55,1.1,0x8cbf5a,1.1)]
+    .concat([[.7,.6,.3],[1.2,1.0,1.2],[-.9,1.0,.4],[.1,1.5,2.0],[-1.5,-1.6,.9],[1.7,-1.5,1.6]].map(([x,z,r],q)=>LOG(.7,.05,x,.05,z,q%2?0x7a5a3e:0x6e5034,q%2)),
+      [[-1.2,1.3],[.6,1.5],[1.6,.2],[-1.65,-.2],[.2,-1.75],[-.5,1.1]].map(([x,z],q)=>IC(.15+(q%3)*.04,x,.1,z,q%2?0x5d7a3a:0x6b8a42,.8)),
+      [-1.8,-1.2,-.6,1.1,1.7].map((x,q)=>TILT(.04,.2,.04,x,.09,1.86,q%2?.3:-.2,0,0x6e5a44))));
   }
 { const CY=(rt,rb,h,n,x,y,z,color,ry=0)=>({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M4(x,y,z,1,1,1,ry),color}), IC=(r,x,y,z,color,sy=1)=>({geo:new THREE.IcosahedronGeometry(r,1),m:M4(x,y,z,1,sy,1),color}),
     TILT=(w,h,d,x,y,z,rx,ry,color)=>({geo:new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry||0),m:M4(x,y,z),color}), FL=[0xe2574c,0xf2c84b,0xf4f0f8,0xd877b0,0x9b7ad8];
@@ -2280,7 +2310,7 @@ function updateDeer(dt,t){
   deerMesh.count=n; antlerMesh.count=an; if(n){ deerMesh.instanceMatrix.needsUpdate=true; antlerMesh.instanceMatrix.needsUpdate=true; } }
 const CHRON_B={house:'Построен первый жилой дом',lumber:'Лесорубы получили свой дом у леса',gather:'Построена хижина собирателя',store:'Построен первый склад',fisher:'На берегу появилась рыбацкая хижина',pier:'Построен причал',farm:'Распахана первая ферма',
   weaver:'Открылась ткацкая мастерская',quarry:'Заработала каменоломня',sawmill:'Заработала лесопилка',carpenter:'Открылась столярная',market:'Открылся рынок',bakery:'В пекарне испекли первый хлеб',tools:'Открылась мастерская инструментов',explorer:'Построен дом исследователей',shipyard:'У воды выросла верфь, главное здание поселения',school:'Открылась школа, и дети поселения пошли учиться',windmill:'Построена ветряная мельница',inn:'Открылся постоялый двор для путников с кораблей',stable:'Построена конюшня, и по дорогам поехала телега',museum:'Открылся кабинет находок',
-  mill:'Старая мельница снова мелет зерно',garden:'Ожил старый садовый домик',oldq:'Старая каменоломня снова работает',light:'Старый маяк снова светит',pavil:'Восстановлена старая беседка',tower:'Восстановлена смотровая башня',obs:'Старая обсерватория снова открыта',manor:'Восстановлена старая усадьба на Южной земле',fort:'На Горном острове снова стоит крепость',lodge:'В лесной сторожке снова живёт лесник'};
+  mill:'Старая мельница снова мелет зерно',garden:'Ожил старый садовый домик',oldq:'Старая каменоломня снова работает',light:'Старый маяк снова светит',pavil:'Восстановлена старая беседка',tower:'Восстановлена смотровая башня',obs:'Старая обсерватория снова открыта',manor:'Восстановлена старая усадьба на Южной земле',fort:'На Горном острове снова стоит крепость',lodge:'В лесной сторожке снова живёт лесник',terem:'На Большом острове восстановлен старый терем'};
 const ORD=['','первый','второй','третий','четвёртый','пятый','шестой','седьмой','восьмой','девятый','десятый'];
 function chronList(){ const L=[], ok=(k,v,t)=>{ if(v) L.push([k,t]); };
   Object.keys(CHRON_B).forEach(t=>ok('b:'+t,buildings.some(b=>b.t===t&&b.done&&!b.ruin),CHRON_B[t]));
@@ -2883,6 +2913,7 @@ const SIGHT=[
   ['snowdrop','Весна','Подснежники','Ранней весной, когда сходит снег, у домов расцветают подснежники',()=>[sdropM]],
   ['paper','Весна','Бумажные кораблики','Весной и летом дети пускают по прудам бумажные кораблики',()=>[paperM]],
   ['mole','Весна','Крот','Весной на лугах вырастают кротовины, а из них иногда выглядывает крот',()=>[moleM,hillM]],
+  ['crane','Весна','Танец журавлей','Весной и летом пара журавлей живёт у озера на Большом острове. Иногда они танцуют: кланяются, подпрыгивают и раскрывают крылья',()=>[crnDance>0&&crnK>.5?crnB:null]],
   ['kupala','Лето','Иван Купала','Летним вечером жители приходят к пруду в цветочных венках и пускают их по воде со свечками',()=>kupPos],
   ['ropeswing','Лето','Тарзанка','Жарким летом дети раскачиваются на канате над водой и прыгают в пруд. Тарзанка есть в списке украшений',()=>rsPos],
   ['beekeeper','Лето','Пасечник','Летним днём житель в сетке и с дымарём подходит к улью и достаёт соты с мёдом',()=>beePos],
@@ -2979,6 +3010,7 @@ const SIGHT=[
   ['horse','Круглый год','Дикие лошади','Табун с жеребёнком пасётся на лугах Южной земли и иногда срывается в галоп',()=>[hrsK>.5?hrsB:null]],
   ['eagles','Круглый год','Орлы','Днём парят кругами над вершиной Горного острова',()=>[eglK>.5?eglB:null]],
   ['moose','Круглый год','Лоси','Лось с широкими рогами, лосиха и лосёнок бродят по Лесному острову. Осенью лось трубит',()=>[elkK>.5?elkB:null]],
+  ['bison','Круглый год','Зубры','Стадо зубров с телёнком пасётся на лугах Большого острова и не спеша переходит с места на место',()=>[bisK>.5?bisB:null]],
   ['school','Круглый год','Перемена в школе','Весной, осенью и зимой днём дети идут в школу. Когда звенит звонок на перемену, они выбегают во двор',()=>[schRecessN>=1?schYardPos():null]],
   ['windmill','Круглый год','Ветряная мельница','Мельница поворачивает крылья навстречу ветру, а в ветреный день они крутятся быстрее',()=>[wmSailM.count?wmSailM:null]],
   ['inn','Круглый год','Путники на постоялом дворе','Приходят с торгового корабля и сидят за длинным столом во дворе, а вечером один из них играет на скрипке',()=>[innSeen70()]],
@@ -5281,6 +5313,83 @@ function info70(t){ const S=bOf70(t), shut=S&&!gate70(S,t).some(c=>gateUse70(c,S
   if(shut&&crt.st==='home') return '. Телега стоит у конюшни: выезд перед ней занят';
   return '. Телега '+(crt.st==='home'?'стоит у конюшни':crt.st==='site'?(crt.kind==='site'?'разгружается на стройке':'отвозит сено'):crt.st==='go'&&crt.next==='site'?(crt.kind==='site'?'везёт брёвна и камень на стройку':'везёт сено'):'возвращается в конюшню'); }
 function updateLife70(dt,t){ updateInn70(dt,t); updateStable70(dt,t); }
+/* version 71: life on the Big Island. Wisent graze on the meadows: a bull, three cows and a calf keep together, graze with their heads low
+   and now and then the bull leads the herd on to fresh grass. In spring and summer a pair of cranes lives by the lake and now and then they
+   dance: bow, leap with open wings and call. The terem's windows glow in the evening. */
+WIN.terem=[[.25,.86,.06],[.67,.86,.06],[-.85,.86,.06]]; DOORP.terem=[-.45,1.05]; CHIMNEY.terem=[.55,1.95,-1.05];
+const BIS_PV=[0,.38,.25], BIS_BODY=[BX(.22,.2,.26,0,.33,-.1,0x5e432e), BX(.28,.3,.24,0,.4,.11,0x4a3424), BX(.23,.11,.2,0,.57,.07,0x3e2c1e), BX(.2,.08,.12,0,.23,.15,0x3e2c1e)]
+  .concat(LEGS(.06,.22,.08,.13,.11,0x3a2a1e), [BX(.025,.15,.025,0,.34,-.24,0x3a2a1e), BX(.04,.05,.04,0,.25,-.245,0x2a1e14)]);
+const BIS_HEAD=[BX(.17,.19,.16,0,-.05,.06,0x3e2c1e), BX(.13,.11,.09,0,-.09,.16,0x2e2016), BX(.09,.12,.06,0,-.18,.06,0x33251a), BX(.19,.06,.1,0,.05,.03,0x33251a), BX(.035,.03,.05,-.1,.04,.05,0xd8ccb0), BX(.035,.03,.05,.1,.04,.05,0xd8ccb0),
+  BX(.022,.05,.022,-.12,.075,.05,0xd8ccb0), BX(.022,.05,.022,.12,.075,.05,0xd8ccb0), BX(.006,.016,.016,-.086,-.02,.12,0x101010), BX(.006,.016,.016,.086,-.02,.12,0x101010)];
+const BIS_N=5, BIS_COL=[new THREE.Color(.78,.76,.74),new THREE.Color(1,1,1),new THREE.Color(.94,.9,.86),new THREE.Color(1,.97,.93),new THREE.Color(1,.92,.82)], bisB=inst60(merge(BIS_BODY),matNoSnow,BIS_N,true), bisH=inst60(merge(BIS_HEAD),matNoSnow,BIS_N,true);
+for(let k=0;k<BIS_N;k++){ bisB.setColorAt(k,BIS_COL[k]); bisH.setColorAt(k,BIS_COL[k]); } bisB.instanceColor.needsUpdate=bisH.instanceColor.needsUpdate=true;
+const bis=[]; let bisK=0, bisGrunt=12, bisMoveT=20, bisMoves=0, bisOff=0, bisFarT=0;
+const line71=(x0,z0,x1,z1)=>{ const dx=x1-x0, dz=z1-z0, si=dx>0?1:-1, sj=dz>0?1:-1, ex=dx?1/Math.abs(dx):2, ez=dz?1/Math.abs(dz):2; let i=Math.floor(x0), j=Math.floor(z0), pc=idx(i,j), tx=dx?((dx>0?i+1:i)-x0)/dx:2, tz=dz?((dz>0?j+1:j)-z0)/dz:2;
+  while(Math.min(tx,tz)<1){ if(tx<tz){ i+=si; tx+=ex; } else { j+=sj; tz+=ez; } if(!inb(i,j)) return false; const c=idx(i,j); if(!lifeGround68(c,4)||Math.abs(heights[c]-heights[pc])>1) return false; pc=c; } return true; };
+const bisEnd71=o=>o.path&&o.path.length?o.path[o.path.length-1]:-1, bisClear71=(k,x,z)=>!bis.some((o,q)=>{ if(q===k) return false; const g=bisEnd71(o), R=k===BIS_N-1||q===BIS_N-1?.42:.55; return Math.hypot(o.x-x,o.z-z)<R||Math.hypot(o.tx-x,o.tz-z)<R||(g>=0&&Math.hypot(g%W+.5-x,Math.floor(g/W)+.5-z)<R+.2); });
+function updateBison71(dt,t){ const L=LANDS[4], on=landOpen(4)&&eve<.85&&!(weather.cur==='rain'&&weather.k>.6)&&cam.dist<52&&nearLand68(4,1.35)&&(bisOff-=dt)<=0; bisK+=((on?1:0)-bisK)*Math.min(1,dt*.5);
+  if(bisK<.02){ if(bisB.count) bisB.count=bisH.count=0; if(!on) bis.length=0; return; }
+  for(let k=0;k<bis.length;k++){ const m=bis[k], c=cellAt(m.x,m.z); if(lifeGround68(c,4)) continue;
+    if(k>0){ const i=c%W, j=(c-i)/W, d=DIRS.find(d=>inb(i+d[0],j+d[1])&&lifeGround68(idx(i+d[0],j+d[1]),4)&&Math.abs(heights[idx(i+d[0],j+d[1])]-heights[c])<=1); if(d){ m.tx=i+d[0]+.5; m.tz=j+d[1]+.5; m.path=null; continue; } }
+    bis.length=0; bisK=0; break; }
+  if(!bis.length){ if(!on){ bisB.count=bisH.count=0; return; } let c0=-1; for(let q=0;q<6;q++){ const c=spot68(4,clamp(cam.tx,L.cx-L.rx+3,L.cx+L.rx-3),clamp(cam.tz,L.cz-L.rz+1.5,L.cz+L.rz-1.5),7); if(c>=0&&bfs68(4,c,4).length>=12){ c0=c; break; } } if(c0<0){ bisOff=1; bisB.count=bisH.count=0; return; } const x0=c0%W+.5, z0=Math.floor(c0/W)+.5;
+    for(let k=0;k<BIS_N;k++){ let x=x0, z=z0, got=false; for(let q=0;q<24;q++){ const a=Math.random()*6.283, r=.5+Math.random()*1.3, xx=x0+Math.cos(a)*r, zz=z0+Math.sin(a)*r; if(line71(x0,z0,xx,zz)){ if(!got){ x=xx; z=zz; got=true; } if(bisClear71(k,xx,zz)){ x=xx; z=zz; break; } } }
+      bis.push({x,z,a:Math.random()*6.283,tx:x,tz:z,hd:.6,gz:true,t:1+Math.random()*4,ph:Math.random()*6.283,sc:k===BIS_N-1?.58:k===0?1.12:1,path:null}); } bisMoveT=15+Math.random()*15; }
+  const ld=bis[0];
+  const far=bis.some((m,k)=>k>0&&Math.hypot(m.x-ld.x,m.z-ld.z)>3); bisFarT=far?bisFarT+dt:0; if(bisFarT>90&&!(bisOff>0)){ bisOff=10; bisFarT=0; }
+  if(!far&&(bisMoveT-=dt)<=0){ bisMoveT=25+Math.random()*30; let q=0; for(;q<10;q++){ const a=Math.random()*6.283, r=2+Math.random()*2.5, x=ld.x+Math.sin(a)*r, z=ld.z+Math.cos(a)*r; if(bisClear71(0,x,z)&&line71(ld.x,ld.z,x,z)){ ld.tx=x; ld.tz=z; ld.path=null; ld.gz=false; ld.t=2; bisMoves++; break; } }
+    if(q===10){ const Q=bfs68(4,cellAt(ld.x,ld.z),4).filter(c=>p68d[c]>=2&&!bis.some((o,i)=>i>0&&(cellAt(o.x,o.z)===c||cellAt(o.tx,o.tz)===c||bisEnd71(o)===c))); if(Q.length){ ld.path=way68(Q[Math.floor(Math.random()*Q.length)]); const c=ld.path.shift(); ld.tx=c%W+.5; ld.tz=Math.floor(c/W)+.5; ld.gz=false; ld.t=2; bisMoves++; } } }
+  let n=0;
+  for(let k=0;k<bis.length;k++){ const m=bis[k]; if(m.path&&m.path.length&&Math.hypot(m.tx-m.x,m.tz-m.z)<.12){ const c=m.path.shift(), last=!m.path.length; m.tx=c%W+.5+(last?(Math.random()-.5)*.4:0); m.tz=Math.floor(c/W)+.5+(last?(Math.random()-.5)*.4:0); }
+    const dx=m.tx-m.x, dz=m.tz-m.z, d=Math.hypot(dx,dz);
+    if(d>.03){ const st=Math.min(d,(k===BIS_N-1?.3:.24)*dt), nx=m.x+dx/d*st, nz=m.z+dz/d*st, c=cellAt(nx,nz), cc=cellAt(m.x,m.z); if((c===cc||lifeGround68(c,4))&&Math.abs(heights[c]-heights[cc])<=1){ m.x=nx; m.z=nz; } else { m.tx=m.x; m.tz=m.z; m.path=null; m.blk=1; }
+      let da=Math.atan2(dx,dz)-m.a; while(da>Math.PI) da-=6.283; while(da<-Math.PI) da+=6.283; m.a+=da*Math.min(1,dt*1.6); m.gz=false; }
+    else if((m.t-=dt)<=0){ m.t=3+Math.random()*6; const calf=k===BIS_N-1, lead=calf?bis[1]:ld;
+      if(k>0&&Math.hypot(lead.x-m.x,lead.z-m.z)>(calf?.8:1.9)){ let x=0, z=0, ok=false; for(let q=0;q<6&&!ok;q++){ const a=Math.random()*6.283, r=calf?.5+Math.random()*.15:.7+Math.random()*.8, xx=lead.x+Math.sin(a)*r, zz=lead.z+Math.cos(a)*r; if(!q){ x=xx; z=zz; }
+          if(!m.blk&&bisClear71(k,xx,zz)&&line71(m.x,m.z,xx,zz)){ x=xx; z=zz; ok=true; } }
+        if(ok){ m.tx=x; m.tz=z; m.path=null; m.stk=0; }
+        else { m.blk=0; const c0=cellAt(m.x,m.z), lc=cellAt(lead.x,lead.z), Q=bfs68(4,c0,16), cut=p68p[lc]===-2, mxD=far&&!cut?p68d[lc]:99; let b=-1, bd=1e9;
+          const busy=c=>bis.some((o,q)=>q!==k&&(cellAt(o.x,o.z)===c||cellAt(o.tx,o.tz)===c||bisEnd71(o)===c));
+          for(const c of Q){ if(c!==c0&&(c===lc||p68d[c]>mxD||busy(c))) continue; const e=Math.hypot(c%W+.5-x,Math.floor(c/W)+.5-z)+p68d[c]*.35; if(e<bd){ bd=e; b=c; } }
+          if(far&&cut) b=-1; else if(far&&b===c0&&p68p[lc]>=0){ let g=p68p[lc]; while(g>=0&&g!==c0&&busy(g)) g=p68p[g]; b=g>=0?g:c0; }
+          if(b>=0&&b!==c0){ m.path=way68(b); const c=m.path.shift(), last=!m.path.length; m.tx=c%W+.5+(last?(Math.random()-.5)*.4:0); m.tz=Math.floor(c/W)+.5+(last?(Math.random()-.5)*.4:0); m.stk=0; }
+          else if(!far||!cut) m.stk=0;
+          else if((m.stk=(m.stk|0)+1)>=3&&!(bisOff>0)){ bisOff=10; m.stk=0; } } m.t=1; }
+      else if(Math.random()<.6) m.gz=Math.random()<.8;
+      else for(let q=0;q<8;q++){ const a=m.a+(Math.random()-.5)*2.6, r=.4+Math.random()*.9, x=m.x+Math.sin(a)*r, z=m.z+Math.cos(a)*r; if(k>0&&Math.hypot(x-ld.x,z-ld.z)>2.2) continue; if(bisClear71(k,x,z)&&line71(m.x,m.z,x,z)){ m.tx=x; m.tz=z; break; } } }
+    const hdT=m.gz&&d<=.03?.95+Math.sin(t*1.7+m.ph)*.06:.2; m.hd+=(hdT-m.hd)*Math.min(1,dt*1.5);
+    const walking=d>.03, sc=.95*m.sc*bisK, base=put68(bisB,n,m.x+wdx(m.x,m.z),standY(m.x,m.z)+(walking?Math.abs(Math.sin(t*3.6+m.ph))*.012:0),m.z+wdz(m.x,m.z),m.a,0,0,sc);
+    kid68(bisH,n,base,BIS_PV,m.hd); n++; }
+  bisB.count=bisH.count=n; if(n){ bisB.instanceMatrix.needsUpdate=bisH.instanceMatrix.needsUpdate=true; if(bisK>.7) chronOnce('bison71','На лугах Большого острова пасутся зубры'); }
+  if(bisK>.7&&n&&(bisGrunt-=dt)<=0){ bisGrunt=14+Math.random()*20; if(nearBy58(ld.x,ld.z,13)){ tone(95,.5,.012,'sawtooth',70); tone(80,.4,.008,'sawtooth',60,.45); } } }
+const CRN_PV=[0,.4,.09], CRN_BODY=[BX(.075,.075,.2,0,.36,0,0xb9bec2), BX(.085,.065,.1,0,.37,-.12,0x55595e), BX(.06,.03,.16,0,.4,-.01,0xa3a8ad), BX(.012,.3,.012,-.022,.15,0,0x3a3a3a), BX(.012,.3,.012,.022,.15,0,0x3a3a3a)];
+const CRN_NECK=[BX(.03,.24,.03,0,.12,0,0x2a2a2a), BX(.034,.09,.012,0,.17,-.012,0xf2f2f2), BX(.04,.045,.07,0,.25,.02,0x2a2a2a), BX(.03,.012,.03,0,.276,.01,0xc8453c), BX(.012,.012,.08,0,.245,.09,0x6a6a5a), BX(.042,.025,.03,0,.225,.0,0xf2f2f2)];
+const crnWing=sx=>[BX(.24,.012,.14,sx*.12,0,0,0xa3a8ad), BX(.09,.01,.12,sx*.27,0,-.01,0x2a2a2a)];
+const crnB=inst60(merge(CRN_BODY),matNoSnow,2,true), crnN=inst60(merge(CRN_NECK),matNoSnow,2,true), crnL=inst60(merge(crnWing(-1)),matNoSnow,2,true), crnR=inst60(merge(crnWing(1)),matNoSnow,2,true);
+const m71s=new THREE.Matrix4(), crn=[]; let crnK=0, crnT=8, crnDance=0, crnDances=0, crnCall=0;
+function crnSpot71(){ const L=[], F=[]; for(let j=47;j<=58;j++) for(let i=44;i<=57;i++){ const r=Math.hypot(i+.5-50.5,j+.5-52.6); if(r>5.2) continue; const c=idx(i,j); if(!lifeGround68(c,4)) continue; F.push(c); if(r>4.2) continue;
+    let near=false; for(let y=j-2;y<=j+2&&!near;y++) for(let x=i-2;x<=i+2;x++){ if(!inb(x,y)) continue; const e=idx(x,y); if(heights[e]<=1&&!bridgeAt[e]&&Math.hypot(x+.5-50.5,y+.5-52.6)<3.4){ near=true; break; } } if(near) L.push(c); }
+  const L1=L.filter(c=>!obj[c]&&DIRS.some(d=>{ const e=idx(c%W+d[0],Math.floor(c/W)+d[1]); return heights[e]<=1&&!bridgeAt[e]; })), L0=L.filter(c=>!obj[c]), A=L1.length?L1:L0.length?L0:L.length?L:F; return A.length?A[Math.floor(Math.random()*A.length)]:-1; }
+function updateCranes71(dt,t){ const on=landOpen(4)&&seasonNow<=1&&eve<.7&&!(weather.cur==='rain'&&weather.k>.5)&&cam.dist<40&&Math.hypot(cam.tx-50.5,cam.tz-52.6)<16; crnK+=((on?1:0)-crnK)*Math.min(1,dt*.6);
+  if(crnK<.02){ if(crnB.count) crnB.count=crnN.count=crnL.count=crnR.count=0; if(!on) crn.length=0; return; }
+  if(crn.length&&!lifeGround68(cellAt(crn[0].x,crn[0].z),4)){ crn.length=0; crnK=0; }
+  if(!crn.length){ const c=crnSpot71(); if(c<0){ crnB.count=crnN.count=crnL.count=crnR.count=0; return; } const x0=c%W+.5, z0=Math.floor(c/W)+.5, a=Math.random()*6.283;
+    for(let k=0;k<2;k++) crn.push({x:x0+Math.sin(a)*(k?.4:-.4),z:z0+Math.cos(a)*(k?.4:-.4),a:a+(k?-Math.PI/2:Math.PI/2),nk:.15,y:0,w:0,ph:k*1.3,t:1+Math.random()*3}); crnDance=0; crnT=3+Math.random()*4; }
+  if(crnDance>0) crnDance=Math.max(0,crnDance-dt);
+  else if((crnT-=dt)<=0){ crnT=9+Math.random()*12; crnDance=6.5; crnDances++; crnCall=.4; }
+  if(crnCall>0&&(crnCall-=dt)<=0&&crnK>.7&&nearBy58(crn[0].x,crn[0].z,12)){ tone(620,.32,.01,'triangle',560); tone(560,.36,.009,'triangle',500,.34); tone(600,.3,.008,'triangle',540,.7); }
+  let n=0, nw=0;
+  for(let k=0;k<crn.length;k++){ const b=crn[k], o=crn[1-k]; let nkT=.15, yT=0, wing=0;
+    if(crnDance>0){ const u=6.5-crnDance+k*.4, s=Math.sin(u*2.2); nkT=s<-.35?1.05:-.12; yT=u>1.2&&u<5.6?Math.max(0,Math.sin(u*3.4))*.2:0; wing=yT>.02||s>.3?1:0;
+      let da=Math.atan2(o.x-b.x,o.z-b.z)+(Math.sin(u*.9)>.6?Math.PI:0)-b.a; while(da>Math.PI) da-=6.283; while(da<-Math.PI) da+=6.283; b.a+=da*Math.min(1,dt*3); }
+    else { if((b.t-=dt)<=0) b.t=1.5+Math.random()*4; nkT=b.t<.8?1.15:.15; b.a+=Math.sin(t*.3+b.ph)*dt*.15; }
+    b.nk+=(nkT-b.nk)*Math.min(1,dt*5); b.y=yT; b.w+=(wing-b.w)*Math.min(1,dt*6);
+    const sc=crnK, base=put68(crnB,n,b.x+wdx(b.x,b.z),standY(b.x,b.z)+b.y,b.z+wdz(b.x,b.z),b.a,0,0,sc); kid68(crnN,n,base,CRN_PV,b.nk); n++;
+    if(b.w>.02){ const fl=b.w*(.55+Math.sin(t*(reducedMotion?4:9)+b.ph)*.45); m71s.makeScale(b.w,1,1); kid68(crnL,nw,base,[-.04,.4,.02],0,-fl); m68c.multiply(m71s); crnL.setMatrixAt(nw,m68c); kid68(crnR,nw,base,[.04,.4,.02],0,fl); m68c.multiply(m71s); crnR.setMatrixAt(nw,m68c); nw++; } }
+  crnB.count=crnN.count=n; crnL.count=crnR.count=nw; crnB.instanceMatrix.needsUpdate=crnN.instanceMatrix.needsUpdate=crnL.instanceMatrix.needsUpdate=crnR.instanceMatrix.needsUpdate=true;
+  if(crnK>.7&&crnDance>0) chronOnce('crane71','У озера на Большом острове танцевали журавли'); }
+function updateLife71(dt,t){ updateBison71(dt,t); updateCranes71(dt,t); }
+
 // snowmen: in winter free residents sometimes make one near the houses; they melt in spring
 const SNOWMAN_N=6, snowmanMesh=new THREE.InstancedMesh(merge([
   {geo:new THREE.IcosahedronGeometry(.17,1),m:M4(0,.15,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.125,1),m:M4(0,.38,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.09,1),m:M4(0,.56,0),color:0xf7f9fb},
@@ -5579,7 +5688,7 @@ function finishBuilding(k){
   else if(b.t==='windmill'){ startFest(10); toast('Ветряная мельница готова: она поворачивает крылья к ветру, а каждая доставка еды с ферм теперь даёт на 1 больше','good',5200); }
   else if(b.t==='inn'){ startFest(12); toast('Постоялый двор открыт. Путники с торговых кораблей идут сюда от причала и сидят за длинным столом во дворе, а вечером один из них играет на скрипке. При дворе есть место ещё для 3 жителей','good',6400); }
   else if(b.t==='stable'){ startFest(10); toast('Конюшня готова: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки. Строительство теперь идёт на четверть быстрее','good',5600); }
-  else if(NEW_RUINS.includes(b.t)){ startFest(12); toast(B[b.t].name+' восстановлена. '+B[b.t].ok,'good',5200); }
+  else if(NEW_RUINS.includes(b.t)){ startFest(12); toast(B[b.t].name+(b.t==='terem'?' восстановлен. ':' восстановлена. ')+B[b.t].ok,'good',5200); }
   else if(b.t==='house') toast(b.lvl>=2?'Дом улучшен: место ещё для 2 жителей':'Дом готов: место для 2 новых жителей','good',2600); else toast('Готово: '+B[b.t].name,'good');
   dirtySave=true; updateUI();
 }
@@ -5832,7 +5941,7 @@ const freeFolk=()=>folk.filter(f=>f.role<0).length;
 function wellNear(b){ for(let j=b.j-4;j<=b.j+5;j++) for(let i=b.i-4;i<=b.i+5;i++) if(inb(i,j)&&obj[idx(i,j)]===13) return true; return false; }
 const houseN=()=>buildings.filter(b=>b.t==='house'&&b.done).length;
 const goodsCap=()=>2*houseN();
-function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0);
+function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0)+(worksAs('terem')?3:0);
   for(let c=0;c<N;c++){ if(obj[c]<10) continue; const i=c%W, j=(c-i)/W; if(hs.some(b=>i>=b.i-3&&i<=b.i+4&&j>=b.j-3&&j<=b.j+4)) n++; } return n; }
 const comfortNeed=()=>Math.max(2,2*buildings.filter(b=>b.t==='house'&&b.done).length);
 const folkPrice=()=>FOOD_PER_FOLK+Math.floor(Math.max(0,folk.length-START_FOLK)/4)-(comfort()>=comfortNeed()&&buildings.some(b=>b.t==='house'&&b.done)?1:0);
@@ -5853,7 +5962,7 @@ function tickWorld(dt){
     slowT=0; if(ch) refreshObjects(); }
   if((treeT+=dt)>12){ treeT=0; // forests slowly spread from their own edges
     const trees=[]; for(let c=0;c<N;c++) if(obj[c]===T_TREE&&growS[c]>=1&&!hidden(c)) trees.push(c);
-    if(trees.length&&trees.length<130+(landOpen(1)?80:0)+(landOpen(2)?15:0)+(landOpen(3)?105:0)){ const s=trees[Math.floor(Math.random()*trees.length)], d=DIRS[Math.floor(Math.random()*4)], i=s%W+d[0], j=Math.floor(s/W)+d[1], c=idx(i,j);
+    if(trees.length&&trees.length<130+(landOpen(1)?80:0)+(landOpen(2)?15:0)+(landOpen(3)?105:0)+(landOpen(4)?165:0)){ const s=trees[Math.floor(Math.random()*trees.length)], d=DIRS[Math.floor(Math.random()*4)], i=s%W+d[0], j=Math.floor(s/W)+d[1], c=idx(i,j);
       if(inb(i,j)&&heights[c]>=2&&!obj[c]&&!bld[c]&&!rock[c]&&!bridgeEnd[c]&&!hidden(c)&&!(op&&op.type==='earth'&&op.cells.has(c))&&!buildings.some(b=>Math.max(Math.abs(i-b.i-.5),Math.abs(j-b.j-.5))<3.6)){ obj[c]=T_TREE; growS[c]=.12; refreshObjects(); dirtySave=true; } } }
   if((wishC+=dt)>=1){ wishC=0; updateWish(); }
   if((saveT+=dt)>5){ saveT=0; if(dirtySave||playT-ptSaved>60) save(); }
@@ -6407,9 +6516,11 @@ const DEEDS=[
   {t:'Постройте верфь, главное здание у воды',n:1,v:()=>worksAs('shipyard')?1:0,r:{planks:10}},
   {t:'Откройте плаваниями три новые земли',n:3,v:()=>landsOpen(),r:{food:25}},
   {t:'Заселите Южную землю: постройте там жилой дом',n:1,v:()=>buildings.some(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===1)?1:0,r:{wood:15}},
-  {t:'Восстановите забытые места новых земель: усадьбу, крепость и сторожку',n:3,v:()=>NEW_RUINS.filter(t=>worksAs(t)||!buildings.some(b=>b.t===t)).length,r:{stone:25}},
+  {t:'Восстановите забытые места новых земель: усадьбу, крепость и сторожку',n:3,v:()=>NEW_RUINS.slice(0,3).filter(t=>worksAs(t)||!buildings.some(b=>b.t===t)).length,r:{stone:25}},
   {t:'Постройте школу и ветряную мельницу',n:2,v:()=>(worksAs('school')?1:0)+(worksAs('windmill')?1:0),r:{planks:15}},
-  {t:'Постройте постоялый двор и конюшню',n:2,v:()=>(worksAs('inn')?1:0)+(worksAs('stable')?1:0),r:{stone:15}}
+  {t:'Постройте постоялый двор и конюшню',n:2,v:()=>(worksAs('inn')?1:0)+(worksAs('stable')?1:0),r:{stone:15}},
+  {t:'Откройте плаванием Большой остров на дальнем юге',n:1,v:()=>landOpen(4)?1:0,r:{food:30}},
+  {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -6617,14 +6728,14 @@ const shipMesh=new THREE.Mesh(merge([BX(.52,.24,1.25,0,.08,0,0x7c5c3c), BX(.38,.
   BX(.18,.11,.02,.1,1.4,.12,0xd9694f), BX(.16,.14,.16,-.12,.3,-.1,0xc79a62), BX(.14,.12,.14,.1,.29,-.16,0x4f86c6,.3), BX(.12,.1,.12,.02,.28,.36,0xe8a23a,.6)]),matFlat);
 shipMesh.castShadow=true; shipMesh.visible=false; shipMesh.scale.setScalar(1.25); scene.add(shipMesh);
 /* version 67: the shipyard's own ship sails to a new land under the clouds; when it gets there the clouds lift */
-const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10}];
+const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24},{wood:18,planks:24,stone:10,food:28}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10},{planks:14,food:18}];
 const voyMesh=new THREE.Mesh(merge([BX(.62,.3,1.55,0,.12,0,0x6b4a30), {geo:new THREE.CylinderGeometry(.36,.3,.3,3),m:M4(0,.12,.95),color:0x6b4a30}, {geo:new THREE.CylinderGeometry(.34,.34,.035,3),m:M4(0,.28,.93),color:0xd9c49a}, BX(.58,.035,1.5,0,.28,.05,0xd9c49a),
   BX(.54,.26,.38,0,.4,-.6,0x8a6a47), BX(.58,.04,.42,0,.54,-.6,0x5d4029), BX(.66,.05,.05,0,.3,.82,0x5d4029), {geo:new THREE.BoxGeometry(.04,.04,.6),m:RXg(0,.42,1.42,-.35),color:0x5d4029},
   BX(.05,1.55,.05,0,1.05,.02,0x5d4029), BX(.86,.72,.03,0,1.12,.06,0xfff6e4), BX(.88,.13,.035,0,1.12,.06,0xc8453c), BX(.9,.04,.04,0,1.49,.06,0x5d4029), BX(.9,.04,.04,0,.76,.06,0x5d4029),
   BX(.04,1.05,.04,0,.8,.58,0x5d4029), BX(.52,.46,.03,0,.9,.6,0xfff6e4), BX(.24,.14,.02,.12,1.88,.02,0x3a7ac8)]),matFlat);
 voyMesh.castShadow=true; voyMesh.visible=false; voyMesh.scale.setScalar(1.35); scene.add(voyMesh);
 const voy={st:'none',k:0,path:null,pi:0,x:0,z:0,rot:0,wait:0}; let voyLoad=0, voyPend=0, voyTimer=0;
-const nextLand=()=>{ for(let k=1;k<=3;k++) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1);
+const nextLand=()=>{ for(let k=1;k<=4;k++) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1);
 const vCost=d=>[['wood','Дерево'],['planks','Доски'],['stone','Камень'],['food','Еда']].filter(x=>d[x[0]]).map(x=>x[1]+' '+d[x[0]]).join(' · ');
 function vLack(d){ for(const n of ['wood','planks','stone','food']) if((d[n]||0)>getR(n)) return 'Не хватает '+NAMES[n]+': нужно '+d[n]+', есть '+getR(n); return ''; }
 function voyPath(b,k){ // water route from the shipyard's slipway to the shore of land k; ships pass under bridges
@@ -6652,8 +6763,8 @@ function landFound(k){ if(landOpen(k)) return; const L=LANDS[k], g=VOY_GIFT[k]; 
   save(); }
 function yardInfo(){ const k=nextLand();
   if(voy.st==='out') return 'Корабль в плавании: плывёт '+LANDS[voy.k].to; if(voy.st==='land') return 'Корабль у берега новой земли'; if(voy.st==='back') return 'Корабль возвращается на верфь';
-  if(!k) return 'Все три новые земли открыты: Южная земля, Горный остров и Лесной остров';
-  return 'Открыто земель '+landsOpen()+' из 3. Следующее плавание '+LANDS[k].to+': '+vCost(VOY_COST[k]); }
+  if(!k) return 'Все новые земли открыты: Южная земля, Горный остров, Лесной остров и Большой остров';
+  return 'Открыто земель '+landsOpen()+' из 4. Следующее плавание '+LANDS[k].to+': '+vCost(VOY_COST[k]); }
 const shipMark=new THREE.Mesh(wishMesh.geometry,matFlat); shipMark.visible=false; shipMark.frustumCulled=false; shipMark.scale.setScalar(1.2); scene.add(shipMark);
 const ship={st:'away',t:90,x:0,z:0,rot:0,path:null,pi:0,offer:null}, sPrev=new Int16Array(N), sDist=new Int16Array(N);
 const SHIP_PRICE=[['wood',20],['stone',20],['food',25],['planks',12]], RES_NOM={wood:'дерево',stone:'камень',food:'еда',planks:'доски'};
@@ -6908,7 +7019,7 @@ function addOldPlaces(){ // lighthouse on the main island's shore, pavilion on t
     buildings.push({t,i:best.i,j:best.j,done:true,prog:1,ruin:true,workers:0}); indexBuildings(); added++; });
   if(added) dirtySave=true; return added;
 }
-const NEW_PP=[null,[15.5,36.5,0],[60.5,10.5,1],[61.5,35,0]];
+const NEW_PP=[null,[15.5,36.5,0],[60.5,10.5,1],[61.5,35,0],[35.5,52.4,1]];
 function addNewPlaces(){ // version 68: a forgotten place on each new land; it needs 4x4 untouched land that walkers can reach from the shore
   indexBuildings(); indexBridges(); indexStairs(); let added=0;
   NEW_RUINS.forEach((t,q)=>{ const k=q+1, ex=buildings.find(b=>b.t===t); if(ex){ bCells(ex).forEach(c=>{ baseH[c]=heights[c]; }); return; } const pp=NEW_PP[k];
@@ -6935,7 +7046,7 @@ function addIslet(){ // the far islet of version 40; older worlds get it too, un
   buildings.push({t:'obs',i:OBS.i,j:OBS.j,done:true,prog:1,ruin:true,workers:0}); indexBuildings(); isleOn=true; dirtySave=true; return 1; }
 function revealIsle(quiet){ if(foundD||!isleOn) return; foundD=true; foundDT=quiet?99:0; dirtySave=true; reachNow=reach(realH);
   if(!quiet){ SFX.found(); startFest(10); toast('С башни заметили дальний островок на юге: туман над ним рассеялся. Там стоит старая обсерватория, до неё можно дойти по мосту','good',6400); } updateUI(); }
-function startWorld(){ gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
+function startWorld(){ bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
   addIslet(); addOldPlaces(); addNewPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
   wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; fairC.fill(-1); fairT=0; fairWas=false; ss=null; ssT=14; lans.length=0; pumpS=-9; sunS=-9; dogs.forEach(d=>{ d.c=-1; d.ok=false; d.kid=null; d.st='home'; }); dogT=0; doveE.clear(); fws.length=0; fwQ=0; fwT=20; sbs.length=0; fbE.clear(); stE.clear(); frogs.forEach(f=>{ f.k=-1; f.nk=-1; f.st='sit'; }); firS=-9; puds.length=0; geese.on=false; geT=25; sawTh.clear(); mailUp.clear(); mailT=20; owl.st='off'; owl.c=-1; owlMesh.count=owlEye.count=0; batK=0; hogs.length=0; hogT=4; piles.length=0; pileT=3; dlK=0; rockA.clear(); fpK.clear(); rowBE.clear(); rowT=0; sledRuns=0; banT.clear(); mushes.length=0; mushRain=false; mushT=4; sqs.forEach(q=>{ q.on=false; }); fox.on=false; foxT=12; prints.length=0; swK=0; swCX=swCZ=swTX=swTZ=0; swT=0; heron.st='off'; heronT=10; appPick.clear(); paintS.clear(); aurK=0; aurOn=0; aurT=20; mistP.length=0; mistK=0; dfs.forEach(d=>{ d.on=false; }); wp.on=false; wpT=15; potS.clear(); ovenH.clear(); ovenL.clear(); ovenST.clear(); banks.clear(); stones.length=0; guK=0; guX=guZ=0; guT=0; GU_P.forEach(b=>{ b.dive=0; b.hit=0; }); hills.length=0; mole=null; chkS.clear(); jamS.clear(); angels.length=0; papers.length=0; drips.length=0; iceTips.length=0; icK55=0; icT55=0; murK=0; murOn=0; murT=20; rabS.clear(); goatS.clear(); telA.clear(); sdrops.length=0; sdGen=false; hays.clear(); car.on=0; car.k=0; carT=25; wwS.clear(); gsS.clear(); slts.length=0; dsgL.ok=false; beeNext=8; rsS.clear(); rsDr.length=0; grS.clear(); slgL.ok=false; jrbs.length=0; sels.length=0; rtS.clear(); cbS.clear(); cbBits.length=0; skTr.length=0; hsG=null; hsCool=20; clmC=null; mphs.length=0; swbS.clear(); bskS.clear(); kupW.length=0; flms.length=0; flmF.ok=false; mrms.length=0; mrmF.ok=false; arcS.clear(); rhS.clear(); mslC=-1; mslPh=0; mslB=0; mons.length=0; rdrs.length=0; rdrF.ok=false; gorS.clear(); pupS.clear(); loomS.clear(); camL.ok=false; ibxs.length=0; floes.length=0; wbS.clear(); shav.length=0; icS.clear(); shS.clear(); heatQ.length=0; heatFk=0; pars.length=0; lizs.length=0; eags.length=0; ptas.length=0; ptaF.ok=false; rbS.clear(); rbDrops.length=0; teaS.clear(); teaPuffs.length=0; rackS.clear(); grs.length=0; grsK=0; snails.length=0; snlWet=999; snlK=0; hops.length=0; anvS.clear(); sparks.length=0; spinS.clear(); bellS.clear(); bellReady=false; bubs.length=0; webs.length=0; webGen=false; webK=0; mothK=0; obsQ.length=0; obsT=1; obsQT=2; kidT=0; kids.forEach(h=>{ h.b=null; h.ok=false; h.st='home'; h.path=null; h.play=-1; h.fested=false; }); festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
@@ -6943,14 +7054,14 @@ function startWorld(){ gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay
   while(bldGroup.children.length) bldGroup.remove(bldGroup.children[0]); bldMeshes.length=0; buildings.forEach(b=>{ b.nb=0; addBuildingMesh(b); });
   while(bridgeGroup.children.length){ const m=bridgeGroup.children[0]; m.geometry.dispose(); bridgeGroup.remove(m); } bridges.forEach(addBridgeMesh);
   while(stairGroup.children.length){ const m=stairGroup.children[0]; m.geometry.dispose(); stairGroup.remove(m); } stairs.forEach(addStairMesh);
-  refreshObjects(); placeBlades(); foundT=found?99:0; foundCT=foundC?99:0; foundDT=foundD?99:0; for(let k=1;k<=3;k++) foundXT[k]=landOpen(k)?99:0; buildClouds(); spawnFolk(loadedPop); reachNow=reach(realH); save(); unlockedSet.clear(); unlockReady=false; updateUI(); unlockReady=true; chronStart();
+  refreshObjects(); placeBlades(); foundT=found?99:0; foundCT=foundC?99:0; foundDT=foundD?99:0; for(let k=1;k<=4;k++) foundXT[k]=landOpen(k)?99:0; buildClouds(); spawnFolk(loadedPop); reachNow=reach(realH); save(); unlockedSet.clear(); unlockReady=false; updateUI(); unlockReady=true; chronStart();
   if(isleOn&&!foundD&&worksAs('tower')) setTimeout(()=>revealIsle(),3500);
   if(voyPend&&landOpen(voyPend)) voyPend=0; if(voyPend) voyTimer=setTimeout(()=>{ const k=voyPend; voyPend=0; if(landOpen(k)) return; const r=voyStart(k,true);
     if(r!=='ok'){ const d=VOY_COST[k]; Object.keys(d).forEach(n=>addR(n,d[n])); dirtySave=true; updateUI(); toast('Корабль не смог снова выйти в море, припасы вернулись на склад','bad',4600); } },2500);
 }
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=70;
+const VERSION=71;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -6966,7 +7077,7 @@ $('xferClose').addEventListener('click',()=>{ $('xfer').hidden=true; });
 $('xferCopy').addEventListener('click',()=>{ const ta=$('xferText'), ok=()=>toast('Сохранение скопировано','good',2400), manual=()=>{ ta.focus(); ta.select(); let done=false; try{ done=document.execCommand('copy'); }catch(e){} if(done) ok(); else toast('Текст выделен: скопируйте его сами','',3600); };
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok,manual); else manual(); });
 $('xferLoad').addEventListener('click',()=>{ const txt=$('xferText').value.trim(); let s=null; try{ s=JSON.parse(txt); }catch(e){}
-  if(!s||s.v!==2||!Array.isArray(s.h)||(s.h.length!==N&&s.h.length!==OW*OH)||!Array.isArray(s.b)||!Array.isArray(s.o)){ toast('Это не похоже на сохранение игры. Вставьте текст целиком','bad',4200); return; }
+  if(!s||s.v!==2||!Array.isArray(s.h)||(s.h.length!==N&&s.h.length!==OW*OH&&s.h.length!==W*PH)||!Array.isArray(s.b)||!Array.isArray(s.o)){ toast('Это не похоже на сохранение игры. Вставьте текст целиком','bad',4200); return; }
   let old=null; try{ old=localStorage.getItem(SAVE_KEY); localStorage.setItem(SAVE_KEY,txt); }catch(e){ toast('Не получилось записать сохранение','bad'); return; }
   cancelOp(); selB=-1; const gKeep=genV; genV=savedGen(txt); generate(); loadedPop=START_FOLK; let fine=false; try{ fine=load(); }catch(e){}
   if(!fine){ try{ if(old) localStorage.setItem(SAVE_KEY,old); else localStorage.removeItem(SAVE_KEY); }catch(e){} genV=old?savedGen(old):gKeep; generate(); loadedPop=START_FOLK; load(); startWorld(); toast('Сохранение не загрузилось, прежний мир остался','bad',4200); return; }
@@ -7169,12 +7280,12 @@ function frame(now){
   if(dying.length){ for(let k=dying.length-1;k>=0;k--){ dying[k].t+=dt*5; if(dying[k].t>=1) dying.splice(k,1); } refreshObjects(); }
   if(pops.length){ for(let k=pops.length-1;k>=0;k--){ const p=pops[k]; p.t=Math.min(1,p.t+dt*2.6); const e=p.t-1, s=1+2.2*e*e*e+1.2*e*e; p.m.scale.setScalar(Math.max(.01,s)); if(p.t>=1) pops.splice(k,1); } shadowDirty=true; }
   if(found&&foundT<10) foundT+=dt;
-  if(foundC&&foundCT<10) foundCT+=dt; if(foundD&&foundDT<10) foundDT+=dt; for(let k=1;k<=3;k++) if(landOpen(k)&&foundXT[k]<10) foundXT[k]+=dt;
+  if(foundC&&foundCT<10) foundCT+=dt; if(foundD&&foundDT<10) foundDT+=dt; for(let k=1;k<=4;k++) if(landOpen(k)&&foundXT[k]<10) foundXT[k]+=dt;
   if(dragD) dragEdge(dt);
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateObs(dt);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateObs(dt);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt); updateHeat60(dt,time);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -7186,7 +7297,8 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
+window.__game={ get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
+  life71sim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateLife71(.05,time); } }, craneDance(){ crnT=0; }, get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
     arrived:gstArr,tunes:innTunes,playing:innPlay,pop:popCap(),ship:ship.st,xy:S?[S.i+1,S.j+1]:null}; }, innTuneNow(){ innTuneT=0; }, innSpawn(){ gstT=0; }, get gst70(){ return gst.map(g=>[+g.x.toFixed(2),+g.z.toFixed(2),g.st,g.next,g.seat,+g.k.toFixed(2),g.lv?1:0]); },
   get stable70(){ const S=bOf70('stable'), P=posOf70(S); return {why:crt.why,own:S?buildings.indexOf(S)+1:0,p:P?[P.x,P.z]:null,rc:[crt.RX,crt.RZ],rh:[crt.HX,crt.HZ],n:S?1:0,cart:crt.st,ax:[+crt.ax.toFixed(2),+crt.az.toFixed(2)],a:+crt.a.toFixed(2),pv:crt.pv,rv:crt.rv,gates:S?crtGates70(S).length:0,next:crt.next,kind:crt.kind,load:crt.load,trips:crt.trips,tgt:crt.tgt?crt.tgt.t:null,xz:[+crt.x.toFixed(2),+crt.z.toFixed(2)],k:+crt.k.toFixed(2),horse:[+pdk.x.toFixed(2),+pdk.z.toFixed(2)],speed:worksAs('stable')?1.25:1,xy:S?[S.i+1,S.j+1]:null}; },
   cartGo(){ crt.think=0; crt.idle=0; }, razeT(t){ let k=-1; for(let n=buildings.length-1;n>=0&&k<0;n--) if(buildings[n].t===t) k=n; if(k<0) return -1; cancelOp(); op={type:'demolish',k,back:{}}; confirmOp(); return k; }, decorWhyAt(i,j,k){ return decorWhy(idx(i,j),-1,k); }, stairWhy(a,b){ return stairCheck(a,b).why; }, gateCells(t){ const S=buildings.find(b=>b.t===t); return S?gate70(S,t).map(c=>[c%W,Math.floor(c/W),gateOk70(c,S)?1:0]):[]; },
