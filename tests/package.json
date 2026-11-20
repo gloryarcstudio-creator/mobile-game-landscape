@@ -48,7 +48,8 @@
     "cart": "node shot.js \"\" dbg70d.js",
     "bigisle": "node shot.js \"\" world71.js",
     "herd": "node shot.js \"\" herd71.js",
-    "nhall": "node shot.js \"\" world72.js"
+    "nhall": "node shot.js \"\" world72.js",
+    "boats": "node shot.js \"\" world73.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

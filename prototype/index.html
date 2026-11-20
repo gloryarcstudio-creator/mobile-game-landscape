@@ -271,7 +271,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
       <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
       <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись сама записывает главные события по годам и временам года: новые здания, открытые земли, гостей, первых снеговиков.</dd>
-      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 131 запись о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
+      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 132 записи о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
       <dt>Зима и весна</dt><dd>Зимой пруды замерзают, а свободные жители лепят у домов снеговиков. Весной снеговики тают, а на лугах распускаются полевые цветы.</dd>
       <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками. Если на новой земле стоит Народный дом, жители и дети оттуда празднуют у него.</dd>
       <dt>Животные</dt><dd>У ткацкой мастерской и ферм пасутся овцы, у домов живут кошки, а на опушках леса иногда показываются олени. Олени пугливые: если житель подойдёт близко, они убегут в лес.</dd>
@@ -331,6 +331,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: лодочная станция, ещё одно главное здание на площадке 4×4. Её ставят после верфи на низком берегу у открытой воды, и мостки смотрят на воду. Весной и летом днём жители берут лодки, гребут по озеру или по морю, отдыхают на воде и возвращаются к мосткам; вечером, в дождь и осенью лодки ждут у мостков, а зимой их убирают в сарай. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 132 записи.</span></div>
       <div class="goal"><i>★</i><span>Новое: Народный дом, второе главное здание для праздников. Его строят на площадке 4×4 только на новой земле. Когда поселение празднует, жители и дети с новых земель собираются у Народного дома, а не идут к далёкой ратуше. Над площадью на ветру вьётся флаг, в тихую погоду он повисает, а тёплыми вечерами на скамье у крыльца играет гармонист. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 131 запись.</span></div>
       <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает четвёртое плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
       <div class="goal"><i>★</i><span>Новое: ещё два главных здания на площадке 4×4. Постоялый двор: путники с торгового корабля идут от причала к нему и сидят за длинным столом во дворе, ночью и в дождь уходят в дом, а вечером один из них играет на скрипке; при дворе есть место ещё для 3 жителей. Конюшня: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки, и строительство идёт на четверть быстрее. В блокноте наблюдений теперь 128 записей.</span></div>
@@ -460,6 +461,7 @@ const B={ hall:{name:'Дом управления'},
   inn:{name:'Постоялый двор',wood:18,planks:20,stone:10,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4. Здесь останавливаются путники с торговых кораблей. При дворе есть место ещё для 3 жителей.',ok:'Путники с кораблей сидят за длинным столом во дворе. При дворе есть место ещё для 3 жителей'},
   stable:{name:'Конюшня',wood:20,planks:12,stone:6,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4. В загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки: строительство идёт на четверть быстрее.',ok:'Телега подвозит материалы на стройки: строительство идёт на четверть быстрее'},
   nhall:{name:'Народный дом',wood:22,planks:24,stone:12,time:12,one:true,big:true,desc:'Главное здание, площадка 4×4, строят только на новой земле. Второе место для праздников: жители и дети с новых земель празднуют здесь, а не у далёкой ратуши. Над площадью вьётся флаг, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2.',ok:'Жители с новых земель празднуют у Народного дома, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2'},
+  boats:{name:'Лодочная станция',wood:18,planks:20,stone:6,time:10,one:true,big:true,desc:'Главное здание у воды, площадка 4×4. Её ставят на низком берегу у открытой воды, как верфь, и мостки смотрят на воду. Весной и летом днём жители берут лодки и катаются по воде, а к вечеру возвращаются к мосткам. Уют поселения +2.',ok:'Весной и летом днём жители катаются на лодках, а к вечеру возвращаются к мосткам. Уют поселения +2'},
   tools:{name:'Мастерская инструментов',planks:4,stone:4,time:6,one:true,desc:'С хорошими инструментами любая работа идёт на четверть быстрее.',ok:'Работает: любая работа идёт на четверть быстрее'},
   explorer:{name:'Дом исследователей',wood:6,planks:12,time:6,max:2,one:true,desc:'Исследователи идут к краю облаков и открывают скрытую землю на востоке.'},
   oldq:{name:'Старая каменоломня',restore:{wood:6,planks:10},time:8,ok:'Работает: каждая доставка камня даёт на 1 больше'},
@@ -483,7 +485,7 @@ const RES_OF={lumber:'wood',gather:'food',fisher:'food',farm:'food',quarry:'ston
 const upCost=b=>{ const u=UP[b.t]; return (u&&b.done&&!b.ruin&&u[(b.lvl||1)-1])||null; };
 const maxW=b=>(B[b.t].max||0)+((b.lvl||1)>=2&&UP[b.t]&&!UP_TXT[b.t]?1:0);
 const TRADES2=[{t:'4 доски → 7 камня',g:['planks',4],r:['stone',7]},{t:'8 еды → 5 дерева',g:['food',8],r:['wood',5]},{t:'8 камня → 3 доски',g:['stone',8],r:['planks',3]}];
-const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer','museum','shipyard','school','windmill','inn','stable','nhall'];
+const PLACE=['house','lumber','gather','store','fisher','pier','farm','weaver','quarry','sawmill','carpenter','market','bakery','tools','explorer','museum','shipyard','school','windmill','inn','stable','nhall','boats'];
 const bigB=t=>!!(B[t]&&B[t].big), natObj=k=>k===T_TREE||k===T_BUSH||k===T_BUSH_EMPTY||k===T_BOULDER;
 const STAIR_COST=2;
 const TRADES=[{t:'6 дерева → 3 камня',g:['wood',6],r:['stone',3]},{t:'6 камня → 3 дерева',g:['stone',6],r:['wood',3]},{t:'6 еды → 2 доски',g:['food',6],r:['planks',2]},{t:'3 доски → 5 еды',g:['planks',3],r:['food',5]}];
@@ -1229,6 +1231,51 @@ GEO.shipyard=merge([
     BX(.065,.04,.1,-.045,-.16,.19,0x2a2420), BX(.065,.04,.1,.045,-.16,.19,0x2a2420), BX(.05,.05,.15,-.12,.26,.07,0xb8453c), BX(.05,.05,.15,.12,.26,.07,0xb8453c)]);
   GEO.accB72=merge([-.045,-.015,.015,.045].map((x,q)=>BX(.03,.13,.09,x,0,0,q%2?0xe8d8b0:0x9a2f2a)));
   GEO.accE72=merge([BX(.04,.15,.1,0,0,0,0x3a2a20), BX(.044,.11,.07,0,0,0,0xf2ece0)]);
+  /* version 73: the boat station. Its front (+z) faces the water: a sandy yard at the back with a red boathouse and a kiosk with a striped
+     awning and a life ring, an upturned boat on trestles, a wooden quay along the water and a jetty on posts (the water lies .27 below
+     the yard of a station on a low shore). A rowing boat: a pointed hull (bow +z, keel at y 0), a rim, floor boards and thwarts */
+  const rwHull=(paint,rim)=>[{geo:new THREE.CylinderGeometry(.15,.1,.13,8),m:M4(0,.065,0,1,1,2.3),color:paint}, {geo:new THREE.CylinderGeometry(.157,.15,.02,8),m:M4(0,.135,0,1,1,2.3),color:rim},
+    {geo:new THREE.CylinderGeometry(.125,.125,.012,8),m:M4(0,.15,0,1,1,2.25),color:0x9a7a52}, BX(.27,.025,.06,0,.165,-.02,0xc4a674), BX(.2,.025,.05,0,.165,.2,0xc4a674), BX(.16,.022,.05,0,.165,-.24,0xc4a674),
+    BX(.02,.04,.02,-.15,.165,-.12,0x3a2a20), BX(.02,.04,.02,.15,.165,-.12,0x3a2a20)];
+  const rwAt=(parts,x,y,z,rx,ry,rz)=>{ const F=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1));
+    return parts.map(p=>({geo:p.geo,m:F.clone().multiply(p.m||new THREE.Matrix4()),color:p.color})); };
+  const RW_PAINT=[[0x4f8a62,0xf6f0e4],[0x3f6a8e,0xf6f0e4],[0xb8453c,0xf2e6c8]];
+  // a rower sits on the middle thwart and faces the stern (-z); his origin is the seat
+  const rwRower=(shirt,k)=>[{geo:new THREE.CapsuleGeometry(.062,.1,3,8),m:M4(0,.12,0),color:shirt}, {geo:new THREE.SphereGeometry(.056,10,8),m:M4(0,.29,0),color:0xf0c9a0},
+    BX(.1,.045,.13,0,.02,-.07,0x3a3f52), BX(.04,.04,.12,-.075,.18,-.08,shirt), BX(.04,.04,.12,.075,.18,-.08,shirt)].concat(
+    k===0?[CY(.1,.1,.012,10,0,.335,0,0xe6cf8a), CY(.048,.054,.05,10,0,.362,0,0xe6cf8a), CY(.055,.055,.012,10,0,.345,0,0xb8453c)]
+    :k===1?[CY(.058,.062,.04,10,0,.33,0,0x3a3f52), BX(.07,.01,.06,0,.318,-.075,0x3a3f52)]
+    :[{geo:new THREE.SphereGeometry(.062,10,6,0,Math.PI*2,0,Math.PI/2),m:M4(0,.3,.005),color:0xd04a3c}, BX(.03,.03,.04,0,.27,.06,0xd04a3c)]);
+  GEO.rwHull73=RW_PAINT.map(([p,r])=>merge(rwHull(p,r)));
+  GEO.rwRower73=[0xe8c84a,0x6aa0d8,0xf4f0e8].map((c,k)=>merge(rwRower(c,k)));
+  // an oar: its origin is the oarlock, the shaft goes out along +x to the blade, the handle is inside the boat
+  GEO.rwOar73=merge([BX(.62,.02,.02,.18,0,0,0xc8a878), BX(.14,.01,.06,.43,0,0,0xb08a5a), BX(.07,.026,.026,-.1,0,0,0x6b4a30)]);
+  const BW=0x9c4a3a, BT=0xf0e8d8, BD=0xa88458, BK=0x6b4a30, BP=0x5d4029, BS=0x8a6a47;
+  const BOATS_PARTS=[BX(3.92,.06,2.0,0,.03,-.98,0xc9b48c), BX(3.92,.07,.96,0,.035,.5,BD), BX(3.96,.11,.07,0,.025,1.0,BK)]
+    .concat([.22,.42,.62,.82].map(z=>BX(3.9,.006,.02,0,.073,z,BS)), [-1.85,-1.0,1.4,1.85].map(x=>BX(.08,.66,.08,x,-.3,1.0,BP)),
+    // the jetty
+    [BX(.44,.05,1.06,.5,.025,1.5,BD)], [1.15,1.35,1.55,1.75,1.95].map(z=>BX(.46,.006,.025,.5,.053,z,BS)), [[.29,1.3],[.71,1.3],[.29,1.98],[.71,1.98]].map(([x,z])=>BX(.06,.68,.06,x,-.31,z,BP)),
+    [CY(.035,.035,.1,6,.33,.1,1.9,BK), CY(.035,.035,.1,6,.67,.1,1.9,BK), {geo:new THREE.TorusGeometry(.06,.02,4,8).rotateX(Math.PI/2),m:M4(.6,.07,1.7),color:0xd9c49a}],
+    // the boathouse: red walls, a white eave band, a slate roof along z, a gable with a round window, a big dark door, oars by the door
+    [BX(1.5,.82,1.4,-1.05,.47,-1.15,BW), BX(1.56,.05,1.46,-1.05,.885,-1.15,BT), {geo:PRISM(1),m:M4(-1.05,1.14,-1.15,.8,.46,1.0,Math.PI/2),color:0x56606a},
+     {geo:PRISM(1),m:M4(-1.05,1.13,-.345,.006,.4,.86,Math.PI/2),color:BW}, {geo:new THREE.CylinderGeometry(.08,.08,.02,10).rotateX(Math.PI/2),m:M4(-1.05,1.2,-.335),color:BT},
+     {geo:new THREE.CylinderGeometry(.055,.055,.02,10).rotateX(Math.PI/2),m:M4(-1.05,1.2,-.328),color:0x3f6a8e},
+     {geo:PRISM(1),m:M4(-1.05,1.13,-1.955,.006,.4,.86,Math.PI/2),color:BW}, BX(.34,.24,.03,-1.05,.55,-1.86,0x3f6a8e), BX(.4,.04,.035,-1.05,.69,-1.865,BT), BX(.4,.04,.035,-1.05,.41,-1.865,BT),
+     BX(.84,.64,.03,-1.05,.38,-.44,0x3a2a20), BX(.94,.05,.04,-1.05,.725,-.44,BT), BX(.05,.66,.04,-1.495,.39,-.44,BT), BX(.05,.66,.04,-.605,.39,-.44,BT),
+     BX(.03,.24,.34,-1.81,.55,-1.15,0x3f6a8e), BX(.035,.04,.4,-1.815,.69,-1.15,BT), BX(.035,.04,.4,-1.815,.41,-1.15,BT),
+     TILT(.025,.9,.025,-.48,.45,-.37,-.13,0,0xc8a878), TILT(.08,.2,.012,-.48,.8,-.415,-.13,0,0xb08a5a), TILT(.025,.9,.025,-.38,.45,-.36,-.11,0,0xc8a878), TILT(.08,.2,.012,-.38,.8,-.4,-.11,0,0xb08a5a)],
+    // the kiosk: cream walls, a blue roof, a counter under a striped awning, a life ring
+    [BX(.9,.6,.8,1.25,.36,-1.35,0xf2e6c8), {geo:PRISM(1),m:M4(1.25,.81,-1.35,.54,.3,.56),color:0x3f6a8e}, BX(.44,.24,.02,1.32,.44,-.94,0x3a2a20), BX(.54,.04,.14,1.32,.31,-.89,BD), BX(.26,.2,.02,1.25,.42,-1.76,0x3f6a8e), BX(.32,.035,.03,1.25,.54,-1.765,BT)],
+    [1.1,1.32,1.54].map((x,q)=>TILT(.22,.025,.34,x,.66,-.82,.4,0,q%2?0xf6f0e4:0xd04a3c)),
+    [{geo:new THREE.TorusGeometry(.085,.025,5,10),m:M4(.97,.42,-.93),color:0xe0563c}], [[.085,0],[-.085,0],[0,.085],[0,-.085]].map(([x,y])=>BX(.03,.03,.055,.97+x,.42+y,-.93,0xf6f0e4)),
+    // an upturned boat on two trestles and a pot of paint
+    [-1.45,-.9].flatMap(z=>[BX(.34,.04,.06,.2,.3,z,BK), BX(.03,.28,.03,.06,.14,z,BK), BX(.03,.28,.03,.34,.14,z,BK)]), rwAt(rwHull(0x4f8a62,0xf6f0e4),.2,.46,-1.18,0,0,Math.PI),
+    [CY(.05,.045,.08,8,.55,.1,-.62,0x3a6ea5), CY(.046,.046,.01,8,.55,.143,-.62,0xf2f2f2)],
+    // a bench on the quay that looks at the water
+    [BX(.6,.04,.16,-1.2,.27,.55,0x9a7a52), BX(.04,.2,.12,-1.45,.17,.55,BK), BX(.04,.2,.12,-.95,.17,.55,BK), BX(.6,.14,.03,-1.2,.4,.475,0x9a7a52), BX(.04,.36,.04,-1.45,.25,.475,BK), BX(.04,.36,.04,-.95,.25,.475,BK)]);
+  GEO.boats=merge(BOATS_PARTS);
+  // the catalog picture and the ghost also show two boats moored at the jetty
+  GEO.boatsTh=merge(BOATS_PARTS.concat(rwAt(rwHull(0x3f6a8e,0xf6f0e4),.09,-.29,1.45,0,Math.PI,0), rwAt(rwHull(0xb8453c,0xf2e6c8),.91,-.29,1.45,0,Math.PI,0)));
   }
 { const CY=(rt,rb,h,n,x,y,z,color,ry=0)=>({geo:new THREE.CylinderGeometry(rt,rb,h,n),m:M4(x,y,z,1,1,1,ry),color}), IC=(r,x,y,z,color,sy=1)=>({geo:new THREE.IcosahedronGeometry(r,1),m:M4(x,y,z,1,sy,1),color}),
     TILT=(w,h,d,x,y,z,rx,ry,color)=>({geo:new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry||0),m:M4(x,y,z),color}), FL=[0xe2574c,0xf2c84b,0xf4f0f8,0xd877b0,0x9b7ad8];
@@ -1476,7 +1523,7 @@ function yardRot(i,j){ // the side of a 4x4 place with the most water in front o
   return best; }
 function addBuildingMesh(b){
   const m=new THREE.Mesh(geoFor(b),matFlat); const p=bldWorld(b.i,b.j,heights[idx(b.i,b.j)]);
-  m.position.set(p[0],p[1],p[2]); m.castShadow=true; m.receiveShadow=true; { const lk=regionX[idx(b.i,b.j)]; if(lk&&!landOpen(lk)) m.visible=false; } bldGroup.add(m); if(b.t==='shipyard'){ if(b.rot===undefined) b.rot=yardRot(b.i,b.j); m.rotation.y=b.rot; }
+  m.position.set(p[0],p[1],p[2]); m.castShadow=true; m.receiveShadow=true; { const lk=regionX[idx(b.i,b.j)]; if(lk&&!landOpen(lk)) m.visible=false; } bldGroup.add(m); if(b.t==='shipyard'||b.t==='boats'){ if(b.rot===undefined) b.rot=yardRot(b.i,b.j); m.rotation.y=b.rot; }
   let sc=null; if(!b.done){ sc=new THREE.Mesh(scaffoldGeo,matFlat); sc.position.copy(m.position); sc.castShadow=true; if(bigB(b.t)) sc.scale.set(2.1,1.4,2.6); bldGroup.add(sc); m.scale.set(1,.1+.9*b.prog,1); }
   bldMeshes.push({m,sc}); shadowDirty=true;
 }
@@ -2347,7 +2394,7 @@ function updateDeer(dt,t){
     deerMesh.setMatrixAt(n++,aniD.matrix); if(k===0){ antlerMesh.setMatrixAt(0,aniD.matrix); an=1; } }
   deerMesh.count=n; antlerMesh.count=an; if(n){ deerMesh.instanceMatrix.needsUpdate=true; antlerMesh.instanceMatrix.needsUpdate=true; } }
 const CHRON_B={house:'Построен первый жилой дом',lumber:'Лесорубы получили свой дом у леса',gather:'Построена хижина собирателя',store:'Построен первый склад',fisher:'На берегу появилась рыбацкая хижина',pier:'Построен причал',farm:'Распахана первая ферма',
-  weaver:'Открылась ткацкая мастерская',quarry:'Заработала каменоломня',sawmill:'Заработала лесопилка',carpenter:'Открылась столярная',market:'Открылся рынок',bakery:'В пекарне испекли первый хлеб',tools:'Открылась мастерская инструментов',explorer:'Построен дом исследователей',shipyard:'У воды выросла верфь, главное здание поселения',school:'Открылась школа, и дети поселения пошли учиться',windmill:'Построена ветряная мельница',inn:'Открылся постоялый двор для путников с кораблей',stable:'Построена конюшня, и по дорогам поехала телега',nhall:'На новой земле открылся Народный дом',museum:'Открылся кабинет находок',
+  weaver:'Открылась ткацкая мастерская',quarry:'Заработала каменоломня',sawmill:'Заработала лесопилка',carpenter:'Открылась столярная',market:'Открылся рынок',bakery:'В пекарне испекли первый хлеб',tools:'Открылась мастерская инструментов',explorer:'Построен дом исследователей',shipyard:'У воды выросла верфь, главное здание поселения',school:'Открылась школа, и дети поселения пошли учиться',windmill:'Построена ветряная мельница',inn:'Открылся постоялый двор для путников с кораблей',stable:'Построена конюшня, и по дорогам поехала телега',nhall:'На новой земле открылся Народный дом',boats:'У воды открылась лодочная станция',museum:'Открылся кабинет находок',
   mill:'Старая мельница снова мелет зерно',garden:'Ожил старый садовый домик',oldq:'Старая каменоломня снова работает',light:'Старый маяк снова светит',pavil:'Восстановлена старая беседка',tower:'Восстановлена смотровая башня',obs:'Старая обсерватория снова открыта',manor:'Восстановлена старая усадьба на Южной земле',fort:'На Горном острове снова стоит крепость',lodge:'В лесной сторожке снова живёт лесник',terem:'На Большом острове восстановлен старый терем'};
 const ORD=['','первый','второй','третий','четвёртый','пятый','шестой','седьмой','восьмой','девятый','десятый'];
 function chronList(){ const L=[], ok=(k,v,t)=>{ if(v) L.push([k,t]); };
@@ -2956,6 +3003,7 @@ const SIGHT=[
   ['ropeswing','Лето','Тарзанка','Жарким летом дети раскачиваются на канате над водой и прыгают в пруд. Тарзанка есть в списке украшений',()=>rsPos],
   ['beekeeper','Лето','Пасечник','Летним днём житель в сетке и с дымарём подходит к улью и достаёт соты с мёдом',()=>beePos],
   ['swim','Лето','Купание','Жарким летним днём жители прыгают с мостков в воду и плавают. Мостки есть в списке украшений',()=>swimPos],
+  ['boats','Лето','Лодки','Весной и летом днём жители гребут на лодках от лодочной станции и отдыхают на воде',()=>rwSeen73()],
   ['net','Лето','Сачок','Весной и летом дети бегают по лугу с сачками и ловят бабочек, а потом отпускают',()=>[netM]],
   ['icecream','Лето','Мороженое','Летом у тележки продают мороженое жителям и детям. Тележка есть в списке украшений',()=>[coneM]],
   ['heatflash','Лето','Зарницы','Тёплым летним вечером без грома вспыхивают далёкие облака',()=>[heatFk*heatK>.2?[cam.tx,2,cam.tz]:null],1],
@@ -5473,6 +5521,109 @@ function updateLife72(dt,t){ const S=nhB72(), p=posOf70(S);
       M.forEach((n,q)=>{ if(n===null) return; const f=392*Math.pow(2,n/12), d=q*.2; tone(f,.19,.004,'square',0,d); tone(f*1.006,.19,.003,'sawtooth',0,d);
         if(q%4===0) tone(98*Math.pow(2,(q%8?7:0)/12),.3,.007,'triangle',0,d); });
       chronOnce('acc72','У Народного дома впервые заиграл гармонист'); } } }
+/* version 73: the boat station. In spring and summer by day up to three rowing boats leave the jetty one after another, row out across
+   open water, rest there a while and row back; in the evening, in the rain and in autumn they wait at the jetty, in winter they are put
+   away. A boat moored at the jetty lies bow to the shore and backs out when it leaves */
+const RW73_N=3, rw73=[], rwG73=[], rwR73=[], rwO73=[];
+for(let k=0;k<RW73_N;k++){ const G=new THREE.Group(), H=new THREE.Mesh(GEO.rwHull73[k],matNoSnow), R=new THREE.Mesh(GEO.rwRower73[k],matNoSnow), oL=new THREE.Mesh(GEO.rwOar73,matNoSnow), oR=new THREE.Mesh(GEO.rwOar73,matNoSnow);
+  H.castShadow=true; R.castShadow=true; R.position.set(0,.1775,-.02); oL.position.set(-.15,.15,-.12); oR.position.set(.15,.15,-.12); G.add(H,R,oL,oR); G.visible=false; scene.add(G);
+  rwG73.push(G); rwR73.push(R); rwO73.push([oL,oR]);
+  rw73.push({st:'none',x:0,z:0,rot:0,wait:0,pts:null,pi:0,rev:false,app:false,tg:null,g:0,rk:0,ph:k*2.1,sp:k*1.3,ps:0,rz:-.06,lean:0}); }
+const rwDist73=new Int16Array(N), rwPrev73=new Int16Array(N), rwF73={force:-1};
+let rwSpots73=[], rwT73=0, rwTrips73=0, rwGap73=0, rwSplash73=0;
+const rwWant73=()=>rwF73.force>=0?rwF73.force>0:(seasonNow===0||seasonNow===1)&&eve<.3&&!(weather.cur==='rain'&&weather.k>.35);
+const rwWinter73=()=>seasonNow===3||seasonK.winter>.3;
+const rwOn73=b=>b.st==='out'||b.st==='idle'||b.st==='back';
+const rwC73=c=>[c%W+.5,Math.floor(c/W)+.5];
+// where the boats moor: alongside the jetty (the water under them and the cell in front of them must be open), else on open water
+// around the station, nearest to the jetty first; only water that is not a small closed pond. A spot keeps its exit point, where a boat
+// that backs out from the jetty turns
+function rwSpotsFind73(S){ const r=S.rot||0, sn=Math.sin(r), cs=Math.cos(r), cx=S.i+1, cz=S.j+1, L=(lx,lz)=>[cx+lx*cs+lz*sn,cz-lx*sn+lz*cs], out=[];
+  for(const lx of [.09,.91,-.33,1.33]){ if(out.length>=RW73_N) break; const [x,z]=L(lx,1.45), [ex,ez]=L(lx,2.5), c=cellAt(x,z), e=cellAt(ex,ez);
+    if(heights[c]<=1&&!bridgeAt[c]&&bld[c]&&duckWater(e)&&openWater(e)) out.push({x,z,ex,ez,rot:r+Math.PI,inF:true}); }
+  if(out.length<RW73_N){ const [jx,jz]=L(.5,2.5), ring=[];
+    for(let j=S.j-2;j<=S.j+3;j++) for(let i=S.i-2;i<=S.i+3;i++){ if(!inb(i,j)||i>=S.i-1&&i<=S.i+2&&j>=S.j-1&&j<=S.j+2) continue; const c=idx(i,j); if(duckWater(c)) ring.push(c); }
+    ring.sort((a,b)=>Math.hypot(a%W+.5-jx,Math.floor(a/W)+.5-jz)-Math.hypot(b%W+.5-jx,Math.floor(b/W)+.5-jz));
+    for(const c of ring){ if(out.length>=RW73_N) break; const [x,z]=rwC73(c); if(out.some(o=>Math.hypot(o.ex-x,o.ez-z)<.9)||!openWater(c)) continue;
+      const rc=out.filter(o=>!o.inF).map(o=>cellAt(o.x,o.z)).concat([c]); // every boat must still have a way out past the boats moored on open water
+      if(out.map(o=>cellAt(o.ex,o.ez)).concat([c]).some(r=>!rwRoute73(r,-1,12,[],rc.filter(q=>q!==r)))) continue;
+      out.push({x,z,ex:x,ez:z,rot:Math.atan2(cx-x,cz-z),inF:false}); } }
+  return out; }
+// breadth-first over open water: to goal when goal>=0, else to a random cell 4..maxD steps away that is not close to the other boats;
+// cells in block (where other boats are moored on open water) are kept out of
+function rwRoute73(from,goal,maxD,avoid,block){ rwDist73.fill(-1); const q=[from], far=[]; rwDist73[from]=0; rwPrev73[from]=-1;
+  for(let h=0;h<q.length;h++){ const c=q[h], i=c%W, j=(c-i)/W; if(c===goal) break; if(rwDist73[c]>=maxD) continue; if(goal<0&&rwDist73[c]>=4) far.push(c);
+    for(const d of DIRS){ const ni=i+d[0], nj=j+d[1]; if(!inb(ni,nj)) continue; const nc=idx(ni,nj); if(rwDist73[nc]>=0||!duckWater(nc)||block&&block.includes(nc)) continue; rwDist73[nc]=rwDist73[c]+1; rwPrev73[nc]=c; q.push(nc); } }
+  let g=goal; if(g<0){ const ok=far.filter(c=>!avoid.some(a=>Math.hypot(c%W+.5-a[0],Math.floor(c/W)+.5-a[1])<2.5)), L=ok.length?ok:far; if(!L.length) return null; g=L[Math.floor(Math.random()*L.length)]; }
+  if(rwDist73[g]<0) return null; const p=[]; for(let c=g;c!==from&&c>=0;c=rwPrev73[c]) p.push(c); p.reverse(); return p; }
+function rwSeen73(){ const o=[]; rw73.forEach((b,k)=>{ if(rwOn73(b)&&b.g>.9&&b.rk>.9){ const G=rwG73[k]; o.push([G.position.x,G.position.y+.2,G.position.z]); } }); return o; }
+function rwInfo73(){ if(rwWinter73()) return '. Зимой лодки убирают в лодочный сарай'; const n=rw73.filter(rwOn73).length;
+  if(n) return '. Сейчас на воде лодок: '+n; if(!rwSpots73.length&&rwT73>0) return '. У мостков нет открытой воды для лодок';
+  const day=(seasonNow===0||seasonNow===1)&&eve<.3, rain=weather.cur==='rain'&&weather.k>.35;
+  return '. Лодки ждут у мостков'+(rwWant73()?'':day&&rain?': в дождь на лодках не катаются':': на них катаются весной и летом днём'); }
+const rwBlk73=k=>rwSpots73.filter((o,m)=>m!==k&&!o.inF).map(o=>cellAt(o.x,o.z));
+// the water in front of the jetty is taken by a boat that backs out from the jetty or rows its first leg, or by a boat coming in that has taken it
+const rwZone73=b=>rw73.some((o,m)=>o!==b&&(o.st==='back'&&o.app||o.st==='out'&&o.pts&&o.pi<=1&&rwSpots73[m]&&rwSpots73[m].inF));
+const rwTurn73=(b,a,k)=>{ let da=a-b.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; b.rot+=da*Math.min(1,k); };
+function updateRow73(dt,t){ const S=bOf70('boats'), p=posOf70(S), want=rwWant73();
+  if(!p||rwWinter73()){ rwSpots73=[]; rwT73=0; }
+  else if((rwT73-=dt)<=0){ rwT73=2; rwSpots73=rwSpotsFind73(S); }
+  rwGap73-=dt; rwSplash73-=dt;
+  for(let k=0;k<RW73_N;k++){ const b=rw73[k], s=rwSpots73[k];
+    if(b.st!=='none'&&!s){ b.st='none'; b.pts=null; b.tg=null; }
+    if(b.st!=='back') b.app=false;
+    if(b.st==='none'){ b.g=Math.max(0,b.g-dt*2); b.rk=Math.max(0,b.rk-dt*3);
+      if(b.g<=0&&s){ b.st='moor'; b.x=s.x; b.z=s.z; b.rot=s.rot; b.wait=3+k*5+Math.random()*5; }
+      continue; }
+    b.g=Math.min(1,b.g+dt*1.5);
+    if(b.st==='moor'){ b.rk=Math.max(0,b.rk-dt*3);
+      if(Math.hypot(b.x-s.x,b.z-s.z)>.05){ b.st='none'; continue; } // its place at the jetty moved: it fades out and comes back there
+      if(!s.inF&&!duckWater(cellAt(b.x,b.z))){ rwT73=0; b.st='none'; continue; } // its open-water mooring was filled or bridged: find the places again
+      rwTurn73(b,s.rot,dt*1.5);
+      // one boat leaves at a time, not while another boat is rowing near this boat's exit or holds the water in front of the jetty,
+      // and its way out keeps clear of the boats that are coming in
+      if(want&&rwGap73<=0&&(b.wait-=dt)<=0&&!rw73.some(o=>o!==b&&(o.st==='out'||o.st==='back')&&Math.hypot(o.x-s.ex,o.z-s.ez)<2.2)&&!(s.inF&&rwZone73(b))){
+        const e=cellAt(s.ex,s.ez), av=rw73.filter(o=>o!==b&&o.tg&&rwOn73(o)).map(o=>o.tg), bl=rwBlk73(k), bk=rw73.filter(o=>o!==b&&(o.st==='back'||o.st==='idle')).map(o=>cellAt(o.x,o.z)),
+          path=rwRoute73(e,-1,12,av,bl.concat(bk))||rwRoute73(e,-1,12,av,bl)||rwRoute73(e,-1,12,av);
+        if(path&&path.length){ b.pts=[[s.ex,s.ez]].concat(path.map(rwC73)); b.pi=0; b.rev=s.inF; b.st='out'; b.tg=rwC73(path[path.length-1]); rwGap73=6; rwTrips73++;
+          chronOnce('row73','С лодочной станции впервые отплыла лодка'); }
+        else b.wait=6; }
+      continue; }
+    b.rk=Math.min(1,b.rk+dt*2.5);
+    if(b.st==='idle'){ if(!duckWater(cellAt(b.x,b.z))){ b.st='none'; b.pts=null; b.tg=null; continue; } // the water under it was filled or bridged
+      const e=Math.min(1,dt*2); b.ps+=(0-b.ps)*e; b.rz+=(-.06-b.rz)*e; b.lean+=(0-b.lean)*e; b.rot+=Math.sin(t*.35+b.ph)*dt*.12;
+      if(!want) b.wait=Math.min(b.wait,1+k*3); // at dusk they come home one after another
+      if((b.wait-=dt)<=0){ const f=cellAt(b.x,b.z), g=cellAt(s.ex,s.ez), path=rwRoute73(f,g,30,null,rwBlk73(k))||rwRoute73(f,g,30,null);
+        if(path){ b.pts=path.map(rwC73); if(s.inF){ if(b.pts.length) b.pts.pop(); b.pts.push([s.ex,s.ez]); } b.pts.push([s.x,s.z]); b.pi=0; b.rev=false; b.st='back'; b.tg=null; b.app=false; }
+        else { b.st='none'; b.pts=null; b.tg=null; } }
+      continue; }
+    // rowing: the blades dip and pull on the drive, then come back through the air; the rower leans with the stroke. Backing out from
+    // the jetty and gliding in to it the oars are shipped inside the boat, so that boats side by side do not cross oars
+    const s0=Math.sin(b.sp); b.sp=(b.sp+dt*4.4)%(Math.PI*2); const s1=Math.sin(b.sp), pull=Math.max(0,s1), ship=b.rev||b.st==='back'&&b.pi>=b.pts.length-(s.inF?2:1), e8=Math.min(1,dt*8);
+    // in front of the jetty end the oars are shipped too, so that they do not pass through the jetty posts
+    const jx=b.x-S.i-1, jz=b.z-S.j-1, jr=S.rot||0, jlx=jx*Math.cos(jr)-jz*Math.sin(jr), jlz=jx*Math.sin(jr)+jz*Math.cos(jr), oin=ship||jlz<2.8&&jlx>-.35&&jlx<1.35;
+    if(!oin&&s0<=0&&s1>0&&rwSplash73<=0&&nearBy58(b.x,b.z,9)){ rwSplash73=.4; tone(300,.1,.004,'sine',150); }
+    b.ps+=((oin?1.6:-.5*Math.cos(b.sp))-b.ps)*e8; b.rz+=((oin?0:-.2-.2*s1)-b.rz)*Math.min(1,dt*20); b.lean+=((oin?0:-.15*Math.cos(b.sp))-b.lean)*e8;
+    // a boat coming in to the jetty waits at a cell centre before the water in front of it until that water is free (rwZone73), and
+    // gives way to a boat leaving along its way; then it takes that water (b.app) and glides in
+    let hold=false; if(b.st==='back'&&s.inF&&!b.app){ const q0=b.pts[b.pi], w=b.pi?b.pts[b.pi-1]:null;
+      if(!w||b.x===w[0]&&b.z===w[1]){ const near=rwSpots73.some(o=>o.inF&&Math.hypot(o.ex-q0[0],o.ez-q0[1])<1.5);
+        if(near&&rwZone73(b)||rw73.some(o=>o.st==='out'&&o.pts&&o.pts.slice(Math.max(0,o.pi-1),o.pi+3).some(p=>Math.hypot(p[0]-q0[0],p[1]-q0[1])<.9))) hold=true; else if(near) b.app=true; } }
+    const q=b.pts[b.pi], last=b.pi===b.pts.length-1, qc=cellAt(q[0],q[1]), cc=cellAt(b.x,b.z);
+    if(!(duckWater(qc)||b.st==='back'&&last&&heights[qc]<=1&&!bridgeAt[qc])||!(bld[cc]||duckWater(cc))){ b.st='none'; b.pts=null; b.tg=null; continue; } // the water was filled or bridged
+    const dx=q[0]-b.x, dz=q[1]-b.z, d=Math.hypot(dx,dz), stp=hold?0:(oin?.3:.22+.4*pull)*dt;
+    if(d<=stp){ b.x=q[0]; b.z=q[1]; b.rev=false;
+      if(++b.pi>=b.pts.length){ b.pts=null; if(b.st==='out'){ b.st='idle'; b.wait=7+Math.random()*9; } else { b.st='moor'; b.tg=null; b.wait=12+Math.random()*16; } } }
+    else { b.x+=dx/d*stp; b.z+=dz/d*stp; if(!b.rev) rwTurn73(b,Math.atan2(dx,dz),dt*2.2); } }
+  // near the station the boats move with it (the building stands where the land under its centre is drawn), further out with the water
+  const cx=S?S.i+1:0, cz=S?S.j+1:0, wx0=S?wdx(cx,cz):0, wz0=S?wdz(cx,cz):0;
+  for(let k=0;k<RW73_N;k++){ const b=rw73[k], G=rwG73[k]; G.visible=b.g>.01; if(!G.visible) continue;
+    let wx=wdx(b.x,b.z), wz=wdz(b.x,b.z); if(S){ const m=clamp((3.8-Math.hypot(b.x-cx,b.z-cz))/1.5,0,1); wx+=(wx0-wx)*m; wz+=(wz0-wz)*m; }
+    G.position.set(b.x+wx,WATER-.02+Math.sin(t*1.9+b.ph)*.012,b.z+wz); G.rotation.set(Math.sin(t*1.3+b.ph)*.03,b.rot,Math.sin(t*1.7+b.ph)*.04); G.scale.setScalar(b.g);
+    const R=rwR73[k], O=rwO73[k], on=b.rk>.01; R.visible=O[0].visible=O[1].visible=on;
+    if(on){ const kS=clamp((b.ps-.5)/1.1,0,1); // shipped oars lie inside the boat on the thwarts
+      R.scale.setScalar(b.rk); R.rotation.x=b.lean; O[0].scale.setScalar(b.rk); O[1].scale.setScalar(b.rk); O[0].position.set(-.15+.06*kS,.15+.04*kS,-.12+.3*kS); O[1].position.set(.15-.06*kS,.15+.04*kS,-.12+.3*kS);
+      O[0].rotation.set(0,Math.PI-b.ps,b.rz); O[1].rotation.set(0,b.ps,b.rz); } } }
 // snowmen: in winter free residents sometimes make one near the houses; they melt in spring
 const SNOWMAN_N=6, snowmanMesh=new THREE.InstancedMesh(merge([
   {geo:new THREE.IcosahedronGeometry(.17,1),m:M4(0,.15,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.125,1),m:M4(0,.38,0),color:0xf7f9fb},{geo:new THREE.IcosahedronGeometry(.09,1),m:M4(0,.56,0),color:0xf7f9fb},
@@ -5770,6 +5921,8 @@ function finishBuilding(k){
   else if(b.t==='school'){ startFest(12); toast('Школа открыта. Весной, осенью и зимой дети приходят сюда днём на уроки, а на переменках бегают по двору. Школа добавляет поселению 3 уюта','good',6000); }
   else if(b.t==='windmill'){ startFest(10); toast('Ветряная мельница готова: она поворачивает крылья к ветру, а каждая доставка еды с ферм теперь даёт на 1 больше','good',5200); }
   else if(b.t==='inn'){ startFest(12); toast('Постоялый двор открыт. Путники с торговых кораблей идут сюда от причала и сидят за длинным столом во дворе, а вечером один из них играет на скрипке. При дворе есть место ещё для 3 жителей','good',6400); }
+  else if(b.t==='boats'){ startFest(10); const m73='Лодочная станция готова. Весной и летом днём жители берут лодки и катаются по воде, а к вечеру возвращаются к мосткам. Уют поселения +2', k73=DEEDS.findIndex(d=>/лодочную станцию/.test(d.t));
+    if(k73<0||dDone[k73]) toast(m73,'good',6000); else setTimeout(()=>toast(m73,'good',6000),5400); } // the deed toast of the same moment goes first
   else if(b.t==='nhall'){ startFest(14); const m72='Народный дом открыт. Теперь жители и дети с новых земель празднуют здесь, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2', k72=DEEDS.findIndex(d=>/Народный дом/.test(d.t));
     if(k72<0||dDone[k72]) toast(m72,'good',6000); else setTimeout(()=>toast(m72,'good',6000),5400); } // the deed toast of the same moment goes first
   else if(b.t==='stable'){ startFest(10); toast('Конюшня готова: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки. Строительство теперь идёт на четверть быстрее','good',5600); }
@@ -6026,7 +6179,7 @@ const freeFolk=()=>folk.filter(f=>f.role<0).length;
 function wellNear(b){ for(let j=b.j-4;j<=b.j+5;j++) for(let i=b.i-4;i<=b.i+5;i++) if(inb(i,j)&&obj[idx(i,j)]===13) return true; return false; }
 const houseN=()=>buildings.filter(b=>b.t==='house'&&b.done).length;
 const goodsCap=()=>2*houseN();
-function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0)+(worksAs('terem')?3:0)+(worksAs('nhall')?2:0);
+function comfort(){ const hs=buildings.filter(b=>b.t==='house'&&b.done); if(!hs.length) return 0; let n=Math.min(furn,2*hs.length)+Math.min(cloth,2*hs.length)+(worksAs('pavil')?2:0)+(worksAs('museum')?setsDone():0)+(worksAs('school')?3:0)+(worksAs('terem')?3:0)+(worksAs('nhall')?2:0)+(worksAs('boats')?2:0);
   for(let c=0;c<N;c++){ if(obj[c]<10) continue; const i=c%W, j=(c-i)/W; if(hs.some(b=>i>=b.i-3&&i<=b.i+4&&j>=b.j-3&&j<=b.j+4)) n++; } return n; }
 const comfortNeed=()=>Math.max(2,2*buildings.filter(b=>b.t==='house'&&b.done).length);
 const folkPrice=()=>FOOD_PER_FOLK+Math.floor(Math.max(0,folk.length-START_FOLK)/4)-(comfort()>=comfortNeed()&&buildings.some(b=>b.t==='house'&&b.done)?1:0);
@@ -6108,11 +6261,12 @@ function recomputeEarth(){
 function clearSel(){ for(let c=0;c<N;c++) if(selOK[c]||selBad[c]){ selOK[c]=0; selBad[c]=0; markDirty(c); } }
 function placeCheck(i,j,kind){
   const bg=bigB(kind)?1:0; if(!inb(i-bg,j-bg)||!inb(i+1+bg,j+1+bg)) return 'Здесь край карты';
-  const cs=bCells({t:kind,i,j}), h=heights[idx(i,j)], core=[idx(i,j),idx(i+1,j),idx(i,j+1),idx(i+1,j+1)], wetOk=c=>kind==='shipyard'&&h===2&&!core.includes(c)&&heights[c]<=1&&!bridgeAt[c]&&!obj[c];
+  const cs=bCells({t:kind,i,j}), h=heights[idx(i,j)], core=[idx(i,j),idx(i+1,j),idx(i,j+1),idx(i+1,j+1)], wetOk=c=>(kind==='shipyard'||kind==='boats')&&h===2&&!core.includes(c)&&heights[c]<=1&&!bridgeAt[c]&&!obj[c];
   if(B[kind].one&&buildings.some(b=>b.t===kind)) return 'Такое здание уже есть';
   if(cs.some(c=>hidden(c))) return 'Эта земля ещё скрыта облаками';
   if(kind==='nhall'&&cs.some(c=>!regionX[c])) return 'Народный дом строят только на новых землях: на Южной земле, Горном, Лесном или Большом острове';
-  if(cs.some(c=>heights[c]<2&&!wetOk(c))) return kind==='shipyard'?'Середина площадки должна быть на суше':bg?'Вся площадка 4×4 должна быть на суше':'На воде строить нельзя';
+  if(kind==='boats'&&h>2) return 'Лодочную станцию ставят на низком берегу, вровень с водой';
+  if(cs.some(c=>heights[c]<2&&!wetOk(c))) return kind==='shipyard'||kind==='boats'?'Середина площадки должна быть на суше':bg?'Вся площадка 4×4 должна быть на суше':'На воде строить нельзя';
   if(cs.some(c=>bld[c])) return 'Место занято';
   if(cs.some(c=>rock[c])) return 'На скале строить нельзя';
   if(cs.some(c=>obj[c]&&!(bg&&natObj(obj[c])))) return 'Сначала расчистите место';
@@ -6121,7 +6275,8 @@ function placeCheck(i,j,kind){
   if(cs.some(c=>heights[c]!==h&&!wetOk(c))) return bg?'Нужна ровная площадка 4×4: выровняйте землю':'Нужна ровная площадка 2×2: выровняйте землю';
   if(!cs.some(c=>reachNow[c])&&!(bg&&ring({t:kind,i,j},c=>reachNow[c]===1))) return 'Жители не смогут сюда дойти';
   const around=(d,fn)=>{ for(let y=j-d-bg;y<=j+1+d+bg;y++) for(let x=i-d-bg;x<=i+1+d+bg;x++) if(inb(x,y)&&fn(idx(x,y))) return true; return false; };
-  if(kind==='shipyard'){ let wc=-1; around(1,c=>{ if(waterAt(c)&&!hidden(c)){ wc=c; return true; } return false; }); if(wc<0) return 'Верфь ставят у самой воды'; if(!openWater(wc)) return 'Верфи нужна открытая вода, а не пруд'; }
+  if(kind==='shipyard'||kind==='boats'){ const bt=kind==='boats', ws=[]; around(1,c=>{ if(waterAt(c)&&!hidden(c)){ ws.push(c); if(!bt) return true; } return false; }); if(bt){ const wo=ws.filter(c=>!cs.includes(c)); if(!wo.length) return 'Лодочную станцию ставят у самой воды'; cs.forEach(c=>bld[c]=255); const ok=wo.some(c=>openWater(c)); cs.forEach(c=>bld[c]=0); if(!ok) return 'Лодкам нужна открытая вода, а не маленький пруд'; } // its own wet cells will be built over
+    else { if(!ws.length) return 'Верфь ставят у самой воды'; if(!openWater(ws[0])) return 'Верфи нужна открытая вода, а не пруд'; } }
   if(kind==='fisher'&&!around(2,waterAt)) return 'Рыбацкую хижину ставят у воды';
   if(kind==='pier'&&!around(1,waterAt)) return 'Причал ставят у самой воды';
   if(kind==='quarry'&&!around(4,c=>rock[c]===1)) return 'Каменоломню ставят рядом со скалой';
@@ -6164,6 +6319,7 @@ function lockReason(kind){ const has=t=>buildings.some(b=>b.t===t&&b.done), pop=
   if(kind==='inn') return has('pier')&&has('market')&&pop>=18?'':'Нужны причал, рынок и 18 жителей';
   if(kind==='stable') return landOpen(1)&&has('farm')&&pop>=16?'':'Нужны открытая Южная земля, где пасутся лошади, ферма и 16 жителей';
   if(kind==='nhall') return landsOpen()>=1&&pop>=20?'':'Нужны открытая новая земля и 20 жителей';
+  if(kind==='boats') return has('shipyard')&&pop>=18?'':'Нужны верфь и 18 жителей';
   if(kind==='explorer') return found&&pop>=12?'':'Нужны открытый остров и 12 жителей';
   if(kind==='store') return has('house')?'':'Нужен жилой дом';
   if(kind==='museum') return findsN()>=4?'':'Нужно 4 находки, сейчас '+findsN()+'. Они записаны в журнале';
@@ -6485,7 +6641,7 @@ function toolMove(x,y){
 }
 function setHouse(p){
   const i=clamp(Math.round(p.x-1),1,W-3), j=clamp(Math.round(p.z-1),1,H-3), why=placeCheck(i,j,placeKind);
-  op={type:'place',kind:placeKind,i,j,ok:!why,why}; ghostHouse.geometry=GEO[GEO[placeKind+'Th']?placeKind+'Th':placeKind]; ghostHouse.rotation.y=placeKind==='shipyard'?yardRot(i,j):0; const h=Math.max(heights[idx(i,j)],heights[idx(i+1,j)],heights[idx(i,j+1)],heights[idx(i+1,j+1)],1.6);
+  op={type:'place',kind:placeKind,i,j,ok:!why,why}; ghostHouse.geometry=GEO[GEO[placeKind+'Th']?placeKind+'Th':placeKind]; ghostHouse.rotation.y=placeKind==='shipyard'||placeKind==='boats'?yardRot(i,j):0; const h=Math.max(heights[idx(i,j)],heights[idx(i+1,j)],heights[idx(i,j+1)],heights[idx(i+1,j+1)],1.6);
   const w=bldWorld(i,j,h); ghostHouse.position.set(w[0],w[1],w[2]); ghostHouse.visible=true; ghostMat.color.setHex(why?0xff7d63:0x8be28a); updateUI();
 }
 canvas.addEventListener('pointerdown',e=>{
@@ -6608,7 +6764,8 @@ const DEEDS=[
   {t:'Постройте постоялый двор и конюшню',n:2,v:()=>(worksAs('inn')?1:0)+(worksAs('stable')?1:0),r:{stone:15}},
   {t:'Откройте плаванием Большой остров на дальнем юге',n:1,v:()=>landOpen(4)?1:0,r:{food:30}},
   {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}},
-  {t:'Постройте Народный дом на новой земле',n:1,v:()=>worksAs('nhall')?1:0,r:{food:25}}
+  {t:'Постройте Народный дом на новой земле',n:1,v:()=>worksAs('nhall')?1:0,r:{food:25}},
+  {t:'Постройте лодочную станцию',n:1,v:()=>worksAs('boats')?1:0,r:{planks:15}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -6826,13 +6983,13 @@ const voy={st:'none',k:0,path:null,pi:0,x:0,z:0,rot:0,wait:0}; let voyLoad=0, vo
 const nextLand=()=>{ for(let k=1;k<=4;k++) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1);
 const vCost=d=>[['wood','Дерево'],['planks','Доски'],['stone','Камень'],['food','Еда']].filter(x=>d[x[0]]).map(x=>x[1]+' '+d[x[0]]).join(' · ');
 function vLack(d){ for(const n of ['wood','planks','stone','food']) if((d[n]||0)>getR(n)) return 'Не хватает '+NAMES[n]+': нужно '+d[n]+', есть '+getR(n); return ''; }
-function voyPath(b,k){ // water route from the shipyard's slipway to the shore of land k; ships pass under bridges
-  sDist.fill(-1); const q=[]; ring(b,c=>{ if(heights[c]<=1){ sDist[c]=0; sPrev[c]=-1; q.push(c); } return false; });
-  for(let d=2;d<=3&&!q.length;d++){ const g=1+d; for(let y=b.j-g;y<=b.j+1+g;y++) for(let x=b.i-g;x<=b.i+1+g;x++){ if(!inb(x,y)) continue; const c=idx(x,y); if(heights[c]<=1&&sDist[c]<0){ sDist[c]=0; sPrev[c]=-1; q.push(c); } } }
+function voyPath(b,k,any){ // water route from the shipyard's slipway to the shore of land k; ships pass under bridges, and keep out of other buildings' wet cells (the boat station's jetty) unless there is no other way
+  const own=buildings.indexOf(b)+1, sea=c=>heights[c]<=1&&(any||!bld[c]||bld[c]===own); sDist.fill(-1); const q=[]; ring(b,c=>{ if(sea(c)){ sDist[c]=0; sPrev[c]=-1; q.push(c); } return false; });
+  for(let d=2;d<=3&&!q.length;d++){ const g=1+d; for(let y=b.j-g;y<=b.j+1+g;y++) for(let x=b.i-g;x<=b.i+1+g;x++){ if(!inb(x,y)) continue; const c=idx(x,y); if(sea(c)&&sDist[c]<0){ sDist[c]=0; sPrev[c]=-1; q.push(c); } } }
   const goal=c=>DIRS.some(d=>{ const x=c%W+d[0], y=Math.floor(c/W)+d[1]; return inb(x,y)&&regionX[idx(x,y)]===k&&heights[idx(x,y)]>=2; });
   for(let h=0;h<q.length;h++){ const c=q[h]; if(sDist[c]>2&&goal(c)){ const p=[]; for(let e=c;e>=0;e=sPrev[e]) p.push(e); p.reverse(); return p; } const i=c%W, j=(c-i)/W;
-    for(const d of DIRS){ const x=i+d[0], y=j+d[1]; if(!inb(x,y)) continue; const e=idx(x,y); if(sDist[e]>=0||heights[e]>1) continue; sDist[e]=sDist[c]+1; sPrev[e]=c; q.push(e); } }
-  return null; }
+    for(const d of DIRS){ const x=i+d[0], y=j+d[1]; if(!inb(x,y)) continue; const e=idx(x,y); if(sDist[e]>=0||!sea(e)) continue; sDist[e]=sDist[c]+1; sPrev[e]=c; q.push(e); } }
+  return any?null:voyPath(b,k,true); }
 function voyStart(k,free){ const bi=buildings.findIndex(b=>b.t==='shipyard'&&b.done); if(bi<0||!k||landOpen(k)||voy.st!=='none') return 'none';
   const b=buildings[bi], p=voyPath(b,k); if(!p){ if(!free) toast('Кораблю не выйти в море: вода у верфи закрыта мостами или плотиной','bad',4200); return 'no route'; }
   if(!free){ const d=VOY_COST[k], miss=vLack(d); if(miss){ toast(miss,'bad'); return 'lack'; } Object.keys(d).forEach(n=>addR(n,-d[n])); SFX.done(); toast('Корабль сошёл со стапеля и поплыл '+LANDS[k].to+'. Следите за облаками!','good',4200); }
@@ -6940,7 +7097,7 @@ function updateUI(){
   if(sf){ $('pName').textContent=folkName(selF); $('pInfo').textContent=folkStatus(sf); $('pMinus').hidden=true; $('pPlus').hidden=true; $('pAct').hidden=false; $('pAct').textContent=followF===sf?'Не следить':'Следить'; }
   if(sb){ const d=B[sb.t], n=folk.filter(f=>f.role===selB).length; $('pName').textContent=d.name;
     $('pInfo').textContent = sb.ruin ? 'Руины. Восстановление: '+costText(d.restore) : !sb.done ? 'Строится: '+Math.round(sb.prog*100)+'%' : sb.t==='shipyard' ? yardInfo() : d.ok ? d.ok : sb.t==='explorer' ? (foundC?'Все земли вокруг открыты':'Исследователи '+n+' из '+d.max+'. Им нужен путь к земле на востоке: мост через пролив') : d.max ? 'Работники '+n+' из '+maxW(sb)+' · свободны '+freeFolk()+(fullOf(sb.t)?' · склад полон':sb.t==='sawmill'&&planks>=20?' · досок достаточно':sb.t==='sawmill'&&wood<12?' · ждёт 12 дерева':'')+(sb.t==='carpenter'?' · мебель '+Math.min(furn,goodsCap())+' из '+goodsCap():sb.t==='weaver'?' · ткань '+Math.min(cloth,goodsCap())+' из '+goodsCap():'') : sb.t==='museum' ? 'Находок '+findsN()+' из 20, собрано коллекций '+setsDone()+' из 5 · уют +'+setsDone() : sb.t==='house' ? 'Место для '+2*(sb.lvl||1)+' жителей' : sb.t==='market' ? 'Торговец меняет излишки' : sb.t==='hall' ? 'Склад '+storeCap()+' · жителей '+folk.length+' из '+popCap()+' · уют '+comfort()+' из '+comfortNeed()+' · житель стоит '+folkPrice()+' еды'+(veryCozy()?'. Очень уютно: +1 место в каждом доме':houseN()?'. Уют '+2*comfortNeed()+' даст +1 место в каждом доме':'') : 'Все склады вместе вмещают '+storeCap()+' каждого ресурса';
-    const uc=upCost(sb), act=$('pAct'), up=!!uc&&sb.t!=='market', tr=sb.done&&sb.t==='market'; if(up) $('pInfo').textContent+='. Улучшение, '+(UP_TXT[sb.t]||'+1 работник')+': '+costText(uc); const shp=sb.t==='pier'&&sb.done&&ship.st==='dock'; if(shp) $('pInfo').textContent+='. У причала ждёт торговый корабль'; if(sb.done&&(sb.t==='inn'||sb.t==='stable')) $('pInfo').textContent+=info70(sb.t); const mus=sb.t==='museum'&&sb.done, yd=sb.t==='shipyard'&&sb.done&&voy.st==='none'&&!voyPend&&!!nextLand(); act.hidden=!(up||tr||sb.ruin||shp||mus||yd); act.textContent=sb.ruin?'Восстановить':shp?'Торговый корабль':mus?'Коллекции':yd?'Снарядить плавание':up?'Улучшить':'Торговать';
+    const uc=upCost(sb), act=$('pAct'), up=!!uc&&sb.t!=='market', tr=sb.done&&sb.t==='market'; if(up) $('pInfo').textContent+='. Улучшение, '+(UP_TXT[sb.t]||'+1 работник')+': '+costText(uc); const shp=sb.t==='pier'&&sb.done&&ship.st==='dock'; if(shp) $('pInfo').textContent+='. У причала ждёт торговый корабль'; if(sb.done&&(sb.t==='inn'||sb.t==='stable')) $('pInfo').textContent+=info70(sb.t); if(sb.done&&!sb.ruin&&sb.t==='boats') $('pInfo').textContent+=rwInfo73(); const mus=sb.t==='museum'&&sb.done, yd=sb.t==='shipyard'&&sb.done&&voy.st==='none'&&!voyPend&&!!nextLand(); act.hidden=!(up||tr||sb.ruin||shp||mus||yd); act.textContent=sb.ruin?'Восстановить':shp?'Торговый корабль':mus?'Коллекции':yd?'Снарядить плавание':up?'Улучшить':'Торговать';
     const w=!!(sb.done&&d.max&&!(sb.t==='explorer'&&foundC)); $('pMinus').hidden=!w; $('pPlus').hidden=!w; $('pMinus').disabled=n<=0; $('pPlus').disabled=n>=maxW(sb)||!freeFolk(); }
   if(!$('work').hidden) renderWork(false);
   const bar=$('confirm'); bar.hidden=!op; refreshCoach(); updatePreviewEdges(); if(!op) return;
@@ -7134,7 +7291,7 @@ function addIslet(){ // the far islet of version 40; older worlds get it too, un
   buildings.push({t:'obs',i:OBS.i,j:OBS.j,done:true,prog:1,ruin:true,workers:0}); indexBuildings(); isleOn=true; dirtySave=true; return 1; }
 function revealIsle(quiet){ if(foundD||!isleOn) return; foundD=true; foundDT=quiet?99:0; dirtySave=true; reachNow=reach(realH);
   if(!quiet){ SFX.found(); startFest(10); toast('С башни заметили дальний островок на юге: туман над ним рассеялся. Там стоит старая обсерватория, до неё можно дойти по мосту','good',6400); } updateUI(); }
-function startWorld(){ acc72.k=0; acc72.on=false; acc72.t=4; accG.visible=false; nhFlag.visible=false; bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
+function startWorld(){ rw73.forEach((b,k)=>{ b.st='none'; b.g=0; b.rk=0; b.pts=null; b.tg=null; rwG73[k].visible=false; }); rwSpots73=[]; rwT73=0; rwGap73=0; acc72.k=0; acc72.on=false; acc72.t=4; accG.visible=false; nhFlag.visible=false; bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
   addIslet(); addOldPlaces(); addNewPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
   wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; fairC.fill(-1); fairT=0; fairWas=false; ss=null; ssT=14; lans.length=0; pumpS=-9; sunS=-9; dogs.forEach(d=>{ d.c=-1; d.ok=false; d.kid=null; d.st='home'; }); dogT=0; doveE.clear(); fws.length=0; fwQ=0; fwT=20; sbs.length=0; fbE.clear(); stE.clear(); frogs.forEach(f=>{ f.k=-1; f.nk=-1; f.st='sit'; }); firS=-9; puds.length=0; geese.on=false; geT=25; sawTh.clear(); mailUp.clear(); mailT=20; owl.st='off'; owl.c=-1; owlMesh.count=owlEye.count=0; batK=0; hogs.length=0; hogT=4; piles.length=0; pileT=3; dlK=0; rockA.clear(); fpK.clear(); rowBE.clear(); rowT=0; sledRuns=0; banT.clear(); mushes.length=0; mushRain=false; mushT=4; sqs.forEach(q=>{ q.on=false; }); fox.on=false; foxT=12; prints.length=0; swK=0; swCX=swCZ=swTX=swTZ=0; swT=0; heron.st='off'; heronT=10; appPick.clear(); paintS.clear(); aurK=0; aurOn=0; aurT=20; mistP.length=0; mistK=0; dfs.forEach(d=>{ d.on=false; }); wp.on=false; wpT=15; potS.clear(); ovenH.clear(); ovenL.clear(); ovenST.clear(); banks.clear(); stones.length=0; guK=0; guX=guZ=0; guT=0; GU_P.forEach(b=>{ b.dive=0; b.hit=0; }); hills.length=0; mole=null; chkS.clear(); jamS.clear(); angels.length=0; papers.length=0; drips.length=0; iceTips.length=0; icK55=0; icT55=0; murK=0; murOn=0; murT=20; rabS.clear(); goatS.clear(); telA.clear(); sdrops.length=0; sdGen=false; hays.clear(); car.on=0; car.k=0; carT=25; wwS.clear(); gsS.clear(); slts.length=0; dsgL.ok=false; beeNext=8; rsS.clear(); rsDr.length=0; grS.clear(); slgL.ok=false; jrbs.length=0; sels.length=0; rtS.clear(); cbS.clear(); cbBits.length=0; skTr.length=0; hsG=null; hsCool=20; clmC=null; mphs.length=0; swbS.clear(); bskS.clear(); kupW.length=0; flms.length=0; flmF.ok=false; mrms.length=0; mrmF.ok=false; arcS.clear(); rhS.clear(); mslC=-1; mslPh=0; mslB=0; mons.length=0; rdrs.length=0; rdrF.ok=false; gorS.clear(); pupS.clear(); loomS.clear(); camL.ok=false; ibxs.length=0; floes.length=0; wbS.clear(); shav.length=0; icS.clear(); shS.clear(); heatQ.length=0; heatFk=0; pars.length=0; lizs.length=0; eags.length=0; ptas.length=0; ptaF.ok=false; rbS.clear(); rbDrops.length=0; teaS.clear(); teaPuffs.length=0; rackS.clear(); grs.length=0; grsK=0; snails.length=0; snlWet=999; snlK=0; hops.length=0; anvS.clear(); sparks.length=0; spinS.clear(); bellS.clear(); bellReady=false; bubs.length=0; webs.length=0; webGen=false; webK=0; mothK=0; obsQ.length=0; obsT=1; obsQT=2; kidT=0; kids.forEach(h=>{ h.b=null; h.ok=false; h.st='home'; h.path=null; h.play=-1; h.fested=false; }); festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
@@ -7149,7 +7306,7 @@ function startWorld(){ acc72.k=0; acc72.on=false; acc72.t=4; accG.visible=false;
 }
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=72;
+const VERSION=73;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -7373,7 +7530,7 @@ function frame(now){
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateLife72(dt,time); updateObs(dt);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateLife72(dt,time); updateRow73(dt,time); updateObs(dt);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt); updateHeat60(dt,time);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -7385,7 +7542,8 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ get nhall72(){ const S=nhB72(), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,flag:nhFlag.visible,ry:+nhFlag.rotation.y.toFixed(3),droop:+(-nhDroop).toFixed(3),wind:[+wind.a.toFixed(3),+wind.s.toFixed(3)],acc:{k:+acc72.k.toFixed(2),on:acc72.on,vis:accG.visible,tunes:acc72.tunes,bw:+accBel.scale.x.toFixed(3)},comfort:comfort(),fN:folk.filter(f=>f.fN&&f.state==='walk'&&f.next==='fest').length,cheerN:folk.filter(f=>f.fN&&f.cheer&&festT>0).length,pet:S?petals.filter(q=>Math.hypot(q.x-S.i-1,q.z-S.j-1)<5).length:0,pets:petals.length}; },
+window.__game={ get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,rot:S?+(S.rot||0).toFixed(3):null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,want:rwWant73(),winter:rwWinter73(),spots:rwSpots73.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2),o.inF?1:0]),st:rw73.map(b=>b.st),xz:rw73.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),brot:rw73.map(b=>+b.rot.toFixed(2)),g:rw73.map(b=>+b.g.toFixed(2)),rk:rw73.map(b=>+b.rk.toFixed(2)),vis:rwG73.map(G=>G.visible),oar:rw73.map(b=>[+b.ps.toFixed(2),+b.rz.toFixed(2)]),trips:rwTrips73,comfort:comfort(),seen:rwSeen73().length,info:rwInfo73()}; },
+  rowForce(v){ rwF73.force=v; }, rowGo(){ rw73.forEach(b=>{ b.wait=0; }); rwGap73=0; }, rowBack(){ rw73.forEach(b=>{ if(b.st==='idle') b.wait=0; }); }, rowSkip(){ rw73.forEach(b=>{ if(b.pts&&b.pts.length>1&&b.pi<b.pts.length-1){ b.pi=b.pts.length-1; const q=b.pts[b.pi-1]; b.x=q[0]; b.z=q[1]; b.rev=false; } }); }, get nhall72(){ const S=nhB72(), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,flag:nhFlag.visible,ry:+nhFlag.rotation.y.toFixed(3),droop:+(-nhDroop).toFixed(3),wind:[+wind.a.toFixed(3),+wind.s.toFixed(3)],acc:{k:+acc72.k.toFixed(2),on:acc72.on,vis:accG.visible,tunes:acc72.tunes,bw:+accBel.scale.x.toFixed(3)},comfort:comfort(),fN:folk.filter(f=>f.fN&&f.state==='walk'&&f.next==='fest').length,cheerN:folk.filter(f=>f.fN&&f.cheer&&festT>0).length,pet:S?petals.filter(q=>Math.hypot(q.x-S.i-1,q.z-S.j-1)<5).length:0,pets:petals.length}; },
   accForce(v){ acc72.force=v; }, accNow(){ acc72.t=0; }, windSet(a,s){ wind.a=wind.ta=a; wind.s=wind.ts=s; wind.t=999; }, festHallAt(x,z){ const h=festHall72(x,z); return h?h.t:null; }, get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
   life71sim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateLife71(.05,time); } }, craneDance(){ crnT=0; }, get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
     arrived:gstArr,tunes:innTunes,playing:innPlay,pop:popCap(),ship:ship.st,xy:S?[S.i+1,S.j+1]:null}; }, innTuneNow(){ innTuneT=0; }, innSpawn(){ gstT=0; }, get gst70(){ return gst.map(g=>[+g.x.toFixed(2),+g.z.toFixed(2),g.st,g.next,g.seat,+g.k.toFixed(2),g.lv?1:0]); },
