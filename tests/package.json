@@ -54,7 +54,8 @@
     "landlook": "DPR=2 TOUCH=1 node shot.js \"\" look74.js",
     "peak": "DPR=2 node shot.js \"\" peak74.js",
     "swarm": "node shot.js \"\" life75.js",
-    "storm": "node shot.js \"\" life76.js"
+    "storm": "node shot.js \"\" life76.js",
+    "dolphins": "node shot.js \"\" life77.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
