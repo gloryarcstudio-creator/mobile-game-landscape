@@ -49,7 +49,10 @@
     "bigisle": "node shot.js \"\" world71.js",
     "herd": "node shot.js \"\" herd71.js",
     "nhall": "node shot.js \"\" world72.js",
-    "boats": "node shot.js \"\" world73.js"
+    "boats": "node shot.js \"\" world73.js",
+    "land": "TOUCH=1 node shot.js \"\" world74.js",
+    "landlook": "DPR=2 TOUCH=1 node shot.js \"\" look74.js",
+    "peak": "DPR=2 node shot.js \"\" peak74.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

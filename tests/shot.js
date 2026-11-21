@@ -11,7 +11,7 @@ fs.mkdirSync(out, { recursive: true });
   const three = fs.readFileSync(path.join(__dirname, 'node_modules/three/build/three.min.js'), 'utf8');
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const run = async (name, w, h, fn) => {
-    const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1) });
+    const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1), ...(process.env.TOUCH ? { hasTouch: true, isMobile: true } : {}) });
     const errs = [];
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));

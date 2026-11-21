@@ -95,6 +95,9 @@ body{background:var(--sky);color:var(--ink);font-family:var(--font);font-weight:
   padding:0 14px;cursor:pointer;white-space:nowrap}
 .row.tools{overflow-x:auto;scrollbar-width:none}
 .row.tools::-webkit-scrollbar{display:none}
+#modes button[data-mode="earth"][aria-pressed="true"]{background:#e8bc68;color:#30250e;box-shadow:0 0 0 2px #ffe4a1 inset}
+#toolsEarth button{min-height:44px} #undoEarthBtn:disabled{opacity:.4}
+html,body{touch-action:pan-x pan-y} /* version 74: two fingers that land partly on the buttons must not zoom the whole page */
 .row.tools button{font-size:13px;font-weight:700;padding:0 11px;height:40px;flex:none}
 .row button[aria-pressed="true"]{background:var(--sun);color:var(--sun-ink)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -218,6 +221,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <button data-tool="extend" aria-pressed="true">Протянуть</button>
       <button data-tool="raise" aria-pressed="false">Поднять</button>
       <button data-tool="lower" aria-pressed="false">Опустить</button>
+      <button id="undoEarthBtn" disabled aria-label="Отменить последний мазок земли" title="Отменить последний мазок до подтверждения">↶ Назад</button>
       <button id="brushBtn" aria-label="Размер кисти">Кисть 1</button>
     </div>
     <div class="row tools" id="toolsBuild" hidden>
@@ -230,7 +234,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
     </div>
     <div class="row" id="modes">
       <button data-mode="camera" aria-pressed="true">Камера</button>
-      <button data-mode="earth" aria-pressed="false">Земля</button>
+      <button data-mode="earth" aria-pressed="false" title="Изменение земли: нажмите повторно, чтобы вернуться к камере">Земля</button>
       <button data-mode="build" aria-pressed="false">Стройка</button>
     </div>
   </div>
@@ -246,12 +250,12 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
     <p class="sub">Прототип: земля, жители, уют</p>
     <p class="intro">Небольшая группа жителей пришла в зелёную долину. Подсвеченная кнопка и кружок на земле покажут следующий шаг. Все подсказки лежат под кнопкой «?».</p>
     <dl>
-      <dt>Камера</dt><dd id="helpCam">Один палец двигает карту. Два пальца приближают и поворачивают.</dd>
-      <dt>Земля</dt><dd>Начните на террасе и ведите пальцем наружу. Игра сразу покажет новую форму, контуры участка, число клеток, уровни и цену. Земля поднимается до 8 уровней. Кнопка «Кисть 3×3» меняет широкую полосу. Нажмите «Готово» или «Отмена». Если жители потеряют подход к клетке, куда раньше могли дойти, «Готово» не нажмётся: поднимайте землю ступенями по одному уровню или ставьте лестницу.</dd>
+      <dt>Камера</dt><dd id="helpCam">Один палец двигает карту. Два пальца двигают и приближают. Поворот стрелками.</dd>
+      <dt>Земля</dt><dd>Кнопка «Земля» включает изменение земли, повторное нажатие возвращает камеру. Начните на террасе и ведите пальцем наружу. Игра сразу покажет новую форму, контуры участка, число клеток, уровни и цену. Земля меняется от −6 до +12. Между −1, 0 и +1 работа бесплатна, кроме превращения воды в сушу: 1 камень за клетку. За пределами этих уровней каждый слой стоит камень, а глубина и высота увеличивают цену. Новые острова можно поднимать до 5 клеток от открытого природного берега: эта полоса подсвечена бирюзовой сеткой. Кнопка «↶ Назад» отменяет последний мазок, до 20 мазков. Кнопка «Кисть 3×3» меняет широкую полосу. Нажмите «Готово» или «Отмена». Если жители потеряют подход к клетке, куда раньше могли дойти, «Готово» не нажмётся: поднимайте землю ступенями по одному уровню или ставьте лестницу.</dd>
       <dt>Мир</dt><dd>Кнопка «Мир» вверху меняет вид долины: зелёная долина, снег, скалы, пески или джунгли. Поселение и сохранение не меняются. Там же выключаются летающие пылинки и границы слоёв земли.</dd>
       <dt>Стройка</dt><dd>Отмечайте деревья и валуны, прокладывайте дорожки, ставьте здания и мосты. Работу делают свободные жители.</dd>
       <dt>Жители</dt><dd>В режиме «Камера» нажмите на здание, чтобы назначить работников. Счётчик жителей вверху открывает список всех работ. Новые жители приходят, когда есть дом и еда.</dd>
-      <dt>Два пальца</dt><dd id="helpTwo">В любом режиме два пальца двигают, приближают и поворачивают камеру.</dd>
+      <dt>Два пальца</dt><dd id="helpTwo">В любом режиме два пальца двигают и приближают карту. Если второй палец коснулся во время мазка, этот мазок отменяется. Поворот стрелками.</dd>
       <dt>Склад</dt><dd>Когда склад полон, добытчики отдыхают. Число ресурса при этом становится жёлтым. Новый склад добавляет места.</dd>
       <dt>Улучшения</dt><dd>Дома и рабочие здания можно улучшить: нажмите на здание в режиме «Камера».</dd>
       <dt>Высота</dt><dd>На уступ в 2 или 3 уровня ведёт лестница: Стройка, затем Лестница.</dd>
@@ -279,6 +283,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
     <button class="btn no" id="hapticBtn" hidden>Вибрация: включена</button>
     <button class="btn no" id="photoBtn">Спрятать кнопки и полюбоваться</button>
     <button class="btn no" id="snapBtn">Сохранить снимок долины</button>
+    <button class="btn no" id="exploreBtn73">Земли за облаками</button>
     <button class="btn no" id="newsBtn">Что нового</button>
     <button class="btn no" id="infoBtn">Скопировать сведения для отзыва</button>
     <button class="btn no" id="xferBtn">Перенести сохранение</button>
@@ -287,10 +292,11 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
   </div>
 </div>
 
+<div class="sheet" id="explore73" hidden><div class="card"><h2>Земли за облаками</h2><p class="intro">Ближний остров соедините с поселением. Дальние земли сначала откройте кораблём с верфи, после высадки к ним можно строить мосты и дороги.</p><div class="list" id="exploreList73"></div><button class="btn yes" id="exploreClose73">Вернуться</button></div></div>
 <div class="sheet" id="worldSheet" hidden>
   <div class="card">
     <h2>Мир</h2>
-    <p class="sub">Пять характеров земли</p>
+    <p class="sub">Пять характеров земли</p><button class="btn yes" id="exploreWorld73">Открыть земли за облаками</button>
     <p class="intro">Меняйте вид долины. Постройки, жители, ресурсы и рельеф остаются как есть, времена года идут как обычно.</p>
     <div class="list" id="biomeList">
       <button class="item" data-biome="meadow"><b>🌿 Зелёная долина</b><span class="d">Тёплая земля, широкие кроны и бирюзовое побережье.</span></button>
@@ -322,6 +328,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое управление и земля. В обычном режиме один палец двигает карту, а кнопка «Земля» включает изменение земли; повторное нажатие возвращает камеру. Двумя пальцами карту двигают и приближают, поворот теперь только стрелками, а если второй палец коснулся во время мазка, мазок отменяется. Кнопка «↶ Назад» отменяет до 20 последних мазков до «Готово». Земля меняется от −6 до +12: морское дно стало ступенчатым и глубоким, высоко на горах появляются скалы и снег. Между −1, 0 и +1 работа бесплатна, превращение воды в сушу и остальные слои стоят камень, цена видна до «Готово». Новые острова можно поднимать до 5 клеток от открытого берега, эта полоса подсвечена бирюзовой сеткой. Окно «Земли за облаками» в «?» и в «Мир» показывает, как открыть каждую землю; оно открывается и по нажатию на облака.</span></div>
       <div class="goal"><i>★</i><span>Новое: лодочная станция, ещё одно главное здание на площадке 4×4. Её ставят после верфи на низком берегу у открытой воды, и мостки смотрят на воду. Весной и летом днём жители берут лодки, гребут по озеру или по морю, отдыхают на воде и возвращаются к мосткам; вечером, в дождь и осенью лодки ждут у мостков, а зимой их убирают в сарай. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 132 записи.</span></div>
       <div class="goal"><i>★</i><span>Новое: Народный дом, второе главное здание для праздников. Его строят на площадке 4×4 только на новой земле. Когда поселение празднует, жители и дети с новых земель собираются у Народного дома, а не идут к далёкой ратуше. Над площадью на ветру вьётся флаг, в тихую погоду он повисает, а тёплыми вечерами на скамье у крыльца играет гармонист. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 131 запись.</span></div>
       <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает четвёртое плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
@@ -430,7 +437,7 @@ if(!window.THREE){ $('fail').hidden = false; return; }
 
 /* ───────────── constants ───────────── */
 const W=70, H=62, N=W*H, S=6, OW=50, OH=24, PH=44; // version 71: the map grew south again; W x PH is the map of versions 67-70 // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
-const STEP=0.6, WATER=0.93, DEEP_Y=-0.9, MAXL=8;
+const STEP=0.6, WATER=0.93, DEEP_Y=-2.4, MINL=-4, MAXL=14; // version 74: levels -4..14 are shown to the player as -6..+12 (shownLevel)
 const COST_BRIDGE=2, GAIN_TREE=2, GAIN_ROCK=3, GAIN_BUSH=2, MAX_BRIDGE=10, START_FOLK=5, FOOD_PER_FOLK=3;
 const B={ hall:{name:'Дом управления'},
   house:{name:'Жилой дом',wood:6,time:5,desc:'Место для 2 жителей. Потом дом можно улучшить.'},
@@ -553,7 +560,26 @@ const FINDS=[ // collections: 5 sets of 4 finds, saved as bit masks in `fd`
 let finds=[0,0,0,0,0], findP=[0,0,0,0,0];
 const bitsN=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1), findsN=()=>finds.reduce((a,m)=>a+bitsN(m),0), setsDone=()=>finds.filter(m=>m===15).length;
 const RARE=['statue','sundial','birdhouse','vane','vase']; let rareN={}; // rareN: rare decorations bought from the ship and not placed yet
-const levelY = h => h<=0 ? DEEP_Y : h*STEP;
+const levelY = h => h*STEP;
+const shownLevel = h => h-2; // version 74: the first dry terrace (2) is level 0, shallow water is -1
+const fmtL74 = h => { const v=h-2; return v>0?'+'+v:v<0?'−'+(-v):'0'; };
+function earthCost73(a,b){ // stone for changing a cell from level a to b: free between -1, 0 and +1 (internal 1..3), except water to land
+  let cost=0;
+  for(let h=Math.min(a,b);h<Math.max(a,b);h++){
+    if(h<1||h>=3) cost+=1+Math.floor(Math.max(0,1-h,h-3)/3);
+    if(b>a&&h===1) cost++; // creating dry land always needs stone
+  }
+  return cost;
+}
+const coastDist73=new Uint8Array(N), coastSource73=new Int32Array(N); let coastTick73=0;
+function coastIndex73(src){ // distance (up to 6) from the nearest natural land cell, and that cell
+  coastDist73.fill(255); coastSource73.fill(-1); const q=[], n=N, w=W;
+  for(let c=0;c<n;c++) if(src[c]>=2){ coastDist73[c]=0; coastSource73[c]=c; q.push(c); }
+  for(let k=0;k<q.length;k++){ const c=q[k], i=c%w, j=(c-i)/w; if(coastDist73[c]>=6) continue;
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){ const x=i+dx, z=j+dz; if(x<0||z<0||x>=w||z*w>=n) continue; const e=z*w+x; if(coastDist73[e]<=coastDist73[c]+1) continue; coastDist73[e]=coastDist73[c]+1; coastSource73[e]=coastSource73[c]; q.push(e); } }
+}
+function nearCoast73(c){ const src=coastSource73[c]; return coastDist73[c]<=5&&src>=0&&!hidden(src)&&!hidden(c); }
+
 const idx = (i,j) => j*W+i;
 const inb = (i,j) => i>=0 && j>=0 && i<W && j<H;
 const clamp = (v,a,b) => v<a?a:(v>b?b:v);
@@ -575,6 +601,7 @@ let wood=14, stone=8, food=6, planks=0, furn=0, cloth=0, wv=0, found=false, foun
 const pathM=new Uint8Array(N);
 const regrowT=new Float32Array(N), fullSaid={}; let gDone=[], dDone=[];
 const mark=new Uint8Array(N), bushT=new Float32Array(N), growS=new Float32Array(N), reserved=new Set(), resting=new Map(); let restN=0;
+const earthUndo=[]; // version 74: earth strokes of the current change, newest last (up to 20)
 let mode='camera', tool={earth:'extend', build:'clear'};
 const getR=n=>n==='wood'?wood:n==='stone'?stone:n==='food'?food:n==='furn'?furn:n==='cloth'?cloth:planks;
 function addR(n,v){ if(n==='wood') wood+=v; else if(n==='stone') stone+=v; else if(n==='food') food+=v; else if(n==='furn') furn+=v; else if(n==='cloth') cloth+=v; else planks+=v; }
@@ -673,7 +700,7 @@ function generate(){
   const cand=[]; for(let j=2;j<OH-2;j++) for(let i=2;i<OW-2;i++){ const c=idx(i,j); if(heights[c]<2||obj[c]||rock[c]) continue; if(Math.hypot(i-HALL.i,j-HALL.j)<5) continue;
     if((i>=MILL.i-1&&i<=MILL.i+2&&j>=MILL.j-1&&j<=MILL.j+2)||(i>=27&&i<=33&&j>=11&&j<=15)||(i>=OLDQ.i-1&&i<=OLDQ.i+2&&j>=OLDQ.j-1&&j<=OLDQ.j+2)) continue; cand.push([hash(i*9.1+3,j*4.7+8),c]); }
   cand.sort((a,b)=>a[0]-b[0]); let nA=0, nB=0, nC=0; for(const e of cand){ const c=e[1]; if(regionC[c]){ if(nC<1){ secret[c]=1; nC++; } } else if(regionB[c]){ if(nB<1){ secret[c]=1; nB++; } } else if(nA<2&&c%W<26){ secret[c]=1; nA++; } }
-  genLands(); indexBuildings(); baseH.set(heights);
+  genLands(); indexBuildings(); coastIndex73(heights); for(let c=0;c<N;c++) if(heights[c]===0) heights[c]=Math.max(MINL,1-coastDist73[c]); baseH.set(heights); // version 74: the deep sea gets deeper away from the coast
 }
 function genLands(){ // version 67: the new lands; only cells outside the old map are touched
   for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j), k=regionX[c]; if(!k) continue; const x=i+.5, z=j+.5, f=landF(k,x,z), n=fbm(x*.21+k*3.1,z*.21+k*8.3);
@@ -720,7 +747,7 @@ function save(){
   try{ const o=[]; for(let c=0;c<N;c++) if(obj[c]) o.push(c,obj[c]); const mk=[]; for(let c=0;c<N;c++) if(mark[c]) mk.push(c);
     const sec=[]; for(let c=0;c<N;c++) if(secret[c]) sec.push(c);
     const b=buildings.map((x,k)=>({t:x.t,i:x.i,j:x.j,rot:x.rot,done:x.done,prog:x.prog,lvl:x.lvl||1,ruin:!!x.ruin,workers:folk.filter(f=>f.role===k).length})); const pa=[]; for(let c=0;c<N;c++) if(pathM[c]) pa.push(c); const rg=[]; for(let c=0;c<N;c++) if(regrowT[c]>0) rg.push(c);
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,g:genV,pt:ptFull?Math.round(playT):undefined,nm:townName||undefined,ws:starN||undefined,lt:chron.length?chron:undefined,lk:chronKeys.size?[...chronKeys]:undefined,ob:obsSeen.size?[...obsSeen]:undefined,wi:wish||undefined,wn:wishN||undefined,fd:findsN()?finds:undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,f4:foundD||undefined,fx:foundX||undefined,vy:voy.st==='out'?voy.k:(voyPend||undefined),didEarth,pop:folk.length||START_FOLK}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:2,depth73:true,g:genV,pt:ptFull?Math.round(playT):undefined,nm:townName||undefined,ws:starN||undefined,lt:chron.length?chron:undefined,lk:chronKeys.size?[...chronKeys]:undefined,ob:obsSeen.size?[...obsSeen]:undefined,wi:wish||undefined,wn:wishN||undefined,fd:findsN()?finds:undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,f4:foundD||undefined,fx:foundX||undefined,vy:voy.st==='out'?voy.k:(voyPend||undefined),didEarth,pop:folk.length||START_FOLK}));
   }catch(e){}
 }
 let loadedPop=START_FOLK;
@@ -732,6 +759,7 @@ function load(){
     mark.fill(0); (s.mk||[]).forEach(c=>{ c=mc(c); if(obj[c]) mark[c]=1; }); bushT.fill(0); regrowT.fill(0); growS.fill(1); reserved.clear();
     for(let c=0;c<N;c++) if(obj[c]===T_BUSH_EMPTY) bushT[c]=10+Math.random()*20;
     buildings=s.b||[]; bridges=s.br||[]; stairs=(s.st||[]).map(t=>Object.assign({},t,{a:mc(t.a),b:mc(t.b)})); indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; wishN=s.wn|0; starN=Math.max(0,s.ws|0); townName=typeof s.nm==='string'?s.nm.replace(/\s+/g,' ').trim().slice(0,24):''; chron=Array.isArray(s.lt)?s.lt.filter(e=>Array.isArray(e)&&typeof e[1]==='string'&&isFinite(e[0])).map(e=>[+e[0],e[1].slice(0,160)]).slice(-CHRON_MAX):[]; chronKeys.clear(); obsSeen.clear(); if(Array.isArray(s.ob)) s.ob.forEach(e=>{ if(Array.isArray(e)&&typeof e[0]==='string'&&SIGHT_BY[e[0]]) obsSeen.set(e[0],Math.max(0,+e[1]||0)); }); chronHad=Array.isArray(s.lk); if(chronHad) s.lk.forEach(k=>{ if(typeof k==='string') chronKeys.add(k); }); wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[mc(c)]=1); (s.rg||[]).forEach(c=>{ regrowT[mc(c)]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[mc(c)]=1); if(mig) for(let c=0;c<N;c++) if(!oldA(c)) secret[c]=gSec[c]; if(pad) for(let c=W*PH;c<N;c++) secret[c]=gSec[c]; foundX=(s.fx|0)&30; voyLoad=clamp(s.vy|0,0,4); found=!!s.found; foundC=!!s.fc; foundD=!!s.f4; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
+    if(s.depth73!==true) for(let c=0;c<N;c++) if(heights[c]===0&&baseH[c]<0) heights[c]=baseH[c]; // version 74: an older save gets the graded sea floor
     indexBuildings(); indexBridges(); return true;
   }catch(e){ return false; }
 }
@@ -811,7 +839,7 @@ function rebuild(i0,i1,j0,j1){
     const pth=pathM[c00]*w00+pathM[c10]*w10+pathM[c01]*w01+pathM[c11]*w11;
     const scr=secret[c00]*w00+secret[c10]*w10+secret[c01]*w01+secret[c11]*w11;
     const patch=(vnoise(x*.65+3,z*.65+8)-.5)*(biome==='snow'?.035:.14);
-    mix3(cGrassLo,cGrassHi,clamp((y-1.2)/(MAXL*STEP-1.2)+patch,0,1));
+    mix3(cGrassLo,cGrassHi,clamp((y-1.2)/(8*STEP-1.2)+patch,0,1));
     if(biome==='sand'){ const strata=.5+.5*Math.sin(y*13.5); mixIn(cSand,.07+strata*.09); }
     if(biome==='rock'){ const lichen=sstep(.5,.72,vnoise(x*.32,z*.32)); mixIn(cRockTop,(1-lichen)*.34); }
     if(biome==='jungle') mixIn(cGrassLo,sstep(.3,.7,vnoise(x*.3+3,z*.3))*.27);
@@ -820,6 +848,9 @@ function rebuild(i0,i1,j0,j1){
     const k=sstep(.06,.26,1-ny);
     if(k>0){ const band=.5+.5*Math.cos((y/STEP)*Math.PI*2); mixIn(cEarth,k*(biome==='snow'?.5:1)); mixIn(cEarthDk,k*band*(biome==='snow'?.15:.68)); }
     if(rk>0.02){ mixIn(cRockTop,sstep(.35,.6,rk)*(1-k)); mixIn(cRockSide,sstep(.35,.6,rk)*k); }
+    const alpine73=sstep(4.2,6.6,y), snow73=sstep(6.6,8.2,y+(vnoise(x*.6,z*.6)-.5)*.5);
+    if(alpine73>0) mixIn(cRockTop,alpine73*(.4+.4*k));
+    if(snow73>0) mixIn([.91,.95,.97],snow73*(1-k*.7));
     if(y<WATER+.2) mixIn(cSand,sstep(WATER+.2,WATER+.03,y));
     if(y<WATER) mixIn(cDeep,sstep(WATER-.25,DEEP_Y+.2,y));
     // soft contact shade at the foot of cliffs
@@ -5083,7 +5114,7 @@ const EGL_N=2, eglB=inst60(merge(EGL_BODY),matNoSnow,EGL_N,true), eglL=inst60(me
 const egl=[{a:0,r:3.6,ph:0,flap:0,ft:3},{a:3.1,r:2.5,ph:2.1,flap:0,ft:7}]; let eglK=0, eglCry=8;
 function updateEagles68(dt,t){ const L=LANDS[2], on=landOpen(2)&&eve<.75&&!(weather.cur==='rain'&&weather.k>.4)&&cam.dist<72&&Math.hypot(cam.tx-L.cx,cam.tz-L.cz)<30; eglK+=((on?1:0)-eglK)*Math.min(1,dt*.5);
   if(eglK<.02){ if(eglB.count) eglB.count=eglL.count=eglR.count=0; return; }
-  const cx=61.3, cz=9.8, top=levelY(MAXL)+1.1; let n=0;
+  const cx=61.3, cz=9.8, top=levelY(8)+1.1; let n=0;
   for(const e of egl){ e.a+=(.22+.05*Math.sin(t*.13+e.ph))*(reducedMotion?.6:1)*dt; const r=e.r+Math.sin(t*.21+e.ph)*1.1, x=cx+Math.cos(e.a)*r, z=cz+Math.sin(e.a)*r, y=top+e.ph*.25+Math.sin(t*.37+e.ph)*.5;
     if((e.ft-=dt)<=0){ e.flap=1.1; e.ft=4+Math.random()*7; } e.flap=Math.max(0,e.flap-dt); const fa=e.flap>0?Math.sin(e.flap*13)*.55:.12+Math.sin(t*1.3+e.ph)*.04;
     const base=put68(eglB,n,x,y,z,Math.atan2(-Math.sin(e.a),Math.cos(e.a)),-.05,-.32,1.7*eglK); kid68(eglL,n,base,[-.035,.01,0],0,-fa); kid68(eglR,n,base,[.035,.01,0],0,fa); n++; }
@@ -6222,9 +6253,9 @@ function earthReason(c,base,nh){
   if(obj[c]===T_BUSH||obj[c]===T_BUSH_EMPTY) return 'Сначала расчистите куст: Стройка, затем Убрать';
   if(obj[c]>=10) return 'Сначала уберите украшение: Стройка, затем Убрать';
   if(obj[c]) return 'Старый сад трогать нельзя';
-  if(base===0) return 'Глубокая вода: засыпать нельзя, нужен мост';
-  if(nh>MAXL) return 'Выше поднимать нельзя';
-  if(nh<1) return 'Глубже копать нельзя';
+  if(baseH[c]<2&&!nearCoast73(c)) return 'Создавать острова можно в бирюзовой полосе: до 5 клеток от открытого природного берега';
+  if(nh>MAXL) return 'Достигнута вершина: уровень +12';
+  if(nh<MINL) return 'Достигнуто дно: уровень −6';
   return '';
 }
 function paintCell(c){ const i=c%W, j=(c-i)/W, r=brushSize===3?1:0;
@@ -6243,7 +6274,7 @@ function applyCell(c,quiet){
 function recomputeEarth(){
   if(!op||op.type!=='earth') return;
   if(!op.cells.size){ clearSel(); op=null; updateUI(); return; }
-  let labor=0, st=0; op.cells.forEach((nh,c)=>{ const b=heights[c]; labor+=Math.abs(nh-b); if(b===1&&nh>=2) st++; });
+  let labor=0, st=0; op.cells.forEach((nh,c)=>{ const b=heights[c]; labor+=Math.abs(nh-b); st+=earthCost73(b,nh); });
   const r=reach(previewH); let bad=0, lost=0; selOK.fill(0); selBad.fill(0);
   op.cells.forEach((nh,c)=>{ if(nh>=2&&!r[c]){ selBad[c]=1; bad++; if(reachNow[c]) lost++; } else selOK[c]=1; markDirty(c); });
   op.blocked=buildings.some(b=>bReached(b,reachNow)&&!bReached(b,r)); op.gate=gateLast70([...op.cells.keys()],r);
@@ -6329,6 +6360,7 @@ function pay(d){ for(const n of ['wood','planks','stone']) if(d[n]) addR(n,-d[n]
 const decorLack=k=>DECOR[k].rare?((rareN[k]|0)>0?'':'В запасе этого нет: диковины привозит торговый корабль'):lack(DECOR[k]);
 function decorPay(k){ if(DECOR[k].rare){ if((rareN[k]=(rareN[k]|0)-1)<=0){ delete rareN[k]; if(tool.build==='decor'&&decorKind===k) tool.build='move'; } } else pay(DECOR[k]); }
 function cancelOp(){
+  earthUndo.length=0;
   if(dragD) dragEnd(false);
   if(!op) return;
   if(op.type==='earth'){ op.cells.forEach((nh,c)=>setTarget(c,levelY(heights[c]))); clearSel(); }
@@ -6357,7 +6389,7 @@ function confirmOp(){
     if(op.gate){ toast(op.gate,'bad'); return; }
     if(op.lost){ toast('Жители потеряют подход к этой земле: соседние клетки должны отличаться не больше чем на один уровень. Поднимайте ступенями или поставьте лестницу','bad',4600); return; }
     if(op.stone>stone){ toast('Не хватает камня: нужно '+op.stone+', есть '+stone+'. Расчистите валуны','bad'); return; }
-    stone-=op.stone; let k=0, loot='', dug=0;
+    earthUndo.length=0; stone-=op.stone; let k=0, loot='', dug=0;
     op.cells.forEach((nh,c)=>{ if(nh<heights[c]){ loot=openCache(c)||loot; dug++; }
       heights[c]=nh; if(nh<2) pathM[c]=0; thumps.push({c,t:(k++)*.035}); });
     if(loot) toast('Под землёй нашёлся старый тайник: '+loot,'good',4000);
@@ -6453,9 +6485,26 @@ function folkStatus(f){ const hb=f.role>=0?buildings[f.role]:null; let a;
   else if(f.load) a='несёт сырьё в мастерскую';
   else a=hb?(fullOf(hb.t)?'отдыхает, потому что склад полон':'ждёт работы'):'гуляет и ждёт дел';
   return (hb?'Работа: '+B[hb.t].name.toLowerCase():'Свободный житель: строит, расчищает и носит землю')+'. Сейчас '+a+'.'; }
+function openExplore73(){
+  const L=$('exploreList73'); L.textContent='';
+  const item=(title,desc,fn)=>{ const b=document.createElement('button'); b.className='item'; const st=document.createElement('b'), d=document.createElement('span'); st.textContent=title; d.className='d'; d.textContent=desc; b.append(st,d); if(fn) b.onclick=fn; L.append(b); };
+  item(found?'✓ Ближний остров':'☁ Ближний остров',found?'Открыт. Можно обустраивать.':'Проведите насыпь или мост от своего берега. Облака рассеются, когда появится путь.');
+  if(isleOn) item(foundD?'✓ Остров обсерватории':'☁ Остров обсерватории',foundD?'Открыт. Проведите к нему мост.':'Восстановите старую смотровую башню: с неё заметят островок на юге.');
+  item(foundC?'✓ Восточная земля':'☁ Восточная земля',foundC?'Исследована.':'Постройте дом исследователей, назначьте работников и проведите им мост на восток.');
+  for(let k=1;k<=4;k++){
+    const done=landOpen(k), busy=voy.st!=='none'||!!voyPend, yard=buildings.some(b=>b.t==='shipyard'&&b.done);
+    const isl=/остров/.test(LANDS[k].name), desc=done?(isl?'Открыт. Соедините его':'Открыта. Соедините её')+' мостом, чтобы строить.':!yard?'Нужна построенная верфь у воды.':busy?'Корабль уже в плавании, дождитесь его возвращения.':k!==nextLand()?'Сначала откройте предыдущую землю.':'Нажмите, чтобы отправить корабль: '+vCost(VOY_COST[k]);
+    item((done?'✓ ':'☁ ')+LANDS[k].name,desc,()=>{ if(landOpen(k)){ $('explore73').hidden=true; flyTo(LANDS[k].cx,LANDS[k].cz,38); }
+      else if(yard&&!busy&&k===nextLand()){ if(voyStart(k,false)==='ok') $('explore73').hidden=true; else openExplore73(); } else openExplore73(); });
+  }
+  $('help').hidden=true; $('worldSheet').hidden=true; $('explore73').hidden=false;
+}
+$('exploreClose73').onclick=()=>{ $('explore73').hidden=true; };
+$('exploreBtn73').onclick=$('exploreWorld73').onclick=()=>{ SFX.tap(); openExplore73(); };
 function selectAt(sx,sy){
   if(starTap(sx,sy)) return;
-  if(shipNear(sx,sy)){ SFX.tap(); openShip(); return; }
+  if(shipNear(sx,sy)){ SFX.tap(); setTimeout(openShip,350); return; } // version 74: opened a moment later, so the click that follows the tap does not land on the sheet's backdrop and close it
+  { const p=pick(sx,sy); if(p&&hidden(idx(p.i,p.j))){ SFX.tap(); setTimeout(openExplore73,350); return; } } // version 74: a tap on the clouds tells how to open that land (opened a moment later, so the click that follows the tap does not land on the sheet)
   const kf=nearestOnScreen(sx,sy,24,put=>folk.forEach((f,q)=>{ if(!hidden(cellOf(f))) put(q,f.x,standY(f.x,f.z)+.22,f.z); })), dF=nearD;
   const k=nearestOnScreen(sx,sy,46,put=>buildings.forEach((b,q)=>{ if(!hidden(idx(b.i,b.j))) putB(put,q,b); }));
   const dB=nearD, kd=decShown()?nearestOnScreen(sx,sy,30,put=>{ const p=decPos(); put(0,p[0],curY[decC]+.55,p[1]); }):-1, dD=nearD; nearD=dB;
@@ -6590,13 +6639,49 @@ function pick(sx,sy){
   return null;
 }
 
+const shelfGeo73=new THREE.PlaneGeometry(.88,.88); shelfGeo73.rotateX(-Math.PI/2);
+const shelfMat73=new THREE.MeshBasicMaterial({color:0x5ff1de,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});
+const shelf73=new THREE.InstancedMesh(shelfGeo73,shelfMat73,N); shelf73.frustumCulled=false; shelf73.count=0; shelf73.renderOrder=3; shelf73.visible=false; scene.add(shelf73);
+const shelfDummy73=new THREE.Object3D();
+function updateShelf73(dt){ const on=mode==='earth'&&!photo; if(shelf73.visible!==on){ shelf73.visible=on; coastTick73=0; } if(!on) return; if((coastTick73-=dt)>0) return; coastTick73=.6;
+  let n=0; for(let c=0;c<N;c++) if(heights[c]<2&&nearCoast73(c)&&!bridgeAt[c]&&!bld[c]){ const x=c%W+.5, z=Math.floor(c/W)+.5; shelfDummy73.position.set(x+wdx(x,z),WATER+.065,z+wdz(x,z)); shelfDummy73.updateMatrix(); shelf73.setMatrixAt(n++,shelfDummy73.matrix); }
+  shelf73.count=n; shelf73.instanceMatrix.needsUpdate=true; }
 /* ───────────── input ───────────── */
 const ptrs=new Map(); let gesture=null, pan=null, rot=null, lockTool=false, downAt=null, moved=0;
+// version 74: a touch is a transaction for the earth: a second finger, a cancelled pointer or leaving the page undoes the stroke in progress
+let earthCheckpoint=null;
+function saveEarthStroke(){ earthCheckpoint=mode==='earth'?{previous:op&&op.type==='earth'?{...op,cells:new Map(op.cells)}:null}:null; }
+function rollbackEarthStroke(){
+  if(!earthCheckpoint) return;
+  const previous=earthCheckpoint.previous;
+  const cells=new Set([...(op&&op.type==='earth'?op.cells.keys():[]),...(previous?previous.cells.keys():[])]);
+  clearSel(); op=previous;
+  cells.forEach(c=>setTarget(c,levelY(previous&&previous.cells.has(c)?previous.cells.get(c):heights[c])));
+  earthCheckpoint=null; stroke=null;
+  if(op) recomputeEarth(); else updateUI();
+}
+function finishEarthStroke(){
+  if(!earthCheckpoint) return;
+  const before=earthCheckpoint.previous, after=op&&op.type==='earth'?op:null;
+  const a=before?before.cells:new Map(), b=after?after.cells:new Map();
+  if(a.size!==b.size||[...a].some(([c,h])=>b.get(c)!==h)){ earthUndo.push(before); if(earthUndo.length>20) earthUndo.shift(); }
+  earthCheckpoint=null; updateUI();
+}
+function undoEarthStroke(){
+  if(mode!=='earth'||ptrs.size||!earthUndo.length) return;
+  earthCheckpoint={previous:earthUndo.pop()}; rollbackEarthStroke();
+  SFX.tap(); toast('Последний мазок отменён','',1400);
+}
+function gestureNow(){ const a=[...ptrs.values()]; if(a.length!==2) return null; return {d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2}; }
+function stopTouchSession(){ rollbackEarthStroke(); if(dragD) dragEnd(false); ptrs.clear(); gesture=pan=rot=downAt=stroke=null; lockTool=false; }
+addEventListener('blur',stopTouchSession);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopTouchSession(); });
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false}); // version 74: Safari pinch on the buttons zooms the page otherwise
 const rel=e=>{ const r=canvas.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
 function toolDown(x,y){
   const p=pick(x,y);
   if(mode==='earth'){ if(!p) return; const c=idx(p.i,p.j), src=previewH(c);
-    if(tool.earth==='extend'&&src===0){ toast('Начните движение с суши или с мелководья','bad'); return; }
+    if(tool.earth==='extend'&&src<1){ toast('Начните движение с суши или с мелководья','bad'); return; }
     stroke={visited:new Set(),src,li:p.i,lj:p.j,first:-1}; if(tool.earth!=='extend') stroke.first=c; else stroke.visited.add(c);
   } else if(mode==='build'){
     if(tool.build==='place'){ if(p) setHouse(p); }
@@ -6636,32 +6721,33 @@ function setHouse(p){
   const w=bldWorld(i,j,h); ghostHouse.position.set(w[0],w[1],w[2]); ghostHouse.visible=true; ghostMat.color.setHex(why?0xff7d63:0x8be28a); updateUI();
 }
 canvas.addEventListener('pointerdown',e=>{
-  canvas.setPointerCapture(e.pointerId); const [x,y]=rel(e); ptrs.set(e.pointerId,{x,y});
-  if(ptrs.size===1){ downAt=[x,y]; moved=0; lockTool=false;
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){} const [x,y]=rel(e); ptrs.set(e.pointerId,{x,y});
+  if(ptrs.size===1){ downAt=[x,y]; moved=0; lockTool=false; saveEarthStroke();
     if(e.button===2||e.shiftKey){ rot={x}; return; }
     if(mode==='build'&&tool.build==='move'&&dragStart(x,y)) return;
     const tapTool = mode==='build'&&(tool.build==='clear'||tool.build==='decor'||tool.build==='move');
     if(mode==='camera'||tapTool){ const g=groundAt(x,y); pan=g?{g}:null; }
     else toolDown(x,y);
-  } else if(ptrs.size===2){ if(dragD) dragEnd(false); stroke=null; pan=null; rot=null; lockTool=true;
-    const a=[...ptrs.values()]; gesture={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),ang:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x),cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2}; }
+  } else if(ptrs.size>=2){ rollbackEarthStroke(); if(dragD) dragEnd(false); stroke=null; pan=null; rot=null; lockTool=true;
+    followF=null; camFly=null; gesture=gestureNow(); }
 });
 canvas.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)) return; const [x,y]=rel(e); const p=ptrs.get(e.pointerId); p.x=x; p.y=y;
-  if(ptrs.size===1){ if(downAt) moved=Math.max(moved,Math.hypot(x-downAt[0],y-downAt[1]));
+  if(ptrs.size===1){ if(lockTool) return; if(downAt) moved=Math.max(moved,Math.hypot(x-downAt[0],y-downAt[1]));
     if(rot){ cam.yaw-=(x-rot.x)*.008; rot.x=x; applyCam(); }
     else if(dragD) dragMove(x,y);
     else if(pan){ const g=groundAt(x,y); if(g){ if(followF&&moved>8){ followF=null; updateUI(); } cam.tx+=pan.g[0]-g[0]; cam.tz+=pan.g[1]-g[1]; applyCam(); } }
     else if(!lockTool) toolMove(x,y);
   } else if(ptrs.size===2&&gesture){ const a=[...ptrs.values()];
     const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), ang=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x), cx=(a[0].x+a[1].x)/2, cy=(a[0].y+a[1].y)/2;
-    const g0=groundAt(gesture.cx,gesture.cy); if(d>8) cam.dist*=gesture.d/d; let da=ang-gesture.ang; if(da>Math.PI) da-=2*Math.PI; if(da<-Math.PI) da+=2*Math.PI; cam.yaw+=da; applyCam();
+    const g0=groundAt(gesture.cx,gesture.cy); if(d>8&&gesture.d>8) cam.dist*=gesture.d/d; applyCam(); // version 74: no twist, the arrows turn the camera
     const g1=groundAt(cx,cy); if(g0&&g1){ cam.tx+=g0[0]-g1[0]; cam.tz+=g0[1]-g1[1]; applyCam(); }
     gesture={d,ang,cx,cy}; }
 });
 function up(e){
   if(!ptrs.has(e.pointerId)) return; const [x,y]=rel(e); ptrs.delete(e.pointerId);
-  if(ptrs.size<2) gesture=null;
+  if(e.type==='pointercancel'||e.type==='lostpointercapture'){ rollbackEarthStroke(); if(dragD) dragEnd(false); stroke=pan=rot=null; lockTool=true; }
+  gesture=ptrs.size===2?gestureNow():null;
   if(ptrs.size===0){
     const wasDrag=!!dragD; if(dragD) dragEnd(e.type==='pointerup'&&!lockTool);
     if(!lockTool&&e.type==='pointerup'){
@@ -6676,10 +6762,11 @@ function up(e){
       if(mode==='build'&&tool.build==='stair'&&stroke&&(!op||op.type!=='stair')) toast('Ведите палец от нижней клетки к соседней верхней');
     }
     if(mode==='earth') stroke=null; if(mode==='build'&&(tool.build==='bridge'||tool.build==='path'||tool.build==='stair')) stroke=null;
-    pan=null; rot=null; lockTool=false;
+    if(!lockTool&&e.type==='pointerup') finishEarthStroke();
+    pan=null; rot=null; lockTool=false; earthCheckpoint=null;
   }
 }
-canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up); canvas.addEventListener('lostpointercapture',up);
 canvas.addEventListener('wheel',e=>{ e.preventDefault(); const [x,y]=rel(e); const g0=groundAt(x,y); cam.dist*=Math.exp(e.deltaY*.0012); applyCam(); const g1=groundAt(x,y); if(g0&&g1){ cam.tx+=g0[0]-g1[0]; cam.tz+=g0[1]-g1[1]; applyCam(); } },{passive:false});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 let spin=0; const hold=(id,dir)=>{ const b=$(id); const on=e=>{ e.preventDefault(); spin=dir; }, off=()=>{ spin=0; };
@@ -6691,10 +6778,10 @@ hold('rotL',1); hold('rotR',-1);
 const coarse=matchMedia('(pointer:coarse)').matches;
 const unlockedSet=new Set(); let unlockReady=false;
 const HINTS={
-  camera: (coarse?'Один палец двигает карту, два приближают и поворачивают.':'Тяните карту мышью, колесо приближает, правая кнопка поворачивает.')+' Нажмите на здание, чтобы назначить работников, или на жителя.',
-  extend:'Начните на террасе и ведите наружу: земля поднимется или опустится до её уровня. Всего 8 уровней, кисть 3×3 меняет широкую полосу.',
-  raise:'Проведите по клеткам, чтобы поднять их на один уровень.',
-  lower:'Проведите по клеткам, чтобы опустить их на один уровень.',
+  camera: (coarse?'Один палец двигает карту, два двигают и приближают. Поворот стрелками.':'Тяните карту мышью, колесо приближает, правая кнопка поворачивает.')+' Нажмите на здание, чтобы назначить работников, или на жителя.',
+  extend:'Ведите от террасы наружу: земля встанет на её уровень. Бирюзовая сетка в море показывает, где можно поднять остров.',
+  raise:'Поднять на слой. От −1 до +1 бесплатно, новая суша и другие слои стоят камень.',
+  lower:'Опустить на слой. От −1 до +1 бесплатно, глубже и выше стоит камень.',
   clear:'Отметьте дерево, валун или куст: житель расчистит его и принесёт ресурс. Нажмите на здание, чтобы разобрать его и вернуть половину цены.',
   path:'Ведите пальцем по земле: по дорожке жители ходят в полтора раза быстрее. Начните на дорожке, чтобы стереть её.',
   bridge:'Ведите от берега через воду до другого берега. Клетка моста стоит '+COST_BRIDGE+' дерева.',
@@ -7068,6 +7155,7 @@ function openJournal(keep){
   $('jTitle').textContent=allG?'Журнал: цели выполнены':'Журнал целей: '+gi+' из '+GOALS.length; $('journal').hidden=false;
 }
 function updateUI(){
+  { const u=$('undoEarthBtn'); u.disabled=!earthUndo.length; u.textContent='↶ Назад'+(earthUndo.length?' '+earthUndo.length:''); }
   { const cap=storeCap(); $('chipWood').classList.toggle('full',wood>=cap); $('chipPlanks').classList.toggle('full',planks>=cap); $('chipStone').classList.toggle('full',stone>=cap); $('chipFood').classList.toggle('full',food>=cap); }
   $('wood').textContent=wood; $('planks').textContent=planks; $('stone').textContent=stone; $('food').textContent=food; $('folk').textContent=freeFolk()+'/'+folk.length;
   const has=t=>buildings.some(b=>b.t===t);
@@ -7082,7 +7170,7 @@ function updateUI(){
   $('toolsEarth').hidden=mode!=='earth'; $('toolsBuild').hidden=mode!=='build'; { const r=$('toolsBuild'); r.classList.toggle('more',!r.hidden&&r.scrollWidth>r.clientWidth+2); }
   document.querySelectorAll('#toolsEarth button[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool.earth)); $('brushBtn').textContent='Кисть '+brushSize+'×'+brushSize; $('brushBtn').setAttribute('aria-pressed',brushSize===3);
   document.querySelectorAll('#toolsBuild button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===tool.build||(b.dataset.tool==='place'&&tool.build==='decor')));
-  $('hint').textContent = (mode==='build'&&tool.build==='place') ? costText(B[placeKind])+'. '+B[placeKind].desc : (mode==='build'&&tool.build==='decor') ? costText(DECOR[decorKind])+'. Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, ресурсы вернутся.' : HINTS[mode==='camera'?'camera':tool[mode]]+(mode==='earth'&&brushSize===3&&tool.earth!=='extend'?' Широкая кисть: 9 клеток за раз.':'');
+  $('hint').textContent = (mode==='build'&&tool.build==='place') ? costText(B[placeKind])+'. '+B[placeKind].desc : (mode==='build'&&tool.build==='decor') ? costText(DECOR[decorKind])+'. Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, ресурсы вернутся.' : (mode==='earth'&&coarse?'1 палец меняет землю, 2 двигают карту. ':'')+HINTS[mode==='camera'?'camera':tool[mode]]+(mode==='earth'&&brushSize===3&&tool.earth!=='extend'?' Широкая кисть: 9 клеток за раз.':'');
   if(selB>=0||selF>=folk.length) selF=-1;
   const pan=$('panel'), sb=(mode==='camera'&&selB>=0)?buildings[selB]:null, sf=(mode==='camera'&&selF>=0)?folk[selF]:null; pan.hidden=!sb&&!sf;
   if(sf){ $('pName').textContent=folkName(selF); $('pInfo').textContent=folkStatus(sf); $('pMinus').hidden=true; $('pPlus').hidden=true; $('pAct').hidden=false; $('pAct').textContent=followF===sf?'Не следить':'Следить'; }
@@ -7093,21 +7181,21 @@ function updateUI(){
   if(!$('work').hidden) renderWork(false);
   const bar=$('confirm'); bar.hidden=!op; refreshCoach(); updatePreviewEdges(); if(!op) return;
   const cost=$('cost'), note=$('note'); let short=false, bad=false, stop=false, txt='', nt='';
-  if(op.type==='earth'){ txt='Труд '+op.labor+(op.stone?' · Камень '+op.stone:''); short=op.stone>stone;
+  if(op.type==='earth'){ txt=op.stone?'Камень: '+op.stone+' / '+stone:'Бесплатно'; short=op.stone>stone;
     if(op.blocked){ nt='Так поселение потеряет путь к зданию'; bad=true; stop=true; } else if(op.gate){ nt=op.gate; bad=true; stop=true; } else if(op.lost){ nt='Жители потеряют подход: перепад выше одного уровня'; bad=true; stop=true; } else if(op.bad){ nt='Жители не дойдут: перепад выше одного уровня'; bad=true; } else nt='Проход есть';
-    { let lo=99, hi=0; op.cells.forEach(h=>{ if(h<lo) lo=h; if(h>hi) hi=h; }); const n=op.cells.size; nt+=' · '+n+' '+(n%10===1&&n%100!==11?'клетка':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'клетки':'клеток')+' · уровень '+(lo===hi?lo:lo+'–'+hi)+' из '+MAXL; } }
+    { let lo=99, hi=-99; op.cells.forEach(h=>{ if(h<lo) lo=h; if(h>hi) hi=h; }); const n=op.cells.size; nt+=' · '+n+' '+(n%10===1&&n%100!==11?'клетка':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'клетки':'клеток')+' · уровень '+(lo===hi?fmtL74(lo):fmtL74(lo)+'…'+fmtL74(hi))+' · пределы −6…+12'; } }
   else if(op.type==='place'){ const d=B[op.kind]; txt=costText(d); short=!!lack(d); nt=op.ok?d.name+(bigB(op.kind)&&bCells({t:op.kind,i:op.i,j:op.j}).some(c=>natObj(obj[c]))?': место подходит, деревья и камни уберут сами':': место подходит'):op.why; bad=!op.ok; }
   else if(op.type==='stair'){ txt='Доски '+op.cost; short=planks<op.cost; nt=op.ok?'Жители смогут подняться':op.why; bad=!op.ok; }
   else if(op.type==='demolish'){ const ct=costText(op.back); txt=ct?'Вернётся: '+ct:'Ничего не вернётся'; nt='Разобрать: '+B[buildings[op.k].t].name; }
   else { txt='Дерево '+op.br.n*COST_BRIDGE; short=wood<op.br.n*COST_BRIDGE; nt=op.ok?'Мост соединит берега':op.why; bad=!op.ok; }
   $('yesBtn').disabled=op.type==='earth'&&(short||stop); cost.textContent=txt; cost.classList.toggle('short',short); note.textContent=nt; note.classList.toggle('bad',bad);
 }
-$('modes').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; SFX.tap(); if(b.dataset.mode!==mode){ cancelOp(); mode=b.dataset.mode; selB=-1; } updateUI(); });
-$('toolsEarth').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; SFX.tap(); if(b.id==='brushBtn'){ brushSize=brushSize===1?3:1; toast(brushSize===3?'Широкая кисть: меняется полоса 3×3 клетки':'Точная кисть: одна клетка','',2200); updateUI(); return; } tool.earth=b.dataset.tool; updateUI(); });
+$('modes').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; SFX.tap(); const next=b.dataset.mode==='earth'&&mode==='earth'?'camera':b.dataset.mode; if(next!==mode){ const drop=op&&op.type==='earth'&&op.cells.size>0; stopTouchSession(); cancelOp(); mode=next; selB=-1; if(drop) toast('Изменение земли отменено: его не подтвердили кнопкой «Готово»','',2600); } updateUI(); });
+$('toolsEarth').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; SFX.tap(); if(b.id==='undoEarthBtn'){ undoEarthStroke(); return; } if(b.id==='brushBtn'){ brushSize=brushSize===1?3:1; toast(brushSize===3?'Широкая кисть: меняется полоса 3×3 клетки':'Точная кисть: одна клетка','',2200); updateUI(); return; } tool.earth=b.dataset.tool; updateUI(); });
 $('toolsBuild').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; SFX.tap(); if(b.dataset.tool==='place'){ openCatalog(); return; } if(b.dataset.tool!==tool.build) cancelOp(); tool.build=b.dataset.tool; updateUI(); });
 // every long sheet gets a close button that stays in view, and a tap on the dimmed backdrop closes it too
 $('shipClose').addEventListener('click',()=>{ $('ship').hidden=true; }); $('shipBuy').addEventListener('click',()=>{ shipBuy(); }); $('shipGo').addEventListener('click',()=>{ SFX.tap(); shipLeave(); toast('Корабль уходит. Купец вернётся позже с другим товаром','',3800); });
-Object.entries({catalog:'catClose',journal:'jClose',trade:'tradeClose',help:'helpGo',news:'newsClose',xfer:'xferClose',ship:'shipClose',snap:'snapClose',chron:'chClose',nameSh:'nameClose',obsSh:'obsClose'}).forEach(([id,closeId])=>{ const sh=$(id), card=sh.querySelector('.card'), x=document.createElement('button');
+Object.entries({catalog:'catClose',journal:'jClose',trade:'tradeClose',help:'helpGo',news:'newsClose',xfer:'xferClose',ship:'shipClose',snap:'snapClose',chron:'chClose',nameSh:'nameClose',obsSh:'obsClose',explore73:'exploreClose73'}).forEach(([id,closeId])=>{ const sh=$(id), card=sh.querySelector('.card'), x=document.createElement('button');
   x.className='btn no sq sx'; x.setAttribute('aria-label','Закрыть'); x.textContent='×'; card.insertBefore(x,card.firstChild); x.addEventListener('click',()=>$(closeId).click());
   sh.addEventListener('click',e=>{ if(e.target===sh&&!sh.classList.contains('first')) $(closeId).click(); }); });
 // a tap on a resource counter says what it is, how much fits and where it comes from
@@ -7283,7 +7371,7 @@ function addIslet(){ // the far islet of version 40; older worlds get it too, un
 function revealIsle(quiet){ if(foundD||!isleOn) return; foundD=true; foundDT=quiet?99:0; dirtySave=true; reachNow=reach(realH);
   if(!quiet){ SFX.found(); startFest(10); toast('С башни заметили дальний островок на юге: туман над ним рассеялся. Там стоит старая обсерватория, до неё можно дойти по мосту','good',6400); } updateUI(); }
 function startWorld(){ rw73.forEach((b,k)=>{ b.st='none'; b.g=0; b.rk=0; b.pts=null; b.tg=null; rwG73[k].visible=false; }); rwSpots73=[]; rwT73=0; rwGap73=0; acc72.k=0; acc72.on=false; acc72.t=4; accG.visible=false; nhFlag.visible=false; bis.length=0; bisK=0; bisOff=0; bisFarT=0; crn.length=0; crnK=0; crnDance=0; bisB.count=bisH.count=crnB.count=crnN.count=crnL.count=crnR.count=0; gst.length=0; gstShip='away'; gstT=3; innTuneT=5; innPlay=false; gstBodyM.count=gstHeadM.count=gstFidM.count=blob70.count=0; crt.st='home'; crt.a=Math.PI/2; crt.q.length=0; crt.pv=false; crt.hide=false; crt.turn=false; crt.rv=false; crt.tr.length=0; crt.ok=false; crt.tgt=null; crt.k=1; crt.load=false; crt.think=4; crt.idle=25; crtM.count=crtWM.count=crtLM.count=crtHM.count=stbHB.count=stbHH.count=blobS70.count=0; schP=null; schCsLast=-1; schForce=0; schOff=0; schLes=-1; schRingK=0; schRecessN=0; schBellM.count=schCrownM.count=0; wmYaw=null; wmCapM.count=wmSailM.count=0; hrs.length=0; hrsGal=0; hrsK=0; hrsHoof=0; elk.length=0; elkK=0; hrsB.count=hrsH.count=0; elkB.count=elkH.count=elkA.count=0; fortFire.visible=false; voy.st='none'; voyMesh.visible=false; clearTimeout(voyTimer); voyPend=voyLoad; voyLoad=0; snowmen.length=0; iceV=-1; wfV=-1; chronT=3;
-  addIslet(); addOldPlaces(); addNewPlaces(); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
+  addIslet(); addOldPlaces(); addNewPlaces(); coastIndex73(baseH); ship.st='away'; ship.path=null; ship.offer=loadedOffer; ship.t=loadedOffer?5:90; loadedOffer=null; shipMesh.visible=false; shipMark.visible=false;
   wv++; lastGoal=-1; rbT=0; henT=0; hens.forEach(h=>{ h.b=null; h.ok=false; }); hareT=0; hares.forEach(h=>{ h.ok=false; }); sheepT=0; sheep.forEach(h=>{ h.b=null; h.ok=false; }); catT=0; cats.forEach(h=>{ h.b=null; h.ok=false; }); deerT=0; deer.forEach(h=>{ h.ok=false; }); decC=-1; decT=0; decS=-1; lilyT=0; fairC.fill(-1); fairT=0; fairWas=false; ss=null; ssT=14; lans.length=0; pumpS=-9; sunS=-9; dogs.forEach(d=>{ d.c=-1; d.ok=false; d.kid=null; d.st='home'; }); dogT=0; doveE.clear(); fws.length=0; fwQ=0; fwT=20; sbs.length=0; fbE.clear(); stE.clear(); frogs.forEach(f=>{ f.k=-1; f.nk=-1; f.st='sit'; }); firS=-9; puds.length=0; geese.on=false; geT=25; sawTh.clear(); mailUp.clear(); mailT=20; owl.st='off'; owl.c=-1; owlMesh.count=owlEye.count=0; batK=0; hogs.length=0; hogT=4; piles.length=0; pileT=3; dlK=0; rockA.clear(); fpK.clear(); rowBE.clear(); rowT=0; sledRuns=0; banT.clear(); mushes.length=0; mushRain=false; mushT=4; sqs.forEach(q=>{ q.on=false; }); fox.on=false; foxT=12; prints.length=0; swK=0; swCX=swCZ=swTX=swTZ=0; swT=0; heron.st='off'; heronT=10; appPick.clear(); paintS.clear(); aurK=0; aurOn=0; aurT=20; mistP.length=0; mistK=0; dfs.forEach(d=>{ d.on=false; }); wp.on=false; wpT=15; potS.clear(); ovenH.clear(); ovenL.clear(); ovenST.clear(); banks.clear(); stones.length=0; guK=0; guX=guZ=0; guT=0; GU_P.forEach(b=>{ b.dive=0; b.hit=0; }); hills.length=0; mole=null; chkS.clear(); jamS.clear(); angels.length=0; papers.length=0; drips.length=0; iceTips.length=0; icK55=0; icT55=0; murK=0; murOn=0; murT=20; rabS.clear(); goatS.clear(); telA.clear(); sdrops.length=0; sdGen=false; hays.clear(); car.on=0; car.k=0; carT=25; wwS.clear(); gsS.clear(); slts.length=0; dsgL.ok=false; beeNext=8; rsS.clear(); rsDr.length=0; grS.clear(); slgL.ok=false; jrbs.length=0; sels.length=0; rtS.clear(); cbS.clear(); cbBits.length=0; skTr.length=0; hsG=null; hsCool=20; clmC=null; mphs.length=0; swbS.clear(); bskS.clear(); kupW.length=0; flms.length=0; flmF.ok=false; mrms.length=0; mrmF.ok=false; arcS.clear(); rhS.clear(); mslC=-1; mslPh=0; mslB=0; mons.length=0; rdrs.length=0; rdrF.ok=false; gorS.clear(); pupS.clear(); loomS.clear(); camL.ok=false; ibxs.length=0; floes.length=0; wbS.clear(); shav.length=0; icS.clear(); shS.clear(); heatQ.length=0; heatFk=0; pars.length=0; lizs.length=0; eags.length=0; ptas.length=0; ptaF.ok=false; rbS.clear(); rbDrops.length=0; teaS.clear(); teaPuffs.length=0; rackS.clear(); grs.length=0; grsK=0; snails.length=0; snlWet=999; snlK=0; hops.length=0; anvS.clear(); sparks.length=0; spinS.clear(); bellS.clear(); bellReady=false; bubs.length=0; webs.length=0; webGen=false; webK=0; mothK=0; obsQ.length=0; obsT=1; obsQT=2; kidT=0; kids.forEach(h=>{ h.b=null; h.ok=false; h.st='home'; h.path=null; h.play=-1; h.fested=false; }); festT=0; petals.length=0; boat.st='none'; boat.path=null; boat.retry=0; boatMesh.visible=false;
   for(let c=0;c<N;c++){ curY[c]=tgtY[c]=levelY(heights[c]); } selOK.fill(0); selBad.fill(0); flash.fill(0); active.clear(); dying.length=0; pops.length=0; thumps.length=0;
   rebuild(0,W-1,0,H-1);
@@ -7297,7 +7385,7 @@ function startWorld(){ rw73.forEach((b,k)=>{ b.st='none'; b.g=0; b.rk=0; b.pts=n
 }
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=73;
+const VERSION=74;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -7521,7 +7609,7 @@ function frame(now){
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
   if(photo){ if(ptrs.size) photoIdle=0; else if((photoIdle+=dt)>2.5&&!reducedMotion){ cam.yaw+=dt*.035; applyCam(); } }
-  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateLife72(dt,time); updateRow73(dt,time); updateObs(dt);
+  tickWorld(dt); updateFolk(dt,time); updateClouds(time); updateMarks(time); updateWishMark(time); updateBeam(time); updateObsLens(time); updateStars(time); updateHand(now); updateSmoke(dt); updateBirds(time); updateClods(dt); updateDucks(dt,time); updateBoat(dt,time); updateShip(dt,time); updateFest(dt,time); updateFountains(time); updateLilies(dt,time); updateHens(dt,time); updateHares(dt,time); updateSheep(dt,time); updateCats(dt,time); updateDeer(dt,time); updateSeaDec(dt,time); updateChron(dt); updateIce(dt); updateSnowmen(dt,time); updateWild(dt); updateKids(dt,time); updateBees(dt,time); updateFishJumps(dt,time); updateFair(dt,time); updateShootingStars(dt,time); updateLanterns(dt,time); updateCarousels(dt,time); updateWind(dt); updateKites(dt,time); updateUmbrellas(dt); updateDogs(dt,time); updatePigeons(dt,time); updateVanes(time); updateSunflowers(); updateFireworks(dt,time); updateSnowballs(dt,time); updateFeeders(dt,time); updateStorks(dt,time); updateFrogs(dt,time); updateFirs(time); updatePinwheels(dt); updatePuddles(dt,time); updateGeese(dt,time); updateSeesaws(dt,time); updateMail(dt); updateOwl(dt,time); updateBats(dt,time); updateHogs(dt,time); updatePiles(dt,time); updateDucklings(dt,time); updateRockers(dt,time); updateFirePits(dt,time); updateRowans(dt); updateRowBirds(dt,time); updateSleds(); updateBanya(dt); updateChops(dt,time); updateMushes(dt,time); updateSquirrels(dt,time); updateFox(dt,time); updateSwallows(dt,time); updateHeron(dt,time); updateApples(dt); updateAppleWork(); updatePaintings(dt,time); updateGreenhouse(dt,time); updateAurora(dt,time); updateMist(dt,time); updateDragonflies(dt,time); updateWoodpecker(dt,time); updatePottery(dt,time); updateOvens(dt,time); updateShovels(dt,time); updateStones(dt); updateGulls(dt,time); updateMoles(dt,time); updateCheckers(dt,time); updateJam(dt,time); updateChimes(dt,time); updateIcicles(dt,time); updateAngels(dt); updatePapers(dt,time); updateMurmur(dt,time); updateRabbits(dt,time); updateGoats(dt,time); updateTelescopes(dt,time); updateSnowdrops(dt); updateHay(dt,time); updateCarol(dt,time); updateSmith(dt,time); updateSpin(dt,time); updateBells(dt,time); updateBubbles(dt,time); updateMoths(dt,time); updateWebs(dt,time); updateBarrels(dt,time); updateTea(dt,time); updateRacks(dt,time); updateGrasshop(dt,time); updateSnails(dt,time); updateHops(dt,time); updateBiome59(dt,time); updateLife60(dt,time); updateLife61(dt,time); updateLife62(dt,time); updateLife63(dt,time); updateLife64(dt,time); updateLife65(dt,time); updateLife66(dt,time); updateVoy(dt,time); updateLife68(dt,time); updateLife69(dt,time); updateLife70(dt,time); updateLife71(dt,time); updateLife72(dt,time); updateRow73(dt,time); updateShelf73(dt); updateObs(dt);
   if(selB>=0&&buildings[selB]&&!buildings[selB].done&&mode==='camera') $('pInfo').textContent='Строится: '+Math.round(buildings[selB].prog*100)+'%';
   updateSeason(); updateWeather(dt,time); updateSnow(time,seasonK.winter*(.45+.55*(weather.cur==='rain'?weather.k:0))); updateLeaves(dt,time); updateButterflies(dt,time); updateRainbow(dt); updateFireflies(dt,time); updateAudio(dt); updateHeat60(dt,time);
   if(blades.visible) blades.rotation.z=time*1.1;
@@ -7533,7 +7621,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={ get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,rot:S?+(S.rot||0).toFixed(3):null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,want:rwWant73(),winter:rwWinter73(),spots:rwSpots73.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2),o.inF?1:0]),st:rw73.map(b=>b.st),xz:rw73.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),brot:rw73.map(b=>+b.rot.toFixed(2)),g:rw73.map(b=>+b.g.toFixed(2)),rk:rw73.map(b=>+b.rk.toFixed(2)),vis:rwG73.map(G=>G.visible),oar:rw73.map(b=>[+b.ps.toFixed(2),+b.rz.toFixed(2)]),trips:rwTrips73,comfort:comfort(),seen:rwSeen73().length,info:rwInfo73()}; },
+window.__game={ terrain73:{cost:earthCost73,near:nearCoast73,shown:shownLevel,min:MINL,max:MAXL,dist:coastDist73}, openExplore73, get undo74(){ return earthUndo.length; }, get op74(){ return op&&op.type==='earth'?op.cells.size:0; }, undoEarth(){ undoEarthStroke(); }, get shelf74(){ return {vis:shelf73.visible,n:shelf73.count}; }, hAt(i,j){ return heights[idx(i,j)]; }, baseAt(i,j){ return baseH[idx(i,j)]; }, get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,rot:S?+(S.rot||0).toFixed(3):null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,want:rwWant73(),winter:rwWinter73(),spots:rwSpots73.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2),o.inF?1:0]),st:rw73.map(b=>b.st),xz:rw73.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),brot:rw73.map(b=>+b.rot.toFixed(2)),g:rw73.map(b=>+b.g.toFixed(2)),rk:rw73.map(b=>+b.rk.toFixed(2)),vis:rwG73.map(G=>G.visible),oar:rw73.map(b=>[+b.ps.toFixed(2),+b.rz.toFixed(2)]),trips:rwTrips73,comfort:comfort(),seen:rwSeen73().length,info:rwInfo73()}; },
   rowForce(v){ rwF73.force=v; }, rowGo(){ rw73.forEach(b=>{ b.wait=0; }); rwGap73=0; }, rowBack(){ rw73.forEach(b=>{ if(b.st==='idle') b.wait=0; }); }, rowSkip(){ rw73.forEach(b=>{ if(b.pts&&b.pts.length>1&&b.pi<b.pts.length-1){ b.pi=b.pts.length-1; const q=b.pts[b.pi-1]; b.x=q[0]; b.z=q[1]; b.rev=false; } }); }, get nhall72(){ const S=nhB72(), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,flag:nhFlag.visible,ry:+nhFlag.rotation.y.toFixed(3),droop:+(-nhDroop).toFixed(3),wind:[+wind.a.toFixed(3),+wind.s.toFixed(3)],acc:{k:+acc72.k.toFixed(2),on:acc72.on,vis:accG.visible,tunes:acc72.tunes,bw:+accBel.scale.x.toFixed(3)},comfort:comfort(),fN:folk.filter(f=>f.fN&&f.state==='walk'&&f.next==='fest').length,cheerN:folk.filter(f=>f.fN&&f.cheer&&festT>0).length,pet:S?petals.filter(q=>Math.hypot(q.x-S.i-1,q.z-S.j-1)<5).length:0,pets:petals.length}; },
   accForce(v){ acc72.force=v; }, accNow(){ acc72.t=0; }, windSet(a,s){ wind.a=wind.ta=a; wind.s=wind.ts=s; wind.t=999; }, festHallAt(x,z){ const h=festHall72(x,z); return h?h.t:null; }, get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
   life71sim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateLife71(.05,time); } }, craneDance(){ crnT=0; }, get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
@@ -7681,6 +7769,6 @@ window.__game={ get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S
   markAll(type,n){ let m=0; for(let c=0;c<N&&m<n;c++) if(obj[c]===type&&!mark[c]&&reachNow[c]&&!hidden(c)){ mark[c]=1; m++; } wakeFolk(); return m; },
   lock:lockReason, setEarth(){ didEarth=true; }, get fog(){ return scene.fog.near.toFixed(1)+'/'+scene.fog.far.toFixed(1)+' bg '+scene.background.getHexString(); }, get furn(){return furn;}, get cloth(){return cloth;}, get hand(){return handSpec;}, goalIdx, popCap, regionC, get reach(){return reachNow;},
   project(x,z){ const v=new THREE.Vector3(x+wdx(x,z),sampleY(x,z),z+wdz(x,z)).project(camera); return [(v.x*.5+.5)*vw,(-v.y*.5+.5)*vh]; },
-  ascii(){ let s=''; for(let j=0;j<H;j++){ for(let i=0;i<W;i++){ const c=idx(i,j); s+= bld[c]?'H':obj[c]===T_TREE?'t':obj[c]===T_BOULDER?'o':obj[c]===T_BUSH?'b':obj[c]?'*':rock[c]?'#':heights[c]===0?'~':heights[c]===1?'.':String(heights[c]); } s+='\n'; } return s; } };
+  ascii(){ let s=''; for(let j=0;j<H;j++){ for(let i=0;i<W;i++){ const c=idx(i,j); s+= bld[c]?'H':obj[c]===T_TREE?'t':obj[c]===T_BOULDER?'o':obj[c]===T_BUSH?'b':obj[c]?'*':rock[c]?'#':heights[c]<=0?'~':heights[c]===1?'.':String(heights[c]); } s+='\n'; } return s; } };
 })();
 </script>
