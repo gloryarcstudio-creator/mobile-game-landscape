@@ -52,7 +52,8 @@
     "boats": "node shot.js \"\" world73.js",
     "land": "TOUCH=1 node shot.js \"\" world74.js",
     "landlook": "DPR=2 TOUCH=1 node shot.js \"\" look74.js",
-    "peak": "DPR=2 node shot.js \"\" peak74.js"
+    "peak": "DPR=2 node shot.js \"\" peak74.js",
+    "swarm": "node shot.js \"\" life75.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
