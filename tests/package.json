@@ -69,7 +69,8 @@
     "blizzard": "node shot.js \"\" life88.js",
     "housewarming": "node shot.js \"\" life89.js",
     "moon": "node shot.js \"\" life90.js",
-    "boars": "node shot.js \"\" life91.js"
+    "boars": "node shot.js \"\" life91.js",
+    "wedding": "node shot.js \"\" life92.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
