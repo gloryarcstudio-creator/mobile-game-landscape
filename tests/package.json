@@ -90,7 +90,8 @@
     "rake": "node shot.js \"\" life109.js",
     "cuckoo": "node shot.js \"\" life110.js",
     "jumprope": "node shot.js \"\" life111.js",
-    "frost": "node shot.js \"\" life112.js"
+    "frost": "node shot.js \"\" life112.js",
+    "lark": "node shot.js \"\" life113.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
