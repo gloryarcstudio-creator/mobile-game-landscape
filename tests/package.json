@@ -57,7 +57,8 @@
     "storm": "node shot.js \"\" life76.js",
     "dolphins": "node shot.js \"\" life77.js",
     "beaver": "node shot.js \"\" life78.js",
-    "turtle": "node shot.js \"\" life79.js"
+    "turtle": "node shot.js \"\" life79.js",
+    "tumble": "node shot.js \"\" life80.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
