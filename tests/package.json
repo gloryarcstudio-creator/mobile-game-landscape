@@ -92,7 +92,8 @@
     "jumprope": "node shot.js \"\" life111.js",
     "frost": "node shot.js \"\" life112.js",
     "lark": "node shot.js \"\" life113.js",
-    "yoke": "node shot.js \"\" life114.js"
+    "yoke": "node shot.js \"\" life114.js",
+    "rooks": "node shot.js \"\" life115.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
