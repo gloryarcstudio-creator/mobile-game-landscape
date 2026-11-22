@@ -73,7 +73,8 @@
     "wedding": "node shot.js \"\" life92.js",
     "lamplighter": "node shot.js \"\" life93.js",
     "sweep": "node shot.js \"\" life94.js",
-    "ride": "node shot.js \"\" life95.js"
+    "ride": "node shot.js \"\" life95.js",
+    "balloon": "node shot.js \"\" life96.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
