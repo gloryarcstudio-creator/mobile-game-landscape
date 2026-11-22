@@ -77,7 +77,8 @@
     "balloon": "node shot.js \"\" life96.js",
     "sail": "node shot.js \"\" life97.js",
     "whale": "node shot.js \"\" life98.js",
-    "rug": "node shot.js \"\" life99.js"
+    "rug": "node shot.js \"\" life99.js",
+    "shear": "node shot.js \"\" life100.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
