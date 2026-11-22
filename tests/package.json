@@ -74,7 +74,8 @@
     "lamplighter": "node shot.js \"\" life93.js",
     "sweep": "node shot.js \"\" life94.js",
     "ride": "node shot.js \"\" life95.js",
-    "balloon": "node shot.js \"\" life96.js"
+    "balloon": "node shot.js \"\" life96.js",
+    "sail": "node shot.js \"\" life97.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
