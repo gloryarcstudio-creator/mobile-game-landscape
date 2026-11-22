@@ -86,7 +86,8 @@
     "breath": "node shot.js \"\" life105.js",
     "cow": "node shot.js \"\" life106.js",
     "epiphany": "node shot.js \"\" life107.js",
-    "geese": "node shot.js \"\" life108.js"
+    "geese": "node shot.js \"\" life108.js",
+    "rake": "node shot.js \"\" life109.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
