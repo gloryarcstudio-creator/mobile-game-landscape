@@ -67,7 +67,8 @@
     "wolf": "node shot.js \"\" life86.js",
     "crows": "node shot.js \"\" life87.js",
     "blizzard": "node shot.js \"\" life88.js",
-    "housewarming": "node shot.js \"\" life89.js"
+    "housewarming": "node shot.js \"\" life89.js",
+    "moon": "node shot.js \"\" life90.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
