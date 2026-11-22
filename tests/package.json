@@ -89,7 +89,8 @@
     "geese": "node shot.js \"\" life108.js",
     "rake": "node shot.js \"\" life109.js",
     "cuckoo": "node shot.js \"\" life110.js",
-    "jumprope": "node shot.js \"\" life111.js"
+    "jumprope": "node shot.js \"\" life111.js",
+    "frost": "node shot.js \"\" life112.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
