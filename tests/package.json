@@ -71,7 +71,8 @@
     "moon": "node shot.js \"\" life90.js",
     "boars": "node shot.js \"\" life91.js",
     "wedding": "node shot.js \"\" life92.js",
-    "lamplighter": "node shot.js \"\" life93.js"
+    "lamplighter": "node shot.js \"\" life93.js",
+    "sweep": "node shot.js \"\" life94.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
