@@ -266,7 +266,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
       <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
       <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись сама записывает главные события по годам и временам года: новые здания, открытые земли, гостей, первых снеговиков.</dd>
-      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 168 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
+      <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 169 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
       <dt>Зима и весна</dt><dd>Зимой пруды замерзают, а свободные жители лепят у домов снеговиков. Весной снеговики тают, а на лугах распускаются полевые цветы.</dd>
       <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками. Если на новой земле стоит Народный дом, жители и дети оттуда празднуют у него.</dd>
       <dt>Животные</dt><dd>У ткацкой мастерской и ферм пасутся овцы, у домов живут кошки, а на опушках леса иногда показываются олени. Олени пугливые: если житель подойдёт близко, они убегут в лес.</dd>
@@ -328,6 +328,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: скакалка. Весной, летом и в начале осени дети прыгают через скакалку у домов, по одному или вдвоём. А в блокноте наблюдений записи теперь идут по временам года.</span></div>
       <div class="goal"><i>★</i><span>Новое: кукушка. Весной и в начале лета днём кукушка садится на верхушку дерева и кукует, кланяясь и поднимая хвост, а потом улетает.</span></div>
       <div class="goal"><i>★</i><span>Новое: грабли. Осенью житель берёт грабли и со всех сторон сгребает опавшие листья в кучу, а листья взлетают из-под грабель.</span></div>
       <div class="goal"><i>★</i><span>Новое: гуси. У фермы пасутся белые гуси; с весны до осени они иногда гуськом, гогоча, идут к ближайшей воде, плавают у берега и тем же путём возвращаются.</span></div>
@@ -3069,6 +3070,7 @@ const SIGHT=[
   ['boats','Лето','Лодки','Весной и летом днём жители гребут на лодках от лодочной станции и отдыхают на воде',()=>rwSeen73()],
   ['net','Лето','Сачок','Весной и летом дети бегают по лугу с сачками и ловят бабочек, а потом отпускают',()=>[netM]],
   ['icecream','Лето','Мороженое','Летом у тележки продают мороженое жителям и детям. Тележка есть в списке украшений',()=>[coneM]],
+  ['jrope111','Лето','Скакалка','Весной, летом и в начале осени дети прыгают через скакалку на лужайках и дорожках у домов',()=>[jrM]],
   ['cuckoo110','Весна','Кукушка','Весной и в начале лета днём кукует на верхушке дерева, кланяясь и поднимая хвост',()=>[CK.on&&CK.st!=='in'&&CK.st!=='out'?[CK.x,CK.y,CK.z]:null]],
   ['rake109','Осень','Грабли','Осенью житель граблями сгребает опавшие листья в кучу, обходя её со всех сторон',()=>[RK.st==='rake'&&RK.p?[RK.p.x,standY(RK.p.x,RK.p.z)+.3,RK.p.z]:null]],
   ['geese108','Лето','Гуси','Пасутся у фермы и иногда гуськом, гогоча, идут к воде, плавают у берега и возвращаются',()=>[GS.st==='walk'||GS.st==='swim'||GS.st==='back'?gsM:null]],
@@ -3235,7 +3237,7 @@ function updateObs(dt){ if((obsT-=dt)<=0){ obsT=.5; obsScan(); }
   const L=obsQ.splice(0).map(k=>{ const t=SIGHT_BY[k][2]; return /^(Иван Купала|Масленица)/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1); }); obsQT=7; toast((L.length>1?'Новые наблюдения: ':'Новое наблюдение: ')+L.join(', ')+'. В блокноте '+obsSeen.size+' из '+SIGHT.length,'good',4200); tone(1568,.12,.018,'sine',0,0); tone(2093,.16,.014,'sine',0,.1); }
 function openObs(){ const L=$('obsList'); L.textContent=''; let grp='';
   $('obsSum').textContent='Замечено '+obsSeen.size+' из '+SIGHT.length+'. Чтобы заметить птицу, зверя или событие, приблизьте к нему камеру, пока оно на экране. Подсказки говорят, где и когда искать.';
-  for(const o of SIGHT){ if(o[1]!==grp){ grp=o[1]; const h=document.createElement('div'); h.className='lh'; if(!L.firstChild) h.style.marginTop='0'; h.textContent=grp; L.appendChild(h); }
+  const OBS_ORD=['Весна','Лето','Осень','Зима','Вечер','Круглый год']; for(const o of SIGHT.slice().sort((a,b)=>OBS_ORD.indexOf(a[1])-OBS_ORD.indexOf(b[1]))){ if(o[1]!==grp){ grp=o[1]; const h=document.createElement('div'); h.className='lh'; if(!L.firstChild) h.style.marginTop='0'; h.textContent=grp; L.appendChild(h); }
     const seen=obsSeen.has(o[0]), r=document.createElement('div'); r.className='goal ob'+(seen?'':' dim'); const m=document.createElement('i'); m.textContent=seen?'✓':'?'; const sp=document.createElement('span'), b=document.createElement('b'), sm=document.createElement('small'); b.textContent=o[2];
     if(seen){ const tt=obsSeen.get(o[0]); sm.textContent='Замечено: год '+(Math.floor(tt/1440)+1)+', '+SEASON_NAMES[Math.floor(tt%1440/360)]+'. '+o[3]; } else sm.textContent=o[3];
     sp.append(b,sm); r.append(m,sp); L.appendChild(r); }
@@ -4100,7 +4102,20 @@ function netOk(){ return (seasonNow===1||seasonNow===0&&seasonPos()%1>.4)&&seaso
 function kidNet(h){ if(!netOk()||kids.filter(o=>o!==h&&o.pk==='net'&&(o.st==='play'||o.st==='walk'&&o.next==='play')).length>=KID_CAP.net) return false;
   if(!kidGo(h,x=>heights[x]>=2&&!obj[x]&&!bld[x]&&!pathM[x]&&!stairCell[x]&&!bridgeAt[x]&&!rock[x]&&x!==decC&&kidAt(x,h)<1,'play',12)) return false;
   h.play=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.pk='net'; h.nb={st:1,x:h.x,y:0,z:h.z,k:0}; h.sw=0; h.np=-.75; h.lc=-1; return true; }
-function updateNets(dt,t){ let n=0, b=0;
+// v111: the jump rope: a half loop between the hands that turns about the line through them (0 overhead, π under the feet)
+const JR_GEO=(()=>{ const P=[]; for(let k=0;k<=16;k++){ const a=Math.PI*k/16; P.push(new THREE.Vector3(.095*Math.cos(a),.2*Math.sin(a),0)); }
+  return merge([{geo:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),24,.011,4,false),color:0xd8443a},BX(.02,.055,.02,.095,-.014,0,0xe0b060),BX(.02,.055,.02,-.095,-.014,0,0xe0b060)]); })();
+const jrM=inst60(JR_GEO,matNoSnow,4,false); let jrN=0;
+function ropeOk(){ const p=seasonPos()%1; return (seasonNow===0&&p>.3||seasonNow===1||seasonNow===2&&p<.3)&&seasonK.winter<.1&&eve<.62&&!(weather.cur==='rain'&&weather.k>.3); }
+function kidRope(h){ if(!ropeOk()) return false; const going=kids.filter(o=>o!==h&&o.pk==='jrope'&&o.play>=0&&(o.st==='play'||o.st==='walk'&&o.next==='play'));
+  if(going.length>=KID_CAP.jrope) return false; const mate=going.find(o=>kidAt(o.play,h)<2);
+  if(!kidGo(h,mate?(x=>x===mate.play):(x=>heights[x]>=2&&!obj[x]&&!bld[x]&&!stairCell[x]&&!bridgeAt[x]&&!rock[x]&&x!==decC&&kidAt(x,h)<1),'play',12)) return false;
+  h.play=mate?mate.play:h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.pk='jrope'; h.jp=1.2*Math.PI; h.lc=-1; return true; }
+function updateJRope(){ let n=0;
+  for(const h of kids){ if(n>=4||!(h.pk==='jrope'&&h.st==='play'&&h.grow>.5)) continue;
+    dummy.position.set(h.x+wdx(h.x,h.z),h.y+.15*h.grow,h.z+wdz(h.x,h.z)); dummy.rotation.order='YXZ'; dummy.rotation.set(h.jp||0,h.rot,0); dummy.scale.setScalar(h.grow); dummy.updateMatrix(); jrM.setMatrixAt(n++,dummy.matrix); }
+  dummy.rotation.order='XYZ'; dummy.rotation.set(0,0,0); dummy.scale.setScalar(1); jrM.count=n; if(n) jrM.instanceMatrix.needsUpdate=true; }
+function updateNets(dt,t){ updateJRope(); let n=0, b=0;
   for(const h of kids){ if(n>=8||!(h.pk==='net'&&h.st==='play'&&h.grow>.5)) continue; const want=h.sw?.55:-.75+(reducedMotion?0:Math.sin(t*6+h.ph)*.08); h.np=(h.np===undefined?-.75:h.np)+(want-h.np)*Math.min(1,dt*(h.sw?12:5));
     const fx=Math.sin(h.rot), fz=Math.cos(h.rot); dummy.position.set(h.x+wdx(h.x,h.z)+fz*.055,h.y+.13,h.z+wdz(h.x,h.z)-fx*.055); dummy.rotation.order='YXZ'; dummy.rotation.set(h.np,h.rot,0); dummy.scale.setScalar(1.05); dummy.updateMatrix(); netM.setMatrixAt(n++,dummy.matrix);
     const B=h.nb; if(B&&B.st!==2&&B.k>.02&&b<8){ dummy.position.set(B.x+wdx(B.x,B.z),B.y,B.z+wdz(B.x,B.z)); dummy.rotation.set(0,t*1.3+h.ph,0); dummy.scale.set((.25+.75*Math.abs(Math.sin(t*14+h.ph)))*B.k*1.2,B.k*1.2,B.k*1.2); dummy.updateMatrix(); nbM.setMatrixAt(b++,dummy.matrix); } }
@@ -7546,7 +7561,7 @@ const KID_N=8, KID_NM=['Тёма','Маша','Лёва','Соня','Ваня','�
 const kidBody=new THREE.InstancedMesh(bodyGeo,new THREE.MeshLambertMaterial({color:0xffffff}),KID_N), kidHead=new THREE.InstancedMesh(headGeo,headMat,KID_N), kidBlob=new THREE.InstancedMesh(blobGeo,blobMat,KID_N), kidD=new THREE.Object3D(), kids=[]; let kidT=0;
 [kidBody,kidHead,kidBlob].forEach(m=>{ m.frustumCulled=false; m.count=0; scene.add(m); });
 for(let k=0;k<KID_N;k++) kids.push({b:null,k,x:0,z:0,y:0,tx:0,tz:0,wait:0,rot:0,ph:k*2.3,ok:false,grow:0,st:'home',path:null,pi:0,next:'',play:-1,pk:0,pt:0,t0:0,slot:0,think:0,fested:false,col:KID_COL[k]});
-const KID_CAP={27:3,28:2,29:2,33:2,35:4,snow:2,may:4,ice:3,fair:4,kite:3,sball:2,puddle:2,47:2,48:3,leaves:2,sled:3,skip:3,61:3,angel:3,paper:3,65:2,66:2,bubble:2,hop:2,cream:3,net:2,puppet:4,msl:5,82:1,83:2,87:4,88:4,89:2,90:3,92:2,hide:5};
+const KID_CAP={27:3,28:2,29:2,33:2,35:4,snow:2,may:4,ice:3,fair:4,kite:3,sball:2,puddle:2,47:2,48:3,leaves:2,sled:3,skip:3,61:3,angel:3,paper:3,65:2,66:2,bubble:2,hop:2,cream:3,net:2,puppet:4,msl:5,82:1,83:2,87:4,88:4,89:2,90:3,92:2,hide:5,jrope:2};
 const kidLand=(c,b)=>heights[c]>=2&&Math.abs(heights[c]-heights[idx(b.i,b.j)])<=1&&!bld[c]&&!hidden(c)&&!bridgeAt[c]&&!stairCell[c]&&c!==decC&&(!obj[c]||obj[c]===10)&&!(op&&op.type==='earth'&&op.cells&&op.cells.has(c));
 function kidSpot(b){ for(let n=0;n<14;n++){ const front=Math.random()<.75, x=front?b.i-.6+Math.random()*3.2:(Math.random()<.5?b.i-1:b.i+2)+Math.random(), z=front?b.j+2+Math.random()*.95:b.j+Math.random()*2.9, i=Math.floor(x), j=Math.floor(z);
   if(!inb(i,j)||!kidLand(idx(i,j),b)) continue; return [clamp(x,i+.15,i+.85),clamp(z,j+.15,j+.85)]; }
@@ -7574,6 +7589,7 @@ function kidTryPlay(h){
   if(Math.random()<.3&&kidHop(h)) return true;
   if(Math.random()<.5&&kidCream(h)) return true;
   if(Math.random()<.3&&kidNet(h)) return true;
+  if(Math.random()<.3&&kidRope(h)) return true;
   if(Math.random()<.6&&kidPuppet(h)) return true;
   if(Math.random()<.7&&kidMsl(h)) return true;
   if(Math.random()<.7&&kidStory(h)) return true;
@@ -7644,6 +7660,12 @@ function kidPose(h,t,dt){ if(h.pk==='school') return schPose(h,t,dt); const c=h.
     if(u>2.6&&!h.cone){ h.cone=1+(h.k%3); creamN++; creamKid++; if(chronOnce('cream1','Дети впервые купили мороженое у тележки')||nearCam(c)&&Math.random()<.3) toast('Дети получили мороженое','good',3000); }
     if(h.cone&&u>3.4) h.rot+=Math.sin(u*.5+h.ph)*.9*m;
     return [null,h.cone?(Math.sin(t*1.3+h.ph)>.6?Math.abs(Math.sin(t*8+h.ph))*.05*m:0):Math.abs(Math.sin(t*5+h.ph))*.025*m]; }
+  if(h.pk==='jrope'){ const a=hash(i+3,j+11)*6.283, o=h.slot%2?.2:-.2, T=5.6, PER=7.6, w=u+h.slot*1.7, cyc=Math.floor(w/PER), v=w%PER;
+    h.x=cx+Math.cos(a)*o; h.z=cz-Math.sin(a)*o; h.rot=a;
+    if(v>=T){ h.jp=1.2*Math.PI; return [null,v>T+.6&&v<T+1.1?Math.abs(Math.sin((v-T)*9))*.025*m:0]; }
+    const ph=1.2*Math.PI+v/T*9*2*Math.PI, pass=Math.floor((ph-Math.PI)/(2*Math.PI)), key=cyc*20+pass; h.jp=ph;
+    if(pass>=1&&h.lc!==key){ h.lc=key; jrN++; if(nearCam(c)) tone(1500,.025,.0045,'triangle',1100); if(jrN>=12&&chronOnce('jrope1','Дети впервые прыгали через скакалку')) toast('Дети прыгают через скакалку','good',3000); }
+    return [null,.075*Math.pow(Math.max(0,-Math.cos(ph)),3)*m]; }
   if(h.pk==='net'){ const B=h.nb||(h.nb={st:1,x:cx,y:0,z:cz,k:0}), PER=5.2, w=u+h.slot*2.3, cyc=Math.floor(w/PER), v=w%PER, a=(u*1.15+h.slot*2)*m+h.ph;
     if(v<3.4){ if(B.st!==1){ B.st=1; B.k=0; } h.x=cx+Math.sin(a)*.4; h.z=cz+Math.sin(2*a)*.24; h.rot=Math.atan2(Math.cos(a)*.4,2*Math.cos(2*a)*.24); h.sw=0;
       const b=a+.6; B.x=cx+Math.sin(b)*.4+Math.sin(t*2.7+h.ph)*.05; B.z=cz+Math.sin(2*b)*.24+Math.cos(t*2.3+h.ph)*.05; B.y=standY(h.x,h.z)+.3+Math.sin(t*3.6+h.ph)*.08; B.k=Math.min(1,B.k+dt*2);
@@ -7731,7 +7753,7 @@ function updateKids(dt,t){
           else if(!(Math.random()<.5&&!wantIn&&!fest&&kidTryPlay(h))){ const p=kidSpot(b); if(p&&Math.hypot(p[0]-h.x,p[1]-h.z)<3.2&&kidLand(cellAt((h.x+p[0])/2,(h.z+p[1])/2),b)){ h.tx=p[0]; h.tz=p[1]; } else if(!p) h.ok=false; } }
         else hop=reducedMotion?0:Math.sin(t*.5+h.ph)>.3?Math.max(0,Math.sin(t*5+h.ph))*.07:0; }
       else { const sp=Math.min(d,1.1*dt); h.x+=dx/d*sp; h.z+=dz/d*sp; h.rot=Math.atan2(dx,dz); hop=Math.abs(Math.sin(t*12+h.ph))*.05; } }
-    else if(h.st==='play'){ h.pt-=dt; const ok=h.pk==='school'?schStay(h,dt):h.pk==='hide'?hsAlive(h):h.pk==='may'?(decShown()&&seasonNow===0&&h.play===decC):h.pk==='ice'?iceOk(h.play)&&!!h.sk&&iceId[h.play]===h.sk.id:h.pk==='fair'?fairC.includes(h.play)&&eve<.7:h.pk==='kite'?kiteOk(.22)&&!obj[h.play]&&!bld[h.play]:h.pk==='sball'?seasonK.winter>.5&&!obj[h.play]&&eve<.7:h.pk==='puddle'?pudAt(h.play)>.2&&eve<.7:h.pk==='leaves'?pileAt(h.play)>.3&&eve<.7:h.pk==='sled'?seasonK.winter>.5&&eve<.7&&sledDir(h.play)===h.sd:h.pk==='msl'?mslShown()&&h.play===mslC&&eve<.75:h.pk==='puppet'?eve<.75&&!!pupMaster(h.booth):h.pk==='cream'?creamOk()&&obj[h.cart]===75&&folk.some(f=>f.rest&&f.icv===1&&f.restC===h.cart):h.pk==='net'?netOk()&&!obj[h.play]&&!bld[h.play]:h.pk==='hop'?seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='bubble'?seasonNow<2&&seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='angel'?seasonK.winter>.5&&eve<.7&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]&&!pathM[h.play]:h.pk==='paper'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():h.pk==='skip'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():kidPlayKind(h.play)===h.pk;
+    else if(h.st==='play'){ h.pt-=dt; const ok=h.pk==='school'?schStay(h,dt):h.pk==='hide'?hsAlive(h):h.pk==='may'?(decShown()&&seasonNow===0&&h.play===decC):h.pk==='ice'?iceOk(h.play)&&!!h.sk&&iceId[h.play]===h.sk.id:h.pk==='fair'?fairC.includes(h.play)&&eve<.7:h.pk==='kite'?kiteOk(.22)&&!obj[h.play]&&!bld[h.play]:h.pk==='sball'?seasonK.winter>.5&&!obj[h.play]&&eve<.7:h.pk==='puddle'?pudAt(h.play)>.2&&eve<.7:h.pk==='leaves'?pileAt(h.play)>.3&&eve<.7:h.pk==='sled'?seasonK.winter>.5&&eve<.7&&sledDir(h.play)===h.sd:h.pk==='msl'?mslShown()&&h.play===mslC&&eve<.75:h.pk==='puppet'?eve<.75&&!!pupMaster(h.booth):h.pk==='cream'?creamOk()&&obj[h.cart]===75&&folk.some(f=>f.rest&&f.icv===1&&f.restC===h.cart):h.pk==='jrope'?ropeOk()&&!obj[h.play]&&!bld[h.play]:h.pk==='net'?netOk()&&!obj[h.play]&&!bld[h.play]:h.pk==='hop'?seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='bubble'?seasonNow<2&&seasonK.winter<.3&&eve<.65&&!(weather.cur==='rain'&&weather.k>.4)&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]:h.pk==='angel'?seasonK.winter>.5&&eve<.7&&heights[h.play]>=2&&!obj[h.play]&&!bld[h.play]&&!pathM[h.play]:h.pk==='paper'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():h.pk==='skip'?seasonK.winter<.3&&eve<.7&&lowShore(h.play)&&!obj[h.play]&&!iceReady():kidPlayKind(h.play)===h.pk;
       if(!ok||h.pt<=0){ if(h.pk==='ice'&&h.own>=0){ h.x=h.own%W+.5; h.z=Math.floor(h.own/W)+.5; } if(h.pk==='school'&&h.play>=0){ const c=cellAt(h.x,h.z), ci=c%W, cj=(c-ci)/W; if(h.grow<.5||bld[c]&&!DIRS.some(d=>inb(ci+d[0],cj+d[1])&&canStep(c,idx(ci+d[0],cj+d[1])))){ h.x=h.play%W+.5; h.z=Math.floor(h.play/W)+.5; } h.schIn=false; } h.play=-1; h.sk=null; if(!kidGo(h,kidNear(h),'home',h.pk==='school'?64:40)){ h.ok=false; continue; } }
       else { const r=kidPose(h,t,dt); lift=r[0]; hop=r[1]; } }
     else if(h.st==='fest'){ const hb=festHall72(h.x,h.z); if(hb) h.rot=Math.atan2(hb.i+1-h.x,hb.j+1-h.z); hop=reducedMotion?0:Math.abs(Math.sin(t*6.5+h.ph))*.16; if(!fest&&(h.wait-=dt)<=0&&!kidGo(h,kidNear(h),'home',40)) h.ok=false; }
@@ -8962,7 +8984,7 @@ function startWorld(){ rw73.forEach((b,k)=>{ b.st='none'; b.g=0; b.rk=0; b.pts=n
 }
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=110;
+const VERSION=111;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -9268,6 +9290,8 @@ window.__game={ terrain73:{cost:earthCost73,near:nearCoast73,shown:shownLevel,mi
   get swim(){ return {swimmers:folk.filter(f=>f.rest&&f.swim).length,phase:folk.filter(f=>f.rest&&f.swim).map(f=>f.swP),dives:swimN,ok:swimOk(),y:folk.filter(f=>f.rest&&f.swim).map(f=>+f.g.position.y.toFixed(2))}; }, set swimAlways(v){ swimAlw=v?1:0; }, swimXY(){ const f=folk.find(f=>f.rest&&f.swim); return f?[f.x-.5,f.z-.5]:null; },
   get nets(){ return {kids:kids.filter(h=>h.pk==='net'&&h.st==='play').length,going:kids.filter(h=>h.pk==='net').length,swings:netSw,caught:netN,shown:netM.count,flies:nbM.count}; }, netNow(){ let k=0; for(const h of kids){ if(k>=2) break; if(h.b&&h.ok&&h.st==='home'&&kidNet(h)) k++; } return k; }, netXY(){ const h=kids.find(h=>h.pk==='net'&&h.st==='play')||kids.find(h=>h.pk==='net'); return h?[h.x-.5,h.z-.5]:null; },
   swimSpotAt(i,j){ if(!inb(i,j)) return false; const c=idx(i,j); return lowShore(c)&&!obj[c]&&!bld[c]&&swimSpot(c); },
+  get jrope111(){ const P=kids.filter(h=>h.pk==='jrope'&&h.st==='play'); return {kids:P.length,going:kids.filter(h=>h.pk==='jrope').length,jumps:jrN,shown:jrM.count,ok:ropeOk(),pos:P.length?[+P[0].x.toFixed(2),+P[0].z.toFixed(2),+P[0].y.toFixed(2),+P[0].rot.toFixed(2)]:null,jp:P.length?+(P[0].jp%6.283).toFixed(2):null}; },
+  jropeNow(){ let k=0; for(const h of kids){ if(k>=2) break; if(h.b&&h.ok&&h.st==='home'&&kidRope(h)) k++; } return k; },
   get cuckoo110(){ return {on:CK.on,st:CK.st,c:CK.c,why:CK.why||'',tree:CK.c>=0?[obj[CK.c],mark[CK.c],reserved.has(CK.c)?1:0]:null,left:CK.left,n:CK.n,calls:CK.calls,visits:CK.visits,rounds:CK.rounds,want:ckWant(),cool:+CK.cool.toFixed(1),shown:ckBody.count+ckWing.count,pos:[+CK.x.toFixed(2),+CK.y.toFixed(2),+CK.z.toFixed(2)],trees:sqTrees(Math.floor(cam.tx),Math.floor(cam.tz),8).length}; },
   cuckooNow(){ CK.on=false; const k=ckStart(); CK.cool=60; return k; },
   get rake109(){ const f=RK.f, p=RK.p; return {st:RK.st,e:+RK.e.toFixed(1),f:f?[+f.x.toFixed(2),+f.z.toFixed(2),f.state,f.next]:null,pile:p?[+p.x.toFixed(2),+p.z.toFixed(2),+p.s.toFixed(2)]:null,pulls:RK.pulls,piles:piles.length,free:folk.filter(f=>wdFree(f)).length,pileS:piles.map(p=>+p.s.toFixed(2)),n:RK.n,shown:rkHandM.count+rkHeadM.count,cool:+RK.cool.toFixed(1)}; },
