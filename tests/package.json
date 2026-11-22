@@ -84,7 +84,8 @@
     "dandelion": "node shot.js \"\" life103.js",
     "hail": "node shot.js \"\" life104.js",
     "breath": "node shot.js \"\" life105.js",
-    "cow": "node shot.js \"\" life106.js"
+    "cow": "node shot.js \"\" life106.js",
+    "epiphany": "node shot.js \"\" life107.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
