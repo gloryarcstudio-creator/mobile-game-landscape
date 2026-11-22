@@ -59,7 +59,8 @@
     "beaver": "node shot.js \"\" life78.js",
     "turtle": "node shot.js \"\" life79.js",
     "tumble": "node shot.js \"\" life80.js",
-    "kitefest": "node shot.js \"\" life81.js"
+    "kitefest": "node shot.js \"\" life81.js",
+    "reeds": "node shot.js \"\" life82.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
