@@ -81,7 +81,8 @@
     "shear": "node shot.js \"\" life100.js",
     "roofsnow": "node shot.js \"\" life101.js",
     "rooster": "node shot.js \"\" life102.js",
-    "dandelion": "node shot.js \"\" life103.js"
+    "dandelion": "node shot.js \"\" life103.js",
+    "hail": "node shot.js \"\" life104.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
