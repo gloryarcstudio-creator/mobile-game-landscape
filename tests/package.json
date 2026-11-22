@@ -63,7 +63,8 @@
     "reeds": "node shot.js \"\" life82.js",
     "croc": "node shot.js \"\" life83.js",
     "bear": "node shot.js \"\" life84.js",
-    "swans": "node shot.js \"\" life85.js"
+    "swans": "node shot.js \"\" life85.js",
+    "wolf": "node shot.js \"\" life86.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
