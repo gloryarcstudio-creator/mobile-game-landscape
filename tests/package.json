@@ -136,7 +136,8 @@
     "badminton": "node shot.js \"\" life155.js",
     "nest": "node shot.js \"\" life156.js",
     "photographer": "node shot.js \"\" life157.js",
-    "chafer": "node shot.js \"\" life158.js"
+    "chafer": "node shot.js \"\" life158.js",
+    "plough": "node shot.js \"\" life159.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
