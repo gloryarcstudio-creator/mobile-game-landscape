@@ -130,7 +130,8 @@
     "blackbird": "node shot.js \"\" life149.js",
     "maple": "node shot.js \"\" life150.js",
     "lynx": "node shot.js \"\" life151.js",
-    "saw": "node shot.js \"\" life152.js"
+    "saw": "node shot.js \"\" life152.js",
+    "brood": "node shot.js \"\" life153.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
