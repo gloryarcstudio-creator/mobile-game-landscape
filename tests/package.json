@@ -111,7 +111,8 @@
     "kingfisher": "node shot.js \"\" life130.js",
     "plane": "node shot.js \"\" life131.js",
     "grouse": "node shot.js \"\" life132.js",
-    "harebox": "node shot.js \"\" life133.js"
+    "harebox": "node shot.js \"\" life133.js",
+    "glide": "node shot.js \"\" life134.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
