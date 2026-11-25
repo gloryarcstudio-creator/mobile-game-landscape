@@ -170,7 +170,8 @@
     "swift": "node shot.js \"\" life189.js",
     "window": "node shot.js \"\" life190.js",
     "picnic": "node shot.js \"\" life191.js",
-    "firstsnow": "node shot.js \"\" life192.js"
+    "firstsnow": "node shot.js \"\" life192.js",
+    "herb": "node shot.js \"\" life193.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
