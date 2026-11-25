@@ -109,7 +109,8 @@
     "laundry": "node shot.js \"\" life128.js",
     "hoop": "node shot.js \"\" life129.js",
     "kingfisher": "node shot.js \"\" life130.js",
-    "plane": "node shot.js \"\" life131.js"
+    "plane": "node shot.js \"\" life131.js",
+    "grouse": "node shot.js \"\" life132.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
