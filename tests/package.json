@@ -125,7 +125,8 @@
     "turkey": "node shot.js \"\" life144.js",
     "blind": "node shot.js \"\" life145.js",
     "whirl": "node shot.js \"\" life146.js",
-    "brush": "node shot.js \"\" life147.js"
+    "brush": "node shot.js \"\" life147.js",
+    "kestrel": "node shot.js \"\" life148.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
