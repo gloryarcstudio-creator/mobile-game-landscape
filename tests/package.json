@@ -134,7 +134,8 @@
     "brood": "node shot.js \"\" life153.js",
     "dig": "node shot.js \"\" life154.js",
     "badminton": "node shot.js \"\" life155.js",
-    "nest": "node shot.js \"\" life156.js"
+    "nest": "node shot.js \"\" life156.js",
+    "photo": "node shot.js \"\" life157.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
