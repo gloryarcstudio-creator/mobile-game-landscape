@@ -115,7 +115,8 @@
     "glide": "node shot.js \"\" life134.js",
     "leafsmoke": "node shot.js \"\" life135.js",
     "ball": "node shot.js \"\" life136.js",
-    "tag": "node shot.js \"\" life137.js"
+    "tag": "node shot.js \"\" life137.js",
+    "potato": "node shot.js \"\" life138.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
