@@ -106,7 +106,8 @@
     "leapfrog": "node shot.js \"\" life125.js",
     "fieldfare": "node shot.js \"\" life126.js",
     "umbrella": "node shot.js \"\" life127.js",
-    "laundry": "node shot.js \"\" life128.js"
+    "laundry": "node shot.js \"\" life128.js",
+    "hoop": "node shot.js \"\" life129.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
