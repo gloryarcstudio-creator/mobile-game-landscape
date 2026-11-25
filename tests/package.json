@@ -155,7 +155,8 @@
     "hawk": "node shot.js \"\" life174.js",
     "wreath": "node shot.js \"\" life175.js",
     "bittern": "node shot.js \"\" life176.js",
-    "puddles": "node shot.js \"\" life177.js"
+    "puddles": "node shot.js \"\" life177.js",
+    "comet": "node shot.js \"\" life178.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
