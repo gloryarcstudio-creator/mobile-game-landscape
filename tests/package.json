@@ -123,7 +123,8 @@
     "jay": "node shot.js \"\" life142.js",
     "icecut": "node shot.js \"\" life143.js",
     "turkey": "node shot.js \"\" life144.js",
-    "blind": "node shot.js \"\" life145.js"
+    "blind": "node shot.js \"\" life145.js",
+    "whirl": "node shot.js \"\" life146.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
