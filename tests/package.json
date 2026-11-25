@@ -169,7 +169,8 @@
     "seine": "node shot.js \"\" life188.js",
     "swift": "node shot.js \"\" life189.js",
     "window": "node shot.js \"\" life190.js",
-    "picnic": "node shot.js \"\" life191.js"
+    "picnic": "node shot.js \"\" life191.js",
+    "firstsnow": "node shot.js \"\" life192.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
