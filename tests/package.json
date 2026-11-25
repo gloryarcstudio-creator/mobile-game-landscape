@@ -152,7 +152,8 @@
     "knit": "node shot.js \"\" life171.js",
     "oriole": "node shot.js \"\" life172.js",
     "harvest": "node shot.js \"\" life173.js",
-    "hawk": "node shot.js \"\" life174.js"
+    "hawk": "node shot.js \"\" life174.js",
+    "wreath": "node shot.js \"\" life175.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
