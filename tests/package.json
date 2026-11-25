@@ -166,7 +166,8 @@
     "henfeed": "node shot.js \"\" life185.js",
     "exercise": "node shot.js \"\" life186.js",
     "horsebath": "node shot.js \"\" life187.js",
-    "seine": "node shot.js \"\" life188.js"
+    "seine": "node shot.js \"\" life188.js",
+    "swift": "node shot.js \"\" life189.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
