@@ -139,7 +139,8 @@
     "chafer": "node shot.js \"\" life158.js",
     "plough": "node shot.js \"\" life159.js",
     "sow": "node shot.js \"\" life160.js",
-    "watch": "node shot.js \"\" life161.js"
+    "watch": "node shot.js \"\" life161.js",
+    "woodcock": "node shot.js \"\" life162.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
