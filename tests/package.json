@@ -94,7 +94,8 @@
     "lark": "node shot.js \"\" life113.js",
     "yoke": "node shot.js \"\" life114.js",
     "rooks": "node shot.js \"\" life115.js",
-    "laundry": "node shot.js \"\" life116.js"
+    "laundry": "node shot.js \"\" life116.js",
+    "nightingale": "node shot.js \"\" life117.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
