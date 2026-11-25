@@ -101,7 +101,8 @@
     "magpie": "node shot.js \"\" life120.js",
     "hat": "node shot.js \"\" life121.js",
     "milk": "node shot.js \"\" life122.js",
-    "ermine": "node shot.js \"\" life123.js"
+    "ermine": "node shot.js \"\" life123.js",
+    "lime": "node shot.js \"\" life124.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
