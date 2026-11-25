@@ -160,7 +160,8 @@
     "berry": "node shot.js \"\" life179.js",
     "duckfeed": "node shot.js \"\" life180.js",
     "wagtail": "node shot.js \"\" life181.js",
-    "crab": "node shot.js \"\" life182.js"
+    "crab": "node shot.js \"\" life182.js",
+    "sparrow": "node shot.js \"\" life183.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
