@@ -119,7 +119,8 @@
     "potato": "node shot.js \"\" life138.js",
     "organ": "node shot.js \"\" life139.js",
     "badger": "node shot.js \"\" life140.js",
-    "castle": "node shot.js \"\" life141.js"
+    "castle": "node shot.js \"\" life141.js",
+    "jay": "node shot.js \"\" life142.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
