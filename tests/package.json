@@ -153,7 +153,8 @@
     "oriole": "node shot.js \"\" life172.js",
     "harvest": "node shot.js \"\" life173.js",
     "hawk": "node shot.js \"\" life174.js",
-    "wreath": "node shot.js \"\" life175.js"
+    "wreath": "node shot.js \"\" life175.js",
+    "bittern": "node shot.js \"\" life176.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
