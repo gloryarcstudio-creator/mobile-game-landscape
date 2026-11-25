@@ -126,7 +126,8 @@
     "blind": "node shot.js \"\" life145.js",
     "whirl": "node shot.js \"\" life146.js",
     "brush": "node shot.js \"\" life147.js",
-    "kestrel": "node shot.js \"\" life148.js"
+    "kestrel": "node shot.js \"\" life148.js",
+    "blackbird": "node shot.js \"\" life149.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
