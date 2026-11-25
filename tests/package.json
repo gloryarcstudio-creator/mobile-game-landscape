@@ -124,7 +124,8 @@
     "icecut": "node shot.js \"\" life143.js",
     "turkey": "node shot.js \"\" life144.js",
     "blind": "node shot.js \"\" life145.js",
-    "whirl": "node shot.js \"\" life146.js"
+    "whirl": "node shot.js \"\" life146.js",
+    "brush": "node shot.js \"\" life147.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
