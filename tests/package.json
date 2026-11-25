@@ -163,7 +163,8 @@
     "crab": "node shot.js \"\" life182.js",
     "sparrow": "node shot.js \"\" life183.js",
     "lamb": "node shot.js \"\" life184.js",
-    "henfeed": "node shot.js \"\" life185.js"
+    "henfeed": "node shot.js \"\" life185.js",
+    "exercise": "node shot.js \"\" life186.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
