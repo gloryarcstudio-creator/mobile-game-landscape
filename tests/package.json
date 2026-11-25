@@ -167,7 +167,8 @@
     "exercise": "node shot.js \"\" life186.js",
     "horsebath": "node shot.js \"\" life187.js",
     "seine": "node shot.js \"\" life188.js",
-    "swift": "node shot.js \"\" life189.js"
+    "swift": "node shot.js \"\" life189.js",
+    "window": "node shot.js \"\" life190.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
