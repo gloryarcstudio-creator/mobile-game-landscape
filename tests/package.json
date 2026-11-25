@@ -157,7 +157,8 @@
     "bittern": "node shot.js \"\" life176.js",
     "puddles": "node shot.js \"\" life177.js",
     "comet": "node shot.js \"\" life178.js",
-    "berry": "node shot.js \"\" life179.js"
+    "berry": "node shot.js \"\" life179.js",
+    "duckfeed": "node shot.js \"\" life180.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
