@@ -104,7 +104,8 @@
     "ermine": "node shot.js \"\" life123.js",
     "lime": "node shot.js \"\" life124.js",
     "leapfrog": "node shot.js \"\" life125.js",
-    "fieldfare": "node shot.js \"\" life126.js"
+    "fieldfare": "node shot.js \"\" life126.js",
+    "umbrella": "node shot.js \"\" life127.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
