@@ -132,7 +132,8 @@
     "lynx": "node shot.js \"\" life151.js",
     "saw": "node shot.js \"\" life152.js",
     "brood": "node shot.js \"\" life153.js",
-    "dig": "node shot.js \"\" life154.js"
+    "dig": "node shot.js \"\" life154.js",
+    "badminton": "node shot.js \"\" life155.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
