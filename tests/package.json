@@ -146,7 +146,8 @@
     "tops": "node shot.js \"\" life165.js",
     "pram": "node shot.js \"\" life166.js",
     "catfly": "node shot.js \"\" life167.js",
-    "bike": "node shot.js \"\" life168.js"
+    "bike": "node shot.js \"\" life168.js",
+    "snake": "node shot.js \"\" life169.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
