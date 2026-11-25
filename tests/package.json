@@ -143,7 +143,8 @@
     "woodcock": "node shot.js \"\" life162.js",
     "anthill": "node shot.js \"\" life163.js",
     "nestbox": "node shot.js \"\" life164.js",
-    "tops": "node shot.js \"\" life165.js"
+    "tops": "node shot.js \"\" life165.js",
+    "pram": "node shot.js \"\" life166.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
