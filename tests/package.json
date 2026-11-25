@@ -149,7 +149,8 @@
     "bike": "node shot.js \"\" life168.js",
     "snake": "node shot.js \"\" life169.js",
     "tug": "node shot.js \"\" life170.js",
-    "knit": "node shot.js \"\" life171.js"
+    "knit": "node shot.js \"\" life171.js",
+    "oriole": "node shot.js \"\" life172.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
