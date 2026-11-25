@@ -165,7 +165,8 @@
     "lamb": "node shot.js \"\" life184.js",
     "henfeed": "node shot.js \"\" life185.js",
     "exercise": "node shot.js \"\" life186.js",
-    "horsebath": "node shot.js \"\" life187.js"
+    "horsebath": "node shot.js \"\" life187.js",
+    "seine": "node shot.js \"\" life188.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
