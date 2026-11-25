@@ -137,7 +137,8 @@
     "nest": "node shot.js \"\" life156.js",
     "photographer": "node shot.js \"\" life157.js",
     "chafer": "node shot.js \"\" life158.js",
-    "plough": "node shot.js \"\" life159.js"
+    "plough": "node shot.js \"\" life159.js",
+    "sow": "node shot.js \"\" life160.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
