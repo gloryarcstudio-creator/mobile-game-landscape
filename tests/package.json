@@ -99,7 +99,8 @@
     "otter": "node shot.js \"\" life118.js",
     "shepherd": "node shot.js \"\" life119.js",
     "magpie": "node shot.js \"\" life120.js",
-    "hat": "node shot.js \"\" life121.js"
+    "hat": "node shot.js \"\" life121.js",
+    "milk": "node shot.js \"\" life122.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
