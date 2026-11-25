@@ -96,7 +96,8 @@
     "rooks": "node shot.js \"\" life115.js",
     "laundry": "node shot.js \"\" life116.js",
     "nightingale": "node shot.js \"\" life117.js",
-    "otter": "node shot.js \"\" life118.js"
+    "otter": "node shot.js \"\" life118.js",
+    "shepherd": "node shot.js \"\" life119.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
