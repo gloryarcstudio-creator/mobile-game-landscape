@@ -106,7 +106,7 @@
     "leapfrog": "node shot.js \"\" life125.js",
     "fieldfare": "node shot.js \"\" life126.js",
     "umbrella": "node shot.js \"\" life127.js",
-    "laundry": "node shot.js \"\" life128.js",
+    "clothesline": "node shot.js \"\" life128.js",
     "hoop": "node shot.js \"\" life129.js",
     "kingfisher": "node shot.js \"\" life130.js",
     "plane": "node shot.js \"\" life131.js",
@@ -135,7 +135,8 @@
     "dig": "node shot.js \"\" life154.js",
     "badminton": "node shot.js \"\" life155.js",
     "nest": "node shot.js \"\" life156.js",
-    "photo": "node shot.js \"\" life157.js"
+    "photographer": "node shot.js \"\" life157.js",
+    "chafer": "node shot.js \"\" life158.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
