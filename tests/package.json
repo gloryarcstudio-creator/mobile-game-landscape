@@ -228,7 +228,8 @@
     "gold": "node shot.js \"\" life247.js",
     "rez": "node shot.js \"\" life248.js",
     "valenok": "node shot.js \"\" life249.js",
-    "kar": "node shot.js \"\" life250.js"
+    "kar": "node shot.js \"\" life250.js",
+    "pozem": "node shot.js \"\" life251.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
