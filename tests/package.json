@@ -196,7 +196,8 @@
     "split": "node shot.js \"\" life215.js",
     "watering": "node shot.js \"\" life216.js",
     "sap": "node shot.js \"\" life217.js",
-    "balloons": "node shot.js \"\" life218.js"
+    "balloons": "node shot.js \"\" life218.js",
+    "calf": "node shot.js \"\" life219.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
