@@ -245,7 +245,8 @@
     "goldeneye": "node shot.js \"\" life264.js",
     "terramir": "node shot.js \"\" life265.js",
     "terramir-ui": "node shot.js \"\" tm265.js",
-    "terramir-houses": "node shot.js \"\" look265b.js"
+    "terramir-houses": "node shot.js \"\" look265b.js",
+    "udo": "node shot.js \"\" life266.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
