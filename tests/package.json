@@ -220,7 +220,8 @@
     "dodge": "node shot.js \"\" life239.js",
     "luzha": "node shot.js \"\" life240.js",
     "jackdaw": "node shot.js \"\" life241.js",
-    "zay": "node shot.js \"\" life242.js"
+    "zay": "node shot.js \"\" life242.js",
+    "eclipse": "node shot.js \"\" life243.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
