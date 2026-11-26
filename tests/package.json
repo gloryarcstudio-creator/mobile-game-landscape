@@ -260,7 +260,8 @@
     "tern": "node shot.js \"\" life277.js",
     "scythe": "node shot.js \"\" life278.js",
     "uha": "node shot.js \"\" life279.js",
-    "olp": "node shot.js \"\" life280.js"
+    "olp": "node shot.js \"\" life280.js",
+    "gmk": "node shot.js \"\" life281.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
