@@ -230,7 +230,8 @@
     "valenok": "node shot.js \"\" life249.js",
     "kar": "node shot.js \"\" life250.js",
     "pozem": "node shot.js \"\" life251.js",
-    "ruc": "node shot.js \"\" life252.js"
+    "ruc": "node shot.js \"\" life252.js",
+    "chip": "node shot.js \"\" life253.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
