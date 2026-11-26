@@ -223,7 +223,8 @@
     "zay": "node shot.js \"\" life242.js",
     "eclipse": "node shot.js \"\" life243.js",
     "flake": "node shot.js \"\" life244.js",
-    "cloudsh": "node shot.js \"\" life245.js"
+    "cloudsh": "node shot.js \"\" life245.js",
+    "more": "node shot.js \"\" life246.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
