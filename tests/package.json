@@ -252,7 +252,8 @@
     "owlet": "node shot.js \"\" life269.js",
     "nets": "node shot.js \"\" life270.js",
     "lapta": "node shot.js \"\" life271.js",
-    "loon": "node shot.js \"\" life272.js"
+    "loon": "node shot.js \"\" life272.js",
+    "grl": "node shot.js \"\" life273.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
