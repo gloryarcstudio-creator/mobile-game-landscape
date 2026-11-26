@@ -254,7 +254,8 @@
     "lapta": "node shot.js \"\" life271.js",
     "loon": "node shot.js \"\" life272.js",
     "grl": "node shot.js \"\" life273.js",
-    "shell": "node shot.js \"\" life274.js"
+    "shell": "node shot.js \"\" life274.js",
+    "pelican": "node shot.js \"\" life275.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
