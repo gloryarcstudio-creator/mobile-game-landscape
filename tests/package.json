@@ -231,7 +231,8 @@
     "kar": "node shot.js \"\" life250.js",
     "pozem": "node shot.js \"\" life251.js",
     "ruc": "node shot.js \"\" life252.js",
-    "chip": "node shot.js \"\" life253.js"
+    "chip": "node shot.js \"\" life253.js",
+    "nuthatch": "node shot.js \"\" life254.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
