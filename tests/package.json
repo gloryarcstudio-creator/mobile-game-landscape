@@ -246,7 +246,8 @@
     "terramir": "node shot.js \"\" life265.js",
     "terramir-ui": "node shot.js \"\" tm265.js",
     "terramir-houses": "node shot.js \"\" look265b.js",
-    "udo": "node shot.js \"\" life266.js"
+    "udo": "node shot.js \"\" life266.js",
+    "puffin": "node shot.js \"\" life267.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
