@@ -257,7 +257,8 @@
     "shell": "node shot.js \"\" life274.js",
     "pelican": "node shot.js \"\" life275.js",
     "kls": "node shot.js \"\" life276.js",
-    "tern": "node shot.js \"\" life277.js"
+    "tern": "node shot.js \"\" life277.js",
+    "scythe": "node shot.js \"\" life278.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
