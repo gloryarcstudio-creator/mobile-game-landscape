@@ -204,7 +204,8 @@
     "tits": "node shot.js \"\" life223.js",
     "brooms": "node shot.js \"\" life224.js",
     "splash": "node shot.js \"\" life225.js",
-    "butter": "node shot.js \"\" life226.js"
+    "butter": "node shot.js \"\" life226.js",
+    "pheasant": "node shot.js \"\" life227.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
