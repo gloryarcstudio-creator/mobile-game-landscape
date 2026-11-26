@@ -192,7 +192,8 @@
     "pigs": "node shot.js \"\" life211.js",
     "tarboat": "node shot.js \"\" life212.js",
     "thresh": "node shot.js \"\" life213.js",
-    "sandpiper": "node shot.js \"\" life214.js"
+    "sandpiper": "node shot.js \"\" life214.js",
+    "split": "node shot.js \"\" life215.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
