@@ -184,7 +184,8 @@
     "sfort": "node shot.js \"\" life203.js",
     "bort": "node shot.js \"\" life204.js",
     "grebe": "node shot.js \"\" life205.js",
-    "tadp": "node shot.js \"\" life206.js"
+    "tadp": "node shot.js \"\" life206.js",
+    "sack": "node shot.js \"\" life207.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
