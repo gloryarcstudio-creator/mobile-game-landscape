@@ -179,7 +179,8 @@
     "juggler": "node shot.js \"\" life198.js",
     "cormorant": "node shot.js \"\" life199.js",
     "foxcubs": "node shot.js \"\" life200.js",
-    "crayfish": "node shot.js \"\" life201.js"
+    "crayfish": "node shot.js \"\" life201.js",
+    "rut": "node shot.js \"\" life202.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
