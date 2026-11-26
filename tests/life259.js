@@ -1,4 +1,4 @@
-// v259: «Гуси-лебеди». telNow() sends up to six home kids to one cell; kidSim steps to fixed moments of a round (chant, run with wing arms, the wolf catches).
+// v259: «Испорченный телефон». telNow() sends up to six home kids to one cell; kidSim steps to fixed moments of a round (think, whispers, say, laugh).
 const fs = require('fs'), SP = require('path').join(__dirname,'shots') + '/';
 module.exports = async (run) => {
   const save = fs.readFileSync(__dirname + '/latesave70.json', 'utf8');
