@@ -182,7 +182,8 @@
     "crayfish": "node shot.js \"\" life201.js",
     "rut": "node shot.js \"\" life202.js",
     "sfort": "node shot.js \"\" life203.js",
-    "bort": "node shot.js \"\" life204.js"
+    "bort": "node shot.js \"\" life204.js",
+    "grebe": "node shot.js \"\" life205.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
