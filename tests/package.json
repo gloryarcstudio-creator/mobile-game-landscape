@@ -207,7 +207,8 @@
     "butter": "node shot.js \"\" life226.js",
     "pheasant": "node shot.js \"\" life227.js",
     "chizhik": "node shot.js \"\" life228.js",
-    "fluff": "node shot.js \"\" life229.js"
+    "fluff": "node shot.js \"\" life229.js",
+    "striders": "node shot.js \"\" life230.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
