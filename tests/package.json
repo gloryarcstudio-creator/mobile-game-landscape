@@ -188,7 +188,8 @@
     "sack": "node shot.js \"\" life207.js",
     "wattle": "node shot.js \"\" life208.js",
     "martin": "node shot.js \"\" life209.js",
-    "barrel": "node shot.js \"\" life210.js"
+    "barrel": "node shot.js \"\" life210.js",
+    "pigs": "node shot.js \"\" life211.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
