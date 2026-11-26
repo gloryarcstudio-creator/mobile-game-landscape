@@ -249,7 +249,8 @@
     "udo": "node shot.js \"\" life266.js",
     "puffin": "node shot.js \"\" life267.js",
     "kosh": "node shot.js \"\" life268.js",
-    "owlet": "node shot.js \"\" life269.js"
+    "owlet": "node shot.js \"\" life269.js",
+    "nets": "node shot.js \"\" life270.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
