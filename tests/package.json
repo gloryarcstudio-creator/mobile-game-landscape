@@ -199,7 +199,8 @@
     "balloons": "node shot.js \"\" life218.js",
     "calf": "node shot.js \"\" life219.js",
     "tightrope": "node shot.js \"\" life220.js",
-    "fir": "node shot.js \"\" life221.js"
+    "fir": "node shot.js \"\" life221.js",
+    "glider": "node shot.js \"\" life222.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
