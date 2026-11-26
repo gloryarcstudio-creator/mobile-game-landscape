@@ -187,7 +187,8 @@
     "tadp": "node shot.js \"\" life206.js",
     "sack": "node shot.js \"\" life207.js",
     "wattle": "node shot.js \"\" life208.js",
-    "martin": "node shot.js \"\" life209.js"
+    "martin": "node shot.js \"\" life209.js",
+    "barrel": "node shot.js \"\" life210.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
