@@ -253,7 +253,8 @@
     "nets": "node shot.js \"\" life270.js",
     "lapta": "node shot.js \"\" life271.js",
     "loon": "node shot.js \"\" life272.js",
-    "grl": "node shot.js \"\" life273.js"
+    "grl": "node shot.js \"\" life273.js",
+    "shell": "node shot.js \"\" life274.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
