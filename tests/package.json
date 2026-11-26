@@ -177,7 +177,8 @@
     "lapwing": "node shot.js \"\" life196.js",
     "eggs": "node shot.js \"\" life197.js",
     "juggler": "node shot.js \"\" life198.js",
-    "cormorant": "node shot.js \"\" life199.js"
+    "cormorant": "node shot.js \"\" life199.js",
+    "foxcubs": "node shot.js \"\" life200.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
