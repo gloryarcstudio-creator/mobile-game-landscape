@@ -226,7 +226,8 @@
     "cloudsh": "node shot.js \"\" life245.js",
     "more": "node shot.js \"\" life246.js",
     "gold": "node shot.js \"\" life247.js",
-    "rez": "node shot.js \"\" life248.js"
+    "rez": "node shot.js \"\" life248.js",
+    "valenok": "node shot.js \"\" life249.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
