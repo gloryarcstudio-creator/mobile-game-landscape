@@ -210,7 +210,8 @@
     "fluff": "node shot.js \"\" life229.js",
     "striders": "node shot.js \"\" life230.js",
     "sunrain": "node shot.js \"\" life231.js",
-    "dew": "node shot.js \"\" life232.js"
+    "dew": "node shot.js \"\" life232.js",
+    "raft": "node shot.js \"\" life233.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
