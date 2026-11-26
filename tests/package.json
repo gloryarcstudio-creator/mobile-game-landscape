@@ -235,7 +235,8 @@
     "nuthatch": "node shot.js \"\" life254.js",
     "hockey": "node shot.js \"\" life255.js",
     "gus": "node shot.js \"\" life256.js",
-    "nightjar": "node shot.js \"\" life257.js"
+    "nightjar": "node shot.js \"\" life257.js",
+    "mushstr": "node shot.js \"\" life258.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
