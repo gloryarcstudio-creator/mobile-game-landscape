@@ -255,7 +255,8 @@
     "loon": "node shot.js \"\" life272.js",
     "grl": "node shot.js \"\" life273.js",
     "shell": "node shot.js \"\" life274.js",
-    "pelican": "node shot.js \"\" life275.js"
+    "pelican": "node shot.js \"\" life275.js",
+    "kls": "node shot.js \"\" life276.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
