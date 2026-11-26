@@ -212,7 +212,8 @@
     "sunrain": "node shot.js \"\" life231.js",
     "dew": "node shot.js \"\" life232.js",
     "raft": "node shot.js \"\" life233.js",
-    "jelly": "node shot.js \"\" life234.js"
+    "jelly": "node shot.js \"\" life234.js",
+    "iceyacht": "node shot.js \"\" life235.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
