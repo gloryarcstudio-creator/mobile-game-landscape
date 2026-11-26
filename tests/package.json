@@ -197,7 +197,8 @@
     "watering": "node shot.js \"\" life216.js",
     "sap": "node shot.js \"\" life217.js",
     "balloons": "node shot.js \"\" life218.js",
-    "calf": "node shot.js \"\" life219.js"
+    "calf": "node shot.js \"\" life219.js",
+    "tightrope": "node shot.js \"\" life220.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
