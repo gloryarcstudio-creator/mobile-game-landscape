@@ -16,7 +16,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     html = wrap('../prototype/landscape.html'); await page.reload(); await page.waitForTimeout(2000);
     const now = await page.evaluate(() => { const g = window.__game; g.sim(20); return 'pop ' + g.pop + ' free ' + g.free + ' b ' + g.buildings.map(b => b.t + (b.done ? '' : '*')).join(',') + ' goal ' + g.goalIdx() + ' deeds ' + g.deeds.join(' ') + ' chip: ' + document.getElementById('taskBtn').textContent + ' help ' + document.getElementById('help').hidden; });
     const news = await page.evaluate(() => { const n = document.getElementById('news'), was = !n.hidden; n.hidden = true; return was; });
-    await page.click('#chipFolk'); await page.waitForTimeout(200); const rows = await page.locator('.wrow').count(); await page.click('#wX'); await page.click('#taskBtn'); await page.waitForTimeout(200); await page.click('#jClose');
+    await page.click('#chipFolk'); await page.waitForTimeout(200); const rows = await page.locator('.wrow').count(); await page.click('#wX'); await page.click('#taskBtn'); await page.waitForTimeout(200); if (await page.locator('#jClose').isVisible()) await page.click('#jClose'); // since v265 the task button is «Следующий шаг»
     console.log('v' + v + ' -> now | played: ' + played + '| old save: ' + old + '\n   now: ' + now + ' | work rows ' + rows + ' | news shown ' + news + ' | errors: ' + (errs.length ? errs.slice(0, 3).join(' ; ') : 'none'));
     await ctx.close();
   }

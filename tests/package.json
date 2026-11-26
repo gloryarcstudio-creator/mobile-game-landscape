@@ -242,7 +242,10 @@
     "carve": "node shot.js \"\" life261.js",
     "roe": "node shot.js \"\" life262.js",
     "cep": "node shot.js \"\" life263.js",
-    "goldeneye": "node shot.js \"\" life264.js"
+    "goldeneye": "node shot.js \"\" life264.js",
+    "terramir": "node shot.js \"\" life265.js",
+    "terramir-ui": "node shot.js \"\" tm265.js",
+    "terramir-houses": "node shot.js \"\" look265b.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

@@ -12,7 +12,7 @@ module.exports = async (run) => {
     console.log(nm, info);
     const shot = n => page.screenshot({ path: SP + 'u37-' + nm + '-' + n + '.png' });
     await shot('hud');
-    await page.click('#taskBtn', O); await page.waitForTimeout(500); await shot('journal');
+    await page.click('#taskBtn', O); await page.waitForTimeout(500); if (!(await page.locator('#journal').isVisible())) { /* since v265 the task button is «Следующий шаг»; the journal opens from the harbour sheet */ await page.evaluate(() => { for (const e of document.querySelectorAll('.sheet')) e.hidden = true; window.__game.openJ(); }); await page.waitForTimeout(500); } await shot('journal');
     const jm = await page.evaluate(() => { const c = document.querySelector('#journal .card'), l = document.getElementById('jList'); const sc = [c, l].find(e => e.scrollHeight > e.clientHeight + 4) || c; return { rows: l.children.length, scrollH: sc.scrollHeight, clientH: sc.clientHeight }; });
     console.log(nm, 'journal rows', jm.rows, 'scroll', jm.scrollH, 'of', jm.clientH, '=', (jm.scrollH / jm.clientH).toFixed(1), 'screens');
     await page.evaluate(() => { const c = document.querySelector('#journal .card'), l = document.getElementById('jList'); const sc = [c, l].find(e => e.scrollHeight > e.clientHeight + 4) || c; sc.scrollTop = sc.scrollHeight; });

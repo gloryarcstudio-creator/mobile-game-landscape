@@ -13,6 +13,8 @@ fs.mkdirSync(out, { recursive: true });
   const run = async (name, w, h, fn) => {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1), ...(process.env.TOUCH ? { hasTouch: true, isMobile: true } : {}) });
     const errs = [];
+    // since v265 a reloaded tab resumes its own last town from sessionStorage: clear it so a test's save is the one that loads
+    const reload0 = page.reload.bind(page); page.reload = async (...a) => { await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) {} window.addEventListener('visibilitychange', e => e.stopImmediatePropagation(), true); }).catch(() => {}); return reload0(...a); }; // and no save on the way out: it would overwrite the save the test just put in
     page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
     await page.route('**/*', r => {

@@ -2,7 +2,7 @@
 const SP = (process.env.SHOTS || require('path').join(__dirname, 'shots')) + '/';
 module.exports = async (run) => {
   await run('bal40', 844, 390, async page => {
-    await page.click('#helpGo');
+    if (await page.locator('#helpGo').isVisible()) await page.click('#helpGo'); // since v265 help is hidden at start
     const out = await page.evaluate(() => { const g = window.__game, log = [], seen = {}; const T = () => Math.round(g.time);
       const mark = (k) => { if (!seen[k]) { seen[k] = T(); log.push(T() + 's  ' + k + '  [w' + g.wood + ' p' + g.planks + ' s' + g.stone + ' f' + g.food + ' pop' + g.pop + ' free' + g.free + ']'); } };
       const has = t => g.buildings.some(b => b.t === t), done = t => g.buildings.some(b => b.t === t && b.done && !b.ruin), count = t => g.buildings.filter(b => b.t === t).length;
