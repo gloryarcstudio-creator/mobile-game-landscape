@@ -175,7 +175,8 @@
     "hoopoe": "node shot.js \"\" life194.js",
     "roof": "node shot.js \"\" life195.js",
     "lapwing": "node shot.js \"\" life196.js",
-    "eggs": "node shot.js \"\" life197.js"
+    "eggs": "node shot.js \"\" life197.js",
+    "juggler": "node shot.js \"\" life198.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
