@@ -236,7 +236,8 @@
     "hockey": "node shot.js \"\" life255.js",
     "gus": "node shot.js \"\" life256.js",
     "nightjar": "node shot.js \"\" life257.js",
-    "mushstr": "node shot.js \"\" life258.js"
+    "mushstr": "node shot.js \"\" life258.js",
+    "tel": "node shot.js \"\" life259.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
