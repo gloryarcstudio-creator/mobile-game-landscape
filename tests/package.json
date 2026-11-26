@@ -218,7 +218,8 @@
     "mooseswim": "node shot.js \"\" life237.js",
     "diamond": "node shot.js \"\" life238.js",
     "dodge": "node shot.js \"\" life239.js",
-    "luzha": "node shot.js \"\" life240.js"
+    "luzha": "node shot.js \"\" life240.js",
+    "jackdaw": "node shot.js \"\" life241.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
