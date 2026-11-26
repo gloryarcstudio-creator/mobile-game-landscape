@@ -261,7 +261,8 @@
     "scythe": "node shot.js \"\" life278.js",
     "uha": "node shot.js \"\" life279.js",
     "olp": "node shot.js \"\" life280.js",
-    "gmk": "node shot.js \"\" life281.js"
+    "gmk": "node shot.js \"\" life281.js",
+    "vsm": "node shot.js \"\" life282.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
