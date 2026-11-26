@@ -248,7 +248,8 @@
     "terramir-houses": "node shot.js \"\" look265b.js",
     "udo": "node shot.js \"\" life266.js",
     "puffin": "node shot.js \"\" life267.js",
-    "kosh": "node shot.js \"\" life268.js"
+    "kosh": "node shot.js \"\" life268.js",
+    "owlet": "node shot.js \"\" life269.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
