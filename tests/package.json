@@ -222,7 +222,8 @@
     "jackdaw": "node shot.js \"\" life241.js",
     "zay": "node shot.js \"\" life242.js",
     "eclipse": "node shot.js \"\" life243.js",
-    "flake": "node shot.js \"\" life244.js"
+    "flake": "node shot.js \"\" life244.js",
+    "cloudsh": "node shot.js \"\" life245.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
