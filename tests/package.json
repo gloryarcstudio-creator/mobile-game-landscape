@@ -240,7 +240,8 @@
     "tel": "node shot.js \"\" life259.js",
     "sht": "node shot.js \"\" life260.js",
     "carve": "node shot.js \"\" life261.js",
-    "roe": "node shot.js \"\" life262.js"
+    "roe": "node shot.js \"\" life262.js",
+    "cep": "node shot.js \"\" life263.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
