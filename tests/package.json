@@ -280,7 +280,8 @@
     "glh": "node shot.js \"\" life297.js",
     "sus": "node shot.js \"\" life298.js",
     "kvr": "node shot.js \"\" life299.js",
-    "kry": "node shot.js \"\" life300.js"
+    "kry": "node shot.js \"\" life300.js",
+    "kzt": "node shot.js \"\" life301.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
