@@ -302,7 +302,8 @@
     "vdr": "node shot.js \"\" life319.js",
     "mel": "node shot.js \"\" life320.js",
     "lgk": "node shot.js \"\" life321.js",
-    "fks": "node shot.js \"\" life322.js"
+    "fks": "node shot.js \"\" life322.js",
+    "brk": "node shot.js \"\" life323.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
