@@ -298,7 +298,8 @@
     "bog": "node shot.js \"\" life315.js",
     "ork": "node shot.js \"\" life316.js",
     "osl": "node shot.js \"\" life317.js",
-    "srl": "node shot.js \"\" life318.js"
+    "srl": "node shot.js \"\" life318.js",
+    "vdr": "node shot.js \"\" life319.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
