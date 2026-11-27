@@ -278,7 +278,8 @@
     "ezh": "node shot.js \"\" life295.js",
     "tlk": "node shot.js \"\" life296.js",
     "glh": "node shot.js \"\" life297.js",
-    "sus": "node shot.js \"\" life298.js"
+    "sus": "node shot.js \"\" life298.js",
+    "kvr": "node shot.js \"\" life299.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
