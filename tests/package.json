@@ -272,7 +272,8 @@
     "glb": "node shot.js \"\" life289.js",
     "bsg": "node shot.js \"\" life290.js",
     "sbk": "node shot.js \"\" life291.js",
-    "kdr": "node shot.js \"\" life292.js"
+    "kdr": "node shot.js \"\" life292.js",
+    "kps": "node shot.js \"\" life293.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
