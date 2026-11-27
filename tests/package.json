@@ -304,7 +304,8 @@
     "lgk": "node shot.js \"\" life321.js",
     "fks": "node shot.js \"\" life322.js",
     "brk": "node shot.js \"\" life323.js",
-    "psd": "node shot.js \"\" life324.js"
+    "psd": "node shot.js \"\" life324.js",
+    "terramir342": "node shot.js \"\" life325.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

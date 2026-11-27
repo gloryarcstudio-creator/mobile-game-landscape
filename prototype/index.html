@@ -196,6 +196,7 @@ button.chip{border:0;font-family:inherit;font-weight:800;font-size:15px;color:in
 .hud{padding:16px 20px 13px}.top .left{padding-top:73px}.res{gap:4px}.chip{padding:6px 9px;min-height:30px;font-size:13px}.chip small{font-size:11px}.dot{width:12px;height:12px}.top .task{text-align:left;border-radius:10px;padding:9px 12px}.task b{color:#f6ce87}.right .ib{height:36px;min-width:36px;width:auto;padding:0 9px}.bottom .row{border-radius:12px}.row button{font-size:14px}.hint{background:rgba(248,247,229,.93);font-size:12px;max-width:min(540px,97vw)}#bayAtlasBtn{position:fixed;top:62px;right:20px;padding:3px;border:1px solid #d4e4d2;border-radius:10px;background:#284c50;box-shadow:0 2px 8px #21494544;cursor:pointer;z-index:2;color:#f6f3dd;overflow:hidden}#bayMini{display:block;width:98px;height:56px;border-radius:7px}#bayAtlasBtn span{display:block;font:650 11px var(--font);padding:2px 0}.sheet{z-index:9}.toast{z-index:12;top:auto;bottom:145px;pointer-events:none}.bayCard{position:relative;background:#f4f0e4;color:#223c36;border:1px solid #fff8e7;text-align:left;padding:24px;max-width:535px;width:min(535px,96vw);border-radius:19px;box-shadow:0 18px 65px #142a324f;overflow:auto;max-height:90dvh}.bayClose{position:absolute;right:16px;top:15px;border:0;border-radius:50%;width:34px;height:34px;background:#e2dfcf;color:#29443d;font-size:22px;cursor:pointer}.bayKicker{margin:1px 0 7px;color:#607869}.bayCard h2{font-size:38px;line-height:1.04;margin:0 0 16px}.bayTabs{display:flex;gap:2px;border-bottom:1px solid #c9cabb;margin-bottom:15px}.bayTabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 15px;color:#57685c;font:650 13px var(--font);cursor:pointer}.bayTabs button[aria-selected=true]{color:#23483e;border-color:#41715e}.bayMap{width:100%;display:block;border-radius:10px;aspect-ratio:2.25;object-fit:fill;background:#51888f}.bayCard h3{font-size:25px;margin:14px 0 5px}.bayCard p:not(.bayKicker){font-size:14px;line-height:1.5;margin:5px 0 14px}.bayPrimary,.bayPlaces button,.bayCards button,.baySecondary{font:650 14px var(--font);cursor:pointer}.bayPrimary{background:#2e584b;color:#fff5dc;padding:12px 16px;border:0;border-radius:9px}.baySecondary{background:#e3e5d8;color:#305545;border:0;border-radius:8px;padding:9px 12px;margin:5px 6px 1px 0}.bayPlaces button{display:block;width:100%;padding:10px 4px;text-align:left;background:none;border:0;border-bottom:1px solid #d6d7c9;color:#283e38}.bayPlaces i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.bayPlaces small{float:right;font-weight:500;color:#596b60}.bayCards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bayCards button{display:flex;flex-direction:column;text-align:left;align-items:flex-start;border:1px solid #cecfbf;border-radius:9px;background:#e9e7d9;padding:10px;color:#2c433b;position:relative;min-height:136px}.bayCards button:disabled{color:#5c6258;cursor:default}.bayCards img{order:-1;width:74px;height:68px;align-self:center;object-fit:contain}.bayCards small{font:500 11px/1.33 var(--font);margin-top:3px}.bayPlaces,.bayCards{margin:10px 0}.baySheetFooter{margin-top:12px}.bayStep{font:700 11px var(--font);color:#68796d;letter-spacing:.06em}.bayHidden{display:none!important}body.photo #bayBrand,body.photo #bayAtlasBtn{display:none}
 @media(max-width:620px),(max-height:470px){.hud{padding:8px 8px 6px}.top .left{padding-top:46px}#bayBrand{top:9px;left:10px}#bayBrand span{font-size:8px}#bayBrand h1{font-size:23px}.chip{padding:4px 6px;min-height:24px;font-size:11px}.chip small{font-size:9px}.top .task{padding:5px 8px;font-size:11px;max-width:min(64vw,280px)}.task b{font-size:9px}.right .ib{height:30px;min-width:29px;padding:0 5px}#bayAtlasBtn{top:46px;right:9px}#bayMini{width:61px;height:36px}#bayAtlasBtn span{font-size:9px}.bayCard{padding:15px;max-height:93dvh}.bayCard h2{font-size:29px;margin-bottom:7px}.bayTabs{margin-bottom:8px}.bayMap{max-height:160px}.row button{padding:0 10px}.hint{font-size:10px}.bayPlaces small{float:none;margin-left:7px}.toast{bottom:115px}}
 
+#baySheet{box-sizing:border-box;grid-template-columns:minmax(0,1fr)}#baySheet .bayCard{box-sizing:border-box;width:100%;min-width:0;max-width:535px}#bayContent{min-width:0}#baySheet .bayPlaces button,#baySheet .bayPlan{box-sizing:border-box}#baySheet .bayMap{max-width:100%}
 .bayPlans{border-top:1px solid #d5d6c7;margin-top:14px;padding-top:10px;font-size:13px}.bayPlans summary{cursor:pointer;font-weight:650}.bayPlan{background:none;border:0;border-bottom:1px solid #dbdbce;color:#335447;display:block;text-align:left;font:550 13px var(--font);width:100%;padding:9px 1px;cursor:pointer}
 </style>
 <canvas id="c" tabindex="0" aria-label="Игровой мир"></canvas>
@@ -333,11 +334,11 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
       <dt>Облака</dt><dd>Первый остров откроется, когда к нему появится путь. Дальнюю землю открывают исследователи.</dd>
       <dt>Цели</dt><dd>Кнопка «Следующий шаг» подскажет, чем заняться сейчас.</dd>
       <dt>Просьбы</dt><dd>Позже жители начнут просить о мелочах: скамью, дорожку, пруд. Просьба записана в журнале, срока у неё нет.</dd>
-      <dt>Сезоны</dt><dd>Каждые 6 минут игры приходит новое время года: весенние бабочки, осенний листопад, зимний снег. На хозяйство сезоны не влияют.</dd>
-      <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись сама записывает главные события по годам и временам года: новые здания, открытые земли, гостей, первых снеговиков.</dd>
+      <dt>Постоянное лето</dt><dd>Автоматическая смена сезонов отключена. Долина сохраняет летний облик; снежное нагорье остаётся отдельной областью. Ветер, облака, вода и вечер продолжают двигаться и меняться.</dd>
+      <dt>Имя и летопись</dt><dd>В журнале можно дать поселению имя и открыть летопись. Летопись записывает главные события с отметкой проведённого в игре времени: новые здания, открытые земли и гостей.</dd>
       <dt>Блокнот наблюдений</dt><dd>Позже в журнале появляется блокнот: 381 записей о птицах, зверях и событиях долины с подсказками, где и когда их искать. Приблизьте камеру, когда кто-то из них на экране, и он запишется в блокнот.</dd>
-      <dt>Зима и весна</dt><dd>Зимой пруды замерзают, а свободные жители лепят у домов снеговиков. Весной снеговики тают, а на лугах распускаются полевые цветы.</dd>
-      <dt>Праздники сезонов</dt><dd>В начале каждого времени года жители празднуют у ратуши, а рядом с ней появляется украшение: весной майское дерево, у которого танцуют, летом костёр, у которого собираются по вечерам, осенью урожай, зимой ёлка с огоньками. Если на новой земле стоит Народный дом, жители и дети оттуда празднуют у него.</dd>
+      <dt>Облик мира</dt><dd>В меню «Мир» можно вручную выбрать снежный, скалистый, песчаный или лесной облик. Поселение и постройки сохраняются.</dd>
+      <dt>Летние вечера</dt><dd>У ратуши остаётся летнее украшение: костёр, у которого жители собираются по вечерам. Праздники при достижениях поселения продолжаются.</dd>
       <dt>Животные</dt><dd>У ткацкой мастерской и ферм пасутся овцы, у домов живут кошки, а на опушках леса иногда показываются олени. Олени пугливые: если житель подойдёт близко, они убегут в лес.</dd>
       <dt>Снимок долины</dt><dd>Кнопка «Сохранить снимок долины» в этом окне делает картинку без кнопок. Её можно сохранить на устройство или отправить.</dd>
       <dt>Дальний островок</dt><dd>Когда восстановлена смотровая башня, с неё видно островок на юге. На нём стоит старая обсерватория: проложите туда мост и восстановите её, и находки будут попадаться вдвое чаще.</dd>
@@ -348,7 +349,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
     <button class="btn no" id="soundBtn">Звук: включён</button>
     <button class="btn no" id="musicBtn">Музыка: включена</button>
     <button class="btn no" id="gfxBtn">Графика: красивая</button>
-    <button class="btn no" id="weatherBtn">Погода, вечер и сезоны: включены</button>
+    <button class="btn no" id="weatherBtn">Погода и вечер: включены · постоянное лето</button>
     <button class="btn no" id="hapticBtn" hidden>Вибрация: включена</button>
     <button class="btn no" id="photoBtn">Спрятать кнопки и полюбоваться</button>
     <button class="btn no" id="snapBtn">Сохранить снимок долины</button>
@@ -397,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: постоянное лето и подробный облик долины. Времена года больше не сменяются, а в летописи и блокноте вместо лет теперь часы и минуты игры. Песок, вода, камни, трава и деревья стали подробнее, у домов появились варианты отделки, а улучшенные дома обзаводятся клумбами, оградами, мощением и фонарями. Острова на новой карте стали шире, Большой остров открывается вторым плаванием, и есть три новых ландшафтных проекта. Старые сохранения переносятся сами.</span></div>
       <div class="goal"><i>★</i><span>Новое: посиделки на лавочке. Трое соседей садятся на лавочку у дома и болтают, а когда мимо кто-то идёт, все разом поворачивают головы ему вслед и потом шепчутся.</span></div>
       <div class="goal"><i>★</i><span>Новое: барашки на волнах. В сильный ветер на открытой воде появляются белые гребни: они бегут по ветру и рассыпаются пеной.</span></div>
       <div class="goal"><i>★</i><span>Новое: фокусник. В погожий день житель ставит столик с цилиндром, соседи собираются посмотреть: он машет волшебной палочкой, вытягивает из шляпы цветные платки, а потом выпускает белого голубя. Зрители прыгают и хлопают.</span></div>
@@ -650,7 +652,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
       <div class="goal"><i>★</i><span>Новое управление и земля. В обычном режиме один палец двигает карту, а кнопка «Земля» включает изменение земли; повторное нажатие возвращает камеру. Двумя пальцами карту двигают и приближают, поворот теперь только стрелками, а если второй палец коснулся во время мазка, мазок отменяется. Кнопка «↶ Назад» отменяет до 20 последних мазков до подтверждения. Земля меняется от −6 до +12: морское дно стало ступенчатым и глубоким, высоко на горах появляются скалы и снег. Между −1, 0 и +1 работа бесплатна, превращение воды в сушу и остальные слои стоят камень, цена видна до подтверждения. Новые острова можно поднимать до 5 клеток от открытого берега, эта полоса подсвечена бирюзовой сеткой. Окно «Земли за облаками» в «?» и в «Мир» показывает, как открыть каждую землю; оно открывается и по нажатию на облака.</span></div>
       <div class="goal"><i>★</i><span>Новое: лодочная станция, ещё одно главное здание на площадке 4×4. Её ставят после верфи на низком берегу у открытой воды, и мостки смотрят на воду. Весной и летом днём жители берут лодки, гребут по озеру или по морю, отдыхают на воде и возвращаются к мосткам; вечером, в дождь и осенью лодки ждут у мостков, а зимой их убирают в сарай. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 132 записи.</span></div>
       <div class="goal"><i>★</i><span>Новое: Народный дом, второе главное здание для праздников. Его строят на площадке 4×4 только на новой земле. Когда поселение празднует, жители и дети с новых земель собираются у Народного дома, а не идут к далёкой ратуше. Над площадью на ветру вьётся флаг, в тихую погоду он повисает, а тёплыми вечерами на скамье у крыльца играет гармонист. Уют поселения +2, новое дело в журнале. В блокноте наблюдений теперь 131 запись.</span></div>
-      <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает четвёртое плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
+      <div class="goal"><i>★</i><span>Новое: Большой остров. Карта выросла на юг, и там под облаками лежит самая большая земля: лесистые холмы на западе, широкие луга посередине и озеро на востоке. Его открывает второе плавание с верфи, а потом туда можно провести мост с Южной земли или Лесного острова. На холме посреди острова стоят руины старого деревянного терема: восстановите его, и уюта в поселении станет на 3 больше. По лугам бродит стадо зубров, а весной и летом у озера танцуют журавли. Старые сохранения переносятся сами. В блокноте наблюдений теперь 130 записей.</span></div>
       <div class="goal"><i>★</i><span>Новое: ещё два главных здания на площадке 4×4. Постоялый двор: путники с торгового корабля идут от причала к нему и сидят за длинным столом во дворе, ночью и в дождь уходят в дом, а вечером один из них играет на скрипке; при дворе есть место ещё для 3 жителей. Конюшня: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки, и строительство идёт на четверть быстрее. В блокноте наблюдений теперь 128 записей.</span></div>
       <div class="goal"><i>★</i><span>Школа и ветряная мельница, главные здания на площадке 4×4: их можно ставить и на новых землях. Школа: весной, осенью и зимой днём в неё идут дети, звенит звонок, на уроках они в классе, а на переменке бегают по двору; летом каникулы, а поселению школа добавляет 3 уюта. Ветряная мельница поворачивает крылья навстречу ветру, в ветреный день они крутятся быстрее, а каждая доставка еды с ферм даёт на 1 больше. В блокноте наблюдений теперь 126 записей.</span></div>
       <div class="goal"><i>★</i><span>Забытые места новых земель. На Южной земле стоит старая усадьба с колоннами, на Горном острове горная крепость, на Лесном острове лесная сторожка с вышкой. Проведите туда мост и восстановите их: в усадьбе появится место ещё для 4 жителей, на башне крепости по вечерам зажигают сигнальный огонь, и торговый корабль приходит вдвое чаще, а лесник помогает лесорубам. На лугах Южной земли пасутся дикие лошади, над горой кружат орлы, а по лесу бродят лоси. В блокноте наблюдений теперь 124 записи.</span></div>
@@ -924,7 +926,7 @@ const lerp = (a,b,t) => a+(b-a)*t;
 const sstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
 
 /* ───────────── state ───────────── */
-const baseH=new Int8Array(N); // the land as it was before the player reshaped it
+const baseH=new Int8Array(N),naturalHeights284=new Int8Array(N),baseOverrides284=new Map(); // the land as it was before the player reshaped it
 let genV=2; // 1: the land of versions up to 58, 2: the taller hill of version 59; a save keeps the one it was made with
 function savedGen(txt){ try{ const s=JSON.parse(txt===undefined?(localStorage.getItem(SAVE_KEY)||'null'):txt); return s&&s.v===2&&s.h?(s.g===2?2:1):2; }catch(e){ return 2; } }
 const heights=new Int8Array(N), rock=new Uint8Array(N), obj=new Uint8Array(N), bld=new Uint8Array(N);
@@ -1133,6 +1135,95 @@ function shapeWater123(){
   }
 
 }
+// v284: a broader home valley and a southern settlement plain, with navigable sounds.
+const coast283Heights=new Int8Array(N),coast283Objects=new Uint8Array(N),naturalObjects284=new Uint8Array(N);
+function expandValleys284(){
+  coastIndex73(heights);
+  for(let c=0;c<N;c++)coast283Heights[c]=heights[c]===0?Math.max(MINL,1-coastDist73[c]):heights[c];
+  coast283Objects.set(obj);
+  const fixed=new Uint8Array(N);
+  for(const b of buildings)for(let z=b.j-1;z<=b.j+2;z++)for(let x=b.i-1;x<=b.i+2;x++)if(inb(x,z))fixed[idx(x,z)]=1;
+  const ellipse=(x,z,cx,cz,rx,rz)=>(1-Math.hypot((x-cx)/rx,(z-cz)/rz))*Math.min(rx,rz);
+  const assign=(c,k)=>{regionX[c]=k;regionB[c]=regionC[c]=regionD[c]=0;};
+  for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){
+    const c=idx(i,j),x=i+.5,z=j+.5,n=(fbm(x*.17+74,z*.19+3)-.5)*1.45;
+    if(fixed[c]||secret[c]||rock[c]||[T_ORCHARD,T_ARCH,T_FRUIT].includes(obj[c])||villageCell(c))continue;
+    // Open a sound south of the extended home shore. It stays connected at both ends.
+    if(x<28&&z>28.7&&z<32.3){
+      const channel=1.05-Math.abs(z-(30.55+.25*Math.sin(x*.31)));
+      if(channel>-.20){heights[c]=channel>.30?0:1;obj[c]=0;continue;}
+    }
+    if(x<25&&z>22.8&&z<30.0){
+      const f=Math.max(ellipse(x,z,8.0,24.7,7.3,4.6),ellipse(x,z,16,26.6,8.7,3.2))+n*.60;
+      // The mouth of the fishing harbour remains clear on the north-east side.
+      const fairway=x>15&&z<24.2+(x-15)*.10;
+      if(f>-.45&&!fairway){
+        heights[c]=Math.max(heights[c],f>.12?2:1);
+        if(heights[c]>=2){assign(c,0);if(f>1.0){heights[c]=2;obj[c]=0;}else if(!obj[c]&&hash(i+59,j+17)>.88)obj[c]=T_BUSH;}
+      }
+    }
+    // Unbroken building pads in the first valley; the landmark hill and all ruins stay.
+    if(x<23&&z<27&&heights[c]>=2&&!regionX[c]&&!regionB[c]&&!regionC[c]&&!regionD[c]){
+      const f=Math.max(ellipse(x,z,7.6,20.2,5.3,6.7),ellipse(x,z,17.8,12.8,3.8,5.0),ellipse(x,z,11.4,16.5,4.3,2.8));
+      if(f>.0&&heights[c]<=4){heights[c]=2;obj[c]=0;}
+    }
+    // Main building island: retain its wooded west, northern land bridge and lake.
+    if(z>48&&z<71){
+      const f=Math.max(ellipse(x,z,32.8,59.6,27,9.5),ellipse(x,z,18,61,13.7,8.7),ellipse(x,z,51,59.2,13.7,10.0))+n;
+      const oldLake=Math.hypot((x-50.5)/3.7,(z-52.6)/2.8)<1&&coast283Heights[c]<2;
+      // A sheltered south-eastern lagoon opens through the headland, not a closed puddle.
+      const lagoon=ellipse(x,z,51.5,64.7,6.0,2.7);
+      const inlet=(x>53&&x<66)?1.0-Math.abs(z-(65.2+(x-54)*.16)):-99;
+      if((lagoon>.0||inlet>.0)&&f>-.8){heights[c]=Math.max(lagoon,inlet)>.62?0:1;obj[c]=0;assign(c,4);continue;}
+      if(f>-.55&&!oldLake){
+        if(heights[c]<2){heights[c]=f>.20?2:1;obj[c]=0;}
+        if(heights[c]>=2){
+          assign(c,4);
+          const plain=ellipse(x,z,33.5,59.0,17.0,7.2);
+          if(plain>.0&&heights[c]<=3){heights[c]=2;obj[c]=0;}
+          else if(coast283Heights[c]<2&&f>1.15&&vnoise(x*.22+5,z*.23+8)>.61&&hash(i+21,j+37)>.46)obj[c]=T_TREE;
+        }
+      }
+    }
+  }
+  coastIndex73(heights);
+  for(let c=0;c<N;c++)if(heights[c]<2){
+    const d=coastDist73[c],x=c%W+.5,z=Math.floor(c/W)+.5;
+    heights[c]=d===1||(d===2&&fbm(x*.18+4,z*.18)>.55)?1:Math.max(MINL,1-d);
+  }
+  naturalObjects284.set(obj);
+}
+function migrateValleys284(limit){
+  const keep=new Uint8Array(N),prior=heights.slice(),priorObj=obj.slice(),oldReach=reach(realH);
+  const protect=(c,r)=>{const x=c%W,z=Math.floor(c/W);for(let j=Math.max(0,z-r);j<=Math.min(H-1,z+r);j++)for(let i=Math.max(0,x-r);i<=Math.min(W-1,x+r);i++)keep[idx(i,j)]=1;};
+  for(let c=0;c<limit;c++){
+    if(bld[c])protect(c,2);
+    if(heights[c]!==coast283Heights[c]||pathM[c]||bridgeAt[c]||bridgeEnd[c]||stairCell[c]||bay.surfaces[c]||mark[c]||regrowT[c]>0||obj[c]>=10||secret[c])protect(c,1);
+  }
+  for(const c of bay.route||[])if(c>=0&&c<limit)protect(c,1);
+  for(const b of buildings.filter(b=>b.t==='pier'))for(const c of bayWaterRoute(b)||[])protect(c,1);
+  const preserveBaseline=c=>{if(baseH[c]!==coast283Heights[c]){baseH[c]=coast283Heights[c];baseOverrides284.set(c,baseH[c]);}};
+  for(let c=0;c<limit;c++)if(keep[c])preserveBaseline(c);
+  for(let c=0;c<limit;c++)if(!keep[c]&&heights[c]===coast283Heights[c]){
+    heights[c]=baseH[c];
+    // Harvested or replaced objects are player state, not missing natural decoration.
+    if(heights[c]<2)obj[c]=0;
+    else if(obj[c]===coast283Objects[c])obj[c]=naturalObjects284[c];
+  }
+  const nowReach=reach(realH),lost=buildings.filter(b=>bReached(b,oldReach)&&!bReached(b,nowReach));
+  if(lost.length){
+    const parents=new Int32Array(N).fill(-2),q=[],getOld=c=>prior[c];
+    ring(buildings[0],c=>{if(oldReach[c]){parents[c]=-1;q.push(c);}return false;});
+    for(let k=0;k<q.length;k++){
+      const c=q[k],x=c%W,z=Math.floor(c/W);
+      for(const [dx,dz] of DIRS){const xx=x+dx,zz=z+dz;if(!inb(xx,zz))continue;const n=idx(xx,zz);
+        if(parents[n]!==-2||!oldReach[n]||Math.abs(lvl(n,getOld)-lvl(c,getOld))>1.01&&!stairSet.has(skey(n,c)))continue;
+        parents[n]=c;q.push(n);}
+    }
+    for(const b of lost)ring(b,c=>{if(parents[c]===-2)return false;for(let v=c;v>=0;v=parents[v]){heights[v]=prior[v];obj[v]=priorObj[v];preserveBaseline(v);}return true;});
+  }
+}
+
 function migrateWater123(limit){
   const keep=new Uint8Array(N),previous=heights.slice(),previousObjects=obj.slice();
   const wasReachable=reach(realH);
@@ -1143,8 +1234,8 @@ function migrateWater123(limit){
   }
   // Keep the exact mooring, bridge and route mounted in an existing save.
   for(const c of bay.route||[])if(c>=0&&c<limit)keep[c]=1;
-  for(let c=0;c<limit;c++)if(!keep[c]&&heights[c]===coast122Heights[c]&&baseH[c]!==heights[c]){
-    heights[c]=baseH[c];if(heights[c]<2){obj[c]=0;mark[c]=0;}
+  for(let c=0;c<limit;c++)if(!keep[c]&&heights[c]===coast122Heights[c]&&coast283Heights[c]!==heights[c]){
+    heights[c]=coast283Heights[c];if(heights[c]<2){obj[c]=0;mark[c]=0;}
   }
   // If a former land bridge served an occupied plot, retain a walkable strip to it.
   const now=reach(realH),prior=c=>previous[c];
@@ -1182,7 +1273,7 @@ function migrateCoast120(source,target,limit,generated){
   }
 }
 
-function generate(){ bay=newBay();
+function generate(){ bay=newBay();baseOverrides284.clear();
   const regions=[regionB,regionC,regionD,regionX];
   if(!originalRegions122)originalRegions122=regions.map(data=>data.slice());
   else regions.forEach((data,i)=>data.set(originalRegions122[i]));
@@ -1259,7 +1350,7 @@ function generate(){ bay=newBay();
   const cand=[]; for(let j=2;j<OH-2;j++) for(let i=2;i<OW-2;i++){ const c=idx(i,j); if(heights[c]<2||obj[c]||rock[c]) continue; if(Math.hypot(i-HALL.i,j-HALL.j)<5) continue;
     if((i>=MILL.i-1&&i<=MILL.i+2&&j>=MILL.j-1&&j<=MILL.j+2)||(i>=27&&i<=33&&j>=11&&j<=15)||(i>=OLDQ.i-1&&i<=OLDQ.i+2&&j>=OLDQ.j-1&&j<=OLDQ.j+2)) continue; cand.push([hash(i*9.1+3,j*4.7+8),c]); }
   cand.sort((a,b)=>a[0]-b[0]); let nA=0, nB=0, nC=0; for(const e of cand){ const c=e[1]; if(regionC[c]){ if(nC<1){ secret[c]=1; nC++; } } else if(regionB[c]){ if(nB<1){ secret[c]=1; nB++; } } else if(nA<2&&c%W<26){ secret[c]=1; nA++; } }
-  genLands(); widerIslands120(); expandArchipelago122(); shapeWater123(); indexBuildings(); coastIndex73(heights); for(let c=0;c<N;c++) if(heights[c]===0) heights[c]=Math.max(MINL,1-coastDist73[c]); baseH.set(heights); // version 74: the deep sea gets deeper away from the coast
+  genLands(); widerIslands120(); expandArchipelago122(); shapeWater123();expandValleys284(); indexBuildings(); coastIndex73(heights); for(let c=0;c<N;c++) if(heights[c]===0) heights[c]=Math.max(MINL,1-coastDist73[c]); baseH.set(heights);naturalHeights284.set(heights); // version 74: the deep sea gets deeper away from the coast
 }
 function genLands(){ // version 67: the new lands; only cells outside the old map are touched
   for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j), k=regionX[c]; if(!k) continue; const x=i+.5, z=j+.5, f=landF(k,x,z), n=fbm(x*.21+k*3.1,z*.21+k*8.3);
@@ -1292,7 +1383,8 @@ function indexBridges(){ bridgeAt.fill(0); bridgeEnd.fill(0);
     bridgeEnd[idx(b.ai,b.aj)]=1; bridgeEnd[idx(b.ai+b.di*(n+1),b.aj+b.dj*(n+1))]=1; }); }
 
 /* ───────────── save / load ───────────── */
-const SEASON_LEN=360, SEASON_NAMES=['весна','лето','осень','зима']; let seasonNow=-1, seasonForce=-1; // a season lasts six minutes of play; it changes the look only
+const SEASON_LEN=360, SEASON_NAMES=['весна','лето','осень','зима']; let seasonNow=-1, seasonForce=-1; // v283: automatic seasons disabled; explicit debug overrides remain available
+const playStamp283=t=>{const m=Math.floor(Math.max(0,t)/60);return m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';};
 let playT=0, ptFull=true, ptSaved=0, loadedOffer=null; // seconds played in this world; ptFull is false for worlds saved before version 32
 const playText=()=>playT<3600?Math.max(1,Math.round(playT/60))+' мин':Math.floor(playT/3600)+' ч '+Math.round(playT%3600/60)+' мин';
 /* version 42: the settlement's own name and a chronicle that writes down the main events by year and season */
@@ -1306,7 +1398,7 @@ function save(){
   try{ const o=[]; for(let c=0;c<N;c++) if(obj[c]) o.push(c,obj[c]); const mk=[]; for(let c=0;c<N;c++) if(mark[c]) mk.push(c);
     const sec=[]; for(let c=0;c<N;c++) if(secret[c]) sec.push(c);
     const b=buildings.map((x,k)=>({t:x.t,i:x.i,j:x.j,style:x.style,newTier:x.newTier,rot:x.rot,done:x.done,prog:x.prog,lvl:x.lvl||1,ruin:!!x.ruin,workers:folk.filter(f=>f.role===k).length})); const pa=[]; for(let c=0;c<N;c++) if(pathM[c]) pa.push(c); const rg=[]; for(let c=0;c<N;c++) if(regrowT[c]>0) rg.push(c);
-    const snapshot=JSON.stringify({v:2,bay:{...bay,cargo:bay.cargo+folk.reduce((n,f)=>n+(f.bayParcel&&f.carry?f.carry.n:0),0)},depth73:true,coasts120:true,coasts122:true,coasts123:true,g:genV,pt:ptFull?Math.round(playT):undefined,nm:townName||undefined,ws:starN||undefined,lt:chron.length?chron:undefined,lk:chronKeys.size?[...chronKeys]:undefined,ob:obsSeen.size?[...obsSeen]:undefined,wi:wish||undefined,wn:wishN||undefined,fd:findsN()?finds:undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,f4:foundD||undefined,fx:foundX||undefined,vy:voy.st==='out'?voy.k:(voyPend||undefined),didEarth,pop:folk.length||START_FOLK});
+    const snapshot=JSON.stringify({v:2,bay:{...bay,cargo:bay.cargo+folk.reduce((n,f)=>n+(f.bayParcel&&f.carry?f.carry.n:0),0)},depth73:true,coasts120:true,coasts122:true,coasts123:true,coasts284:true,base284:[...baseOverrides284],g:genV,pt:ptFull?Math.round(playT):undefined,nm:townName||undefined,ws:starN||undefined,lt:chron.length?chron:undefined,lk:chronKeys.size?[...chronKeys]:undefined,ob:obsSeen.size?[...obsSeen]:undefined,wi:wish||undefined,wn:wishN||undefined,fd:findsN()?finds:undefined,ra:rareN,so:(ship.st==='in'||ship.st==='dock')&&ship.offer||undefined,rg,gd:gDone,dd:dDone,h:Array.from(heights),r:Array.from(rock),o,mk,pa,sec,b,br:bridges,st:stairs,wood,stone,food,planks,fu:furn,cl:cloth,found,fc:foundC,f4:foundD||undefined,fx:foundX||undefined,vy:voy.st==='out'?voy.k:(voyPend||undefined),didEarth,pop:folk.length||START_FOLK});
     try{sessionStorage.setItem(SAVE_KEY+'-tab123',snapshot);}catch(e){}
     localStorage.setItem(SAVE_KEY,snapshot);
   }catch(e){}
@@ -1314,6 +1406,11 @@ function save(){
 let loadedPop=START_FOLK;
 function load(){
   try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==2||!s.h) return false; const mig=s.h.length===OW*OH&&N!==OW*OH, pad=s.h.length===W*PH||s.h.length===W*62; if(s.h.length!==N&&!mig&&!pad) return false;
+    baseH.set(naturalHeights284);baseOverrides284.clear();
+    if(s.coasts284&&Array.isArray(s.base284))for(const pair of s.base284){
+      if(!Array.isArray(pair)||pair.length!==2)continue;const [c,h]=pair;
+      if(Number.isInteger(c)&&c>=0&&c<N&&Number.isInteger(h)&&h>=MINL&&h<=MAXL){baseH[c]=h;baseOverrides284.set(c,h);}
+    }
     const mc=c=>mig?c%OW+Math.floor(c/OW)*W:c, gObj=obj.slice(), gSec=secret.slice();
     if(mig){ for(let c=0;c<OW*OH;c++){ heights[mc(c)]=s.h[c]; rock[mc(c)]=s.r[c]; } } else { heights.set(s.h); rock.set(s.r); }
     obj.fill(0); for(let k=0;k<s.o.length;k+=2) obj[mc(s.o[k])]=s.o[k+1]; if(mig) for(let c=0;c<N;c++) if(!oldA(c)) obj[c]=gObj[c]; if(pad) for(let c=s.h.length;c<N;c++) obj[c]=gObj[c];
@@ -1325,7 +1422,8 @@ function load(){
     indexBuildings(); indexBridges(); const limit=mig?N:s.h.length;
     if(!s.coasts120)migrateCoast120(oldCoast120,coast121Heights,limit,null);
     if(!s.coasts122)migrateCoast120(coast121Heights,coast122Heights,limit,coast122Objects);
-    if(!s.coasts123)migrateWater123(limit);return true;
+    if(!s.coasts123)migrateWater123(limit);
+    if(!s.coasts284)migrateValleys284(limit);return true;
   }catch(e){ return false; }
 }
 
@@ -1395,10 +1493,12 @@ function standY(x,z){ const i=Math.floor(x), j=Math.floor(z); if(inb(i,j)&&bridg
 /* terrain mesh */
 const NX=W*S+1, NZ=H*S+1, NV=NX*NZ;
 const tPos=new Float32Array(NV*3), tNor=new Float32Array(NV*3), tCol=new Float32Array(NV*3), hgt=new Float32Array(NV);
-const tGeo=new THREE.BufferGeometry(),rockMask118=new Float32Array(NV);tGeo.setAttribute('rockZone118',new THREE.BufferAttribute(rockMask118,1));
+const roadMask284=new Float32Array(NV*2),pavedCells284=new Uint8Array(N);
+const tGeo=new THREE.BufferGeometry(),biomeMask283=new Float32Array(NV*4),rockMask118=new Float32Array(NV);tGeo.setAttribute('biome283',new THREE.BufferAttribute(biomeMask283,4));tGeo.setAttribute('rockZone118',new THREE.BufferAttribute(rockMask118,1));
 const depthBounds121={x0:W,x1:-1,z0:H,z1:-1};
 const layerCoord121=new Float32Array(NV),reading121={layer:0},ink121={value:1};
 tGeo.setAttribute('layer121',new THREE.BufferAttribute(layerCoord121,1));
+tGeo.setAttribute('townRoad284',new THREE.BufferAttribute(roadMask284,2));
 const tInd=new Uint32Array((NX-1)*(NZ-1)*6), tSkip=new Uint8Array(N); let tIdxDirty=true;
 function deepAround(i,j){ for(let y=j-1;y<=j+1;y++) for(let x=i-1;x<=i+1;x++){ const c=idx(clamp(x,0,W-1),clamp(y,0,H-1)); if(curY[c]>DEEP_Y+.001||tgtY[c]>DEEP_Y+.001||selOK[c]>0||selBad[c]>0||flash[c]>0) return 0; } return 1; }
 function buildTIndex(){ tIdxDirty=false; let k=0; const ind=tInd;
@@ -1415,14 +1515,18 @@ const C=hex=>{ const c=new THREE.Color(hex); return [c.r,c.g,c.b]; };
 let biome='meadow', showContours=true, brushSize=1; try{ const v=localStorage.getItem('living-landscape-proto-v3-contour'); if(v) showContours=v==='1'; }catch(e){}
 const cGrassLo=C(0x7fb35c), cGrassHi=C(0xb9dc8c), cEarth=C(0xb99a6b), cEarthDk=C(0x917450), cSand=C(0xe9dfae), cDeep=C(0x2c6c88),
       cPath=C(0xdcc998), cRockTop=C(0xb7bcb6), cRockSide=C(0x858c8e), cSel=C(0xffd866), cBad=C(0xff8f5e), cFlash=C(0xff4d3d);
-const cWetSand119=C(0xe6c58c),cShoal119=C(0xb6c6a5),cShelf119=C(0x799f97),cBed119=C(0x315673);
-const cCliff119=C(0x9d9c8c),cCliffShade119=C(0x727c7d);
+const cWetSand119=C(0xe4d2a4),cShoal119=C(0x98c5b2),cShelf119=C(0x5f9ca5),cBed119=C(0x24597d);
+const cCliff119=C(0xb6a788),cCliffShade119=C(0x788d88);
 const out=[0,0,0];
 function mix3(a,b,t){ out[0]=a[0]+(b[0]-a[0])*t; out[1]=a[1]+(b[1]-a[1])*t; out[2]=a[2]+(b[2]-a[2])*t; }
 function mixIn(b,t){ out[0]+=(b[0]-out[0])*t; out[1]+=(b[1]-out[1])*t; out[2]+=(b[2]-out[2])*t; }
 
 function rebuild(i0,i1,j0,j1){
   ink121.value=showContours?1:0;
+  pavedCells284.fill(0);
+  for(const home of buildings)if(home.t==='house'&&home.done&&(home.lvl||1)>=2){
+    for(let z=Math.max(0,home.j-2);z<=Math.min(H-1,home.j+3);z++)for(let x=Math.max(0,home.i-2);x<=Math.min(W-1,home.i+3);x++)pavedCells284[idx(x,z)]=1;
+  }
   depthBounds121.x0=Math.min(depthBounds121.x0,i0-2);depthBounds121.x1=Math.max(depthBounds121.x1,i1+3);
   depthBounds121.z0=Math.min(depthBounds121.z0,j0-2);depthBounds121.z1=Math.max(depthBounds121.z1,j1+3);
   const a0=clamp((i0-1)*S,0,NX-1), a1=clamp((i1+2)*S,0,NX-1), b0=clamp((j0-1)*S,0,NZ-1), b1=clamp((j1+2)*S,0,NZ-1);
@@ -1443,11 +1547,12 @@ function rebuild(i0,i1,j0,j1){
     const sb=selBad[c00]*w00+selBad[c10]*w10+selBad[c01]*w01+selBad[c11]*w11;
     const fl=flash[c00]*w00+flash[c10]*w10+flash[c01]*w01+flash[c11]*w11;
     const pth=pathM[c00]*w00+pathM[c10]*w10+pathM[c01]*w01+pathM[c11]*w11;
+    roadMask284[v*2]=pth;roadMask284[v*2+1]=pavedCells284[c00]*w00+pavedCells284[c10]*w10+pavedCells284[c01]*w01+pavedCells284[c11]*w11;
     const scr=secret[c00]*w00+secret[c10]*w10+secret[c01]*w01+secret[c11]*w11;
     const patch=(vnoise(x*.65+3,z*.65+8)-.5)*(biome==='snow'?.035:.14);
     const meadowVar=biome==='meadow'?.09+.27*vnoise(x*.24+9,z*.24-4)+.21*(vnoise(x*.81,z*.81)-.5):0;
     mix3(cGrassLo,cGrassHi,clamp((y-1.2)/(8*STEP-1.2)*.84+patch+meadowVar,0,1));
-    if(biome==='sand'){ const strata=.5+.5*Math.sin(y*13.5); mixIn(cSand,.07+strata*.09); }
+    if(biome==='sand')mixIn(cSand,.11+.035*vnoise(x*.61+27,z*.61));
     if(biome==='rock'){ const lichen=sstep(.5,.72,vnoise(x*.32,z*.32)); mixIn(cRockTop,(1-lichen)*.34); }
     if(biome==='jungle') mixIn(cGrassLo,sstep(.3,.7,vnoise(x*.3+3,z*.3))*.27);
     if(scr>.3) mixIn(cEarthDk,sstep(.42,.7,scr)*.62);
@@ -1460,7 +1565,7 @@ function rebuild(i0,i1,j0,j1){
     const alpine73=sstep(4.2,6.6,y), snow73=sstep(6.6,8.2,y+(vnoise(x*.6,z*.6)-.5)*.5);
     if(alpine73>0) mixIn(cRockTop,alpine73*(.4+.4*k));
     if(snow73>0) mixIn([.91,.95,.97],snow73*(1-k*.7));
-    colorBayTerrain(x,z,y,k,pth);const coastal=w00*(heights[c00]<2)+w10*(heights[c10]<2)+w01*(heights[c01]<2)+w11*(heights[c11]<2);
+    colorBayTerrain(x,z,y,k,pth,v);const coastal=w00*(heights[c00]<2)+w10*(heights[c10]<2)+w01*(heights[c01]<2)+w11*(heights[c11]<2);
     if(y<WATER+.25&&coastal>.015)mixIn(cSand,sstep(.035,.45,coastal)*(1.-sstep(WATER+.13,WATER+.25,y)));
     if(y<WATER){
       const depth=WATER-y,shoal=sstep(.54,1.57,depth);
@@ -1477,7 +1582,7 @@ function rebuild(i0,i1,j0,j1){
     if(so>.01) mixIn(cSel,sstep(.3,.62,so)*.62); if(sb>.01) mixIn(cBad,sstep(.3,.62,sb)*.72); if(fl>.01) mixIn(cFlash,Math.min(1,fl)*.75);
     tCol[v*3]=out[0]; tCol[v*3+1]=out[1]; tCol[v*3+2]=out[2];
   }
-  tGeo.attributes.layer121.needsUpdate=true;tGeo.attributes.rockZone118.needsUpdate=true;tGeo.attributes.position.needsUpdate=true; tGeo.attributes.normal.needsUpdate=true; tGeo.attributes.color.needsUpdate=true;
+  tGeo.attributes.townRoad284.needsUpdate=true;tGeo.attributes.biome283.needsUpdate=true;tGeo.attributes.layer121.needsUpdate=true;tGeo.attributes.rockZone118.needsUpdate=true;tGeo.attributes.position.needsUpdate=true; tGeo.attributes.normal.needsUpdate=true; tGeo.attributes.color.needsUpdate=true;
   for(let j=Math.max(0,j0-2);j<=Math.min(H-1,j1+2);j++) for(let i=Math.max(0,i0-2);i<=Math.min(W-1,i1+2);i++){ const c=idx(i,j), d=deepAround(i,j); if(tSkip[c]!==d){ tSkip[c]=d; tIdxDirty=true; } }
   if(tIdxDirty) buildTIndex();
   shadowDirty=true;
@@ -1511,6 +1616,7 @@ function merge(parts){
 const M4=(x,y,z,sx=1,sy=1,sz=1,ry=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry),new THREE.Vector3(sx,sy,sz));
 const matSmooth=new THREE.MeshLambertMaterial({vertexColors:true});
 const matFlat=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
+const houseMat283=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
 
 // Indexed surfaces keep rounded edges between faces and carry hand-mixed colours down to each leaf.
 class LandscapeMesh118 {
@@ -1559,7 +1665,7 @@ class LandscapeMesh118 {
 function broadTree118(kind){
   const birch=kind==='birch',pink=kind==='blossom',fruit=kind==='fruit',jungle=kind==='jungle';
   const mesh=new LandscapeMesh118(birch?74:pink?237:fruit?92:jungle?271:51),v=(x,y,z)=>new THREE.Vector3(x,y,z);
-  const pal=pink?[0xbd6c91,0xeb97ad,0xffc9c4]:jungle?[0x23894f,0x40b751,0x86da62]:birch?[0x4b9438,0x82c742,0xb0de68]:[0x247d3b,0x59ac38,0x91cc50];
+  const pal=pink?[0xbd6c91,0xeb97ad,0xffc9c4]:jungle?[0x17683b,0x329646,0x91ca58]:birch?[0x3f8633,0x82bc3e,0xc1dc68]:[0x286b32,0x56a538,0x9bd153];
   const bark=birch?0xe1d3ab:0x916d4a,mid=v(.035,.57,-.045),fork=v(-.045,1.04,.058);
   mesh.limb(v(-.03,-.075,0),mid,birch?.078:.114,birch?.051:.074,bark,9);mesh.limb(mid,fork,birch?.053:.076,.038,bark);
   for(let j=0;j<4;j++){let a=j*1.55+.29;mesh.limb(v(Math.cos(a)*.22,-.04,Math.sin(a)*.22),v(0,.20,0),.032,.043,bark);}
@@ -1684,7 +1790,7 @@ function jointedBlock119(mesh, center, size, bearing, colors) {
 }
 function stoneGroup118(kind){
   const shore=kind==='shore',bluff=kind==='bluff',mesh=new LandscapeMesh118(shore?91:bluff?509:23);
-  const tones=shore?[0x738a87,0xa6b0a0,0xcdc9ac]:[0x75838b,0x99a4a5,0xbfc2b4];
+  const tones=shore?[0x658a89,0xabb9a5,0xd5ccb0]:[0x697f88,0xa3b2af,0xd4d0b9];
   const blocks=bluff?[
     [-.19,-.025,-.03,.47,.66,.41,-.18],[.38,-.04,-.04,.19,.56,.35,-.24],
     [-.32,-.03,.37,.34,.23,.19,-.14],[.18,-.05,.37,.25,.20,.18,-.24],
@@ -2489,11 +2595,11 @@ const bladesGeo=merge([0,1,2,3].map(k=>({geo:new THREE.BoxGeometry(.16,.86,.03),
 const blades=new THREE.Mesh(bladesGeo,matFlat); blades.castShadow=true; blades.visible=false; scene.add(blades);
 const selRing=new THREE.Mesh(new THREE.RingGeometry(1.18,1.36,40),new THREE.MeshBasicMaterial({color:0xffd866,transparent:true,opacity:.9,depthWrite:false})); selRing.rotation.x=-Math.PI/2; selRing.visible=false; selRing.renderOrder=3; scene.add(selRing);
 // Building kits share the same footprint so an occupied house can grow in place.
-function coastalHouse(style,level){
+function coastalHouse(style,level,variant=0){
   const stilt=style==='stilt', stoneHouse=style==='stone', forest=style==='forest';
   const y=stilt?.43:.09, upper=level>1, wall=stoneHouse?0xe9d9b1:forest?0xae8051:stilt?0xe3c694:0xf3dfab;
   const trim=forest?0x583f31:0x735138, roof=stoneHouse?0xb75d45:forest?0x49826c:stilt?0x437d99:0xc46a45;
-  const w=stoneHouse?1.42:forest?1.13:1.3, d=forest?1.34:1.09, h=upper?1.1:.71, z=d/2+.02;
+  const w=(stoneHouse?1.42:forest?1.13:1.3)+(variant-1)*.035, d=forest?1.34:1.09, h=(upper?1.1:.71)+(variant===2?.045:0), z=d/2+.02;
   const parts=[], box=(...v)=>parts.push(BX(...v));
   function pitched(width,depth,base,rise,col,ox=0,oz=0){
     const P=[], a=width/2,b=depth/2;
@@ -2558,10 +2664,67 @@ function coastalHouse(style,level){
     box(.48,.34,.42,-.25,y+h+.24,-.14,wall);box(.26,.18,.03,-.25,y+h+.25,.082,0x406571);
     box(.04,.74,.04,.55,y+h+.49,z-.16,trim);box(.25,.13,.028,.66,y+h+.77,z-.16,stoneHouse?0x578f93:0xc26b4e);
   }
-  return merge(parts);
+  // Carved foundation courses, coherent joinery and small type-specific yards.
+  if(!stilt){
+    for(let row=0;row<2;row++)for(let k=0;k<5;k++){
+      const xx=(k-2)*(w+.08)/5+(row%2)*.045;
+      box((w+.08)/5-.012,.062,.035,xx,.038+row*.071,d/2+.07,[0x969d91,0xaaa995,0xb5af9a][(k+row)%3]);
+    }
+    box(w+.13,.035,d+.15,0,.163,0,0xc6bd9f);
+  }
+  const sideTrim=forest?0x6b5140:0x96816a;
+  for(const zz of [-d*.34,d*.33])box(.052,h*.70,.055,w/2+.027,y+h*.51,zz,sideTrim);
+  // A small blue bay window reads clearly at middle distance.
+  if(!forest&&variant===1){box(.16,.32,.42,w/2+.055,y+.42,-.04,wall);box(.035,.22,.29,w/2+.145,y+.43,-.04,0x648a91);box(.24,.045,.49,w/2+.07,y+.62,-.04,roof);}
+  // Warm plaster and timber share a restrained trim palette.
+  if(!stilt&&!stoneHouse){
+    for(const xx of [-w*.29,w*.30]){
+      box(.30,.075,.13,xx,y+.28,z+.085,0x9b714f);
+      for(let k=0;k<3;k++){parts.push({geo:new THREE.IcosahedronGeometry(.054,1),m:M4(xx+(k-1)*.075,y+.33,z+.09,1,.75,1),color:0x759761});
+        if((k+variant)%2===0)parts.push({geo:new THREE.IcosahedronGeometry(.024,0),m:M4(xx+(k-1)*.075,y+.37,z+.10),color:variant===2?0xd9b55d:0xf0dcb2});}
+    }
+  }
+  if(variant===2&&!stoneHouse){box(.10,.12,.10,-w*.39,y+.48,z+.075,0x5d6556);box(.055,.075,.115,-w*.39,y+.48,z+.085,0xf4cb81);}
+  if(forest){for(let k=0;k<4;k++)parts.push({geo:new THREE.CylinderGeometry(.055,.055,.40,7).rotateX(Math.PI/2),m:M4(-.61+(k%2)*.12,.12+Math.floor(k/2)*.10,-.28),color:0xb08d5e});}
+  if(stoneHouse){box(.43,.08,.28,-.42,.20,z+.16,0xb5b09c);box(.035,.25,.035,-.58,.31,z+.21,0x6b7860);}
+  if(stilt&&variant!==0){for(let k=0;k<4;k++)box(.20,.035,.07,.54,y+.27+k*.05,.73,0x9d8660);}
+  // Gardens sit inside the same 2x2 plot, leaving the front door and street open.
+  if(!stilt){
+    const paving=[0xbba47b,0xcbb58a,0xd6c39b],garden=forest?0x5b923e:0x79ae3b;
+    for(let k=0;k<3;k++)box(.25,.018,.112,(variant===2?.035:0),.022,z+.105+k*.117,paving[(k+variant)%3]);
+    if(level>=2){
+      for(const side of [-1,1]){
+        box(.19,.025,.31,side*.72,.025,.77,garden);
+        box(.21,.038,.035,side*.72,.031,.94,0xb39b71);
+        for(let k=0;k<3;k++){
+          const xx=side*.72+(k%2-.5)*.085,zz=.70+(k*.075);
+          parts.push({geo:new THREE.IcosahedronGeometry(.047,1),m:M4(xx,.08,zz,1,.65,1),color:0x528f37});
+          parts.push({geo:new THREE.IcosahedronGeometry(.028,1),m:M4(xx,.113,zz),color:(k+variant)%3===0?0xf5ba38:forest?0xd4a9e0:0xffe8bd});
+        }
+        for(const zz of [-.77,-.43,-.09])box(.037,.25,.037,side*.91,.125,zz,trim);
+        for(const yy of [.08,.19])box(.027,.028,.73,side*.91,yy,-.43,forest?0x8b6a40:0xc8ad78);
+      }
+    }
+    if(level===3){
+      // Front apron, two carved gate posts and a warm entry lantern signal an established home.
+      for(let i=-1;i<=1;i++)for(let k=0;k<2;k++)box(.176,.023,.12,i*.188,.027,.78+k*.132,paving[(i+k+4)%3]);
+      for(const side of [-1,1]){box(.10,.23,.10,side*.35,.12,.91,stoneHouse?0xc3baa0:0x9b7c50);box(.13,.035,.13,side*.35,.25,.91,0xd0c39a);}
+      box(.028,.48,.028,-.87,.26,.52,0x5a6854);box(.11,.13,.11,-.87,.49,.52,0x485b4c);box(.07,.09,.115,-.87,.49,.522,0xffd57b);
+    }
+  }else if(level>=2){
+    box(.32,.18,.25,-.55,y+.10,.69,0x6f958a);
+    for(let k=0;k<4;k++)parts.push({geo:new THREE.IcosahedronGeometry(.052,1),m:M4(-.66+k*.075,y+.22,.69,1,1.6,1),color:k%2?0x88c14e:0x3c8d49});
+    if(level===3){box(.38,.055,.15,.42,y+.39,.88,0xd3b97c);for(const xx of [.27,.57])box(.035,.31,.035,xx,y+.18,.88,trim);}
+  }
+
+  const geo=merge(parts),colors283=geo.getAttribute('color');
+  const tint=variant===1?[.97,1.015,1.025]:variant===2?[1.025,1.005,.97]:[1,1,1];
+  for(let k=0;k<colors283.count;k++)colors283.setXYZ(k,colors283.getX(k)*tint[0],colors283.getY(k)*tint[1],colors283.getZ(k)*tint[2]);
+  return geo;
 }
 for(const style of ['cottage','forest','stone','stilt'])for(const level of [1,2,3]){
-  GEO['bay_'+style+level]=coastalHouse(style,level);
+  for(let v=0;v<3;v++)GEO['bay_'+style+level+'_v'+v]=coastalHouse(style,level,v);
+  GEO['bay_'+style+level]=GEO['bay_'+style+level+'_v0'];
 }
 for(const [k,v] of Object.entries(bayDesigns))GEO[k]=GEO['bay_'+v.style+v.level];
 function dockGeo(stone){
@@ -2572,7 +2735,7 @@ function dockGeo(stone){
 }
 GEO.bayDeck=dockGeo(false);GEO.bayQuay=dockGeo(true);
 
-const geoFor=b=>b.ruin?GEO[b.t+'Ruin']:b.t==='house'?GEO['bay_'+(b.style||'cottage')+Math.min(3,b.lvl||1)]:((b.lvl||1)>=2&&GEO[b.t+'2'])||GEO[b.t];
+const geoFor=b=>b.ruin?GEO[b.t+'Ruin']:b.t==='house'?GEO['bay_'+(b.style||'cottage')+Math.min(3,b.lvl||1)+'_v'+Math.floor(hash(b.i+283,b.j+71)*3)]:((b.lvl||1)>=2&&GEO[b.t+'2'])||GEO[b.t];
 const worksAs=t=>buildings.some(b=>b.t===t&&b.done&&!b.ruin);
 function placeBlades(){ const k=buildings.findIndex(b=>b.t==='mill'&&b.done&&!b.ruin); blades.visible=k>=0; if(k>=0){ const m=bldMeshes[k].m; blades.position.set(m.position.x,m.position.y+1.12,m.position.z+.62); } }
 const scaffoldGeo=merge([[-.8,-.65],[.8,-.65],[-.8,.65],[.8,.65]].map(p=>({geo:new THREE.BoxGeometry(.07,1.15,.07),m:M4(p[0],.575,p[1]),color:0xc9a56b}))
@@ -2584,7 +2747,7 @@ function yardRot(i,j){ // the side of a 4x4 place with the most water in front o
   let best=0, bn=-1; [[0,1,0],[1,0,Math.PI/2],[0,-1,Math.PI],[-1,0,-Math.PI/2]].forEach(([dx,dz,r])=>{ let n=0; for(let d=1;d<=4;d++) for(let q=-1;q<=2;q++){ const x=dx?(dx>0?i+1+d:i-d):i+q, y=dz?(dz>0?j+1+d:j-d):j+q; if(inb(x,y)&&heights[idx(x,y)]<=1) n+=d<=2?2:1; } if(n>bn){ bn=n; best=r; } });
   return best; }
 function addBuildingMesh(b){refreshShade117=true;
-  const m=new THREE.Mesh(geoFor(b),matFlat); const p=bldWorld(b.i,b.j,heights[idx(b.i,b.j)]);
+  const m=new THREE.Mesh(geoFor(b),b.t==='house'?houseMat283:matFlat); const p=bldWorld(b.i,b.j,heights[idx(b.i,b.j)]);
   m.position.set(p[0],b.style==='stilt'?Math.max(WATER,p[1]):p[1],p[2]); m.castShadow=true; m.receiveShadow=true; { const lk=regionX[idx(b.i,b.j)]; if(lk&&!landOpen(lk)) m.visible=false; } bldGroup.add(m); if(b.t==='shipyard'||b.t==='boats'||b.style==='stilt'||b.t==='pier'){ if(b.t==='pier')b.rot=pierLayout(b).angle;else if(b.style==='stilt')b.rot=stiltShore117(b).angle;else if(b.rot===undefined)b.rot=yardRot(b.i,b.j); m.rotation.y=b.rot; }
   let sc=null; if(!b.done){ sc=new THREE.Mesh(scaffoldGeo,matFlat); sc.position.copy(m.position); sc.castShadow=true; if(bigB(b.t)) sc.scale.set(2.1,1.4,2.6); bldGroup.add(sc); m.scale.set(1,.1+.9*b.prog,1); }
   bldMeshes.push({m,sc}); shadowDirty=true;
@@ -3559,7 +3722,7 @@ function chronList(){ const L=[], ok=(k,v,t)=>{ if(v) L.push([k,t]); };
   ok('set1',setsDone()>=1,'Собрана первая коллекция находок'); ok('set5',setsDone()>=5,'Собраны все пять коллекций находок');
   ok('win1',weatherOn&&seasonForce<0&&seasonNow===3,'Первая зима: долину засыпало снегом');
   { let pl=false, hv=false; for(let c=0;c<N;c++){ if(obj[c]===27||obj[c]===28) pl=true; else if(obj[c]===30) hv=true; } ok('play1',pl,'Для детей устроили первую площадку'); ok('carou1',carCells.length>0,'Для детей поставили карусель'); ok('hive1',hv,'Поставили первый улей: над цветами летают пчёлы'); }
-  const y=Math.floor(Math.max(0,playT)/1440)+1; if(y>=2) ok('y'+y,true,'Начался '+(ORD[y]||y+'-й')+' год жизни в долине');
+  const y=Math.floor(Math.max(0,playT)/3600); if(y>=1) ok('hour283_'+y,true,'В долине проведено '+playStamp283(playT));
   return L; }
 function chronScan(quiet){ for(const [k,t] of chronList()){ if(chronKeys.has(k)) continue; chronKeys.add(k); if(!quiet) chronAdd(t); } }
 function chronStart(){ const fresh=!chron.length;
@@ -4538,7 +4701,7 @@ function openObs(){ const L=$('obsList'); L.textContent=''; let grp='';
   $('obsSum').textContent='Замечено '+obsSeen.size+' из '+SIGHT.length+'. Чтобы заметить птицу, зверя или событие, приблизьте к нему камеру, пока оно на экране. Подсказки говорят, где и когда искать.';
   const OBS_ORD=['Весна','Лето','Осень','Зима','Вечер','Круглый год']; for(const o of SIGHT.slice().sort((a,b)=>OBS_ORD.indexOf(a[1])-OBS_ORD.indexOf(b[1]))){ if(o[1]!==grp){ grp=o[1]; const h=document.createElement('div'); h.className='lh'; if(!L.firstChild) h.style.marginTop='0'; h.textContent=grp; L.appendChild(h); }
     const seen=obsSeen.has(o[0]), r=document.createElement('div'); r.className='goal ob'+(seen?'':' dim'); const m=document.createElement('i'); m.textContent=seen?'✓':'?'; const sp=document.createElement('span'), b=document.createElement('b'), sm=document.createElement('small'); b.textContent=o[2];
-    if(seen){ const tt=obsSeen.get(o[0]); sm.textContent='Замечено: год '+(Math.floor(tt/1440)+1)+', '+SEASON_NAMES[Math.floor(tt%1440/360)]+'. '+o[3]; } else sm.textContent=o[3];
+    if(seen){ const tt=obsSeen.get(o[0]); sm.textContent='Замечено через '+playStamp283(tt)+' игры. '+o[3]; } else sm.textContent=o[3];
     sp.append(b,sm); r.append(m,sp); L.appendChild(r); }
   $('obsSh').hidden=false; }
 /* version 52: forest guests and the bath house: squirrels, mushrooms, a fox with footprints, swallows, a heron, the bath house, the chopping block, the wheelbarrow */
@@ -22842,6 +23005,7 @@ function confirmOp(){
 function wakeFolk(){ folk.forEach(f=>{ if(f.state==='idle'&&f.role<0) f.wait=Math.min(f.wait,.15); }); }
 function afterChange(){
   reachNow=reach(realH); wv++;refreshShade117=true;
+  for(const b of buildings)if(b.t==='house'&&b.done)rebuild(b.i-2,b.i+3,b.j-2,b.j+3);
   if(!found){ for(let c=0;c<N;c++) if(regionB[c]&&reachNow[c]){ found=true; wood+=10; stone+=10; SFX.found(); startFest(12); toast('Облака расходятся: вы открыли остров со старым садом. Награда: 10 дерева и 10 камня','good',4200); bump('chipWood'); bump('chipStone'); break; } }
   else if(!foundC&&!hintC&&!buildings.some(b=>b.t==='explorer')){ for(let c=0;c<N;c++) if(regionC[c]&&heights[c]>=2&&reachNow[c]){ hintC=true; toast('Облака над восточной землёй сами не расходятся: постройте дом исследователей','',4800); break; } }
   save(); updateUI();
@@ -22928,7 +23092,7 @@ function openExplore73(){
   item(found?'✓ Ближний остров':'☁ Ближний остров',found?'Открыт. Можно обустраивать.':'Проведите насыпь или мост от своего берега. Облака рассеются, когда появится путь.');
   if(isleOn) item(foundD?'✓ Остров обсерватории':'☁ Остров обсерватории',foundD?'Открыт. Проведите к нему мост.':'Восстановите старую смотровую башню: с неё заметят островок на юге.');
   item(foundC?'✓ Восточная земля':'☁ Восточная земля',foundC?'Исследована.':'Постройте дом исследователей, назначьте работников и проведите им мост на восток.');
-  for(let k=1;k<=4;k++){
+  for(const k of [1,4,2,3]){
     const done=landOpen(k), busy=voy.st!=='none'||!!voyPend, yard=buildings.some(b=>b.t==='shipyard'&&b.done);
     const isl=/остров/.test(LANDS[k].name), desc=done?(isl?'Открыт. Соедините его':'Открыта. Соедините её')+' мостом, чтобы строить.':!yard?'Нужна построенная верфь у воды.':busy?'Корабль уже в плавании, дождитесь его возвращения.':k!==nextLand()?'Сначала откройте предыдущую землю.':'Нажмите, чтобы отправить корабль: '+vCost(VOY_COST[k]);
     item((done?'✓ ':'☁ ')+LANDS[k].name,desc,()=>{ if(landOpen(k)){ $('explore73').hidden=true; flyTo(LANDS[k].cx,LANDS[k].cz,38); }
@@ -23252,6 +23416,39 @@ const GOALS=[
 ];
 const cnt=(a,fn)=>{ let n=0; for(let c=0;c<a.length;c++) if(fn(a[c])) n++; return n; };
 const landCnt=fn=>{ let n=0; for(let c=0;c<N;c++) if(fn(heights[c],baseH[c])) n++; return n; };
+// Optional projects use the editable world itself. They append to saved deed indices.
+function neighbourhood284(){
+  const near=new Uint8Array(N);
+  for(const b of buildings)if(b.t==='house'&&b.done)for(let z=Math.max(0,b.j-2);z<=Math.min(H-1,b.j+3);z++)for(let x=Math.max(0,b.i-2);x<=Math.min(W-1,b.i+3);x++)near[idx(x,z)]=1;
+  let n=0;for(let c=0;c<N;c++)if(near[c]&&pathM[c]&&!hidden(c))n++;return n;
+}
+function terraceGarden284(){let n=0;for(let c=0;c<N;c++)if(!hidden(c)&&obj[c]>=10&&obj[c]<=16&&heights[c]>=3&&heights[c]>baseH[c])n++;return n;}
+let canalCache284={v:-1,n:0};
+function seaCanal284(){
+  if(canalCache284.v===wv)return canalCache284.n;
+  const seen=new Uint8Array(N),q=[];let n=0;
+  for(let c=0;c<N;c++)if((c%W===0||c%W===W-1||c<W||c>=N-W)&&heights[c]<2){seen[c]=1;q.push(c);}
+  for(let k=0;k<q.length;k++){const c=q[k],x=c%W,z=Math.floor(c/W);if(baseH[c]>=2&&!hidden(c))n++;
+    for(const [dx,dz] of DIRS){const xx=x+dx,zz=z+dz;if(!inb(xx,zz))continue;const p=idx(xx,zz);if(!seen[p]&&heights[p]<2){seen[p]=1;q.push(p);}}}
+  canalCache284={v:wv,n};return n;
+}
+const PROJECTS284=[
+  {t:'Объедините жилой квартал: 12 участков дорожек возле домов',n:12,v:neighbourhood284,r:{stone:8}},
+  {t:'Разбейте террасный сад: 4 украшения на поднятой земле',n:4,v:terraceGarden284,r:{food:10}},
+  {t:'Расширьте морскую бухту: 8 выкопанных участков, связанных с морем',n:8,v:seaCanal284,r:{planks:12}}
+];
+function appendProjects284(body){
+  const plans=newEl('details','bayPlans'),summary=newEl('summary','','Ландшафтные проекты');plans.append(summary);
+  plans.append(newEl('p','','Дорожки связывают дома, поднятая земля становится садом, а выкопанная бухта продолжает море. Выполнение отмечается в журнале.'));
+  PROJECTS284.forEach((p,k)=>{
+    const done=!!dDone[DEEDS.length-PROJECTS284.length+k],value=Math.min(p.n,p.v());
+    const btn=makeBayButton((done?'✓ ':value+'/'+p.n+' · ')+p.t,'bayPlan',()=>{
+      closeBay();if(k===0){mode='build';tool.build='path';updateUI();}
+      else {showSimple122('tools');toast(k===1?'Поднимите землю до третьего уровня или выше и поставьте на ней четыре украшения.':'Углубите восемь участков суши до воды и соедините их с морем. Не перекрывайте существующие причалы.','',6500);}
+    });plans.append(btn);
+  });body.append(plans);
+}
+
 const DEEDS=[
   {t:'Соберите 12 жителей',n:12,v:()=>folk.length,r:{food:10}},
   {t:'Поставьте 12 украшений',n:12,v:()=>cnt(obj,k=>k>=10),r:{wood:10}},
@@ -23268,7 +23465,7 @@ const DEEDS=[
   {t:'Выполните пять просьб жителей',n:5,v:()=>wishN,r:{planks:8}},
   {t:'Восстановите три забытых места: маяк, беседку и смотровую башню',n:3,v:()=>OLD_NEW.filter(worksAs).length,r:{food:20}},
   {t:'Поставьте три диковины с торгового корабля',n:3,v:()=>cnt(obj,k=>k>=17&&k<=21),r:{stone:12}},
-  {t:'Проживите в долине целый год: весну, лето, осень и зиму',n:4,v:()=>Math.min(4,Math.floor(playT/SEASON_LEN)+1),r:{wood:15}},
+  {t:'Проведите в долине 18 минут',n:18,v:()=>Math.min(18,Math.floor(playT/60)),r:{wood:15}},
   {t:'Соберите две коллекции находок',n:2,v:()=>setsDone(),r:{planks:10}},
   {t:'Соберите все пять коллекций находок',n:5,v:()=>setsDone(),r:{food:25}},
   {t:'Восстановите старую обсерваторию на дальнем островке',n:1,v:()=>worksAs('obs')?1:0,r:{planks:12}},
@@ -23281,7 +23478,8 @@ const DEEDS=[
   {t:'Откройте плаванием Большой остров на дальнем юге',n:1,v:()=>landOpen(4)?1:0,r:{food:30}},
   {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}},
   {t:'Постройте Народный дом на новой земле',n:1,v:()=>worksAs('nhall')?1:0,r:{food:25}},
-  {t:'Постройте лодочную станцию',n:1,v:()=>worksAs('boats')?1:0,r:{planks:15}}
+  {t:'Постройте лодочную станцию',n:1,v:()=>worksAs('boats')?1:0,r:{planks:15}},
+  ...PROJECTS284
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -23489,14 +23687,14 @@ const shipMesh=new THREE.Mesh(merge([BX(.52,.24,1.25,0,.08,0,0x7c5c3c), BX(.38,.
   BX(.18,.11,.02,.1,1.4,.12,0xd9694f), BX(.16,.14,.16,-.12,.3,-.1,0xc79a62), BX(.14,.12,.14,.1,.29,-.16,0x4f86c6,.3), BX(.12,.1,.12,.02,.28,.36,0xe8a23a,.6)]),matFlat);
 shipMesh.castShadow=true; shipMesh.visible=false; shipMesh.scale.setScalar(1.25); scene.add(shipMesh);
 /* version 67: the shipyard's own ship sails to a new land under the clouds; when it gets there the clouds lift */
-const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24},{wood:18,planks:24,stone:10,food:28}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10},{planks:14,food:18}];
+const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24},{wood:12,planks:16,stone:6,food:20}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10},{planks:14,food:18}];
 const voyMesh=new THREE.Mesh(merge([BX(.62,.3,1.55,0,.12,0,0x6b4a30), {geo:new THREE.CylinderGeometry(.36,.3,.3,3),m:M4(0,.12,.95),color:0x6b4a30}, {geo:new THREE.CylinderGeometry(.34,.34,.035,3),m:M4(0,.28,.93),color:0xd9c49a}, BX(.58,.035,1.5,0,.28,.05,0xd9c49a),
   BX(.54,.26,.38,0,.4,-.6,0x8a6a47), BX(.58,.04,.42,0,.54,-.6,0x5d4029), BX(.66,.05,.05,0,.3,.82,0x5d4029), {geo:new THREE.BoxGeometry(.04,.04,.6),m:RXg(0,.42,1.42,-.35),color:0x5d4029},
   BX(.05,1.55,.05,0,1.05,.02,0x5d4029), BX(.86,.72,.03,0,1.12,.06,0xfff6e4), BX(.88,.13,.035,0,1.12,.06,0xc8453c), BX(.9,.04,.04,0,1.49,.06,0x5d4029), BX(.9,.04,.04,0,.76,.06,0x5d4029),
   BX(.04,1.05,.04,0,.8,.58,0x5d4029), BX(.52,.46,.03,0,.9,.6,0xfff6e4), BX(.24,.14,.02,.12,1.88,.02,0x3a7ac8)]),matFlat);
 voyMesh.castShadow=true; voyMesh.visible=false; voyMesh.scale.setScalar(1.35); scene.add(voyMesh);
 const voy={st:'none',k:0,path:null,pi:0,x:0,z:0,rot:0,wait:0}; let voyLoad=0, voyPend=0, voyTimer=0;
-const nextLand=()=>{ for(let k=1;k<=4;k++) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1);
+const nextLand=()=>{ for(const k of [1,4,2,3]) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1);
 const vCost=d=>[['wood','Дерево'],['planks','Доски'],['stone','Камень'],['food','Еда']].filter(x=>d[x[0]]).map(x=>x[1]+' '+d[x[0]]).join(' · ');
 function vLack(d){ for(const n of ['wood','planks','stone','food']) if((d[n]||0)>getR(n)) return 'Не хватает '+NAMES[n]+': нужно '+d[n]+', есть '+getR(n); return ''; }
 function voyPath(b,k,any){ // water route from the shipyard's slipway to the shore of land k; ships pass under bridges, and keep out of other buildings' wet cells (the boat station's jetty) unless there is no other way
@@ -23655,9 +23853,9 @@ $('nameClose').addEventListener('click',closeName);
 $('finName').addEventListener('click',()=>{ SFX.tap(); openName(false); });
 const capS=w=>w.charAt(0).toUpperCase()+w.slice(1);
 function openChron(){ const L=$('chList'); L.textContent=''; let yr=-1;
-  for(let k=chron.length-1;k>=0;k--){ const t=chron[k][0], y=Math.floor(t/1440)+1;
-    if(y!==yr){ yr=y; const h=document.createElement('div'); h.className='lh'; if(!L.firstChild) h.style.marginTop='0'; h.textContent='Год '+y; L.appendChild(h); }
-    const r=document.createElement('div'); r.className='goal'; const m=document.createElement('i'); m.textContent='·'; const sp=document.createElement('span'); sp.textContent=capS(SEASON_NAMES[Math.floor(t%1440/360)])+'. '+chron[k][1]; r.append(m,sp); L.appendChild(r); }
+  for(let k=chron.length-1;k>=0;k--){ const t=chron[k][0], y=Math.floor(t/3600)+1;
+    if(y!==yr){ yr=y; const h=document.createElement('div'); h.className='lh'; if(!L.firstChild) h.style.marginTop='0'; h.textContent='Час игры '+y; L.appendChild(h); }
+    const r=document.createElement('div'); r.className='goal'; const m=document.createElement('i'); m.textContent='·'; const sp=document.createElement('span'); sp.textContent=playStamp283(t)+'. '+chron[k][1]; r.append(m,sp); L.appendChild(r); }
   $('chTitle').textContent=townName?'Летопись: «'+townName+'»':'Летопись поселения'; $('chron').hidden=false; }
 $('chClose').addEventListener('click',()=>{ $('chron').hidden=true; openJournal(true); }); $('obsClose').addEventListener('click',()=>{ $('obsSh').hidden=true; openJournal(true); }); $('finPhoto').addEventListener('click',()=>{ $('finale').hidden=true; setPhoto(true); });
 $('catClose').addEventListener('click',()=>{ $('catalog').hidden=true; }); $('tradeClose').addEventListener('click',()=>{ $('trade').hidden=true; });
@@ -23666,7 +23864,7 @@ $('pAct').addEventListener('click',()=>{ if(selB<0&&selF>=0&&folk[selF]){ SFX.ta
 let weatherOn=!matchMedia('(prefers-reduced-motion: reduce)').matches; try{ const w=localStorage.getItem(PREF_KEY+'-weather'); if(w) weatherOn=w==='1'; }catch(e){}
 const hapticLabel=()=>{ $('hapticBtn').textContent='Вибрация: '+(hapticOn?'включена':'выключена'); }; hapticLabel(); $('hapticBtn').hidden=!navigator.vibrate||!coarse;
 $('hapticBtn').addEventListener('click',()=>{ hapticOn=!hapticOn; hapticLabel(); try{ localStorage.setItem(PREF_KEY+'-haptic',hapticOn?'1':'0'); }catch(e){} buzz(20); });
-const weatherLabel=()=>{ $('weatherBtn').textContent='Погода, вечер и сезоны: '+(weatherOn?'включены'+(seasonNow>=0?', сейчас '+SEASON_NAMES[seasonNow]:''):'выключены'); }; weatherLabel();
+const weatherLabel=()=>{ $('weatherBtn').textContent='Погода и вечер: '+(weatherOn?'включены':'выключены')+' · постоянное лето'; }; weatherLabel();
 /* sound: everything is synthesised, no audio files */
 let soundOn=true; try{ const w=localStorage.getItem(PREF_KEY+'-sound'); if(w) soundOn=w==='1'; }catch(e){}
 let musicOn=true; try{ const w=localStorage.getItem(PREF_KEY+'-music'); if(w) musicOn=w==='1'; }catch(e){}
@@ -23744,7 +23942,7 @@ try{ if(window.claude&&typeof window.claude.use==='function') window.claude.use(
 function snapName(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); return 'poselenie-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.jpg'; }
 function takeSnap(){ const hid=[selRing,shipMark,wishMesh,demoLayer120].filter(m=>m.visible); hid.forEach(m=>m.visible=false); let url='';
   try{ renderSeaMirror118(performance.now(),true);renderer.render(scene,camera); const w=canvas.width, h=canvas.height, c2=document.createElement('canvas'); c2.width=w; c2.height=h; const x=c2.getContext('2d'); x.drawImage(canvas,0,0);
-    const fs=Math.round(clamp(h*.03,12,40)), o=Math.max(1,fs/14), yr=Math.floor(Math.max(0,playT)/(SEASON_LEN*4))+1, txt=(townName?townLabel():'Терра Мир · Синий пролив')+' · год '+yr+(weatherOn&&seasonNow>=0?' · '+SEASON_NAMES[seasonNow]:'');
+    const fs=Math.round(clamp(h*.03,12,40)), o=Math.max(1,fs/14), txt=(townName?townLabel():'Терра Мир · Синий пролив')+' · '+playStamp283(playT)+' игры';
     x.font='600 '+fs+'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; x.textBaseline='bottom'; x.fillStyle='rgba(20,40,40,.5)'; x.fillText(txt,fs*.8+o,h-fs*.6+o); x.fillStyle='rgba(255,255,255,.95)'; x.fillText(txt,fs*.8,h-fs*.6);
     url=c2.toDataURL('image/jpeg',.9); }catch(e){ url=''; }
   hid.forEach(m=>m.visible=true); return url.indexOf('data:image/jpeg')===0?url:''; }
@@ -23819,17 +24017,41 @@ const bayPlaces=[
   {name:'Рыбачий мыс',x:26,z:17,d:20,terrain:'Песчаные косы и настилы',color:'#d4b16f'},
   {name:'Южная чаща',x:21,z:34,d:28,terrain:'Влажный лес Южной земли',color:'#507f64'},
   {name:'Белое нагорье',x:61,z:11,d:26,terrain:'Снежные склоны Горного острова',color:'#bcced0'},
-  {name:'Долина за бухтой',x:9,z:23,d:26,terrain:'Ровные луга для новых домов',color:'#b6dc78'}];
+  {name:'Долина за бухтой',x:12,z:25,d:31,terrain:'Расширенный жилой берег',color:'#82cf45'},
+  {name:'Большая долина',x:34,z:59,d:43,terrain:'Главная стройка · второе плавание',color:'#82cf45',land:4}];
 const fishingHuts=[[26.15,16.11],[29.63,15.15],[30.38,16.98]];
 function villageCell(c){const x=c%W+.5,z=Math.floor(c/W)+.5;if(bld[c])return false;return (x>25.4&&x<31.0&&z>16.6&&z<18.95)||fishingHuts.some(([hx,hz])=>Math.abs(hx-x)<.91&&Math.abs(hz-z)<.93);}
-function bayRegion(x,z){if(z>26&&x<47)return 'jungle';if(x>53&&z<23)return 'snow';if((x-7)**2/37+(z-7)**2/23<1||x>38&&x<49&&z<19)return 'rock';if(x>23&&x<34&&z>11&&z<23)return 'sand';return 'meadow';}
-const regionColors={rock:C(0x9db699),sand:C(0xf3ce89),jungle:C(0x44b957),snow:C(0xe2edf0)};
-function colorBayTerrain(x,z,y,side,path){if(biome!=='meadow'||path>.28||y<WATER+.14)return;
-  const kind=bayRegion(x,z);if(kind==='meadow')return;
-  let edge=1;if(kind==='rock'){edge=x<24?1-((x-7)**2/37+(z-7)**2/23):Math.min(x-38,49-x,19-z);edge=sstep(0,.43,edge);}
-  if(kind==='sand')edge=sstep(0,2.3,Math.min(x-23,34-x,z-11,23-z));if(kind==='jungle')edge=sstep(0,2.5,Math.min(z-26,47-x));if(kind==='snow')edge=sstep(0,2.5,Math.min(x-53,23-z));
-  const variation=.5+.5*Math.sin(y*18+x*.26);mixIn(regionColors[kind],edge*(kind==='rock'?.30+.56*side:kind==='snow'?.88:kind==='sand'?.78:.72));
-  if(kind==='rock'&&side>.3)mixIn([.2,.24,.24],edge*.16*variation);}
+// v283: curved ecotones, using the same masks for ground and local plants.
+const bayBlend283=new Float32Array(4);
+function bayWeights283(x,z,a=bayBlend283){
+  const xx=x+1.15*Math.sin(z*.30+x*.11)+.48*Math.sin(z*.79-x*.23);
+  const zz=z+.92*Math.sin(x*.31-z*.13)+.42*Math.sin(x*.72+z*.26);
+  const snow=sstep(-1.4,2.5,Math.min(xx-53,23-zz));
+  const forestBand=Math.min(zz-29,43-zz,47-xx);
+  const westernGrove=(1-Math.hypot((xx-13)/12,(zz-54)/10))*5;
+  const easternGrove=(1-Math.hypot((xx-61)/7,(zz-35)/7))*4;
+  const jungle=sstep(-1.3,2.7,Math.max(forestBand,westernGrove,easternGrove))*(1-snow);
+  const sand=sstep(-.8,1.8,Math.min(xx-23,34-xx,zz-11,23-zz))*(1-snow)*(1-jungle);
+  const rocky=Math.max((1-Math.sqrt((xx-7)**2/37+(zz-7)**2/23))*4,Math.min(xx-38,49-xx,19-zz));
+  const rock=sstep(-.7,1.8,rocky)*(1-snow)*(1-jungle)*(1-sand);
+  a[0]=sand;a[1]=jungle;a[2]=rock;a[3]=snow;return a;
+}
+function bayRegion(x,z){const a=bayWeights283(x,z);let best=.44,kind='meadow';for(let k=0;k<4;k++)if(a[k]>best){best=a[k];kind=['sand','jungle','rock','snow'][k];}return kind;}
+const regionColors={rock:C(0xa6afa3),sand:C(0xf0ce8f),jungle:C(0x38a34c),snow:C(0xe0eef3)};
+const regionSoil283={rock:C(0x838f90),sand:C(0xb69b76),jungle:C(0x657253),snow:C(0x9daeb6)};
+function colorBayTerrain(x,z,y,side,path,v){
+  const a=bayWeights283(x,z),keys=['sand','jungle','rock','snow'];
+  if(biome!=='meadow')for(let k=0;k<4;k++)a[k]=keys[k]===biome?1:0;
+  const dry=sstep(WATER-.10,WATER+.25,y),clear=1-sstep(.18,.55,path);
+  for(let k=0;k<4;k++)biomeMask283[v*4+k]=a[k]*dry*clear;
+  if(biome!=='meadow'||path>.55||y<WATER+.08)return;
+  const patch=.5+.5*Math.sin(x*.47+z*.38+Math.sin(z*.61));
+  for(let k=0;k<4;k++){const weight=a[k]*dry*clear;if(weight<.001)continue;const kind=keys[k];
+    mixIn(regionColors[kind],weight*(kind==='rock'?.60:kind==='jungle'?.82:.90));
+    mixIn(regionSoil283[kind],weight*side*(kind==='snow'?.64:.55));
+    if(kind==='jungle')mixIn(regionSoil283.jungle,weight*(.025+.045*patch)*(1-side));
+  }
+}
 const bayTrees={};
 function initBayTrees(){for(const kind of ['rock','sand','snow','jungle','birch','fir']){const m=new THREE.InstancedMesh(treeGeo59(kind),forestMat118,N);m.count=0;m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=treeDepth118;scene.add(m);bayTrees[kind]=m;}}
 function showBaySurface(c,kind){const x=c%W+.5,z=Math.floor(c/W)+.5;const m=new THREE.Mesh(GEO[kind],matFlat);
@@ -24313,6 +24535,7 @@ function openBay(tab='chapter'){
       for(const [label,done,action] of entries){const btn=makeBayButton((done?'✓ ':'')+label,'bayPlan',action);plans.append(btn);}body.append(plans);}}
 
   if(tab==='atlas'){body.append(makeBayButton('Показать морской путь к рыбакам','bayPrimary',showPassage123));const list=newEl('div','bayPlaces');bayPlaces.forEach(p=>{const btn=makeBayButton('','',()=>{closeBay();mode='camera';selB=selF=-1;followF=null;flyTo(p.x,p.z,p.d);updateUI();});const dot=newEl('i');dot.style.background=p.color;btn.append(dot,document.createTextNode(p.name),newEl('small','',p.terrain));list.append(btn);});body.append(list);}
+  if(tab==='chapter'||tab==='atlas')appendProjects284(body);
   if(tab==='homes'){const list=newEl('div','bayCards');for(const k of ['house','bayForest','bayStone','bayStilt','bayAttic','bayForest2','bayStone2','bayStilt2']){
     const reason=bayLock(k),btn=makeBayButton('','',()=>baySuggest(k));btn.disabled=!!reason;btn.append(newEl('strong','',B[k].name),newEl('small','',costText(B[k])+' · '+(reason||B[k].desc)));
     thAttach(btn,k);list.append(btn);}body.append(list);}
@@ -24437,9 +24660,9 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=324;
+const VERSION=325;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
-  +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода, вечер и сезоны: '+(weatherOn?'включены, сейчас '+SEASON_NAMES[Math.max(0,seasonNow)]:'выключены')
+  +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
   +'\nБраузер: '+navigator.userAgent; }
 $('verLine').textContent='Версия '+VERSION;
@@ -24611,45 +24834,89 @@ stoneMat118.onBeforeCompile=sh=>{
     float trace=smoothstep(.72,.99,cos(bedding))*side*(1.-smoothstep(.36,1.7,fwidth(bedding)));
     float cleft=abs(fract(stonePos118.x*1.9-stonePos118.z*1.39-stonePos118.y*.52+.23+(grain.r-.59)*.29)-.5);
     float split=side*(1.-smoothstep(.008,.034+fwidth(cleft)*.65,cleft))*smoothstep(.22,.72,grain.r);
-    diffuseColor.rgb*=.72+grain.r*.51+(grain.g-grain.b)*.39-trace*.16-split*.28;
-    diffuseColor.rgb+=vec3(.033,.030,.021)*side*smoothstep(.86,1.,cos(bedding+.46));`);
-};stoneMat118.customProgramCacheKey=()=>'granite-118';rockMesh.material=stoneMat118;bluffMesh118.material=stoneMat118;coastClusters117[0].material=stoneMat118;
+    diffuseColor.rgb*=.83+grain.r*.30+(grain.g-grain.b)*.20-trace*.025-split*.15;
+    float top284=smoothstep(.24,.87,normalize(stoneNorm118).y);
+    float moss284=top284*smoothstep(.61,.76,grain.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.83,1.04,.62),moss284*.36);
+    diffuseColor.rgb+=vec3(.045,.038,.021)*top284;`);
+};stoneMat118.customProgramCacheKey=()=>'granite-284';rockMesh.material=stoneMat118;bluffMesh118.material=stoneMat118;coastClusters117[0].material=stoneMat118;
+
+function surfaceAtlas283(){
+  const n=256,data=new Uint8Array(n*n*4);
+  const noise=(x,y,k)=>{const X=x*k,Y=y*k,ix=Math.floor(X),iy=Math.floor(Y);let u=X-ix,v=Y-iy;u=u*u*(3-2*u);v=v*v*(3-2*v);const h=(a,b)=>hash((a%k+k)%k+367,(b%k+k)%k+151);return lerp(lerp(h(ix,iy),h(ix+1,iy),u),lerp(h(ix,iy+1),h(ix+1,iy+1),u),v);};
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i/n,z=j/n,a=x*Math.PI*2,b=z*Math.PI*2,low=noise(x,z,4),mid=noise(x,z,12),fine=noise(x,z,48);
+    const blade=Math.sin(26*a+3*Math.sin(4*b)+Math.sin(3*a))*Math.sin(12*b+2*Math.sin(3*a));
+    const sandGrain=hash(i+739,j+317);
+    const leaf=Math.max(0,Math.sin(12*a+8*b+Math.sin(3*a)))*Math.max(0,Math.sin(9*b-7*a));
+    const q=(j*n+i)*4;data[q]=255*clamp(.41+.15*low+.11*mid+.08*blade+.05*fine,0,1);
+    data[q+1]=255*clamp(.43+.105*low+.045*mid+.025*fine+.022*sandGrain,0,1);
+    data[q+2]=255*clamp(.32+.23*low+.15*mid+.12*leaf+.025*fine,0,1);
+    data[q+3]=255*(.25+.50*low);
+  }
+  const t=new THREE.DataTexture(data,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;
+}
+const surface283=surfaceAtlas283();
+seasonize(houseMat283,2);const houseSeason283=houseMat283.onBeforeCompile;
+houseMat283.onBeforeCompile=sh=>{
+  houseSeason283(sh);sh.uniforms.surface283={value:surface283};
+  sh.vertexShader='varying vec3 homePos283,homeNormal283;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhomePos283=position;homeNormal283=normal;');
+  sh.fragmentShader='uniform sampler2D surface283;varying vec3 homePos283,homeNormal283;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 axis283=pow(abs(normalize(homeNormal283)),vec3(4.));axis283/=max(.001,axis283.x+axis283.y+axis283.z);
+    float finish283=texture2D(surface283,homePos283.zy*1.7).r*axis283.x+texture2D(surface283,homePos283.xz*1.7).r*axis283.y+texture2D(surface283,homePos283.xy*1.7).r*axis283.z;
+    float timber283=smoothstep(.04,.13,diffuseColor.r-diffuseColor.b)*(1.-smoothstep(.32,.70,diffuseColor.g));
+    float grain283=sin(homePos283.y*93.+1.8*sin(homePos283.x*13.+homePos283.z*17.));
+    float visible283=1.-smoothstep(.35,1.3,fwidth(homePos283.y*93.));
+    diffuseColor.rgb*=1.+(finish283-.54)*.14+timber283*grain283*.035*visible283;
+  `);
+};houseMat283.customProgramCacheKey=()=>'coastal-house-283';
+
 
 const groundSeason117=terrain.material.onBeforeCompile;
 terrain.material.onBeforeCompile=function(sh){
-  groundSeason117(sh);sh.uniforms.ink121=ink121;sh.uniforms.grain117={value:grain117};sh.uniforms.shade117={value:shade117};sh.uniforms.granite118={value:mineral118};
-  sh.vertexShader='attribute float layer121;varying float strata121;attribute float rockZone118;varying float exposed118;varying vec3 land117;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland117=position;strata121=layer121;exposed118=rockZone118;');
-  sh.fragmentShader='uniform float ink121;varying float strata121;varying vec3 land117;varying float exposed118;uniform sampler2D grain117,shade117,granite118;\n'+sh.fragmentShader;
+  groundSeason117(sh);sh.uniforms.surface283={value:surface283};sh.uniforms.ink121=ink121;sh.uniforms.grain117={value:grain117};sh.uniforms.shade117={value:shade117};sh.uniforms.granite118={value:mineral118};
+  sh.vertexShader='attribute vec2 townRoad284;varying vec2 road284;attribute vec4 biome283;varying vec4 region283;attribute float layer121;varying float strata121;attribute float rockZone118;varying float exposed118;varying vec3 land117;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nland117=position;strata121=layer121;exposed118=rockZone118;region283=biome283;road284=townRoad284;');
+  sh.fragmentShader='varying vec2 road284;uniform sampler2D surface283;varying vec4 region283;uniform float ink121;varying float strata121;varying vec3 land117;varying float exposed118;uniform sampler2D grain117,shade117,granite118;\n'+sh.fragmentShader;
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     vec2 soilUV=land117.xz*.46+land117.y*vec2(.09,.41);
     float grainA=texture2D(grain117,soilUV).r-.50;
     float grainB=texture2D(grain117,soilUV*.27).r-.50;
     float contact=texture2D(shade117,land117.xz/vec2(${W}.,${H}.)).r;
     float up118=clamp(dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),0.,1.);
-    float cut118=1.-smoothstep(.46,.88,up118);
+    float cut118=(1.-smoothstep(.46,.88,up118))*smoothstep(1.05,1.55,land117.y);
     float rockGrain=texture2D(grain117,vec2(land117.x*.42+land117.z*.31,land117.y*.79)).r-.50;
     float bed=land117.y*15.1+land117.x*.56-land117.z*.28+sin(land117.x*.61+land117.z*.49)*.91+grainB*.55;
     float seam=smoothstep(.82,.98,cos(bed))*(1.-smoothstep(.3,1.6,fwidth(bed)));
-    diffuseColor.rgb*=1.+grainA*.17+grainB*.11+cut118*(rockGrain*.35-seam*.20);
-    diffuseColor.rgb+=vec3(.034,.034,.027)*cut118*smoothstep(.76,.98,cos(bed+.63));
+    diffuseColor.rgb*=1.+grainA*.07+grainB*.08+cut118*(rockGrain*.13-seam*.025);
+    diffuseColor.rgb+=vec3(.016,.018,.013)*cut118*smoothstep(.76,.98,cos(bed+.63));
 
     float bedDepth=.93-land117.y;
     float meadow=smoothstep(.015,.13,diffuseColor.g-diffuseColor.r)*smoothstep(.83,.97,up118);
     if(meadow>.001){
       float blades=texture2D(grain117,land117.xz*vec2(.81,.39)+grainB*.023).r;
       float sunGrass=texture2D(granite118,land117.xz*.105).r-.58;
-      diffuseColor.rgb*=1.+meadow*(.57*sunGrass+.10*(blades-.50));
-      diffuseColor.rgb+=meadow*vec3(.039,.025,.008)*smoothstep(.65,.82,blades);
+      diffuseColor.rgb*=1.+meadow*(.27*sunGrass+.05*(blades-.50));
+      diffuseColor.rgb+=meadow*vec3(.018,.015,.005)*smoothstep(.65,.82,blades);
+      vec4 field283=texture2D(surface283,land117.xz*.21);
+      vec4 detail283=texture2D(surface283,land117.xz*.70+vec2(.17,.31));
+      diffuseColor.rgb*=1.+meadow*((field283.a-.50)*.24+(detail283.r-.54)*.32);
+    }
+    {
+      vec4 surfaceDetail283=texture2D(surface283,land117.xz*.43);
+      float flat283=smoothstep(.65,.96,up118);
+      float leafSoil283=region283.y*flat283;
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.76,.83,.69),leafSoil283*smoothstep(.52,.67,surfaceDetail283.b)*.33);
+      diffuseColor.rgb*=1.+flat283*(region283.x*(surfaceDetail283.g-.52)*.39+region283.y*(surfaceDetail283.b-.50)*.34+region283.w*(surfaceDetail283.a-.5)*.09);
+      // Sand uses isotropic grain; the only shore bands are the physical landform.
     }
     float wetSand=(1.-smoothstep(.014,.19,abs(bedDepth+.034)))*smoothstep(.014,.12,diffuseColor.r-diffuseColor.b);
     diffuseColor.rgb*=1.-wetSand*.12;
     if(bedDepth>0.){
-      float sandWave=land117.x*13.+land117.z*9.+2.5*sin(land117.z*1.3+land117.x*.71)+grainB*1.6;
-      float sandBand=cos(sandWave)+.28*cos(sandWave*2.+.76);
+      float sandGrain284=texture2D(surface283,land117.xz*.37).g-.52;
       float sediment=texture2D(granite118,land117.xz*.135+grainB*.075).r;
       float grassBeds=smoothstep(.62,.77,sediment)*smoothstep(.71,1.48,bedDepth)*(1.-smoothstep(1.85,2.57,bedDepth));
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.56,.77,.66),grassBeds*.72);
-      diffuseColor.rgb*=1.+sandBand*.084*(1.-smoothstep(.48,1.18,fwidth(sandWave)))*(1.-smoothstep(1.12,2.18,bedDepth));
+      diffuseColor.rgb*=1.+sandGrain284*.19*(1.-smoothstep(1.12,2.18,bedDepth));
     }
     float showStone=max(exposed118,cut118*.69);
     if(showStone>.035){
@@ -24659,28 +24926,39 @@ terrain.material.onBeforeCompile=function(sh){
       float gap=abs(fract(field)-.5),anti=fwidth(field)*.64;
       float breakLine=(1.-smoothstep(.006,.026+anti,gap))*smoothstep(.32,.7,mineral.r);
       float facets=fract(field)-.50;
-      diffuseColor.rgb*=1.+showStone*((mineral.r-.58)*.84+(mineral.g-mineral.b)*.57)+face*(facets*.17-breakLine*.34);
+      diffuseColor.rgb*=1.+showStone*((mineral.r-.58)*.48+(mineral.g-mineral.b)*.32)+face*(facets*.12-breakLine*.23);
       diffuseColor.rgb+=vec3(.043,.038,.030)*face*smoothstep(.027,.046+anti,gap)*(1.-smoothstep(.048,.095+anti,gap));
     }
-    // Read both risers from the same interpolated geological coordinate used by the mesh.
-    float phase=fract(strata121);
-    float footprint=fwidth(strata121),aa=min(.09,footprint*.58)+.013;
+    float paved284=smoothstep(.41,.76,road284.x)*smoothstep(.2,.7,road284.y)*smoothstep(.85,.98,up118);
+    if(paved284>.01){
+      vec2 tile284=land117.xz*4.6;float row284=floor(tile284.y);tile284.x+=mod(row284,2.)*.5;
+      vec2 tileID284=floor(tile284),tileUV284=fract(tile284);
+      float mortar284=1.-smoothstep(.025,.065+fwidth(tile284.x)*.45,min(min(tileUV284.x,1.-tileUV284.x),min(tileUV284.y,1.-tileUV284.y)));
+      float variation284=fract(sin(dot(tileID284,vec2(17.73,61.29)))*43758.54);
+      vec3 paving284=mix(vec3(.59,.48,.32),vec3(.76,.67,.49),variation284)*(.98-mortar284*.16);
+      diffuseColor.rgb=mix(diffuseColor.rgb,paving284,paved284*.70);
+    }
+    // v283: broad landforms stay readable; fine risers fade before they become subpixel noise.
+    float phase=fract(strata121),footprint=fwidth(strata121);
+    float aa=clamp(footprint*.65,.014,.11);
     float inclination=footprint/max(.003,length(fwidth(land117.xz)));
-    float edgeInk=ink121*smoothstep(.07,.38,inclination)*(1.-smoothstep(.19,.51,footprint));
-    edgeInk*=mix(1.,.28,smoothstep(.0,1.45,.93-land117.y));
-    float minor=smoothstep(.11-aa,.11+aa,phase)*(1.-smoothstep(.33-aa,.33+aa,phase));
+    float edgeInk=ink121*smoothstep(.06,.32,inclination)*(1.-smoothstep(.22,.55,footprint));
+    edgeInk*=smoothstep(.99,1.36,land117.y);
+    float detailFade=1.-smoothstep(.07,.23,footprint);
+    float minor=smoothstep(.12-aa,.12+aa,phase)*(1.-smoothstep(.33-aa,.33+aa,phase));
     float major=smoothstep(.57-aa,.57+aa,phase)*(1.-smoothstep(.82-aa,.82+aa,phase));
-    float lower=1.-smoothstep(.022,.110+aa,abs(phase-.15));
-    float upper=1.-smoothstep(.018,.105+aa,abs(phase-.83));
+    float lower=1.-smoothstep(.025,.085+aa,abs(phase-.59));
+    float lip=1.-smoothstep(.018,.073+aa,abs(phase-.85));
+    float lipMinor=(1.-smoothstep(.02,.07+aa,abs(phase-.35)))*detailFade;
     float sand=1.-smoothstep(-.17,.23,land117.y-.93);
-    vec3 faceColor=mix(vec3(.76,.69,.60),vec3(.58,.78,.78),sand);
-    diffuseColor.rgb*=mix(vec3(1.),faceColor,(minor*.66+major*.94)*edgeInk);
-    diffuseColor.rgb*=1.-edgeInk*(lower*.21+major*.19);
-    diffuseColor.rgb+=vec3(.105,.092,.063)*edgeInk*(upper+.40*(1.-smoothstep(.022,.095+aa,abs(phase-.34))));
+    vec3 faceColor=mix(vec3(.83,.78,.69),vec3(.69,.84,.83),sand);
+    diffuseColor.rgb*=mix(vec3(1.),faceColor,(minor*.18*detailFade+major*.66)*edgeInk);
+    diffuseColor.rgb*=1.-edgeInk*(lower*.14+major*.055);
+    diffuseColor.rgb+=vec3(.065,.093,.030)*edgeInk*(lip+.32*lipMinor);
     diffuseColor.rgb*=vec3(1.)-contact*vec3(.60,.50,.39);
   `);
 };
-terrain.material.customProgramCacheKey=()=>'coastal-ground-117';terrain.material.needsUpdate=true;
+terrain.material.customProgramCacheKey=()=>'coastal-ground-284';terrain.material.needsUpdate=true;
 
 seasonize(forestMat118,1);
 const seasonForest118=forestMat118.onBeforeCompile;
@@ -24713,7 +24991,10 @@ treeDepth118.onBeforeCompile=sh=>{
 };
 for(const m of [treeMesh,fruitMesh,orchMesh])m.customDepthMaterial=treeDepth118;
 const seasonK={snow:0,leaf:0,spring:0,winter:0}, SKY_WINTER=new THREE.Color(0xe4ecf0);
-const seasonPos=()=>seasonForce>=0?seasonForce%4:!weatherOn?1:(Math.max(0,playT)/SEASON_LEN)%4;
+const seasonPos=()=>seasonForce>=0?seasonForce%4:1+summerPhase325(); // Stable summer, independent of weather.
+// v325: the phase inside the permanent summer drifts 0 → .9 → 0 over 24 minutes of play, so early-, mid- and late-summer
+// scenes still come; the look stays pure summer (updateSeason blends only from .93). With weather off it stays at 0.
+function summerPhase325(){ if(!weatherOn) return 0; const q=(Math.max(0,playT)/(SEASON_LEN*4))%1; return .9*(1-Math.abs(2*q-1)); }
 // v112: hoarfrost on late-autumn mornings after a clear night; only the snow tint uniform is raised, seasonK is left alone
 const FRZ={k:0,force:-1,want:0,mornings:0,was:false};
 function updateFrost112(dt,t){ const sp=seasonPos()%1, p=(t%DAY_LEN)/DAY_LEN, late=seasonNow===2&&sp>.5&&sp<.92&&weatherOn&&biome!=='jungle'&&biome!=='sand'&&biome!=='snow';
@@ -24772,11 +25053,11 @@ function updateButterflies(dt,t){
 
 /* version 59: the looks of the valley from «Мастерская мира»: palettes, tree shapes, small details, the surf line, rip59 and motes */
 const BIOMES={
-  meadow:{name:'Зелёная долина',land:[0x66df37,0xb1f34e,0xcebc99,0x9b907e,0xffe6ac,0x17688a,0xf1d69d,0xc1cec4,0x8d9f9f],sky:0xbde8ff,water:0x269ebf,ground:0xa2bca0,sun:0xfff4d9,hemi:1.70,sunK:2.63,btn:'Мир'},
+  meadow:{name:'Зелёная долина',land:[0x4cc23d,0xa5e65a,0xc6ae86,0x947b61,0xf4dea5,0x176f99,0xdfc291,0xc1c9bd,0x819899],sky:0xbfe7f8,water:0x229fc1,ground:0x8ca77c,sun:0xfff2d7,hemi:1.63,sunK:2.27,btn:'Мир'},
   snow:{name:'Снежная долина',land:[0xddeffa,0xffffff,0xa2b4c9,0x70869f,0xcbdfe8,0x355d7a,0xb6c4d0,0xdce5ed,0x879cac],sky:0xc8dce9,water:0x72c9e1,ground:0x8a9dbb,sun:0xfff3e2,hemi:1.95,sunK:2.2,btn:'Мир ❄'},
   rock:{name:'Скалистый край',land:[0x8caa75,0xc7d6a4,0x969a97,0x626d71,0xc7c6b4,0x264b63,0xbcb3a0,0xabb4b7,0x697981],sky:0xc6d8df,water:0x538ba6,ground:0x819197,sun:0xf5f0dc,hemi:1.9,sunK:2.4,btn:'Мир ⛰'},
   sand:{name:'Песчаные террасы',land:[0xe4b66a,0xfad998,0xc38652,0x975539,0xf2dfac,0x306c79,0xf3d89d,0xc9855d,0x98634a],sky:0xf1e1c9,water:0x4eafb0,ground:0xb39c78,sun:0xffe7bf,hemi:1.9,sunK:2.55,btn:'Мир ☀'},
-  jungle:{name:'Изумрудные джунгли',land:[0x37ab56,0x88d959,0x8a7951,0x514e34,0xd2cb9b,0x245d60,0xb8ad7d,0x8f9b83,0x5e756b],sky:0xb4d7cf,water:0x3c9990,ground:0x668575,sun:0xf3edcb,hemi:1.75,sunK:2.4,btn:'Мир 🌴'}};
+  jungle:{name:'Изумрудные джунгли',land:[0x329a45,0x88cb53,0x8b805d,0x59624c,0xd2cb9b,0x245d60,0xb8ad7d,0x8f9b83,0x5e756b],sky:0xb4d7cf,water:0x3c9990,ground:0x668575,sun:0xf3edcb,hemi:1.75,sunK:2.4,btn:'Мир 🌴'}};
 const BIO_WATER=new THREE.Color(0x54b7bd), BIO_WA_AUT=new THREE.Color(0x5aa9bd), BIO_WA_WIN=new THREE.Color(0x8bbccb); let bioHemi=1.9, bioSun=2.4, atmoOn=true;
 try{ const v=localStorage.getItem(PREF_KEY+'-atmo'); if(v) atmoOn=v==='1'; }catch(e){}
 const scaled59=(g,k)=>{ g.scale(k,k,k); return g; };
@@ -24790,15 +25071,34 @@ function detailGeo59(key){if(key==='meadow')return meadowSpray118();const parts=
   if(key==='snow'){ for(const p of [[0,0,.24],[.2,.09,.17],[-.19,.05,.15]]) parts.push({geo:new THREE.SphereGeometry(p[2],8,5),m:M4(p[0],.035,p[1],1,.28,1),color:0xedf5fb}); }
   else if(key==='rock'){ for(let k=0;k<3;k++) parts.push({geo:new THREE.IcosahedronGeometry(.09+k*.035,0),m:M4(k*.13-.13,.045,k%2*.12,1,.55,1),color:k%2?0x8d999d:0xb3bcb9}); }
   else if(key==='sand'){ for(let k=0;k<5;k++) parts.push({geo:new THREE.ConeGeometry(.025,.19,3),m:M4(Math.sin(k*1.3)*.1,.09,Math.cos(k*1.3)*.1),color:k%2?0xb89d62:0xcab578}); }
+  else if(key==='jungle'){
+    for(let k=0;k<7;k++){const a=k*6.283/7;for(let q=1;q<5;q++){
+      const r=q*.055,yy=.045+Math.sin(q/5*Math.PI)*.13,x=Math.cos(a)*r,z=Math.sin(a)*r;
+      for(const sign of [-1,1])parts.push({geo:new THREE.SphereGeometry(.052,5,3),m:M4(x-Math.sin(a)*sign*.033,yy,z+Math.cos(a)*sign*.033,1,.16,.40,a+sign*.55),color:q%2?0x528460:0x7d9c65});
+    }}
+  }
   else { for(let k=0;k<4;k++){ const x=Math.sin(k*2)*.13, z=Math.cos(k*2)*.13; parts.push({geo:new THREE.ConeGeometry(.025,.2,3),m:M4(x,.1,z),color:key==='jungle'?0x3e8356:0x71964e}); if(key==='meadow'&&k%2===0) parts.push({geo:new THREE.IcosahedronGeometry(.045,0),m:M4(x,.2,z),color:k?0xf3d172:0xf1ece3}); } }
   return merge(parts); }
-const DET_N=Math.ceil(260*N/(OW*OH)), detMesh=new THREE.InstancedMesh(detailGeo59('meadow'),matFlat,DET_N); let detKey='meadow', detT=0;
-detMesh.frustumCulled=false; detMesh.receiveShadow=true; detMesh.count=0; scene.add(detMesh);
-function refreshDetails59(){ if(detKey!==biome){ detMesh.geometry.dispose(); detMesh.geometry=detailGeo59(biome); detKey=biome; }
-  let n=0; for(let j=1;j<H-1&&n<DET_N;j++) for(let i=1;i<W-1&&n<DET_N;i++){ const c=idx(i,j); if(heights[c]<2||bld[c]||obj[c]||pathM[c]||bridgeAt[c]||stairCell[c]||rock[c]||hidden(c)||selOK[c]||selBad[c]||c===decC) continue;
-    if(hash(i+81,j+43)>.44)continue;const x=i+.5+.36*(hash(i+33,j)-.5),z=j+.5+.36*(hash(i,j+34)-.5), h=sampleY(x,z); if(Math.abs(sampleY(x+.22,z)-h)>.07||Math.abs(sampleY(x,z+.22)-h)>.07) continue;
-    dummy.position.set(x+wdx(x,z),h+.015,z+wdz(x,z)); dummy.rotation.set(0,hash(i,j)*6.28,0); dummy.scale.setScalar(.65+hash(i+3,j)*.55); dummy.updateMatrix(); detMesh.setMatrixAt(n++,dummy.matrix); }
-  detMesh.count=n; detMesh.instanceMatrix.needsUpdate=true; }
+const DET_N=Math.ceil(260*N/(OW*OH)),detailMeshes283={};let detT=0;
+for(const key of ['meadow','sand','jungle','rock','snow']){
+  const m=new THREE.InstancedMesh(detailGeo59(key),matFlat,DET_N);m.frustumCulled=false;m.receiveShadow=true;m.count=0;scene.add(m);detailMeshes283[key]=m;
+}
+const detMesh=detailMeshes283.meadow;
+function refreshDetails59(){
+  const counts={meadow:0,sand:0,jungle:0,rock:0,snow:0};let total=0;
+  for(let j=1;j<H-1&&total<DET_N;j++)for(let i=1;i<W-1&&total<DET_N;i++){
+    const c=idx(i,j);if(heights[c]<2||bld[c]||obj[c]||pathM[c]||bridgeAt[c]||stairCell[c]||rock[c]||hidden(c)||selOK[c]||selBad[c]||c===decC)continue;
+    const key=biome==='meadow'?bayRegion(i+.5,j+.5):biome;
+    const clusters=.5+.5*Math.sin(i*.61+Math.sin(j*.32))*Math.sin(j*.49-i*.15);
+    const density=key==='jungle'?.46:key==='meadow'?.26:key==='snow'?.13:.20;
+    if(hash(i+81,j+43)>density*(.50+clusters))continue;
+    const x=i+.5+.36*(hash(i+33,j)-.5),z=j+.5+.36*(hash(i,j+34)-.5),h=sampleY(x,z);
+    if(Math.abs(sampleY(x+.22,z)-h)>.07||Math.abs(sampleY(x,z+.22)-h)>.07)continue;
+    dummy.position.set(x+wdx(x,z),h+.015,z+wdz(x,z));dummy.rotation.set(0,hash(i,j)*6.28,0);dummy.scale.setScalar(.65+hash(i+3,j)*.55);dummy.updateMatrix();
+    detailMeshes283[key].setMatrixAt(counts[key]++,dummy.matrix);total++;
+  }
+  for(const key in detailMeshes283){const m=detailMeshes283[key];m.count=counts[key];m.instanceMatrix.needsUpdate=true;}
+}
 // the surf line along every shore (marching squares on the land height) and faint rip59 on open water
 const shoreGeo=new THREE.BufferGeometry(), shoreMat=new THREE.LineBasicMaterial({color:0xdbf4ec,transparent:true,opacity:.45,depthWrite:false}), shoreLine=new THREE.LineSegments(shoreGeo,shoreMat);
 shoreLine.renderOrder=3; shoreLine.frustumCulled=false; scene.add(shoreLine);
@@ -24820,7 +25120,7 @@ function configureMotes59(){ const m=motes.material; m.size={snow:.16,meadow:.07
 function setBiome(key,announce){ if(!BIOMES[key]) key='meadow'; biome=key; const p=BIOMES[key];
   [cGrassLo,cGrassHi,cEarth,cEarthDk,cSand,cDeep,cPath,cRockTop,cRockSide].forEach((c,i)=>c.splice(0,3,...C(p.land[i])));
   SKY.setHex(p.sky); hemi.groundColor.setHex(p.ground); SUN_DAY.setHex(p.sun); BIO_WATER.setHex(p.water); seabed.material.color.setHex(p.land[5]); bioHemi=p.hemi; bioSun=p.sunK;
-  treeMesh.geometry=treeGeo59(key);if(bayReady)refreshObjects(); matFlat.color.setRGB(key==='sand'?1.06:1,1,key==='sand'?.88:key==='snow'?1.03:1);
+  treeMesh.geometry=treeGeo59(key);if(bayReady)refreshObjects(); matFlat.color.setRGB(key==='sand'?1.06:1,1,key==='sand'?.88:key==='snow'?1.03:1);houseMat283.color.copy(matFlat.color);
   shoreMat.color.setHex(key==='snow'?0xd5eafa:key==='sand'?0xd9f4e5:0xdbf4ec); configureMotes59(); refreshDetails59(); rebuild(0,W-1,0,H-1); refreshShore59(); shadowDirty=true;
   $('worldBtn').textContent=p.btn; document.querySelectorAll('[data-biome]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.biome===key));
   try{ localStorage.setItem(PREF_KEY+'-biome',key); }catch(e){} if(announce){ toast(p.name+'. Поселение осталось как было','good',3200); chronOnce('biome_'+key,'Долина примерила новый вид: '+p.name.toLowerCase()); } }
@@ -24832,7 +25132,7 @@ $('atmoBtn').addEventListener('click',()=>{ atmoOn=!atmoOn; atmoLabel(); try{ lo
 $('contourBtn').addEventListener('click',()=>{ showContours=!showContours; atmoLabel(); try{ localStorage.setItem(PREF_KEY+'-contour',showContours?'1':'0'); }catch(e){} rebuild(0,W-1,0,H-1); });
 function updateBiome59(dt,t){ if((detT+=dt)>1.2){ detT=0; refreshDetails59(); }
   shoreT+=dt; if((active.size||thumps.length)?shoreT>.5:shoreT>4){ shoreT=0; refreshShore59(); }
-  const wi=seasonK.winter; shoreMat.opacity=(.11+Math.sin(t*.8)*.025)*(1-.4*wi); rip59.material.opacity=(.018+Math.sin(t*.55)*.006)*(1-.7*wi); rip59.position.y=reducedMotion?0:Math.sin(t*.8)*.012;
+  const wi=seasonK.winter; shoreMat.opacity=(.055+Math.sin(t*.8)*.014)*(1-.4*wi); rip59.material.opacity=(.010+Math.sin(t*.55)*.003)*(1-.7*wi); rip59.position.y=reducedMotion?0:Math.sin(t*.8)*.012;
   const on=atmoOn&&biome!=='rock'&&!gfxFast&&!(weather.cur==='rain'&&weather.k>.3)&&!(biome==='meadow'&&(eve>.5||wi>.5)); motes.visible=on; if(!on) return;
   const sp=reducedMotion?.3:1; for(let q=0;q<MOTE_N;q++){ const x=q*3; motePos[x]+=(biome==='sand'?.5:.1+Math.sin(t+q)*.08)*dt*sp; motePos[x+1]+=(biome==='snow'?-(.4+hash(q,2)*.34):Math.sin(t*.4+q)*.1)*dt*sp;
     if(motePos[x+1]<WATER+.2) motePos[x+1]=9; if(motePos[x]>W) motePos[x]=0; } moteGeo.attributes.position.needsUpdate=true; }
@@ -24903,11 +25203,11 @@ const mirrorPoint118=new THREE.Vector3(),mirrorUp118=new THREE.Vector3(),mirrorP
 const skySea118={value:new THREE.Color()},seaSun118={value:new THREE.Vector3()},seaLight118={value:1},seaIce118={value:0};
 let lastMirror118=-10000,mirrorWorld118=-1,mirrorPose118=new THREE.Matrix4(),mirrorTick118=0;
 function renderSeaMirror118(now,force=false){
-  const k=gfxFast?.40:.59,w=Math.max(120,Math.min(gfxFast?296:568,Math.round(vw*k))),h=Math.max(90,Math.round(w*vh/Math.max(vw,1)));
+  const k=gfxFast?.40:.59,w=Math.max(120,Math.min(gfxFast?296:720,Math.round(vw*k))),h=Math.max(90,Math.round(w*vh/Math.max(vw,1)));
   const camMoved=!mirrorPose118.equals(camera.matrixWorld),changed=mirrorWorld118!==wv||w!==reflection118.width||h!==reflection118.height;
   skySea118.value.copy(scene.fog.color);seaSun118.value.copy(sun.position).sub(sun.target.position).normalize();
   seaLight118.value=clamp(.52+.21*sun.intensity, .57,1.12);seaIce118.value=clamp(seasonK.winter+(biome==='snow'?.27:0),0,1);
-  if(!force&&!changed&&now-lastMirror118<(camMoved?(gfxFast?140:74):(gfxFast?1150:650)))return;
+  if(!force&&!changed&&now-lastMirror118<(camMoved?(gfxFast?140:74):(gfxFast?1150:320)))return;
   lastMirror118=now;mirrorWorld118=wv;mirrorTick118++;mirrorPose118.copy(camera.matrixWorld);
   if(w!==reflection118.width||h!==reflection118.height)reflection118.setSize(w,h);
   for(const m of [terrain,treeMesh,orchMesh,fruitMesh,rockMesh,bushMesh,bushEMesh,bluffMesh118,...Object.values(bayTrees),...coastClusters117,boatMesh])m.layers.enable(2);
@@ -24934,7 +25234,7 @@ water.material.onBeforeCompile=sh=>{
     vec2 surfaceP=(modelMatrix*vec4(position,1.)).xz;
     float longWave=dot(surfaceP,vec2(.83,.51))-.94*t118+.58*sin(surfaceP.y*.30);
     float crossWave=dot(surfaceP,vec2(-.44,1.16))-.72*t118;
-    transformed.z+=.043*sin(longWave)+.018*sin(crossWave);`).replace('#include <project_vertex>','#include <project_vertex>\nseaPos118=(modelMatrix*vec4(transformed,1.)).xyz;seaUV118=mirrorProj118*vec4(seaPos118,1.);');
+    transformed.z+=.031*sin(longWave)+.012*sin(crossWave);`).replace('#include <project_vertex>','#include <project_vertex>\nseaPos118=(modelMatrix*vec4(transformed,1.)).xyz;seaUV118=mirrorProj118*vec4(seaPos118,1.);');
   sh.fragmentShader='uniform sampler2D chart118,wave118,mir118;uniform vec3 sky118,sun118;uniform float t118,light118,ice118,ink121;varying vec3 seaPos118;varying vec4 seaUV118;\n'+sh.fragmentShader;
   sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 p=seaPos118.xz,u=p;
@@ -24944,12 +25244,12 @@ water.material.onBeforeCompile=sh=>{
     float border118=smoothstep(0.,2.15,min(min(u.x,u.y),min(${W}.-u.x,${H}.-u.y)));ch=mix(vec2(1.),ch,border118);
     float d=ch.r,nearShore=ch.g*5.,t=t118;
     mat2 rot=mat2(.79,-.61,.61,.79);vec4 w0=texture2D(wave118,p*.104+vec2(t*.008,-t*.006)),w1=texture2D(wave118,rot*p*.187+vec2(-t*.009,t*.012));
-    vec2 slope=(w0.rg-.5)*.32+rot*(w1.rg-.5)*.16;
+    vec2 slope=(w0.rg-.5)*.18+rot*(w1.rg-.5)*.095;
     float swell=dot(p,vec2(.83,.51))-.94*t+.58*sin(p.y*.30);
     float crossSea=dot(p,vec2(-.44,1.16))-.72*t;
-    slope-=.043*cos(swell)*vec2(.83,.51+.174*cos(p.y*.30))+.018*cos(crossSea)*vec2(-.44,1.16);
+    slope-=.031*cos(swell)*vec2(.83,.51+.174*cos(p.y*.30))+.012*cos(crossSea)*vec2(-.44,1.16);
     vec4 fine=texture2D(wave118,rot*p*.46+vec2(t*.008,-t*.021));
-    slope+=(fine.rg-.5)*.067*smoothstep(.08,.62,d);
+    slope+=(fine.rg-.5)*.040*smoothstep(.08,.62,d);
     vec3 n=normalize(vec3(slope.x,1.,slope.y)),eye=normalize(cameraPosition-seaPos118);
     float f=pow(1.-clamp(dot(n,eye),0.,1.),2.5);
     // Refract a short sightline through the surface into the actual depth atlas.
@@ -24966,8 +25266,8 @@ water.material.onBeforeCompile=sh=>{
     // Broad treads alternate with narrow changes in colour at each rocky drop.
     float dist121=column;
     float optical=mix(clamp(thick/4.7952,0.,1.),clamp(column/5.55,0.,1.),.28);
-    vec3 jade=vec3(.19,.70,.55),lagoon=vec3(.027,.49,.45),teal=vec3(.013,.32,.43);
-    vec3 azure=vec3(.008,.16,.31),trench=vec3(.005,.072,.174);
+    vec3 jade=vec3(.20,.77,.66),lagoon=vec3(.035,.59,.63),teal=vec3(.018,.40,.55);
+    vec3 azure=vec3(.014,.27,.43),trench=vec3(.010,.17,.31);
     vec3 waterCol=mix(jade,lagoon,smoothstep(.02,.35,optical));
     waterCol=mix(waterCol,teal,smoothstep(.20,.53,optical));
     waterCol=mix(waterCol,azure,smoothstep(.43,.81,optical));
@@ -24976,33 +25276,35 @@ water.material.onBeforeCompile=sh=>{
     vec3 skyCol=mix(vec3(.22,.57,.74),sky118,.50);waterCol=mix(waterCol,skyCol,.028+f*.27);
     float caustic=texture2D(wave118,p*.43+slope*.73+vec2(t*.010,-t*.006)).b*(.32+.68*w1.r);
     waterCol+=vec3(.075,.124,.077)*caustic*(1.-smoothstep(.03,.44,d));
-    vec2 rr=seaUV118.xy/seaUV118.w+slope*(.017+.009*d);
+    vec2 rr=seaUV118.xy/seaUV118.w+slope*(.012+.006*d);
     vec4 refl=texture2D(mir118,clamp(rr,vec2(.002),vec2(.998)));
     float inside=step(0.,rr.x)*step(rr.x,1.)*step(0.,rr.y)*step(rr.y,1.)*step(.01,seaUV118.w);
-    waterCol=mix(waterCol,refl.rgb/max(.03,refl.a)*vec3(.82,.96,1.),refl.a*inside*(.14+.15*smoothstep(.13,.57,d)+.39*f));
+    waterCol=mix(waterCol,refl.rgb/max(.03,refl.a)*vec3(.82,.96,1.),refl.a*inside*(.12+.14*smoothstep(.13,.57,d)+.34*f));
     float sunSpec=pow(max(0.,dot(n,normalize(sun118+eye))),85.);
     float glint=smoothstep(.805,.965,w0.g*.71+w1.r*.29)*(.35+.65*f);
-    waterCol+=vec3(.87,.84,.62)*(sunSpec*.24+glint*.15);
+    waterCol+=vec3(.87,.84,.62)*(sunSpec*.25+glint*.065);
     float swellRidge=smoothstep(.37,.97,sin(swell+.62*w1.r))*smoothstep(.18,.82,w0.g);
     waterCol+=vec3(.006,.024,.031)*swellRidge*smoothstep(.27,.88,d);
     float streakP=p.x*3.7+p.y*2.9+1.6*sin(crossSea*.68)+1.15*w1.g-t*1.53;
     float ruffle=smoothstep(.68,.99,cos(streakP))*smoothstep(.58,.85,fine.g*.63+w0.r*.37);
-    waterCol+=vec3(.062,.092,.099)*ruffle*(1.-smoothstep(.45,1.6,fwidth(streakP)))*smoothstep(.12,.6,d);
+    waterCol+=vec3(.035,.063,.071)*ruffle*(1.-smoothstep(.45,1.6,fwidth(streakP)))*smoothstep(.12,.6,d);
     float swirl=w0.r*.21+w1.g*.10,surf=smoothstep(.63,.98,sin(nearShore*12.-t*1.55+swirl*5.));
     float lace=smoothstep(.23,.72,caustic*.75+w1.r*.47);
     float foam=exp(-nearShore*2.65)*(.20+surf*.65)*(.48+.52*lace);
     float washCoord=nearShore*8.3-.92*t+.88*sin(p.x*.78+p.y*.61)+.58*w1.r;
     float breaker=smoothstep(.72,.995,cos(washCoord))*exp(-nearShore*1.42)*smoothstep(.20,.77,lace);
-    foam=clamp(foam*.80+breaker*.40,0.,.76);
+    float shelter283=.5+.5*sin(p.x*.69+p.y*.51+1.3*sin(p.y*.27));
+    float broken283=smoothstep(.24,.72,shelter283*.68+w0.b*.32);
+    foam=clamp((foam*.65+breaker*.34)*(.25+.75*broken283),0.,.62);
     waterCol=mix(waterCol,vec3(.74,.96,.88),foam);
     diffuseColor.rgb=waterCol*light118;
     float netA=sin(p.x*4.25+p.y*1.95+.92*sin(p.y*2.25+t*.38)+t*.43);
     float netB=sin(p.y*3.65-p.x*.83+.85*sin(p.x*1.86-t*.30)-t*.36);
     float sunWeb=smoothstep(.52,.97,1.-abs(netA+netB)*1.20)*(1.-smoothstep(.27,.63,d));
-    diffuseColor.rgb+=vec3(.065,.13,.095)*sunWeb*light118*.46;
-    float absorption=.19+.77*(1.-exp(-3.55*optical*optical-.78*optical));
+    diffuseColor.rgb+=vec3(.050,.095,.075)*sunWeb*light118*.20;
+    float absorption=.13+.82*(1.-exp(-3.15*optical*optical-.72*optical));
     diffuseColor.a=clamp(mix(.94,absorption,border118)+refl.a*inside*.095+foam*.20+f*.065,.12,.965);`);
-};water.material.customProgramCacheKey=()=>'strait-water-118';water.material.needsUpdate=true;
+};water.material.customProgramCacheKey=()=>'strait-water-284';water.material.needsUpdate=true;
 
 let last=performance.now(), time=0, slowSum=0, slowN=0, fpsAvg=0, fpsMin=999, fpsT=0; const bootAt=last;
 if(gfxFast) applyGfx();
@@ -25039,7 +25341,9 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-window.__game={openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.cargo,deliveries:bay.deliveries,licensed:{...bay.licensed},surfaceCount:Object.keys(bay.surfaces).length};}, terrain73:{cost:earthCost73,near:nearCoast73,shown:shownLevel,min:MINL,max:MAXL,dist:coastDist73}, openExplore73, get undo74(){ return earthUndo.length; }, get op74(){ return op&&op.type==='earth'?op.cells.size:0; }, undoEarth(){ undoEarthStroke(); }, get shelf74(){ return {vis:shelf73.visible,n:shelf73.count}; }, hAt(i,j){ return heights[idx(i,j)]; }, baseAt(i,j){ return baseH[idx(i,j)]; }, get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,rot:S?+(S.rot||0).toFixed(3):null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,want:rwWant73(),winter:rwWinter73(),spots:rwSpots73.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2),o.inF?1:0]),st:rw73.map(b=>b.st),xz:rw73.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),brot:rw73.map(b=>+b.rot.toFixed(2)),g:rw73.map(b=>+b.g.toFixed(2)),rk:rw73.map(b=>+b.rk.toFixed(2)),vis:rwG73.map(G=>G.visible),oar:rw73.map(b=>[+b.ps.toFixed(2),+b.rz.toFixed(2)]),trips:rwTrips73,comfort:comfort(),seen:rwSeen73().length,info:rwInfo73()}; },
+window.__game={
+  graphics283(){return {version:342,season:seasonPos(),biome,weights:Array.from(bayWeights283(cam.tx,cam.tz)),cover:Object.fromEntries(Object.entries(detailMeshes283).map(([k,m])=>[k,m.count])),variants:Object.keys(GEO).filter(k=>/^bay_.*_v[012]$/.test(k)).length,vertices:tGeo.attributes.biome283.count};},
+openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.cargo,deliveries:bay.deliveries,licensed:{...bay.licensed},surfaceCount:Object.keys(bay.surfaces).length};}, terrain73:{cost:earthCost73,near:nearCoast73,shown:shownLevel,min:MINL,max:MAXL,dist:coastDist73}, openExplore73, get undo74(){ return earthUndo.length; }, get op74(){ return op&&op.type==='earth'?op.cells.size:0; }, undoEarth(){ undoEarthStroke(); }, get shelf74(){ return {vis:shelf73.visible,n:shelf73.count}; }, hAt(i,j){ return heights[idx(i,j)]; }, baseAt(i,j){ return baseH[idx(i,j)]; }, get boats73(){ const S=bOf70('boats'), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,rot:S?+(S.rot||0).toFixed(3):null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,want:rwWant73(),winter:rwWinter73(),spots:rwSpots73.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2),o.inF?1:0]),st:rw73.map(b=>b.st),xz:rw73.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),brot:rw73.map(b=>+b.rot.toFixed(2)),g:rw73.map(b=>+b.g.toFixed(2)),rk:rw73.map(b=>+b.rk.toFixed(2)),vis:rwG73.map(G=>G.visible),oar:rw73.map(b=>[+b.ps.toFixed(2),+b.rz.toFixed(2)]),trips:rwTrips73,comfort:comfort(),seen:rwSeen73().length,info:rwInfo73()}; },
   rowForce(v){ rwF73.force=v; }, rowGo(){ rw73.forEach(b=>{ b.wait=0; }); rwGap73=0; }, rowBack(){ rw73.forEach(b=>{ if(b.st==='idle') b.wait=0; }); }, rowSkip(){ rw73.forEach(b=>{ if(b.pts&&b.pts.length>1&&b.pi<b.pts.length-1){ b.pi=b.pts.length-1; const q=b.pts[b.pi-1]; b.x=q[0]; b.z=q[1]; b.rev=false; } }); }, get nhall72(){ const S=nhB72(), p=posOf70(S); return {n:S?1:0,xy:S?[S.i+1,S.j+1]:null,p:p?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:null,flag:nhFlag.visible,ry:+nhFlag.rotation.y.toFixed(3),droop:+(-nhDroop).toFixed(3),wind:[+wind.a.toFixed(3),+wind.s.toFixed(3)],acc:{k:+acc72.k.toFixed(2),on:acc72.on,vis:accG.visible,tunes:acc72.tunes,bw:+accBel.scale.x.toFixed(3)},comfort:comfort(),fN:folk.filter(f=>f.fN&&f.state==='walk'&&f.next==='fest').length,cheerN:folk.filter(f=>f.fN&&f.cheer&&festT>0).length,pet:S?petals.filter(q=>Math.hypot(q.x-S.i-1,q.z-S.j-1)<5).length:0,pets:petals.length}; },
   accForce(v){ acc72.force=v; }, accNow(){ acc72.t=0; }, windSet(a,s){ wind.a=wind.ta=a; wind.s=wind.ts=s; wind.t=999; }, festHallAt(x,z){ const h=festHall72(x,z); return h?h.t:null; }, get regionXA(){ return regionX; }, get life71(){ return {bisK:+bisK.toFixed(2),bison:bis.length,shown:bisB.count,moves:bisMoves,xz:bis.map(m=>[+m.x.toFixed(2),+m.z.toFixed(2)]),crnK:+crnK.toFixed(2),cranes:crn.length,cxz:crn.map(b=>[+b.x.toFixed(2),+b.z.toFixed(2)]),dance:+crnDance.toFixed(1),dances:crnDances,wings:crnL.count,terem:(()=>{ const b=buildings.find(x=>x.t==='terem'); return b?{i:b.i,j:b.j,ruin:!!b.ruin,done:!!b.done,land:regionX[idx(b.i,b.j)]}:null; })()}; },
   life71sim(sec){ for(let q=0;q<sec;q+=.05){ time+=.05; updateLife71(.05,time); } }, craneDance(){ crnT=0; }, get inn70(){ const S=bOf70('inn'); return {n:S?1:0,guests:gst.length,sit:gst.filter(g=>g.st==='sit').length,inside:gst.filter(g=>g.st==='in').length,walking:gst.filter(g=>g.st==='go').length,leaving:gst.filter(g=>g.lv).length,
