@@ -294,7 +294,8 @@
     "kng": "node shot.js \"\" life311.js",
     "lvw": "node shot.js \"\" life312.js",
     "zbk": "node shot.js \"\" life313.js",
-    "tsg": "node shot.js \"\" life314.js"
+    "tsg": "node shot.js \"\" life314.js",
+    "bog": "node shot.js \"\" life315.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
