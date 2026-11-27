@@ -398,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: ёжик, грибы и туман летом. Летними вечерами к кустам снова выходит ёжик, после тёплого летнего дождя под деревьями вырастают грибы, а в тихий вечер над прудами стелется туман.</span></div>
       <div class="goal"><i>★</i><span>Новое: лиса мышкует летом. Теперь лиса выходит на луга и летом: прислушивается, прыгает высокой дугой и ныряет носом в траву, так что летят травинки, а иногда уходит с мышью в зубах.</span></div>
       <div class="goal"><i>★</i><span>Новое: красят холсты. В погожий день кто-нибудь из жителей ставит во дворе три чана с краской, окунает в них белые холсты и развешивает синий, красный и жёлтый сушиться на перекладине; с мокрой ткани капает, а под ней растут цветные лужицы.</span></div>
       <div class="goal"><i>★</i><span>Новое: лошадь валяется. Иногда лошадь из табуна или из загона у конюшни ложится на траву, катается на спине ногами кверху, а потом встаёт и встряхивается так, что летит пыль.</span></div>
@@ -4195,8 +4196,8 @@ const hogOk=(c,h0)=>heights[c]>=2&&heights[c]===h0&&!bld[c]&&!hidden(c)&&!bridge
 function hogHome(){ const ci=Math.floor(cam.tx), cj=Math.floor(cam.tz), L=[]; for(let j=cj-9;j<=cj+9;j++) for(let i=ci-10;i<=ci+10;i++){ if(!inb(i,j)) continue; const c=idx(i,j), k=obj[c]; if((k===T_BUSH||k===T_BUSH_EMPTY||k===T_ORCHARD||k===T_FRUIT)&&!hidden(c)&&!hogs.some(q=>q.c0===c)) L.push(c); }
   return L.length?L[Math.floor(Math.random()*L.length)]:-1; }
 function hogPick(q){ const i0=q.c0%W, j0=(q.c0-i0)/W, h0=heights[q.c0]; for(let n=0;n<10;n++){ const x=i0+.5+(Math.random()-.5)*4, z=j0+.5+(Math.random()-.5)*4, c=cellAt(x,z); if(inb(Math.floor(x),Math.floor(z))&&hogOk(c,h0)&&hogOk(cellAt((q.x+x)/2,(q.z+z)/2),h0)){ q.tx=x; q.tz=z; return true; } } return false; }
-function updateHogs(dt,t){ const on=seasonNow===2&&eve<.85&&!(weather.cur==='rain'&&weather.k>.5);
-  if(on&&hogs.length<HOG_N&&(hogT-=dt)<=0){ hogT=20+Math.random()*25; const c0=hogHome(); if(c0>=0){ const i=c0%W, j=(c0-i)/W, q={c0,x:i+.5,z:j+.5,tx:i+.5,tz:j+.5,st:'sniff',t:1,g:0,apple:obj[c0]===T_ORCHARD||obj[c0]===T_FRUIT||Math.random()<.3,rot:Math.random()*6.28,out:false}; q.z+=.35; hogs.push(q); } }
+function updateHogs(dt,t){ const on=(seasonNow===2&&eve<.85||seasonNow===1&&eve>.3&&eve<.9)&&!(weather.cur==='rain'&&weather.k>.5);
+  if(on&&hogs.length<HOG_N&&(hogT-=dt)<=0){ hogT=20+Math.random()*25; const c0=hogHome(); if(c0>=0){ const i=c0%W, j=(c0-i)/W, q={c0,x:i+.5,z:j+.5,tx:i+.5,tz:j+.5,st:'sniff',t:1,g:0,apple:obj[c0]===T_ORCHARD||obj[c0]===T_FRUIT||seasonNow===2&&Math.random()<.3,rot:Math.random()*6.28,out:false}; q.z+=.35; hogs.push(q); } }
   let n=0; for(let k=hogs.length-1;k>=0;k--){ const q=hogs[k]; if(!on||Math.hypot(q.x-cam.tx,q.z-cam.tz)>16) q.out=true; q.g+=(q.out?-1:1)*dt*1.5; if(q.g<=0&&q.out){ hogs.splice(k,1); continue; } q.g=Math.min(1,q.g);
     if(q.st==='walk'){ const dx=q.tx-q.x, dz=q.tz-q.z, d=Math.hypot(dx,dz), sp=.32*dt; if(d<=sp){ q.st='sniff'; q.t=1+Math.random()*2.5; } else { q.x+=dx/d*sp; q.z+=dz/d*sp; q.rot=Math.atan2(dx,dz); } }
     else if((q.t-=dt)<=0){ if(hogPick(q)) q.st='walk'; else q.t=1; } }
@@ -4607,15 +4608,15 @@ const SIGHT=[
   ['skip','Лето','Блинчики на воде','Дети на берегу пускают плоские камешки по воде',()=>[stoneM]],
   ['rainbow','Лето','Радуга','Встаёт над долиной, когда кончается дождь',()=>[rbMesh.visible&&rbMat.opacity>.3?[rbMesh.position.x,rbMesh.position.y+4,rbMesh.position.z]:null],1],
   ['cabbage','Осень','Квашеная капуста','Осенью житель рубит капусту сечкой в корыте и складывает её в кадку. Кадка есть в списке украшений',()=>cbPos],
-  ['hog','Осень','Ёжик','Осенью ходит у кустов, иногда с яблоком на спине',()=>[hogMesh]],
+  ['hog','Вечер','Ёжик','Летними вечерами и осенью ходит у кустов, а осенью или у сада иногда несёт яблоко на спине',()=>[hogMesh]],
   ['pile','Осень','Кучи листьев','Осенью появляются под деревьями у домов, дети прыгают в них',()=>[pileMesh]],
   ['fair','Осень','Осенняя ярмарка','Осенью у ратуши ставят лавки с пирогами и мёдом',()=>fairC.filter(c=>c>=0).map(c=>[c%W+.5,curY[c]+.4,Math.floor(c/W)+.5])],
   ['squirrel','Осень','Белка','Осенью бегает по деревьям у домов, иногда с орехом',()=>[sqMesh]],
-  ['mushroom','Осень','Грибы','После осеннего дождя вырастают под деревьями у домов',()=>[mushMesh,amaMesh]],
+  ['mushroom','Лето','Грибы','После тёплого летнего или осеннего дождя вырастают под деревьями у домов',()=>[mushMesh,amaMesh]],
   ['apple','Осень','Сбор яблок','Осенью жители собирают яблоки с лестницы. Яблоня есть в списке украшений',()=>folk.filter(f=>f.rest&&f.app).map(f=>[f.x,standY(f.x,f.z)+.6,f.z])],
   ['cobweb','Осень','Паутинки','Осенью на оградах и в траве блестят паутинки с капельками росы',()=>[webK>.5?webM:null]],
   ['murmur','Осень','Стая скворцов','Осенними вечерами над долиной кружит огромная стая скворцов',()=>[murK>.5?murC:null],1],
-  ['mist','Осень','Туман над водой','Весенними и осенними вечерами над прудами стелется туман',()=>mistK>.5?mistP.slice(0,6).map(p=>[p.x,WATER+.22,p.z]):[]],
+  ['mist','Вечер','Туман над водой','Тихими летними, весенними и осенними вечерами над прудами стелется туман',()=>mistK>.5?mistP.slice(0,6).map(p=>[p.x,WATER+.22,p.z]):[]],
   ['ski','Зима','Лыжники','Зимой жители берут лыжи со стойки, катаются по снегу и оставляют лыжню. Стойка с лыжами есть в списке украшений',()=>skPos],
   ['sleigh','Зима','Сани с бубенцами','Зимним днём по поселению катаются сани, запряжённые лошадью, и звенят бубенцы',()=>[slgK>.5?slgSledM:null]],
   ['maslen','Зима','Масленица','В конце зимы у ратуши ставят чучело, едят блины и водят хоровод, а потом сжигают чучело и провожают зиму',()=>mslPos],
@@ -4763,7 +4764,7 @@ function seekMush(f){ if(seasonNow!==2||Math.random()>=.25||folk.filter(x=>x.mus
   const c0=cellOf(f); let M=null; const p=bfsPath(c0,x=>{ if(heights[x]<2||bridgeAt[x]||resting.get(x)||obj[x]) return false; M=free.find(m=>m.c===x||Math.abs(m.c%W-x%W)+Math.abs(Math.floor(m.c/W)-Math.floor(x/W))===1); return !!M&&!bld[x]; });
   if(!p||p.length>14||!M) return false; const g=p.length?p[p.length-1]:c0; resting.set(g,(resting.get(g)||0)+1); f.restC=g; f.mushAt=M.id; go(f,p,'rest'); return true; }
 function mushFolk(f){ if(f.picked||f.wait>1) return; const q=mushes.find(m=>m.id===f.mushAt); if(q&&!q.gone){ q.gone=true; mushPicked++; chronOnce('mush1','После осеннего дождя жители собирали грибы'); } f.picked=true; f.g.rotation.x=0; f.sitY=0; }
-function updateMushes(dt,t){ const aut=seasonNow===2, raining=weather.cur==='rain'&&weather.k>.5;
+function updateMushes(dt,t){ const aut=seasonNow===2||seasonNow===1, raining=weather.cur==='rain'&&weather.k>.5;
   if(aut&&raining) mushRain=true; if(aut&&mushRain&&!raining&&(mushT-=dt)<=0){ mushT=6; if(makeMushes(3+Math.floor(Math.random()*3))&&mushes.length>=6) mushRain=false; }
   for(let k=mushes.length-1;k>=0;k--){ const m=mushes[k]; if(obj[m.c]||bld[m.c]||hidden(m.c)){ mushes.splice(k,1); continue; } m.life-=dt; if(m.gone||m.life<0||!aut) m.s-=dt/(m.gone?.6:4); else m.s=Math.min(1,m.s+dt/3); if(m.s<=0&&(m.gone||m.life<0||!aut)){ mushes.splice(k,1); continue; } }
   let a=0, b=0; for(const m of mushes){ const g=Math.max(.001,Math.min(1,m.s))*2.1; dummy.position.set(m.x+wdx(m.x,m.z),standY(m.x,m.z),m.z+wdz(m.x,m.z)); dummy.rotation.set(0,m.r,0); dummy.scale.setScalar(g); dummy.updateMatrix(); if(m.ama){ if(b<MUSH_N) amaMesh.setMatrixAt(b++,dummy.matrix); } else if(a<MUSH_N) mushMesh.setMatrixAt(a++,dummy.matrix); }
@@ -4922,7 +4923,7 @@ const mistTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.heig
 const MIST_N=44, mistGeo=new THREE.BufferGeometry(), mistPos=new Float32Array(MIST_N*3), mistCol=new Float32Array(MIST_N*3); mistGeo.setAttribute('position',new THREE.BufferAttribute(mistPos,3)); mistGeo.setAttribute('color',new THREE.BufferAttribute(mistCol,3)); mistGeo.setDrawRange(0,0);
 const mistPts=new THREE.Points(mistGeo,new THREE.PointsMaterial({size:5.2,map:mistTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); mistPts.frustumCulled=false; mistPts.visible=false; mistPts.renderOrder=3; scene.add(mistPts);
 const mistP=[]; let mistK=0, mistT=0;
-function updateMist(dt,t){ const ok=(seasonNow===0||seasonNow===2)&&eve>.3&&!(weather.cur==='rain'&&weather.k>.4); mistK+=((ok?1:0)-mistK)*Math.min(1,dt*.25);
+function updateMist(dt,t){ const ok=(seasonNow===0||seasonNow===2||seasonNow===1&&wind.s<.45)&&eve>.3&&!(weather.cur==='rain'&&weather.k>.4); mistK+=((ok?1:0)-mistK)*Math.min(1,dt*.25);
   if(mistK<.01){ mistPts.visible=false; mistP.length=0; return; }
   if((mistT-=dt)<=0){ mistT=4; const ci=Math.floor(cam.tx), cj=Math.floor(cam.tz); for(let k=mistP.length-1;k>=0;k--){ const p=mistP[k]; if(Math.abs(p.x-cam.tx)>13||Math.abs(p.z-cam.tz)>10) mistP.splice(k,1); }
     for(let q=0;q<70&&mistP.length<MIST_N;q++){ const i=ci+Math.floor((Math.random()-.5)*24), j=cj+Math.floor((Math.random()-.5)*18); if(!inb(i,j)) continue; const c=idx(i,j); if(!waterAt(c)||hidden(c)) continue; mistP.push({x:i+Math.random(),z:j+Math.random(),ph:Math.random()*6.28,a:0}); } }
@@ -25393,7 +25394,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=336;
+const VERSION=337;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -27223,7 +27224,8 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
   playNow(k){ return kids.filter(h=>h.b&&h.ok&&(h.st==='home'||h.st==='in')).filter(h=>{ const ok=kidGo(h,x=>obj[x]===k&&kidAt(x,h)<KID_CAP[k],'play',30); if(ok){ h.play=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.pk=k; } return ok; }).length; },
   postNow(){ mailT=0; const f=startPost(); return f?folkName(folk.indexOf(f)):null; }, get mail(){ const f=folk.find(f=>f.mail); return {post:f?folkStatus(f):null,at:f?f.mail.k+'/'+f.mail.q.length:'-',delivered:mailN,flagsUp:[...mailUp.keys()].filter(c=>time-mailUp.get(c)<30).length}; },
   mailXY(){ const f=folk.find(f=>f.mail); return f?[f.x-.5,f.z-.5]:null; }, get owl(){ return {st:owl.st,c:owl.c,hoots:owlHoots,n:owlMesh.count}; }, owlHoot(){ owl.hoot=0; }, owlXY(){ return owl.st==='off'?null:[owl.x-.5,owl.z-.5]; }, owlScreen(){ if(owl.st==='off') return null; const v=new THREE.Vector3(owl.x,owl.y+.2,owl.z).project(camera); return [(v.x*.5+.5)*vw,(-v.y*.5+.5)*vh]; }, owlLand(){ if(owl.st==='fly'){ owl.u=.999; } },
-  get bats(){ return {n:batMesh.count,k:+batK.toFixed(2)}; }, batsXY(){ const hb=buildings[0]; return hb?[hb.i+.5,hb.j+.5]:null; }, get hogs(){ return hogs.map(q=>q.st+(q.apple?'+apple':'')+' g'+q.g.toFixed(1)); }, hogNow(){ hogT=0; }, hogXY(){ const q=hogs[0]; return q?[q.x-.5,q.z-.5]:null; }, get rests(){ return folk.filter(f=>f.rest&&(obj[f.restC]===44||obj[f.restC]===45)).map(f=>folkStatus(f)); },
+  get bats(){ return {n:batMesh.count,k:+batK.toFixed(2)}; }, batsXY(){ const hb=buildings[0]; return hb?[hb.i+.5,hb.j+.5]:null; }, get hog337(){ const v=new THREE.Vector3(); return hogs.map(q=>{ v.set(q.x+wdx(q.x,q.z),standY(q.x,q.z)+.08,q.z+wdz(q.x,q.z)).project(camera); return {x:+q.x.toFixed(2),z:+q.z.toFixed(2),st:q.st,g:+q.g.toFixed(2),apple:q.apple,scr:[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]}; }); },
+  get mush337(){ const v=new THREE.Vector3(); return {rain:mushRain,k:+weather.k.toFixed(2),cur:weather.cur,m:mushes.map(m=>{ v.set(m.x+wdx(m.x,m.z),standY(m.x,m.z)+.05,m.z+wdz(m.x,m.z)).project(camera); return [+m.x.toFixed(2),+m.z.toFixed(2),+m.s.toFixed(2),Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]; })}; }, get hogs(){ return hogs.map(q=>q.st+(q.apple?'+apple':'')+' g'+q.g.toFixed(1)); }, hogNow(){ hogT=0; }, hogXY(){ const q=hogs[0]; return q?[q.x-.5,q.z-.5]:null; }, get rests(){ return folk.filter(f=>f.rest&&(obj[f.restC]===44||obj[f.restC]===45)).map(f=>folkStatus(f)); },
   restAt(i,j){ const c=idx(i,j), f=folk.find(f=>f.role<0&&!f.carry&&!f.job&&!f.rest&&f.state==='idle')||folk.find(f=>f.role<0&&!f.carry&&!f.rest); if(!f) return 'no folk'; abortJob(f); f.restC=c; resting.set(c,(resting.get(c)||0)+1); f.x=c%W+.5; f.z=Math.floor(c/W)+.5; f.state='idle'; f.next='idle'; sit(f); return f.rest?folkStatus(f):'not seated'; },
   get pinwheels(){ return {n:pinRot.count,a:+pinA.toFixed(2),wind:+wind.s.toFixed(2)}; }, pudNow(){ weather.kind='clear'; weather.k=0; puds.length=0; makePuddles(); puds.forEach(p=>{ p.s=1; }); return puds.length; }, get puddles(){ return {n:puds.length,max:+Math.max(0,...puds.map(p=>p.s)).toFixed(2),jumps:pudJumps,kids:kids.filter(h=>h.pk==='puddle'&&h.st==='play').length}; },
   pudKids(){ return kids.filter(h=>h.b&&h.ok&&(h.st==='home'||h.st==='in')&&kidPuddle(h)).length; }, pudAtXY(){ const h=kids.find(h=>h.pk==='puddle'&&h.st==='play'), p=puds[0]; return h?[h.x-.5,h.z-.5]:p?[p.x-.5,p.z-.5]:null; }, geeseNow(u){ geese.on=false; geeseGo(); geese.u=u===undefined?18:u; }, get geese(){ return {on:geese.on,n:geeseMesh.count,flocks:geFlocks,honks,u:+geese.u.toFixed(1)}; },
