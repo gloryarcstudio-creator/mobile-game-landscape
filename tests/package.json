@@ -284,7 +284,8 @@
     "kzt": "node shot.js \"\" life301.js",
     "mgd": "node shot.js \"\" life302.js",
     "kkn": "node shot.js \"\" life303.js",
-    "glk": "node shot.js \"\" life304.js"
+    "glk": "node shot.js \"\" life304.js",
+    "ptb": "node shot.js \"\" life305.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
