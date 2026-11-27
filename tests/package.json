@@ -265,7 +265,8 @@
     "vsm": "node shot.js \"\" life282.js",
     "osp": "node shot.js \"\" life283.js",
     "ent": "node shot.js \"\" life284.js",
-    "pik": "node shot.js \"\" life285.js"
+    "pik": "node shot.js \"\" life285.js",
+    "fkl": "node shot.js \"\" life286.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
