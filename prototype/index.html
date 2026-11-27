@@ -398,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: волк и рысь летом. Летней ночью на дальний холм снова выходит волк и воет, а издалека ему отвечает другой; в летних сумерках у опушки бродит рысь и прыгает за мышью в траву.</span></div>
       <div class="goal"><i>★</i><span>Новое: гонки на лодках. В тихий летний день две лодки с гребцами выстраиваются рядом на открытой воде, по свистку срываются с места и идут наперегонки до финиша, а победитель поднимает вёсла.</span></div>
       <div class="goal"><i>★</i><span>Новое: ёжик, грибы и туман летом. Летними вечерами к кустам снова выходит ёжик, после тёплого летнего дождя под деревьями вырастают грибы, а в тихий вечер над прудами стелется туман.</span></div>
       <div class="goal"><i>★</i><span>Новое: лиса мышкует летом. Теперь лиса выходит на луга и летом: прислушивается, прыгает высокой дугой и ныряет носом в траву, так что летят травинки, а иногда уходит с мышью в зубах.</span></div>
@@ -4516,7 +4517,7 @@ const SIGHT=[
   ['dig154','Весна','Огород','Весной житель вскапывает у дома грядку лопатой, а потом на ней проклёвываются всходы',()=>[vkSoil]],
   ['brood153','Весна','Наседка с цыплятами','В конце весны у фермы наседка водит выводок жёлтых цыплят, а при тревоге прячет их под крылья',()=>[nhHen,nhChick]],
   ['saw152','Осень','Двуручная пила','Осенью двое жителей пилят у дома бревно на козлах двуручной пилой, и чурбаки падают в кучку',()=>[plHorse,plLog]],
-  ['lynx151','Зима','Рысь','Зимой у опушки бродит рысь с кисточками на ушах, прыгает в снег за мышью и оставляет цепочку следов',()=>[lxM]],
+  ['lynx151','Вечер','Рысь','У лесной опушки бродит рысь с кисточками на ушах и прыгает за мышью: в летних сумерках в траву, зимой в снег, оставляя цепочку следов',()=>[lxM]],
   ['maple150','Осень','Крылатки','Осенью в ветреный день с деревьев слетают крылатки и кружатся, как маленькие вертолётики',()=>[klM]],
   ['blackbird149','Весна','Дрозд и червяк','Весной и летом на лужайке дрозд прыгает, прислушивается и вытягивает из земли червяка',()=>[drM]],
   ['kestrel148','Лето','Пустельга','Летом и осенью над лугом зависает в воздухе пустельга, трепещет крыльями, высматривает мышь и падает в траву',()=>[ksM,ksWL]],
@@ -4581,7 +4582,7 @@ const SIGHT=[
   ['house89','Круглый год','Новоселье','Когда достроен новый жилой дом, соседи приходят к его дверям поздравить хозяев, и с крыши летит конфетти',()=>[HW.k>=0&&HW.t>0&&HW.arr?HW.at:null]],
   ['blizzard88','Зима','Метель','Зимой часть снегопадов приходит с метелью: ветер несёт снег вдоль земли, и всё вокруг белеет',()=>[blzK>.5?[cam.tx,1.5,cam.tz]:null],1],
   ['crow87','Лето','Вороны на поле','Летом и осенью на поле у фермы слетаются вороны. Пугало рядом с фермой их отпугивает, а прохожий житель спугивает',()=>[cwM.count?cwM:null]],
-  ['wolf86','Зима','Волк на холме','Зимним вечером на дальний холм иногда выходит волк и протяжно воет',()=>[wfM.count?wfM:null]],
+  ['wolf86','Вечер','Волк на холме','Летней ночью или зимним вечером на дальний холм иногда выходит волк и протяжно воет, а летом издалека ему отвечает другой',()=>[wfM.count?wfM:null]],
   ['swan85','Весна','Лебеди','Весной на небольшой пруд прилетает пара лебедей: плавают, ныряют за едой и складывают шеи сердечком. Летом за ними плавают серые птенцы, а поздней осенью лебеди улетают',()=>[snM.count?snM:snFM.count?snFM:null]],
   ['bear84','Круглый год','Медведь','У опушки леса бродит бурый медведь, весной с медвежатами, и иногда встаёт на задние лапы. Зимой он спит в берлоге под снегом',()=>[brM.count?brM:denM.count?denM:null]],
   ['croc83','Круглый год','Крокодил','В изумрудных джунглях в пруду или у берега: над водой видны только глаза, а иногда он греется на берегу с открытой пастью. Вид долины меняется кнопкой «Мир»',()=>[crM.count?crM:null]],
@@ -6067,7 +6068,7 @@ const WF_HEAD=[{geo:new THREE.BoxGeometry(.1,.09,.1),m:M4(0,.03,.05),color:0x848
   BX(.032,.055,.022,-.03,.1,.03,0x5f6166),BX(.032,.055,.022,.03,.1,.03,0x5f6166),BX(.014,.012,.01,-.031,.05,.1,0xd8c040),BX(.014,.012,.01,.031,.05,.1,0xd8c040)];
 const wfM=inst60(merge(WF_BODY),matNoSnow,1,true), wfHM=inst60(merge(WF_HEAD),matNoSnow,1,true), m86A=new THREE.Matrix4(), m86B=new THREE.Matrix4(), wfP=new THREE.Vector3();
 const WF={st:'off',t:20,x:0,z:0,ry:0,x0:0,z0:0,x1:0,z1:0,u:0,vis:0,hp:0,n:0,c:-1,said:false}; let wfN=0, wfHowls=0;
-function wfOk(){ return (biome==='meadow'||biome==='rock'||biome==='snow')&&seasonK.winter>.5&&eve>.55; }
+function wfOk(){ return (biome==='meadow'||biome==='rock'||biome==='snow')&&(seasonK.winter>.5&&eve>.55||seasonNow===1&&eve>.65); }
 function wfSpot(){ let best=null, bs=-1e9; const cx=cam.tx, cz=cam.tz;
   for(let j=Math.floor(cz)-20;j<=cz+20;j++) for(let i=Math.floor(cx)-20;i<=cx+20;i++){ if(!inb(i,j)) continue; const d=Math.hypot(i+.5-cx,j+.5-cz); if(d<8||d>20) continue; const c=idx(i,j), h=heights[c];
     if(h<2||obj[c]||bld[c]||pathM[c]||stairCell[c]||bridgeAt[c]||hidden(c)) continue; let top=true; for(let y=j-1;y<=j+1&&top;y++) for(let x=i-1;x<=i+1;x++){ if(inb(x,y)&&heights[idx(x,y)]>h){ top=false; break; } } if(!top) continue;
@@ -6091,9 +6092,11 @@ function updateWolf86(dt,t){ const ok=wfOk();
   else if(WF.st==='turn'){ let da=side-WF.ry; da=Math.atan2(Math.sin(da),Math.cos(da)); WF.ry+=da*Math.min(1,dt*3); if((WF.t-=dt)<=0){ WF.st='howl'; WF.t=.6; WF.u=0; } }
   else if(WF.st==='howl'){ WF.t-=dt; hpT=WF.t<.4&&WF.t>-2.5?.95:.15; if(WF.t<=-3.3){ WF.n--; if(WF.n<=0){ WF.st='out'; WF.u=0; } else WF.t=.9+Math.random()*.6; }
     if(WF.t<=0&&WF.t+dt>0){ wfHowls++; const d=Math.hypot(WF.x-cam.tx,WF.z-cam.tz); if(d<26&&cam.dist<55) wfHowl(.05*clamp(1.4-d/26,.3,1));
-      if(!WF.said){ WF.said=true; if(chronOnce('wolf1','Зимним вечером на дальнем холме выл волк')) toast('Вдали на холме воет волк','',3400); } } }
+      if(seasonK.winter<.5&&d<26&&cam.dist<55){ WF.ans=1.7+Math.random()*.8; WF.av=.018*clamp(1.4-d/26,.3,1); }
+      if(!WF.said){ WF.said=true; const w=seasonK.winter>.5; if(chronOnce(w?'wolf1':'wolf2',w?'Зимним вечером на дальнем холме выл волк':'Летней ночью на дальнем холме выл волк, и ему отвечал другой')) toast(w?'Вдали на холме воет волк':'Вдали на холме воет волк, издалека ему отвечает другой','',3400); } } }
   else if(WF.st==='out'){ if(WF.u===0){ WF.x0=WF.x; WF.z0=WF.z; WF.x1=WF.x+Math.sin(WF.ry)*1.6; WF.z1=WF.z+Math.cos(WF.ry)*1.6; } WF.u=Math.min(1,WF.u+dt*.45); WF.x=WF.x0+(WF.x1-WF.x0)*WF.u; WF.z=WF.z0+(WF.z1-WF.z0)*WF.u; WF.vis=Math.max(0,WF.vis-dt*.6);
     if(WF.vis<=0||WF.u>=1){ WF.st='off'; WF.t=60+Math.random()*60; wfM.count=wfHM.count=0; return; } }
+  if(WF.ans>0&&(WF.ans-=dt)<=0){ WF.ans=0; wfHowl(WF.av||.015); WF.answers=(WF.answers||0)+1; }
   WF.hp+=(hpT-WF.hp)*Math.min(1,dt*(reducedMotion?20:3));
   const mv=WF.st==='in'||WF.st==='out', bob=mv&&!reducedMotion?Math.abs(Math.sin(t*10))*.012:0, sc=1.2*Math.max(.01,WF.vis);
   dummy.position.set(WF.x,standY(WF.x,WF.z)+bob,WF.z); dummy.rotation.set(0,WF.ry,0); dummy.scale.setScalar(sc); dummy.updateMatrix(); wfM.setMatrixAt(0,dummy.matrix); wfM.count=1; wfM.instanceMatrix.needsUpdate=true;
@@ -8606,7 +8609,7 @@ const lxM=inst60(merge([{geo:new THREE.IcosahedronGeometry(.045,1),m:M4(0,.085,0
   lxLeg=inst60(merge([BX(.018,.075,.02,0,-.0375,0,0xa88c6a),BX(.025,.012,.03,0,-.072,.004,0xb89c78)]),matNoSnow,4,true),
   lxPr=inst60(new THREE.CylinderGeometry(.018,.018,.003,6),new THREE.MeshLambertMaterial({color:0x95a3b6}),LX_P,false);
 const lxA=new THREE.Matrix4(), lxB=new THREE.Matrix4(), lxT=new THREE.Matrix4(), LX_SC=2, LX_HIP=[[.022,.075,.055,0],[-.022,.075,.055,Math.PI],[.022,.075,-.05,Math.PI],[-.022,.075,-.05,0]];
-function lxWant(){ return seasonK.winter>.6&&eve<.75&&blzK<.3&&biome!=='jungle'&&biome!=='sand'&&cam.dist<45; }
+function lxWant(){ return (seasonK.winter>.6&&blzK<.3||seasonNow===1&&eve>.25)&&eve<.75&&biome!=='jungle'&&biome!=='sand'&&cam.dist<45; }
 function lxCellXZ(c){ const i=c%W, j=(c-i)/W; return [i+.5+(hash(i,j)-.5)*.3,j+.5+(hash(j+3,i)-.5)*.3]; }
 function lxTreeDir(c){ const i=c%W, j=(c-i)/W; for(const d of DIRS){ const x=i+d[0], y=j+d[1]; if(inb(x,y)&&obj[idx(x,y)]===T_TREE) return [d[0],d[1]]; } return [0,0]; }
 function lxStart(){ LX.why=''; const S=brSpot(); if(!S){ LX.why='nospot'; return 0; } const set=S[1]; let c0=S[0], bn=-1; for(const c of set){ const n=brTreeN(c); if(n>bn){ bn=n; c0=c; } }
@@ -8628,7 +8631,7 @@ function lxPrintsDraw(dt){ if(!lxPrints.length){ if(lxPr.count) lxPr.count=0; re
   dummy.scale.setScalar(1); lxPr.count=n; if(n) lxPr.instanceMatrix.needsUpdate=true; }
 function updateLynx151(dt,t){
   if(!LX.on){ if(lxM.count) lxM.count=lxLeg.count=0; if(lxWant()&&(LX.cool-=dt)<=0) LX.cool=lxStart()?120+Math.random()*80:20; lxPrintsDraw(dt); return; }
-  if(seasonK.winter<.4){ lxGone(); lxPrintsDraw(dt); return; }
+  if(seasonK.winter<.4&&!(seasonNow===1&&eve<.8)){ lxGone(); lxPrintsDraw(dt); return; }
   if(LX.st!=='flee'&&LX.st!=='out'&&folk.some(f=>Math.hypot(f.x-LX.x,f.z-LX.z)<2.5)){ LX.home=true; lxGoTo(LX.c0,'flee'); }
   LX.u+=dt; let lift=0, pitch=0, yo=0, swing=0, ly=1, moving=false, sp=0;
   if(LX.st==='in'||LX.st==='out'){ const e=Math.min(1,LX.u/LX.dur); const nx=LX.hx+(LX.tx-LX.hx)*e, nz=LX.hz+(LX.tz-LX.hz)*e; LX.dist+=Math.hypot(nx-LX.x,nz-LX.z); LX.x=nx; LX.z=nz; moving=true; sp=Math.hypot(LX.tx-LX.hx,LX.tz-LX.hz)/LX.dur;
@@ -8641,7 +8644,7 @@ function updateLynx151(dt,t){
   else if(LX.st==='crouch'){ const k=Math.min(1,LX.u/.6); lift=-.044*k; ly=1-.35*k; pitch=.12*k; let da=LX.py-LX.yaw; da=Math.atan2(Math.sin(da),Math.cos(da)); LX.yaw+=da*Math.min(1,dt*5);
     if(LX.u>=1.1){ LX.pounced=true; LX.yaw=LX.py; LX.st='pounce'; LX.u=0; LX.hx=LX.x; LX.hz=LX.z; LX.tx=LX.x+Math.sin(LX.py)*.6; LX.tz=LX.z+Math.cos(LX.py)*.6; } }
   else if(LX.st==='pounce'){ const e=Math.min(1,LX.u/.5); LX.x=LX.hx+(LX.tx-LX.hx)*e; LX.z=LX.hz+(LX.tz-LX.hz)*e; lift=Math.sin(Math.PI*e)*.2; pitch=-.5+1.1*e; swing=.9*Math.cos(Math.PI*e);
-    if(e>=1){ LX.st='dig'; LX.u=0; LX.pounces++; LX.cur=cellAt(LX.x,LX.z); const gx=LX.x+Math.sin(LX.yaw)*.12, gz=LX.z+Math.cos(LX.yaw)*.12; if(seasonK.winter>.6) snowPuff(gx+wdx(gx,gz),standY(gx,gz),gz+wdz(gx,gz)); if(Math.hypot(LX.x-cam.tx,LX.z-cam.tz)<12&&cam.dist<40) tone(180,.12,.012,'triangle',120); } }
+    if(e>=1){ LX.st='dig'; LX.u=0; LX.pounces++; LX.cur=cellAt(LX.x,LX.z); const gx=LX.x+Math.sin(LX.yaw)*.12, gz=LX.z+Math.cos(LX.yaw)*.12; if(seasonK.winter>.6) snowPuff(gx+wdx(gx,gz),standY(gx,gz),gz+wdz(gx,gz)); else if(!reducedMotion) foxGrass336(gx+wdx(gx,gz),standY(gx,gz)+.04,gz+wdz(gx,gz)); if(Math.hypot(LX.x-cam.tx,LX.z-cam.tz)<12&&cam.dist<40) tone(180,.12,.012,'triangle',120); } }
   else if(LX.st==='dig'){ pitch=.35*Math.min(1,LX.u/.3); if(LX.u>=1.3) lxNext(); }
   const x=LX.x, z=LX.z, gy=standY(x,z); lxA.makeTranslation(x+wdx(x,z),gy+lift,z+wdz(x,z)); lxT.makeRotationY(LX.yaw+yo); lxA.multiply(lxT); lxT.makeRotationX(pitch); lxA.multiply(lxT); lxT.makeScale(LX_SC,LX_SC,LX_SC); lxA.multiply(lxT);
   lxM.setMatrixAt(0,lxA); lxM.count=1; lxM.instanceMatrix.needsUpdate=true;
@@ -25455,7 +25458,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=338;
+const VERSION=339;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -27223,7 +27226,7 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
   get house89(){ return {k:HW.k,t:+HW.t.toFixed(1),arr:HW.arr,n:HW.n,going:folk.filter(f=>f.state==='walk'&&f.next==='hw').length,there:folk.filter(f=>f.hw).length,conf:cfM.count,b:HW.k>=0&&buildings[HW.k]?[buildings[HW.k].i,buildings[HW.k].j]:null,gs:folk.filter(f=>f.hw||f.next==='hw').map(f=>[+f.x.toFixed(1),+f.z.toFixed(1)]),at:HW.at.map(v=>+v.toFixed(1)),parties:hwN}; }, houseNow(){ let best=-1, bd=1e9; buildings.forEach((b,k)=>{ if(b.t!=='house'||!b.done) return; const d=Math.hypot(b.i+1-cam.tx,b.j+1-cam.tz); if(d<bd){ bd=d; best=k; } }); return best<0?0:hwStart(best); },
   get blizzard88(){ return {wk:+weather.k.toFixed(2),cur:weather.cur,winter:+seasonK.winter.toFixed(2),spell:blzSpell,k:+blzK.toFixed(2),off:+blzOff.toFixed(1),vis:blzM.visible,fogFar:+scene.fog.far.toFixed(1),n:blzN,wind:+wind.a.toFixed(2)}; }, blizzardNow(sec){ blzHold=sec||999; blzSpell=true; },
   get crow87(){ const c0=CW.crows.find(c=>c.st==='ground'||c.st==='circ'||c.st==='fly'); return {ok:cwOk(),st:CW.st,farm:CW.b<0?null:[buildings[CW.b].i,buildings[CW.b].j],scare:CW.scare,n:CW.crows.length,ground:CW.crows.filter(c=>c.st==='ground').length,circ:CW.crows.filter(c=>c.st==='circ').length,at:c0?[+c0.x.toFixed(1),+c0.y.toFixed(2),+c0.z.toFixed(1)]:null,f:[CW.fx,CW.fz],t2:+CW.t2.toFixed(1),flocks:cwN,scared:cwScared,startles:cwStartles,count:cwM.count}; }, crowNow(sc){ CW.st='off'; CW.t=0; CW.crows.length=0; CW.fs=!!sc; }, crowLeave(){ if(CW.st!=='off') cwLeave(); },
-  get wolf86(){ return {ok:wfOk(),st:WF.st,at:[+WF.x.toFixed(1),+WF.z.toFixed(1)],c:WF.c<0?null:[WF.c%W,Math.floor(WF.c/W)],h:WF.c<0?null:heights[WF.c],hp:+WF.hp.toFixed(2),vis:+WF.vis.toFixed(2),left:WF.n,howls:wfHowls,n:wfN,t:+WF.t.toFixed(1),count:wfM.count}; }, wolfNow(){ WF.st='off'; WF.t=0; },
+  get wolf86(){ return {ans:+(WF.ans||0).toFixed(2),answers:WF.answers||0,ok:wfOk(),st:WF.st,at:[+WF.x.toFixed(1),+WF.z.toFixed(1)],c:WF.c<0?null:[WF.c%W,Math.floor(WF.c/W)],h:WF.c<0?null:heights[WF.c],hp:+WF.hp.toFixed(2),vis:+WF.vis.toFixed(2),left:WF.n,howls:wfHowls,n:wfN,t:+WF.t.toFixed(1),count:wfM.count}; }, wolfNow(){ WF.st='off'; WF.t=0; },
   get swan85(){ return {ok:snOk(),late:snLate(),st:SN.st,u:+SN.u.toFixed(2),pond:SN.cells?SN.cells.length:0,c:[+SN.cx.toFixed(1),+SN.cz.toFixed(1)],a:[+SN.a.x.toFixed(2),+SN.a.z.toFixed(2)],b:[+SN.b.x.toFixed(2),+SN.b.z.toFixed(2)],act:SN.act,ap:+SN.a.p.toFixed(2),bp:+SN.b.p.toFixed(2),cyg:SN.cyg,n:snN,hearts:snHearts,feeds:snFeeds,count:snM.count,fly:snFM.count,ponds:rdPondList.length}; }, swanNow(){ SN.st='off'; SN.t=0; }, swanAct(k){ if(SN.st==='swim'){ SN.act=k; SN.at=k==='heart'?5.5:3.6; SN.who=0; if(k==='heart') snHearts++; else snFeeds++; } }, swanLeave(){ if(SN.st==='swim'){ const A=SN.a, WL=water.position.y; SN.f0=[A.x,WL+.02,A.z]; SN.f1=[A.x+Math.sin(A.ry)*16,WL+7,A.z+Math.cos(A.ry)*16]; SN.u=0; SN.st='leave'; SN.act=''; } },
   get bear84(){ return {ok:brOk(),sleep:brSleep(),st:BR.st,at:[+BR.x.toFixed(1),+BR.z.toFixed(1)],cur:BR.cur<0?null:[BR.cur%W,Math.floor(BR.cur/W)],den:BR.den<0?null:[BR.den%W,Math.floor(BR.den/W)],set:BR.set?BR.set.size:0,cubs:BR.cubs,vis:+BR.vis.toFixed(2),rear:+BR.rear.toFixed(2),rears:brRears,n:brN,life:+BR.life.toFixed(0),count:brM.count,denC:denM.count}; }, bearNow(){ BR.st='off'; BR.t=0; BR.den=-1; BR.denT=0; }, bearRear(){ if(BR.st==='walk'||BR.st==='sniff'){ BR.st='rear'; BR.t=3.4; brRears++; brGrowl(); } }, bearLeave(){ BR.life=0; }, bearDbg(){ const cx=cam.tx, cz=cam.tz, r={tree:0,tn:0,free:0,nearB:0,cell:0,scr:0}; for(let j=Math.floor(cz)-16;j<=cz+16;j++) for(let i=Math.floor(cx)-16;i<=cx+16;i++){ if(!inb(i,j)) continue; const c=idx(i,j); if(obj[c]===T_TREE) r.tree++; const tn=brTreeN(c); if(tn<1||tn>5) continue; r.tn++; if(!obj[c]&&!bld[c]&&!pathM[c]&&heights[c]>=2) r.free++; if(brNearB(c)) r.nearB++; if(!brCell(c)) continue; r.cell++; brV.set(i+.5,levelY(heights[c])+.3,j+.5).project(camera); if(brV.z>=1||Math.abs(brV.x)>.85||Math.abs(brV.y)>.85) continue; r.scr++; } return r; },
   get croc83(){ return {ok:crOk(),st:CR.st,at:[+CR.x.toFixed(1),+CR.z.toFixed(1)],home:CR.home<0?null:[CR.home%W,Math.floor(CR.home/W)],bank:CR.bank<0?null:[CR.bank%W,Math.floor(CR.bank/W)],g:[+CR.gx.toFixed(1),+CR.gz.toFixed(1)],jaw:+CR.jaw.toFixed(2),snaps:crSnaps,n:crN,t:+CR.t.toFixed(1),ponds:rdPondList.length}; }, crocNow(){ CR.st='off'; CR.t=0; }, crocBask(){ if(CR.st==='lurk') CR.t=0; },

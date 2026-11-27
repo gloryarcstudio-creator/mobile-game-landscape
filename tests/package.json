@@ -318,7 +318,8 @@
     "kra": "node shot.js \"\" life335.js",
     "fox": "node shot.js \"\" life336.js",
     "hog": "node shot.js \"\" life337.js",
-    "rgt": "node shot.js \"\" life338.js"
+    "rgt": "node shot.js \"\" life338.js",
+    "wolflynx": "node shot.js \"\" life339.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
