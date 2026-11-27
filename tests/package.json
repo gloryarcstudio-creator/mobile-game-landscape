@@ -275,7 +275,8 @@
     "kdr": "node shot.js \"\" life292.js",
     "kps": "node shot.js \"\" life293.js",
     "vrk": "node shot.js \"\" life294.js",
-    "ezh": "node shot.js \"\" life295.js"
+    "ezh": "node shot.js \"\" life295.js",
+    "tlk": "node shot.js \"\" life296.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
