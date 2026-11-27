@@ -287,7 +287,8 @@
     "glk": "node shot.js \"\" life304.js",
     "ptb": "node shot.js \"\" life305.js",
     "ktn": "node shot.js \"\" life306.js",
-    "bgd": "node shot.js \"\" life307.js"
+    "bgd": "node shot.js \"\" life307.js",
+    "arb": "node shot.js \"\" life308.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
