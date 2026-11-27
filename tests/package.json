@@ -307,7 +307,8 @@
     "psd": "node shot.js \"\" life324.js",
     "terramir342": "node shot.js \"\" life325.js",
     "lys": "node shot.js \"\" life326.js",
-    "bzr": "node shot.js \"\" life327.js"
+    "bzr": "node shot.js \"\" life327.js",
+    "hut": "node shot.js \"\" life328.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
