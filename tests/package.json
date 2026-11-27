@@ -314,7 +314,8 @@
     "lsh": "node shot.js \"\" life331.js",
     "tch": "node shot.js \"\" life332.js",
     "pol": "node shot.js \"\" life333.js",
-    "hrl": "node shot.js \"\" life334.js"
+    "hrl": "node shot.js \"\" life334.js",
+    "kra": "node shot.js \"\" life335.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
