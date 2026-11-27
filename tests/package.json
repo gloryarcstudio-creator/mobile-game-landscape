@@ -295,7 +295,8 @@
     "lvw": "node shot.js \"\" life312.js",
     "zbk": "node shot.js \"\" life313.js",
     "tsg": "node shot.js \"\" life314.js",
-    "bog": "node shot.js \"\" life315.js"
+    "bog": "node shot.js \"\" life315.js",
+    "ork": "node shot.js \"\" life316.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
