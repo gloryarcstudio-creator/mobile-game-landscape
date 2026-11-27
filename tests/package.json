@@ -310,7 +310,8 @@
     "bzr": "node shot.js \"\" life327.js",
     "hut": "node shot.js \"\" life328.js",
     "crp": "node shot.js \"\" life329.js",
-    "pvl": "node shot.js \"\" life330.js"
+    "pvl": "node shot.js \"\" life330.js",
+    "lsh": "node shot.js \"\" life331.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
