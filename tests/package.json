@@ -270,7 +270,8 @@
     "lnk": "node shot.js \"\" life287.js",
     "pyl": "node shot.js \"\" life288.js",
     "glb": "node shot.js \"\" life289.js",
-    "bsg": "node shot.js \"\" life290.js"
+    "bsg": "node shot.js \"\" life290.js",
+    "sbk": "node shot.js \"\" life291.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
