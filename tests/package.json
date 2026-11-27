@@ -283,7 +283,8 @@
     "kry": "node shot.js \"\" life300.js",
     "kzt": "node shot.js \"\" life301.js",
     "mgd": "node shot.js \"\" life302.js",
-    "kkn": "node shot.js \"\" life303.js"
+    "kkn": "node shot.js \"\" life303.js",
+    "glk": "node shot.js \"\" life304.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
