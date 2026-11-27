@@ -268,7 +268,8 @@
     "pik": "node shot.js \"\" life285.js",
     "fkl": "node shot.js \"\" life286.js",
     "lnk": "node shot.js \"\" life287.js",
-    "pyl": "node shot.js \"\" life288.js"
+    "pyl": "node shot.js \"\" life288.js",
+    "glb": "node shot.js \"\" life289.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
