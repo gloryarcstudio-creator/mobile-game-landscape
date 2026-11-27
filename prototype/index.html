@@ -398,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: картошка в конце лета. Во второй половине лета жители снова копают у домов молодую картошку, а по вечерам дети разводят на лужайке костёр и пекут её в золе.</span></div>
       <div class="goal"><i>★</i><span>Новое: силач. В погожий день во двор выходит силач: жмёт гирю над головой, подбрасывает её с переворотом и ловит, а потом поднимает штангу с чёрными шарами и с грохотом бросает её на траву.</span></div>
       <div class="goal"><i>★</i><span>Новое: конец лета. Когда лето перевалит за середину, яблоки на яблонях краснеют и жители снова собирают их с лестницы в корзины, а по вечерам над долиной опять кружит огромная стая скворцов.</span></div>
       <div class="goal"><i>★</i><span>Новое: «тачка». Летом двое детей играют на лужайке в «тачку»: один идёт на руках, другой держит его за ноги и катит перед собой; на финише оба со смехом валятся в траву и меняются местами.</span></div>
@@ -4500,7 +4501,7 @@ const SIGHT=[
   ['bittern176','Весна','Выпь','Весенними вечерами гудит в камышах у пруда, а если кто подойдёт, вытягивает клюв вверх и прикидывается камышинкой',()=>[vpBody]],
   ['wreath175','Лето','Венки из цветов','Двое жителей собирают на лугу цветы, плетут венки и надевают их друг другу на голову',()=>[wrRing]],
   ['hawk174','Лето','Ястреб над фермой','Кружит над фермой и кричит, а куры с кудахтаньем прячутся между грядками и прижимаются к земле, пока он не улетит',()=>[hkBody]],
-  ['harvest173','Осень','Копка картошки','Осенью житель вилами выкапывает у дома картошку, собирает клубни в корзину и несёт домой',()=>[kpTuber.count?kpTuber:null]],
+  ['harvest173','Лето','Копка картошки','В конце лета и осенью житель вилами выкапывает у дома картошку, собирает клубни в корзину и несёт домой',()=>[kpTuber.count?kpTuber:null]],
   ['oriole172','Лето','Иволга','Летом жёлто-чёрная иволга перелетает с дерева на дерево и поёт, как флейта',()=>[ivBody.count?ivBody:null]],
   ['knit171','Лето','Клубок и кошка','Тёплым днём житель вяжет шарф на табуретке у дома, а кошка гоняет клубок, и нитка тянется за ним',()=>[vzStool.count?vzStool:null]],
   ['tug170','Лето','Перетягивание каната','Летом жители встают в две команды и перетягивают канат через черту, а победители падают на спину и прыгают от радости',()=>[knRope.count?knRope:null]],
@@ -4535,7 +4536,7 @@ const SIGHT=[
   ['castle141','Лето','Замок из песка','Летом дети строят у самой воды замок из песка: холмик, башни и флажок',()=>[zcBase]],
   ['badger140','Вечер','Барсук','В сумерках у лесной опушки из норы выходит барсук, принюхивается, роет землю и уходит обратно',()=>[bdgM]],
   ['organ139','Лето','Шарманщик','К домам приходит шарманщик с попугаем, крутит ручку и играет вальс, а дети пляшут вокруг',()=>[ogBox]],
-  ['bake138','Осень','Печёная картошка','Осенью дети разводят на лужайке костёр, пекут в золе картошку, перекидывают горячую из руки в руку и едят',()=>[kbFl]],
+  ['bake138','Вечер','Печёная картошка','Вечерами в конце лета и осенью дети разводят на лужайке костёр, пекут в золе картошку, перекидывают горячую из руки в руку и едят',()=>[kbFl]],
   ['tag137','Круглый год','Салки','Дети по двое-четверо играют на лужайке в салки: водящий в красной шапочке догоняет ближайшего, а пойманный становится водящим',()=>[tgCap]],
   ['ball136','Лето','Мяч','Весной, летом и в начале осени дети гоняют по лужайке мяч, а вдвоём пасуют его друг другу',()=>[mjM]],
   ['leafsmoke135','Осень','Дым от листьев','Поздней осенью житель поджигает сгребённую кучу листьев: занимается огонёк, потом куча долго тлеет и дымит по ветру',()=>[BN.p&&BN.st!=='off'?[BN.p.x,standY(BN.p.x,BN.p.z)+.3,BN.p.z]:null]],
@@ -8075,7 +8076,7 @@ const kbPit=inst60(merge([{geo:new THREE.CylinderGeometry(.12,.13,.012,10),m:M4(
   kbStk=inst60(merge([{geo:new THREE.BoxGeometry(.012,.012,.24),m:M4(0,0,.12),color:0x7a5634}]),matNoSnow,3,false),
   kbStM=new THREE.InstancedMesh(brthM.geometry,brthM.material,KB_ST);
 kbStM.frustumCulled=false; kbStM.count=0; kbStM.renderOrder=4; scene.add(kbStM);
-function bakeOk(){ return seasonNow===2&&eve<.7&&!(weather.cur==='rain'&&weather.k>.2)&&wind.s<.85; }
+function bakeOk(){ return (seasonNow===2||lateSummer341()&&eve>.3)&&eve<.7&&!(weather.cur==='rain'&&weather.k>.2)&&wind.s<.85; }
 function kidBake(h){ if(!bakeOk()||KB.end>=0) return false; if(kids.filter(o=>o!==h&&o.pk==='potato'&&(o.st==='play'||o.st==='walk'&&o.next==='play')).length>=3) return false;
   if(KB.c>=0){ if(!kidGo(h,x=>x===KB.c,'play',14)) return false; }
   else { if(KB.cool>0||!kidGo(h,x=>hpCell(x,h),'play',14)) return false; const c=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z), i=c%W, j=(c-i)/W; KB.c=c; KB.t0=KB.end=-1; KB.base=hash(i+7,j+3)*6.283; }
@@ -8103,7 +8104,7 @@ function updateBake138(dt,t){ const m=reducedMotion?.4:1, wx0=Math.sin(wind.a)*w
   for(let k=0;k<3;k++){ const a=KB.base+k*2.094, ux=Math.sin(a), uz=Math.cos(a), h=P.find(o=>o.slot%3===k), ax=fx+Math.sin(a+.35)*.065, az=fz+Math.cos(a+.35)*.065;
     if(!h){ if(KB.end<0){ kbD.position.set(ax,gy+.02,az); kbD.rotation.set(0,a,0); kbD.scale.setScalar(1); kbD.updateMatrix(); kbPot.setMatrixAt(np++,kbD.matrix); } continue; }
     const g=h.grow, w=t-KB.t0-5, v=w<0?-1:(w+k*2.7)%8, Kx=h.x+wx, Kz=h.z+wz, ky=h.y, gk=standY(h.x,h.z), fxv=-ux, fzv=-uz, sx=uz, sz=-ux;
-    if(h.kbv!==undefined&&h.kbv<7.6&&v>=7.6){ kbN++; if(kbN>=2&&chronOnce('potato1','Осенью дети впервые пекли картошку в костре')) toast('Дети пекут картошку в костре','good',3200); } h.kbv=v;
+    if(h.kbv!==undefined&&h.kbv<7.6&&v>=7.6){ kbN++; if(kbN>=2&&chronOnce('potato1',seasonNow===1?'Летним вечером дети впервые пекли картошку в костре':'Осенью дети впервые пекли картошку в костре')) toast('Дети пекут картошку в костре','good',3200); } h.kbv=v;
     let px=ax, py=gy+.02, pz=az, sc=1, tip=null;
     if(v<3){ const rt=.06+.03*Math.sin(t*5+k*2)*m; tip=[fx+ux*rt,gy+.02,fz+uz*rt]; }
     else if(v<3.8){ const q=(v-3)/.8, r=lerp(.065,.17,q); px=fx+ux*r; pz=fz+uz*r; py=gy+.018; tip=[px-ux*.028,gy+.015,pz-uz*.028]; }
@@ -9692,7 +9693,7 @@ const kpTop=inst60(merge([{geo:new THREE.SphereGeometry(.07,7,4,0,Math.PI*2,0,Ma
     {geo:new THREE.TorusGeometry(.085,.008,4,14).rotateX(Math.PI/2),m:M4(0,.1,0),color:0x9a6e38},{geo:new THREE.TorusGeometry(.075,.007,4,12,Math.PI),m:M4(0,.1,0),color:0x9a6e38}]),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),1,true),
   kpFill=inst60(merge([{geo:new THREE.CylinderGeometry(.078,.078,.02,10),m:M4(0,0,0),color:0xb8955c}].concat([[.03,.02],[-.035,.01],[.0,-.035],[-.01,.035],[.045,-.02]].map(p=>({geo:new THREE.IcosahedronGeometry(.022,0),m:M4(p[0],.012,p[1],1.2,.8,1),color:0xc9a36a})))),matNoSnow,1,false);
 function kpW(lx,lz){ const c=Math.cos(KP.pry), s2=Math.sin(KP.pry); return [KP.cx+lx*c+lz*s2,KP.cz-lx*s2+lz*c]; }
-function kpOk(){ const sp=seasonPos()%1; return seasonNow===2&&sp<.65&&seasonK.winter<.1&&eve<.5&&biome!=='snow'&&!((weather.cur==='rain'||weather.cur==='storm')&&weather.k>.3)&&cam.dist<44; }
+function kpOk(){ const sp=seasonPos()%1; return (seasonNow===2&&sp<.65||lateSummer341())&&seasonK.winter<.1&&eve<.5&&biome!=='snow'&&!((weather.cur==='rain'||weather.cur==='storm')&&weather.k>.3)&&cam.dist<44; }
 function kpStart(any){ KP.why=''; if(KP.st!=='off'){ KP.why='busy'; return 0; } if(!any&&!kpOk()) return 0;
   const H=buildings.filter(b=>b.t==='house'&&b.done&&!hidden(idx(b.i,b.j))&&Math.hypot(b.i+1-cam.tx,b.j+1-cam.tz)<12).sort((p,q)=>Math.hypot(p.i+1-cam.tx,p.j+1-cam.tz)-Math.hypot(q.i+1-cam.tx,q.j+1-cam.tz));
   const px=camera.position.x, pz=camera.position.z, vl=Math.hypot(px-cam.tx,pz-cam.tz)||1, vx=(px-cam.tx)/vl, vz=(pz-cam.tz)/vl, sc=c=>{ const i=c%W, j=(c-i)/W; let k=Math.hypot(i+.5-px,j+.5-pz); for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++) if(inb(i+di,j+dj)&&obj[idx(i+di,j+dj)]===T_TREE) k+=4; return k; };
@@ -9744,7 +9745,7 @@ function updateHarvest173(dt,t){
   else if(KP.st==='pick'){ lean=.3*Math.min(1,KP.u/.3); fork=true; tipY=0; tilt=-.05; fwd=-.05;
     if((KP.pk-=dt)<=0){ const o=KP_T.find(o=>o.k===KP.k&&o.st===1); if(o){ o.st=2; o.t=0; KP.pk=.3; } }
     for(const o of KP_T) if(o.st===2){ o.t+=dt; if(o.t>=.35){ o.st=3; KP.picked++; KP.fill=KP.picked/Math.max(1,KP.total); if(near) tone(300,.05,.006,'triangle',220); } }
-    if(!KP_T.some(o=>o.k===KP.k&&o.st<3)&&KP.u>.5){ if(!KP.said&&near){ KP.said=true; if(chronOnce('harvest1','Осенью житель впервые выкопал у дома картошку')) toast('Житель копает картошку и собирает её в корзину','good',3200); }
+    if(!KP_T.some(o=>o.k===KP.k&&o.st<3)&&KP.u>.5){ if(!KP.said&&near){ KP.said=true; if(chronOnce('harvest1',seasonNow===1?'В конце лета житель впервые выкопал у дома молодую картошку':'Осенью житель впервые выкопал у дома картошку')) toast('Житель копает картошку и собирает её в корзину','good',3200); }
       KP.k++; KP.u=0; if(KP.k>=6) KP.st='lift'; else { KP.st='step'; KP.sx=f.x; KP.sz=f.z; } } }
   else if(KP.st==='lift'){ lean=.3*(1-Math.min(1,KP.u/.5)); fork=false;
     if(KP.u>=.5){ const b=KP.b, p=b&&buildings.includes(b)?bfsPath(cellOf(f),x=>inRing(x,b)&&x!==KP.c&&!obj[x]&&heights[x]>=2):null;
@@ -25624,7 +25625,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=342;
+const VERSION=343;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -27164,7 +27165,7 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
       dives:HK.dives,cries:HK.cries,low:+HK.low.toFixed(2),pos:[+HK.x.toFixed(2),+HK.y.toFixed(2),+HK.z.toFixed(2)],feathers:HK_F.length,scr:HK.on?pr(HK.x,HK.y,HK.z):null,fscr:b?pr(HK.cx,HK.cy,HK.cz):null}; },
   hawkNow(){ HK.cool=999; return hkStart(true)||HK.why; },
   get harvest173(){ const v=KP.c>=0?new THREE.Vector3(KP.cx+wdx(KP.cx,KP.cz),KP.gy+.15,KP.cz+wdz(KP.cx,KP.cz)).project(camera):null, f=KP.f;
-    return {st:KP.st,why:KP.why,n:KP.n,c:KP.c,ctr:[KP.cx,KP.cz],k:KP.k,dug:KP.dug,picked:KP.picked,total:KP.total,fill:+KP.fill.toFixed(2),f:f?[+f.x.toFixed(2),+f.z.toFixed(2)]:null,tubers:kpTuber.count,basket:kpBasket.count,scr:v?[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]:null}; },
+    return {ok:kpOk(),st:KP.st,why:KP.why,n:KP.n,c:KP.c,ctr:[KP.cx,KP.cz],k:KP.k,dug:KP.dug,picked:KP.picked,total:KP.total,fill:+KP.fill.toFixed(2),f:f?[+f.x.toFixed(2),+f.z.toFixed(2)]:null,tubers:kpTuber.count,basket:kpBasket.count,scr:v?[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]:null}; },
   harvestNow(){ KP.cool=999; return kpStart(true)||KP.why; },
   get oriole172(){ const v=IV.on?new THREE.Vector3(IV.x,IV.y,IV.z).project(camera):null;
     return {on:IV.on,st:IV.st,why:IV.why,c:IV.c,trees:IV.trees,songs:IV.songs,visits:IV.visits,pos:[+IV.x.toFixed(2),+IV.y.toFixed(2),+IV.z.toFixed(2)],tree:IV.c>=0?[IV.c%W+.5,Math.floor(IV.c/W)+.5]:null,shown:ivBody.count,scr:v?[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]:null}; },

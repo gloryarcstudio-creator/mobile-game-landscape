@@ -322,7 +322,8 @@
     "wolflynx": "node shot.js \"\" life339.js",
     "tachka": "node shot.js \"\" life340.js",
     "lateapples": "node shot.js \"\" life341.js",
-    "silach": "node shot.js \"\" life342.js"
+    "silach": "node shot.js \"\" life342.js",
+    "kartoshka": "node shot.js \"\" life343.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
