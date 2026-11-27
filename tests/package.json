@@ -290,7 +290,8 @@
     "bgd": "node shot.js \"\" life307.js",
     "arb": "node shot.js \"\" life308.js",
     "mlk": "node shot.js \"\" life309.js",
-    "dtp": "node shot.js \"\" life310.js"
+    "dtp": "node shot.js \"\" life310.js",
+    "kng": "node shot.js \"\" life311.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
