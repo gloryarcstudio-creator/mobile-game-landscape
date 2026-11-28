@@ -346,7 +346,8 @@
     "kairyonok": "node shot.js \"\" life363.js",
     "raduga": "node shot.js \"\" life364.js",
     "filin": "node shot.js \"\" life365.js",
-    "olenyonok": "node shot.js \"\" life366.js"
+    "olenyonok": "node shot.js \"\" life366.js",
+    "kasatki": "node shot.js \"\" life367.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
