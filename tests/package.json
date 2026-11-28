@@ -340,7 +340,8 @@
     "rodnik": "node shot.js \"\" life357.js",
     "tyuleni": "node shot.js \"\" life358.js",
     "pomornik": "node shot.js \"\" life359.js",
-    "vyvodki": "node shot.js \"\" life360.js"
+    "vyvodki": "node shot.js \"\" life360.js",
+    "olushi": "node shot.js \"\" life361.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
