@@ -330,7 +330,8 @@
     "oleni": "node shot.js \"\" life347.js",
     "pasika": "node shot.js \"\" life348.js",
     "pasechnik": "node shot.js \"\" life349.js",
-    "ptstanciya": "node shot.js \"\" life350.js"
+    "ptstanciya": "node shot.js \"\" life350.js",
+    "nablyudatel": "node shot.js \"\" life351.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
