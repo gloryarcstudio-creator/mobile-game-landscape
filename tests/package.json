@@ -337,7 +337,8 @@
     "olyapka": "node shot.js \"\" life354.js",
     "forel": "node shot.js \"\" life355.js",
     "vodopoy": "node shot.js \"\" life356.js",
-    "rodnik": "node shot.js \"\" life357.js"
+    "rodnik": "node shot.js \"\" life357.js",
+    "tyuleni": "node shot.js \"\" life358.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
