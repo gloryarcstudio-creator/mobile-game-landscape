@@ -398,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: дела южных земель. В журнале три новых дела: открыть плаваниями Дальнюю землю и Птичий остров, построить жилой дом на Дальней земле, восстановить старую пасеку и птичью станцию. За каждое жители дарят подарок.</span></div>
       <div class="goal"><i>★</i><span>Новое: наблюдатель за птицами. На вышке восстановленной птичьей станции дежурит наблюдатель: подзорная труба поворачивается вслед за летящими чайками и кайрами. Время от времени он спускается по лестнице и записывает увиденное в журнал.</span></div>
       <div class="goal"><i>★</i><span>Новое: птичья станция. На Птичьем острове стоят руины старой станции наблюдения за птицами: домик, рухнувшая вышка и подзорная труба в траве, всё в гнёздах. Проведите туда мост и восстановите её: появятся вышка с трубой, ветроуказатель и скворечники, а уют поселения вырастет на 2.</span></div>
       <div class="goal"><i>★</i><span>Новое: пасечник. Когда пасека на Дальней земле восстановлена, днём из домика выходит пасечник в белом костюме и шляпе с сеткой. Он окуривает улей дымарём, снимает крышу, достаёт рамку с мёдом, разглядывает её и уносит в домик.</span></div>
@@ -24757,7 +24758,7 @@ function appendProjects284(body){
   const plans=newEl('details','bayPlans'),summary=newEl('summary','','Ландшафтные проекты');plans.append(summary);
   plans.append(newEl('p','','Дорожки связывают дома, поднятая земля становится садом, а выкопанная бухта продолжает море. Выполнение отмечается в журнале.'));
   PROJECTS284.forEach((p,k)=>{
-    const done=!!dDone[DEEDS.length-PROJECTS284.length+k],value=Math.min(p.n,p.v());
+    const done=!!dDone[DEEDS.indexOf(PROJECTS284[0])+k],value=Math.min(p.n,p.v());
     const btn=makeBayButton((done?'✓ ':value+'/'+p.n+' · ')+p.t,'bayPlan',()=>{
       closeBay();if(k===0){mode='build';tool.build='path';updateUI();}
       else {showSimple122('tools');toast(k===1?'Поднимите землю до третьего уровня или выше и поставьте на ней четыре украшения.':'Углубите восемь участков суши до воды и соедините их с морем. Не перекрывайте существующие причалы.','',6500);}
@@ -24795,7 +24796,11 @@ const DEEDS=[
   {t:'Заселите Большой остров: три жилых дома и старый терем',n:4,v:()=>Math.min(3,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===4).length)+(worksAs('terem')||!buildings.some(b=>b.t==='terem')?1:0),r:{planks:20}},
   {t:'Постройте Народный дом на новой земле',n:1,v:()=>worksAs('nhall')?1:0,r:{food:25}},
   {t:'Постройте лодочную станцию',n:1,v:()=>worksAs('boats')?1:0,r:{planks:15}},
-  ...PROJECTS284
+  ...PROJECTS284,
+  // v352: the southern lands (dDone is saved by position: new deeds only ever go at the end)
+  {t:'Откройте плаваниями Дальнюю землю и Птичий остров',n:2,v:()=>(landOpen(5)?1:0)+(landOpen(6)?1:0),r:{planks:20}},
+  {t:'Заселите Дальнюю землю: постройте там жилой дом',n:1,v:()=>buildings.some(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===5)?1:0,r:{wood:20}},
+  {t:'Восстановите старую пасеку и птичью станцию на южных землях',n:2,v:()=>['apiary','birdst'].filter(t=>worksAs(t)||!buildings.some(b=>b.t===t)).length,r:{food:30}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -25976,7 +25981,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=351;
+const VERSION=352;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
