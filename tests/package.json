@@ -338,7 +338,8 @@
     "forel": "node shot.js \"\" life355.js",
     "vodopoy": "node shot.js \"\" life356.js",
     "rodnik": "node shot.js \"\" life357.js",
-    "tyuleni": "node shot.js \"\" life358.js"
+    "tyuleni": "node shot.js \"\" life358.js",
+    "pomornik": "node shot.js \"\" life359.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
