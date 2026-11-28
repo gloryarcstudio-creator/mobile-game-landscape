@@ -323,7 +323,8 @@
     "tachka": "node shot.js \"\" life340.js",
     "lateapples": "node shot.js \"\" life341.js",
     "silach": "node shot.js \"\" life342.js",
-    "kartoshka": "node shot.js \"\" life343.js"
+    "kartoshka": "node shot.js \"\" life343.js",
+    "boot": "node shot.js \"\" life344.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

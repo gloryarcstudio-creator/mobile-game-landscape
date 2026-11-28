@@ -763,7 +763,19 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-if(!window.THREE){ $('fail').hidden = false; return; }
+/* v344: start once three.js is really there. Some viewers run this script before the three.js tag has finished (a tag inserted by
+   script is async) or let an AMD/CommonJS shim catch the UMD build. Wait for THREE, take it from a CommonJS exports object, after 2 s
+   load a second copy with define/module/exports hidden, and show the failure card only after 30 s. */
+function three344(go){ let n=0, own=false, done=false;
+  const pick=()=>{ if(window.THREE&&window.THREE.WebGLRenderer) return true; try{ const ex=window.exports||window.module&&window.module.exports; if(ex&&ex.WebGLRenderer){ window.THREE=ex; return true; } }catch(e){} return false; };
+  const fire=()=>{ if(done) return; done=true; go(); };
+  const tick=()=>{ if(done) return; if(pick()){ fire(); return; }
+    if(!own&&n>=20){ own=true; const keep={}; for(const k of ['define','module','exports']){ keep[k]=window[k]; try{ window[k]=undefined; }catch(e){} }
+      const back=()=>{ for(const k in keep){ try{ window[k]=keep[k]; }catch(e){} } }, sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'; sc.onload=()=>{ back(); if(pick()) fire(); }; sc.onerror=back; (document.head||document.documentElement).appendChild(sc); }
+    if(++n>300){ $('fail').hidden=false; return; } setTimeout(tick,100); };
+  if(pick()) fire(); else setTimeout(tick,100); }
+three344(()=>{
 
 /* ───────────── constants ───────────── */
 const W=70, H=74, N=W*H, S=7, OW=50, OH=24, PH=44; // version 71: the map grew south again; W x PH is the map of versions 67-70 // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
@@ -25616,7 +25628,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=343;
+const VERSION=344;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -27494,5 +27506,6 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
   lock:lockReason, setEarth(){ didEarth=true; }, get fog(){ return scene.fog.near.toFixed(1)+'/'+scene.fog.far.toFixed(1)+' bg '+scene.background.getHexString(); }, get furn(){return furn;}, get cloth(){return cloth;}, get hand(){return handSpec;}, goalIdx, popCap, regionC, get reach(){return reachNow;},
   project(x,z){ const v=new THREE.Vector3(x+wdx(x,z),sampleY(x,z),z+wdz(x,z)).project(camera); return [(v.x*.5+.5)*vw,(-v.y*.5+.5)*vh]; },
   ascii(){ let s=''; for(let j=0;j<H;j++){ for(let i=0;i<W;i++){ const c=idx(i,j); s+= bld[c]?'H':obj[c]===T_TREE?'t':obj[c]===T_BOULDER?'o':obj[c]===T_BUSH?'b':obj[c]?'*':rock[c]?'#':heights[c]<=0?'~':heights[c]===1?'.':String(heights[c]); } s+='\n'; } return s; } };
+});
 })();
 </script>
