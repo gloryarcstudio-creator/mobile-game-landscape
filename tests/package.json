@@ -352,7 +352,8 @@
     "kalany": "node shot.js \"\" life369.js",
     "muflony": "node shot.js \"\" life370.js",
     "zvezdy": "node shot.js \"\" life371.js",
-    "sapsany": "node shot.js \"\" life372.js"
+    "sapsany": "node shot.js \"\" life372.js",
+    "letuchie": "node shot.js \"\" life373.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
