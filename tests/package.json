@@ -332,7 +332,8 @@
     "pasechnik": "node shot.js \"\" life349.js",
     "ptstanciya": "node shot.js \"\" life350.js",
     "nablyudatel": "node shot.js \"\" life351.js",
-    "dela": "node shot.js \"\" life352.js"
+    "dela": "node shot.js \"\" life352.js",
+    "ruchey": "node shot.js \"\" life353.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
