@@ -327,7 +327,8 @@
     "boot": "node shot.js \"\" life344.js",
     "southlands": "node shot.js \"\" life345.js",
     "ptbazar": "node shot.js \"\" life346.js",
-    "oleni": "node shot.js \"\" life347.js"
+    "oleni": "node shot.js \"\" life347.js",
+    "pasika": "node shot.js \"\" life348.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
