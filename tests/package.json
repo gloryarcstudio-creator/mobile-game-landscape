@@ -326,7 +326,8 @@
     "kartoshka": "node shot.js \"\" life343.js",
     "boot": "node shot.js \"\" life344.js",
     "southlands": "node shot.js \"\" life345.js",
-    "ptbazar": "node shot.js \"\" life346.js"
+    "ptbazar": "node shot.js \"\" life346.js",
+    "oleni": "node shot.js \"\" life347.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
