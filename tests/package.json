@@ -325,7 +325,8 @@
     "silach": "node shot.js \"\" life342.js",
     "kartoshka": "node shot.js \"\" life343.js",
     "boot": "node shot.js \"\" life344.js",
-    "southlands": "node shot.js \"\" life345.js"
+    "southlands": "node shot.js \"\" life345.js",
+    "ptbazar": "node shot.js \"\" life346.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
