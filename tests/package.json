@@ -328,7 +328,8 @@
     "southlands": "node shot.js \"\" life345.js",
     "ptbazar": "node shot.js \"\" life346.js",
     "oleni": "node shot.js \"\" life347.js",
-    "pasika": "node shot.js \"\" life348.js"
+    "pasika": "node shot.js \"\" life348.js",
+    "pasechnik": "node shot.js \"\" life349.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
