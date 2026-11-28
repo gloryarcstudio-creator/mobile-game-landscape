@@ -355,7 +355,8 @@
     "sapsany": "node shot.js \"\" life372.js",
     "letuchie": "node shot.js \"\" life373.js",
     "senostavki": "node shot.js \"\" life374.js",
-    "albatros": "node shot.js \"\" life375.js"
+    "albatros": "node shot.js \"\" life375.js",
+    "manty": "node shot.js \"\" life376.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
