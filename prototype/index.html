@@ -398,6 +398,7 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: летние выводки. В мире всегда лето, и четыре весенние сцены не появлялись. Теперь в начале лета снова плывут утята за уткой, у овец скачут ягнята, гоголята прыгают из дупла к маме-утке, а на пруду танцуют чомги.</span></div>
       <div class="goal"><i>★</i><span>Новое: поморник. У Птичьего острова тёмный поморник гонится за чайкой, которая несёт рыбу, и не отстаёт, пока она не бросит добычу. Чаще всего он ловит рыбу на лету, а иногда она падает в море.</span></div>
       <div class="goal"><i>★</i><span>Новое: тюлени на Птичьем острове. На низких прибрежных камнях острова лежат серые тюлени с белым детёнышем: поднимают головы, протяжно кричат, соскальзывают в море, плавают и вылезают обратно.</span></div>
       <div class="goal"><i>★</i><span>Новое: родник. Горный ручей Дальней земли начинается с родника: в кольце из камней со дна поднимается вода, по деревянному жёлобу она уходит в ручей, а рядом на колышке висит ковшик.</span></div>
@@ -4340,11 +4341,11 @@ function kidLeaves(h){ if(seasonNow!==2||eve>.6||weather.cur==='rain'&&weather.k
   if(!kidGo(h,x=>pileAt(x)>.6&&kidAt(x,h)<KID_CAP.leaves,'play',14)) return false; h.play=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.pk='leaves'; h.lc=-1; return true; }
 const DL_N=3, dlMesh=new THREE.InstancedMesh(merge([{geo:new THREE.IcosahedronGeometry(.05,1),m:M4(0,.03,0,1,.75,1.3),color:0xf0cf5a},{geo:new THREE.IcosahedronGeometry(.032,1),m:M4(0,.085,.05),color:0xe8c24a},BX(.022,.01,.03,0,.08,.085,0xf0a13c)]),matFlat,DL_N), dls=[]; let dlK=0;
 dlMesh.frustumCulled=false; dlMesh.count=0; dlMesh.castShadow=true; scene.add(dlMesh); for(let k=0;k<DL_N;k++) dls.push({x:0,z:0,rot:0});
-function updateDucklings(dt,t){ const L=ducks[0], on=seasonNow===0&&L.ok&&!(iceMesh.visible&&iceK>.3); dlK+=((on?1:0)-dlK)*Math.min(1,dt*.8); if(dlK<.02||!L.ok){ dlMesh.count=0; return; }
+function updateDucklings(dt,t){ const L=ducks[0], on=(seasonNow===0||seasonNow===1&&seasonPos()%1<.5)&&L.ok&&!(iceMesh.visible&&iceK>.3); /* v360: also early summer */ dlK+=((on?1:0)-dlK)*Math.min(1,dt*.8); if(dlK<.02||!L.ok){ dlMesh.count=0; return; }
   if(Math.hypot(dls[0].x-L.x,dls[0].z-L.z)>2) dls.forEach((d,k)=>{ d.x=L.x-Math.sin(L.rot)*.24*(k+1); d.z=L.z-Math.cos(L.rot)*.24*(k+1); d.rot=L.rot; });
   for(let k=0;k<DL_N;k++){ const d=dls[k], a=k?dls[k-1]:L, dx=a.x-d.x, dz=a.z-d.z, dd=Math.hypot(dx,dz), gap=k?.2:.26; if(dd>gap){ const m=Math.min(dd-gap,.6*dt*3); d.x+=dx/dd*m; d.z+=dz/dd*m; let da=Math.atan2(dx,dz)-d.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; d.rot+=da*Math.min(1,dt*5); }
     dummy.position.set(d.x+wdx(d.x,d.z),WATER+.01+Math.sin(t*3.1+k*1.3)*.01,d.z+wdz(d.x,d.z)); dummy.rotation.set(0,d.rot,0); dummy.scale.setScalar(dlK); dummy.updateMatrix(); dlMesh.setMatrixAt(k,dummy.matrix); }
-  dlMesh.count=DL_N; dlMesh.instanceMatrix.needsUpdate=true; if(dlK>.9) chronOnce('duck1','Весной у уток появились утята'); }
+  dlMesh.count=DL_N; dlMesh.instanceMatrix.needsUpdate=true; if(dlK>.9) chronOnce('duck1','У уток появились утята'); }
 /* version 51: the notebook of sightings, the fire pit with an accordion, the rocking chair, the rowan with bullfinches, children sledding in winter */
 const rockA=new Map(), rockD=new THREE.Object3D(); rockD.rotation.order='YXZ';
 function updateRockers(dt,t){ const M=DECO10_MESH[0]; let k=0;
@@ -4418,7 +4419,7 @@ const SIGHT=[
   ['snail','Весна','Улитки','После дождя к домам и тропинкам выползают улитки. Ищите их весной, летом и осенью',()=>[snlK>.5?snlM:null]],
   ['stork','Весна','Аисты','С весны до осени живут на гнезде аиста. Гнездо есть в списке украшений',()=>[storkStand,storkFly]],
   ['geese','Весна','Гусиный клин','Весной и осенью пролетает высоко над долиной',()=>[geeseMesh],1],
-  ['duckling','Весна','Утята','Весной плывут цепочкой за уткой',()=>[dlMesh]],
+  ['duckling','Лето','Утята','В начале лета плывут цепочкой за уткой',()=>[dlMesh]],
   ['bee','Весна','Пчёлы','Весной и летом летают от ульев к цветам',()=>[beeMesh]],
   ['bfly','Весна','Бабочки','Весной и летом порхают над лугами',()=>[bflyMesh]],
   ['floe','Весна','Ледоход','Ранней весной по воде плывут и тают льдины',()=>[floeK>.5?floeM:null]],
@@ -4517,7 +4518,7 @@ const SIGHT=[
   ['kosh268','Лето','Кошки-мышки','Дети в кругу поднимают руки, чтобы пропустить мышку, и опускают их перед кошкой',()=>{ for(const [c,S] of KOSH) if(S.on) return [[S.cx,standY(S.cx,S.cz)+.15,S.cz]]; return [null]; },1],
   ['puffin267','Лето','Тупики','На высоком берегу у нор стоят тупики с яркими клювами, летают к морю и приносят рыбок поперёк клюва',()=>[pfnM.count?pfnM:null]],
   ['udo266','Лето','Удочка','Ведущий крутит по траве верёвку с мешочком, а дети в кругу перепрыгивают через неё',()=>{ for(const [c,S] of UDO) if(S.on) return [[S.cx,standY(S.cx,S.cz)+.15,S.cz]]; return [null]; },1],
-  ['goldeneye264','Весна','Гоголята','Пушистые гоголята прыгают из дупла дерева к маме-утке и идут за ней к воде',()=>[gglM.count?gglM:null]],
+  ['goldeneye264','Лето','Гоголята','В начале лета пушистые гоголята прыгают из дупла дерева к маме-утке и идут за ней к воде',()=>[gglM.count?gglM:null]],
   ['cep263','Лето','Цепи кованые','Две цепочки детей держатся за руки, и названный с разбега пытается порвать чужую цепь',()=>{ for(const [c,S] of CEP) if(S.on) return [[S.cx,standY(S.cx,S.cz)+.15,S.cz]]; return [null]; },1],
   ['roe262','Лето','Косуля с косулёнком','Косуля выходит на опушку и зовёт пятнистого косулёнка, спрятанного в траве; он бежит к ней и сосёт молоко',()=>[kslDoe.count?kslDoe:null]],
   ['carve261','Лето','Резная ложка','Житель на табуретке у дома вырезает ножом деревянную ложку, и вокруг копится светлая стружка',()=>[rzbStool.count?rzbStool:null]],
@@ -4576,7 +4577,7 @@ const SIGHT=[
   ['wattle208','Весна','Плетень','Весной житель вбивает у дома колья и оплетает их гибкими прутьями ряд за рядом, и у дома встаёт плетень',()=>[WTL.fs.length?wtlStake:null]],
   ['sack207','Лето','Бег в мешках','Летом дети на лужайке у домов прыгают наперегонки в мешках, кто-то падает, а победитель подпрыгивает от радости',()=>skSee()],
   ['tadp206','Весна','Головастики','Весной дети приседают у берега с банкой, зачерпывают воду с головастиками, разглядывают их и выпускают обратно',()=>[TDP.n?tdpJar:null]],
-  ['grebe205','Весна','Танец чомг','Весной на воде у вида пара чомг трясёт головами, ныряет за водорослями и встаёт на воду грудь к груди',()=>[CHG.st!=='off'?chgBody:null]],
+  ['grebe205','Лето','Танец чомг','В начале лета на воде у вида пара чомг трясёт головами, ныряет за водорослями и встаёт на воду грудь к груди',()=>[CHG.st!=='off'?chgBody:null]],
   ['bort204','Лето','Бортник','Бортник с верёвкой забирается на дерево у вида, окуривает пчёл дымом и достаёт из борти соты с мёдом',()=>[BRTN.st!=='off'?brtnTub:null]],
   ['sfort203','Зима','Снежная крепость','Зимой дети лепят из снега крепость полукругом и ставят на ней красный флажок',()=>[SNF.length?snfBlock:null]],
   ['rut202','Осень','Олений гон','Осенью на лесной опушке два оленя трубят, ходят бок о бок и сшибаются рогами',()=>[GON.st!=='off'?gonBody:null]],
@@ -4597,7 +4598,7 @@ const SIGHT=[
   ['horsebath187','Лето','Купание коня','Летом паренёк верхом заводит коня в воду у берега, плещет на него, а конь бьёт копытом по воде и фыркает',()=>[BH.st==='bathe'?bhH:null]],
   ['exercise186','Лето','Утренняя зарядка','Погожим утром жители делают зарядку на лужайке под счёт ведущего: потягиваются, наклоняются, приседают и прыгают',()=>[ZY.st==='ex'?[ZY.cx,ZY.gy+.25,ZY.cz]:null]],
   ['henfeed185','Круглый год','Кормление кур','Житель зовёт «цып-цып» и разбрасывает зерно, а куры сбегаются и клюют',()=>[kuGrain.count?kuGrain:null]],
-  ['lamb184','Весна','Ягнята','Весной возле овец скачут ягнята, подпрыгивают на прямых ногах, блеют и пьют молоко у мамы',()=>[ygBody]],
+  ['lamb184','Лето','Ягнята','В начале лета возле овец скачут ягнята, подпрыгивают на прямых ногах, блеют и пьют молоко у мамы',()=>[ygBody]],
   ['sparrow183','Лето','Воробьи в пыли','В сухие летние дни воробьи купаются в пыли на дорожке, взбивают крылышками облачка и чирикают',()=>[vbBody]],
   ['crab182','Лето','Крабы','Летом у воды из песка вылезают крабы, бегают боком, машут клешнями и прячутся в воду',()=>[krBody]],
   ['wagtail181','Лето','Трясогузка','У воды бегает трясогузка, качает хвостом и ловит мошек на лету',()=>[wgM]],
@@ -12371,7 +12372,7 @@ const ygBody=inst60(merge([{geo:new THREE.IcosahedronGeometry(.075,1),m:M4(0,.12
     .concat(LEGS(.018,.09,.035,.055,.045,0x4a423e))),matFlat,3,true),
   ygTail=inst60(merge([BX(.022,.045,.02,0,-.02,0,0xfbf8f2)]),matFlat,3,false);
 const ygD=new THREE.Object3D(); ygD.rotation.order='YXZ'; const ygT=new THREE.Matrix4(), ygT2=new THREE.Matrix4(), ygV=new THREE.Vector3();
-function ygWant(){ const sp=seasonPos()%1; return seasonNow===0&&sp>.15&&seasonK.winter<.1&&eve<.7&&cam.dist<40; }
+function ygWant(){ const sp=seasonPos()%1; return (seasonNow===0&&sp>.15||seasonNow===1&&sp<.4)&&seasonK.winter<.1&&eve<.7&&cam.dist<40; } // v360: also early summer
 function ygHome(){ return buildings.filter(b=>(b.t==='weaver'||b.t==='farm')&&b.done&&!b.ruin&&!hidden(idx(b.i,b.j))&&Math.hypot(b.i+1-cam.tx,b.j+1-cam.tz)<14); }
 function ygStart(){ YG.why=''; if(YG.on){ YG.why='busy'; return 0; } let best=null, bn=1;
   for(const b of ygHome()){ const k=sheep.filter(h=>h.b===b&&h.ok).length; ygV.set(b.i+1+wdx(b.i+1,b.j+1),standY(b.i+1,b.j+1),b.j+1+wdz(b.i+1,b.j+1)).project(camera); if(ygV.z>=1||Math.abs(ygV.x)>.85||Math.abs(ygV.y)>.85) continue; if(k>bn){ bn=k; best=b; } }
@@ -12406,7 +12407,7 @@ function updateLamb184(dt,t){
       if(d>.02){ const sp=Math.min(d,.4*dt); L.x+=dx/d*sp; L.z+=dz/d*sp; }
       let da=(r+Math.PI)-L.rot; while(da>Math.PI) da-=2*Math.PI; while(da<-Math.PI) da+=2*Math.PI; L.rot+=da*Math.min(1,dt*5);
       pitch=-.3; wag=.6*Math.sin(t*22)*m; roll=.05*Math.sin(t*9)*m; if(e>=1){ L.st='follow'; L.u=0; L.dur=1+Math.random()*2; } }
-    if(!YG.said&&L.grow>.9&&nearCam(cellAt(L.x,L.z))){ YG.said=true; if(chronOnce('lamb1','Весной у овец впервые появились ягнята')||!YG.toastT||time-YG.toastT>300){ YG.toastT=time; toast('У овец появились ягнята','good',3200); } }
+    if(!YG.said&&L.grow>.9&&nearCam(cellAt(L.x,L.z))){ YG.said=true; if(chronOnce('lamb1','У овец впервые появились ягнята')||!YG.toastT||time-YG.toastT>300){ YG.toastT=time; toast('У овец появились ягнята','good',3200); } }
     ygD.position.set(L.x+wdx(L.x,L.z),standY(L.x,L.z)+lift,L.z+wdz(L.x,L.z)); ygD.rotation.set(pitch,L.rot,roll); ygD.scale.setScalar(Math.max(.01,L.grow)); ygD.updateMatrix(); ygBody.setMatrixAt(n,ygD.matrix);
     ygT.copy(ygD.matrix).multiply(ygT2.makeTranslation(0,.14,-.095)).multiply(ygT2.makeRotationZ(wag)); ygTail.setMatrixAt(n,ygT); n++; }
   ygBody.count=ygTail.count=n; if(n){ ygBody.instanceMatrix.needsUpdate=true; ygTail.instanceMatrix.needsUpdate=true; } }
@@ -13925,7 +13926,7 @@ const chgBody=inst60(merge([{geo:new THREE.IcosahedronGeometry(.1,1),m:M4(0,.03,
     {geo:new THREE.BoxGeometry(.005,.055,.005),m:M4(0,-.024,-.004),color:0x6aaa4a}]),matNoSnow,3,false),
   chgDrop=inst60(new THREE.IcosahedronGeometry(.012,0),new THREE.MeshBasicMaterial({color:0xf2fbff}),16,false);
 const chgA=new THREE.Matrix4(), chgB=new THREE.Matrix4(), chgT=new THREE.Matrix4(), chgV=new THREE.Vector3();
-function chgOk(){ const sp=seasonPos()%1; return seasonNow===0&&sp>.25&&sp<.95&&biome==='meadow'&&eve<.8&&seasonK.winter<.08&&!(weather.cur==='storm'&&weather.k>.2)&&cam.dist<44; }
+function chgOk(){ const sp=seasonPos()%1; return (seasonNow===0&&sp>.25&&sp<.95||seasonNow===1&&sp<.35)&&biome==='meadow'&&eve<.8&&seasonK.winter<.08&&!(weather.cur==='storm'&&weather.k>.2)&&cam.dist<44; }
 function chgWet(x,z){ const c=cellAt(x,z); return duckWater(c)&&!hidden(c); }
 function chgSite(){ const u=nbU(), ax=u[1], az=-u[0], ci=Math.floor(cam.tx), cj=Math.floor(cam.tz); let best=null, bk=1e9;
   for(let j=cj-10;j<=cj+10;j++) for(let i=ci-10;i<=ci+10;i++){ if(!inb(i,j)||!duckWater(idx(i,j))) continue; const x=i+.5, z=j+.5, d=Math.hypot(x-cam.tx,z-cam.tz); if(d>10) continue;
@@ -13973,7 +13974,7 @@ function updateGrebe205(dt,t){ const WL=water.position.y;
   else if(st==='under'&&e>=1){ chgSet('weed',1); for(const b of CHG.b){ b.weed=1; ripple(b.x,b.z); } }
   else if(st==='weed'&&e>=1){ chgSet('rush',1.6); if(near) tone(340,.5,.008,'sawtooth',420); }
   else if(st==='rush'){ if((CHG.rip-=dt)<=0){ CHG.rip=.3; for(const b of CHG.b) ripple(b.x,b.z); } if(e>=1){ chgSet('dance',2.8); CHG.dances++; CHG.tk=0;
-      if(!CHG.said&&near){ CHG.said=true; if(chronOnce('grebe1','Весной на пруду станцевали чомги')) toast('Чомги танцуют на воде грудь к груди','good',3200); } } }
+      if(!CHG.said&&near){ CHG.said=true; if(chronOnce('grebe1','На пруду станцевали чомги')) toast('Чомги танцуют на воде грудь к груди','good',3200); } } }
   else if(st==='dance'){ if(near&&(CHG.tk-=dt)<=0){ CHG.tk=.22; tone(260+Math.random()*60,.07,.006,'square',220); } if((CHG.rip-=dt)<=0){ CHG.rip=.35; ripple(CHG.cx,CHG.cz); } if(e>=1) chgSet('down',.9); }
   else if(st==='down'&&e>=1){ const a=Math.atan2(CHG.ax,CHG.az)+(hash(CHG.n,5)<.5?.8:-.8)*0, sg=hash(CHG.n,7)<.5?1:-1, dx=CHG.ax*sg*.6-CHG.ux*.8, dz=CHG.az*sg*.6-CHG.uz*.8, l=Math.hypot(dx,dz); CHG.dx=dx/l; CHG.dz=dz/l; chgSet('pair',5.5); }
   else if(st==='pair'&&e>=1){ chgSet('gone',.9); for(const b of CHG.b) ripple(b.x,b.z); }
@@ -17591,7 +17592,7 @@ const gglM=inst60(merge([{geo:new THREE.IcosahedronGeometry(.05,1),m:M4(0,.045,0
   gglHole=inst60(merge([{geo:new THREE.CylinderGeometry(.024,.024,.012,12).rotateX(Math.PI/2),m:M4(0,0,0,1,1.35,1),color:0x1f150e},{geo:new THREE.TorusGeometry(.025,.005,4,12),m:M4(0,0,-.001,1,1.35,1),color:0x6b5038}]),matNoSnow,1,false);
 const gglV=new THREE.Vector3(), gglT=new THREE.Matrix4(), gglT2=new THREE.Matrix4(), gglD0=new THREE.Object3D(); gglD0.rotation.order='YXZ';
 function gglHide(){ gglM.count=gglW.count=gglD.count=gglHole.count=0; }
-function gglOk(){ const sp=seasonPos(); return sp>=.35&&sp<1.1&&biome==='meadow'&&seasonK.winter<.05&&eve<.7&&weather.cur!=='storm'&&!(weather.cur==='rain'&&weather.k>.3)&&cam.dist<38; }
+function gglOk(){ const sp=seasonPos(); return sp>=.35&&sp<1.35&&biome==='meadow'&&seasonK.winter<.05&&eve<.7&&weather.cur!=='storm'&&!(weather.cur==='rain'&&weather.k>.3)&&cam.dist<38; }
 function gglP(sv){ const P=GGL.path; let s0=Math.max(0,sv); for(let i=0;i+1<P.length;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]); if(s0<=l||i+2===P.length){ const e=s0/l; return [a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,Math.atan2(b[0]-a[0],b[1]-a[1])]; } s0-=l; } return [P[0][0],P[0][1],0]; }
 function gglStart(any){ GGL.why=''; if(GGL.on){ GGL.why='busy'; return 0; } if(!any&&!gglOk()){ GGL.why='notok'; return 0; }
   const u=nbU(), L=[];
@@ -26322,7 +26323,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=359;
+const VERSION=360;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -27862,6 +27863,7 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
     return {st:KU.st,why:KU.why,ok:kuOk(),n:KU.n,farm:b?[b.i,b.j]:null,stand:[+KU.sx.toFixed(2),+KU.sz.toFixed(2)],a:+KU.a.toFixed(2),thrown:KU.thrown,eaten:KU.eaten,grains:kuGrain.count,
       hens:b?kuHens(b).length:0,feeding:hens.filter(h=>h.ku).length,near:b?kuHens(b).filter(h=>Math.hypot(h.x-KU.sx,h.z-KU.sz)<1.2).length:0,f:f?[+f.x.toFixed(2),+f.z.toFixed(2),f.state,f.next]:null,hp:b?kuHens(b).map(h=>[+h.x.toFixed(2),+h.z.toFixed(2)]):[],scr:v?[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]:null}; },
   henfeedNow(){ KU.cool=999; return kuStart(true)||KU.why; },
+  get summer360(){ const sp=seasonPos(); return {season:seasonNow,sp:+sp.toFixed(2),duck:(seasonNow===0||seasonNow===1&&sp%1<.5),lamb:ygWant(),grebe:chgOk(),ggl:gglOk(),dlK:+dlK.toFixed(2),ducklings:dlMesh.count,ducks:ducks[0].ok,duckXZ:[+ducks[0].x.toFixed(2),+ducks[0].z.toFixed(2)]}; },
   get lamb184(){ const b=YG.b, P=ygL.map(L=>{ const v=new THREE.Vector3(L.x+wdx(L.x,L.z),standY(L.x,L.z)+.12,L.z+wdz(L.x,L.z)).project(camera); return [Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]; });
     return {on:YG.on,want:ygWant(),why:YG.why,n:YG.n,home:b?[b.t,b.i,b.j]:null,sts:ygL.map(L=>L.st),pronks:YG.pronks,nurses:YG.nurses,drawn:ygBody.count,pos:ygL.map(L=>[+L.x.toFixed(2),+L.z.toFixed(2)]),
       mums:ygL.map(L=>sheep[L.m]?[+sheep[L.m].x.toFixed(2),+sheep[L.m].z.toFixed(2)]:null),sheepOk:sheep.filter(h=>h.ok).length,scr:P[0]||null,scrs:P}; },
