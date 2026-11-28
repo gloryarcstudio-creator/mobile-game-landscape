@@ -342,7 +342,8 @@
     "pomornik": "node shot.js \"\" life359.js",
     "vyvodki": "node shot.js \"\" life360.js",
     "olushi": "node shot.js \"\" life361.js",
-    "gagi": "node shot.js \"\" life362.js"
+    "gagi": "node shot.js \"\" life362.js",
+    "kairyonok": "node shot.js \"\" life363.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
