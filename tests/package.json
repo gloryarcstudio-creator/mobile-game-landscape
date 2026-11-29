@@ -434,7 +434,8 @@
     "yakany": "node shot.js \"\" life451.js",
     "spinorog": "node shot.js \"\" life452.js",
     "agamy": "node shot.js \"\" life453.js",
-    "faetony": "node shot.js \"\" life454.js"
+    "faetony": "node shot.js \"\" life454.js",
+    "nektarnicy": "node shot.js \"\" life455.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
