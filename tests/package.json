@@ -370,7 +370,8 @@
     "kitakula": "node shot.js \"\" life387.js",
     "lotosy": "node shot.js \"\" life388.js",
     "kapibary": "node shot.js \"\" life389.js",
-    "nandu": "node shot.js \"\" life390.js"
+    "nandu": "node shot.js \"\" life390.js",
+    "fregaty": "node shot.js \"\" life391.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
