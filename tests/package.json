@@ -357,7 +357,8 @@
     "senostavki": "node shot.js \"\" life374.js",
     "albatros": "node shot.js \"\" life375.js",
     "manty": "node shot.js \"\" life376.js",
-    "priboi": "node shot.js \"\" life377.js"
+    "priboi": "node shot.js \"\" life377.js",
+    "drofy": "node shot.js \"\" life378.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
