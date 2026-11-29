@@ -365,7 +365,8 @@
     "cherepaha": "node shot.js \"\" life382.js",
     "iguany": "node shot.js \"\" life383.js",
     "cikada": "node shot.js \"\" life384.js",
-    "pingviny": "node shot.js \"\" life385.js"
+    "pingviny": "node shot.js \"\" life385.js",
+    "monarhi": "node shot.js \"\" life386.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
