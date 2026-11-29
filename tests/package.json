@@ -400,7 +400,8 @@
     "hameleon": "node shot.js \"\" life417.js",
     "akula": "node shot.js \"\" life418.js",
     "molnii": "node shot.js \"\" life419.js",
-    "griby": "node shot.js \"\" life420.js"
+    "griby": "node shot.js \"\" life420.js",
+    "ryba-ezh": "node shot.js \"\" life421.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
