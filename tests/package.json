@@ -393,7 +393,8 @@
     "uyut": "node shot.js \"\" life410.js",
     "warmland": "node shot.js \"\" life411.js",
     "dymgora": "node shot.js \"\" life412.js",
-    "rif": "node shot.js \"\" life413.js"
+    "rif": "node shot.js \"\" life413.js",
+    "klyuch": "node shot.js \"\" life414.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
