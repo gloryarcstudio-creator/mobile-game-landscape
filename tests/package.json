@@ -406,7 +406,8 @@
     "murena": "node shot.js \"\" life423.js",
     "slony": "node shot.js \"\" life424.js",
     "zebry": "node shot.js \"\" life425.js",
-    "zhirafy": "node shot.js \"\" life426.js"
+    "zhirafy": "node shot.js \"\" life426.js",
+    "klouny": "node shot.js \"\" life427.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
