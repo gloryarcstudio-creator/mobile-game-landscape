@@ -410,7 +410,8 @@
     "klouny": "node shot.js \"\" life427.js",
     "surikaty": "node shot.js \"\" life428.js",
     "karakatica": "node shot.js \"\" life429.js",
-    "nosorog": "node shot.js \"\" life430.js"
+    "nosorog": "node shot.js \"\" life430.js",
+    "dyugon": "node shot.js \"\" life431.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
