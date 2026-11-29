@@ -394,7 +394,8 @@
     "warmland": "node shot.js \"\" life411.js",
     "dymgora": "node shot.js \"\" life412.js",
     "rif": "node shot.js \"\" life413.js",
-    "klyuch": "node shot.js \"\" life414.js"
+    "klyuch": "node shot.js \"\" life414.js",
+    "otshelnik": "node shot.js \"\" life415.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
