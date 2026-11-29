@@ -398,7 +398,8 @@
     "otshelnik": "node shot.js \"\" life415.js",
     "lava": "node shot.js \"\" life416.js",
     "hameleon": "node shot.js \"\" life417.js",
-    "akula": "node shot.js \"\" life418.js"
+    "akula": "node shot.js \"\" life418.js",
+    "molnii": "node shot.js \"\" life419.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
