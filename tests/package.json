@@ -385,7 +385,8 @@
     "yaguar": "node shot.js \"\" life402.js",
     "listorezy": "node shot.js \"\" life403.js",
     "ara": "node shot.js \"\" life404.js",
-    "revuny": "node shot.js \"\" life405.js"
+    "revuny": "node shot.js \"\" life405.js",
+    "delfiny": "node shot.js \"\" life406.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
