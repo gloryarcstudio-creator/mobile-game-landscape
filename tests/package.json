@@ -419,7 +419,8 @@
     "kokosovyi": "node shot.js \"\" life436.js",
     "lvyata": "node shot.js \"\" life437.js",
     "ugri": "node shot.js \"\" life438.js",
-    "impaly": "node shot.js \"\" life439.js"
+    "impaly": "node shot.js \"\" life439.js",
+    "bychok": "node shot.js \"\" life440.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
