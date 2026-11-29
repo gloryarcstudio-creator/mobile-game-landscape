@@ -374,7 +374,8 @@
     "fregaty": "node shot.js \"\" life391.js",
     "kondory": "node shot.js \"\" life392.js",
     "kolibri": "node shot.js \"\" life393.js",
-    "bronenosec": "node shot.js \"\" life394.js"
+    "bronenosec": "node shot.js \"\" life394.js",
+    "muravied": "node shot.js \"\" life395.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
