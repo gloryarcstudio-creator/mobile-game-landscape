@@ -392,7 +392,8 @@
     "garpiya": "node shot.js \"\" life409.js",
     "uyut": "node shot.js \"\" life410.js",
     "warmland": "node shot.js \"\" life411.js",
-    "dymgora": "node shot.js \"\" life412.js"
+    "dymgora": "node shot.js \"\" life412.js",
+    "rif": "node shot.js \"\" life413.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
