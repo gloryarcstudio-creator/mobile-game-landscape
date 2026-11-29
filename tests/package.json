@@ -378,7 +378,8 @@
     "muravied": "node shot.js \"\" life395.js",
     "ibisy": "node shot.js \"\" life396.js",
     "tukany": "node shot.js \"\" life397.js",
-    "kapuciny": "node shot.js \"\" life398.js"
+    "kapuciny": "node shot.js \"\" life398.js",
+    "tapiry": "node shot.js \"\" life399.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
