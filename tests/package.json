@@ -424,7 +424,8 @@
     "kalao": "node shot.js \"\" life441.js",
     "hvostokoly": "node shot.js \"\" life442.js",
     "sekretar": "node shot.js \"\" life443.js",
-    "krylatka": "node shot.js \"\" life444.js"
+    "krylatka": "node shot.js \"\" life444.js",
+    "shchurki": "node shot.js \"\" life445.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
