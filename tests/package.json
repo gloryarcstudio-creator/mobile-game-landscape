@@ -402,7 +402,8 @@
     "molnii": "node shot.js \"\" life419.js",
     "griby": "node shot.js \"\" life420.js",
     "ryba-ezh": "node shot.js \"\" life421.js",
-    "begemot": "node shot.js \"\" life422.js"
+    "begemot": "node shot.js \"\" life422.js",
+    "murena": "node shot.js \"\" life423.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
