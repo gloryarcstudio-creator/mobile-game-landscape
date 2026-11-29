@@ -368,7 +368,8 @@
     "pingviny": "node shot.js \"\" life385.js",
     "monarhi": "node shot.js \"\" life386.js",
     "kitakula": "node shot.js \"\" life387.js",
-    "lotosy": "node shot.js \"\" life388.js"
+    "lotosy": "node shot.js \"\" life388.js",
+    "kapibary": "node shot.js \"\" life389.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
