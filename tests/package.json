@@ -429,7 +429,8 @@
     "rak-bogomol": "node shot.js \"\" life446.js",
     "paviany": "node shot.js \"\" life447.js",
     "letuchie-lisicy": "node shot.js \"\" life448.js",
-    "orlan-krikun": "node shot.js \"\" life449.js"
+    "orlan-krikun": "node shot.js \"\" life449.js",
+    "kraby-skripachi": "node shot.js \"\" life450.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
