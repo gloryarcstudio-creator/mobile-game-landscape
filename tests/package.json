@@ -388,7 +388,8 @@
     "revuny": "node shot.js \"\" life405.js",
     "delfiny": "node shot.js \"\" life406.js",
     "lenivec": "node shot.js \"\" life407.js",
-    "sychi": "node shot.js \"\" life408.js"
+    "sychi": "node shot.js \"\" life408.js",
+    "garpiya": "node shot.js \"\" life409.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
