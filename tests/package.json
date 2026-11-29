@@ -367,7 +367,8 @@
     "cikada": "node shot.js \"\" life384.js",
     "pingviny": "node shot.js \"\" life385.js",
     "monarhi": "node shot.js \"\" life386.js",
-    "kitakula": "node shot.js \"\" life387.js"
+    "kitakula": "node shot.js \"\" life387.js",
+    "lotosy": "node shot.js \"\" life388.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
