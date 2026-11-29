@@ -412,7 +412,8 @@
     "karakatica": "node shot.js \"\" life429.js",
     "nosorog": "node shot.js \"\" life430.js",
     "dyugon": "node shot.js \"\" life431.js",
-    "borodavochnik": "node shot.js \"\" life432.js"
+    "borodavochnik": "node shot.js \"\" life432.js",
+    "tkachiki": "node shot.js \"\" life433.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
