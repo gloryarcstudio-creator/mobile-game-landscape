@@ -396,7 +396,8 @@
     "rif": "node shot.js \"\" life413.js",
     "klyuch": "node shot.js \"\" life414.js",
     "otshelnik": "node shot.js \"\" life415.js",
-    "lava": "node shot.js \"\" life416.js"
+    "lava": "node shot.js \"\" life416.js",
+    "hameleon": "node shot.js \"\" life417.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
