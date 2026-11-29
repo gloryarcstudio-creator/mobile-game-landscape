@@ -443,7 +443,8 @@
     "tridakna": "node shot.js \"\" life460.js",
     "leopard": "node shot.js \"\" life461.js",
     "barrakudy": "node shot.js \"\" life462.js",
-    "tsaplya": "node shot.js \"\" life463.js"
+    "tsaplya": "node shot.js \"\" life463.js",
+    "zmeya": "node shot.js \"\" life464.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
