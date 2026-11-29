@@ -358,7 +358,8 @@
     "albatros": "node shot.js \"\" life375.js",
     "manty": "node shot.js \"\" life376.js",
     "priboi": "node shot.js \"\" life377.js",
-    "drofy": "node shot.js \"\" life378.js"
+    "drofy": "node shot.js \"\" life378.js",
+    "osminog": "node shot.js \"\" life379.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
