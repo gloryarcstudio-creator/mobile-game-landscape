@@ -372,7 +372,8 @@
     "kapibary": "node shot.js \"\" life389.js",
     "nandu": "node shot.js \"\" life390.js",
     "fregaty": "node shot.js \"\" life391.js",
-    "kondory": "node shot.js \"\" life392.js"
+    "kondory": "node shot.js \"\" life392.js",
+    "kolibri": "node shot.js \"\" life393.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
