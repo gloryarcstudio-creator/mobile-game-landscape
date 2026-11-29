@@ -431,7 +431,8 @@
     "letuchie-lisicy": "node shot.js \"\" life448.js",
     "orlan-krikun": "node shot.js \"\" life449.js",
     "kraby-skripachi": "node shot.js \"\" life450.js",
-    "yakany": "node shot.js \"\" life451.js"
+    "yakany": "node shot.js \"\" life451.js",
+    "spinorog": "node shot.js \"\" life452.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
