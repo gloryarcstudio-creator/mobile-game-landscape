@@ -437,7 +437,8 @@
     "faetony": "node shot.js \"\" life454.js",
     "nektarnicy": "node shot.js \"\" life455.js",
     "chistilshhiki": "node shot.js \"\" life456.js",
-    "dikobraz": "node shot.js \"\" life457.js"
+    "dikobraz": "node shot.js \"\" life457.js",
+    "konki": "node shot.js \"\" life458.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
