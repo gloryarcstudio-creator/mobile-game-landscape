@@ -427,7 +427,8 @@
     "krylatka": "node shot.js \"\" life444.js",
     "shchurki": "node shot.js \"\" life445.js",
     "rak-bogomol": "node shot.js \"\" life446.js",
-    "paviany": "node shot.js \"\" life447.js"
+    "paviany": "node shot.js \"\" life447.js",
+    "letuchie-lisicy": "node shot.js \"\" life448.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
