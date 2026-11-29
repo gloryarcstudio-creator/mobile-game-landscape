@@ -415,7 +415,8 @@
     "borodavochnik": "node shot.js \"\" life432.js",
     "tkachiki": "node shot.js \"\" life433.js",
     "popugai": "node shot.js \"\" life434.js",
-    "skarabei": "node shot.js \"\" life435.js"
+    "skarabei": "node shot.js \"\" life435.js",
+    "kokosovyi": "node shot.js \"\" life436.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
