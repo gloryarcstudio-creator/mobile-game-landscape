@@ -362,7 +362,8 @@
     "osminog": "node shot.js \"\" life379.js",
     "geizer": "node shot.js \"\" life380.js",
     "kovyl": "node shot.js \"\" life381.js",
-    "cherepaha": "node shot.js \"\" life382.js"
+    "cherepaha": "node shot.js \"\" life382.js",
+    "iguany": "node shot.js \"\" life383.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
