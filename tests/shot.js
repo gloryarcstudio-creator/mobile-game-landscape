@@ -1,6 +1,7 @@
 // Local check harness: serves the page inside the publish skeleton, maps the CDN script to the local copy.
 const { chromium } = require('playwright');
 const fs = require('fs');
+const FONTS = process.env.FONTS || require('path').join(__dirname, 'fonts'); // optional local copy of the Google Fonts css and woff2 files (v410)
 const path = require('path');
 const out = process.argv[2] || process.env.SHOTS || path.join(__dirname, 'shots');
 const scenario = process.argv[3] || 'look';
@@ -21,6 +22,8 @@ fs.mkdirSync(out, { recursive: true });
       const u = r.request().url();
       if (u.startsWith('http://local/')) return r.fulfill({ contentType: 'text/html', body: html });
       if (u.includes('three.min.js')) return r.fulfill({ contentType: 'application/javascript', body: three });
+      if (u.startsWith('https://fonts.googleapis.com/')) return r.fulfill({ contentType: 'text/css', body: fs.existsSync(FONTS + '/g.css') ? fs.readFileSync(FONTS + '/g.css', 'utf8') : '' });
+      if (u.startsWith('https://fonts.gstatic.com/') && fs.existsSync(FONTS + '/' + u.slice(26).replace(/\//g, '_'))) return r.fulfill({ contentType: 'font/woff2', body: fs.readFileSync(FONTS + '/' + u.slice(26).replace(/\//g, '_')) });
       return r.abort();
     });
     await page.goto('http://local/');

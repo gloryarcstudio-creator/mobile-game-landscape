@@ -301,6 +301,178 @@ body:not(.advancedEarth122) #undoEarthBtn:disabled,body:not(.advancedEarth122) #
 <style>
 #altPlot122{white-space:nowrap}
 @media(max-width:560px){#confirm:has(#altPlot122:not([hidden])){flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px)}#confirm:has(#altPlot122:not([hidden])) .info{flex:1 0 100%;text-align:center}#confirm:has(#altPlot122:not([hidden])) .btn{padding-inline:10px;font-size:14px}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap">
+<style id="storybook410">
+/* version 410: «Уютный сказочный» look. One override sheet over all older UI styles: warm parchment panels in a wooden frame,
+   dark brown ink, amber buttons with a pressed edge, drawn resource and mode icons, book headings (Lora) and round text (Nunito).
+   No markup or game code changes. */
+:root{
+  --panel:#f9f0dbf2;--panel-solid:#fbf3df;--panel-line:#c9a46e;
+  --ink:#3b2814;--ink-dim:#765c40;--sun:#eaa43d;--sun-ink:#3a2408;--bad:#b23f24;--ok:#4b7a26;
+  --acc:#9c520c;--frame:#a8733d;--frame-d:#7a4c22;--paper:#fcf6e6;--paper2:#f3e4c3;--cell:#f3e5c6;--cell-line:#dfc595;
+  --font:"Nunito","Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;--head:"Lora",Georgia,"Times New Roman",serif;
+  --lift:inset 0 1px 0 #fffaf0,0 3px 0 var(--frame-d),0 6px 14px rgba(58,34,10,.26);
+}
+body{font-family:var(--font)}
+/* brand over the world */
+#bayBrand{color:#fff8e8;text-shadow:0 2px 0 #6b4520,0 0 3px #6b4520,0 5px 16px rgba(40,24,8,.5)}
+#bayBrand h1{font-family:var(--head);font-weight:700;letter-spacing:-.015em}
+#bayBrand span{font-family:var(--font);font-weight:900;letter-spacing:.24em}
+/* wooden-framed parchment pieces of the HUD */
+.chip,button.chip,.task,.ib,.row,.confirm,#moreTools122{background:linear-gradient(var(--paper),var(--paper2));color:var(--ink);
+  border:2px solid var(--frame);box-shadow:var(--lift);backdrop-filter:none;-webkit-backdrop-filter:none}
+.chip,button.chip{font-family:var(--font);font-weight:900;gap:5px;padding:3px 11px 3px 5px;min-height:32px;font-size:14.5px;box-sizing:border-box}
+.chip small{color:var(--ink-dim);font-weight:800}
+.chip.tip:hover,button.chip:hover,.ib:hover,#moreTools122:hover{filter:brightness(1.04)}
+.chip.full{background:linear-gradient(#fff1c8,#f6d78e);border-color:#c0872f}
+.chip.full span:nth-child(2){color:var(--acc)}
+#chipFolk b{color:var(--acc);font-weight:900}
+.dot{width:22px;height:22px;border-radius:0;box-shadow:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.dot.wood{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 7.5h12.5v9.5H4.5a3.2 4.75 0 0 1 0-9.5z' fill='%23b5743c' stroke='%234a2c12' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M6.5 10.6h6.5M5.6 13.8h8' stroke='%237e4e1e' stroke-width='1.1' stroke-linecap='round'/%3E%3Cellipse cx='17' cy='12.25' rx='3.3' ry='4.75' fill='%23f0cc93' stroke='%234a2c12' stroke-width='1.4'/%3E%3Cellipse cx='17' cy='12.25' rx='1.5' ry='2.3' fill='none' stroke='%23b88443' stroke-width='1.1'/%3E%3C/svg%3E") center/contain no-repeat}
+.dot.plank{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2.8' y='13.2' width='18.4' height='5.2' rx='1.2' fill='%23d79f5c' stroke='%234a2c12' stroke-width='1.4'/%3E%3Crect x='2.8' y='6.6' width='18.4' height='5.2' rx='1.2' fill='%23ecc07c' stroke='%234a2c12' stroke-width='1.4' transform='rotate%28-7 12 9.2%29'/%3E%3Cpath d='M5.5 15.8h6M14 15.8h4.5M6.5 9.4h5' stroke='%23a26a33' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;height:22px;border-radius:0}
+.dot.stone{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.6 17.6l1.9-7 5.2-4.2 6.2.9 3.6 5.3-1.3 5z' fill='%23a9b1ae' stroke='%233d4443' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M7 11.2l3.9-3 4.3.8' stroke='%23e2e6e4' stroke-width='1.7' fill='none' stroke-linecap='round'/%3E%3Cpath d='M10.6 17.4l2-4.8h6.2' stroke='%2378817f' stroke-width='1.1' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;border-radius:0}
+.dot.food{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 8.2c-2-1.6-7.2-1.5-7.2 4.1 0 4.1 3 7.6 5.1 7.6 1 0 1.3-.5 2.1-.5s1.1.5 2.1.5c2.1 0 5.1-3.5 5.1-7.6 0-5.6-5.2-5.7-7.2-4.1z' fill='%23d9443a' stroke='%235a1a12' stroke-width='1.4'/%3E%3Cpath d='M12 8.2c0-2 .5-3.1 1.6-4.2' stroke='%235a3a1c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M13.4 5.6c1.6-1.6 4.1-1.6 4.7-1-.5 1.9-2.9 2.7-4.7 1z' fill='%236fae3c' stroke='%232f5a17' stroke-width='1.1'/%3E%3Cellipse cx='8.5' cy='11.6' rx='1.1' ry='1.9' fill='%23ffb3a3'/%3E%3C/svg%3E") center/contain no-repeat}
+.dot.folk{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='7.4' r='3.7' fill='%23f4ca9d' stroke='%234a2c12' stroke-width='1.4'/%3E%3Cpath d='M5.3 20.2c0-4.6 3-7.2 6.7-7.2s6.7 2.6 6.7 7.2z' fill='%234f8fcf' stroke='%231d3a5a' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M10.3 6.9h.01M13.7 6.9h.01' stroke='%234a2c12' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+/* the next step: a note with a red ribbon */
+.top .task{border-radius:12px;padding:7px 13px 9px;color:var(--ink);font-family:var(--font)}
+.top .task b{display:inline-block;width:auto;margin:0 0 4px -3px;padding:2px 9px 2px 8px;border-radius:5px;background:linear-gradient(#d76b3e,#b34d27);
+  color:#fff4e0;box-shadow:0 1.5px 0 #7a2e14;font-size:10px;letter-spacing:.1em;font-weight:900}
+.task b i{color:#ffe3c6}
+#task{display:block;font-size:15.5px;font-weight:800;line-height:1.25}
+/* round buttons on the right */
+.ib{color:var(--ink);border-radius:12px}
+.right .ib{height:40px;min-width:40px;font-family:var(--font);font-weight:900;font-size:14px}
+.right #helpBtn{min-height:40px}
+.ib svg{stroke-width:2.6}
+.ib:active,.row button:active,.btn:active,#moreTools122:active,.qLink:active,.quickChoice:active,.bayPrimary:active,.baySecondary:active{transform:translateY(2px)}
+/* the atlas button: a small map in a wooden frame */
+#bayAtlasBtn{background:linear-gradient(#c99662,#9a683a);border:2px solid #6e4522;border-radius:12px;padding:4px;color:#fff6e0;
+  box-shadow:inset 0 1px 0 #ecc595,0 3px 0 #553417,0 6px 14px rgba(58,34,10,.3)}
+#bayMini{border-radius:6px;box-shadow:0 0 0 1.5px #553417}
+#bayAtlasBtn span{font-family:var(--font);font-weight:900;text-shadow:0 1px 0 #553417;letter-spacing:.02em}
+/* bottom rows: modes and tools */
+.bottom .row{border-radius:16px;padding:4px;gap:3px}
+.row button{color:var(--ink);font-family:var(--font);font-weight:800;border-radius:11px}
+.row button:hover{background:rgba(168,115,61,.13)}
+.row button[aria-pressed="true"],.row button[aria-pressed="true"]:hover{background:linear-gradient(#ffd88a,#eba63f);color:var(--sun-ink);box-shadow:inset 0 1px 0 #fff3cc,0 2px 0 #a8681c}
+#modes button[data-mode="earth"][aria-pressed="true"]{background:linear-gradient(#c8e69a,#86b84c);color:#203510;box-shadow:inset 0 1px 0 #effadb,0 2px 0 #557f27}
+#modes button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:900}
+#modes button::before{content:"";width:20px;height:20px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+#modes button[data-mode="camera"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.4 12s3.6-6.1 9.6-6.1 9.6 6.1 9.6 6.1-3.6 6.1-9.6 6.1S2.4 12 2.4 12z' fill='%23fffaf0' stroke='%234a2c12' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='3.5' fill='%234f8fcf' stroke='%234a2c12' stroke-width='1.4'/%3E%3Ccircle cx='13.1' cy='10.9' r='1.1' fill='%23fff'/%3E%3C/svg%3E")}
+#modes button[data-mode="earth"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.8 19.4c2.8-6.2 6-9.2 10.2-9.2s7.4 3 10.2 9.2z' fill='%238cc152' stroke='%232f5a17' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M2 19.6h20' stroke='%237a4f26' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M17.6 2.6l-3.2 7.6' stroke='%237a4f26' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M12.4 9.6l3.9 1.6-1.4 3.1-3.3-.8z' fill='%23cfd5d7' stroke='%233d4443' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E")}
+#modes button[data-mode="build"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.2 9.4l-8.6 8.7a1.7 1.7 0 0 0 2.4 2.4l8.7-8.6z' fill='%23c58d52' stroke='%234a2c12' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M11.2 7l4.4-3.6 5.5 5.5-3.6 4.4z' fill='%239ea7aa' stroke='%233d4443' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M14 6.6l3.6 3.6' stroke='%23d8dddf' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+#toolsEarth button,#toolsBuild button{font-weight:800}
+#undoEarthBtn:disabled{opacity:.45}
+#moreTools122{color:var(--ink);font-family:var(--font);font-weight:900;border-radius:14px}
+/* confirm and building panels */
+.confirm{border-radius:16px;padding:7px 8px 7px 14px}
+.confirm .cost{color:var(--ink);font-weight:900}
+.confirm .note{color:var(--ok);font-weight:700}
+/* buttons */
+.btn{font-family:var(--font);font-weight:900;border-radius:12px}
+.btn.yes{background:linear-gradient(#ffd88a,#eba63f);color:var(--sun-ink);box-shadow:inset 0 1px 0 #fff3cc,0 3px 0 #a8681c}
+.btn.no{background:linear-gradient(#f4e6c6,#e6d0a2);color:var(--ink);box-shadow:inset 0 1px 0 #fffaf0,0 3px 0 #b48b55}
+.btn.warn{background:linear-gradient(#f39a7c,#d8684a);color:#3a1208;box-shadow:inset 0 1px 0 #ffd6c6,0 3px 0 #9a3d22}
+.btn:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 rgba(90,55,20,.6)}
+.btn.yes[disabled],.btn[disabled]{box-shadow:none;transform:none}
+.card .btn.sx{background:linear-gradient(#f4e6c6,#e6d0a2);color:var(--ink);box-shadow:0 0 0 6px var(--panel-solid),0 3px 0 6px var(--panel-solid)}
+button:focus-visible,.hud button:focus-visible,#simple122 button:focus-visible,#simple122 summary:focus-visible{outline:3px solid #2f78c4;outline-offset:2px}
+/* hint line and toasts */
+.hint{background:#fff8e8ee;color:#4a3420;border:1.5px solid #d9bc8a;border-radius:12px;font-weight:700;box-shadow:0 3px 10px rgba(58,34,10,.18)}
+.toast{background:linear-gradient(var(--paper),var(--paper2));color:var(--ink);border:2px solid var(--frame);border-radius:14px;font-weight:800;
+  box-shadow:inset 0 1px 0 #fffaf0,0 3px 0 var(--frame-d),0 8px 22px rgba(58,34,10,.3)}
+.toast.good{background:linear-gradient(#f4fae4,#ddeeb9);border-color:#6f9a3e;box-shadow:inset 0 1px 0 #fff,0 3px 0 #4f7a26,0 8px 22px rgba(58,34,10,.3)}
+.toast.badt{background:linear-gradient(#fdeee6,#f6d2c2);border-color:#c0583a;box-shadow:inset 0 1px 0 #fff,0 3px 0 #8e3218,0 8px 22px rgba(58,34,10,.3)}
+/* windows: a book page in a wooden frame */
+.sheet{background:rgba(48,30,12,.42)}
+.card{background:linear-gradient(var(--paper),#f5e9cc);color:var(--ink);border:3px solid var(--frame);border-radius:22px;
+  box-shadow:inset 0 0 0 2px #fff6dd,0 5px 0 var(--frame-d),0 20px 54px rgba(40,24,8,.45)}
+.card h1,.card h2{font-family:var(--head);font-weight:700;color:#4a2c12;letter-spacing:-.005em}
+.card h1{font-size:23px}
+.card .sub,.card dt,.lh,.goal i,.item .c{color:var(--acc)}
+.card dd,.item,.goal,.wrow{color:var(--ink)}
+.card dl{font-weight:600}
+.whead{background:var(--paper);box-shadow:0 2px 0 var(--cell-line)}
+.item,.goal,.wrow,.ctab{background:var(--cell);border:1.5px solid var(--cell-line)}
+.item{font-family:var(--font)}
+.item:not([disabled]):hover{background:#f8edd2}
+.item .d,.cnote{color:var(--ink-dim)}
+.item .th{background:#fffaf0;box-shadow:inset 0 0 0 1px var(--cell-line)}
+.item.locked .d{color:var(--bad)}
+.item[aria-pressed="true"],.goal.cur{outline:2.5px solid var(--sun);background:#fff3d2}
+.ctab{color:var(--ink);font-family:var(--font);font-weight:900}
+.ctab[aria-selected="true"]{background:linear-gradient(#ffd88a,#eba63f);border-color:#c0872f;color:var(--sun-ink)}
+.nwb{background:#c9542c;color:#fff4e0}
+.xt,.nmin{background:#fffaf0;border:1.5px solid #cfae79;color:var(--ink)}
+.nmin:focus{outline:2px solid var(--sun)}
+.snapimg{background:#e9d9b4}
+/* «Что построить?» */
+#simple122{color:var(--ink)}
+#simple122::backdrop{background:rgba(48,30,12,.42)}
+#simple122 .quickCard{background:linear-gradient(var(--paper),#f5e9cc);color:var(--ink);border:3px solid var(--frame);border-radius:22px;
+  box-shadow:inset 0 0 0 2px #fff6dd,0 5px 0 var(--frame-d),0 20px 54px rgba(40,24,8,.45)}
+.quickCard h2{font-family:var(--head);font-weight:700;color:#4a2c12}
+#quickClose{background:linear-gradient(#f4e6c6,#e6d0a2);border:0;color:var(--ink);box-shadow:inset 0 1px 0 #fffaf0,0 3px 0 #b48b55}
+.quickChoice{background:#fffaf0;color:var(--ink);border:1.5px solid var(--cell-line);box-shadow:0 2px 0 #d8bb86}
+.quickChoice:hover{background:#fff4dc}
+.qText strong{font-family:var(--font);font-weight:900}
+.qText small{color:var(--ink-dim);font-weight:700}
+.qLink{background:linear-gradient(#ffd88a,#eba63f);color:var(--sun-ink);border:0;font-weight:900;box-shadow:inset 0 1px 0 #fff3cc,0 3px 0 #a8681c}
+#quickBody summary{color:var(--ink);font-weight:800}
+#quickBody details{border-bottom:1.5px solid var(--cell-line)}
+#quickBody p{color:var(--ink)}
+/* the atlas window */
+.bayCard{color:var(--ink)}
+.bayCard h2,.bayCard h3{font-family:var(--head);font-weight:700;letter-spacing:-.01em;color:#4a2c12}
+.bayKicker,.bayStep{color:var(--acc);font-weight:900}
+.bayClose{background:linear-gradient(#f4e6c6,#e6d0a2);color:var(--ink);box-shadow:inset 0 1px 0 #fffaf0,0 2px 0 #b48b55}
+.bayTabs{border-bottom:2px solid var(--cell-line)}
+.bayTabs button{color:var(--ink-dim);font-family:var(--font);font-weight:800}
+.bayTabs button[aria-selected=true]{color:#4a2c12;border-color:var(--sun)}
+.bayMap{box-shadow:0 0 0 2px var(--frame),0 3px 0 2px var(--frame-d)}
+.bayPrimary{background:linear-gradient(#ffd88a,#eba63f);color:var(--sun-ink);font-weight:900;box-shadow:inset 0 1px 0 #fff3cc,0 3px 0 #a8681c;border-radius:11px}
+.baySecondary{background:linear-gradient(#f4e6c6,#e6d0a2);color:var(--ink);font-weight:800;box-shadow:inset 0 1px 0 #fffaf0,0 2px 0 #b48b55}
+.bayPlaces button{color:var(--ink);border-bottom:1.5px solid var(--cell-line);font-weight:800}
+.bayPlaces small{color:var(--ink-dim)}
+.bayPlaces i{box-shadow:0 0 0 1.5px rgba(74,44,18,.45)}
+.bayCards button{background:var(--cell);border:1.5px solid var(--cell-line);color:var(--ink);box-shadow:0 2px 0 #d8bb86}
+.bayCards button:disabled{color:#8a7458;box-shadow:none}
+.bayPlans{border-top:1.5px solid var(--cell-line)}
+.bayPlan{color:var(--ink);border-bottom:1px solid var(--cell-line)}
+/* sea path and labels over the world */
+#voyage123{background:linear-gradient(var(--paper),var(--paper2));border:2px solid var(--frame);color:var(--ink);border-radius:18px;
+  box-shadow:inset 0 1px 0 #fffaf0,0 4px 0 var(--frame-d),0 10px 30px rgba(40,24,8,.35)}
+#voyage123 strong{font-family:var(--head);font-weight:700;color:#4a2c12}
+#voyageText123{color:var(--ink-dim);font-family:var(--font);font-weight:700}
+#voyage123 button{background:linear-gradient(#f4e6c6,#e6d0a2);color:var(--ink);border:0;font-family:var(--font);font-weight:900;box-shadow:inset 0 1px 0 #fffaf0,0 3px 0 #b48b55}
+#voyage123 #voyageGo123{background:linear-gradient(#ffd88a,#eba63f);color:var(--sun-ink);border:0;box-shadow:inset 0 1px 0 #fff3cc,0 3px 0 #a8681c}
+.seaLabel123,#layerTag{background:#fcf3dd;color:#4a2c12;border:1.5px solid var(--frame);font-family:var(--font);font-weight:900;box-shadow:0 2px 0 var(--frame-d),0 4px 10px rgba(40,24,8,.25)}
+.seaLabel123::after{border-top-color:var(--frame)}
+#layerTag::after{background:#fcf3dd;border-right:1.5px solid var(--frame);border-bottom:1.5px solid var(--frame);bottom:-5px}
+/* phones: a little bigger than before, so the pieces are easy to hit */
+@media(max-width:620px),(max-height:470px){
+  .chip,button.chip{padding:2px 9px 2px 4px;min-height:29px;font-size:12.5px;gap:4px}
+  .chip small{font-size:10px}
+  .dot{width:18px;height:18px}.dot.plank{height:18px}
+  .top .task{padding:5px 10px 7px;max-width:min(64vw,280px)}
+  .top .task b{font-size:8.5px;padding:1px 7px;margin-bottom:3px}
+  #task{font-size:13px}
+  .right .ib{height:34px;min-width:34px;font-size:12.5px;padding:0 7px}
+  .right #helpBtn{min-height:34px;font-size:12.5px;padding:0 8px}
+  #bayAtlasBtn{padding:3px;border-radius:10px}
+  .hint{font-size:11px}
+  #modes button::before{width:17px;height:17px}
+  #modes button{gap:5px}
+}
+@media(max-width:480px){
+  .chip,button.chip{padding:2px 8px 2px 3px;font-size:12px;gap:3px}
+  .chip small{font-size:9.5px}
+  .dot{width:17px;height:17px}.dot.plank{height:17px}
+  #modes button{flex-direction:column;gap:1px;height:auto;min-height:52px;padding:4px 12px 3px;font-size:13px}
+  #modes button::before{width:20px;height:20px}
+}
+@media (prefers-reduced-motion:reduce){.ib:active,.row button:active,.btn:active,#moreTools122:active,.qLink:active,.quickChoice:active{transform:none}}
 </style><div id="layerTag" hidden>Потяните берег к воде</div>
 <div id="hand" aria-hidden="true" hidden></div>
 
@@ -29439,7 +29611,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=409;
+const VERSION=410;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
