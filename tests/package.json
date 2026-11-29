@@ -383,7 +383,8 @@
     "nosuhi": "node shot.js \"\" life400.js",
     "zolotye": "node shot.js \"\" life401.js",
     "yaguar": "node shot.js \"\" life402.js",
-    "listorezy": "node shot.js \"\" life403.js"
+    "listorezy": "node shot.js \"\" life403.js",
+    "ara": "node shot.js \"\" life404.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
