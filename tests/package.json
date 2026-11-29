@@ -440,7 +440,8 @@
     "dikobraz": "node shot.js \"\" life457.js",
     "konki": "node shot.js \"\" life458.js",
     "pangolin": "node shot.js \"\" life459.js",
-    "tridakna": "node shot.js \"\" life460.js"
+    "tridakna": "node shot.js \"\" life460.js",
+    "leopard": "node shot.js \"\" life461.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
