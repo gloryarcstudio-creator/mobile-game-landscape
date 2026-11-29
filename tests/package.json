@@ -380,7 +380,8 @@
     "tukany": "node shot.js \"\" life397.js",
     "kapuciny": "node shot.js \"\" life398.js",
     "tapiry": "node shot.js \"\" life399.js",
-    "nosuhi": "node shot.js \"\" life400.js"
+    "nosuhi": "node shot.js \"\" life400.js",
+    "zolotye": "node shot.js \"\" life401.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
