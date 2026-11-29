@@ -390,7 +390,8 @@
     "lenivec": "node shot.js \"\" life407.js",
     "sychi": "node shot.js \"\" life408.js",
     "garpiya": "node shot.js \"\" life409.js",
-    "uyut": "node shot.js \"\" life410.js"
+    "uyut": "node shot.js \"\" life410.js",
+    "warmland": "node shot.js \"\" life411.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

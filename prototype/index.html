@@ -570,6 +570,7 @@ button:focus-visible,.hud button:focus-visible,#simple122 button:focus-visible,#
 <div class="sheet" id="news" hidden>
   <div class="card"><h2 id="newsTitle">Что нового</h2>
     <div class="list">
+      <div class="goal"><i>★</i><span>Новое: земли ещё дальше на юге. Карта снова выросла на юг. За Дальней землёй под облаками лежат Тёплая земля с дымной горой, широкими лугами и озером и Коралловый атолл с лагуной посередине. Их открывают седьмое и восьмое плавания с верфи. Мост на Тёплую землю можно провести с южного берега Дальней земли.</span></div>
       <div class="goal"><i>★</i><span>Новое: гарпия с птенцом. На верхушке дерева Дальней земли гнездо: взрослая гарпия прилетает и кормит белого пушистого птенца.</span></div>
       <div class="goal"><i>★</i><span>Новое: кроличьи сычи. На лугу Дальней земли у нор стоят маленькие совы: кланяются, вертят головами и ныряют под землю.</span></div>
       <div class="goal"><i>★</i><span>Новое: ленивец. Под веткой дерева на Дальней земле висит ленивец, а изредка медленно спускается на землю.</span></div>
@@ -1024,7 +1025,7 @@ function three344(go){ let n=0, own=false, done=false;
 three344(()=>{
 
 /* ───────────── constants ───────────── */
-const W=70, H=100, N=W*H, S=7, OW=50, OH=24, PH=44, PH2=74; // version 345: the map grew south once more; W x PH2 is the map of versions 325-344 // version 71: the map grew south again; W x PH is the map of versions 67-70 // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
+const W=70, H=130, N=W*H, S=7, OW=50, OH=24, PH=44, PH2=74, PH3=100; // version 411: the map grew south again; W x PH3 is the map of versions 345-410; // version 345: the map grew south once more; W x PH2 is the map of versions 325-344 // version 71: the map grew south again; W x PH is the map of versions 67-70 // version 67: the map grew east and south; OW x OH is the old map, every old cell keeps its (i,j)
 const STEP=0.6, WATER=0.93, DEEP_Y=-2.4, MINL=-4, MAXL=14; // version 74: levels -4..14 are shown to the player as -6..+12 (shownLevel)
 const COST_BRIDGE=2, GAIN_TREE=2, GAIN_ROCK=3, GAIN_BUSH=2, MAX_BRIDGE=10, START_FOLK=5, FOOD_PER_FOLK=3;
 const bayDesigns={house:{style:'cottage',level:1},bayForest:{style:'forest',level:1},bayStone:{style:'stone',level:1},bayStilt:{style:'stilt',level:1},bayAttic:{style:'cottage',level:2},bayForest2:{style:'forest',level:2},bayStone2:{style:'stone',level:2},bayStilt2:{style:'stilt',level:2}};
@@ -1200,7 +1201,7 @@ let genV=2; // 1: the land of versions up to 58, 2: the taller hill of version 5
 function savedGen(txt){ try{ const s=JSON.parse(txt===undefined?(localStorage.getItem(SAVE_KEY)||'null'):txt); return s&&s.v===2&&s.h?(s.g===2?2:1):2; }catch(e){ return 2; } }
 const heights=new Int8Array(N), rock=new Uint8Array(N), obj=new Uint8Array(N), bld=new Uint8Array(N);
 const bridgeAt=new Uint8Array(N), bridgeLvl=new Float32Array(N), bridgeEnd=new Uint8Array(N), regionB=new Uint8Array(N), regionC=new Uint8Array(N), regionD=new Uint8Array(N), regionX=new Uint8Array(N);
-const oldA=c=>c%W<OW&&c<W*OH; let foundX=0; const foundXT=[0,99,99,99,99,99,99]; // regionX: 1..3 = the new lands of version 67, foundX: bit k set when land k is open
+const oldA=c=>c%W<OW&&c<W*OH; let foundX=0; const foundXT=[0,99,99,99,99,99,99,99,99]; // regionX: 1..3 = the new lands of version 67, foundX: bit k set when land k is open
 const curY=new Float32Array(N), tgtY=new Float32Array(N), selOK=new Float32Array(N), selBad=new Float32Array(N), flash=new Float32Array(N), secret=new Uint8Array(N);
 let buildings=[], bridges=[], stairs=[];
 const stairSet=new Set(), stairCell=new Uint8Array(N); const skey=(a,b)=>a<b?a*N+b:b*N+a;
@@ -1231,11 +1232,13 @@ const LANDS=[null, // version 67: three new lands outside the old map, under clo
   {name:'Южная земля',cx:22,cz:33.6,rx:18.6,rz:6.7,sea:'на юге',to:'на юг'}, {name:'Горный остров',cx:60.6,cz:11,rx:6.1,rz:8.1,sea:'на северо-востоке',to:'на северо-восток'}, {name:'Лесной остров',cx:59.4,cz:33.4,rx:7.4,rz:6.4,sea:'на юго-востоке',to:'на юго-восток'},
   {name:'Большой остров',cx:35,cz:53.2,rx:28,rz:6.2,sea:'на дальнем юге',to:'на дальний юг',lobes:[[19,53.3,13.6,5.9],[35,53.9,10,5.3],[51,52.9,13,6.1]]},
   {name:'Дальняя земля',cx:28,cz:87.6,rx:25,rz:8,sea:'далеко на юге',to:'далеко на юг',lobes:[[15,87.6,12,8],[30.5,88.6,9.5,7],[44,87.2,7,6.4]]}, // version 345: the far southern land
-  {name:'Птичий остров',cx:61.4,cz:87,rx:5.4,rz:7.2,sea:'на дальнем юго-востоке',to:'на дальний юго-восток'}]; // version 345: a rocky island of sea birds; version 71: the Big Island, south of the map of version 67
+  {name:'Птичий остров',cx:61.4,cz:87,rx:5.4,rz:7.2,sea:'на дальнем юго-востоке',to:'на дальний юго-восток'},
+  {name:'Тёплая земля',cx:27,cz:114.5,rx:24,rz:8,sea:'на самом юге',to:'на самый юг',lobes:[[13.5,114.6,10.5,7],[28.5,114.2,9.5,7.4],[31.5,107.9,3.8,3.4],[44.2,115.4,7.2,6.8]]}, // version 411: the warm land with a smoking hill
+  {name:'Коралловый атолл',cx:61.5,cz:116,rx:5.8,rz:7,sea:'на самом юго-востоке',to:'на самый юго-восток'}]; // version 411: a ring of sand around a lagoon // version 345: a rocky island of sea birds; version 71: the Big Island, south of the map of version 67
 const landF=(k,x,z)=>{ const L=LANDS[k]; if(L.lobes){ let m=-9; for(const o of L.lobes) m=Math.max(m,1-Math.hypot((x-o[0])/o[2],(z-o[1])/o[3])); return m+(fbm(x*.16+k*13.7,z*.16+k*5.3)-.5)*.34; } return 1-Math.hypot((x-L.cx)/L.rx,(z-L.cz)/L.rz)+(fbm(x*.16+k*13.7,z*.16+k*5.3)-.5)*.34; };
 const landOpen=k=>!!(foundX>>k&1);
 function markRegionB(){
-  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const c=idx(i,j); regionX[c]=0; if(oldA(c)||i===W-1||j>=61&&j<=PH2||j===PH-1||j>=H-1) continue; if(j>PH2){ if(j<PH2+4) continue; const a=landF(5,i+.5,j+.5), b=landF(6,i+.5,j+.5); if(Math.max(a,b)>-.42) regionX[c]=a>=b?5:6; continue; } // version 345: lands 5-6 only on the rows below the map of versions 325-344; lands 1-3 keep the rows of versions 67-70, the Big Island takes the new rows
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const c=idx(i,j); regionX[c]=0; if(oldA(c)||i===W-1||j>=61&&j<=PH2||j===PH-1||j===PH3-1||j>=H-1) continue; if(j>=PH3){ if(j<PH3+4) continue; const a=landF(7,i+.5,j+.5), b=landF(8,i+.5,j+.5); if(Math.max(a,b)>-.42) regionX[c]=a>=b?7:8; continue; } /* version 411: lands 7-8 only below the map of versions 345-410 */ if(j>PH2){ if(j<PH2+4) continue; const a=landF(5,i+.5,j+.5), b=landF(6,i+.5,j+.5); if(Math.max(a,b)>-.42) regionX[c]=a>=b?5:6; continue; } // version 345: lands 5-6 only on the rows below the map of versions 325-344; lands 1-3 keep the rows of versions 67-70, the Big Island takes the new rows
     for(let k=1;k<=4;k++) if((k===4)===(j>=PH)&&landF(k,i+.5,j+.5)>-.42){ regionX[c]=k; break; } }
   for(let j=0;j<H;j++) for(let i=0;i<W;i++){
     const x=i+.5, z=j+.5; regionB[idx(i,j)] = (x>24.4 && Math.hypot((x-29.5)/4.2,(z-11.5)/6.5)<1.32) ? 1 : 0;
@@ -1634,13 +1637,17 @@ function genLands(){ // version 67: the new lands; only cells outside the old ma
         const lk=Math.hypot((x-50.5)/2.7,(z-52.6)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.55?0:1; }
       else if(k===5){ const hill=Math.exp(-((x-9.5)*(x-9.5)+(z-86.5)*(z-86.5))/22)*5.2+Math.exp(-((x-17)*(x-17)+(z-91.5)*(z-91.5))/9)*1.6+Math.exp(-((x-45)*(x-45)+(z-89)*(z-89))/10)*2.0+Math.exp(-((x-25.5)*(x-25.5)+(z-84)*(z-84))/6)*1.1+(n-.5)*.8; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*9)),0,5);
         const lk=Math.hypot((x-23.5)/2.7,(z-88.8)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.55?0:1; }
+      else if(k===7){ const r=Math.hypot(x-44.6,z-115.4), cone=r<1.6?3.4+r*.9:Math.max(0,8.2-(r-1.6)*1.5), hill=cone+Math.exp(-((x-8.5)*(x-8.5)+(z-113)*(z-113))/16)*2.4+Math.exp(-((x-29.5)*(x-29.5)+(z-119.5)*(z-119.5))/8)*1.1+(n-.5)*.7; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*14)),0,8);
+        const lk=Math.hypot((x-24.5)/2.7,(z-113.2)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.55?0:1; }
+      else if(k===8){ if(f>.5) h=f>.64?0:1; else if(f>.18&&f<.42&&n>.58) h=3; }
       else if(k===6){ const hill=Math.exp(-((x-62.6)*(x-62.6)+(z-85.4)*(z-85.4))/10)*4.8+Math.exp(-((x-60.2)*(x-60.2)+(z-91.2)*(z-91.2))/6)*1.6+(n-.5)*1.0; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*10)),0,5); }
       else { const hill=Math.exp(-((x-63.5)*(x-63.5)+(z-30.5)*(z-30.5))/8)*1.6; h=2+clamp(Math.min(Math.round(hill),Math.floor(f*6)),0,1);
         const lk=Math.hypot((x-58.2)/2.5,(z-34)/1.9)+(n-.5)*.3; if(lk<1) h=lk<.5?0:1; }
     }
     heights[c]=h; rock[c]=0; obj[c]=0; }
   const crag=(cx,cz,r,top,k)=>{ for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j); if(regionX[c]!==k||heights[c]<2) continue; const d=Math.hypot(i+.5-cx,j+.5-cz); if(d<r){ rock[c]=1; heights[c]=Math.min(MAXL,Math.max(heights[c],d<r*.55?top:top-1)); } } };
-  crag(8.4,31.2,1.6,6,1); crag(35.5,30.6,1.2,4,1); crag(62.6,8.2,1.8,8,2); crag(58.6,14.2,1.3,5,2); crag(64.2,13.4,1.1,5,2); crag(65.6,36.6,1.1,4,3); crag(9.6,51.4,1.5,6,4); crag(62.2,56.2,1.0,4,4); crag(8.6,85.4,1.5,7,5); crag(46,90.2,1.0,4,5); crag(63,84.4,1.4,7,6); crag(64.6,89.6,1.0,5,6); crag(59.4,81.6,.9,4,6);
+  crag(8.4,31.2,1.6,6,1); crag(35.5,30.6,1.2,4,1); crag(62.6,8.2,1.8,8,2); crag(58.6,14.2,1.3,5,2); crag(64.2,13.4,1.1,5,2); crag(65.6,36.6,1.1,4,3); crag(9.6,51.4,1.5,6,4); crag(62.2,56.2,1.0,4,4); crag(8.6,85.4,1.5,7,5); crag(46,90.2,1.0,4,5); crag(63,84.4,1.4,7,6); crag(64.6,89.6,1.0,5,6); crag(59.4,81.6,.9,4,6); crag(6.4,112.2,1.2,5,7);
+  for(let j=PH3;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j); if(regionX[c]===7&&heights[c]>=2&&Math.hypot(i+.5-44.6,j+.5-115.4)<3.3) rock[c]=1; } // version 411: the smoking hill is bare dark rock
   for(let j=1;j<H-1;j++) for(let i=1;i<W-1;i++){ const c=idx(i,j), k=regionX[c]; if(!k||heights[c]<2||rock[c]) continue;
     const f=vnoise(i*.31+k*20,j*.31+k*9), r=hash(i*3.7+k,j*5.3+2*k), r2=hash(i*1.9+11,j*2.7+k*4);
     if(k===1){ if(f>.6&&r<.7) obj[c]=T_TREE; else if(r2<.04) obj[c]=T_BOULDER; else if(f>.42&&r2>.82) obj[c]=T_BUSH; }
@@ -1648,9 +1655,11 @@ function genLands(){ // version 67: the new lands; only cells outside the old ma
     else if(k===4){ const wood=i<24?.5:i>56?.56:.7; if(f>wood&&r<.7) obj[c]=T_TREE; else if(r2<.025) obj[c]=T_BOULDER; else if(f>.4&&r2>.88) obj[c]=T_BUSH; }
     else if(k===5){ const wood=i>38?.42:j>91?.5:i<15?.58:.74; if(f>wood&&r<.74) obj[c]=T_TREE; else if(r2<.03) obj[c]=T_BOULDER; else if(f>.38&&r2>.86) obj[c]=T_BUSH; }
     else if(k===6){ if(r2<.14) obj[c]=T_BOULDER; else if(f>.62&&r<.35&&heights[c]<=4) obj[c]=T_TREE; else if(r<.08) obj[c]=T_BUSH; }
+    else if(k===7){ const rv=Math.hypot(i+.5-44.6,j+.5-115.4), wood=i<18?.5:rv<6.6?.58:.8; if(f>wood&&r<.72) obj[c]=T_TREE; else if(r2<(rv<6.6?.08:.022)) obj[c]=T_BOULDER; else if(f>.4&&r2>.87) obj[c]=T_BUSH; }
+    else if(k===8){ if(f>.45&&r<.4&&heights[c]===2) obj[c]=T_TREE; else if(r2<.025) obj[c]=T_BOULDER; else if(r>.93) obj[c]=T_BUSH; }
     else { if(f>.3&&r<.78) obj[c]=T_TREE; else if(r2<.1) obj[c]=T_BUSH; else if(r2>.97) obj[c]=T_BOULDER; } }
   const cand=[]; for(let c=0;c<N;c++){ if(!regionX[c]||heights[c]<2||obj[c]||rock[c]) continue; const i=c%W, j=(c-i)/W; cand.push([hash(i*9.1+3,j*4.7+8),c]); }
-  cand.sort((a,b)=>a[0]-b[0]); const nk=[0,0,0,0,0,0,0]; for(const e of cand){ const k=regionX[e[1]]; if(nk[k]<(k===1||k===4||k===5?2:1)){ secret[e[1]]=1; nk[k]++; } }
+  cand.sort((a,b)=>a[0]-b[0]); const nk=[0,0,0,0,0,0,0,0,0]; for(const e of cand){ const k=regionX[e[1]]; if(nk[k]<(k===1||k===4||k===5||k===7?2:1)){ secret[e[1]]=1; nk[k]++; } }
 }
 function indexBuildings(){ bld.fill(0); buildings.forEach((b,k)=>{ const g=bigB(b.t)?1:0; for(let dj=-g;dj<2+g;dj++) for(let di=-g;di<2+g;di++) if(inb(b.i+di,b.j+dj)) bld[idx(b.i+di,b.j+dj)]=k+1; }); }
 function bCells(b){ const g=bigB(b.t)?1:0, a=[]; for(let dj=-g;dj<2+g;dj++) for(let di=-g;di<2+g;di++) if(inb(b.i+di,b.j+dj)) a.push(idx(b.i+di,b.j+dj)); return a; }
@@ -1681,7 +1690,7 @@ function save(){
 }
 let loadedPop=START_FOLK;
 function load(){
-  try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==2||!s.h) return false; const mig=s.h.length===OW*OH&&N!==OW*OH, pad=s.h.length===W*PH||s.h.length===W*62||s.h.length===W*PH2; if(s.h.length!==N&&!mig&&!pad) return false;
+  try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(!s||s.v!==2||!s.h) return false; const mig=s.h.length===OW*OH&&N!==OW*OH, pad=s.h.length===W*PH||s.h.length===W*62||s.h.length===W*PH2||s.h.length===W*PH3; if(s.h.length!==N&&!mig&&!pad) return false;
     baseH.set(naturalHeights284);baseOverrides284.clear();
     if(s.coasts284&&Array.isArray(s.base284))for(const pair of s.base284){
       if(!Array.isArray(pair)||pair.length!==2)continue;const [c,h]=pair;
@@ -1692,7 +1701,7 @@ function load(){
     obj.fill(0); for(let k=0;k<s.o.length;k+=2) obj[mc(s.o[k])]=s.o[k+1]; if(mig) for(let c=0;c<N;c++) if(!oldA(c)) obj[c]=gObj[c]; if(pad) for(let c=s.h.length;c<N;c++) obj[c]=gObj[c];
     mark.fill(0); (s.mk||[]).forEach(c=>{ c=mc(c); if(obj[c]) mark[c]=1; }); bushT.fill(0); regrowT.fill(0); growS.fill(1); reserved.clear();
     for(let c=0;c<N;c++) if(obj[c]===T_BUSH_EMPTY) bushT[c]=10+Math.random()*20;
-    buildings=s.b||[]; bridges=s.br||[]; stairs=(s.st||[]).map(t=>Object.assign({},t,{a:mc(t.a),b:mc(t.b)})); indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; if(wish&&typeof wish.t==='string')wish.t=wish.t.replace(/посидеть и посмотреть на уток$/,'посидеть и посмотреть на волны'); wishN=s.wn|0; starN=Math.max(0,s.ws|0); townName=typeof s.nm==='string'?s.nm.replace(/\s+/g,' ').trim().slice(0,24):''; chron=Array.isArray(s.lt)?s.lt.filter(e=>Array.isArray(e)&&typeof e[1]==='string'&&isFinite(e[0])).map(e=>[+e[0],e[1].slice(0,160)]).slice(-CHRON_MAX):[]; chronKeys.clear(); obsSeen.clear(); if(Array.isArray(s.ob)) s.ob.forEach(e=>{ if(Array.isArray(e)&&typeof e[0]==='string'&&SIGHT_BY[e[0]]) obsSeen.set(e[0],Math.max(0,+e[1]||0)); }); chronHad=Array.isArray(s.lk); if(chronHad) s.lk.forEach(k=>{ if(typeof k==='string') chronKeys.add(k); }); wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[mc(c)]=1); (s.rg||[]).forEach(c=>{ regrowT[mc(c)]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[mc(c)]=1); if(mig) for(let c=0;c<N;c++) if(!oldA(c)) secret[c]=gSec[c]; if(pad) for(let c=s.h.length;c<N;c++) secret[c]=gSec[c]; foundX=(s.fx|0)&126; voyLoad=clamp(s.vy|0,0,4); found=!!s.found; foundC=!!s.fc; foundD=!!s.f4; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
+    buildings=s.b||[]; bridges=s.br||[]; stairs=(s.st||[]).map(t=>Object.assign({},t,{a:mc(t.a),b:mc(t.b)})); indexStairs(); wood=s.wood|0; stone=s.stone|0; food=s.food|0; planks=s.planks|0; furn=s.fu|0; cloth=s.cl|0; ptFull=s.pt!=null; playT=+s.pt||0; wish=wishOk(s.wi)?s.wi:null; if(wish&&typeof wish.t==='string')wish.t=wish.t.replace(/посидеть и посмотреть на уток$/,'посидеть и посмотреть на волны'); wishN=s.wn|0; starN=Math.max(0,s.ws|0); townName=typeof s.nm==='string'?s.nm.replace(/\s+/g,' ').trim().slice(0,24):''; chron=Array.isArray(s.lt)?s.lt.filter(e=>Array.isArray(e)&&typeof e[1]==='string'&&isFinite(e[0])).map(e=>[+e[0],e[1].slice(0,160)]).slice(-CHRON_MAX):[]; chronKeys.clear(); obsSeen.clear(); if(Array.isArray(s.ob)) s.ob.forEach(e=>{ if(Array.isArray(e)&&typeof e[0]==='string'&&SIGHT_BY[e[0]]) obsSeen.set(e[0],Math.max(0,+e[1]||0)); }); chronHad=Array.isArray(s.lk); if(chronHad) s.lk.forEach(k=>{ if(typeof k==='string') chronKeys.add(k); }); wishT=25; rareN={}; RARE.forEach(k=>{ const v=s.ra&&s.ra[k]|0; if(v>0) rareN[k]=Math.min(v,30); }); loadedOffer=offerOk(s.so)?s.so:null; finds=[0,1,2,3,4].map(q=>Array.isArray(s.fd)?(s.fd[q]|0)&15:0); findP=[0,0,0,0,0]; pathM.fill(0); (s.pa||[]).forEach(c=>pathM[mc(c)]=1); (s.rg||[]).forEach(c=>{ regrowT[mc(c)]=12+Math.random()*20; }); gDone=Array.isArray(s.gd)?s.gd:[]; dDone=Array.isArray(s.dd)?s.dd:[]; secret.fill(0); (s.sec||[]).forEach(c=>secret[mc(c)]=1); if(mig) for(let c=0;c<N;c++) if(!oldA(c)) secret[c]=gSec[c]; if(pad) for(let c=s.h.length;c<N;c++) secret[c]=gSec[c]; foundX=(s.fx|0)&510; voyLoad=clamp(s.vy|0,0,4); found=!!s.found; foundC=!!s.fc; foundD=!!s.f4; hintC=false; didEarth=!!s.didEarth; loadedPop=clamp(s.pop|0,START_FOLK,60);
     if(s.depth73!==true) for(let c=0;c<N;c++) if(heights[c]===0&&baseH[c]<0) heights[c]=baseH[c]; // version 74: an older save gets the graded sea floor
     bay=Object.assign(newBay(),s.bay||{});for(const b of buildings)if(b.t==='house'&&b.done&&b.lvl>=2)bay.licensed[b.style||'cottage']=true;if(worksAs('quarry')||stone>0)bay.stones=true;
     indexBuildings(); indexBridges(); const limit=mig?N:s.h.length;
@@ -1775,17 +1784,26 @@ const depthBounds121={x0:W,x1:-1,z0:H,z1:-1};
 const layerCoord121=new Float32Array(NV),reading121={layer:0},ink121={value:1};
 tGeo.setAttribute('layer121',new THREE.BufferAttribute(layerCoord121,1));
 tGeo.setAttribute('townRoad284',new THREE.BufferAttribute(roadMask284,2));
-const tInd=new Uint32Array((NX-1)*(NZ-1)*6), tSkip=new Uint8Array(N); let tIdxDirty=true;
+const tSkip=new Uint8Array(N); let tIdxDirty=true; const TCH411=[], TCH_R411=10, TCH_C411=35; // version 411: ground strips of 10 rows x half the width, see below
 function deepAround(i,j){ for(let y=j-1;y<=j+1;y++) for(let x=i-1;x<=i+1;x++){ const c=idx(clamp(x,0,W-1),clamp(y,0,H-1)); if(curY[c]>DEEP_Y+.001||tgtY[c]>DEEP_Y+.001||selOK[c]>0||selBad[c]>0||flash[c]>0) return 0; } return 1; }
-function buildTIndex(){ tIdxDirty=false; let k=0; const ind=tInd;
-  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ if(tSkip[idx(i,j)]) continue; for(let b=j*S;b<j*S+S;b++) for(let a=i*S;a<i*S+S;a++){ const v=b*NX+a; ind[k++]=v; ind[k++]=v+NX; ind[k++]=v+1; ind[k++]=v+1; ind[k++]=v+NX; ind[k++]=v+NX+1; } }
-  tGeo.index.needsUpdate=true; tGeo.setDrawRange(0,k); }
-(function(){ tGeo.setIndex(new THREE.BufferAttribute(tInd,1));
+function buildTIndex(){ tIdxDirty=false;
+  for(const T of TCH411){ if(!T.dirty) continue; T.dirty=0; let k=0; const ind=T.ind;
+    for(let j=T.j0;j<T.j1;j++) for(let i=T.i0;i<T.i1;i++){ if(tSkip[idx(i,j)]) continue; for(let b=j*S;b<j*S+S;b++) for(let a=i*S;a<i*S+S;a++){ const v=b*NX+a; ind[k++]=v; ind[k++]=v+NX; ind[k++]=v+1; ind[k++]=v+1; ind[k++]=v+NX; ind[k++]=v+NX+1; } }
+    T.g.index.needsUpdate=true; T.g.setDrawRange(0,k); T.m.visible=k>0; } }
+(function(){
   for(let b=0;b<NZ;b++) for(let a=0;a<NX;a++){ const v=(b*NX+a)*3, x=a/S, z=b/S; tPos[v]=x+wdx(x,z); tPos[v+2]=z+wdz(x,z); }
   tGeo.setAttribute('position',new THREE.BufferAttribute(tPos,3)); tGeo.setAttribute('normal',new THREE.BufferAttribute(tNor,3)); tGeo.setAttribute('color',new THREE.BufferAttribute(tCol,3));
 })();
 const terrain=new THREE.Mesh(tGeo,new THREE.MeshLambertMaterial({vertexColors:true}));
-terrain.castShadow=true; terrain.receiveShadow=true; terrain.frustumCulled=false; scene.add(terrain);
+terrain.castShadow=true; terrain.receiveShadow=true; terrain.frustumCulled=false; scene.add(terrain); terrain.visible=false;
+// version 411: «terrain» keeps the ground material (seasons and shader patches go to it) but draws nothing itself. The ground is
+// drawn by strips that share its vertex buffers, each with its own index and bounding sphere, so three.js skips the strips
+// outside the camera, the shadow box and the water mirror. A strip's index is rebuilt only when its deep-sea mask changes.
+for(let j0=0;j0<H;j0+=TCH_R411) for(let h=0;h<2;h++){ const i0=h?TCH_C411:0, i1=h?W:TCH_C411, j1=Math.min(H,j0+TCH_R411), g=new THREE.BufferGeometry();
+  for(const n in tGeo.attributes) g.setAttribute(n,tGeo.attributes[n]);
+  const ind=new Uint32Array((i1-i0)*(j1-j0)*S*S*6); g.setIndex(new THREE.BufferAttribute(ind,1)); g.setDrawRange(0,0);
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3((i0+i1)/2,3,(j0+j1)/2),Math.hypot((i1-i0)/2+2,(j1-j0)/2+2,10));
+  const m=new THREE.Mesh(g,terrain.material); m.castShadow=m.receiveShadow=true; m.layers.enable(2); m.visible=false; scene.add(m); TCH411.push({i0,i1,j0,j1,g,ind,m,dirty:1}); }
 
 const C=hex=>{ const c=new THREE.Color(hex); return [c.r,c.g,c.b]; };
 let biome='meadow', showContours=true, brushSize=1; try{ const v=localStorage.getItem('living-landscape-proto-v3-contour'); if(v) showContours=v==='1'; }catch(e){}
@@ -1859,7 +1877,7 @@ function rebuild(i0,i1,j0,j1){
     tCol[v*3]=out[0]; tCol[v*3+1]=out[1]; tCol[v*3+2]=out[2];
   }
   tGeo.attributes.townRoad284.needsUpdate=true;tGeo.attributes.biome283.needsUpdate=true;tGeo.attributes.layer121.needsUpdate=true;tGeo.attributes.rockZone118.needsUpdate=true;tGeo.attributes.position.needsUpdate=true; tGeo.attributes.normal.needsUpdate=true; tGeo.attributes.color.needsUpdate=true;
-  for(let j=Math.max(0,j0-2);j<=Math.min(H-1,j1+2);j++) for(let i=Math.max(0,i0-2);i<=Math.min(W-1,i1+2);i++){ const c=idx(i,j), d=deepAround(i,j); if(tSkip[c]!==d){ tSkip[c]=d; tIdxDirty=true; } }
+  for(let j=Math.max(0,j0-2);j<=Math.min(H-1,j1+2);j++) for(let i=Math.max(0,i0-2);i<=Math.min(W-1,i1+2);i++){ const c=idx(i,j), d=deepAround(i,j); if(tSkip[c]!==d){ tSkip[c]=d; tIdxDirty=true; TCH411[Math.floor(j/TCH_R411)*2+(i>=TCH_C411?1:0)].dirty=1; } }
   if(tIdxDirty) buildTIndex();
   shadowDirty=true;
 }
@@ -2248,7 +2266,7 @@ function placeInst(mesh,k,c,scaleMul){
 function refreshObjects(){refreshShade117=true;for(const m of Object.values(bayTrees)){m.count=0;m.instanceMatrix.needsUpdate=true;}
   const rc=[0,0,0,0,0], nc=[0,0,0,0,0], n3=[0,0,0,0,0], n4=[0,0,0], n5=[0,0,0], n6=[0,0,0], n7=[0,0,0], n8=[0,0,0], n9=[0,0,0], n10=[0,0,0], n11=[0,0,0], n12=[0,0,0], n13=[0,0,0], n14=[0,0,0], n15=[0,0,0], n16=[0,0,0], n17=[0,0,0], n18=[0,0,0], n19=[0,0,0], n20=[0,0,0], n21=[0,0,0], n22=[0,0,0], n23=[0,0,0], n24=[0,0,0]; rtCells.length=0; cbCells.length=0; skCells.length=0; rsCells.length=0; stlCells.length=0; grCells.length=0; wwCells.length=0; gsCells.length=0; stbCells.length=0; swbCells.length=0; bskCells.length=0; stgCells.length=0; arcCells.length=0; gazCells.length=0; rhCells.length=0; gorCells.length=0; pupCells.length=0; loomCells.length=0; wbCells.length=0; icCells.length=0; shCells.length=0; rbCells.length=0; samCells.length=0; rackCells.length=0; anvCells.length=0; spinCells.length=0; bellCells.length=0; lampCells.length=0; rabCells.length=0; goatCells.length=0; telCells.length=0; chkCells.length=0; jamCells.length=0; chmCells.length=0; potCells.length=0; ovenCells.length=0; hutCells.length=0; appCells.length=0; easCells.length=0; ghCells.length=0; banCells.length=0; chopCells.length=0; barCells.length=0; rockCells.length=0; fpCells.length=0; rowCells.length=0; sawCells.length=0; thCells.length=0; mailCells.length=0; hamCells.length=0; picCells.length=0; pinCells.length=0; feedCells.length=0; storkCells.length=0; firCells.length=0; carCells.length=0; pumpCells.length=0; dogCells.length=0; doveCells.length=0; sunCells.length=0; vaneCells.length=0; hiveCells.length=0; let t=0,o=0,r=0,bu=0,be=0,fr=0,d1=0,d2=0,d3=0,d4=0,d5=0,d5r=0,d6=0,d7=0; archMesh.visible=false; restN=0; fountCells.length=0;
   for(let c=0;c<N;c++){ const k=obj[c]; if(!k||(dragD&&dragD.c===c)) continue;
-    if(k===T_TREE){const region=biome==='meadow'?bayRegion(c%W,Math.floor(c/W)):biome,r=hash(c%W+74,Math.floor(c/W)+12);
+    if(k===T_TREE){ if(regionX[c]>4&&!landOpen(regionX[c])) continue; /* version 411 */ const region=biome==='meadow'?bayRegion(c%W,Math.floor(c/W)):biome,r=hash(c%W+74,Math.floor(c/W)+12);
       const zone=region==='meadow'&&r<.34?'birch':region==='rock'&&r<.33?'fir':biome==='meadow'?region:'meadow',m=bayTrees[zone];if(m)placeInst(m,m.count++,c,growS[c]);else placeInst(treeMesh,t++,c,growS[c]);} else if(k===T_ORCHARD) placeInst(orchMesh,o++,c,1.05); else if(k===T_FRUIT) placeInst(fruitMesh,fr++,c,1.05); else if(k===T_BOULDER) placeInst(rockMesh,r++,c,1);
     else if(k===T_BUSH) placeInst(bushMesh,bu++,c,1.15); else if(k===T_BUSH_EMPTY) placeInst(bushEMesh,be++,c,1.15);
     else if(k===10){ if(d1<240) placeDecor(flowerMesh,d1++,c); } else if(k===11){ if(d2<240){ placeGlow(d2,c); placeDecor(lanternMesh,d2++,c); lampCells.push(c); } } else if(k===12){ restN++; if(d3<240) placeDecor(benchMesh,d3++,c); } else if(k===13){ restN++; if(d4<60) placeDecor(wellMesh,d4++,c); }
@@ -27748,7 +27766,7 @@ function tickWorld(dt){
     slowT=0; if(ch) refreshObjects(); }
   if((treeT+=dt)>12){ treeT=0; // forests slowly spread from their own edges
     const trees=[]; for(let c=0;c<N;c++) if(obj[c]===T_TREE&&growS[c]>=1&&!hidden(c)) trees.push(c);
-    if(trees.length&&trees.length<130+(landOpen(1)?80:0)+(landOpen(2)?15:0)+(landOpen(3)?105:0)+(landOpen(4)?165:0)+(landOpen(5)?150:0)+(landOpen(6)?10:0)){ const s=trees[Math.floor(Math.random()*trees.length)], d=DIRS[Math.floor(Math.random()*4)], i=s%W+d[0], j=Math.floor(s/W)+d[1], c=idx(i,j);
+    if(trees.length&&trees.length<130+(landOpen(1)?80:0)+(landOpen(2)?15:0)+(landOpen(3)?105:0)+(landOpen(4)?165:0)+(landOpen(5)?150:0)+(landOpen(6)?10:0)+(landOpen(7)?120:0)+(landOpen(8)?12:0)){ const s=trees[Math.floor(Math.random()*trees.length)], d=DIRS[Math.floor(Math.random()*4)], i=s%W+d[0], j=Math.floor(s/W)+d[1], c=idx(i,j);
       if(inb(i,j)&&heights[c]>=2&&!obj[c]&&!bld[c]&&!rock[c]&&!bridgeEnd[c]&&!hidden(c)&&!(op&&op.type==='earth'&&op.cells.has(c))&&!buildings.some(b=>Math.max(Math.abs(i-b.i-.5),Math.abs(j-b.j-.5))<3.6)){ obj[c]=T_TREE; growS[c]=.12; refreshObjects(); dirtySave=true; } } }
   if((wishC+=dt)>=1){ wishC=0; updateWish(); }
   if((saveT+=dt)>5){ saveT=0; if(dirtySave||playT-ptSaved>60) save(); }
@@ -27819,7 +27837,7 @@ function placeCheck(i,j,kind){
   }
   if(B[kind].one&&buildings.some(b=>b.t===kind)) return 'Такое здание уже есть';
   if(cs.some(c=>hidden(c))) return 'Эта земля ещё скрыта облаками';
-  if(kind==='nhall'&&cs.some(c=>!regionX[c])) return 'Народный дом строят только на новых землях: на Южной или Дальней земле, на Горном, Лесном, Большом или Птичьем острове';
+  if(kind==='nhall'&&cs.some(c=>!regionX[c])) return 'Народный дом строят только на новых землях: на Южной, Дальней или Тёплой земле, на островах или на атолле';
   if(kind==='boats'&&h>2) return 'Лодочную станцию ставят на низком берегу, вровень с водой';
   if(cs.some(c=>heights[c]<2&&!wetOk(c))) return kind==='shipyard'||kind==='boats'?'Середина площадки должна быть на суше':bg?'Вся площадка 4×4 должна быть на суше':'На воде строить нельзя';
   if(cs.some(c=>bld[c])) return 'Место занято';
@@ -28046,7 +28064,7 @@ function openExplore73(){
   item(found?'✓ Ближний остров':'☁ Ближний остров',found?'Открыт. Можно обустраивать.':'Проведите насыпь или мост от своего берега. Облака рассеются, когда появится путь.');
   if(isleOn) item(foundD?'✓ Остров обсерватории':'☁ Остров обсерватории',foundD?'Открыт. Проведите к нему мост.':'Восстановите старую смотровую башню: с неё заметят островок на юге.');
   item(foundC?'✓ Восточная земля':'☁ Восточная земля',foundC?'Исследована.':'Постройте дом исследователей, назначьте работников и проведите им мост на восток.');
-  for(const k of [1,4,2,3,5,6]){
+  for(const k of [1,4,2,3,5,6,7,8]){
     const done=landOpen(k), busy=voy.st!=='none'||!!voyPend, yard=buildings.some(b=>b.t==='shipyard'&&b.done);
     const isl=/остров/.test(LANDS[k].name), desc=done?(isl?'Открыт. Соедините его':'Открыта. Соедините её')+' мостом, чтобы строить.':!yard?'Нужна построенная верфь у воды.':busy?'Корабль уже в плавании, дождитесь его возвращения.':k!==nextLand()?'Сначала откройте предыдущую землю.':'Нажмите, чтобы отправить корабль: '+vCost(VOY_COST[k]);
     item((done?'✓ ':'☁ ')+LANDS[k].name,desc,()=>{ if(landOpen(k)){ $('explore73').hidden=true; flyTo(LANDS[k].cx,LANDS[k].cz,38); }
@@ -28439,7 +28457,10 @@ const DEEDS=[
   // v352: the southern lands (dDone is saved by position: new deeds only ever go at the end)
   {t:'Откройте плаваниями Дальнюю землю и Птичий остров',n:2,v:()=>(landOpen(5)?1:0)+(landOpen(6)?1:0),r:{planks:20}},
   {t:'Заселите Дальнюю землю: постройте там жилой дом',n:1,v:()=>buildings.some(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===5)?1:0,r:{wood:20}},
-  {t:'Восстановите старую пасеку и птичью станцию на южных землях',n:2,v:()=>['apiary','birdst'].filter(t=>worksAs(t)||!buildings.some(b=>b.t===t)).length,r:{food:30}}
+  {t:'Восстановите старую пасеку и птичью станцию на южных землях',n:2,v:()=>['apiary','birdst'].filter(t=>worksAs(t)||!buildings.some(b=>b.t===t)).length,r:{food:30}},
+  // v411: the lands on the far south
+  {t:'Откройте плаваниями Тёплую землю и Коралловый атолл',n:2,v:()=>(landOpen(7)?1:0)+(landOpen(8)?1:0),r:{stone:20}},
+  {t:'Заселите Тёплую землю: постройте там два жилых дома',n:2,v:()=>Math.min(2,buildings.filter(b=>b.t==='house'&&b.done&&regionX[idx(b.i,b.j)]===7).length),r:{planks:25}}
 ];
 const giftText=r=>[['wood','дерево'],['planks','доски'],['stone','камень'],['food','еда']].filter(x=>r[x[0]]).map(x=>x[1]+' +'+r[x[0]]).join(', ');
 let deedVals=[];
@@ -28647,14 +28668,14 @@ const shipMesh=new THREE.Mesh(merge([BX(.52,.24,1.25,0,.08,0,0x7c5c3c), BX(.38,.
   BX(.18,.11,.02,.1,1.4,.12,0xd9694f), BX(.16,.14,.16,-.12,.3,-.1,0xc79a62), BX(.14,.12,.14,.1,.29,-.16,0x4f86c6,.3), BX(.12,.1,.12,.02,.28,.36,0xe8a23a,.6)]),matFlat);
 shipMesh.castShadow=true; shipMesh.visible=false; shipMesh.scale.setScalar(1.25); scene.add(shipMesh);
 /* version 67: the shipyard's own ship sails to a new land under the clouds; when it gets there the clouds lift */
-const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24},{wood:12,planks:16,stone:6,food:20},{wood:16,planks:22,stone:8,food:26},{planks:18,stone:10,food:24}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10},{planks:14,food:18},{wood:14,planks:12,food:20},{stone:24,food:12}];
+const VOY_COST=[null,{wood:10,planks:12,food:16},{planks:16,stone:8,food:20},{wood:14,planks:20,food:24},{wood:12,planks:16,stone:6,food:20},{wood:16,planks:22,stone:8,food:26},{planks:18,stone:10,food:24},{wood:18,planks:24,stone:12,food:28},{planks:20,stone:12,food:26}], VOY_GIFT=[null,{wood:12,food:12},{stone:20},{wood:16,food:10},{planks:14,food:18},{wood:14,planks:12,food:20},{stone:24,food:12},{wood:16,stone:16,food:20},{planks:16,food:24}];
 const voyMesh=new THREE.Mesh(merge([BX(.62,.3,1.55,0,.12,0,0x6b4a30), {geo:new THREE.CylinderGeometry(.36,.3,.3,3),m:M4(0,.12,.95),color:0x6b4a30}, {geo:new THREE.CylinderGeometry(.34,.34,.035,3),m:M4(0,.28,.93),color:0xd9c49a}, BX(.58,.035,1.5,0,.28,.05,0xd9c49a),
   BX(.54,.26,.38,0,.4,-.6,0x8a6a47), BX(.58,.04,.42,0,.54,-.6,0x5d4029), BX(.66,.05,.05,0,.3,.82,0x5d4029), {geo:new THREE.BoxGeometry(.04,.04,.6),m:RXg(0,.42,1.42,-.35),color:0x5d4029},
   BX(.05,1.55,.05,0,1.05,.02,0x5d4029), BX(.86,.72,.03,0,1.12,.06,0xfff6e4), BX(.88,.13,.035,0,1.12,.06,0xc8453c), BX(.9,.04,.04,0,1.49,.06,0x5d4029), BX(.9,.04,.04,0,.76,.06,0x5d4029),
   BX(.04,1.05,.04,0,.8,.58,0x5d4029), BX(.52,.46,.03,0,.9,.6,0xfff6e4), BX(.24,.14,.02,.12,1.88,.02,0x3a7ac8)]),matFlat);
 voyMesh.castShadow=true; voyMesh.visible=false; voyMesh.scale.setScalar(1.35); scene.add(voyMesh);
 const voy={st:'none',k:0,path:null,pi:0,x:0,z:0,rot:0,wait:0}; let voyLoad=0, voyPend=0, voyTimer=0;
-const nextLand=()=>{ for(const k of [1,4,2,3,5,6]) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1)+bitsN(foundX>>5);
+const nextLand=()=>{ for(const k of [1,4,2,3,5,6,7,8]) if(!landOpen(k)) return k; return 0; }, landsOpen=()=>bitsN(foundX>>1)+bitsN(foundX>>5);
 const vCost=d=>[['wood','Дерево'],['planks','Доски'],['stone','Камень'],['food','Еда']].filter(x=>d[x[0]]).map(x=>x[1]+' '+d[x[0]]).join(' · ');
 function vLack(d){ for(const n of ['wood','planks','stone','food']) if((d[n]||0)>getR(n)) return 'Не хватает '+NAMES[n]+': нужно '+d[n]+', есть '+getR(n); return ''; }
 function voyPath(b,k,any){ // water route from the shipyard's slipway to the shore of land k; ships pass under bridges, and keep out of other buildings' wet cells (the boat station's jetty) unless there is no other way
@@ -28682,8 +28703,8 @@ function landFound(k){ if(landOpen(k)) return; const L=LANDS[k], g=VOY_GIFT[k]; 
   save(); }
 function yardInfo(){ const k=nextLand();
   if(voy.st==='out') return 'Корабль в плавании: плывёт '+LANDS[voy.k].to; if(voy.st==='land') return 'Корабль у берега новой земли'; if(voy.st==='back') return 'Корабль возвращается на верфь';
-  if(!k) return 'Все новые земли открыты: Южная земля, Горный, Лесной и Большой остров, Дальняя земля и Птичий остров';
-  return 'Открыто земель '+landsOpen()+' из 6. Следующее плавание '+LANDS[k].to+': '+vCost(VOY_COST[k]); }
+  if(!k) return 'Все новые земли открыты: Южная, Дальняя и Тёплая земля, Горный, Лесной, Большой и Птичий остров, Коралловый атолл';
+  return 'Открыто земель '+landsOpen()+' из 8. Следующее плавание '+LANDS[k].to+': '+vCost(VOY_COST[k]); }
 const shipMark=new THREE.Mesh(wishMesh.geometry,matFlat); shipMark.visible=false; shipMark.frustumCulled=false; shipMark.scale.setScalar(1.2); scene.add(shipMark);
 const ship={st:'away',t:90,x:0,z:0,rot:0,path:null,pi:0,offer:null}, sPrev=new Int16Array(N), sDist=new Int16Array(N);
 const SHIP_PRICE=[['wood',20],['stone',20],['food',25],['planks',12]], RES_NOM={wood:'дерево',stone:'камень',food:'еда',planks:'доски'};
@@ -29595,7 +29616,7 @@ function startWorld(){closePassage123();chartRoute123=null;if(bayReady){chartHom
   while(bldGroup.children.length) bldGroup.remove(bldGroup.children[0]); bldMeshes.length=0; buildings.forEach(b=>{ b.nb=0; addBuildingMesh(b); });
   while(bridgeGroup.children.length){ const m=bridgeGroup.children[0]; m.geometry.dispose(); bridgeGroup.remove(m); } bridges.forEach(addBridgeMesh);
   while(stairGroup.children.length){ const m=stairGroup.children[0]; m.geometry.dispose(); stairGroup.remove(m); } stairs.forEach(addStairMesh);
-  refreshObjects(); placeBlades(); foundT=found?99:0; foundCT=foundC?99:0; foundDT=foundD?99:0; for(let k=1;k<=6;k++) foundXT[k]=landOpen(k)?99:0; buildClouds(); spawnFolk(loadedPop); reachNow=reach(realH); save(); unlockedSet.clear(); unlockReady=false; updateUI(); unlockReady=true; chronStart();
+  refreshObjects(); placeBlades(); foundT=found?99:0; foundCT=foundC?99:0; foundDT=foundD?99:0; for(let k=1;k<=8;k++) foundXT[k]=landOpen(k)?99:0; buildClouds(); spawnFolk(loadedPop); reachNow=reach(realH); save(); unlockedSet.clear(); unlockReady=false; updateUI(); unlockReady=true; chronStart();
   if(!didEarth){mode='earth';tool.earth='extend';brushSize=1;demoC.v=-1;
     if(vw<vh){
       const shore=earthDemo();
@@ -29620,7 +29641,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=410;
+const VERSION=411;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
@@ -29636,7 +29657,7 @@ $('xferClose').addEventListener('click',()=>{ $('xfer').hidden=true; });
 $('xferCopy').addEventListener('click',()=>{ const ta=$('xferText'), ok=()=>toast('Сохранение скопировано','good',2400), manual=()=>{ ta.focus(); ta.select(); let done=false; try{ done=document.execCommand('copy'); }catch(e){} if(done) ok(); else toast('Текст выделен: скопируйте его сами','',3600); };
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok,manual); else manual(); });
 $('xferLoad').addEventListener('click',()=>{ const txt=$('xferText').value.trim(); let s=null; try{ s=JSON.parse(txt); }catch(e){}
-  if(!s||s.v!==2||!Array.isArray(s.h)||(s.h.length!==N&&s.h.length!==OW*OH&&s.h.length!==W*PH&&s.h.length!==W*62&&s.h.length!==W*PH2)||!Array.isArray(s.b)||!Array.isArray(s.o)){ toast('Это не похоже на сохранение игры. Вставьте текст целиком','bad',4200); return; }
+  if(!s||s.v!==2||!Array.isArray(s.h)||(s.h.length!==N&&s.h.length!==OW*OH&&s.h.length!==W*PH&&s.h.length!==W*62&&s.h.length!==W*PH2&&s.h.length!==W*PH3)||!Array.isArray(s.b)||!Array.isArray(s.o)){ toast('Это не похоже на сохранение игры. Вставьте текст целиком','bad',4200); return; }
   let old=null; try{ old=localStorage.getItem(SAVE_KEY); localStorage.setItem(SAVE_KEY,txt); }catch(e){ toast('Не получилось записать сохранение','bad'); return; }
   cancelOp(); selB=-1; const gKeep=genV; genV=savedGen(txt); generate(); loadedPop=START_FOLK; let fine=false; try{ fine=load(); }catch(e){}
   if(!fine){ try{ if(old) localStorage.setItem(SAVE_KEY,old); else localStorage.removeItem(SAVE_KEY); }catch(e){} genV=old?savedGen(old):gKeep; generate(); loadedPop=START_FOLK; load(); startWorld(); toast('Сохранение не загрузилось, прежний мир остался','bad',4200); return; }
@@ -30284,7 +30305,7 @@ function frame(now){
   if(dying.length){ for(let k=dying.length-1;k>=0;k--){ dying[k].t+=dt*5; if(dying[k].t>=1) dying.splice(k,1); } refreshObjects(); }
   if(pops.length){ for(let k=pops.length-1;k>=0;k--){ const p=pops[k]; p.t=Math.min(1,p.t+dt*2.6); const e=p.t-1, s=1+2.2*e*e*e+1.2*e*e; p.m.scale.setScalar(Math.max(.01,s)); if(p.t>=1) pops.splice(k,1); } shadowDirty=true; }
   if(found&&foundT<10) foundT+=dt;
-  if(foundC&&foundCT<10) foundCT+=dt; if(foundD&&foundDT<10) foundDT+=dt; for(let k=1;k<=6;k++) if(landOpen(k)&&foundXT[k]<10) foundXT[k]+=dt;
+  if(foundC&&foundCT<10) foundCT+=dt; if(foundD&&foundDT<10) foundDT+=dt; for(let k=1;k<=8;k++) if(landOpen(k)&&foundXT[k]<10) foundXT[k]+=dt;
   if(dragD) dragEdge(dt);
   if(camFly){ if(ptrs.size) camFly=null; else { const k=Math.min(1,dt*4); cam.tx+=(camFly.tx-cam.tx)*k; cam.tz+=(camFly.tz-cam.tz)*k; cam.dist+=(camFly.dist-cam.dist)*k; applyCam(); if(Math.abs(cam.tx-camFly.tx)+Math.abs(cam.tz-camFly.tz)<.05&&Math.abs(cam.dist-camFly.dist)<.1) camFly=null; } }
   if(followF){ if(mode!=='camera'||selF<0||folk[selF]!==followF){ followF=null; updateUI(); } else { const k=Math.min(1,dt*3.2); cam.tx+=(followF.x-cam.tx)*k; cam.tz+=(followF.z-cam.tz)*k; if(followD){ cam.dist+=(followD-cam.dist)*k; if(Math.abs(cam.dist-followD)<.05) followD=0; } applyCam(); } }
@@ -30318,7 +30339,7 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
   get windmill69(){ return {n:wmSailM.count,yaw:wmYaw===null?null:+wmYaw.toFixed(2),want:+(wind.a+Math.PI).toFixed(2),spin:+wmSpin.toFixed(1),wind:+wind.s.toFixed(2)}; }, windmillSnap(){ wmYaw=null; },
   get lands68(){ return {ruins:NEW_RUINS.map(t=>{ const b=buildings.find(x=>x.t===t); return b?{t,i:b.i,j:b.j,ruin:b.ruin,done:b.done,prog:+(b.prog||0).toFixed(2),land:regionX[idx(b.i,b.j)],vis:!!(bldMeshes[buildings.indexOf(b)]&&bldMeshes[buildings.indexOf(b)].m.visible)}:null; }),
     popCap:popCap(),shipT:Math.round(ship.t),horses:hrsB.count,hrsK:+hrsK.toFixed(2),hrsRuns,hrsXZ:hrs.map(h=>[+h.x.toFixed(1),+h.z.toFixed(1)]),eagles:eglB.count,eglK:+eglK.toFixed(2),moose:elkB.count,elkK:+elkK.toFixed(2),elkXZ:elk.map(m=>[+m.x.toFixed(1),+m.z.toFixed(1)]),elkCalls,fire:fortFire.visible,clouds:[cloudMesh.count,cloudRing.count],deeds:DEEDS.length}; },
-  addNewPlaces, herdRun(){ hrsGalT=0; }, mooseCall(){ elkCall=0; elkK=Math.max(elkK,.75); }, placeWhy:(i,j,k)=>placeCheck(i,j,k), landBridge(k,any){ let n=0, best=99, at=''; for(let c=0;c<N;c++){ if(regionX[c]===k||heights[c]<2||hidden(c)||(!any&&reachNow[c]!==1)||bld[c]) continue; const i=c%W, j=(c-i)/W; for(const d of DIRS){ for(let q=2;q<=11;q++){ const x=i+d[0]*q, y=j+d[1]*q; if(!inb(x,y)) break; const e=idx(x,y); if(heights[e]>=2){ if(regionX[e]===k){ const r=bridgeCheck({i,j},{i:x,j:y}); if(r.ok){ n++; if(r.br.n<best){ best=r.br.n; at=i+','+j+'->'+x+','+y; } } } break; } } } } return n+' bridges, shortest '+best+' at '+at; }, revealLand, voyStart, voySim(sec){ for(let q=0;q<sec;q+=.1){ time+=.1; updateVoy(.1,time); } }, get h(){ return Array.from(heights); }, get o(){ return Array.from(obj); }, get voy(){ return voy.st+' '+voy.k+' '+(voy.path?voy.pi+'/'+voy.path.length:'')+' at '+voy.x.toFixed(1)+','+voy.z.toFixed(1); }, get foundX(){ return foundX; }, landCells(k){ let n=0, l=0; for(let c=0;c<N;c++) if(regionX[c]===k){ n++; if(heights[c]>=2) l++; } return n+' land '+l; }, get tris(){ return tGeo.drawRange.count/3; }, openFinale, get ringtoss(){ return {n:rtCells.length,players:kids.filter(h=>h.pk===92&&h.st==='play').length,throws:rtThrows,hits:rtHits,rings:rtRingM.count,turn:[...rtS.values()].map(S=>S.turn+S.ph)}; },
+  addNewPlaces, herdRun(){ hrsGalT=0; }, mooseCall(){ elkCall=0; elkK=Math.max(elkK,.75); }, placeWhy:(i,j,k)=>placeCheck(i,j,k), landBridge(k,any){ let n=0, best=99, at=''; for(let c=0;c<N;c++){ if(regionX[c]===k||heights[c]<2||hidden(c)||(!any&&reachNow[c]!==1)||bld[c]) continue; const i=c%W, j=(c-i)/W; for(const d of DIRS){ for(let q=2;q<=11;q++){ const x=i+d[0]*q, y=j+d[1]*q; if(!inb(x,y)) break; const e=idx(x,y); if(heights[e]>=2){ if(regionX[e]===k){ const r=bridgeCheck({i,j},{i:x,j:y}); if(r.ok){ n++; if(r.br.n<best){ best=r.br.n; at=i+','+j+'->'+x+','+y; } } } break; } } } } return n+' bridges, shortest '+best+' at '+at; }, revealLand, voyStart, voySim(sec){ for(let q=0;q<sec;q+=.1){ time+=.1; updateVoy(.1,time); } }, get h(){ return Array.from(heights); }, get o(){ return Array.from(obj); }, get voy(){ return voy.st+' '+voy.k+' '+(voy.path?voy.pi+'/'+voy.path.length:'')+' at '+voy.x.toFixed(1)+','+voy.z.toFixed(1); }, get foundX(){ return foundX; }, landCells(k){ let n=0, l=0; for(let c=0;c<N;c++) if(regionX[c]===k){ n++; if(heights[c]>=2) l++; } return n+' land '+l; }, get tris(){ return TCH411.reduce((a,T)=>a+T.g.drawRange.count,0)/3; }, get strips411(){ return TCH411.map(T=>T.m.visible?T.g.drawRange.count/3:0); }, get rinfo411(){ return {tris:renderer.info.render.triangles,calls:renderer.info.render.calls}; }, openFinale, get ringtoss(){ return {n:rtCells.length,players:kids.filter(h=>h.pk===92&&h.st==='play').length,throws:rtThrows,hits:rtHits,rings:rtRingM.count,turn:[...rtS.values()].map(S=>S.turn+S.ph)}; },
   rtKids(){ let k=0; for(const h of kids){ if(k>=2) break; if(!(h.b&&h.ok&&h.st==='home')) continue; if(kidGo(h,x=>obj[x]===92&&!hidden(x)&&kidAt(x,h)<2,'play',40)){ h.play=h.path.length?h.path[h.path.length-1]:cellAt(h.x,h.z); h.pk=92; k++; } } return k; },
   get cabbage(){ return {n:cbCells.length,at:folk.filter(f=>f.rest&&f.cab).length,chops:cbChops,made:cbMade,fill:[...cbS.values()].map(S=>+S.fill.toFixed(2)),tr:[...cbS.values()].map(S=>+S.tr.toFixed(2)),heads:cbHeadM.count,chopper:cbChopM.count}; },
   get skis(){ return {n:skCells.length,skiers:folk.filter(f=>f.rest&&f.ski).length,trips:skiTrips,run:+skiRun.toFixed(1),tracks:skTr.length,skis:skSkiM.count,poles:skPoleM.count}; },
@@ -30377,7 +30398,8 @@ openJ(){ openJournal(); }, get blueStrait(){return {phase:bay.phase,cargo:bay.ca
   get goldfinch247(){ let at=null, scr=null; if(TH.c>=0){ const P=gfHead(TH.heads[0]); at=P.map(v=>+v.toFixed(2)); const v=new THREE.Vector3(P[0],P[1],P[2]).project(camera); scr=[Math.round((v.x*.5+.5)*vw),Math.round((-v.y*.5+.5)*vh)]; }
     return {st:GF.st,ok:gfOk(),season:gfSeason(),n:GF.n,th:TH.c,g:+TH.g.toFixed(2),birds:GF.birds.map(B=>B.st),pecks:GF.pecks,calls:GF.calls,down:gfDown.length,life:+GF.life.toFixed(1),shown:gfB.count,at,scr}; },
   goldNow(){ if(GF.st!=='off') return 'busy'; const r=gfStart(true); if(r) TH.g=Math.max(TH.g,.99); return r||'nosite'; },
-  lift345(){ for(let k=1;k<=6;k++) if(landOpen(k)) foundXT[k]=99; },
+  get lands411(){ return {H,open:[1,2,3,4,5,6,7,8].map(k=>landOpen(k)?1:0),next:nextLand(),hid7:hidden(idx(14,114))?1:0,hid8:hidden(idx(58,116))?1:0,cells:[7,8].map(k=>{ let n=0; for(let c=0;c<N;c++) if(regionX[c]===k&&heights[c]>=2) n++; return n; }),trees:[7,8].map(k=>{ let n=0; for(let c=0;c<N;c++) if(regionX[c]===k&&obj[c]===T_TREE) n++; return n; }),caches:[7,8].map(k=>{ let n=0; for(let c=0;c<N;c++) if(regionX[c]===k&&secret[c]) n++; return n; }),deeds:DEEDS.length}; },
+  lift345(){ for(let k=1;k<=8;k++) if(landOpen(k)) foundXT[k]=99; },
   get lands345(){ return {H,open:[1,2,3,4,5,6].map(k=>landOpen(k)?1:0),next:nextLand(),yard:yardInfo(),sunZ:sunZ345,hid5:hidden(idx(17,86))?1:0,hid6:hidden(idx(62,87))?1:0,cells:[5,6].map(k=>{ let n=0; for(let c=0;c<N;c++) if(regionX[c]===k&&heights[c]>=2) n++; return n; }),xt:foundXT.map(v=>+v.toFixed(1))}; },
   get hpy409(){ const r=x=>+(+x).toFixed(3); let scr=null; if(HPY.N){ hpyV.set(HPY.N[0],HPY.N[1],HPY.N[2]).project(camera); scr=[r(hpyV.x),r(hpyV.y),r(hpyV.z)]; }
     return {k:r(HPY.k),c:HPY.c,N:HPY.N&&HPY.N.map(r),why:HPY.why,sites:HPY.sites,st:HPY.st,t:r(HPY.t),next:r(HPY.next),visits:HPY.visits,lands:HPY.lands,bows:HPY.bows,bad:HPY.bad,low:r(HPY.low),dir:r(HPY.dir),pos:HPY.pos&&HPY.pos.map(r),
