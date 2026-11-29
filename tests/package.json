@@ -438,7 +438,8 @@
     "nektarnicy": "node shot.js \"\" life455.js",
     "chistilshhiki": "node shot.js \"\" life456.js",
     "dikobraz": "node shot.js \"\" life457.js",
-    "konki": "node shot.js \"\" life458.js"
+    "konki": "node shot.js \"\" life458.js",
+    "pangolin": "node shot.js \"\" life459.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
