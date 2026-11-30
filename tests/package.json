@@ -469,7 +469,8 @@
     "nerest-korallov": "node shot.js \"\" life486.js",
     "gazeli": "node shot.js \"\" life487.js",
     "fizalii": "node shot.js \"\" life488.js",
-    "nerazluchniki": "node shot.js \"\" life489.js"
+    "nerazluchniki": "node shot.js \"\" life489.js",
+    "ryba-napoleon": "node shot.js \"\" life490.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
