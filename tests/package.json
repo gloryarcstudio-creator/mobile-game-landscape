@@ -493,7 +493,8 @@
     "life510": "node shot.js \"\" life510.js",
     "life511": "node shot.js \"\" life511.js",
     "life512": "node shot.js \"\" life512.js",
-    "life513": "node shot.js \"\" life513.js"
+    "life513": "node shot.js \"\" life513.js",
+    "life514": "node shot.js \"\" life514.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
