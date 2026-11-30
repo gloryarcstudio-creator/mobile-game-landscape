@@ -84,6 +84,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheGoalsComeInOrderAndStayReached()
         {
+            jr.Rand = () => .99;   // no lucky finds while building (step U29): the rows below count none
             works.DidEarth = true;
             Assert.AreEqual(1, jr.GoalIdx());
             var h = sites.Place(15, 13, "house"); h.Prog = 1; sites.Finish(h);
