@@ -1,7 +1,7 @@
 # Сборка Unity-проекта «Терра Мир» на GitHub: тесты EditMode и APK для Android.
-# Нужны секреты репозитория UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD
-# (Settings → Secrets and variables → Actions, см. unity/README.md).
-# Пока их нет, тесты и сборка пропускаются и ничего не падает.
+# Нужны секреты репозитория UNITY_EMAIL и UNITY_PASSWORD, а также UNITY_LICENSE
+# (лицензия Personal) или UNITY_SERIAL (Plus/Pro); см. unity/README.md.
+# Пока нет логина и пароля, тесты и сборка пропускаются и ничего не падает.
 name: Unity
 
 on:
@@ -34,14 +34,18 @@ jobs:
       - id: check
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            if [ -z "$UNITY_LICENSE" ] && [ -z "$UNITY_SERIAL" ]; then
+              echo "::warning title=Нет лицензии Unity::Есть логин и пароль, но нет UNITY_LICENSE или UNITY_SERIAL."
+            fi
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Сборка пропущена::Добавьте секреты UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD (см. unity/README.md)."
+            echo "::notice title=Сборка пропущена::Добавьте секреты UNITY_EMAIL, UNITY_PASSWORD и UNITY_LICENSE (см. unity/README.md)."
           fi
 
   tests:
@@ -66,6 +70,7 @@ jobs:
         id: tests
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
@@ -113,6 +118,7 @@ jobs:
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
