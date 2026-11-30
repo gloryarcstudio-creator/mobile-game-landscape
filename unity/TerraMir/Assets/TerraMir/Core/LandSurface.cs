@@ -2,7 +2,9 @@
 // Every cell is split into S x S quads. Heights come from LandShape.SampleY at the unwarped grid point,
 // x and z are shifted by the domain warp, and each vertex gets a normal, a colour (linear RGB, like the
 // prototype's THREE.Color values) and a layer value for the terrace lines drawn by the shader.
-// Not ported yet: region tints (colorBayTerrain), paths and paving, buried caches; they arrive with later stages.
+// The bay's regions tint the ground (colorBayTerrain, U3): sand on the fishing cape, a green forest band in the
+// south, grey stone in the north-west and north, snow on the mountain island. Paths and buried caches too.
+// Not ported yet: paving (pavedCells284) and the per-vertex region mask the prototype's shader uses for plants.
 using System;
 using static TerraMir.Core.TerraMath;
 
@@ -47,9 +49,61 @@ namespace TerraMir.Core
         }
 
         static readonly double[] cGrassLo = C(0x7fb35c), cGrassHi = C(0xb9dc8c), cEarth = C(0xb99a6b), cEarthDk = C(0x917450), cSand = C(0xe9dfae),
-            cRockTop = C(0xb7bcb6), cRockSide = C(0x858c8e), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d),
+            cRockTop = C(0xb7bcb6), cRockSide = C(0x858c8e), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d), cPath = C(0xdcc998),
             cWetSand119 = C(0xe4d2a4), cShoal119 = C(0x98c5b2), cShelf119 = C(0x5f9ca5), cBed119 = C(0x24597d),
             cCliff119 = C(0xb6a788), cCliffShade119 = C(0x788d88), cSnow = { .91, .95, .97 };
+
+        // regionColors and regionSoil283, in bayWeights283 order: sand, jungle (forest), rock, snow
+        static readonly double[][] regionColor = { C(0xf0ce8f), C(0x38a34c), C(0xa6afa3), C(0xe0eef3) },
+            regionSoil = { C(0xb69b76), C(0x657253), C(0x838f90), C(0x9daeb6) };
+
+        // v283: curved borders between the bay's regions (bayWeights283). a = sand, jungle, rock, snow, each 0..1;
+        // what is left is meadow.
+        public static void BayWeights(double x, double z, double[] a)
+        {
+            double xx = x + 1.15 * Math.Sin(z * .30 + x * .11) + .48 * Math.Sin(z * .79 - x * .23);
+            double zz = z + .92 * Math.Sin(x * .31 - z * .13) + .42 * Math.Sin(x * .72 + z * .26);
+            double snow = SStep(-1.4, 2.5, Math.Min(xx - 53, 23 - zz));
+            double forestBand = Math.Min(Math.Min(zz - 29, 43 - zz), 47 - xx);
+            double westernGrove = (1 - Hypot((xx - 13) / 12, (zz - 54) / 10)) * 5;
+            double easternGrove = (1 - Hypot((xx - 61) / 7, (zz - 35) / 7)) * 4;
+            double jungle = SStep(-1.3, 2.7, Math.Max(forestBand, Math.Max(westernGrove, easternGrove))) * (1 - snow);
+            double sand = SStep(-.8, 1.8, Math.Min(Math.Min(xx - 23, 34 - xx), Math.Min(zz - 11, 23 - zz))) * (1 - snow) * (1 - jungle);
+            double rocky = Math.Max((1 - Math.Sqrt((xx - 7) * (xx - 7) / 37 + (zz - 7) * (zz - 7) / 23)) * 4, Math.Min(Math.Min(xx - 38, 49 - xx), 19 - zz));
+            double rock = SStep(-.7, 1.8, rocky) * (1 - snow) * (1 - jungle) * (1 - sand);
+            a[0] = sand; a[1] = jungle; a[2] = rock; a[3] = snow;
+        }
+
+        static double Hypot(double a, double b) => Math.Sqrt(a * a + b * b);
+
+        // bayRegion(x,z): the region that wins at a point, if any wins clearly
+        public static string BayRegion(double x, double z)
+        {
+            var a = new double[4]; BayWeights(x, z, a);
+            double best = .44; string kind = "meadow"; string[] keys = { "sand", "jungle", "rock", "snow" };
+            for (int k = 0; k < 4; k++) if (a[k] > best) { best = a[k]; kind = keys[k]; }
+            return kind;
+        }
+
+        readonly double[] bayW = new double[4];
+
+        // colorBayTerrain(x,z,y,side,path,v) for the meadow biome of the main game
+        void ColorBayTerrain(double x, double z, double y, double side, double path)
+        {
+            double WATER = LandShape.WATER;
+            if (path > .55 || y < WATER + .08) return;
+            BayWeights(x, z, bayW);
+            double dry = SStep(WATER - .10, WATER + .25, y), clear = 1 - SStep(.18, .55, path);
+            double patch = .5 + .5 * Math.Sin(x * .47 + z * .38 + Math.Sin(z * .61));
+            for (int k = 0; k < 4; k++)
+            {
+                double weight = bayW[k] * dry * clear;
+                if (weight < .001) continue;
+                MixIn(regionColor[k], weight * (k == 2 ? .60 : k == 1 ? .82 : .90));
+                MixIn(regionSoil[k], weight * side * (k == 3 ? .64 : .55));
+                if (k == 1) MixIn(regionSoil[1], weight * (.025 + .045 * patch) * (1 - side));
+            }
+        }
 
         double o0, o1, o2; // the prototype's shared "out" colour
         void Mix3(double[] a, double[] b, double t) { o0 = a[0] + (b[0] - a[0]) * t; o1 = a[1] + (b[1] - a[1]) * t; o2 = a[2] + (b[2] - a[2]) * t; }
@@ -89,9 +143,13 @@ namespace TerraMir.Core
                     double so = SelOK[c00] * w00 + SelOK[c10] * w10 + SelOK[c01] * w01 + SelOK[c11] * w11;
                     double sb = SelBad[c00] * w00 + SelBad[c10] * w10 + SelBad[c01] * w01 + SelBad[c11] * w11;
                     double fl = Flash[c00] * w00 + Flash[c10] * w10 + Flash[c01] * w01 + Flash[c11] * w11;
+                    double pth = Land.Path[c00] * w00 + Land.Path[c10] * w10 + Land.Path[c01] * w01 + Land.Path[c11] * w11;
+                    double scr = Land.Secret[c00] * w00 + Land.Secret[c10] * w10 + Land.Secret[c01] * w01 + Land.Secret[c11] * w11;
                     double patch = (VNoise(x * .65 + 3, z * .65 + 8) - .5) * .14;
                     double meadowVar = .09 + .27 * VNoise(x * .24 + 9, z * .24 - 4) + .21 * (VNoise(x * .81, z * .81) - .5);
                     Mix3(cGrassLo, cGrassHi, Clamp((y - 1.2) / (8 * STEP - 1.2) * .84 + patch + meadowVar, 0, 1));
+                    if (scr > .3) MixIn(cEarthDk, SStep(.42, .7, scr) * .62);
+                    if (pth > .3) MixIn(cPath, SStep(.36, .56, pth) * (.82 + patch * 1.5));
                     double k = SStep(.06, .26, 1 - ny);
                     if (k > 0)
                     {
@@ -104,6 +162,7 @@ namespace TerraMir.Core
                     double alpine = SStep(4.2, 6.6, y), snow = SStep(6.6, 8.2, y + (VNoise(x * .6, z * .6) - .5) * .5);
                     if (alpine > 0) MixIn(cRockTop, alpine * (.4 + .4 * k));
                     if (snow > 0) MixIn(cSnow, snow * (1 - k * .7));
+                    ColorBayTerrain(x, z, y, k, pth);
                     double coastal = w00 * (Land.Heights[c00] < 2 ? 1 : 0) + w10 * (Land.Heights[c10] < 2 ? 1 : 0) + w01 * (Land.Heights[c01] < 2 ? 1 : 0) + w11 * (Land.Heights[c11] < 2 ? 1 : 0);
                     if (y < WATER + .25 && coastal > .015) MixIn(cSand, SStep(.035, .45, coastal) * (1 - SStep(WATER + .13, WATER + .25, y)));
                     if (y < WATER)

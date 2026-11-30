@@ -61,6 +61,45 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void GroundColoursMatchPrototype()
+        {
+            var w = World();
+            Assert.IsNotNull(w.goldenCol); Assert.AreEqual(5000 * 4, w.goldenCol.Length);
+            var land = LandShape.FromWorld(w);
+            var s = new LandSurface(land);
+            s.RebuildAll();
+            int bad = 0; double worst = 0; string first = null;
+            for (int k = 0; k + 3 < w.goldenCol.Length; k += 4)
+            {
+                int v = (int)w.goldenCol[k];
+                double e = 0;
+                for (int q = 0; q < 3; q++) e = Math.Max(e, Math.Abs(s.Col[v * 3 + q] - w.goldenCol[k + 1 + q]));
+                if (e > worst) worst = e;
+                if (e > 2e-4)
+                {
+                    bad++;
+                    if (first == null) first = $"vertex {v} (x={(double)(v % s.NX) / LandSurface.S:0.###}, z={(double)(v / s.NX) / LandSurface.S:0.###}): C# {s.Col[v * 3]:0.#####} {s.Col[v * 3 + 1]:0.#####} {s.Col[v * 3 + 2]:0.#####}, prototype {w.goldenCol[k + 1]} {w.goldenCol[k + 2]} {w.goldenCol[k + 3]}";
+                }
+            }
+            Assert.AreEqual(0, bad, $"{bad} of 5000 vertex colours differ, worst {worst:0.######}; first: {first}");
+        }
+
+        [Test]
+        public void BayRegionsSitWhereThePrototypePutsThem()
+        {
+            // bayPlaces: Седые скалы, Рыбачий мыс, Южная чаща, Белое нагорье; the home bay and the far south stay meadow
+            Assert.AreEqual("rock", LandSurface.BayRegion(8, 8));
+            Assert.AreEqual("sand", LandSurface.BayRegion(26, 17));
+            Assert.AreEqual("jungle", LandSurface.BayRegion(21, 34));
+            Assert.AreEqual("snow", LandSurface.BayRegion(61, 11));
+            Assert.AreEqual("meadow", LandSurface.BayRegion(14, 14));
+            Assert.AreEqual("meadow", LandSurface.BayRegion(30, 112));
+            var land = LandShape.FromWorld(World());
+            int caches = 0; foreach (var b in land.Secret) caches += b;
+            Assert.AreEqual(16, caches, "buried caches in a new game");
+        }
+
+        [Test]
         public void RaisedCellEasesToNewHeight()
         {
             var land = LandShape.FromWorld(World());

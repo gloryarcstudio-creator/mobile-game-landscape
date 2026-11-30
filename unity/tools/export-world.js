@@ -1,7 +1,8 @@
 // Exports the starting world of the HTML5 prototype for the Unity project:
 //   heights, rock and land numbers per cell, which lands are open, the start camera,
 //   the island/east/far-shore masks behind hidden(), the cloud puffs (buildClouds) and land centres, and reference values the Unity tests compare against:
-//   ground heights (the prototype's own sampleY), hidden(c), nearCoast73(c) and the earthCost73 table.
+//   ground heights (the prototype's own sampleY), ground colours (tCol), hidden(c), nearCoast73(c) and the earthCost73 table.
+//   Also the paths (pathM) and the buried caches (secret), as cell, value pairs.
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -21,7 +22,9 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
     'puffs:puffs.flatMap(p=>[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4),+p.s.toFixed(4),+p.ph.toFixed(5),p.b,p.bank?1:0]),landC:[0,1,2,3,4,5,6,7,8].flatMap(k=>k?[LANDS[k].cx,LANDS[k].cz]:[0,0]),' +
     'base:Array.from(baseH),rb:Array.from(regionB),rc:Array.from(regionC),rd:Array.from(regionD),found:found?1:0,foundC:foundC?1:0,foundD:foundD?1:0,' +
     'hidden:Array.from({length:N},(_,c)=>hidden(c)?1:0),near:Array.from({length:N},(_,c)=>nearCoast73(c)?1:0),bridges:bridges.length,' +
-    'costs:(()=>{ const o=[]; for(let a=MINL;a<=MAXL;a++) for(let b=MINL;b<=MAXL;b++) o.push(earthCost73(a,b)); return o; })()}; }, __sy(x,z){ return sampleY(x,z); },');
+    'costs:(()=>{ const o=[]; for(let a=MINL;a<=MAXL;a++) for(let b=MINL;b<=MAXL;b++) o.push(earthCost73(a,b)); return o; })(),' +
+    'path:Array.from(pathM).flatMap((v,c)=>v?[c,v]:[]),secret:Array.from(secret).flatMap((v,c)=>v?[c,v]:[]),nx:NX,biome}; }, __sy(x,z){ return sampleY(x,z); },' +
+    ' __col(vs){ return vs.flatMap(v=>[v,+tCol[v*3].toFixed(6),+tCol[v*3+1].toFixed(6),+tCol[v*3+2].toFixed(6)]); },');
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + body + '</body></html>';
   const threeFile = (() => { try { return require.resolve('three/build/three.min.js'); } catch (e) { return path.join(root, 'tests', 'node_modules', 'three', 'build', 'three.min.js'); } })();
   const three = fs.readFileSync(threeFile, 'utf8');
@@ -49,12 +52,19 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
   for (let k = 0; k < 2400; k++) pts.push([+(0.2 + rnd() * (w.W - 0.4)).toFixed(4), +(0.2 + rnd() * (w.H - 0.4)).toFixed(4)]);
   for (const z of [12, 37.5, 61, 98.25]) for (let a = 0; a <= w.W * 7; a += 3) pts.push([a / 7, z]);
   const golden = await page.evaluate(P => { const o = []; for (const [x, z] of P) o.push(x, z, window.__game.__sy(x, z)); return o; }, pts);
+  // ground colours (tCol, the vertex colours of rebuild()) at fixed vertices: the whole map, the old bay twice as dense
+  if (w.biome !== 'meadow') throw new Error('the start world is not the meadow biome');
+  const NZ = w.H * 7 + 1, vs = [];
+  for (let k = 0; k < 2500; k++) vs.push(Math.floor(rnd() * w.nx * NZ));
+  for (let k = 0; k < 2500; k++) vs.push(Math.floor(rnd() * 60 * 7) * w.nx + Math.floor(rnd() * w.nx));
+  const goldenCol = await page.evaluate(V => window.__game.__col(V), vs);
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
   const data = { version: w.version, w: w.W, h: w.H, heights: w.heights, rock: w.rock, region: w.region, open: w.open,
     baseH: w.base, rb: w.rb, rc: w.rc, rd: w.rd, puffs: w.puffs, landC: w.landC, found: w.found, foundC: w.foundC, foundD: w.foundD,
-    goldenHidden: w.hidden, goldenNear: w.near, goldenCost: w.costs, golden,
+    path: w.path, secret: w.secret,
+    goldenHidden: w.hidden, goldenNear: w.near, goldenCost: w.costs, golden, goldenCol,
     camX: w.cam.tx, camZ: w.cam.tz, camYaw: w.cam.yaw, camPitch: w.cam.pitch, camDist: w.cam.dist };
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(data));

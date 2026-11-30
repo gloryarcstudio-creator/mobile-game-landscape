@@ -19,11 +19,13 @@ namespace TerraMir.Core
         public readonly float[] TgtY;
         public readonly byte[] Rock;
         public readonly byte[] Region;
+        public readonly byte[] Path;     // 1 on a laid path or shore deck (pathM); empty in a new game
+        public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
 
         public LandShape(int w, int h)
         {
             W = w; H = h; N = w * h;
-            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N];
+            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N];
         }
 
         public static LandShape FromWorld(WorldData d)
@@ -36,7 +38,15 @@ namespace TerraMir.Core
                 s.Rock[c] = (byte)(d.rock != null && c < d.rock.Length ? d.rock[c] : 0);
                 s.Region[c] = (byte)(d.region != null && c < d.region.Length ? d.region[c] : 0);
             }
+            Pairs(d.path, s.Path); Pairs(d.secret, s.Secret);
             return s;
+        }
+
+        // cell, value pairs (the export lists only the cells that are set)
+        static void Pairs(int[] src, byte[] dst)
+        {
+            if (src == null) return;
+            for (int k = 0; k + 1 < src.Length; k += 2) if (src[k] >= 0 && src[k] < dst.Length) dst[src[k]] = (byte)src[k + 1];
         }
 
         public static double LevelY(int level) => level * STEP;
