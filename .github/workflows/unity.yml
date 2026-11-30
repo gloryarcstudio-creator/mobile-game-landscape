@@ -46,6 +46,20 @@ jobs:
             echo "::notice title=Сборка пропущена::Добавьте секреты UNITY_EMAIL и UNITY_PASSWORD (см. unity/README.md)."
           fi
 
+      - name: Параметры game-ci CLI (временно)
+        run: |
+          d="$RUNNER_TEMP/gc"; mkdir -p "$d"
+          curl -fsSL https://github.com/game-ci/cli/releases/download/v0.1.77/game-ci-linux-x64.tar.gz | tar xz -C "$d"
+          strings -n 3 "$d/game-ci" > "$d/s.txt"
+          echo "== option names"; grep -oE '\.option\(\s*"[A-Za-z]+"' "$d/s.txt" | sort -u | tr '\n' ' '; echo
+          echo "== commands"; grep -n -E 'command: ?["'"'"'`][a-z]' "$d/s.txt" | cut -c1-200 | head -40
+          for pat in 'Unknown argument' 'versioningStrategy' '"docker", {' 'docker: {' 'mode: {' 'buildMethod: {' 'targetPlatform: {' 'providerStrategy: {'; do
+            echo "== $pat"; grep -n -m6 -F "$pat" "$d/s.txt" | cut -c1-200
+          done
+          n=$(grep -n -m1 -F 'buildMethod: {' "$d/s.txt" | cut -d: -f1); [ -n "$n" ] && sed -n "$((n-120)),$((n+60))p" "$d/s.txt" | cut -c1-180
+          n=$(grep -n -m1 -F 'docker: {' "$d/s.txt" | cut -d: -f1); [ -n "$n" ] && sed -n "$((n-40)),$((n+40))p" "$d/s.txt" | cut -c1-180
+          true
+
   tests:
     name: Тесты EditMode
     needs: secrets
