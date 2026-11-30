@@ -22,11 +22,12 @@ namespace TerraMir.Core
         public readonly byte[] Path;     // 1 on a laid path or shore deck (pathM); empty in a new game
         public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
+        public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
 
         public LandShape(int w, int h)
         {
             W = w; H = h; N = w * h;
-            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N]; Obj = new byte[N];
+            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
         }
 
         public static LandShape FromWorld(WorldData d)
@@ -39,7 +40,7 @@ namespace TerraMir.Core
                 s.Rock[c] = (byte)(d.rock != null && c < d.rock.Length ? d.rock[c] : 0);
                 s.Region[c] = (byte)(d.region != null && c < d.region.Length ? d.region[c] : 0);
             }
-            Pairs(d.path, s.Path); Pairs(d.secret, s.Secret); Pairs(d.obj, s.Obj);
+            Pairs(d.path, s.Path); Pairs(d.secret, s.Secret); Pairs(d.obj, s.Obj); Pairs(d.bld, s.Bld);
             return s;
         }
 

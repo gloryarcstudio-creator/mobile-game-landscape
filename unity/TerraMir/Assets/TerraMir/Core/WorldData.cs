@@ -23,6 +23,8 @@ namespace TerraMir.Core
         // Objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret) as cell, value pairs;
         // only the cells that are set.
         public int[] obj, path, secret;
+        // bld: cells under a building (building number + 1), as cell, value pairs
+        public int[] bld;
         // Reference heights from the prototype's sampleY at fixed points: x, z, y repeated.
         // The edit-mode tests compare LandShape.SampleY with them.
         public double[] golden;

@@ -3,7 +3,8 @@
 //   the island/east/far-shore masks behind hidden(), the cloud puffs (buildClouds) and land centres, and reference values the Unity tests compare against:
 //   ground heights (the prototype's own sampleY), ground colours (tCol), hidden(c), nearCoast73(c) and the earthCost73 table.
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
-//   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices) and Textures/twig.png, leaf.png.
+//   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
+//   and buildings.bytes (the hall and the ruins of a new game, their meshes and places).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -13,6 +14,9 @@ const req = m => { try { return require(m); } catch (e) { return require(path.jo
 const { chromium } = req('playwright');
 const src = process.argv[2] || path.join(root, 'prototype', 'landscape.html');
 const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'TerraMir', 'Resources', 'TerraMir', 'world.json');
+
+const i32 = v => { const b = Buffer.alloc(4); b.writeInt32LE(v); return b; };
+const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.writeFloatLE(v, k * 4)); return b; };
 
 (async () => {
   let body = fs.readFileSync(src, 'utf8');
@@ -24,13 +28,17 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
     'base:Array.from(baseH),rb:Array.from(regionB),rc:Array.from(regionC),rd:Array.from(regionD),found:found?1:0,foundC:foundC?1:0,foundD:foundD?1:0,' +
     'hidden:Array.from({length:N},(_,c)=>hidden(c)?1:0),near:Array.from({length:N},(_,c)=>nearCoast73(c)?1:0),bridges:bridges.length,' +
     'costs:(()=>{ const o=[]; for(let a=MINL;a<=MAXL;a++) for(let b=MINL;b<=MAXL;b++) o.push(earthCost73(a,b)); return o; })(),' +
-    'obj:Array.from(obj).flatMap((v,c)=>v?[c,v]:[]),path:Array.from(pathM).flatMap((v,c)=>v?[c,v]:[]),secret:Array.from(secret).flatMap((v,c)=>v?[c,v]:[]),nx:NX,biome}; }, __sy(x,z){ return sampleY(x,z); },' +
+    'obj:Array.from(obj).flatMap((v,c)=>v?[c,v]:[]),bld:Array.from(bld).flatMap((v,c)=>v?[c,v]:[]),path:Array.from(pathM).flatMap((v,c)=>v?[c,v]:[]),secret:Array.from(secret).flatMap((v,c)=>v?[c,v]:[]),nx:NX,biome}; }, __sy(x,z){ return sampleY(x,z); },' +
     ' __col(vs){ return vs.flatMap(v=>[v,+tCol[v*3].toFixed(6),+tCol[v*3+1].toFixed(6),+tCol[v*3+2].toFixed(6)]); },' +
     // tree, bush and boulder meshes (the prototype builds them in code), their first instance matrices, and the leaf textures
     ' __meshes(){ const r=v=>+v.toFixed(5), geo=g=>{ const a=g.attributes, n=a.position.count, f=(at,k)=>at?Array.from(at.array).map(r):[];' +
     '   return {n, pos:f(a.position), nor:f(a.normal), col:f(a.color), twig:f(a.twig118), idx:g.index?Array.from(g.index.array):Array.from({length:n},(_,k)=>k)}; };' +
     '   const list=["birch","fir","snow","rock","sand","jungle"].map(k=>[k,bayTrees[k].geometry,bayTrees[k]]).concat([["meadow",treeMesh.geometry,treeMesh],["blossom",orchMesh.geometry,orchMesh],["boulder",rockMesh.geometry,rockMesh],["bush",bushMesh.geometry,bushMesh]]);' +
     '   return list.map(([name,g,m])=>({name, ...geo(g), count:m.count, first:Array.from(m.instanceMatrix.array.slice(0,16*Math.min(m.count,12))).map(r)})); },' +
+    // buildings of a new game (the hall and the ruins): one flat-shaded, vertex-coloured mesh each, not indexed
+    ' __blds(){ return buildings.map((b,q)=>{ const e=bldMeshes[q], g=e.m.geometry; e.m.updateMatrixWorld(true);' +
+    '   if(g.index) throw new Error("indexed building mesh "+b.t); if(e.m.material!==matFlat) throw new Error("building "+b.t+" is not matFlat");' +
+    '   return {t:b.t,i:b.i,j:b.j,ruin:!!b.ruin,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; }); },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
@@ -70,12 +78,13 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
   const goldenCol = await page.evaluate(V => window.__game.__col(V), vs);
   const meshes = await page.evaluate(() => window.__game.__meshes());
   const tex = await page.evaluate(() => window.__game.__tex());
+  const blds = await page.evaluate(() => window.__game.__blds());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
   const data = { version: w.version, w: w.W, h: w.H, heights: w.heights, rock: w.rock, region: w.region, open: w.open,
     baseH: w.base, rb: w.rb, rc: w.rc, rd: w.rd, puffs: w.puffs, landC: w.landC, found: w.found, foundC: w.foundC, foundD: w.foundD,
-    obj: w.obj, path: w.path, secret: w.secret,
+    obj: w.obj, bld: w.bld, path: w.path, secret: w.secret,
     goldenHidden: w.hidden, goldenNear: w.near, goldenCost: w.costs, golden, goldenCol,
     camX: w.cam.tx, camZ: w.cam.tz, camYaw: w.cam.yaw, camPitch: w.cam.pitch, camDist: w.cam.dist };
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -85,6 +94,15 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
   const texDir = path.join(path.dirname(out), 'Textures');
   fs.mkdirSync(texDir, { recursive: true });
   for (const k of ['twig', 'leaf']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));
+  // buildings.bytes (little-endian): "TMB1", int count; per building: int name length, UTF-8 name, int i, j, ruin, visible,
+  // float[16] world matrix (column-major, prototype coordinates), int vertex count n, float[3n] positions, float[3n] colours
+  const parts = [Buffer.from('TMB1'), i32(blds.length)];
+  for (const b of blds) {
+    const name = Buffer.from(b.t, 'utf8');
+    parts.push(i32(name.length), name, i32(b.i), i32(b.j), i32(b.ruin ? 1 : 0), i32(b.visible ? 1 : 0), f32(b.m), i32(b.pos.length / 3), f32(b.pos), f32(b.col));
+  }
+  fs.writeFileSync(path.join(path.dirname(out), 'buildings.bytes'), Buffer.concat(parts));
+  console.log('buildings', blds.map(b => b.t + ':' + b.pos.length / 3 + (b.visible ? '' : '(hidden)')).join(' '));
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));
   console.log('world v' + w.version, w.W + 'x' + w.H, 'golden points', golden.length / 3, '->', out);
 })().catch(e => { console.error(e); process.exit(1); });
