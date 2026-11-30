@@ -68,6 +68,7 @@ namespace TerraMir
             Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock) { Sites = Sites };
             Sites.Folk = Folk;
             Folk.EarthBusy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c);
+            Folk.Bay = new Bay(Land, Sites, Works.Stock) { Folk = Folk };   // step U20: the crossing to the fishers
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))

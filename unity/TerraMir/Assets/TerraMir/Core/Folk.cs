@@ -42,6 +42,7 @@ namespace TerraMir.Core
             public int CarryN;
             public Building Role;        // f.role: the workplace, null for a free resident
             public bool Hw;              // f.hw: at a housewarming, hopping while the party lasts (step U17)
+            public bool BayParcel;       // f.bayParcel: carries the fishers' basket from the pier (step U20)
         }
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
@@ -156,6 +157,7 @@ namespace TerraMir.Core
 
         void Arrive(Person f)
         {
+            if (f.Next == "bayCargo") { CollectBayFish(f); return; }
             if (f.Next == "work")
             {
                 f.State = "work"; f.Wt = f.JobKind != null && WORK_T.TryGetValue(f.JobKind, out double wt) ? wt : WORK_CLEAR;   // a site ignores wt
@@ -169,6 +171,36 @@ namespace TerraMir.Core
                 HwArrive();
             }
             else f.State = "idle";
+        }
+
+        // ---------- the fishers' basket (step U20) ----------
+
+        public Bay Bay;
+
+        public bool HasBayParcel() { foreach (var f in People) if (f.BayParcel) return true; return false; }
+        public bool HasJob(string kind) { foreach (var f in People) if (f.JobKind == kind) return true; return false; }
+
+        // deliverBayFish(): the first free idle resident who can walk to the pier goes for the basket
+        public void DeliverBayFish(Building pier)
+        {
+            if (Sites == null || pier == null) return;
+            foreach (var f in People)
+            {
+                if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw) continue;
+                var path = BfsPath(CellOf(f), c => Sites.InRing(c, pier));
+                if (path == null) continue;
+                f.JobKind = "bayCargo"; Go(f, path, "bayCargo");
+                return;
+            }
+        }
+
+        // collectBayFish(f): the basket becomes what the resident carries to the store
+        void CollectBayFish(Person f)
+        {
+            f.JobKind = null;
+            if (Bay == null || Bay.Cargo == 0) { f.State = "idle"; return; }
+            f.Path = null; f.Next = "idle"; f.CarryR = "food"; f.CarryN = Bay.Cargo; f.BayParcel = true; Bay.Cargo = 0;
+            f.State = "idle"; f.Wait = 0;
         }
 
         // abortJob(f)
@@ -489,6 +521,7 @@ namespace TerraMir.Core
         void Deposit(Person f)
         {
             if (f.CarryR == null) return;
+            if (f.BayParcel) { f.BayParcel = false; if (Bay != null) Bay.Deliveries++; ChronOnce("bay-first-delivery"); }
             Stock.Add(f.CarryR, f.CarryN);
             Gained?.Invoke(f, f.CarryR, f.CarryN);
             if (Stock.Get(f.CarryR) >= STORE_BASE && fullSaid.Add(f.CarryR))
@@ -526,6 +559,7 @@ namespace TerraMir.Core
             Arrivals(dt);
             Grow(dt);
             Spread(dt);
+            Bay?.Update(dt);
             foreach (var f in People)
             {
                 int c = CellOf(f);

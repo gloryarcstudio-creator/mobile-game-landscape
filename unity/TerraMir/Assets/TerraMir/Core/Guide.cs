@@ -1,6 +1,7 @@
 // The «Синий пролив» guide (step U15): the prototype's next-step card for the chapters Unity already has.
 // phaseInfo() names the chapter (the first change of the shore, the first house, the woodcutters' lodge, the
-// gatherer's hut, the pier (U18), then the crossing to the fishers, which comes later), waiting122() finds its building site while it is being
+// gatherer's hut, the pier (U18), the crossing to the fishers and their first basket (U20), then the harbour
+// office, which comes later), waiting122() finds its building site while it is being
 // built, and syncBayUI() writes the card: «СЛЕДУЮЩИЙ ШАГ» with a short task, or «ИДЁТ СТРОЙКА» with the site's
 // progress. earthDemo() finds a shore cell near the hall with shallow water beside it; the card's first press
 // drags the shore out there once, so the player sees how it works (nextStep122).
@@ -21,8 +22,13 @@ namespace TerraMir.Core
             if (!Complete(sites, "lumber")) return new[] { "Лес у берега", "Поставьте дом лесорубов возле деревьев. Первый работник начнёт приносить брёвна на склад.", "Выбрать место · 3 бревна", "lumber" };
             if (!Complete(sites, "gather")) return new[] { "Еда для соседей", "Собиратель пополняет запасы ягодами. Когда в готовом доме есть место и в ратуше есть еда, приходит новый житель.", "Выбрать место · 3 бревна", "gather" };
             if (!Complete(sites, "pier")) return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
-            // bay.phase 'home': the crossing itself comes in a later step
-            return new[] { "Плыть к рыбакам", "С причала видны три рыбацких дома. Ваша лодка готова к первому переходу.", "Пересечь пролив", "sail" };
+            var bay = sites.Folk?.Bay;
+            if (bay == null || bay.Phase == "home") return new[] { "Плыть к рыбакам", "С причала видны три рыбацких дома. Ваша лодка готова к первому переходу.", "Пересечь пролив", "sail" };
+            if (bay.Deliveries == 0 && bay.Moving) return new[] { "Лодка в пути", bay.Phase == "outbound" ? "Лодка огибает отмели на пути к рыбакам." : "Рыбаки везут в город первую корзину.", "Показать лодку", "boat" };
+            if (bay.Phase == "visit") return new[] { "Просьба рыбаков", "У мыса сломан настил. Помогите соседям — они поделятся чертежом дома на сваях и привезут рыбу.", "Починить · 4 бревна", "sail" };
+            if (bay.Deliveries == 0) return new[] { "Рыбаки у причала", "Свободный житель заберёт корзину рыбы и отнесёт её на склад. Если все заняты, освободите одного работника.", "Показать причал", "port" };
+            // the harbour office (bay.project) comes in a later step
+            return new[] { "Большая гавань", "Маршрут открыт. Можно заложить портовую контору у причала: 10 камня, 10 минут. Стройка продолжится после выхода.", "Заложить · 10 камня", "office" };
         }
 
         static bool Complete(Construction sites, string t)

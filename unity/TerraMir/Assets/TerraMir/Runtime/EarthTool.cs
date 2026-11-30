@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U19";
+        public const string Cycle = "U20";
 
         public LandView View;
         public CameraRig Rig;
@@ -49,6 +49,7 @@ namespace TerraMir
             houses = View.GetComponent<BuildingView>();
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : msg.StartsWith("Причал готов") ? 3.5f : 3.2f);
+            View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
         }
@@ -139,11 +140,34 @@ namespace TerraMir
                 return;
             }
             if (k == "sail") { Sail(); return; }
+            if (k == "boat")
+            {
+                // «Показать лодку»: the camera goes to the boat
+                SetEarth(false); clearMode = false; SetBuild(false); selB = null;
+                View.Folk.Bay.Pose(out double x, out double z, out _);
+                Rig.FlyTo((float)x, (float)z, Mathf.Min(Rig.dist, 30));
+                return;
+            }
+            if (k == "port")
+            {
+                // «Показать причал»: the pier and its panel
+                var p = View.Folk.Bay.Port();
+                if (p == null) return;
+                SetEarth(false); clearMode = false; SetBuild(false);
+                selB = p;
+                Rig.FlyTo(p.I + 1, p.J + 1, 23);
+                return;
+            }
             Toast(info[0] + ": это появится в следующих циклах переноса", false, 3.5f);
         }
 
-        // baySail(): the crossing to the fishers is not ported yet
-        void Sail() => Toast("Переход через Синий пролив появится в следующих циклах переноса", false, 3.5f);
+        // baySail(): set off for the fishers' cape, or mend their boardwalk there; without a pier, choose one
+        void Sail()
+        {
+            string r = View.Folk.Bay.Sail();
+            if (r == "pier") { SetEarth(false); clearMode = false; selB = null; SetBuild(true); ChooseKind("pier"); }
+            else if (r == "sail") { selB = null; Rig.FlyTo(23, 16, 35); }
+        }
 
         // setHouse(p): the outline's corner under the finger, and whether the place fits
         void SetHouse(double x, double z)
@@ -435,8 +459,9 @@ namespace TerraMir
                 bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market";
-                // pAct: «Улучшить», or «Плыть к рыбакам» on a finished pier (the crossing comes in a later step)
-                string act = up ? "Улучшить" : selB.T == "pier" && selB.Done ? "Плыть к рыбакам" : null;
+                // pAct: «Улучшить», or on a finished pier «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
+                string bayPhase = View.Folk.Bay.Phase;
+                string act = up ? "Улучшить" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;

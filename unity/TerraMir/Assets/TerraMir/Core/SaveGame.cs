@@ -2,7 +2,8 @@
 // h levels, r rock, o objects (cell, type pairs), mk marks, pa paths, sec caches, b buildings (t, i, j, style,
 // done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
-// lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), and lk.
+// lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), lk, and
+// bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk).
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -27,6 +28,19 @@ namespace TerraMir.Core
     }
 
     [Serializable]
+    public sealed class SavedBay
+    {
+        public string phase;          // bay.phase; empty in a save made before step U20: home
+        public int[] route;
+        public int leg;
+        public double legTime;
+        public int cargo;             // with the baskets residents were carrying, as the prototype saves it
+        public int deliveries;
+        public double nextTrip;
+        public bool stilt;            // bay.licensed.stiltPlan
+    }
+
+    [Serializable]
     public sealed class SaveData
     {
         public int v;
@@ -40,6 +54,7 @@ namespace TerraMir.Core
         public int pop;
         public string[] homes;
         public string[] lk;   // chronKeys: things that happen only once, such as the first housewarming's toast
+        public SavedBay bay;  // the crossing to the fishers (step U20)
     }
 
     public static class SaveGame
@@ -78,7 +93,28 @@ namespace TerraMir.Core
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
                 lk = new List<string>(folk.ChronKeys).ToArray(),
+                bay = CaptureBay(folk),
             };
+        }
+
+        static SavedBay CaptureBay(Folk folk)
+        {
+            var y = folk.Bay;
+            if (y == null) return new SavedBay { phase = "home", route = new int[0] };
+            int cargo = y.Cargo;
+            foreach (var f in folk.People) if (f.BayParcel && f.CarryR != null) cargo += f.CarryN;
+            return new SavedBay { phase = y.Phase, route = y.Route.ToArray(), leg = y.Leg, legTime = y.LegTime, cargo = cargo, deliveries = y.Deliveries, nextTrip = y.NextTrip, stilt = y.StiltPlan };
+        }
+
+        static void ApplyBay(SavedBay s, Bay y, int n)
+        {
+            y.Phase = "home"; y.Route = new List<int>(); y.Leg = 0; y.LegTime = 0; y.Cargo = 0; y.Deliveries = 0; y.NextTrip = 0; y.StiltPlan = false;
+            if (s == null || string.IsNullOrEmpty(s.phase)) return;
+            if (s.phase != "home" && s.phase != "outbound" && s.phase != "visit" && s.phase != "inbound" && s.phase != "docked") return;
+            y.Phase = s.phase;
+            if (s.route != null) foreach (int c in s.route) if (c >= 0 && c < n) y.Route.Add(c);
+            y.Leg = Math.Min(Math.Max(s.leg, 0), Math.Max(0, y.Route.Count - 1)); y.LegTime = Math.Min(Math.Max(s.legTime, 0), 1);
+            y.Cargo = Math.Max(0, s.cargo); y.Deliveries = Math.Max(0, s.deliveries); y.NextTrip = s.nextTrip; y.StiltPlan = s.stilt;
         }
 
         // why a save cannot be loaded into this world, "" when it can
@@ -141,6 +177,7 @@ namespace TerraMir.Core
             if (s.homes != null)
                 for (int k = 0; k < s.homes.Length && k < folk.People.Count; k++)
                     if (!string.IsNullOrEmpty(s.homes[k])) folk.Homes[k] = s.homes[k];
+            if (folk.Bay != null) ApplyBay(s.bay, folk.Bay, n);
             land.ObjVersion++;
             return true;
         }

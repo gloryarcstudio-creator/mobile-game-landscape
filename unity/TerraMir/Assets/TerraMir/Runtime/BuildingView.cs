@@ -2,6 +2,9 @@
 // and the harbour from Glory's Terra-Mir file (step U7: quays, fishing huts, boats where they rest at start).
 // They are flat shaded like matFlat: every triangle gets its own face normal. A ruin on one of the lands 1..8
 // stays hidden until that land opens, as in the prototype (the other ruins are simply under the clouds).
+// The fishers' boat of the harbour (harbour7, with its fish crates harbour8) sails the strait (step U20): it is drawn
+// from its own geometry and placed every frame where updateBayBoat() puts it, bobbing; the mended boardwalk
+// (harbour6, fixBoards) and the crates show in the phases the prototype shows them.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -14,6 +17,7 @@ namespace TerraMir
         public LandView View;
         readonly List<(BuildingMesh b, GameObject go)> shown = new List<(BuildingMesh, GameObject)>();
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
+        GameObject boat, crates, boards; float boatScale = 1;
 
         void Start()
         {
@@ -33,7 +37,12 @@ namespace TerraMir
             {
                 var go = new GameObject("Building " + b.Type);
                 go.transform.SetParent(transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = ToMesh(b, gamma);
+                // the export's names and sizes of the boat (neighborBoat), its crates and the mended boardwalk
+                bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
+                go.AddComponent<MeshFilter>().sharedMesh = boatPart ? ToLocalMesh(b, gamma) : ToMesh(b, gamma);
+                if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
+                if (boatPart && b.Type == "harbour8") crates = go;
+                if (b.Type == "harbour6" && b.N == 2124) boards = go;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
                 shown.Add((b, go));
@@ -67,15 +76,57 @@ namespace TerraMir
             return m;
         }
 
+        // the geometry in its own coordinates (the boat moves): z mirrored, as ToMesh does with world positions
+        static Mesh ToLocalMesh(BuildingMesh b, bool gamma)
+        {
+            int n = b.N;
+            var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
+            for (int k = 0; k < n; k++)
+            {
+                v[k] = new Vector3(b.Pos[k * 3], b.Pos[k * 3 + 1], -b.Pos[k * 3 + 2]);
+                var c = new Color(b.Col[k * 3], b.Col[k * 3 + 1], b.Col[k * 3 + 2], 1);
+                col[k] = gamma ? c.gamma : c;
+            }
+            for (int t = 0; t + 2 < n; t += 3)
+            {
+                tri[t] = t; tri[t + 1] = t + 2; tri[t + 2] = t + 1;
+                Vector3 f = Vector3.Cross(v[t + 2] - v[t], v[t + 1] - v[t]);
+                f = f.sqrMagnitude > 0 ? f.normalized : Vector3.up;
+                nr[t] = nr[t + 1] = nr[t + 2] = f;
+            }
+            var m = new Mesh { name = "Boat " + b.Type };
+            m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
         void UpdateVisible()
         {
+            var bay = View.Folk != null ? View.Folk.Bay : null;
             foreach (var (b, go) in shown)
             {
-                bool on = BuildingMesh.Shown(View.Land, View.Lands, b);
+                bool on = go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
                 if (go.activeSelf != on) go.SetActive(on);
             }
         }
 
-        void Update() => UpdateVisible();
+        // updateBayBoat(): the boat at its place, bobbing (y WATER + .04 + sin(2t)·.025) and rolling (sin(1.3t)·.028)
+        void PlaceBoat()
+        {
+            var bay = View.Folk != null ? View.Folk.Bay : null;
+            if (boat == null || bay == null) return;
+            bay.Pose(out double x, out double z, out double angle);
+            float t = Time.time;
+            var pos = LandView.ToWorld(x + TerraMath.Wdx(x, z), LandShape.WATER + .04 + Mathf.Sin(t * 2) * .025, z + TerraMath.Wdz(x, z));
+            var rot = Quaternion.Euler(0, -(float)(angle * Mathf.Rad2Deg), Mathf.Sin(t * 1.3f) * .028f * Mathf.Rad2Deg);
+            foreach (var go in new[] { boat, crates })
+            {
+                if (go == null) continue;
+                go.transform.SetPositionAndRotation(pos, rot);
+                go.transform.localScale = Vector3.one * boatScale;
+            }
+        }
+
+        void Update() { UpdateVisible(); PlaceBoat(); }
     }
 }
