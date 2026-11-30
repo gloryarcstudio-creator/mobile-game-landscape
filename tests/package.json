@@ -461,7 +461,8 @@
     "parusnik": "node shot.js \"\" life478.js",
     "mangusty": "node shot.js \"\" life479.js",
     "kraby-prividenia": "node shot.js \"\" life480.js",
-    "trubkozub": "node shot.js \"\" life481.js"
+    "trubkozub": "node shot.js \"\" life481.js",
+    "priboj": "node shot.js \"\" life482.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
