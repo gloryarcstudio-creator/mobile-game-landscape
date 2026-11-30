@@ -8,7 +8,7 @@
 // The hall and the ruins of a new game are drawn by BuildingView; a ruin being restored or restored (step U26) is drawn
 // here, with the prototype's GEO[t] at the ruin's place (restored.bytes), and the restored mill turns its sails.
 // The bridges (step U32, bridgeGeo) are one mesh, built again when one is added, and the bridge being drawn is shown
-// in the outline's green or red (ghostBridge).
+// in the outline's green or red (ghostBridge). So are the stairs (step U33, stairGeo), whose outline is ghostBridge too.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -29,6 +29,9 @@ namespace TerraMir
         public Bridge GhostBridge; public bool GhostBridgeOk;
 
         Mesh bridgeMesh, ghostBridgeMesh; int bridgeVer = -1; string ghostBridgeKey = "";
+        // the stair being drawn: its lower and higher cell (GhostStairLo -1 when there is none)
+        public int GhostStairLo = -1, GhostStairHi = -1; public bool GhostStairOk;
+        Mesh stairMesh, ghostStairMesh; int stairVer = -1, ghostStairLo = -1, ghostStairHi = -1;
 
         Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
 
@@ -131,6 +134,7 @@ namespace TerraMir
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
+            DrawStairs();
             if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
                 Graphics.DrawMesh(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
@@ -202,6 +206,37 @@ namespace TerraMir
 
         Mesh TriMesh(BridgeMesh b, string name) => b.Tris > 0 ? TriMesh(b.Pos, b.Col, name, gamma) : null;
 
+        // the stairs (addStairMesh), and the one being drawn in the outline's colour (stairGeo in ghostBridge)
+        void DrawStairs()
+        {
+            var land = View.Land;
+            if (land.StairVersion != stairVer)
+            {
+                stairVer = land.StairVersion;
+                if (stairMesh != null) { Destroy(stairMesh); stairMesh = null; }
+                var sm = StairMesh.Build(land, land.Stairs);
+                if (sm.Tris > 0) stairMesh = TriMesh(sm.Pos, sm.Col, "Stairs", gamma);
+            }
+            if (stairMesh != null) Graphics.DrawMesh(stairMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+
+            if (GhostStairLo != ghostStairLo || GhostStairHi != ghostStairHi)
+            {
+                ghostStairLo = GhostStairLo; ghostStairHi = GhostStairHi;
+                if (ghostStairMesh != null) { Destroy(ghostStairMesh); ghostStairMesh = null; }
+                if (ghostStairLo >= 0)
+                {
+                    var gs = new StairMesh(); gs.Add(land, ghostStairLo, ghostStairHi);
+                    ghostStairMesh = TriMesh(gs.Pos, gs.Col, "Stair outline", gamma);
+                }
+            }
+            if (ghostStairMesh != null)
+            {
+                var c = Lin(GhostStairOk ? 0x8be28a : 0xff7d63); c.a = .62f;
+                ghostMat.SetVector(ColorId, c);
+                Graphics.DrawMesh(ghostStairMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+        }
+
         // triangles in prototype coordinates -> Unity, as Flat() does: z mirrored, the winding turned, one normal per triangle
         static Mesh TriMesh(List<V3> pos, List<int> colors, string name, bool gamma)
         {
@@ -229,6 +264,8 @@ namespace TerraMir
             if (dock != null) Destroy(dock);
             if (bridgeMesh != null) Destroy(bridgeMesh);
             if (ghostBridgeMesh != null) Destroy(ghostBridgeMesh);
+            if (stairMesh != null) Destroy(stairMesh);
+            if (ghostStairMesh != null) Destroy(ghostStairMesh);
         }
 
         // m.rotation.y = pierLayout(b).angle for the pier; three.js turns the other way round once z is mirrored

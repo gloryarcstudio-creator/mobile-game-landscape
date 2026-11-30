@@ -4,7 +4,8 @@
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
 // lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), lk, and
 // bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk),
-// and the journal: gd reached goals, dd done deeds, pt seconds in the valley; br the bridges (ai, aj, di, dj, n, ha, hb).
+// and the journal: gd reached goals, dd done deeds, pt seconds in the valley; br the bridges (ai, aj, di, dj, n, ha, hb),
+// st the stairs (a, b: the lower cell and the higher one).
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -47,6 +48,9 @@ namespace TerraMir.Core
     public sealed class SavedBridge { public int ai, aj, di, dj, n, ha, hb; }   // step U32: the prototype's br entries
 
     [Serializable]
+    public sealed class SavedStair { public int a, b; }   // step U33: the prototype's st entries
+
+    [Serializable]
     public sealed class SaveData
     {
         public int v;
@@ -65,6 +69,7 @@ namespace TerraMir.Core
         public int pt;        // seconds in the valley (playT)
         public int[] fd;      // the finds (step U29): a bit mask of four per collection, only once one is found
         public SavedBridge[] br;   // the bridges (step U32)
+        public SavedStair[] st;    // the stairs (step U33)
     }
 
     public static class SaveGame
@@ -108,6 +113,7 @@ namespace TerraMir.Core
                 pt = folk.Journal != null ? (int)Math.Floor(folk.Journal.PlayT + .5) : 0,   // Math.round
                 fd = folk.Journal != null && folk.Journal.FindsN() > 0 ? (int[])folk.Journal.Finds.Clone() : null,
                 br = land.Bridges.ConvertAll(e => new SavedBridge { ai = e.Ai, aj = e.Aj, di = e.Di, dj = e.Dj, n = e.N, ha = e.Ha, hb = e.Hb }).ToArray(),
+                st = land.Stairs.ConvertAll(e => new SavedStair { a = e.A, b = e.B }).ToArray(),
             };
         }
 
@@ -189,6 +195,12 @@ namespace TerraMir.Core
                     land.Bridges.Add(new Bridge { Ai = x.ai, Aj = x.aj, Di = x.di, Dj = x.dj, N = x.n, Ha = x.ha, Hb = x.hb });
                 }
             land.IndexBridges();
+            // stairs = s.st || []; indexStairs() (a stair off the map is dropped)
+            land.Stairs.Clear();
+            if (s.st != null)
+                foreach (var x in s.st)
+                    if (x != null && x.a >= 0 && x.a < n && x.b >= 0 && x.b < n && x.a != x.b) land.Stairs.Add(new Stair { A = x.a, B = x.b });
+            land.IndexStairs();
 
             // buildings = s.b; indexBuildings()
             sites.List.Clear();

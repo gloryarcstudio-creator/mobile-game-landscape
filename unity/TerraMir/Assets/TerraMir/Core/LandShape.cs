@@ -31,13 +31,32 @@ namespace TerraMir.Core
         public readonly byte[] BridgeAt, BridgeEnd;
         public readonly double[] BridgeLvl;
         public int BridgeVersion;        // goes up when a bridge is added, so the view rebuilds them
+        // stairs (step U33, indexStairs): the pairs of cells a stair joins (stairSet) and the cells it stands on (stairCell)
+        public readonly List<Stair> Stairs = new List<Stair>();
+        public readonly byte[] StairCell;
+        readonly HashSet<long> stairSet = new HashSet<long>();
+        public int StairVersion;         // goes up when a stair is added, so the view rebuilds them
 
         public LandShape(int w, int h)
         {
             W = w; H = h; N = w * h;
             Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
             BridgeAt = new byte[N]; BridgeEnd = new byte[N]; BridgeLvl = new double[N];
+            StairCell = new byte[N];
         }
+
+        // indexStairs()
+        public void IndexStairs()
+        {
+            stairSet.Clear(); Array.Clear(StairCell, 0, N);
+            foreach (var t in Stairs) { stairSet.Add(SKey(t.A, t.B)); StairCell[t.A] = 1; StairCell[t.B] = 1; }
+            StairVersion++;
+        }
+
+        long SKey(int a, int b) => a < b ? (long)a * N + b : (long)b * N + a;
+
+        // stairSet.has(skey(a, b)): a stair joins these two cells
+        public bool StairJoins(int a, int b) => stairSet.Contains(SKey(a, b));
 
         // indexBridges(): bridgeLvl goes from the start's level to the end's in n + 1 steps
         public void IndexBridges()

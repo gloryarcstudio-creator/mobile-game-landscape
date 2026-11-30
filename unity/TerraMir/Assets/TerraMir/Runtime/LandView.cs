@@ -23,6 +23,7 @@ namespace TerraMir
         public Construction Sites { get; private set; }
         public Discovery Discovery { get; private set; }   // step U24
         public Bridges Bridges { get; private set; }       // step U32
+        public Stairs Stairs { get; private set; }         // step U33
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -74,6 +75,7 @@ namespace TerraMir
             Folk.Journal = new Journal(Land, Lands, Works, Sites, Folk);    // step U22: goals and deeds
             Discovery = new Discovery(Land, Lands, Sites, Works.Stock);     // step U24: the island behind the clouds
             Bridges = new Bridges(Land, Lands, Works.Stock);                // step U32
+            Stairs = new Stairs(Land, Lands, Works.Stock);                  // step U33
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))

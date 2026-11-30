@@ -15,6 +15,7 @@
 // over the ground (PathStroke), a stroke from a path takes paths away; a second finger moves the camera instead.
 // «Мост» (step U32, «Дороги и инструменты» → «Мост»): one finger from a shore over the water shows the bridge in green
 // or red, the bar shows «Дерево N» and whether it fits, «Готово» builds it (Bridges).
+// «Лестница» (step U33): one finger from a cell to the next one 2 or 3 levels higher or lower shows the stair (Stairs).
 // The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
 // the storybook style comes in stage 5.
 using System.Collections.Generic;
@@ -25,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U32";
+        public const string Cycle = "U33";
 
         public LandView View;
         public CameraRig Rig;
@@ -54,6 +55,8 @@ namespace TerraMir
         bool pathMode; PathStroke paths;              // tool.build === 'path'
         bool bridgeMode, brStroke; int brAi, brAj;    // tool.build === 'bridge'; stroke = {a}
         BridgeCheck brOp;                             // op = {type:'bridge', ok, why, br}
+        bool stairMode, stStroke; int stAi, stAj;     // tool.build === 'stair'; stroke = {a, stair}
+        StairCheck stOp;                              // op = {type:'stair', ok, why, lo, hi, cost}
         float styleUnit;
 
         void Start()
@@ -68,6 +71,7 @@ namespace TerraMir
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
             View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
+            View.Stairs.Toast += (msg, bad) => Toast(msg, bad);
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
@@ -96,21 +100,59 @@ namespace TerraMir
         void SetBuild(bool on)
         {
             buildMode = on;
-            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); }
+            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); }
         }
 
         void SetPath(bool on)
         {
             if (!on && paths != null) paths.End();
             pathMode = on;
-            if (on) { CancelPlace(); SetBridge(false); }
+            if (on) { CancelPlace(); SetBridge(false); SetStair(false); }
         }
 
         void SetBridge(bool on)
         {
             bridgeMode = on; brStroke = false;
             CancelBridge();
-            if (on) { CancelPlace(); SetPath(false); }
+            if (on) { CancelPlace(); SetPath(false); SetStair(false); }
+        }
+
+        void SetStair(bool on)
+        {
+            stairMode = on; stStroke = false;
+            CancelStair();
+            if (on) { CancelPlace(); SetPath(false); SetBridge(false); }
+        }
+
+        void CancelStair()
+        {
+            stOp = null;
+            if (sites != null) sites.GhostStairLo = sites.GhostStairHi = -1;
+        }
+
+        // toolDown 'stair'
+        void StairDown(Vector2 pos)
+        {
+            if (!PickCell(pos, out int i, out int j)) return;
+            CancelStair();
+            stAi = i; stAj = j; stStroke = true;
+        }
+
+        // toolMove 'stair': stairCheck to the start's neighbour towards the finger, shown green or red
+        void StairMove(Vector2 pos)
+        {
+            if (!stStroke || !PickCell(pos, out int i, out int j)) return;
+            var r = View.Stairs.Toward(stAi, stAj, i, j);
+            if (r == null) return;
+            if (!r.HasCells) { Toast(r.Why, true); return; }
+            stOp = r;
+            if (sites != null) { sites.GhostStairLo = r.Lo; sites.GhostStairHi = r.Hi; sites.GhostStairOk = r.Ok; }
+        }
+
+        void ConfirmStair()
+        {
+            if (stOp == null) return;
+            if (View.Stairs.Build(stOp)) { CancelStair(); View.Discovery.AfterChange(); }
         }
 
         void CancelBridge()
@@ -155,7 +197,7 @@ namespace TerraMir
         {
             string why = View.Sites.LockReason(kind);
             if (why.Length > 0) { Toast(why, true); return; }
-            SetPath(false); SetBridge(false);
+            SetPath(false); SetBridge(false); SetStair(false);
             placeKind = kind;
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
@@ -320,7 +362,7 @@ namespace TerraMir
             string why = View.Sites.LockReason(kind);
             SetBuild(true);
             if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
-            SetPath(false); SetBridge(false);
+            SetPath(false); SetBridge(false); SetStair(false);
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
             if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
@@ -381,12 +423,12 @@ namespace TerraMir
         void Update()
         {
             LaterToasts();
-            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode;
+            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
             {
-                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = false; fingerDown = false; }
+                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = stStroke = false; fingerDown = false; }
                 locked = true;
             }
             else if (tc == 1)
@@ -424,6 +466,7 @@ namespace TerraMir
             if (Placing && !locked) { PlaceAt(pos); return; }
             if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (bridgeMode && !locked) { BridgeDown(pos); return; }
+            if (stairMode && !locked) { StairDown(pos); return; }
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
             if (PickCell(pos, out int i, out int j)) Works.BeginStroke(View.Land.Idx(i, j));
@@ -436,6 +479,7 @@ namespace TerraMir
             if (Placing) { PlaceAt(pos); return; }
             if (pathMode) { if (PickCell(pos, out int pi, out int pj)) paths.Move(pi, pj, moved); return; }
             if (bridgeMode) { BridgeMove(pos); return; }
+            if (stairMode) { StairMove(pos); return; }
             if (!earthMode) return;
             if (PickCell(pos, out int i, out int j)) Works.MoveStroke(i, j, moved);
         }
@@ -450,6 +494,12 @@ namespace TerraMir
             {
                 if (normal && brStroke && brOp == null) Toast(Bridges.DragHint, false);
                 brStroke = false;
+                return;
+            }
+            if (stairMode)
+            {
+                if (normal && stStroke && stOp == null) Toast(Stairs.DragHint, false);
+                stStroke = false;
                 return;
             }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
@@ -674,8 +724,13 @@ namespace TerraMir
                 float mw = W(BRIDGE);
                 if (bx > left && bx + mw > right) { bx = left; by -= h + gap; }
                 if (Button(new Rect(bx, by, mw, h), BRIDGE, bridgeMode)) SetBridge(!bridgeMode);
+                bx += mw + gap;
+                const string STAIR = "Лестница";
+                float sw = W(STAIR);
+                if (bx > left && bx + sw > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, sw, h), STAIR, stairMode)) SetStair(!stairMode);
                 above = by - gap;
-                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : null;
+                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : null;
                 if (toolHint != null)
                 {
                     float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(toolHint), hw);
@@ -685,18 +740,14 @@ namespace TerraMir
                 if (bridgeMode && brOp != null)
                 {
                     // the confirm bar of op 'bridge': «Дерево N» (red when short) and «Мост соединит берега» or why not
-                    var bb = View.Bridges;
-                    float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx2 = left, by2 = above - bh;
-                    var bar = new Rect(bx2, by2, bw, bh);
-                    drawn.Add(bar);
-                    GUI.Box(bar, GUIContent.none, box);
-                    float yes = W("Готово"), no = W("Отмена");
-                    labelBold.normal.textColor = bb.Short(brOp) ? new Color(1f, .55f, .45f) : Color.white;
-                    GUI.Label(new Rect(bx2 + gap, by2 + 4 * u, bw - yes - no - 4 * gap, 22 * u), bb.CostText(brOp), labelBold);
-                    GUI.Label(new Rect(bx2 + gap, by2 + 24 * u, bw - yes - no - 4 * gap, 26 * u), Bridges.Note(brOp), label);
-                    if (Button(new Rect(bx2 + bw - yes - no - 2 * gap, by2 + 6 * u, no, bh - 12 * u), "Отмена")) CancelBridge();
-                    if (Button(new Rect(bx2 + bw - yes - gap, by2 + 6 * u, yes, bh - 12 * u), "Готово", true)) ConfirmBridge();
-                    above = by2 - gap;
+                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp));
+                    if (a == 1) CancelBridge(); else if (a == 2) ConfirmBridge();
+                }
+                if (stairMode && stOp != null)
+                {
+                    // op 'stair': «Дерево N» and «Жители смогут подняться» or why not
+                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp));
+                    if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
             if (selB != null && !earthMode && !clearMode && !buildMode)
@@ -811,6 +862,25 @@ namespace TerraMir
 
             DrawToast(u, left, right, top);
             Finish();
+        }
+
+        // the confirm bar of a bridge or a stair: the cost (red when short), the note, «Отмена» (1) and «Готово» (2)
+        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note)
+        {
+            float u = U, gap = 6 * u;
+            float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;
+            var bar = new Rect(bx, by, bw, bh);
+            drawn.Add(bar);
+            GUI.Box(bar, GUIContent.none, box);
+            float yes = W("Готово"), no = W("Отмена");
+            labelBold.normal.textColor = shortOf ? new Color(1f, .55f, .45f) : Color.white;
+            GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), cost, labelBold);
+            GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), note, label);
+            int r = 0;
+            if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) r = 1;
+            if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true)) r = 2;
+            above = by - gap;
+            return r;
         }
 
         void Finish()

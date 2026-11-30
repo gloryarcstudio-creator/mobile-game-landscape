@@ -181,7 +181,7 @@ namespace TerraMir.Core
                     if (!Land.Inb(ni, nj)) continue;
                     int nc = Land.Idx(ni, nj);
                     if (r[nc] != 0 || Land.Bld[nc] != 0 || !Walkable(nc)) continue;
-                    if (Math.Abs(Land.Lvl(nc) - l) > 1.01) continue;
+                    if (Math.Abs(Land.Lvl(nc) - l) > 1.01 && !Land.StairJoins(c, nc)) continue;
                     r[nc] = 1; q.Add(nc);
                 }
             }
@@ -292,6 +292,7 @@ namespace TerraMir.Core
             foreach (int c in cs) if (Land.Rock[c] != 0) return "На скале строить нельзя";
             foreach (int c in cs) if (Land.Obj[c] != 0) return "Сначала расчистите место";
             foreach (int c in cs) if (Land.BridgeEnd[c] != 0) return "Здесь выход с моста";   // step U32
+            foreach (int c in cs) if (Land.StairCell[c] != 0) return "Здесь стоит лестница";   // step U33
             foreach (int c in cs) if (Land.Heights[c] != h) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
