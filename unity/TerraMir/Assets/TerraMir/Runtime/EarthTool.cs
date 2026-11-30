@@ -11,6 +11,8 @@
 // «Осмотр» (step U12): a tap on a building opens its panel (name, state, workers «−» / «+», as selectAt and pInfo).
 // The journal (step U22, openJournal): the guide's last chapter opens the sheet of goals, deeds and finds; «Показать»
 // on the current goal takes the camera there as showGoal() does.
+// «Дорожка» (step U23, the prototype's «Дороги и инструменты» → «Дорожка»): in the build menu, one finger draws a path
+// over the ground (PathStroke), a stroke from a path takes paths away; a second finger moves the camera instead.
 // The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
 // the storybook style comes in stage 5.
 using System.Collections.Generic;
@@ -21,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U22";
+        public const string Cycle = "U23";
 
         public LandView View;
         public CameraRig Rig;
@@ -42,11 +44,13 @@ namespace TerraMir
         Rect rotL, rotR;
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur;
         bool journalOpen, jGoals; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done
+        bool pathMode; PathStroke paths;              // tool.build === 'path'
         float styleUnit;
 
         void Start()
         {
             cam = Rig.GetComponent<Camera>();
+            paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
             houses = View.GetComponent<BuildingView>();
@@ -80,7 +84,14 @@ namespace TerraMir
         void SetBuild(bool on)
         {
             buildMode = on;
-            if (!on) CancelPlace();
+            if (!on) { CancelPlace(); SetPath(false); }
+        }
+
+        void SetPath(bool on)
+        {
+            if (!on && paths != null) paths.End();
+            pathMode = on;
+            if (on) CancelPlace();
         }
 
         void CancelPlace()
@@ -94,6 +105,7 @@ namespace TerraMir
         {
             string why = View.Sites.LockReason(kind);
             if (why.Length > 0) { Toast(why, true); return; }
+            SetPath(false);
             placeKind = kind;
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
@@ -180,6 +192,12 @@ namespace TerraMir
                 Rig.FlyTo(demo ? (float)ax : Guide.HallI + 1, demo ? (float)az : Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
             }
             else if (k >= 1 && k <= 3) GoalPlace(k == 1 ? "house" : k == 2 ? "lumber" : "gather");
+            else if (k == 5)
+            {
+                SetBuild(true); SetPath(true);
+                Rig.FlyTo(Guide.HallI + 1, Guide.HallJ + 2, Mathf.Min(Rig.dist, 18));
+                Toast("Проведите пальцем по земле, например от ратуши к лесорубам", false, 4.2f);
+            }
             else if (k == 7)
             {
                 if (PickB(b => b.T == "house" && b.Done && b.Lvl < 2)) Toast("Нажмите «Улучшить» в панели дома", false, 4.2f);
@@ -195,7 +213,7 @@ namespace TerraMir
                 SetBuild(true);
                 Toast("Уют " + View.Sites.Comfort() + " из " + 2 * View.Sites.ComfortNeed() + ". Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая", false, 6.5f);
             }
-            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // bridges, paths, the sawmill, ruins
+            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // bridges, the sawmill, ruins
         }
 
         // pickB(fn): open the panel of the first building that fits and look at it
@@ -215,6 +233,7 @@ namespace TerraMir
             string why = View.Sites.LockReason(kind);
             SetBuild(true);
             if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
+            SetPath(false);
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
             if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
@@ -256,12 +275,12 @@ namespace TerraMir
 
         void Update()
         {
-            Rig.PanEnabled = !earthMode && !Placing;
+            Rig.PanEnabled = !earthMode && !Placing && !pathMode;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
             {
-                if (fingerDown) { Works.Rollback(); fingerDown = false; }
+                if (fingerDown) { Works.Rollback(); paths.End(); fingerDown = false; }
                 locked = true;
             }
             else if (tc == 1)
@@ -297,6 +316,7 @@ namespace TerraMir
             if (OverUI(pos)) return;
             fingerDown = true; downAt = pos; moved = 0;
             if (Placing && !locked) { PlaceAt(pos); return; }
+            if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
             if (PickCell(pos, out int i, out int j)) Works.BeginStroke(View.Land.Idx(i, j));
@@ -307,6 +327,7 @@ namespace TerraMir
             if (!fingerDown || locked) return;
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
             if (Placing) { PlaceAt(pos); return; }
+            if (pathMode) { if (PickCell(pos, out int pi, out int pj)) paths.Move(pi, pj, moved); return; }
             if (!earthMode) return;
             if (PickCell(pos, out int i, out int j)) Works.MoveStroke(i, j, moved);
         }
@@ -316,6 +337,7 @@ namespace TerraMir
             if (!fingerDown) return;
             fingerDown = false;
             if (locked) return;
+            if (pathMode) { paths.End(); return; }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
@@ -519,7 +541,18 @@ namespace TerraMir
                     if (Button(new Rect(bx, by, w, h), t, placeKind == kind)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }
                     bx += w + gap;
                 }
+                // «Дороги и инструменты» → «Дорожка» (clearing is the «Убрать» mode here)
+                const string PATH = "Дорожка";
+                float pw = W(PATH);
+                if (bx > left && bx + pw > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, pw, h), PATH, pathMode)) SetPath(!pathMode);
                 above = by - gap;
+                if (pathMode)
+                {
+                    float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(PathStroke.Hint), hw);
+                    GUI.Label(new Rect(left, above - hh, hw, hh), PathStroke.Hint, hintStyle);
+                    above -= hh + gap;
+                }
             }
             if (selB != null && !earthMode && !clearMode && !buildMode)
             {
