@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
+        public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
 
         public LandShape(int w, int h)
         {

@@ -2,6 +2,7 @@
 // into Resources/TerraMir/meshes.json; where each one stands comes from TerraMir.Core.Flora (placeInst).
 // Trees use the foliage shader (leafy sprig cards, leaf surface texture, a light breeze like forestMat118),
 // bushes and boulders a plain lit vertex-colour shader (matSmooth). All are drawn with GPU instancing.
+// Step U10: when residents clear a tree, bush or boulder it shrinks away in 0.2 s, then is gone.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        int groundSeen = -1, openSeen = -1;
+        int groundSeen = -1, openSeen = -1, objSeen = -1;
         static readonly int BreezeId = Shader.PropertyToID("_Breeze");
 
         void Start()
@@ -33,7 +34,8 @@ namespace TerraMir
             var smooth = new Material(smoothShader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in set.meshes)
-                if (!d.name.StartsWith("folk")) kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" ? smooth : foliage };
+                if (System.Array.IndexOf(Flora.Kinds, d.name) >= 0)
+                    kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" || d.name == "bushEmpty" ? smooth : foliage };
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
@@ -74,7 +76,7 @@ namespace TerraMir
 
         void Place()
         {
-            var all = Flora.Build(View.Land, View.Lands);
+            var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList);
             foreach (var kv in all)
             {
                 if (!kinds.TryGetValue(kv.Key, out var k)) continue;
@@ -86,7 +88,9 @@ namespace TerraMir
         void LateUpdate()
         {
             int open = OpenMask();
-            if (View.GroundVersion != groundSeen || open != openSeen) { groundSeen = View.GroundVersion; openSeen = open; Place(); }
+            bool shrinking = View.Folk.DyingList.Count > 0;
+            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || shrinking)
+            { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; Place(); }
             Shader.SetGlobalFloat(BreezeId, Time.time * .9f);   // breeze118 = waterTime * .9
             foreach (var k in kinds.Values)
                 for (int a = 0; a < k.Mats.Length; a += batch.Length)

@@ -33,7 +33,8 @@ namespace TerraMir.Core
         public readonly LandShape Land;
         public readonly Lands Lands;
         public readonly LandSurface Surface;
-        public int Stone;               // the settlement's stone (0 in a new game)
+        public Stock Stock = new Stock();   // the village store, shared with the residents
+        public int Stone { get => Stock.Stone; set => Stock.Stone = value; }   // 0 in a new game
         public bool DidEarth;           // set by the first confirmed change
         public EarthMode Mode = EarthMode.Extend;
         public int Brush = 1;           // 1 or 3

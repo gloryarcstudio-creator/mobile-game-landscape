@@ -1,7 +1,7 @@
 // Trees, bushes, boulders and the old orchard on the map: which mesh each object cell uses and where exactly it
 // stands, a port of refreshObjects() and placeInst() from the prototype (step U5).
 // The meshes themselves are exported from the prototype into Resources/TerraMir/meshes.json (see MeshSet).
-// Objects that are decorations (obj >= 10), the stone arch, fruit trees and dying animations come later.
+// Objects that are decorations (obj >= 10), the stone arch and fruit trees come later.
 using System;
 using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
@@ -14,7 +14,7 @@ namespace TerraMir.Core
         public const int T_TREE = 1, T_BOULDER = 2, T_ORCHARD = 3, T_ARCH = 4, T_BUSH = 5, T_BUSH_EMPTY = 6, T_FRUIT = 7;
 
         // Mesh names in meshes.json, in the order the view draws them.
-        public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush" };
+        public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush", "bushEmpty" };
 
         public struct Inst
         {
@@ -45,7 +45,9 @@ namespace TerraMir.Core
 
         // refreshObjects(): every tree, bush, boulder and orchard tree, in cell order, by mesh name.
         // Trees on the far lands 5..8 stay hidden while their land is closed (version 411).
-        public static Dictionary<string, List<Inst>> Build(LandShape land, Lands lands)
+        // Objects that were just cleared shrink away (dying): a tree keeps the look of its own zone here, where the
+        // prototype briefly drew every one as a meadow tree; a bush shrinks as an emptied bush, as in the prototype.
+        public static Dictionary<string, List<Inst>> Build(LandShape land, Lands lands, IList<Folk.Dying> dying = null)
         {
             var o = new Dictionary<string, List<Inst>>();
             foreach (var k in Kinds) o[k] = new List<Inst>();
@@ -62,6 +64,14 @@ namespace TerraMir.Core
                 else if (k == T_BOULDER) o["boulder"].Add(Place(land, c, 1));
                 else if (k == T_BUSH) o["bush"].Add(Place(land, c, 1.15));
             }
+            if (dying != null)
+                foreach (var d in dying)
+                {
+                    double sc = Math.Max(.001, 1 - d.T);
+                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W)].Add(Place(land, d.C, sc));
+                    else if (d.Type == T_BOULDER) o["boulder"].Add(Place(land, d.C, sc));
+                    else o["bushEmpty"].Add(Place(land, d.C, sc * 1.15));
+                }
             return o;
         }
     }

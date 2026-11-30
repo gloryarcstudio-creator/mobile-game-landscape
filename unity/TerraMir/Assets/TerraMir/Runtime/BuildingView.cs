@@ -13,6 +13,7 @@ namespace TerraMir
     {
         public LandView View;
         readonly List<(BuildingMesh b, GameObject go)> shown = new List<(BuildingMesh, GameObject)>();
+        public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
 
         void Start()
         {
@@ -27,6 +28,7 @@ namespace TerraMir
                 if (bytes == null) { Debug.LogError("TerraMir: Resources/TerraMir/" + file + ".bytes is missing"); continue; }
                 all.AddRange(BuildingMesh.Read(bytes.bytes));
             }
+            foreach (var b in all) if (b.I >= 0) Buildings.Add(b);
             foreach (var b in all)
             {
                 var go = new GameObject("Building " + b.Type);

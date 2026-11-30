@@ -3,7 +3,10 @@
 // in earth mode the tools «Протянуть», «Поднять», «Опустить», «↶ Назад», «Кисть», the confirm bar with the cost and
 // «Отмена» / «Готово», a hint line and toasts; the arrow buttons turn the camera.
 // One finger changes the land in earth mode; a second finger cancels that stroke and moves the camera instead.
-// The rules live in TerraMir.Core.Earthworks. The look is plain IMGUI for now; the storybook style comes in stage 5.
+// «Убрать» (step U10, the prototype's Стройка → Расчистить): a tap marks the nearest tree, bush or boulder for
+// the residents to clear, or takes the mark away; one finger still moves the camera. The top line shows the store.
+// The rules live in TerraMir.Core (Earthworks, Folk, Clearing). The look is plain IMGUI for now; the storybook
+// style comes in stage 5.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -12,14 +15,15 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U9";
+        public const string Cycle = "U10";
 
         public LandView View;
         public CameraRig Rig;
         Earthworks Works => View.Works;
         Camera cam;
 
-        bool earthMode;
+        bool earthMode, clearMode;
+        BuildingView houses;
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
         string toastMsg; bool toastBad; float toastUntil;
@@ -32,6 +36,8 @@ namespace TerraMir
         {
             cam = Rig.GetComponent<Camera>();
             Works.Toast += (msg, bad) => Toast(msg, bad);
+            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : bad ? 2.6f : 2.3f);
+            houses = View.GetComponent<BuildingView>();
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
         }
 
@@ -49,6 +55,7 @@ namespace TerraMir
             Works.Rollback(); Works.Cancel();
             fingerDown = false;
             earthMode = on;
+            if (on) clearMode = false;
             if (drop) Toast("Изменение земли отменено: его не подтвердили кнопкой «Готово»", false, 2.6f);
         }
 
@@ -68,13 +75,13 @@ namespace TerraMir
                 held = t.position; holding = t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled;
                 if (t.phase == TouchPhase.Began) Down(t.position);
                 else if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary) Move(t.position);
-                else if (t.phase == TouchPhase.Ended) Up(true);
-                else if (t.phase == TouchPhase.Canceled) Up(false);
+                else if (t.phase == TouchPhase.Ended) Up(true, t.position);
+                else if (t.phase == TouchPhase.Canceled) Up(false, t.position);
             }
             else if (Input.touchSupported)
             {
                 locked = false;   // every finger is up
-                if (fingerDown) Up(false);
+                if (fingerDown) Up(false, downAt);
             }
             else
             {
@@ -82,7 +89,7 @@ namespace TerraMir
                 Vector2 mp = Input.mousePosition;
                 if (Input.GetMouseButtonDown(0)) Down(mp);
                 else if (Input.GetMouseButton(0)) Move(mp);
-                if (Input.GetMouseButtonUp(0)) Up(true);
+                if (Input.GetMouseButtonUp(0)) Up(true, mp);
                 held = mp; holding = Input.GetMouseButton(0);
             }
             // the arrow buttons turn the camera while they are held
@@ -101,17 +108,50 @@ namespace TerraMir
 
         void Move(Vector2 pos)
         {
-            if (!fingerDown || locked || !earthMode) return;
+            if (!fingerDown || locked) return;
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
+            if (!earthMode) return;
             if (PickCell(pos, out int i, out int j)) Works.MoveStroke(i, j, moved);
         }
 
-        void Up(bool normal)
+        void Up(bool normal, Vector2 pos)
         {
             if (!fingerDown) return;
             fingerDown = false;
-            if (!earthMode || locked) return;
+            if (locked) return;
+            if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
+            if (!earthMode) return;
             if (normal) Works.EndStroke(); else Works.Rollback();
+        }
+
+        // clearAt(sx,sy): the nearest object on the screen within 40 dp; a building nearer than any object is
+        // the tap's target instead (it cannot be taken down in a new game)
+        void ClearAt(Vector2 screen)
+        {
+            float max = (float)Clearing.MaxDp * U;
+            int best = -1; float bd = max * max;
+            Clearing.ObjectPoints(View.Land, View.Lands, (c, x, y, z) =>
+            {
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z));
+                if (p.z <= 0) return;
+                float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
+                if (d < bd) { bd = d; best = c; }
+            });
+            float dObj = best >= 0 ? bd : float.MaxValue;
+            if (houses != null)
+            {
+                int kb = -1; float bb = max * max;
+                Clearing.BuildingPoints(View.Land, View.Lands, houses.Buildings, (q, x, y, z) =>
+                {
+                    var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z));
+                    if (p.z <= 0) return;
+                    float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
+                    if (d < bb) { bb = d; kb = q; }
+                });
+                if (kb >= 0 && bb < dObj) { Toast(Clearing.BuildingRefusal(houses.Buildings[kb]), true); return; }
+            }
+            if (best < 0) { Toast("Здесь нечего убирать", false); return; }
+            View.Folk.ToggleMark(best);
         }
 
         bool PickCell(Vector2 screen, out int i, out int j)
@@ -171,18 +211,23 @@ namespace TerraMir
             var sa = Screen.safeArea;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
-            // top left: build name and stone
-            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Камень: " + Works.Stone;
+            // top left: build name and the store
+            var st = View.Stock;
+            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
 
             // bottom row: modes, then the earth tools
             float x = left, y = bottom - h;
-            string[] modes = { "Осмотр", "Земля" };
-            for (int k = 0; k < 2; k++)
+            string[] modes = { "Осмотр", "Земля", "Убрать" };
+            int now = earthMode ? 1 : clearMode ? 2 : 0;
+            for (int k = 0; k < 3; k++)
             {
                 float w = W(modes[k]);
-                if (Button(new Rect(x, y, w, h), modes[k], earthMode == (k == 1)))
-                    SetEarth(k == 1 ? !earthMode : false);
+                if (Button(new Rect(x, y, w, h), modes[k], now == k))
+                {
+                    if (k == 1) SetEarth(!earthMode);
+                    else { SetEarth(false); clearMode = k == 2 && !clearMode; fingerDown = false; }
+                }
                 x += w + gap;
             }
             if (earthMode)
@@ -224,6 +269,11 @@ namespace TerraMir
             else if (earthMode && Works.Hint.Length > 0)
             {
                 GUI.Label(new Rect(left, above - 24 * u, 640 * u, 24 * u), Works.Hint, hintStyle);
+            }
+            else if (clearMode)
+            {
+                float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(Clearing.Hint), hw);
+                GUI.Label(new Rect(left, above - hh, hw, hh), Clearing.Hint, hintStyle);
             }
 
             // camera arrows on the right

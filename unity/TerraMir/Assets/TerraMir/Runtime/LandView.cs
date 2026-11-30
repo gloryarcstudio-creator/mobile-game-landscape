@@ -12,13 +12,15 @@ namespace TerraMir
     public sealed class LandView : MonoBehaviour
     {
         public const int ChunkCells = 10;   // a chunk is 10 x 10 cells = 71 x 71 vertices
-        public const int TestStone = 30;
+        public const int StartFolk = 5;     // startWorld: spawnFolk(5)
 
         public WorldData World { get; private set; }
         public LandShape Land { get; private set; }
         public LandSurface Surface { get; private set; }
         public Lands Lands { get; private set; }
         public Earthworks Works { get; private set; }
+        public Folk Folk { get; private set; }
+        public Stock Stock => Works.Stock;
 
         Material landMat, waterMat;
         readonly List<Chunk> chunks = new List<Chunk>();
@@ -43,9 +45,13 @@ namespace TerraMir
             Surface = new LandSurface(Land);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land);
-            // A new game starts with no stone (as in the prototype). Stone comes from boulders and the quarry,
-            // which arrive in stage 3; until then the test builds get some so «Готово» can be tried.
-            Works = new Earthworks(Land, Lands, Surface) { Stone = TestStone };
+            // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes
+            // from boulders the residents clear (step U10).
+            Works = new Earthworks(Land, Lands, Surface);
+            int hallI = 12, hallJ = 13;   // the hall is buildings[0]; take its corner from the bld cells
+            for (int c = 0; c < Land.N; c++) if (Land.Bld[c] == 1) { hallI = c % Land.W; hallJ = c / Land.W; break; }
+            Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock);
+            Folk.Spawn(StartFolk);
             gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 
             var landShader = Shader.Find("TerraMir/Land");
