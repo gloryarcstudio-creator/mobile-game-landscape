@@ -476,7 +476,8 @@
     "shimpanze": "node shot.js \"\" life493.js",
     "ilistye-pryguny": "node shot.js \"\" life494.js",
     "egipetskie-tsapli": "node shot.js \"\" life495.js",
-    "kamneshar": "node shot.js \"\" life496.js"
+    "kamneshar": "node shot.js \"\" life496.js",
+    "karakal": "node shot.js \"\" life497.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
