@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U14";
+        public const string Cycle = "U15";
 
         public LandView View;
         public CameraRig Rig;
@@ -38,7 +38,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle;
         float styleUnit;
 
         void Start()
@@ -99,6 +99,46 @@ namespace TerraMir
                 if (sites != null) sites.GhostKind = null;
                 Toast("Выберите ровное место 2×2. Если тесно, расчистите деревья или расширьте берег.", false, 5.5f);
             }
+        }
+
+        // nextStep122(): the card does the chapter's next step. A site being built: show it and its panel. The
+        // shore: the earth tool with a first stroke already made (earthDemo). A building: choose it as in the menu.
+        void NextStep()
+        {
+            var info = Guide.Phase(Works, View.Sites);
+            string k = info[3];
+            var waiting = Guide.Waiting(View.Sites, k);
+            if (waiting != null)
+            {
+                SetEarth(false); clearMode = false; SetBuild(false);
+                selB = waiting;
+                Rig.FlyTo(waiting.I + 1, waiting.J + 1, 23);
+                return;
+            }
+            if (k == "earth")
+            {
+                clearMode = false; SetBuild(false); selB = null;
+                SetEarth(true);
+                if (Guide.EarthDemo(View.Land, View.Lands, Works, out double ax, out double az, out double bx, out double bz))
+                {
+                    Works.Demo(Guide.CellAt(View.Land, bx, bz));
+                    Rig.FlyTo((float)ax, (float)az, Mathf.Min(Rig.dist, 24));
+                }
+                else
+                {
+                    Works.Rollback(); Works.Cancel(); Works.Mode = EarthMode.Extend;   // showGoal(0)
+                    Rig.FlyTo(Guide.HallI + 1, Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
+                }
+                return;
+            }
+            if (k == "house" || k == "lumber" || k == "gather")
+            {
+                SetEarth(false); clearMode = false; selB = null;
+                SetBuild(true);
+                ChooseKind(k);
+                return;
+            }
+            Toast(info[0] + ": причал и пролив появятся в следующих циклах переноса", false, 3.5f);
         }
 
         // setHouse(p): the outline's corner under the finger, and whether the place fits
@@ -273,6 +313,7 @@ namespace TerraMir
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true, alignment = TextAnchor.MiddleCenter };
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
             toastStyle.normal.textColor = Color.white;
+            taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
         }
 
         float W(string text) => Mathf.Max(64 * U, btn.CalcSize(new GUIContent(text)).x + 4 * U);
@@ -311,6 +352,18 @@ namespace TerraMir
             {
                 if (!armed) resetArm = Time.unscaledTime + 3.5f;
                 else { resetArm = -1; SetEarth(false); SetBuild(false); View.NewWorld(); return; }
+            }
+
+            // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
+            if (!Placing && Works.Op == null)
+            {
+                Guide.Card(Works, View.Sites, out string tl, out string tt);
+                string tx = "<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>";
+                var tc = new GUIContent(tx);
+                float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
+                var tr = new Rect(left, top + 28 * u, tw, Mathf.Max(48 * u, taskStyle.CalcHeight(tc, tw)));
+                drawn.Add(tr);
+                if (GUI.Button(tr, tc, taskStyle)) { NextStep(); return; }
             }
 
             // bottom row: modes, then the earth tools

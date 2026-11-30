@@ -191,6 +191,19 @@ namespace TerraMir.Core
                 if (Surface.SelOK[c] != 0 || Surface.SelBad[c] != 0) { Surface.SelOK[c] = 0; Surface.SelBad[c] = 0; Surface.Activate(c); }
         }
 
+        // nextStep122 in the first chapter: cancelOp, the extend tool with the small brush, and one stroke from a
+        // level 2 shore that changes only cell c, so it can be undone with «↶ Назад» like any other stroke
+        public void Demo(int c)
+        {
+            Cancel();
+            Mode = EarthMode.Extend; Brush = 1;
+            SaveCheckpoint();
+            stroke = new Stroke { Src = 2 };
+            ApplyCell(c, false);
+            stroke = null;
+            Finish();
+        }
+
         // function saveEarthStroke(): remember the change before this touch
         public void SaveCheckpoint() { hasCheckpoint = true; checkpoint = Op?.Clone(); }
 

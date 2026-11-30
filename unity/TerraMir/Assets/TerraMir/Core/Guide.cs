@@ -1,0 +1,100 @@
+// The «Синий пролив» guide (step U15): the prototype's next-step card for the chapters Unity already has.
+// phaseInfo() names the chapter (the first change of the shore, the first house, the woodcutters' lodge, the
+// gatherer's hut, then the pier, which comes later), waiting122() finds its building site while it is being
+// built, and syncBayUI() writes the card: «СЛЕДУЮЩИЙ ШАГ» with a short task, or «ИДЁТ СТРОЙКА» with the site's
+// progress. earthDemo() finds a shore cell near the hall with shallow water beside it; the card's first press
+// drags the shore out there once, so the player sees how it works (nextStep122).
+using System;
+
+namespace TerraMir.Core
+{
+    public static class Guide
+    {
+        public const int HallI = 12, HallJ = 13;   // HALL
+        static readonly int[,] DIRS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+
+        // phaseInfo(): title, text, the chapter button, key
+        public static string[] Phase(Earthworks works, Construction sites)
+        {
+            if (!works.DidEarth) return new[] { "Родная бухта", "Зажмите край берега и проведите к воде. Земля вытянется на той же высоте. Первый участок до четырёх клеток мелководья бесплатный.", "Изменить берег", "earth" };
+            if (!Complete(sites, "house")) return new[] { "Первый дом", "Поставьте дом с крыльцом. Готовая площадка уже подобрана. Можно коснуться другого места на карте.", "Выбрать место · 4 бревна", "house" };
+            if (!Complete(sites, "lumber")) return new[] { "Лес у берега", "Поставьте дом лесорубов возле деревьев. Первый работник начнёт приносить брёвна на склад.", "Выбрать место · 3 бревна", "lumber" };
+            if (!Complete(sites, "gather")) return new[] { "Еда для соседей", "Собиратель пополняет запасы ягодами. Когда в готовом доме есть место и в ратуше есть еда, приходит новый житель.", "Выбрать место · 3 бревна", "gather" };
+            return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
+        }
+
+        static bool Complete(Construction sites, string t)
+        {
+            foreach (var b in sites.List) if (b.T == t && b.Done && !b.Ruin) return true;
+            return false;
+        }
+
+        // waiting122(k): the site of this chapter's building while it is being built
+        public static Building Waiting(Construction sites, string key)
+        {
+            if (key != "house" && key != "lumber" && key != "gather" && key != "pier") return null;
+            foreach (var b in sites.List) if (b.T == key && !b.Done && !b.Ruin) return b;
+            return null;
+        }
+
+        // the card's short task (syncBayUI)
+        public static string Task(string title)
+        {
+            switch (title)
+            {
+                case "Родная бухта": return "Расширить берег";
+                case "Первый дом": return "Построить первый дом";
+                case "Лес у берега": return "Поставить дом лесорубов";
+                case "Еда для соседей": return "Поставить хижину собирателя";
+                case "Гавань в проливе": return "Построить причал";
+                default: return title;
+            }
+        }
+
+        // the card: its small label and its line
+        public static void Card(Earthworks works, Construction sites, out string label, out string line)
+        {
+            var info = Phase(works, sites);
+            var wait = Waiting(sites, info[3]);
+            if (wait != null)
+            {
+                label = "ИДЁТ СТРОЙКА";
+                line = (Construction.Kinds.TryGetValue(wait.T, out var d) ? d.Name : wait.T) + " · " + (int)Math.Floor(100 * wait.Prog + .5) + "%";
+            }
+            else { label = "СЛЕДУЮЩИЙ ШАГ"; line = Task(info[0]); }
+        }
+
+        // earthDemo(): a shore cell near the hall (a) and the shallow water to drag it to (b)
+        public static bool EarthDemo(LandShape land, Lands lands, Earthworks works, out double ax, out double az, out double bx, out double bz)
+        {
+            ax = az = bx = bz = 0;
+            int W = land.W, H = land.H; double bd = 1e9; bool found = false;
+            for (int j = 1; j < H - 1; j++)
+                for (int i = 1; i < W - 1; i++)
+                {
+                    int c = land.Idx(i, j);
+                    if (land.Heights[c] != 2 || land.Obj[c] != 0 || land.Rock[c] != 0 || land.Bld[c] != 0 || lands.Hidden(c)) continue;
+                    double d = Hypot(i - HallI - .5, j - HallJ - .5);
+                    if (d >= bd || d > 11) continue;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int qi = DIRS[q, 0], qj = DIRS[q, 1], n1 = land.Idx(i + qi, j + qj);
+                        if (land.Heights[n1] != 1 || works.EarthReason(n1, 2).Length > 0) continue;
+                        int i2 = i + qi * 2, j2 = j + qj * 2;
+                        bool two = land.Inb(i2, j2) && land.Heights[land.Idx(i2, j2)] == 1 && works.EarthReason(land.Idx(i2, j2), 2).Length == 0;
+                        double s = two ? 2 : 1.2;
+                        ax = i + .5; az = j + .5; bx = i + .5 + qi * s; bz = j + .5 + qj * s;
+                        bd = d; found = true;
+                        break;
+                    }
+                }
+            return found;
+        }
+
+        static double Hypot(double x, double y) => Math.Sqrt(x * x + y * y);
+
+        // cellAt(x, z)
+        public static int CellAt(LandShape land, double x, double z) =>
+            land.Idx(Math.Min(Math.Max((int)Math.Floor(x), 0), land.W - 1), Math.Min(Math.Max((int)Math.Floor(z), 0), land.H - 1));
+    }
+}
