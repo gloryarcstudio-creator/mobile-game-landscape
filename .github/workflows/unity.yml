@@ -3,6 +3,8 @@
 # по ним GameCI сам берёт место лицензии Personal. UNITY_LICENSE (файл .ulf) или
 # UNITY_SERIAL (Plus/Pro) не обязательны. См. unity/README.md.
 # Пока нет логина и пароля, тесты и сборка пропускаются и ничего не падает.
+# Подпись APK: секреты ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME,
+# ANDROID_KEYALIAS_PASS. Без них APK подписывается отладочным ключом Unity.
 name: Unity
 
 on:
@@ -123,6 +125,33 @@ jobs:
           curl -fsSL "https://github.com/game-ci/cli/releases/download/$GAMECI_CLI/game-ci-linux-x64.tar.gz" | tar xz -C "$d"
           echo "$d" >> "$GITHUB_PATH"
 
+      # Ключ и пароли кладутся в unity/TerraMir/Signing только на время сборки (CiBuild.Sign) и потом удаляются.
+      - name: Ключ подписи
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KA_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          KA_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::notice title=Подпись APK::Секрета ANDROID_KEYSTORE_BASE64 нет, APK подписан отладочным ключом."
+            exit 0
+          fi
+          if [ -z "$KS_PASS" ] || [ -z "$KA_NAME" ] || [ -z "$KA_PASS" ]; then
+            echo "::warning title=Подпись APK::Нужны все четыре секрета ANDROID_*; пока APK подписан отладочным ключом."
+            exit 0
+          fi
+          d="$PROJECT_PATH/Signing"; mkdir -p "$d"; chmod 700 "$d"
+          if ! printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$d/keystore" 2>/dev/null || [ ! -s "$d/keystore" ]; then
+            rm -rf "$d"
+            echo "::error title=Подпись APK::ANDROID_KEYSTORE_BASE64 не читается как base64."
+            exit 1
+          fi
+          printf '%s' "$KS_PASS" > "$d/storepass"
+          printf '%s' "$KA_NAME" > "$d/alias"
+          printf '%s' "$KA_PASS" > "$d/keypass"
+          echo "::notice title=Подпись APK::APK будет подписан ключом студии."
+
       - name: Сборка APK
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -154,6 +183,10 @@ jobs:
             echo "::error title=Сборка APK::APK не собран (код game-ci $code)."
             exit 1
           fi
+
+      - name: Убрать ключ подписи
+        if: always()
+        run: sudo rm -rf "$PROJECT_PATH/Signing" || rm -rf "$PROJECT_PATH/Signing"
 
       - uses: actions/upload-artifact@v4
         with:

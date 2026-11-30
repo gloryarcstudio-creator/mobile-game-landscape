@@ -17,6 +17,10 @@
 .vscode/
 *.apk
 *.aab
+# The signing key is written here by the workflow from GitHub secrets; it is never kept in the repository.
+/[Ss]igning/
+*.keystore
+*.jks
 
 # The root .gitignore drops *.png (test screenshots); textures of the game are kept.
 !Assets/**/*.png

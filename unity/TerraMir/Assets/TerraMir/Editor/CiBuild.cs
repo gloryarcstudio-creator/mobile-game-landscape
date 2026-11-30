@@ -1,7 +1,10 @@
 // Android build for GitHub Actions (game-ci/unity-builder calls TerraMir.Setup.CiBuild.Android).
 // It prepares the project like the first open in Unity Hub, then builds a 64-bit APK
-// to the path the builder passes in -customBuildPath.
+// to the path the builder passes in -customBuildPath. When the workflow has put the studio's
+// signing key into Signing/ (from the ANDROID_* secrets), the APK is signed with it, so each
+// new APK installs over the last one; otherwise Unity signs it with a debug key.
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -26,6 +29,8 @@ namespace TerraMir.Setup
             var version = Arg("-buildVersion");
             if (!string.IsNullOrEmpty(version) && version != "none") PlayerSettings.bundleVersion = version;
             if (int.TryParse(Arg("-androidVersionCode"), out var code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
+
+            Sign();
 
             var path = Arg("-customBuildPath");
             if (string.IsNullOrEmpty(path)) path = "Builds/Android/TerraMir.apk";
@@ -52,6 +57,25 @@ namespace TerraMir.Setup
                 Debug.Log($"::error title=Unity build::Build {summary.result} with {summary.totalErrors} errors");
                 EditorApplication.Exit(1);
             }
+        }
+
+        // Signing/keystore, storepass, alias, keypass: written by the workflow just before the build and removed after it.
+        static void Sign()
+        {
+            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Signing"));
+            string Read(string f) { var p = Path.Combine(dir, f); return File.Exists(p) ? File.ReadAllText(p) : null; }
+            var ks = Path.Combine(dir, "keystore");
+            string storePass = Read("storepass"), alias = Read("alias"), keyPass = Read("keypass");
+            bool own = File.Exists(ks) && new FileInfo(ks).Length > 0 && !string.IsNullOrEmpty(storePass) && !string.IsNullOrEmpty(alias) && !string.IsNullOrEmpty(keyPass);
+            PlayerSettings.Android.useCustomKeystore = own;
+            if (own)
+            {
+                PlayerSettings.Android.keystoreName = ks;
+                PlayerSettings.Android.keystorePass = storePass;
+                PlayerSettings.Android.keyaliasName = alias;
+                PlayerSettings.Android.keyaliasPass = keyPass;
+            }
+            Debug.Log("TerraMir signing: " + (own ? "studio key" : "debug key"));
         }
 
         static string Arg(string name)
