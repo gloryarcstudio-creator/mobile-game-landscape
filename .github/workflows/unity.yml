@@ -113,24 +113,42 @@ jobs:
       - name: Ошибки компиляции как пометки в GitHub
         run: echo "::add-matcher::.github/unity-matcher.json"
 
-      - uses: game-ci/unity-builder@v4
+      # unity-builder@v4 требует файл лицензии или серийный номер, а game-ci CLI
+      # (его же использует unity-test-runner@v4) берёт место Personal по логину и паролю.
+      - name: Скачать game-ci CLI
+        env:
+          GAMECI_CLI: v0.1.77
+        run: |
+          d="$RUNNER_TEMP/game-ci-cli"; mkdir -p "$d"
+          curl -fsSL "https://github.com/game-ci/cli/releases/download/$GAMECI_CLI/game-ci-linux-x64.tar.gz" | tar xz -C "$d"
+          echo "$d" >> "$GITHUB_PATH"
+          "$d/game-ci" build --help || true
+
+      - name: Сборка APK
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: ${{ env.PROJECT_PATH }}
-          targetPlatform: Android
-          buildName: TerraMir
-          buildMethod: TerraMir.Setup.CiBuild.Android
-          androidExportType: androidPackage
-          versioning: Custom
-          version: 0.2.${{ github.run_number }}
-          androidVersionCode: ${{ github.run_number }}
+        run: |
+          game-ci build --docker --engine=unity "$PROJECT_PATH" \
+            --targetPlatform=Android \
+            --buildName=TerraMir \
+            --buildMethod=TerraMir.Setup.CiBuild.Android \
+            --androidExportType=androidPackage \
+            --versioning=Custom \
+            --version=0.2.${{ github.run_number }} \
+            --androidVersionCode=${{ github.run_number }} \
+            --dockerIsolationMode=default \
+            --containerRegistryRepository=unityci/editor \
+            --containerRegistryImageVersion=3
+          find . -maxdepth 6 -type f -name '*.apk' -not -path '*/Library/*' -exec ls -la {} \; || true
 
       - uses: actions/upload-artifact@v4
         with:
           name: TerraMir-android-${{ github.run_number }}
-          path: build/Android
+          path: |
+            build/**/*.apk
+            unity/TerraMir/build/**/*.apk
           retention-days: 14
+          if-no-files-found: error
