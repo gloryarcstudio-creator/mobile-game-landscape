@@ -359,7 +359,8 @@ namespace TerraMir.Core
 
         public int FreeFolk() { int n = 0; foreach (var f in People) if (f.Role == null) n++; return n; }   // freeFolk()
         public int WorkersOf(Building b) { int n = 0; foreach (var f in People) if (f.Role == b) n++; return n; }
-        public bool FullOf(string t) => RES_OF.TryGetValue(t, out string r) && Stock.Get(r) >= STORE_BASE;   // fullOf(t)
+        public bool FullOf(string t) => RES_OF.TryGetValue(t, out string r) && Stock.Get(r) >= StoreCap();   // fullOf(t)
+        public int StoreCap() => Sites != null ? Sites.StoreCap() : STORE_BASE;   // storeCap() (step U37)
 
         // changeWorkers(+1): a free resident (one without a job or a load if there is one) goes to work there
         public bool AddWorker(Building b, int maxW)
@@ -421,11 +422,15 @@ namespace TerraMir.Core
             Wake();
         }
 
-        // inRing(c, hall) and nearStorage(c): the free cells right around the hall
+        // nearStorage(c): the free cells right around the hall or a finished store (step U37)
         public bool NearStorage(int c)
         {
             int i = c % land.W, j = c / land.W;
-            return i >= HallI - 1 && i <= HallI + 2 && j >= HallJ - 1 && j <= HallJ + 2 && land.Bld[c] == 0;
+            if (i >= HallI - 1 && i <= HallI + 2 && j >= HallJ - 1 && j <= HallJ + 2 && land.Bld[c] == 0) return true;
+            if (Sites != null)
+                foreach (var b in Sites.List)
+                    if (b.T == "store" && b.Done && Sites.InRing(c, b)) return true;
+            return false;
         }
 
         // bfsPath(s, goal): the cheapest route (a step costs 5, on a path 3), with the prototype's own heap so
@@ -721,7 +726,7 @@ namespace TerraMir.Core
                     + (r == "food" && rt == "gather" && Works("apiary") ? 1 : 0);
             Stock.Add(r, n);
             Gained?.Invoke(f, r, n);
-            if (Stock.Get(f.CarryR) >= STORE_BASE && fullSaid.Add(f.CarryR))
+            if (Stock.Get(f.CarryR) >= StoreCap() && fullSaid.Add(f.CarryR))
                 Toast?.Invoke("Склад полон: " + ResName[f.CarryR] + ". Добытчики отдыхают. Постройте или улучшите склад", false);
             f.CarryR = null; f.CarryN = 0;
             if (f.FindS >= 0) { int s = f.FindS; f.FindS = -1; Journal?.GainFind(s, f.FindI, f.FindWho); }
