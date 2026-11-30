@@ -2,7 +2,8 @@
 // (scale y .1 + .9 × progress, with the scaffold around it), and gives a little jump when it is finished (pops).
 // Also the see-through green or red outline of the place being chosen (ghostHouse). The meshes are the
 // prototype's own (GEO.bay_cottage1_v0..2, GEO.lumber, GEO.gather, GEO.pier, scaffoldGeo), flat shaded like matFlat.
-// The pier (U18) turns to the open water beside it, as pierLayout() turns it (rotation.y, mirrored here).
+// The pier (U18) turns to the open water beside it, as pierLayout() turns it (rotation.y, mirrored here); a finished
+// pier gets its landing, bank wall, gangway and lantern (U19, makeHomeDock), rebuilt when the ground near it changes.
 // The hall and the ruins of a new game are drawn by BuildingView.
 using System.Collections.Generic;
 using TerraMir.Core;
@@ -21,13 +22,15 @@ namespace TerraMir
         // the place being chosen; Kind is null when there is none
         public string GhostKind; public int GhostI, GhostJ; public bool GhostOk;
 
+        Mesh dock; string dockKey = ""; float dockCheck; bool gamma;
+
         void Start()
         {
             var json = Resources.Load<TextAsset>("TerraMir/meshes");
             var smooth = Shader.Find("TerraMir/Smooth");
             var blob = Shader.Find("TerraMir/Blob");
             if (json == null || smooth == null || blob == null) { Debug.LogError("TerraMir: meshes.json or the Smooth/Blob shaders are missing"); enabled = false; return; }
-            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
                 if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
             foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "scaffold" })
@@ -97,6 +100,9 @@ namespace TerraMir
                 }
             }
 
+            UpdateDock(dt);
+            if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
             if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
@@ -109,6 +115,55 @@ namespace TerraMir
                 Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), Turn(GhostKind, i, j), Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
+
+        // refreshHarbor117(): the dock of the finished pier, built again when the pier or the drawn ground around it changes
+        void UpdateDock(float dt)
+        {
+            if ((dockCheck -= dt) > 0) return;
+            dockCheck = .5f;
+            var land = View.Land;
+            Building pier = null;
+            foreach (var b in View.Sites.List) if (b.T == "pier" && b.Done) { pier = b; break; }
+            string key = "";
+            if (pier != null)
+            {
+                double hsum = 0;
+                for (int y = pier.J - 4; y <= pier.J + 6; y++)
+                    for (int x = pier.I - 4; x <= pier.I + 6; x++)
+                        if (land.Inb(x, y)) { int c = land.Idx(x, y); hsum = hsum * 1.0001 + land.CurY[c] + 3 * land.Bld[c]; }
+                key = pier.I + "," + pier.J + ":" + hsum.ToString("R");
+            }
+            if (key == dockKey) return;
+            dockKey = key;
+            if (dock != null) { Destroy(dock); dock = null; }
+            if (pier == null) return;
+            var d = DockMesh.Build(land, View.Sites, pier.I, pier.J);
+            if (d != null && d.Tris > 0) dock = DockToMesh(d, gamma);
+        }
+
+        // the dock's triangles -> Unity, as Flat() does: z mirrored, the winding turned, one normal per triangle
+        static Mesh DockToMesh(DockMesh d, bool gamma)
+        {
+            int n = d.Pos.Count;
+            var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n];
+            for (int k = 0; k < n; k++) { var p = d.Pos[k]; v[k] = LandView.ToWorld(p.X, p.Y, p.Z); }
+            for (int t = 0; t < d.Tris; t++)
+            {
+                int a = 3 * t;
+                tri[a] = a; tri[a + 1] = a + 2; tri[a + 2] = a + 1;
+                var f = Vector3.Cross(v[a + 2] - v[a], v[a + 1] - v[a]).normalized;
+                nr[a] = nr[a + 1] = nr[a + 2] = f;
+                var c = Lin(d.Col[t]);
+                col[a] = col[a + 1] = col[a + 2] = gamma ? c.gamma : c;
+            }
+            var m = new Mesh { name = "Pier dock" };
+            if (n > 65535) m.indexFormat = IndexFormat.UInt32;
+            m.vertices = v; m.colors = col; m.normals = nr; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        void OnDestroy() { if (dock != null) Destroy(dock); }
 
         // m.rotation.y = pierLayout(b).angle for the pier; three.js turns the other way round once z is mirrored
         Quaternion Turn(string t, int i, int j)
