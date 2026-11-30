@@ -450,7 +450,8 @@
     "damany": "node shot.js \"\" life467.js",
     "vertuny": "node shot.js \"\" life468.js",
     "okapi": "node shot.js \"\" life469.js",
-    "cherepashata": "node shot.js \"\" life470.js"
+    "cherepashata": "node shot.js \"\" life470.js",
+    "turako": "node shot.js \"\" life471.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
