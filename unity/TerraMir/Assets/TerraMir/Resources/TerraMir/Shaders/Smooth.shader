@@ -6,9 +6,10 @@ Shader "TerraMir/Smooth"
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Lambert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
+        #pragma surface surf ThreeLambert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
         #pragma multi_compile_instancing
         #pragma target 3.0
+        #include "ThreeLambert.cginc"
 
         struct Input
         {
@@ -19,6 +20,7 @@ Shader "TerraMir/Smooth"
         {
             o.Albedo = IN.color.rgb;
             o.Alpha = 1;
+            o.Gloss = 1;
         }
         ENDCG
     }

@@ -1,4 +1,4 @@
-// Ground: vertex colours from LandSurface lit like the prototype's Lambert material, plus the terrace
+// Ground: vertex colours from LandSurface lit like the prototype's Lambert material (ThreeLambert.cginc), plus the terrace
 // lines of the prototype's ground shader (v121/v283: "strata"), driven by the layer value in uv.x.
 Shader "TerraMir/Land"
 {
@@ -11,8 +11,9 @@ Shader "TerraMir/Land"
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Lambert vertex:vert fullforwardshadows addshadow
+        #pragma surface surf ThreeLambert vertex:vert fullforwardshadows addshadow
         #pragma target 3.0
+        #include "ThreeLambert.cginc"
 
         float _Ink;
 
@@ -50,6 +51,7 @@ Shader "TerraMir/Land"
             c += float3(.065, .093, .030) * edgeInk * (lip + .32 * lipMinor);
             o.Albedo = c;
             o.Alpha = 1;
+            o.Gloss = 1;
         }
         ENDCG
     }

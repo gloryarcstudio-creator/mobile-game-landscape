@@ -16,9 +16,10 @@ Shader "TerraMir/Foliage"
         LOD 200
         Cull Off
         CGPROGRAM
-        #pragma surface surf Lambert vertex:vert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
+        #pragma surface surf ThreeLambert vertex:vert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
         #pragma multi_compile_instancing
         #pragma target 3.5
+        #include "ThreeLambert.cginc"
 
         sampler2D _TwigTex, _LeafTex;
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
@@ -29,6 +30,7 @@ Shader "TerraMir/Foliage"
             float4 sprig;      // twig118 uv and card flag, w: leafMask118
             float3 leafPos;
             float3 leafNorm;
+            float face : VFACE;
         };
 
         void vert(inout appdata_full v, out Input o)
@@ -62,6 +64,7 @@ Shader "TerraMir/Foliage"
             }
             o.Albedo = c;
             o.Alpha = 1;
+            o.Gloss = IN.face < 0 ? -1 : 1;   // back side of a leaf card: light it from its own side
         }
         ENDCG
     }

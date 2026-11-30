@@ -1,18 +1,21 @@
 // Builds the stage 2 scene in code, so the project needs no hand-made scene: ground and sea, the camera rig,
 // sun and sky light, trees, bushes, boulders and buildings, the clouds over closed lands, and the land tools. Runs once when any scene starts playing.
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace TerraMir
 {
     public static class Bootstrap
     {
+        static Color Hex(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
             if (Object.FindFirstObjectByType<LandView>() != null) return;
             Application.targetFrameRate = 60;
 
-            var sky = new Color(.827f, .914f, .925f);                 // 0xd3e9ec, the prototype's sky
+            var sky = Hex(0xbfe7f8);                                   // BIOMES.meadow.sky (setBiome at start)
             var view = new GameObject("TerraMir").AddComponent<LandView>();
             if (!view.enabled) return;
 
@@ -28,16 +31,22 @@ namespace TerraMir
             rig.Apply();
 
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) Object.Destroy(l.gameObject);
+            // Light as in the prototype's new game (BIOMES.meadow): sun 0xfff2d7 at 2.27, hemisphere sky 0xffffff,
+            // ground 0x8ca77c at 1.63, three.js r160 units without tone mapping. Lambert divides by pi, so the
+            // values here are /pi; light intensity multiplies the linear colour, as in three.js.
+            GraphicsSettings.lightsUseLinearIntensity = true;
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, .945f, .816f);                  // 0xfff1d0
-            sun.intensity = .75f;                                      // three.js 2.3 / pi
+            sun.color = Hex(0xfff2d7);
+            sun.intensity = 2.27f / Mathf.PI;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.LookRotation(new Vector3(16, -30, 12));
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.67f, .67f, .67f);
-            RenderSettings.ambientEquatorColor = new Color(.6f, .63f, .6f);
-            RenderSettings.ambientGroundColor = new Color(.42f, .47f, .40f);
+            sun.transform.rotation = Quaternion.LookRotation(new Vector3(16, -30, 12));   // from (19,30,49) to (35,0,37), z mirrored
+            Shader.SetGlobalVector("_HemiSky", (Vector4)(Hex(0xffffff).linear * (1.63f / Mathf.PI)));
+            Shader.SetGlobalVector("_HemiGround", (Vector4)(Hex(0x8ca77c).linear * (1.63f / Mathf.PI)));
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;   // only for Unity's own shaders
+            RenderSettings.ambientSkyColor = new Color(.72f, .72f, .72f);
+            RenderSettings.ambientEquatorColor = new Color(.6f, .64f, .58f);
+            RenderSettings.ambientGroundColor = new Color(.45f, .52f, .42f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = sky; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 130;
             QualitySettings.shadowDistance = 90;
