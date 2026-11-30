@@ -76,7 +76,7 @@ namespace TerraMir
 
         void Place()
         {
-            var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList);
+            var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList, View.Folk.GrowS);
             foreach (var kv in all)
             {
                 if (!kinds.TryGetValue(kv.Key, out var k)) continue;

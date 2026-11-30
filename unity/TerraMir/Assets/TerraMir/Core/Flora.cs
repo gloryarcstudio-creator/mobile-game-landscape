@@ -47,7 +47,8 @@ namespace TerraMir.Core
         // Trees on the far lands 5..8 stay hidden while their land is closed (version 411).
         // Objects that were just cleared shrink away (dying): a tree keeps the look of its own zone here, where the
         // prototype briefly drew every one as a meadow tree; a bush shrinks as an emptied bush, as in the prototype.
-        public static Dictionary<string, List<Inst>> Build(LandShape land, Lands lands, IList<Folk.Dying> dying = null)
+        // growS: how grown each tree is (a sapling that lumberjacks replanted starts at .12); null means all grown.
+        public static Dictionary<string, List<Inst>> Build(LandShape land, Lands lands, IList<Folk.Dying> dying = null, float[] growS = null)
         {
             var o = new Dictionary<string, List<Inst>>();
             foreach (var k in Kinds) o[k] = new List<Inst>();
@@ -58,11 +59,12 @@ namespace TerraMir.Core
                 {
                     int reg = land.Region[c];
                     if (reg > 4 && !lands.LandOpen(reg)) continue;
-                    o[TreeZone(c, land.W)].Add(Place(land, c, 1));   // growS is 1 for every tree of a new game
+                    o[TreeZone(c, land.W)].Add(Place(land, c, growS != null ? growS[c] : 1));   // placeInst(treeMesh, t, c, growS[c])
                 }
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
                 else if (k == T_BOULDER) o["boulder"].Add(Place(land, c, 1));
                 else if (k == T_BUSH) o["bush"].Add(Place(land, c, 1.15));
+                else if (k == T_BUSH_EMPTY) o["bushEmpty"].Add(Place(land, c, 1.15));
             }
             if (dying != null)
                 foreach (var d in dying)

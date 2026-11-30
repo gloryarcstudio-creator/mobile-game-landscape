@@ -44,6 +44,16 @@ namespace TerraMir.Core
             }
         }
 
+        // the same points for the buildings[] list (the hall, the ruins and the player's buildings)
+        public static void BuildingPoints(LandShape land, Lands lands, IList<Building> bs, Action<int, double, double, double> put)
+        {
+            var tmp = new List<BuildingMesh>(bs.Count);
+            foreach (var b in bs) tmp.Add(new BuildingMesh { Type = b.T, I = b.I, J = b.J, Ruin = b.Ruin });
+            BuildingPoints(land, lands, tmp, put);
+        }
+
+        public const double SelectDp = 46;   // selectAt: nearestOnScreen(sx,sy,46,...) for buildings
+
         static void Put(Action<int, double, double, double> put, int q, double x, double y, double z) => put(q, x + Wdx(x, z), y, z + Wdz(x, z));
 
         // demolishAsk(k) for the buildings a new game has

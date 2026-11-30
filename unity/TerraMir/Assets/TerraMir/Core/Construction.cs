@@ -3,8 +3,9 @@
 // A port of lockReason, placeCheck (the parts a 2×2 building on open land uses), reach / bReached, lack / pay,
 // suggestSpot and the 'place' branch of confirmOp: the place is paid for at once and becomes a building site;
 // free residents walk to it (assignWork) and build it in time × BUILD_K seconds, two at a time (finishBuilding).
-// Not here yet: the other buildings and 4×4 ones, workers for the lumber and gather houses (they come in the
-// next step), new residents moving into houses, the housewarming, finds and caches under a new building.
+// Step U12: a finished workplace takes its first worker (finishBuilding), see Folk for the work itself.
+// Not here yet: the other buildings and 4×4 ones, upgrades, new residents moving into houses, the
+// housewarming, finds and caches under a new building, restoring the ruins.
 using System;
 using System.Collections.Generic;
 
@@ -20,6 +21,7 @@ namespace TerraMir.Core
         public bool Done, Ruin;
         public double Prog;          // 0..1 while building
         public int Nb;               // b.nb: residents on their way to build it or building it
+        public int KeepW;            // b.keepW: workers to take back after an upgrade (upgrades come later)
         public double Pop = -1;      // seconds left of the little jump when it is finished (pops, .55 s), -1 when none
     }
 
@@ -29,6 +31,8 @@ namespace TerraMir.Core
         public int Wood, Stone, Planks;
         public double Time;
         public int Max;              // workers it takes (B[t].max), 0 for a house
+        public string Desc = "";
+        public int[] Restore;        // wood, planks, stone to restore a ruin
     }
 
     public sealed class Construction
@@ -36,9 +40,24 @@ namespace TerraMir.Core
         public const double BUILD_K = 1.5;
         public static readonly Dictionary<string, BuildKind> Kinds = new Dictionary<string, BuildKind>
         {
-            { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5 } },          // bayDesigns.house over B.house
-            { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 4, Time = 4, Max = 2 } },
-            { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2 } },
+            { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5, Desc = "Место для 2 жителей. Потом дом можно улучшить." } },   // bayDesigns.house over B.house
+            { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 4, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
+            { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
+            // the buildings of a new game: names, and what restoring a ruin costs (shown in the panel)
+            { "hall", new BuildKind { Name = "Дом управления" } },
+            { "oldq", new BuildKind { Name = "Старая каменоломня", Restore = new[] { 6, 10, 0 } } },
+            { "mill", new BuildKind { Name = "Старая мельница", Restore = new[] { 0, 10, 6 } } },
+            { "garden", new BuildKind { Name = "Садовый домик", Restore = new[] { 0, 8, 4 } } },
+            { "light", new BuildKind { Name = "Старый маяк", Restore = new[] { 0, 20, 30 } } },
+            { "pavil", new BuildKind { Name = "Старая беседка", Restore = new[] { 20, 14, 0 } } },
+            { "obs", new BuildKind { Name = "Старая обсерватория", Restore = new[] { 20, 18, 30 } } },
+            { "tower", new BuildKind { Name = "Смотровая башня", Restore = new[] { 30, 20, 20 } } },
+            { "manor", new BuildKind { Name = "Старая усадьба", Restore = new[] { 24, 22, 14 } } },
+            { "fort", new BuildKind { Name = "Горная крепость", Restore = new[] { 0, 18, 40 } } },
+            { "lodge", new BuildKind { Name = "Лесная сторожка", Restore = new[] { 18, 14, 8 } } },
+            { "terem", new BuildKind { Name = "Старый терем", Restore = new[] { 30, 26, 12 } } },
+            { "apiary", new BuildKind { Name = "Старая пасека", Restore = new[] { 22, 18, 6 } } },
+            { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 } } },
         };
         public static readonly string[] Menu = { "house", "lumber", "gather" };   // the quick menu at the start
 
@@ -147,11 +166,7 @@ namespace TerraMir.Core
         {
             var d = Kinds[kind];
             if (d.Wood > 0 && d.Stone == 0 && d.Planks == 0) return d.Wood + " " + Plur(d.Wood, "бревно", "бревна", "брёвен");
-            var parts = new List<string>();
-            if (d.Wood > 0) parts.Add("Дерево " + d.Wood);
-            if (d.Planks > 0) parts.Add("Доски " + d.Planks);
-            if (d.Stone > 0) parts.Add("Камень " + d.Stone);
-            return string.Join(" · ", parts);
+            return CostText(d.Wood, d.Planks, d.Stone);
         }
 
         public static string Plur(int n, string one, string few, string many)
@@ -236,22 +251,54 @@ namespace TerraMir.Core
             return b;
         }
 
-        // the building part of the residents' work step: progress, and finishBuilding at 100 %
+        // the building part of the residents' work step; true at 100 %, then the builder lets go and calls Finish
         public bool AddWork(Building b, double dt)
         {
             if (b.Done) return true;
             b.Prog += dt / (Kinds[b.T].Time * BUILD_K);
-            if (b.Prog >= 1) { Finish(b); return true; }
-            return false;
+            return b.Prog >= 1;
         }
 
-        void Finish(Building b)
+        // finishBuilding(k)
+        public void Finish(Building b)
         {
             b.Done = true; b.Prog = 1; b.Nb = 0; b.Pop = .55;
             Version++;
             var d = Kinds[b.T];
-            if (d.Max > 0) Toast?.Invoke("Готово: " + d.Name, false);   // workers («Работников: N») come with the next step
+            if (d.Max > 0)
+            {
+                int need = Math.Max(1, b.KeepW); b.KeepW = 0;
+                int got = Folk != null ? Folk.Staff(b, need, MaxW(b)) : 0;
+                Toast?.Invoke("Готово: " + d.Name + (got > 0 ? ". Работников: " + got : ". Свободных жителей нет"), false);
+            }
             Finished?.Invoke(b);
+        }
+
+        // maxW(b): upgrades add one more later
+        public static int MaxW(Building b) => Kinds.TryGetValue(b.T, out var d) ? d.Max : 0;
+
+        // costText(d): "Дерево 6 · Доски 10"
+        public static string CostText(int wood, int planks, int stone)
+        {
+            var parts = new List<string>();
+            if (wood > 0) parts.Add("Дерево " + wood);
+            if (planks > 0) parts.Add("Доски " + planks);
+            if (stone > 0) parts.Add("Камень " + stone);
+            return string.Join(" · ", parts);
+        }
+
+        // the info line of the building panel (pInfo) for what a new game has
+        public string Info(Building b)
+        {
+            if (!Kinds.TryGetValue(b.T, out var d)) return "";
+            if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
+            if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%";
+            if (d.Max > 0)
+                return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
+                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : "");
+            if (b.T == "house") return "Место для " + 2 * b.Lvl + " жителей";
+            if (b.T == "hall") return "Склад " + Folk.STORE_BASE + " · жителей " + (Folk != null ? Folk.People.Count : 0);
+            return "";
         }
 
         // the house variant the prototype draws: GEO['bay_cottage1_v' + floor(hash(i+283, j+71) * 3)]

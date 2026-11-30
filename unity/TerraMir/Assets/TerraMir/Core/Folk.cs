@@ -3,7 +3,11 @@
 // hall one cell at a time, as in the prototype.
 // Step U10 adds clearing: the player marks trees, bushes and boulders (clearAt), free residents walk there by
 // the cheapest route (bfsPath), work 2.2 s, carry wood, food or stone to the hall and put it in the store.
-// Building, gathering for workplaces, resting and the many pastimes come in later steps.
+// Step U11: free residents build the player's building sites first, two to a site.
+// Step U12: workplaces. A finished woodcutters' lodge or gatherers' hut takes a free resident as its worker
+// (more with «+»); woodcutters fell grown trees within 10 cells (17 s) and bring wood, gatherers pick bushes
+// (5 s) and bring food. Felled trees grow again from a sapling (regrowT, growS), picked bushes fill again (bushT).
+// Resting and the many pastimes come in later steps.
 using System;
 using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
@@ -34,6 +38,7 @@ namespace TerraMir.Core
             public double Wt;            // work time left
             public string CarryR;        // f.carry.r: wood, stone or food; null when empty-handed
             public int CarryN;
+            public Building Role;        // f.role: the workplace, null for a free resident
         }
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
@@ -41,6 +46,12 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "build", 0 } };
+        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" } };
+        public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
+        public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
+        public readonly float[] BushT;      // bushT: seconds until a picked bush has berries again
+        double slowT;
         public static readonly Dictionary<string, int> PackCol = new Dictionary<string, int>
             { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 } };   // PACK_COL
 
@@ -61,6 +72,8 @@ namespace TerraMir.Core
         {
             this.land = land; this.lands = lands; HallI = hallI; HallJ = hallJ; rnd = new Random(seed);
             Mark = new byte[land.N]; Stock = stock ?? new Stock();
+            GrowS = new float[land.N]; RegrowT = new float[land.N]; BushT = new float[land.N];
+            for (int c = 0; c < land.N; c++) if (land.Obj[c] == Flora.T_TREE) GrowS[c] = 1;
         }
 
         double R() => rnd.NextDouble();
@@ -105,7 +118,7 @@ namespace TerraMir.Core
         {
             if (f.Next == "work")
             {
-                f.State = "work"; f.Wt = WORK_CLEAR;   // a building site ignores wt: it is done when its progress is
+                f.State = "work"; f.Wt = f.JobKind != null && WORK_T.TryGetValue(f.JobKind, out double wt) ? wt : WORK_CLEAR;   // a site ignores wt
                 if (f.JobC >= 0) { int tc = f.JobC; f.Rot = Math.Atan2(tc % land.W + .5 - f.X, tc / land.W + .5 - f.Z); }
             }
             else if (f.Next == "deposit") { Deposit(f); f.State = "idle"; f.Wait = .25; }
@@ -121,11 +134,48 @@ namespace TerraMir.Core
         }
 
         // wakeFolk(): idle residents without a workplace look for work right away
-        public void Wake() { foreach (var f in People) if (f.State == "idle") f.Wait = Math.Min(f.Wait, .15); }
+        public void Wake() { foreach (var f in People) if (f.State == "idle" && f.Role == null) f.Wait = Math.Min(f.Wait, .15); }
 
         // ---------- clearing ----------
 
-        public int FreeFolk() => People.Count;   // freeFolk(): residents without a workplace; workplaces come later
+        public int FreeFolk() { int n = 0; foreach (var f in People) if (f.Role == null) n++; return n; }   // freeFolk()
+        public int WorkersOf(Building b) { int n = 0; foreach (var f in People) if (f.Role == b) n++; return n; }
+        public bool FullOf(string t) => RES_OF.TryGetValue(t, out string r) && Stock.Get(r) >= STORE_BASE;   // fullOf(t)
+
+        // changeWorkers(+1): a free resident (one without a job or a load if there is one) goes to work there
+        public bool AddWorker(Building b, int maxW)
+        {
+            if (b == null || !b.Done || WorkersOf(b) >= maxW) return false;
+            Person f = null;
+            foreach (var x in People) if (x.Role == null && x.JobKind == null && x.CarryR == null) { f = x; break; }
+            if (f == null) foreach (var x in People) if (x.Role == null) { f = x; break; }
+            if (f == null) { Toast?.Invoke("Свободных жителей нет", true); return false; }
+            if (f.JobKind != null) Abort(f);
+            f.Role = b; f.Wait = 0;
+            return true;
+        }
+
+        // changeWorkers(-1) / unassign(f, b)
+        public bool RemoveWorker(Building b)
+        {
+            foreach (var f in People) if (f.Role == b) { Abort(f); f.Role = null; return true; }
+            return false;
+        }
+
+        // finishBuilding for a workplace: need = max(1, keepW) workers, from residents without a job or a load first
+        public int Staff(Building b, int need, int maxW)
+        {
+            int got = 0;
+            while (got < need && got < maxW)
+            {
+                Person f = null;
+                foreach (var x in People) if (x.Role == null && x.JobKind == null && x.CarryR == null) { f = x; break; }
+                if (f == null) foreach (var x in People) if (x.Role == null && x.CarryR == null) { f = x; break; }
+                if (f == null) break;
+                Abort(f); f.Role = b; f.Wait = 0; got++;
+            }
+            return got;
+        }
         public const int STORE_BASE = 40;
         readonly HashSet<string> fullSaid = new HashSet<string>();
         static readonly Dictionary<string, string> ResName = new Dictionary<string, string> { { "wood", "дерево" }, { "stone", "камень" }, { "food", "еда" }, { "planks", "доски" } };
@@ -217,6 +267,8 @@ namespace TerraMir.Core
             return p;
         }
 
+        static int Cheb(int c, int w, int bi, int bj) => Math.Max(Math.Abs(c % w - bi), Math.Abs(c / w - bj));
+
         // takeTarget(f,p,kind,stand): reserve the goal cell and stop next to it
         void TakeTarget(Person f, List<int> p, string kind)
         {
@@ -236,6 +288,30 @@ namespace TerraMir.Core
                 var p = BfsPath(c, NearStorage);
                 if (p != null) Go(f, p, "deposit"); else { Deposit(f); f.Wait = .3; }
                 return true;
+            }
+            if (f.Role != null && FreeFolk() == 0 && Sites != null)   // nobody is free: a worker steps away to start a waiting site
+                foreach (var b in Sites.List)
+                {
+                    if (b.Done || b.Nb >= 1) continue;
+                    var p = BfsPath(c, x => Sites.InRing(x, b));
+                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
+                }
+            if (f.Role != null)
+            {
+                var b = f.Role;
+                if (!b.Done) { f.Role = null; return false; }
+                if (FullOf(b.T)) return false;
+                int far = b.T == "lumber" || b.T == "gather" ? 10 : 7, w = land.W;
+                List<int> p = null; string kind = "";
+                if (b.T == "lumber") { kind = "chop"; p = BfsPath(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
+                else if (b.T == "gather") { kind = "pick"; p = BfsPath(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
+                if (p != null) { TakeTarget(f, p, kind); return true; }
+                if (Cheb(c, w, b.I, b.J) > 3 && Sites != null)   // nothing to do: wait by the workplace
+                {
+                    var p2 = BfsPath(c, x => Sites.InRing(x, b));
+                    if (p2 != null && p2.Count > 0) { Go(f, p2, "idle"); f.Wait = 1.5; return true; }
+                }
+                return false;
             }
             if (Sites != null)   // building sites first, at most two builders each
                 foreach (var b in Sites.List)
@@ -265,11 +341,28 @@ namespace TerraMir.Core
             if (c >= 0) Reserved.Remove(c);
             string kind = f.JobKind;
             f.JobKind = null; f.JobC = -1; f.State = "idle"; f.Wait = 0;
-            if (kind != "clear" || c < 0 || Mark[c] == 0 || k == 0) return;
-            RemoveObj(c);
-            if (k == Flora.T_TREE) { f.CarryR = "wood"; f.CarryN = GAIN_TREE; }
-            else if (k == Flora.T_BOULDER) { f.CarryR = "stone"; f.CarryN = GAIN_ROCK; }
-            else { f.CarryR = "food"; f.CarryN = k == Flora.T_BUSH ? GAIN_BUSH : 1; }
+            if (c < 0) return;
+            if (kind == "clear")
+            {
+                if (Mark[c] == 0 || k == 0) return;
+                RemoveObj(c);
+                if (k == Flora.T_TREE) { f.CarryR = "wood"; f.CarryN = GAIN_TREE; }
+                else if (k == Flora.T_BOULDER) { f.CarryR = "stone"; f.CarryN = GAIN_ROCK; }
+                else { f.CarryR = "food"; f.CarryN = k == Flora.T_BUSH ? GAIN_BUSH : 1; }
+            }
+            else if (kind == "chop")
+            {
+                if (k != Flora.T_TREE) return;
+                RemoveObj(c); RegrowT[c] = (float)(26 + R() * 14);   // lumberjacks replant what they cut
+                f.CarryR = "wood"; f.CarryN = GAIN_TREE;
+            }
+            else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
+            else
+            {
+                if (k != Flora.T_BUSH) return;
+                land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.ObjVersion++;
+                f.CarryR = "food"; f.CarryN = GAIN_BUSH;
+            }
         }
 
         // deposit(f)
@@ -309,6 +402,7 @@ namespace TerraMir.Core
         public void Update(double dt, double t)
         {
             for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
+            Grow(dt);
             foreach (var f in People)
             {
                 int c = CellOf(f);
@@ -328,13 +422,34 @@ namespace TerraMir.Core
                     if (f.JobKind == "build")
                     {
                         var b = f.JobB;
-                        if (b == null || b.Done || Sites.AddWork(b, dt)) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; }
+                        if (b == null || b.Done) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; }
+                        else if (Sites.AddWork(b, dt)) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; Sites.Finish(b); }
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop;
             }
+        }
+
+        // the slow part of tickWorld (every half second): felled trees come back as saplings and grow up in 18 s,
+        // picked bushes fill again. The orchard bears fruit only once the garden house is restored (later).
+        void Grow(double dt)
+        {
+            if ((slowT += dt) <= .5) return;
+            float st = (float)slowT; bool ch = false;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (RegrowT[c] > 0)
+                {
+                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2) RegrowT[c] = 0;
+                    else if ((RegrowT[c] -= st) <= 0) { RegrowT[c] = 0; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; ch = true; }
+                }
+                if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }
+                else if (land.Obj[c] == Flora.T_TREE && GrowS[c] < 1) { GrowS[c] = Math.Min(1, GrowS[c] + st / 18); ch = true; }
+            }
+            slowT = 0;
+            if (ch) land.ObjVersion++;
         }
 
         // where the figure stands on the drawn ground (the ground mesh is warped like this)

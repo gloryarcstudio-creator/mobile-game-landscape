@@ -8,6 +8,7 @@
 // «Стройка» (step U11, the prototype's quick menu v122): «Дом с крыльцом», «Дом лесорубов», «Хижина собирателя».
 // A choice shows the outline on a suggested place and flies the camera there; one finger moves the outline;
 // the bar shows the cost and the reason a place does not fit, «Готово» pays and starts the building site.
+// «Осмотр» (step U12): a tap on a building opens its panel (name, state, workers «−» / «+», as selectAt and pInfo).
 // The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
 // the storybook style comes in stage 5.
 using System.Collections.Generic;
@@ -18,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U11";
+        public const string Cycle = "U12";
 
         public LandView View;
         public CameraRig Rig;
@@ -29,6 +30,7 @@ namespace TerraMir
         BuildingView houses;
         SiteView sites;
         string placeKind; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
+        Building selB;                    // the building whose panel is open
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
         string toastMsg; bool toastBad; float toastUntil;
@@ -182,6 +184,7 @@ namespace TerraMir
             fingerDown = false;
             if (locked) return;
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
+            if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
             if (normal) Works.EndStroke(); else Works.Rollback();
         }
@@ -214,6 +217,21 @@ namespace TerraMir
             }
             if (best < 0) { Toast("Здесь нечего убирать", false); return; }
             View.Folk.ToggleMark(best);
+        }
+
+        // selectAt(sx,sy): the building nearest to the finger within 46 dp, or nothing (closes the panel)
+        void SelectAt(Vector2 screen)
+        {
+            float max = (float)Clearing.SelectDp * U;
+            int kb = -1; float bb = max * max;
+            Clearing.BuildingPoints(View.Land, View.Lands, View.Sites.List, (q, x, y, z) =>
+            {
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z));
+                if (p.z <= 0) return;
+                float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
+                if (d < bb) { bb = d; kb = q; }
+            });
+            selB = kb >= 0 ? View.Sites.List[kb] : null;
         }
 
         bool PickCell(Vector2 screen, out int i, out int j)
@@ -290,7 +308,7 @@ namespace TerraMir
                     if (k == 1) SetEarth(!earthMode);
                     else
                     {
-                        SetEarth(false); fingerDown = false;
+                        SetEarth(false); fingerDown = false; selB = null;
                         bool clear = k == 2 && !clearMode, build = k == 3 && !buildMode;
                         clearMode = clear; SetBuild(build);
                     }
@@ -333,6 +351,27 @@ namespace TerraMir
                 }
                 above = by - gap;
             }
+            if (selB != null && !earthMode && !clearMode && !buildMode)
+            {
+                // the building panel: name, what it is doing, and workers − / + for a workplace
+                var d = Construction.Kinds.TryGetValue(selB.T, out var kd) ? kd : null;
+                bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
+                int n = w ? View.Folk.WorkersOf(selB) : 0;
+                float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;
+                var bar = new Rect(bx, by, bw, bh);
+                drawn.Add(bar);
+                GUI.Box(bar, GUIContent.none, box);
+                float pb = w ? 48 * u : 0;
+                labelBold.normal.textColor = Color.white;
+                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - 2 * pb - 4 * gap, 22 * u), d != null ? d.Name : selB.T, labelBold);
+                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - 2 * pb - 4 * gap, 26 * u), View.Sites.Info(selB), label);
+                if (w)
+                {
+                    if (Button(new Rect(bx + bw - 2 * pb - 2 * gap, by + 6 * u, pb, bh - 12 * u), "−", false, n > 0)) View.Folk.RemoveWorker(selB);
+                    if (Button(new Rect(bx + bw - pb - gap, by + 6 * u, pb, bh - 12 * u), "+", false, n < Construction.MaxW(selB) && View.Folk.FreeFolk() > 0)) View.Folk.AddWorker(selB, Construction.MaxW(selB));
+                }
+                above = by - gap;
+            }
             if (Placing && sites != null && sites.GhostKind != null)
             {
                 var d = Construction.Kinds[placeKind];
@@ -344,10 +383,15 @@ namespace TerraMir
                 float yes = W("Готово"), no = W("Отмена");
                 labelBold.normal.textColor = lack.Length > 0 ? new Color(1f, .55f, .45f) : Color.white;
                 GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), Construction.CostText(placeKind), labelBold);
-                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), placeWhy.Length == 0 ? d.Name : placeWhy, label);
+                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), placeWhy.Length == 0 ? d.Name + ": место подходит" : placeWhy, label);
                 if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) CancelPlace();
                 if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true, placeWhy.Length == 0 && lack.Length == 0)) ConfirmPlace();
                 above = by - gap;
+                // the hint line: costText(B[placeKind]) + '. ' + desc
+                string hint = Construction.CostText(d.Wood, d.Planks, d.Stone) + ". " + d.Desc;
+                float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(hint), hw);
+                GUI.Label(new Rect(left, above - hh, hw, hh), hint, hintStyle);
+                above -= hh + gap;
             }
             if (earthMode && Works.Op != null)
             {
