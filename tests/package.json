@@ -473,7 +473,8 @@
     "ryba-napoleon": "node shot.js \"\" life490.js",
     "cesarki": "node shot.js \"\" life491.js",
     "akuly-moloty": "node shot.js \"\" life492.js",
-    "shimpanze": "node shot.js \"\" life493.js"
+    "shimpanze": "node shot.js \"\" life493.js",
+    "ilistye-pryguny": "node shot.js \"\" life494.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
