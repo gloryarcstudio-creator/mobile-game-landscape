@@ -453,7 +453,8 @@
     "cherepashata": "node shot.js \"\" life470.js",
     "turako": "node shot.js \"\" life471.js",
     "luna": "node shot.js \"\" life472.js",
-    "kolobusy": "node shot.js \"\" life473.js"
+    "kolobusy": "node shot.js \"\" life473.js",
+    "tuntsy": "node shot.js \"\" life474.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
