@@ -122,7 +122,10 @@ jobs:
           d="$RUNNER_TEMP/game-ci-cli"; mkdir -p "$d"
           curl -fsSL "https://github.com/game-ci/cli/releases/download/$GAMECI_CLI/game-ci-linux-x64.tar.gz" | tar xz -C "$d"
           echo "$d" >> "$GITHUB_PATH"
-          "$d/game-ci" build --help || true
+          "$d/game-ci" --version || true
+          "$d/game-ci" --help || true
+          "$d/game-ci" build --engine=unity "$PROJECT_PATH" --help || true
+          strings -n 8 "$d/game-ci" | grep -E 'providerStrategy|local-docker|androidExportType|"docker"|dockerIsolationMode|buildVersion|androidVersionCode|customBuildPath' | cut -c1-300 | sort -u | head -60 || true
 
       - name: Сборка APK
         env:
@@ -131,13 +134,13 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          game-ci build --docker --engine=unity "$PROJECT_PATH" \
+          game-ci build --engine=unity "$PROJECT_PATH" \
+            --providerStrategy=local-docker \
             --targetPlatform=Android \
             --buildName=TerraMir \
             --buildMethod=TerraMir.Setup.CiBuild.Android \
             --androidExportType=androidPackage \
-            --versioning=Custom \
-            --version=0.2.${{ github.run_number }} \
+            --buildVersion=0.2.${{ github.run_number }} \
             --androidVersionCode=${{ github.run_number }} \
             --dockerIsolationMode=default \
             --containerRegistryRepository=unityci/editor \
