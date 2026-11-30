@@ -474,7 +474,8 @@
     "cesarki": "node shot.js \"\" life491.js",
     "akuly-moloty": "node shot.js \"\" life492.js",
     "shimpanze": "node shot.js \"\" life493.js",
-    "ilistye-pryguny": "node shot.js \"\" life494.js"
+    "ilistye-pryguny": "node shot.js \"\" life494.js",
+    "egipetskie-tsapli": "node shot.js \"\" life495.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
