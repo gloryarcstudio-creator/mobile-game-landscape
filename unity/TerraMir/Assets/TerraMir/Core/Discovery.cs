@@ -1,0 +1,47 @@
+// Opening the island behind the clouds (step U24), the prototype's afterChange() after the land is changed or a
+// building site is laid: once the residents can walk from the hall onto the island with the old garden (regionB),
+// over a filled strait or along the shore, the clouds part (found), the settlement gets 10 wood and 10 stone, and a
+// toast says so. Later, when the land on the east (regionC) can be walked onto and no house of explorers stands,
+// a toast says once a game that its clouds do not part by themselves (hintC). The clouds' parting is CloudView's.
+using System;
+
+namespace TerraMir.Core
+{
+    public sealed class Discovery
+    {
+        public const string FoundText = "Облака расходятся: вы открыли остров со старым садом. Награда: 10 дерева и 10 камня";
+        public const string HintCText = "Облака над восточной землёй сами не расходятся: постройте дом исследователей";
+
+        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Stock stock;
+        public bool HintC;                     // not saved: load() starts it false again
+        public event Action<string> Toast;
+
+        public Discovery(LandShape land, Lands lands, Construction sites, Stock stock) { this.land = land; this.lands = lands; this.sites = sites; this.stock = stock; }
+
+        // afterChange(): reachNow = reach(realH), then the island, or the hint about the east
+        public void AfterChange()
+        {
+            var r = sites.Reach();
+            if (!lands.Found)
+            {
+                for (int c = 0; c < land.N; c++)
+                    if (lands.RegionB[c] != 0 && r[c] != 0)
+                    {
+                        lands.Found = true; stock.Wood += 10; stock.Stone += 10;
+                        Toast?.Invoke(FoundText);
+                        break;
+                    }
+            }
+            else if (!lands.FoundC && !HintC && !sites.List.Exists(b => b.T == "explorer"))
+            {
+                for (int c = 0; c < land.N; c++)
+                    if (lands.RegionC[c] != 0 && land.Heights[c] >= 2 && r[c] != 0)
+                    {
+                        HintC = true;
+                        Toast?.Invoke(HintCText);
+                        break;
+                    }
+            }
+        }
+    }
+}

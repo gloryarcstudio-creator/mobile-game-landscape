@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U23";
+        public const string Cycle = "U24";
 
         public LandView View;
         public CameraRig Rig;
@@ -58,6 +58,7 @@ namespace TerraMir
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : msg.StartsWith("Причал готов") ? 3.5f : 3.2f);
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
+            View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
@@ -192,6 +193,13 @@ namespace TerraMir
                 Rig.FlyTo(demo ? (float)ax : Guide.HallI + 1, demo ? (float)az : Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
             }
             else if (k >= 1 && k <= 3) GoalPlace(k == 1 ? "house" : k == 2 ? "lumber" : "gather");
+            else if (k == 4)
+            {
+                // the prototype's bridge tool comes later; filling the shallows already opens the way
+                SetEarth(true); Works.Mode = EarthMode.Extend;
+                Rig.FlyTo(23.5f, 10.5f, 20);
+                Toast("Засыпьте мелководье пролива в режиме «Земля». Мосты появятся в следующих циклах переноса", false, 5.2f);
+            }
             else if (k == 5)
             {
                 SetBuild(true); SetPath(true);
@@ -270,7 +278,7 @@ namespace TerraMir
         void ConfirmPlace()
         {
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
-            if (View.Sites.Place(placeI, placeJ, placeKind) != null) CancelPlace();
+            if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); View.Discovery.AfterChange(); }
         }
 
         void Update()
@@ -619,7 +627,7 @@ namespace TerraMir
                 GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), Works.CostText, labelBold);
                 GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), Works.NoteText, label);
                 if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) Works.Cancel();
-                if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true, !Works.Short)) Works.Confirm();
+                if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true, !Works.Short) && Works.Confirm()) View.Discovery.AfterChange();
                 above = by - gap;
             }
             else if (earthMode && Works.Hint.Length > 0)
