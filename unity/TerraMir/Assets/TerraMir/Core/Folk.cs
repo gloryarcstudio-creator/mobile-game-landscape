@@ -63,8 +63,8 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "saw", 5 }, { "explore", 12 }, { "build", 0 } };
-        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "sawmill", "planks" } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "mine", 8 }, { "saw", 5 }, { "explore", 12 }, { "build", 0 } };
+        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "quarry", "stone" }, { "sawmill", "planks" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
         public readonly float[] BushT;      // bushT: seconds until a picked bush has berries again
@@ -497,11 +497,12 @@ namespace TerraMir.Core
         static int Cheb(int c, int w, int bi, int bj) => Math.Max(Math.Abs(c % w - bi), Math.Abs(c / w - bj));
 
         // takeTarget(f,p,kind,stand): reserve the goal cell and stop next to it
-        void TakeTarget(Person f, List<int> p, string kind)
+        // takeTarget(f, p, kind, stand): stand on the target (a quarry's rock side) or stop next to it
+        void TakeTarget(Person f, List<int> p, string kind, bool stand = false)
         {
             int c = CellOf(f), t = p.Count > 0 ? p[p.Count - 1] : c;
             Reserved.Add(t);
-            if (p.Count > 0) p.RemoveAt(p.Count - 1);
+            if (p.Count > 0 && !stand) p.RemoveAt(p.Count - 1);
             f.JobKind = kind; f.JobC = t;
             Go(f, p, "work");
         }
@@ -529,9 +530,10 @@ namespace TerraMir.Core
                 if (!b.Done) { f.Role = null; return false; }
                 if (FullOf(b.T) && !f.Load) return false;
                 int far = b.T == "lumber" || b.T == "gather" ? 10 : 7, w = land.W;
-                List<int> p = null; string kind = "";
+                List<int> p = null; string kind = ""; bool stand = false;
                 if (b.T == "lumber") { kind = "chop"; p = BfsPath(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
                 else if (b.T == "gather") { kind = "pick"; p = BfsPath(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
+                else if (b.T == "quarry") { kind = "mine"; stand = true; p = BfsPath(c, x => IsRockSide(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }   // step U34
                 else if (PROC.TryGetValue(b.T, out var pr))
                 {
                     if (f.Load)   // with the raw stuff: work it by the workshop
@@ -553,7 +555,7 @@ namespace TerraMir.Core
                         if (q != null) { f.JobKind = "explore"; f.JobC = -1; Go(f, q, "work"); return true; }
                     }
                 }
-                if (p != null) { TakeTarget(f, p, kind); return true; }
+                if (p != null) { TakeTarget(f, p, kind, stand); return true; }
                 if (Cheb(c, w, b.I, b.J) > 3 && Sites != null)   // nothing to do: wait by the workplace
                 {
                     var p2 = BfsPath(c, x => Sites.InRing(x, b));
@@ -620,6 +622,7 @@ namespace TerraMir.Core
                 f.CarryR = "wood"; f.CarryN = GAIN_TREE;
                 Fnd(f, 3, 1 / 18.0, 30, "Лесорубы нашли в лесу");
             }
+            else if (kind == "mine") { f.CarryR = "stone"; f.CarryN = 2; Fnd(f, 4, 1 / 14.0, 24, "Каменотёсы нашли в породе"); }   // step U34
             else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
             else
             {
@@ -627,6 +630,20 @@ namespace TerraMir.Core
                 land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.ObjVersion++;
                 f.CarryR = "food"; f.CarryN = GAIN_BUSH;
             }
+        }
+
+        // isRockSide(c): land on a rock or next to one, where the quarry's stonecutters work (step U34)
+        public bool IsRockSide(int c)
+        {
+            if (land.Heights[c] < 2) return false;
+            if (land.Rock[c] != 0) return true;
+            int i = c % land.W, j = c / land.W;
+            for (int q = 0; q < 4; q++)
+            {
+                int ni = i + DX[q], nj = j + DZ[q];
+                if (land.Inb(ni, nj) && land.Rock[land.Idx(ni, nj)] == 1) return true;
+            }
+            return false;
         }
 
         // ---------- the house of explorers (step U31) ----------
