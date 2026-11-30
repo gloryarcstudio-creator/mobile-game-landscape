@@ -33,13 +33,15 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     // tree, bush and boulder meshes (the prototype builds them in code), their first instance matrices, and the leaf textures
     ' __meshes(){ const r=v=>+v.toFixed(5), geo=g=>{ const a=g.attributes, n=a.position.count, f=(at,k)=>at?Array.from(at.array).map(r):[];' +
     '   return {n, pos:f(a.position), nor:f(a.normal), col:f(a.color), twig:f(a.twig118), idx:g.index?Array.from(g.index.array):Array.from({length:n},(_,k)=>k)}; };' +
-    '   const list=["birch","fir","snow","rock","sand","jungle"].map(k=>[k,bayTrees[k].geometry,bayTrees[k]]).concat([["meadow",treeMesh.geometry,treeMesh],["blossom",orchMesh.geometry,orchMesh],["boulder",rockMesh.geometry,rockMesh],["bush",bushMesh.geometry,bushMesh]]);' +
+    '   const list=["birch","fir","snow","rock","sand","jungle"].map(k=>[k,bayTrees[k].geometry,bayTrees[k]]).concat([["meadow",treeMesh.geometry,treeMesh],["blossom",orchMesh.geometry,orchMesh],["boulder",rockMesh.geometry,rockMesh],["bush",bushMesh.geometry,bushMesh],' +
+    '     ["folkBody",bodyGeo,{count:0,instanceMatrix:{array:[]}}],["folkHead",headGeo,{count:0,instanceMatrix:{array:[]}}],["folkBlob",blobGeo,{count:0,instanceMatrix:{array:[]}}]]);' +
     '   return list.map(([name,g,m])=>({name, ...geo(g), count:m.count, first:Array.from(m.instanceMatrix.array.slice(0,16*Math.min(m.count,12))).map(r)})); },' +
     // buildings of a new game (the hall and the ruins): one flat-shaded, vertex-coloured mesh each, not indexed
     ' __blds(){ return buildings.map((b,q)=>{ const e=bldMeshes[q], g=e.m.geometry; e.m.updateMatrixWorld(true);' +
     '   if(g.index) throw new Error("indexed building mesh "+b.t); if(e.m.material!==matFlat) throw new Error("building "+b.t+" is not matFlat");' +
     '   return {t:b.t,i:b.i,j:b.j,ruin:!!b.ruin,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; }); },' +
     // the harbour scene of Glory's Terra-Mir file (v265): its matFlat meshes as they stand in a new game
+    // (the boats bob, so harbour.bytes differs a little from one export to the next)
     ' __bay(){ const o=[]; bayScene.updateMatrixWorld(true); bayScene.traverse(m=>{ if(!m.isMesh||m.material!==matFlat||m.geometry.index) return; let v=m.visible; for(let p=m.parent;p;p=p.parent) v=v&&p.visible;' +
     '   o.push({t:"harbour"+o.length,i:-1,j:-1,ruin:false,visible:v,m:Array.from(m.matrixWorld.elements),pos:Array.from(m.geometry.attributes.position.array),col:Array.from(m.geometry.attributes.color.array)}); }); return o; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)

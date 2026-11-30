@@ -1,5 +1,5 @@
 // Builds the stage 2 scene in code, so the project needs no hand-made scene: ground and sea, the camera rig,
-// sun and sky light, trees, bushes, boulders and buildings, the clouds over closed lands, and the land tools. Runs once when any scene starts playing.
+// sun and sky light, trees, bushes, boulders, buildings and residents, the clouds over closed lands, and the land tools. Runs once when any scene starts playing.
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -55,6 +55,8 @@ namespace TerraMir
             flora.View = view;
             var houses = view.gameObject.AddComponent<BuildingView>();
             houses.View = view;
+            var people = view.gameObject.AddComponent<FolkView>();
+            people.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

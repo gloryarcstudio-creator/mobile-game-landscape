@@ -33,7 +33,7 @@ namespace TerraMir
             var smooth = new Material(smoothShader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in set.meshes)
-                kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" ? smooth : foliage };
+                if (!d.name.StartsWith("folk")) kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" ? smooth : foliage };
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
