@@ -48,8 +48,10 @@ namespace TerraMir.Core
             return new[] { Lin(((hex >> 16) & 255) / 255.0), Lin(((hex >> 8) & 255) / 255.0), Lin((hex & 255) / 255.0) };
         }
 
-        static readonly double[] cGrassLo = C(0x7fb35c), cGrassHi = C(0xb9dc8c), cEarth = C(0xb99a6b), cEarthDk = C(0x917450), cSand = C(0xe9dfae),
-            cRockTop = C(0xb7bcb6), cRockSide = C(0x858c8e), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d), cPath = C(0xdcc998),
+        // The main game runs setBiome('meadow') at start, which replaces the first palette with BIOMES.meadow.land:
+        // grass low/high, earth, dark earth, sand, (deep), path, rock top, rock side.
+        static readonly double[] cGrassLo = C(0x4cc23d), cGrassHi = C(0xa5e65a), cEarth = C(0xc6ae86), cEarthDk = C(0x947b61), cSand = C(0xf4dea5),
+            cPath = C(0xdfc291), cRockTop = C(0xc1c9bd), cRockSide = C(0x819899), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d),
             cWetSand119 = C(0xe4d2a4), cShoal119 = C(0x98c5b2), cShelf119 = C(0x5f9ca5), cBed119 = C(0x24597d),
             cCliff119 = C(0xb6a788), cCliffShade119 = C(0x788d88), cSnow = { .91, .95, .97 };
 
