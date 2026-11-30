@@ -464,7 +464,8 @@
     "trubkozub": "node shot.js \"\" life481.js",
     "priboj": "node shot.js \"\" life482.js",
     "serval": "node shot.js \"\" life483.js",
-    "ryby-hirurgi": "node shot.js \"\" life484.js"
+    "ryby-hirurgi": "node shot.js \"\" life484.js",
+    "gepardy": "node shot.js \"\" life485.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
