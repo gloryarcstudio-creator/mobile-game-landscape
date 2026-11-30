@@ -5,6 +5,9 @@
 // the boat comes back with more fish two minutes after the last basket is in (nextTrip 120).
 // bayWaterRoute(): from the pier's berth over the water to the cell nearest the cape's mooring, the least-cost way
 // (deep water costs less than the shallows); updateBayBoat() moves the boat 1.65 cells a second along it.
+// Step U21: the harbour office (bay.project: 10 stone, ten minutes of real time, also while the game is closed;
+// it then stands at the pier's foot in the pier's place, showBayOffice) and the two fishers who walk up and
+// down the cape's boardwalk.
 using System;
 using System.Collections.Generic;
 
@@ -29,6 +32,13 @@ namespace TerraMir.Core
         public Folk Folk;
         public event Action<string, bool> Toast;
         public int Version;                  // goes up when the phase changes (a save is due)
+
+        // bay.project: the harbour office, built in real time (Date.now() in milliseconds)
+        public const int OFFICE_STONE = 10;
+        public const double OFFICE_MS = 600000;
+        public bool HasProject, ProjectDone;
+        public double ProjectEnds;
+        public Func<double> NowMs = () => (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
 
         public Bay(LandShape land, Construction sites, Stock stock) { this.land = land; this.sites = sites; this.stock = stock; }
 
@@ -124,9 +134,51 @@ namespace TerraMir.Core
             return "sail";
         }
 
+        // bayAction('office'): lay the harbour office for 10 stone
+        public bool StartOffice()
+        {
+            if (stock.Stone < OFFICE_STONE) { Toast?.Invoke("Для портовой конторы нужно 10 камня. Каменоломню можно поставить у скал.", true); return false; }
+            if (HasProject) return false;
+            stock.Stone -= OFFICE_STONE;
+            HasProject = true; ProjectDone = false; ProjectEnds = NowMs() + OFFICE_MS; Version++;
+            return true;
+        }
+
+        // minutes left, as the guide shows them (at least 1)
+        public int OfficeMinutes() => (int)Math.Max(1, Math.Ceiling((ProjectEnds - NowMs()) / 60000));
+
+        // showBayOffice(): the office stands at the pier's foot, turned like the pier, at .74 of bay_stone2's size
+        public bool OfficePose(out double x, out double y, out double z, out double angle)
+        {
+            x = y = z = angle = 0;
+            var p = Port();
+            if (p == null || !ProjectDone) return false;
+            sites.PierBerth(p.I, p.J, out angle);
+            double ox = -.42, oz = -.51, gx = p.I + 1, gz = p.J + 1;
+            double cx = gx + TerraMath.Wdx(gx, gz), cz = gz + TerraMath.Wdz(gx, gz);
+            x = cx + ox * Math.Cos(angle) + oz * Math.Sin(angle);
+            y = land.SampleY(gx, gz) + .025;
+            z = cz - ox * Math.Sin(angle) + oz * Math.Cos(angle);
+            return true;
+        }
+
+        // the fishers on the cape: they walk along capeWalk (warped points of villageWorks) and turn at its ends
+        public static readonly double[] CapeWalk = { 25.953396498603425, 1.24, 17.32403066832894, 30.824520188872803, 1.24, 18.083259635171036 };
+
+        public static void FisherPose(int i, double t, out double x, out double y, out double z, out double rotY, out double rotZ)
+        {
+            double u = .24 + i * .47 + Math.Sin(t * .16 + i) * .09;
+            x = CapeWalk[0] + (CapeWalk[3] - CapeWalk[0]) * u;
+            y = CapeWalk[1] + (CapeWalk[4] - CapeWalk[1]) * u + .055;
+            z = CapeWalk[2] + (CapeWalk[5] - CapeWalk[2]) * u;
+            rotY = 1.11 + (Math.Cos(t * .16 + i) > 0 ? 0 : Math.PI);
+            rotZ = Math.Sin(t * 3.2 + i) * .03;
+        }
+
         // the moving part of updateBayBoat(dt): the legs of the way, the arrivals, the next trip, the basket
         public void Update(double dt)
         {
+            if (HasProject && !ProjectDone && NowMs() >= ProjectEnds) { ProjectDone = true; Folk?.ChronOnce("bay-hall"); Version++; }
             var p = Port();
             if (Moving && Route.Count > 1)
             {

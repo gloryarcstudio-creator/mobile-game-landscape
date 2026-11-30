@@ -4,7 +4,8 @@
 // stays hidden until that land opens, as in the prototype (the other ruins are simply under the clouds).
 // The fishers' boat of the harbour (harbour7, with its fish crates harbour8) sails the strait (step U20): it is drawn
 // from its own geometry and placed every frame where updateBayBoat() puts it, bobbing; the mended boardwalk
-// (harbour6, fixBoards) and the crates show in the phases the prototype shows them.
+// (harbour6, fixBoards) and the crates show in the phases the prototype shows them. The two fishers (harbour4, 5)
+// walk up and down the cape's boardwalk (step U21).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace TerraMir
         readonly List<(BuildingMesh b, GameObject go)> shown = new List<(BuildingMesh, GameObject)>();
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
         GameObject boat, crates, boards; float boatScale = 1;
+        readonly GameObject[] fishers = new GameObject[2]; readonly float[] fisherScale = { 1, 1 };
 
         void Start()
         {
@@ -39,7 +41,9 @@ namespace TerraMir
                 go.transform.SetParent(transform, false);
                 // the export's names and sizes of the boat (neighborBoat), its crates and the mended boardwalk
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
-                go.AddComponent<MeshFilter>().sharedMesh = boatPart ? ToLocalMesh(b, gamma) : ToMesh(b, gamma);
+                int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
+                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? ToLocalMesh(b, gamma) : ToMesh(b, gamma);
+                if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
                 if (b.Type == "harbour6" && b.N == 2124) boards = go;
@@ -127,6 +131,19 @@ namespace TerraMir
             }
         }
 
-        void Update() { UpdateVisible(); PlaceBoat(); }
+        // updateBayBoat(): the fishers walk along the cape's boardwalk, sway a little, and turn round at its ends
+        void PlaceFishers()
+        {
+            float t = Time.time;
+            for (int i = 0; i < 2; i++)
+            {
+                if (fishers[i] == null) continue;
+                Bay.FisherPose(i, t, out double x, out double y, out double z, out double ry, out double rz);
+                fishers[i].transform.SetPositionAndRotation(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -(float)(ry * Mathf.Rad2Deg), (float)(rz * Mathf.Rad2Deg)));
+                fishers[i].transform.localScale = Vector3.one * fisherScale[i];
+            }
+        }
+
+        void Update() { UpdateVisible(); PlaceBoat(); PlaceFishers(); }
     }
 }

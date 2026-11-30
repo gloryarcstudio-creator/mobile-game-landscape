@@ -4,6 +4,7 @@
 // prototype's own (GEO.bay_cottage1_v0..2, GEO.lumber, GEO.gather, GEO.pier, scaffoldGeo), flat shaded like matFlat.
 // The pier (U18) turns to the open water beside it, as pierLayout() turns it (rotation.y, mirrored here); a finished
 // pier gets its landing, bank wall, gangway and lantern (U19, makeHomeDock), rebuilt when the ground near it changes.
+// When the harbour office is open (U21) it stands in the pier's place (showBayOffice: GEO.bay_stone2 at .74).
 // The hall and the ruins of a new game are drawn by BuildingView.
 using System.Collections.Generic;
 using TerraMir.Core;
@@ -33,7 +34,7 @@ namespace TerraMir
             gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
                 if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
-            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "scaffold" })
+            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "bld_office", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
@@ -79,6 +80,7 @@ namespace TerraMir
             for (int q = View.StartBuildings; q < sites.List.Count; q++)
             {
                 var b = sites.List[q];
+                if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 Vector3 scale;
@@ -102,6 +104,8 @@ namespace TerraMir
 
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
+                Graphics.DrawMesh(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
             if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))

@@ -38,6 +38,8 @@ namespace TerraMir.Core
         public int deliveries;
         public double nextTrip;
         public bool stilt;            // bay.licensed.stiltPlan
+        public bool project, projectDone;   // bay.project: the harbour office (step U21)
+        public double ends;                 // when it opens, Date.now() milliseconds
     }
 
     [Serializable]
@@ -103,18 +105,21 @@ namespace TerraMir.Core
             if (y == null) return new SavedBay { phase = "home", route = new int[0] };
             int cargo = y.Cargo;
             foreach (var f in folk.People) if (f.BayParcel && f.CarryR != null) cargo += f.CarryN;
-            return new SavedBay { phase = y.Phase, route = y.Route.ToArray(), leg = y.Leg, legTime = y.LegTime, cargo = cargo, deliveries = y.Deliveries, nextTrip = y.NextTrip, stilt = y.StiltPlan };
+            return new SavedBay { phase = y.Phase, route = y.Route.ToArray(), leg = y.Leg, legTime = y.LegTime, cargo = cargo, deliveries = y.Deliveries, nextTrip = y.NextTrip, stilt = y.StiltPlan,
+                                  project = y.HasProject, projectDone = y.ProjectDone, ends = y.ProjectEnds };
         }
 
         static void ApplyBay(SavedBay s, Bay y, int n)
         {
             y.Phase = "home"; y.Route = new List<int>(); y.Leg = 0; y.LegTime = 0; y.Cargo = 0; y.Deliveries = 0; y.NextTrip = 0; y.StiltPlan = false;
+            y.HasProject = false; y.ProjectDone = false; y.ProjectEnds = 0;
             if (s == null || string.IsNullOrEmpty(s.phase)) return;
             if (s.phase != "home" && s.phase != "outbound" && s.phase != "visit" && s.phase != "inbound" && s.phase != "docked") return;
             y.Phase = s.phase;
             if (s.route != null) foreach (int c in s.route) if (c >= 0 && c < n) y.Route.Add(c);
             y.Leg = Math.Min(Math.Max(s.leg, 0), Math.Max(0, y.Route.Count - 1)); y.LegTime = Math.Min(Math.Max(s.legTime, 0), 1);
             y.Cargo = Math.Max(0, s.cargo); y.Deliveries = Math.Max(0, s.deliveries); y.NextTrip = s.nextTrip; y.StiltPlan = s.stilt;
+            y.HasProject = s.project; y.ProjectDone = s.project && s.projectDone; y.ProjectEnds = s.ends;
         }
 
         // why a save cannot be loaded into this world, "" when it can

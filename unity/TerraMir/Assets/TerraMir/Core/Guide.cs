@@ -1,7 +1,7 @@
 // The «Синий пролив» guide (step U15): the prototype's next-step card for the chapters Unity already has.
 // phaseInfo() names the chapter (the first change of the shore, the first house, the woodcutters' lodge, the
-// gatherer's hut, the pier (U18), the crossing to the fishers and their first basket (U20), then the harbour
-// office, which comes later), waiting122() finds its building site while it is being
+// gatherer's hut, the pier (U18), the crossing to the fishers and their first basket (U20), the harbour office
+// (U21), then the open harbour, whose journal comes later), waiting122() finds its building site while it is being
 // built, and syncBayUI() writes the card: «СЛЕДУЮЩИЙ ШАГ» with a short task, or «ИДЁТ СТРОЙКА» with the site's
 // progress. earthDemo() finds a shore cell near the hall with shallow water beside it; the card's first press
 // drags the shore out there once, so the player sees how it works (nextStep122).
@@ -27,8 +27,9 @@ namespace TerraMir.Core
             if (bay.Deliveries == 0 && bay.Moving) return new[] { "Лодка в пути", bay.Phase == "outbound" ? "Лодка огибает отмели на пути к рыбакам." : "Рыбаки везут в город первую корзину.", "Показать лодку", "boat" };
             if (bay.Phase == "visit") return new[] { "Просьба рыбаков", "У мыса сломан настил. Помогите соседям — они поделятся чертежом дома на сваях и привезут рыбу.", "Починить · 4 бревна", "sail" };
             if (bay.Deliveries == 0) return new[] { "Рыбаки у причала", "Свободный житель заберёт корзину рыбы и отнесёт её на склад. Если все заняты, освободите одного работника.", "Показать причал", "port" };
-            // the harbour office (bay.project) comes in a later step
-            return new[] { "Большая гавань", "Маршрут открыт. Можно заложить портовую контору у причала: 10 камня, 10 минут. Стройка продолжится после выхода.", "Заложить · 10 камня", "office" };
+            if (!bay.HasProject) return new[] { "Большая гавань", "Маршрут открыт. Можно заложить портовую контору у причала: 10 камня, 10 минут. Стройка продолжится после выхода.", "Заложить · 10 камня", "office" };
+            if (!bay.ProjectDone) return new[] { "Портовая контора", "До открытия осталось " + bay.OfficeMinutes() + " мин. Пока идёт работа, можно строить жильё и благоустраивать улицы.", "Показать гавань", "port" };
+            return new[] { "Гавань открыта", "Рыбаки возвращаются с уловом. Посмотрите другие берега, продолжайте стройку и открывайте земли из журнала поселения.", "Открыть журнал поселения", "journal" };
         }
 
         static bool Complete(Construction sites, string t)

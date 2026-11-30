@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U20";
+        public const string Cycle = "U21";
 
         public LandView View;
         public CameraRig Rig;
@@ -140,25 +140,24 @@ namespace TerraMir
                 return;
             }
             if (k == "sail") { Sail(); return; }
-            if (k == "boat")
+            if (k == "port" || k == "boat")
             {
-                // «Показать лодку»: the camera goes to the boat
+                // bayAction: «Показать лодку» flies to the boat, «Показать причал» / «Показать гавань» to the pier
                 SetEarth(false); clearMode = false; SetBuild(false); selB = null;
-                View.Folk.Bay.Pose(out double x, out double z, out _);
-                Rig.FlyTo((float)x, (float)z, Mathf.Min(Rig.dist, 30));
+                if (k == "boat")
+                {
+                    View.Folk.Bay.Pose(out double x, out double z, out _);
+                    Rig.FlyTo((float)(x + TerraMath.Wdx(x, z)), (float)(z + TerraMath.Wdz(x, z)), 22);
+                }
+                else
+                {
+                    var p = View.Folk.Bay.Port();
+                    if (p != null) Rig.FlyTo(p.I + 1, p.J + 1, 22);
+                }
                 return;
             }
-            if (k == "port")
-            {
-                // «Показать причал»: the pier and its panel
-                var p = View.Folk.Bay.Port();
-                if (p == null) return;
-                SetEarth(false); clearMode = false; SetBuild(false);
-                selB = p;
-                Rig.FlyTo(p.I + 1, p.J + 1, 23);
-                return;
-            }
-            Toast(info[0] + ": это появится в следующих циклах переноса", false, 3.5f);
+            if (k == "office") { View.Folk.Bay.StartOffice(); return; }
+            Toast(info[0] + ": журнал поселения появится в следующих циклах переноса", false, 3.5f);
         }
 
         // baySail(): set off for the fishers' cape, or mend their boardwalk there; without a pier, choose one
