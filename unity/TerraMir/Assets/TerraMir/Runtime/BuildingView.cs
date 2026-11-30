@@ -1,4 +1,5 @@
-// Draws the buildings of a new game (step U6): the hall and the old ruins, with the prototype's own meshes.
+// Draws the buildings of a new game (step U6): the hall and the old ruins, with the prototype's own meshes,
+// and the harbour from Glory's Terra-Mir file (step U7: quays, fishing huts, boats where they rest at start).
 // They are flat shaded like matFlat: every triangle gets its own face normal. A ruin on one of the lands 1..8
 // stays hidden until that land opens, as in the prototype (the other ruins are simply under the clouds).
 using System.Collections.Generic;
@@ -15,13 +16,18 @@ namespace TerraMir
 
         void Start()
         {
-            var bytes = Resources.Load<TextAsset>("TerraMir/buildings");
-            if (bytes == null) { Debug.LogError("TerraMir: Resources/TerraMir/buildings.bytes is missing"); enabled = false; return; }
             var shader = Shader.Find("TerraMir/Smooth");
             if (shader == null) { Debug.LogError("TerraMir: shader TerraMir/Smooth not found"); enabled = false; return; }
             var mat = new Material(shader);
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            var all = new List<BuildingMesh>();
+            foreach (var file in new[] { "buildings", "harbour" })
+            {
+                var bytes = Resources.Load<TextAsset>("TerraMir/" + file);
+                if (bytes == null) { Debug.LogError("TerraMir: Resources/TerraMir/" + file + ".bytes is missing"); continue; }
+                all.AddRange(BuildingMesh.Read(bytes.bytes));
+            }
+            foreach (var b in all)
             {
                 var go = new GameObject("Building " + b.Type);
                 go.transform.SetParent(transform, false);

@@ -4,7 +4,7 @@
 //   ground heights (the prototype's own sampleY), ground colours (tCol), hidden(c), nearCoast73(c) and the earthCost73 table.
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
-//   and buildings.bytes (the hall and the ruins of a new game, their meshes and places).
+//   buildings.bytes (the hall and the ruins of a new game, their meshes and places) and harbour.bytes (the harbour).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -39,6 +39,9 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __blds(){ return buildings.map((b,q)=>{ const e=bldMeshes[q], g=e.m.geometry; e.m.updateMatrixWorld(true);' +
     '   if(g.index) throw new Error("indexed building mesh "+b.t); if(e.m.material!==matFlat) throw new Error("building "+b.t+" is not matFlat");' +
     '   return {t:b.t,i:b.i,j:b.j,ruin:!!b.ruin,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; }); },' +
+    // the harbour scene of Glory's Terra-Mir file (v265): its matFlat meshes as they stand in a new game
+    ' __bay(){ const o=[]; bayScene.updateMatrixWorld(true); bayScene.traverse(m=>{ if(!m.isMesh||m.material!==matFlat||m.geometry.index) return; let v=m.visible; for(let p=m.parent;p;p=p.parent) v=v&&p.visible;' +
+    '   o.push({t:"harbour"+o.length,i:-1,j:-1,ruin:false,visible:v,m:Array.from(m.matrixWorld.elements),pos:Array.from(m.geometry.attributes.position.array),col:Array.from(m.geometry.attributes.color.array)}); }); return o; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
@@ -79,6 +82,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const meshes = await page.evaluate(() => window.__game.__meshes());
   const tex = await page.evaluate(() => window.__game.__tex());
   const blds = await page.evaluate(() => window.__game.__blds());
+  const bay = await page.evaluate(() => window.__game.__bay());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -96,13 +100,18 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   for (const k of ['twig', 'leaf']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));
   // buildings.bytes (little-endian): "TMB1", int count; per building: int name length, UTF-8 name, int i, j, ruin, visible,
   // float[16] world matrix (column-major, prototype coordinates), int vertex count n, float[3n] positions, float[3n] colours
-  const parts = [Buffer.from('TMB1'), i32(blds.length)];
-  for (const b of blds) {
-    const name = Buffer.from(b.t, 'utf8');
-    parts.push(i32(name.length), name, i32(b.i), i32(b.j), i32(b.ruin ? 1 : 0), i32(b.visible ? 1 : 0), f32(b.m), i32(b.pos.length / 3), f32(b.pos), f32(b.col));
-  }
-  fs.writeFileSync(path.join(path.dirname(out), 'buildings.bytes'), Buffer.concat(parts));
-  console.log('buildings', blds.map(b => b.t + ':' + b.pos.length / 3 + (b.visible ? '' : '(hidden)')).join(' '));
+  // harbour.bytes: the same layout for the harbour's meshes (i = j = -1)
+  const writeTMB = (file, list) => {
+    const parts = [Buffer.from('TMB1'), i32(list.length)];
+    for (const b of list) {
+      const name = Buffer.from(b.t, 'utf8');
+      parts.push(i32(name.length), name, i32(b.i), i32(b.j), i32(b.ruin ? 1 : 0), i32(b.visible ? 1 : 0), f32(b.m), i32(b.pos.length / 3), f32(b.pos), f32(b.col));
+    }
+    fs.writeFileSync(path.join(path.dirname(out), file), Buffer.concat(parts));
+    console.log(file, list.map(b => b.t + ':' + b.pos.length / 3 + (b.visible ? '' : '(hidden)')).join(' '));
+  };
+  writeTMB('buildings.bytes', blds);
+  writeTMB('harbour.bytes', bay);
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));
   console.log('world v' + w.version, w.W + 'x' + w.H, 'golden points', golden.length / 3, '->', out);
 })().catch(e => { console.error(e); process.exit(1); });

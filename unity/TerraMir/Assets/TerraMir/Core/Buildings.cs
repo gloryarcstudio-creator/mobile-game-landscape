@@ -12,7 +12,7 @@ namespace TerraMir.Core
     public sealed class BuildingMesh
     {
         public string Type;          // b.t: hall, mill, garden, oldq, obs, light, pavil, tower, manor, fort, lodge, terem, apiary, birdst
-        public int I, J;             // corner cell
+        public int I, J;             // corner cell; -1 for the pieces of the harbour
         public bool Ruin;
         public bool VisibleAtStart;  // the prototype's mesh.visible in a new game
         public float[] Matrix;       // 16, column-major (three.js matrixWorld)
@@ -33,6 +33,7 @@ namespace TerraMir.Core
         // addBuildingMesh: a building on a land 1..8 that is not open yet is not drawn
         public static bool Shown(LandShape land, Lands lands, BuildingMesh b)
         {
+            if (b.I < 0) return b.VisibleAtStart;   // a harbour piece: shown as in the prototype's new game
             int lk = land.Region[land.Idx(b.I, b.J)];
             return lk == 0 || lands.LandOpen(lk);
         }

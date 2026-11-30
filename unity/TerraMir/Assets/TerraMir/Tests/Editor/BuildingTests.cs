@@ -47,6 +47,26 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void HarbourIsThePrototypes()
+        {
+            var bytes = Resources.Load<TextAsset>("TerraMir/harbour");
+            Assert.IsNotNull(bytes, "Resources/TerraMir/harbour.bytes is missing");
+            var bay = BuildingMesh.Read(bytes.bytes);
+            Assert.AreEqual(11, bay.Count);
+            int shown = 0, verts = 0;
+            foreach (var b in bay)
+            {
+                Assert.AreEqual(-1, b.I); Assert.AreEqual(0, b.N % 3, b.Type);
+                if (BuildingMesh.Shown(land, lands, b)) { shown++; verts += b.N; }
+                // the harbour lies around the fishing cape and the home bay
+                b.World(0, out double x, out double y, out double z);
+                Assert.That(x, Is.InRange(0.0, 70.0), b.Type); Assert.That(z, Is.InRange(0.0, 60.0), b.Type);
+            }
+            Assert.AreEqual(8, shown);
+            Assert.AreEqual(41997, verts);
+        }
+
+        [Test]
         public void GroundUnderABuildingIsKept()
         {
             var works = new Earthworks(land, lands, new LandSurface(land)) { Stone = 100, Mode = EarthMode.Raise };
