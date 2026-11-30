@@ -1,6 +1,7 @@
 // Exports the starting world of the HTML5 prototype for the Unity project:
 //   heights, rock and land numbers per cell, which lands are open, the start camera,
-//   and reference ground heights (the prototype's own sampleY) that the Unity tests compare against.
+//   the island/east/far-shore masks behind hidden(), and reference values the Unity tests compare against:
+//   ground heights (the prototype's own sampleY), hidden(c), nearCoast73(c) and the earthCost73 table.
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -16,7 +17,10 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
   const hook = 'window.__game={';
   if (body.split(hook).length !== 2) throw new Error('debug hook not found once in ' + src);
   body = body.replace(hook, hook + ' __exp(){ return {W,H,version:VERSION,heights:Array.from(heights),rock:Array.from(rock),region:Array.from(regionX),curY:Array.from(curY),' +
-    'open:[0,1,2,3,4,5,6,7,8].map(k=>k===0||landOpen(k)?1:0),cam:{tx:cam.tx,tz:cam.tz,yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist}}; }, __sy(x,z){ return sampleY(x,z); },');
+    'open:[0,1,2,3,4,5,6,7,8].map(k=>k===0||landOpen(k)?1:0),cam:{tx:cam.tx,tz:cam.tz,yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist},' +
+    'base:Array.from(baseH),rb:Array.from(regionB),rc:Array.from(regionC),rd:Array.from(regionD),found:found?1:0,foundC:foundC?1:0,foundD:foundD?1:0,' +
+    'hidden:Array.from({length:N},(_,c)=>hidden(c)?1:0),near:Array.from({length:N},(_,c)=>nearCoast73(c)?1:0),bridges:bridges.length,' +
+    'costs:(()=>{ const o=[]; for(let a=MINL;a<=MAXL;a++) for(let b=MINL;b<=MAXL;b++) o.push(earthCost73(a,b)); return o; })()}; }, __sy(x,z){ return sampleY(x,z); },');
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + body + '</body></html>';
   const threeFile = (() => { try { return require.resolve('three/build/three.min.js'); } catch (e) { return path.join(root, 'tests', 'node_modules', 'three', 'build', 'three.min.js'); } })();
   const three = fs.readFileSync(threeFile, 'utf8');
@@ -46,7 +50,10 @@ const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'T
   const golden = await page.evaluate(P => { const o = []; for (const [x, z] of P) o.push(x, z, window.__game.__sy(x, z)); return o; }, pts);
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
-  const data = { version: w.version, w: w.W, h: w.H, heights: w.heights, rock: w.rock, region: w.region, open: w.open, golden,
+  if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
+  const data = { version: w.version, w: w.W, h: w.H, heights: w.heights, rock: w.rock, region: w.region, open: w.open,
+    baseH: w.base, rb: w.rb, rc: w.rc, rd: w.rd, found: w.found, foundC: w.foundC, foundD: w.foundD,
+    goldenHidden: w.hidden, goldenNear: w.near, goldenCost: w.costs, golden,
     camX: w.cam.tx, camZ: w.cam.tz, camYaw: w.cam.yaw, camPitch: w.cam.pitch, camDist: w.cam.dist };
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(data));

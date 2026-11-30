@@ -1,6 +1,7 @@
 // Camera like the prototype's: it orbits a ground point (tx, tz) at a distance, pitch and yaw
-// (applyCam() in landscape.html), with the same limits. Touch: one finger pans in camera mode, two fingers
-// pinch to zoom and twist to turn. Mouse: left drag pans, right drag turns, wheel zooms.
+// (applyCam() in landscape.html), with the same limits. Touch (Glory's design from version 74): one finger pans
+// in camera mode, two fingers pan and pinch to zoom, no twist; the arrow buttons turn the camera (Spin).
+// Mouse: left drag pans, right drag turns, wheel zooms.
 using TerraMir.Core;
 using UnityEngine;
 
@@ -10,10 +11,11 @@ namespace TerraMir
     {
         public float tx = 17.45f, tz = 13.95f, yaw = .19f, pitch = .72f, dist = 35f;
         public bool PanEnabled = true;   // off while a land tool uses the single finger
+        public float Spin;               // -1, 0 or 1 while an arrow button is held (cam.yaw += spin*dt*1.6)
         public LandView View;
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
-        float pinch0, twist0; Vector2 mid0; bool two;
+        float pinch0; Vector2 mid0; bool two;
 
         void Awake()
         {
@@ -48,12 +50,12 @@ namespace TerraMir
             {
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
                 Vector2 m = (a.position + b.position) * .5f, v = b.position - a.position;
-                float len = Mathf.Max(1, v.magnitude), ang = Mathf.Atan2(v.y, v.x);
-                if (!two) { two = true; pinch0 = len; twist0 = ang; mid0 = m; }
+                float len = Mathf.Max(1, v.magnitude);
+                if (!two) { two = true; pinch0 = len; mid0 = m; }
                 else
                 {
-                    dist *= pinch0 / len; pinch0 = len;
-                    yaw += Mathf.DeltaAngle(twist0 * Mathf.Rad2Deg, ang * Mathf.Rad2Deg) * Mathf.Deg2Rad; twist0 = ang;
+                    if (len > 8 && pinch0 > 8) dist *= pinch0 / len;
+                    pinch0 = len;
                     Pan(m - mid0); mid0 = m;
                 }
             }
@@ -79,6 +81,7 @@ namespace TerraMir
                     if (wheel != 0) dist *= Mathf.Pow(.9f, wheel);
                 }
             }
+            if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
             Apply();
         }
     }

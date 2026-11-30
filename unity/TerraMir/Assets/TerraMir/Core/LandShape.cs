@@ -102,6 +102,9 @@ namespace TerraMir.Core
         // standY without bridges for now (bridges come with buildings in stage 3).
         public double StandY(double x, double z) => SampleY(x, z);
 
+        // Where the drawn ground of a cell should go (setTarget in the prototype); the rules keep using Heights.
+        public void SetTarget(int c, int level) => TgtY[c] = (float)LevelY(level);
+
         // Change one cell's level; the drawn height then eases toward it (see LandSurface.Step).
         public void SetLevel(int c, int level)
         {

@@ -1,0 +1,270 @@
+// Changing the land, ported from the prototype (versions 59, 73, 74): the tools «Протянуть», «Поднять» and
+// «Опустить», the 1×1 and 3×3 brush, the preview (the ground moves to the new levels before anything is paid),
+// the stone cost (earthCost73), «↶ Назад» for up to 20 strokes, «Готово» and «Отмена».
+// A touch is a transaction: SaveCheckpoint() when the finger goes down, Rollback() on a second finger or a
+// cancelled touch, Finish() when the finger lifts (that is what «↶ Назад» undoes).
+// Not here yet, because the things they protect are not in Unity yet: trees, bushes, boulders, decorations,
+// buildings, bridges, stairs and fishing decks (earthReason), the residents' paths (reach, op.bad/lost/blocked),
+// buried caches and finds. They come with stage 3.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public enum EarthMode { Extend, Raise, Lower }
+
+    public sealed class EarthOp
+    {
+        public readonly Dictionary<int, int> Cells = new Dictionary<int, int>(); // cell -> new level
+        public int Labor, Stone;
+
+        public EarthOp Clone()
+        {
+            var o = new EarthOp { Labor = Labor, Stone = Stone };
+            foreach (var kv in Cells) o.Cells[kv.Key] = kv.Value;
+            return o;
+        }
+    }
+
+    public sealed class Earthworks
+    {
+        public const int UndoMax = 20;
+
+        public readonly LandShape Land;
+        public readonly Lands Lands;
+        public readonly LandSurface Surface;
+        public int Stone;               // the settlement's stone (0 in a new game)
+        public bool DidEarth;           // set by the first confirmed change
+        public EarthMode Mode = EarthMode.Extend;
+        public int Brush = 1;           // 1 or 3
+        public EarthOp Op { get; private set; }
+        public event Action<string, bool> Toast;  // message, bad
+
+        readonly List<EarthOp> undo = new List<EarthOp>(); // earthUndo: the change before each stroke, newest last
+        public int UndoCount => undo.Count;
+
+        sealed class Stroke { public readonly HashSet<int> Visited = new HashSet<int>(); public int Src, Li, Lj, First = -1; }
+        Stroke stroke;
+        bool hasCheckpoint; EarthOp checkpoint;
+
+        public Earthworks(LandShape land, Lands lands, LandSurface surface)
+        {
+            Land = land; Lands = lands; Surface = surface;
+        }
+
+        public bool StrokeActive => stroke != null;
+
+        // const previewH=c=>(op&&op.type==='earth'&&op.cells.has(c))?op.cells.get(c):heights[c];
+        public int PreviewH(int c) => Op != null && Op.Cells.TryGetValue(c, out int h) ? h : Land.Heights[c];
+
+        // function earthCost73(a,b): stone for changing a cell from level a to b: free between -1, 0 and +1
+        // (internal 1..3), except water to land
+        public static int Cost73(int a, int b)
+        {
+            int cost = 0;
+            for (int h = Math.Min(a, b); h < Math.Max(a, b); h++)
+            {
+                if (h < 1 || h >= 3) cost += 1 + (int)Math.Floor(Math.Max(0, Math.Max(1 - h, h - 3)) / 3.0);
+                if (b > a && h == 1) cost++; // creating dry land always needs stone
+            }
+            return cost;
+        }
+
+        // const fmtL74 = h => { const v=h-2; return v>0?'+'+v:v<0?'−'+(-v):'0'; };
+        public static string FmtL74(int h) { int v = h - 2; return v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0"; }
+
+        public static string CellsWord(int n) =>
+            n % 10 == 1 && n % 100 != 11 ? "клетка" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "клетки" : "клеток";
+
+        // function earthReason(c,base,nh), the rules that apply to what Unity already has
+        public string EarthReason(int c, int nh)
+        {
+            int W = Land.W, H = Land.H, i = c % W, j = (c - i) / W;
+            if (i == 0 || j == 0 || i == W - 1 || j == H - 1) return "Это край карты";
+            if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
+            if (Land.Rock[c] != 0) return "Скала защищена, её нельзя менять";
+            if (Lands.BaseH[c] < 2 && !Lands.NearCoast(c)) return "Создавать острова можно в бирюзовой полосе: до 5 клеток от открытого природного берега";
+            if (nh > LandShape.MAXL) return "Достигнута вершина: уровень +12";
+            if (nh < LandShape.MINL) return "Достигнуто дно: уровень −6";
+            return "";
+        }
+
+        // toolDown in earth mode: the finger touched cell c
+        public void BeginStroke(int c)
+        {
+            int src = PreviewH(c);
+            if (Mode == EarthMode.Extend && src < 1) { Toast?.Invoke("Начните движение с суши или с мелководья", true); return; }
+            stroke = new Stroke { Src = src, Li = c % Land.W, Lj = c / Land.W };
+            if (Mode != EarthMode.Extend) stroke.First = c; else stroke.Visited.Add(c);
+        }
+
+        // toolMove: walk the grid line so fast swipes leave no gaps. moved is how far the finger went, in pixels.
+        public void MoveStroke(int i, int j, double moved)
+        {
+            if (stroke == null) return;
+            if (stroke.First >= 0) { if (moved < 6) return; PaintCell(stroke.First); stroke.First = -1; }
+            int li = stroke.Li, lj = stroke.Lj, n = Math.Max(Math.Abs(i - li), Math.Abs(j - lj));
+            for (int k = 1; k <= n; k++)
+            {
+                int ci = JsRound(TerraMath.Lerp(li, i, (double)k / n)), cj = JsRound(TerraMath.Lerp(lj, j, (double)k / n));
+                if (Land.Inb(ci, cj)) PaintCell(Land.Idx(ci, cj));
+            }
+            stroke.Li = i; stroke.Lj = j;
+        }
+
+        static int JsRound(double v) => (int)Math.Floor(v + .5); // Math.round in JavaScript
+
+        // The finger lifted normally: a tap still changes the touched cell, then the stroke goes to «↶ Назад».
+        public void EndStroke()
+        {
+            if (stroke != null && stroke.First >= 0) { PaintCell(stroke.First); stroke.First = -1; }
+            stroke = null;
+            Finish();
+        }
+
+        // function paintCell(c)
+        public void PaintCell(int c)
+        {
+            int i = c % Land.W, j = (c - i) / Land.W, r = Brush == 3 ? 1 : 0;
+            ApplyCell(c, false);
+            for (int dz = -r; dz <= r; dz++)
+                for (int dx = -r; dx <= r; dx++)
+                    if ((dx != 0 || dz != 0) && Land.Inb(i + dx, j + dz)) ApplyCell(Land.Idx(i + dx, j + dz), true);
+        }
+
+        // function applyCell(c,quiet)
+        void ApplyCell(int c, bool quiet)
+        {
+            if (stroke == null || !stroke.Visited.Add(c)) return;
+            int bas = Land.Heights[c], cur = PreviewH(c);
+            int nh = Mode == EarthMode.Extend ? stroke.Src : (Mode == EarthMode.Raise ? cur + 1 : cur - 1);
+            if (Mode == EarthMode.Extend && nh == cur) return;
+            string why = EarthReason(c, nh);
+            if (why.Length > 0) { Surface.Flash[c] = 1; Surface.Activate(c); if (!quiet) Toast?.Invoke(why, true); return; }
+            if (Op == null) Op = new EarthOp();
+            if (nh == bas) Op.Cells.Remove(c); else Op.Cells[c] = nh;
+            Land.SetTarget(c, nh); Surface.Activate(c);
+            Recompute();
+        }
+
+        // function recomputeEarth()
+        public void Recompute()
+        {
+            if (Op == null) return;
+            if (Op.Cells.Count == 0) { ClearSel(); Op = null; return; }
+            int labor = 0, st = 0;
+            foreach (var kv in Op.Cells) { int b = Land.Heights[kv.Key]; labor += Math.Abs(kv.Value - b); st += Cost73(b, kv.Value); }
+            if (!DidEarth && Op.Cells.Count <= 4)
+            {
+                bool shore = true; // the very first change may turn up to 4 shallow cells into land for free
+                foreach (var kv in Op.Cells) if (Land.Heights[kv.Key] != 1 || kv.Value != 2) { shore = false; break; }
+                if (shore) st = 0;
+            }
+            Array.Clear(Surface.SelOK, 0, Surface.SelOK.Length); Array.Clear(Surface.SelBad, 0, Surface.SelBad.Length);
+            foreach (var kv in Op.Cells) { Surface.SelOK[kv.Key] = 1; Surface.Activate(kv.Key); }
+            Op.Labor = labor; Op.Stone = st;
+        }
+
+        void ClearSel()
+        {
+            for (int c = 0; c < Land.N; c++)
+                if (Surface.SelOK[c] != 0 || Surface.SelBad[c] != 0) { Surface.SelOK[c] = 0; Surface.SelBad[c] = 0; Surface.Activate(c); }
+        }
+
+        // function saveEarthStroke(): remember the change before this touch
+        public void SaveCheckpoint() { hasCheckpoint = true; checkpoint = Op?.Clone(); }
+
+        // function rollbackEarthStroke(): a second finger or a cancelled touch undoes the stroke in progress
+        public void Rollback()
+        {
+            if (!hasCheckpoint) return;
+            var previous = checkpoint;
+            var cells = new HashSet<int>();
+            if (Op != null) cells.UnionWith(Op.Cells.Keys);
+            if (previous != null) cells.UnionWith(previous.Cells.Keys);
+            ClearSel(); Op = previous;
+            foreach (int c in cells)
+            {
+                Land.SetTarget(c, previous != null && previous.Cells.TryGetValue(c, out int h) ? h : Land.Heights[c]);
+                Surface.Activate(c);
+            }
+            hasCheckpoint = false; checkpoint = null; stroke = null;
+            if (Op != null) Recompute();
+        }
+
+        // function finishEarthStroke(): a stroke that changed something can be undone with «↶ Назад»
+        public void Finish()
+        {
+            if (!hasCheckpoint) return;
+            EarthOp before = checkpoint, after = Op;
+            int na = before != null ? before.Cells.Count : 0, nb = after != null ? after.Cells.Count : 0;
+            bool changed = na != nb;
+            if (!changed && before != null)
+                foreach (var kv in before.Cells)
+                    if (after == null || !after.Cells.TryGetValue(kv.Key, out int h) || h != kv.Value) { changed = true; break; }
+            if (changed) { undo.Add(before); if (undo.Count > UndoMax) undo.RemoveAt(0); }
+            hasCheckpoint = false; checkpoint = null;
+        }
+
+        // function undoEarthStroke()
+        public bool Undo()
+        {
+            if (undo.Count == 0) return false;
+            hasCheckpoint = true; checkpoint = undo[undo.Count - 1]; undo.RemoveAt(undo.Count - 1);
+            Rollback();
+            Toast?.Invoke("Последний мазок отменён", false);
+            return true;
+        }
+
+        public bool Short => Op != null && Op.Stone > Stone;
+
+        // «Готово» (confirmOp for earth): pay the stone and make the new levels real
+        public bool Confirm()
+        {
+            if (Op == null) return false;
+            if (Op.Stone > Stone) { Toast?.Invoke("Не хватает камня: нужно " + Op.Stone + ", есть " + Stone + ". Расчистите валуны", true); return false; }
+            undo.Clear(); Stone -= Op.Stone;
+            foreach (var kv in Op.Cells) { Land.Heights[kv.Key] = kv.Value; Land.SetTarget(kv.Key, kv.Value); Surface.Activate(kv.Key); }
+            ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null;
+            return true;
+        }
+
+        // «Отмена» (cancelOp): the ground goes back, nothing is paid
+        public void Cancel()
+        {
+            undo.Clear();
+            if (Op != null)
+            {
+                foreach (var kv in Op.Cells) { Land.SetTarget(kv.Key, Land.Heights[kv.Key]); Surface.Activate(kv.Key); }
+                ClearSel();
+            }
+            Op = null; stroke = null; hasCheckpoint = false; checkpoint = null;
+        }
+
+        // The confirm bar: «Камень: N / есть» or «Бесплатно», and what changes
+        public string CostText => Op == null ? "" : Op.Stone > 0 ? "Камень: " + Op.Stone + " / " + Stone : "Бесплатно";
+
+        public string NoteText
+        {
+            get
+            {
+                if (Op == null) return "";
+                int lo = 99, hi = -99, n = Op.Cells.Count;
+                foreach (var kv in Op.Cells) { if (kv.Value < lo) lo = kv.Value; if (kv.Value > hi) hi = kv.Value; }
+                if (n == 1) foreach (var kv in Op.Cells) return "Слой " + FmtL74(Land.Heights[kv.Key]) + " → " + FmtL74(kv.Value);
+                return n + " " + CellsWord(n) + " · уровень " + (lo == hi ? FmtL74(lo) : FmtL74(lo) + "…" + FmtL74(hi));
+            }
+        }
+
+        public string Hint =>
+            Op != null ? "" :
+            Mode == EarthMode.Extend ? "Зажмите край слоя и потяните в сторону. Отпустите, чтобы увидеть результат." :
+            Mode == EarthMode.Raise ? "Коснитесь земли, чтобы поднять её на один слой." : "Коснитесь земли, чтобы снять один слой.";
+
+        public string ToggleBrush()
+        {
+            Brush = Brush == 1 ? 3 : 1;
+            return Brush == 3 ? "Широкая кисть: меняется полоса 3×3 клетки" : "Точная кисть: одна клетка";
+        }
+    }
+}

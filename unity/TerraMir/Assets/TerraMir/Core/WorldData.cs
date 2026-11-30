@@ -14,9 +14,15 @@ namespace TerraMir.Core
         public int[] rock;       // 1 where bare rock shows through
         public int[] region;     // land number 0..8 (regionX in the prototype)
         public int[] open;       // 1 for each land 0..8 that is open (not under clouds) in a new game
+        public int[] baseH;      // the land before the player reshaped it (equals heights in a new game)
+        public int[] rb, rc, rd; // 1 on the old-garden island, the east land and the far shore (regionB/C/D)
+        public int found, foundC, foundD; // 1 when those are already uncovered
         // Reference heights from the prototype's sampleY at fixed points: x, z, y repeated.
         // The edit-mode tests compare LandShape.SampleY with them.
         public double[] golden;
+        // The prototype's own answers for the start world: hidden(c) and nearCoast73(c) per cell, and
+        // earthCost73(a,b) for every pair of levels MINL..MAXL (row a, column b).
+        public int[] goldenHidden, goldenNear, goldenCost;
         public float camX, camZ, camYaw, camPitch, camDist;
     }
 }
