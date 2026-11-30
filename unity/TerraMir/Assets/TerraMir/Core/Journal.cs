@@ -205,6 +205,7 @@ namespace TerraMir.Core
                     if (Ready)
                     {
                         works.Stock.Add(d.R, d.RN);
+                        folk?.StartFest(14);   // the residents celebrate by the hall (step U28)
                         Toast?.Invoke("Дело сделано: «" + d.T + "». Жители празднуют " + (HasB("nhall") ? "у ратуши и у Народного дома" : "у ратуши") + " и дарят: " + GiftText(d.R, d.RN));
                     }
                 }

@@ -28,6 +28,7 @@ namespace TerraMir.Core
                     if (lands.RegionB[c] != 0 && r[c] != 0)
                     {
                         lands.Found = true; stock.Wood += 10; stock.Stone += 10;
+                        sites.Folk?.StartFest(12);   // step U28
                         Toast?.Invoke(FoundText);
                         break;
                     }

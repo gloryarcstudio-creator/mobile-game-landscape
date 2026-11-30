@@ -384,6 +384,7 @@ namespace TerraMir.Core
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
+                if (b.T != "mill" && b.T != "oldq" && b.T != "garden") Folk?.StartFest(12);   // a festival for the old places (step U28)
                 Toast?.Invoke(RestoredText(b.T), false);
             }
             Finished?.Invoke(b);
@@ -414,8 +415,8 @@ namespace TerraMir.Core
             return true;
         }
 
-        // finishBuilding(k) for a restored place (its festival, a find in the ruins and the islet the watchtower
-        // shows come with later steps)
+        // finishBuilding(k) for a restored place (a find in the ruins and the islet the watchtower shows come with
+        // later steps)
         public static string RestoredText(string t)
         {
             switch (t)

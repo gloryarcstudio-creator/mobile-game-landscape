@@ -45,6 +45,7 @@ namespace TerraMir.Core
             public bool BayParcel;       // f.bayParcel: carries the fishers' basket from the pier (step U20)
             public bool Load;            // f.load: a workshop's worker carries its raw stuff from the store (step U25)
             public string JobPr;         // f.job.pr: the workshop kind whose raw stuff is being worked
+            public bool Cheer;           // f.cheer: at the festival by the hall, hopping while it lasts (step U28)
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -181,6 +182,12 @@ namespace TerraMir.Core
                 if (f.JobC >= 0) { int tc = f.JobC; f.Rot = Math.Atan2(tc % land.W + .5 - f.X, tc / land.W + .5 - f.Z); }
             }
             else if (f.Next == "deposit") { Deposit(f); f.State = "idle"; f.Wait = .25; }
+            else if (f.Next == "fest")   // at the festival: face the hall and cheer for 1.4..3 s
+            {
+                f.State = "idle"; f.Next = "idle"; f.Cheer = true; f.Wait = 1.4 + R() * 1.6;
+                var h = Sites != null ? Sites.Hall : null;
+                if (h != null) f.Rot = Math.Atan2(h.I + 1 - f.X, h.J + 1 - f.Z) + (R() - .5) * .8;
+            }
             else if (f.Next == "hw")
             {
                 f.State = "idle"; f.Next = "idle"; f.Hw = true; f.Wait = 9 + R() * 4;
@@ -249,6 +256,32 @@ namespace TerraMir.Core
         {
             Abort(f); f.Role = null;
             if (f.Load) { f.Load = false; if (PROC.TryGetValue(b.T, out var pr)) Stock.Add(pr.In, pr.N); }
+        }
+
+        // ---------- the festival by the hall (step U28) ----------
+
+        public double FestT;   // festT: seconds the festival still lasts
+
+        // startFest(sec): the festival lasts at least sec seconds; free idle residents set off soon
+        public void StartFest(double sec = 12)
+        {
+            if (Sites == null || Sites.Hall == null) return;
+            FestT = Math.Max(FestT, sec);
+            foreach (var f in People)
+                if (f.Role == null && f.State == "idle" && f.CarryR == null) f.Wait = Math.Min(f.Wait, .2 + R() * 1.2);
+        }
+
+        // seekFest(f): walk to a free cell in front of the hall (or round it), at most 26 steps away
+        bool SeekFest(Person f)
+        {
+            var h = Sites != null ? Sites.Hall : null;
+            if (h == null) return false;
+            int c0 = CellOf(f);
+            var p = BfsPath(c0, x => FestNear(land, h, x, true));
+            if (p == null || p.Count > 26) p = BfsPath(c0, x => FestNear(land, h, x, false));
+            if (p == null || p.Count > 26) return false;
+            Go(f, p, "fest");
+            return true;
         }
 
         // ---------- the housewarming (step U17) ----------
@@ -605,6 +638,7 @@ namespace TerraMir.Core
         // wander(f): one step to a random neighbouring cell that can be walked to, then a pause
         public void Wander(Person f)
         {
+            if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);
             for (int d = 0; d < 4; d++)
@@ -621,6 +655,7 @@ namespace TerraMir.Core
         public void Update(double dt, double t)
         {
             for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
+            if (FestT > 0) FestT -= dt;
             if (HwT > 0) { HwT -= dt; if (HwT <= 0) { HwB = null; HwArr = false; } }   // updateHouse89
             Arrivals(dt);
             Grow(dt);
@@ -630,7 +665,7 @@ namespace TerraMir.Core
             {
                 int c = CellOf(f);
                 if (!Walkable(c) && land.Bld[c] == 0) { Rescue(f); c = CellOf(f); }
-                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Hw = false; if (!AssignWork(f)) Wander(f); } }
+                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (!AssignWork(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
@@ -651,7 +686,7 @@ namespace TerraMir.Core
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
-                           : f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
+                           : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop;
             }
         }

@@ -3,6 +3,7 @@
 // working rules live in TerraMir.Core.Folk. Step U10 adds the pack and the yellow marks over cells to clear.
 // Step U17 adds the housewarming confetti: 56 small coloured paper quads burst over the new house when the first
 // guest comes, flutter down and lie on the ground until they fade (hwArrive, updateHouse89; cfM, CF_N).
+// Step U28 adds the festival's petals over the hall (TerraMir.Core.Petals, festMesh), and the residents cheer there.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -29,6 +30,11 @@ namespace TerraMir
         readonly Bit[] cfs = new Bit[CF_N];
         Mesh paper; Material[] paperMats;
         readonly Matrix4x4[] paperM = new Matrix4x4[CF_N];
+
+        // the festival's petals: PlaneGeometry(.2, .13), both faces, unlit, the k-th petal in the k-th of six colours
+        readonly Petals petals = new Petals();
+        Mesh petal; Material[] petalMats;
+        readonly Matrix4x4[] petalM = new Matrix4x4[Petals.MAX];
 
         void Start()
         {
@@ -63,7 +69,34 @@ namespace TerraMir
             paper.RecalculateBounds();
             paperMats = new Material[CF_COL.Length];
             for (int q = 0; q < CF_COL.Length; q++) { paperMats[q] = new Material(unlit) { enableInstancing = true }; paperMats[q].SetVector(ColorId, Lin(CF_COL[q])); }
+            petal = new Mesh { name = "Petal" };
+            petal.vertices = new[] { new Vector3(-.1f, -.065f, 0), new Vector3(.1f, -.065f, 0), new Vector3(-.1f, .065f, 0), new Vector3(.1f, .065f, 0) };
+            petal.triangles = new[] { 0, 2, 1, 1, 2, 3, 0, 1, 2, 1, 3, 2 };
+            petal.RecalculateBounds();
+            petalMats = new Material[Petals.Cols.Length];
+            for (int q = 0; q < Petals.Cols.Length; q++) { petalMats[q] = new Material(unlit) { enableInstancing = true }; petalMats[q].SetVector(ColorId, Lin(Petals.Cols[q])); }
             Folk.PartyBegan += Burst;
+        }
+
+        // updateFest: the petals move, then each is drawn where it flies, turned by
+        // rotation.set(t·sp + ph, ph + .7t, .6·t·sp) (three.js order XYZ; with z mirrored x and y turn the other way)
+        void DrawPetals(float dt, float t)
+        {
+            petals.Update(dt, t, Folk.FestT, View.Sites.Hall, View.Land);
+            var list = petals.List;
+            for (int col = 0; col < Petals.Cols.Length; col++)
+            {
+                int n = 0;
+                for (int k = col; k < list.Count; k += Petals.Cols.Length)
+                {
+                    var q = list[k];
+                    double x = q.X + TerraMath.Wdx(q.X, q.Z), z = q.Z + TerraMath.Wdz(q.X, q.Z);
+                    float a = (float)((t * q.Sp + q.Ph) * Mathf.Rad2Deg), b = (float)((q.Ph + t * .7) * Mathf.Rad2Deg), c = (float)(t * q.Sp * .6 * Mathf.Rad2Deg);
+                    var rot = Quaternion.AngleAxis(-a, Vector3.right) * Quaternion.AngleAxis(-b, Vector3.up) * Quaternion.AngleAxis(c, Vector3.forward);
+                    petalM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, q.Y, z), rot, Vector3.one * (float)System.Math.Max(Petals.Scale(q), .001));
+                }
+                if (n > 0) Graphics.DrawMeshInstanced(petal, 0, petalMats[col], petalM, n, null, ShadowCastingMode.Off, false);
+            }
         }
 
         void OnDestroy() { if (View != null && View.Folk != null) View.Folk.PartyBegan -= Burst; }
@@ -124,6 +157,7 @@ namespace TerraMir
             }
             DrawMarks(Time.time);
             DrawConfetti(Mathf.Min(Time.deltaTime, .05f));
+            DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time);
             if (n == 0) return;
             props.Clear(); props.SetVectorArray(ColorId, cols);
             Graphics.DrawMeshInstanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
