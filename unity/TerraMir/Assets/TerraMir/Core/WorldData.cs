@@ -17,6 +17,9 @@ namespace TerraMir.Core
         public int[] baseH;      // the land before the player reshaped it (equals heights in a new game)
         public int[] rb, rc, rd; // 1 on the old-garden island, the east land and the far shore (regionB/C/D)
         public int found, foundC, foundD; // 1 when those are already uncovered
+        // Cloud puffs from buildClouds(): x, y, z, size, phase, group, bank (7 numbers each);
+        // landC: the centre x, z of each land 0..8 (LANDS[k].cx/cz), where its clouds part from.
+        public double[] puffs, landC;
         // Reference heights from the prototype's sampleY at fixed points: x, z, y repeated.
         // The edit-mode tests compare LandShape.SampleY with them.
         public double[] golden;

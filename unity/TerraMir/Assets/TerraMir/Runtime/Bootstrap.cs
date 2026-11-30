@@ -1,5 +1,5 @@
 // Builds the stage 2 scene in code, so the project needs no hand-made scene: ground and sea, the camera rig,
-// sun and sky light, and the simple land tool. Runs once when any scene starts playing.
+// sun and sky light, the clouds over closed lands, and the land tools. Runs once when any scene starts playing.
 using UnityEngine;
 
 namespace TerraMir
@@ -41,6 +41,9 @@ namespace TerraMir
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = sky; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 130;
             QualitySettings.shadowDistance = 90;
+
+            var clouds = view.gameObject.AddComponent<CloudView>();
+            clouds.View = view; clouds.Cam = cam;
 
             var tool = view.gameObject.AddComponent<EarthTool>();
             tool.View = view; tool.Rig = rig;

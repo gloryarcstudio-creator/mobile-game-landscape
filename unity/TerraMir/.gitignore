@@ -17,3 +17,6 @@
 .vscode/
 *.apk
 *.aab
+
+# The root .gitignore drops *.png (test screenshots); textures of the game are kept.
+!Assets/**/*.png

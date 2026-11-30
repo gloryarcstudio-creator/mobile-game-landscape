@@ -25,6 +25,9 @@ namespace TerraMir.Tests
             Assert.AreEqual(w.w * w.h, w.heights.Length);
             Assert.AreEqual(w.w * w.h, w.rock.Length);
             Assert.Greater(w.golden.Length, 3000);
+            Assert.AreEqual(0, w.puffs.Length % 7, "puffs come in sevens");
+            Assert.Greater(w.puffs.Length / 7, 1000);
+            Assert.AreEqual(18, w.landC.Length);
         }
 
         [Test]

@@ -1,0 +1,100 @@
+// Clouds over the lands that are not open yet and around the edge of the known world: a port of the prototype's
+// buildClouds() / updateClouds(t). The puffs themselves are exported from the prototype (world.json "puffs":
+// x, y, z, size, phase, group, bank), so their places match exactly. Group 0 is the ring around the map and the
+// weather banks, 1..3 the old-garden island, the east land and the far islet, 4..11 the lands 1..8.
+// When a land opens its puffs drift outward and shrink, as in the prototype (foundXT / foundT timers).
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed class CloudView : MonoBehaviour
+    {
+        public LandView View;
+        public Camera Cam;
+
+        struct Puff { public float x, y, z, s, ph; public int b; public bool bank; }
+        readonly List<Puff> puffs = new List<Puff>();
+        readonly float[] landT = new float[9];   // foundXT: seconds since each land opened (99 = open from the start)
+        float foundT, foundCT, foundDT;
+        Matrix4x4[] mats;
+        readonly Matrix4x4[] batch = new Matrix4x4[1023];
+        Mesh quad;
+        Material mat;
+
+        void Start()
+        {
+            var w = View.World;
+            var p = w.puffs;
+            if (p != null)
+                for (int k = 0; k + 6 < p.Length; k += 7)
+                {
+                    var q = new Puff { x = (float)p[k], y = (float)p[k + 1], z = (float)p[k + 2], s = (float)p[k + 3], ph = (float)p[k + 4], b = (int)p[k + 5], bank = p[k + 6] != 0 };
+                    // updateClouds leaves these puffs out (thinner cover where the prototype found it too heavy)
+                    if (!q.bank && ((q.b > 3 && (q.s < 2.05f || q.ph < 3.6f)) || (q.b == 1 && (q.z > 9 || q.ph > 2.3f)) || (q.b == 2 && q.ph > 2.7f) || (q.b == 3 && q.z < 23) || (q.b == 0 && q.ph > .61f))) continue;
+                    puffs.Add(q);
+                }
+            mats = new Matrix4x4[puffs.Count];
+            var L = View.Lands;
+            for (int k = 1; k <= 8; k++) landT[k] = L.LandOpen(k) ? 99 : 0;
+            foundT = L.Found ? 99 : 0; foundCT = L.FoundC ? 99 : 0; foundDT = L.FoundD ? 99 : 0;
+
+            quad = new Mesh { name = "Cloud quad" };
+            quad.vertices = new[] { new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(-.5f, .5f, 0), new Vector3(.5f, .5f, 0) };
+            quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+            quad.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            quad.RecalculateBounds();
+            var shader = Shader.Find("TerraMir/Cloud");
+            if (shader == null) { Debug.LogError("TerraMir: shader TerraMir/Cloud not found"); enabled = false; return; }
+            mat = new Material(shader) { enableInstancing = true };
+            var tex = Resources.Load<Texture2D>("TerraMir/Textures/cloud");
+            if (tex == null) Debug.LogError("TerraMir: Resources/TerraMir/Textures/cloud.png is missing");
+            mat.mainTexture = tex;
+        }
+
+        static float Smooth(float g) => g * g * (3 - 2 * g);
+
+        void LateUpdate()
+        {
+            float dt = Mathf.Min(Time.deltaTime, .05f), t = Time.time;
+            var L = View.Lands;
+            for (int k = 1; k <= 8; k++) if (L.LandOpen(k) && landT[k] < 10) landT[k] += dt;
+            if (L.Found && foundT < 10) foundT += dt;
+            if (L.FoundC && foundCT < 10) foundCT += dt;
+            if (L.FoundD && foundDT < 10) foundDT += dt;
+            var lc = View.World.landC;
+            Quaternion rot = Cam.transform.rotation;
+            int n = 0;
+            foreach (var p in puffs)
+            {
+                float s = p.s * (p.bank ? 1 : p.b != 0 ? .73f : .76f), x = p.x, z = p.z;
+                if (p.b > 3)
+                {
+                    int k = p.b - 3; float cx = lc != null && lc.Length > k * 2 + 1 ? (float)lc[k * 2] : x, cz = lc != null && lc.Length > k * 2 + 1 ? (float)lc[k * 2 + 1] : z;
+                    float e = Smooth(Mathf.Clamp(landT[k] - (p.ph / 6.28f) * 1.6f, 0, 2.2f) / 2.2f);
+                    s *= 1 - e; x += e * (p.x - cx) * .9f + e * 2; z += e * (p.z - cz) * .9f;
+                    if (s < .02f) continue;
+                }
+                else if (p.b != 0)
+                {
+                    float T = p.b == 2 ? foundCT : p.b == 3 ? foundDT : foundT;
+                    float e = Smooth(Mathf.Clamp(T - (p.ph / 6.28f) * .9f, 0, 1.6f) / 1.6f);
+                    float cx = p.b == 2 ? 42 : p.b == 3 ? 28.6f : 29.5f, cz = p.b == 2 ? 12 : p.b == 3 ? 21.3f : 11.5f;
+                    s *= 1 - e; x += e * (p.x - cx) * 1.1f + e * 2; z += e * (p.z - cz) * 1.1f;
+                    if (s < .02f) continue;
+                }
+                x += Mathf.Sin(t * .024f + p.ph) * .66f; z += Mathf.Cos(t * .017f + p.ph) * .30f;
+                float y = p.y + (p.bank ? 0 : 1.85f) + Mathf.Sin(t * .17f + p.ph) * .08f;
+                int tile = 1 + Mathf.FloorToInt(p.ph * .634f) % 4;
+                mats[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile));
+            }
+            for (int a = 0; a < n; a += batch.Length)
+            {
+                int m = Mathf.Min(batch.Length, n - a);
+                System.Array.Copy(mats, a, batch, 0, m);
+                Graphics.DrawMeshInstanced(quad, 0, mat, batch, m, null, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+            }
+        }
+    }
+}
