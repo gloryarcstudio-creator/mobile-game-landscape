@@ -448,7 +448,8 @@
     "galago": "node shot.js \"\" life465.js",
     "kalmary": "node shot.js \"\" life466.js",
     "damany": "node shot.js \"\" life467.js",
-    "vertuny": "node shot.js \"\" life468.js"
+    "vertuny": "node shot.js \"\" life468.js",
+    "okapi": "node shot.js \"\" life469.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
