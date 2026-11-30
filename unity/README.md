@@ -14,7 +14,7 @@
 ## Как открыть
 
 1. В Unity Hub: «Add» → «Add project from disk» → папка `unity/TerraMir`.
-2. Версия Unity: 6000.0.85f2 (Unity 6 LTS), она записана в `ProjectSettings/ProjectVersion.txt`. Такая же версия собирает игру на GitHub. При первом открытии Unity сама создаст недостающие файлы проекта и пустую сцену `Main`.
+2. Версия Unity: 6000.0.85f2 (Unity 6 LTS), она записана в `ProjectSettings/ProjectVersion.txt`, а список пакетов в `Packages/manifest.json`. Такая же версия собирает игру на GitHub. При первом открытии Unity сама создаст недостающие файлы проекта и пустую сцену `Main`.
 3. Нажмите Play. Игра собирается сама, сцену настраивать не нужно.
 
 Проверка расчётов: Window → General → Test Runner → EditMode → Run All. Тесты сравнивают высоту земли в C# с высотой из прототипа в 3 056 точках.
@@ -23,11 +23,7 @@
 
 GitHub сам проверяет каждое изменение в папке `unity/TerraMir` на ветке `main`: запускает настоящий Unity, прогоняет тесты EditMode и собирает APK. Описание сборки лежит в `.github/workflows/unity.yml`, работает она на инструментах GameCI. Запустить сборку вручную можно так: вкладка Actions → Unity → Run workflow.
 
-Чтобы сборка заработала, один раз нужно:
-
-1. Установить Unity Hub, войти в аккаунт Unity и активировать бесплатную лицензию Personal (Unity Hub → Settings → Licenses → Add → Get a free personal license).
-2. Найти файл лицензии `Unity_lic.ulf`. На Windows он лежит в `C:\ProgramData\Unity\Unity_lic.ulf`, на Mac в `/Library/Application Support/Unity/Unity_lic.ulf`.
-3. В репозитории открыть Settings → Secrets and variables → Actions → New repository secret и добавить три секрета: `UNITY_LICENSE` (всё содержимое файла лицензии), `UNITY_EMAIL` и `UNITY_PASSWORD` (вход в аккаунт Unity). Секреты видит только GitHub.
+Чтобы сборка заработала, в репозитории один раз добавлены два секрета (Settings → Secrets and variables → Actions → New repository secret): `UNITY_EMAIL` и `UNITY_PASSWORD`, вход в аккаунт Unity. По ним сборка сама берёт место бесплатной лицензии Personal на время работы и потом возвращает его. Файл лицензии не нужен. Секреты видит только GitHub.
 
 Пока секретов нет, сборка просто пропускается и ничего не падает.
 
