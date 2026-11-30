@@ -6,6 +6,7 @@
 // Step U12: a finished workplace takes its first worker (finishBuilding), see Folk for the work itself.
 // Step U26: restoring the ruins (restoreRuin): the panel's «Восстановить» pays B[t].restore and the ruin becomes a
 // building site the residents restore; a restored place then works (worksAs): see Restore, Finish, PopCap, Comfort.
+// Step U27: taking a building down in the «Убрать» mode (demolishAsk, demolish): half of its price comes back.
 // Not here yet: the other buildings and 4×4 ones, finds and caches under a new building.
 using System;
 using System.Collections.Generic;
@@ -429,6 +430,35 @@ namespace TerraMir.Core
             }
             var d = Kinds[t];
             return Array.IndexOf(NewRuins, t) >= 0 ? d.Name + (t == "terem" ? " восстановлен. " : " восстановлена. ") + d.Ok : "Готово: " + d.Name;
+        }
+
+        // ---------- taking a building down (step U27) ----------
+
+        // demolishAsk(k): the hall and the old places stay; "" when the building may be taken down
+        public static string DemolishRefusal(Building b) =>
+            b.T == "hall" ? "Дом управления разобрать нельзя" : Kinds.TryGetValue(b.T, out var d) && d.Restore != null ? "Старые места разбирать нельзя" : "";
+
+        // demolishAsk(k): half of each part of B[t]'s price comes back (wood, planks, stone, rounded down)
+        public static int[] DemolishBack(Building b)
+        {
+            var d = Kinds.TryGetValue(b.T, out var k) ? k : null;
+            return d == null ? new[] { 0, 0, 0 } : new[] { d.Wood / 2, d.Planks / 2, d.Stone / 2 };
+        }
+
+        // demolish(k, back): the pier's boat goes home, half the price comes back, the builders stop, the workers go
+        // free, and the building is gone
+        public bool Demolish(Building b)
+        {
+            int k = List.IndexOf(b);
+            if (k < 0 || DemolishRefusal(b).Length > 0) return false;
+            var back = DemolishBack(b);
+            if (b.T == "pier") Folk?.Bay?.PierGone();
+            Stock.Wood += back[0]; Stock.Planks += back[1]; Stock.Stone += back[2];
+            Folk?.Forget(b);
+            List.RemoveAt(k);
+            IndexBuildings();
+            Toast?.Invoke("Здание разобрано", false);
+            return true;
         }
 
         // ---------- residents and comfort (step U13) ----------

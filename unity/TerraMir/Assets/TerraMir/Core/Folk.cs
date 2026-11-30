@@ -229,6 +229,21 @@ namespace TerraMir.Core
             f.JobKind = null; f.JobC = -1; f.JobB = null; f.JobPr = null; f.Path = null; f.State = "idle"; f.Wait = .4;
         }
 
+        // demolish(k): whoever builds the building stops, its workers go free, and a housewarming there ends
+        public void Forget(Building b)
+        {
+            foreach (var f in People)
+            {
+                if (f.JobKind == "build" && f.JobB == b) Abort(f);
+                if (f.Role == b) Unassign(f, b);
+            }
+            if (HwB == b)
+            {
+                foreach (var f in People) { if (f.Next == "hw" && f.State == "walk") f.Next = "idle"; if (f.Hw) f.Wait = Math.Min(f.Wait, .5); }
+                HwB = null; HwT = 0; HwArr = false;
+            }
+        }
+
         // unassign(f, b): the worker goes free; raw stuff on the way to the workshop goes back to the store
         void Unassign(Person f, Building b)
         {

@@ -51,6 +51,13 @@ namespace TerraMir.Core
 
         public bool Moving => Phase == "outbound" || Phase == "inbound";
 
+        // demolish() of the pier: the boat is back at home, or at the cape once its boardwalk is mended (step U27)
+        public void PierGone()
+        {
+            Phase = StiltPlan ? "visit" : "home"; Route = new List<int>(); Leg = 0; LegTime = 0; Cargo = 0;
+            Version++;
+        }
+
         // bayWaterRoute(pier): null when the cape cannot be reached by water
         public List<int> WaterRoute(Building pier)
         {

@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U26";
+        public const string Cycle = "U27";
 
         public LandView View;
         public CameraRig Rig;
@@ -31,8 +31,8 @@ namespace TerraMir
         Camera cam;
 
         bool earthMode, clearMode, buildMode;
-        BuildingView houses;
         SiteView sites;
+        Building demolishB;               // op = {type:'demolish', k, back}: the building asked about in the «Убрать» mode
         string placeKind; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
         Building selB;                    // the building whose panel is open
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
@@ -53,7 +53,6 @@ namespace TerraMir
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
-            houses = View.GetComponent<BuildingView>();
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
@@ -390,20 +389,28 @@ namespace TerraMir
                 if (d < bd) { bd = d; best = c; }
             });
             float dObj = best >= 0 ? bd : float.MaxValue;
-            if (houses != null)
+            demolishB = null;   // a new tap drops the question (cancelOp)
             {
                 int kb = -1; float bb = max * max;
-                Clearing.BuildingPoints(View.Land, View.Lands, houses.Buildings, (q, x, y, z) =>
+                Clearing.BuildingPoints(View.Land, View.Lands, View.Sites.List, (q, x, y, z) =>
                 {
                     var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z));
                     if (p.z <= 0) return;
                     float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
                     if (d < bb) { bb = d; kb = q; }
                 });
-                if (kb >= 0 && bb < dObj) { Toast(Clearing.BuildingRefusal(houses.Buildings[kb]), true); return; }
+                if (kb >= 0 && bb < dObj) { DemolishAsk(View.Sites.List[kb]); return; }
             }
             if (best < 0) { Toast("Здесь нечего убирать", false); return; }
             View.Folk.ToggleMark(best);
+        }
+
+        // demolishAsk(k): the hall and the old places stay; any other building gets the confirm bar (step U27)
+        void DemolishAsk(Building b)
+        {
+            string why = Construction.DemolishRefusal(b);
+            if (why.Length > 0) { Toast(why, true); return; }
+            demolishB = b;
         }
 
         // selectAt(sx,sy): the building nearest to the finger within 46 dp, or nothing (closes the panel)
@@ -486,7 +493,8 @@ namespace TerraMir
 
             // top left: build name and the store
             var st = View.Stock;
-            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Жители: " + View.Folk.People.Count + "   Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
+            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Жители: " + View.Folk.People.Count + "   Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food
+                          + (View.Sites.WorksAs("sawmill") || st.Planks > 0 ? "   Доски: " + st.Planks : "");   // chipPlanks shows with a sawmill or planks
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
 
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
@@ -529,7 +537,7 @@ namespace TerraMir
                     if (k == 1) SetEarth(!earthMode);
                     else
                     {
-                        SetEarth(false); fingerDown = false; selB = null;
+                        SetEarth(false); fingerDown = false; selB = null; demolishB = null;
                         bool clear = k == 2 && !clearMode, build = k == 3 && !buildMode;
                         clearMode = clear; SetBuild(build);
                     }
@@ -660,8 +668,33 @@ namespace TerraMir
             {
                 GUI.Label(new Rect(left, above - 24 * u, 640 * u, 24 * u), Works.Hint, hintStyle);
             }
+            else if (clearMode && demolishB != null && View.Sites.List.Contains(demolishB))
+            {
+                // the confirm bar of op 'demolish': «Вернётся: …» and «Разобрать: name»
+                var dBack = Construction.DemolishBack(demolishB);
+                string dCost = Construction.CostText(dBack[0], dBack[1], dBack[2]);
+                string dTxt = dCost.Length > 0 ? "Вернётся: " + dCost : "Ничего не вернётся";
+                string dNote = "Разобрать: " + (Construction.Kinds.TryGetValue(demolishB.T, out var dk) ? dk.Name : demolishB.T);
+                float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;
+                var bar = new Rect(bx, by, bw, bh);
+                drawn.Add(bar);
+                GUI.Box(bar, GUIContent.none, box);
+                float yes = W("Готово"), no = W("Отмена");
+                labelBold.normal.textColor = Color.white;
+                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), dTxt, labelBold);
+                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), dNote, label);
+                if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) demolishB = null;
+                if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true))
+                {
+                    var gone = demolishB; demolishB = null;
+                    if (selB == gone) selB = null;
+                    if (View.Sites.Demolish(gone)) View.Discovery.AfterChange();
+                }
+                above = by - gap;
+            }
             else if (clearMode)
             {
+                if (demolishB != null) demolishB = null;
                 float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(Clearing.Hint), hw);
                 GUI.Label(new Rect(left, above - hh, hw, hh), Clearing.Hint, hintStyle);
             }

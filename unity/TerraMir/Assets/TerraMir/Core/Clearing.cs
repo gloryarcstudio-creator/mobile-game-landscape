@@ -1,7 +1,8 @@
 // What a tap in the «Убрать» mode aims at (clearAt in the prototype): every tree, bush, boulder and orchard tree
 // outside the clouds, and every building, each as one point a little above the ground. The view projects these
 // points onto the screen and takes the nearest one within 40 dp; if a building is nearer than any object, the tap
-// is about the building. In a new game no building may be taken down: the hall and the old places stay.
+// is about the building. The hall and the old places stay; the player's buildings may be taken down (step U27,
+// Construction.Demolish).
 using System;
 using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
