@@ -35,7 +35,9 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '   return {n, pos:f(a.position), nor:f(a.normal), col:f(a.color), twig:f(a.twig118), idx:g.index?Array.from(g.index.array):Array.from({length:n},(_,k)=>k)}; };' +
     '   const list=["birch","fir","snow","rock","sand","jungle"].map(k=>[k,bayTrees[k].geometry,bayTrees[k]]).concat([["meadow",treeMesh.geometry,treeMesh],["blossom",orchMesh.geometry,orchMesh],["boulder",rockMesh.geometry,rockMesh],["bush",bushMesh.geometry,bushMesh],' +
     '     ["folkBody",bodyGeo,{count:0,instanceMatrix:{array:[]}}],["folkHead",headGeo,{count:0,instanceMatrix:{array:[]}}],["folkBlob",blobGeo,{count:0,instanceMatrix:{array:[]}}],["folkPack",packGeo,{count:0,instanceMatrix:{array:[]}}],' +
-    '     ["bushEmpty",bushEMesh.geometry,{count:0,instanceMatrix:{array:[]}}],["mark",markMesh.geometry,{count:0,instanceMatrix:{array:[]}}]]);' +
+    '     ["bushEmpty",bushEMesh.geometry,{count:0,instanceMatrix:{array:[]}}],["mark",markMesh.geometry,{count:0,instanceMatrix:{array:[]}}],' +
+    '     ["bld_house_v0",GEO.bay_cottage1_v0,{count:0,instanceMatrix:{array:[]}}],["bld_house_v1",GEO.bay_cottage1_v1,{count:0,instanceMatrix:{array:[]}}],["bld_house_v2",GEO.bay_cottage1_v2,{count:0,instanceMatrix:{array:[]}}],' +
+    '     ["bld_lumber",GEO.lumber,{count:0,instanceMatrix:{array:[]}}],["bld_gather",GEO.gather,{count:0,instanceMatrix:{array:[]}}],["scaffold",scaffoldGeo,{count:0,instanceMatrix:{array:[]}}]]);' +
     '   return list.map(([name,g,m])=>({name, ...geo(g), count:m.count, first:Array.from(m.instanceMatrix.array.slice(0,16*Math.min(m.count,12))).map(r)})); },' +
     // buildings of a new game (the hall and the ruins): one flat-shaded, vertex-coloured mesh each, not indexed
     ' __blds(){ return buildings.map((b,q)=>{ const e=bldMeshes[q], g=e.m.geometry; e.m.updateMatrixWorld(true);' +

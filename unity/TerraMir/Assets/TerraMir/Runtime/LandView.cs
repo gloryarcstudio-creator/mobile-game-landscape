@@ -20,6 +20,8 @@ namespace TerraMir
         public Lands Lands { get; private set; }
         public Earthworks Works { get; private set; }
         public Folk Folk { get; private set; }
+        public Construction Sites { get; private set; }
+        public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
 
         Material landMat, waterMat;
@@ -48,9 +50,19 @@ namespace TerraMir
             // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes
             // from boulders the residents clear (step U10).
             Works = new Earthworks(Land, Lands, Surface);
-            int hallI = 12, hallJ = 13;   // the hall is buildings[0]; take its corner from the bld cells
-            for (int c = 0; c < Land.N; c++) if (Land.Bld[c] == 1) { hallI = c % Land.W; hallJ = c / Land.W; break; }
-            Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock);
+            // buildings[] of a new game in the prototype's order: the hall first, then the ruins
+            Sites = new Construction(Land, Lands, Works);
+            var bytes = Resources.Load<TextAsset>("TerraMir/buildings");
+            if (bytes == null) Debug.LogError("TerraMir: Resources/TerraMir/buildings.bytes is missing");
+            else
+            {
+                foreach (var b in BuildingMesh.Read(bytes.bytes))
+                    if (b.I >= 0) Sites.AddStart(b.Type, b.I, b.J, b.Ruin);
+            }
+            StartBuildings = Sites.List.Count;
+            int hallI = Sites.Hall != null ? Sites.Hall.I : 12, hallJ = Sites.Hall != null ? Sites.Hall.J : 13;
+            Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock) { Sites = Sites };
+            Sites.Folk = Folk;
             Folk.Spawn(StartFolk);
             gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 

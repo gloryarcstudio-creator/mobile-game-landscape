@@ -14,6 +14,10 @@ namespace TerraMir
         public float tx = 17.45f, tz = 13.95f, yaw = .19f, pitch = .72f, dist = 35f;
         public bool PanEnabled = true;   // off while a land tool uses the single finger
         public float Spin;               // -1, 0 or 1 while an arrow button is held (cam.yaw += spin*dt*1.6)
+        bool flying; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
+
+        // flyTo(x, z, dist)
+        public void FlyTo(float x, float z, float d) { flying = true; flyX = x; flyZ = z; flyDist = d; }
         public LandView View;
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
@@ -117,6 +121,18 @@ namespace TerraMir
                 }
             }
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
+            if (flying)
+            {
+                bool touched = Input.GetMouseButtonDown(0) || Input.GetMouseButton(1) || Input.mouseScrollDelta.y != 0;
+                for (int k = 0; k < Input.touchCount; k++) { var ph = Input.GetTouch(k).phase; if (ph == TouchPhase.Began || ph == TouchPhase.Moved) touched = true; }
+                if (touched) flying = false;
+                else
+                {
+                    float e = Mathf.Min(1, Time.deltaTime * 4);
+                    tx += (flyX - tx) * e; tz += (flyZ - tz) * e; dist += (flyDist - dist) * e;
+                    if (Mathf.Abs(tx - flyX) + Mathf.Abs(tz - flyZ) < .05f && Mathf.Abs(dist - flyDist) < .1f) flying = false;
+                }
+            }
             Apply();
         }
     }

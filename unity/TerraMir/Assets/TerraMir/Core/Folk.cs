@@ -28,8 +28,9 @@ namespace TerraMir.Core
             public bool SegOK;
             public int Col;              // body colour, 0xRRGGBB
             public string Next = "idle"; // what to do on arrival: idle, work, deposit
-            public string JobKind;       // f.job.kind ("clear"), null without a job
+            public string JobKind;       // f.job.kind ("clear" or "build"), null without a job
             public int JobC = -1;        // f.job.c: the cell worked on
+            public Building JobB;        // f.job.b: the building site for "build"
             public double Wt;            // work time left
             public string CarryR;        // f.carry.r: wood, stone or food; null when empty-handed
             public int CarryN;
@@ -48,6 +49,7 @@ namespace TerraMir.Core
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly List<Dying> DyingList = new List<Dying>();
         public readonly Stock Stock;
+        public Construction Sites;                              // building sites to work on (step U11)
         public event Action<string, bool> Toast;
         public event Action<Person, string, int> Gained;       // a resident put n of r into the store (floatText)
         readonly LandShape land;
@@ -103,7 +105,7 @@ namespace TerraMir.Core
         {
             if (f.Next == "work")
             {
-                f.State = "work"; f.Wt = WORK_CLEAR;
+                f.State = "work"; f.Wt = WORK_CLEAR;   // a building site ignores wt: it is done when its progress is
                 if (f.JobC >= 0) { int tc = f.JobC; f.Rot = Math.Atan2(tc % land.W + .5 - f.X, tc / land.W + .5 - f.Z); }
             }
             else if (f.Next == "deposit") { Deposit(f); f.State = "idle"; f.Wait = .25; }
@@ -114,8 +116,12 @@ namespace TerraMir.Core
         void Abort(Person f)
         {
             if (f.JobC >= 0) Reserved.Remove(f.JobC);
-            f.JobKind = null; f.JobC = -1; f.Path = null; f.State = "idle"; f.Wait = .4;
+            if (f.JobKind == "build" && f.JobB != null) f.JobB.Nb = Math.Max(0, f.JobB.Nb - 1);
+            f.JobKind = null; f.JobC = -1; f.JobB = null; f.Path = null; f.State = "idle"; f.Wait = .4;
         }
+
+        // wakeFolk(): idle residents without a workplace look for work right away
+        public void Wake() { foreach (var f in People) if (f.State == "idle") f.Wait = Math.Min(f.Wait, .15); }
 
         // ---------- clearing ----------
 
@@ -135,7 +141,7 @@ namespace TerraMir.Core
             if (MarkCount() >= MaxMarks) { Toast?.Invoke("Слишком много отметок: дайте жителям закончить", true); return; }
             Mark[c] = 1;
             if (FreeFolk() == 0) Toast?.Invoke("Свободных жителей нет: снимите работника со здания", true);
-            foreach (var f in People) if (f.State == "idle") f.Wait = Math.Min(f.Wait, .15);   // wakeFolk
+            Wake();
         }
 
         // inRing(c, hall) and nearStorage(c): the free cells right around the hall
@@ -231,6 +237,13 @@ namespace TerraMir.Core
                 if (p != null) Go(f, p, "deposit"); else { Deposit(f); f.Wait = .3; }
                 return true;
             }
+            if (Sites != null)   // building sites first, at most two builders each
+                foreach (var b in Sites.List)
+                {
+                    if (b.Done || b.Nb >= 2) continue;
+                    var p = BfsPath(c, x => Sites.InRing(x, b));
+                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
+                }
             var m = BfsPath(c, x => Mark[x] == 1 && !Reserved.Contains(x));
             if (m != null) { TakeTarget(f, m, "clear"); return true; }
             return false;
@@ -310,7 +323,15 @@ namespace TerraMir.Core
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
                     else { f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz); }
                 }
-                else if (f.State == "work") { if ((f.Wt -= dt) <= 0) FinishGather(f); }
+                else if (f.State == "work")
+                {
+                    if (f.JobKind == "build")
+                    {
+                        var b = f.JobB;
+                        if (b == null || b.Done || Sites.AddWork(b, dt)) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; }
+                    }
+                    else if ((f.Wt -= dt) <= 0) FinishGather(f);
+                }
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop;
             }

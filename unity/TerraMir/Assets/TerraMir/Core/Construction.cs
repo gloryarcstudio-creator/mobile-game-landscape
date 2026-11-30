@@ -1,0 +1,260 @@
+// Building (step U11): the first three buildings of a new game from the prototype's quick menu (v122):
+// «Дом с крыльцом» (house, cottage style), «Дом лесорубов» (lumber) and «Хижина собирателя» (gather).
+// A port of lockReason, placeCheck (the parts a 2×2 building on open land uses), reach / bReached, lack / pay,
+// suggestSpot and the 'place' branch of confirmOp: the place is paid for at once and becomes a building site;
+// free residents walk to it (assignWork) and build it in time × BUILD_K seconds, two at a time (finishBuilding).
+// Not here yet: the other buildings and 4×4 ones, workers for the lumber and gather houses (they come in the
+// next step), new residents moving into houses, the housewarming, finds and caches under a new building.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    // one entry of the prototype's buildings[]: the hall and the ruins of a new game come first, in their order
+    public sealed class Building
+    {
+        public string T;             // b.t
+        public string Style;         // b.style: "cottage" for a house
+        public int I, J;             // corner cell
+        public int Lvl = 1;
+        public bool Done, Ruin;
+        public double Prog;          // 0..1 while building
+        public int Nb;               // b.nb: residents on their way to build it or building it
+        public double Pop = -1;      // seconds left of the little jump when it is finished (pops, .55 s), -1 when none
+    }
+
+    public sealed class BuildKind
+    {
+        public string Name;
+        public int Wood, Stone, Planks;
+        public double Time;
+        public int Max;              // workers it takes (B[t].max), 0 for a house
+    }
+
+    public sealed class Construction
+    {
+        public const double BUILD_K = 1.5;
+        public static readonly Dictionary<string, BuildKind> Kinds = new Dictionary<string, BuildKind>
+        {
+            { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5 } },          // bayDesigns.house over B.house
+            { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 4, Time = 4, Max = 2 } },
+            { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2 } },
+        };
+        public static readonly string[] Menu = { "house", "lumber", "gather" };   // the quick menu at the start
+
+        public readonly List<Building> List = new List<Building>();
+        public readonly LandShape Land;
+        public readonly Lands Lands;
+        public readonly Earthworks Works;
+        public Stock Stock => Works.Stock;
+        public Folk Folk;                                   // set by the owner; wakes residents and checks who is free
+        public event Action<string, bool> Toast;
+        public event Action<Building> Finished;
+        public int Version;                                 // goes up when a building is added or finished
+
+        public Construction(LandShape land, Lands lands, Earthworks works)
+        {
+            Land = land; Lands = lands; Works = works;
+        }
+
+        // the buildings of a new game, in the prototype's order (bld cells hold their number + 1)
+        public void AddStart(string t, int i, int j, bool ruin)
+        {
+            List.Add(new Building { T = t, I = i, J = j, Ruin = ruin, Done = true, Prog = 1, Style = t == "house" ? "cottage" : null });
+        }
+
+        public Building Hall => List.Count > 0 ? List[0] : null;
+
+        static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
+
+        public static bool Big(string t) => t == "manor" || t == "fort" || t == "lodge" || t == "terem" || t == "apiary" || t == "birdst"
+                                            || t == "shipyard" || t == "school" || t == "windmill" || t == "inn" || t == "stable" || t == "nhall" || t == "boats";
+
+        // bCells(b): the cells under a building
+        public List<int> Cells(string t, int i, int j)
+        {
+            int g = Big(t) ? 1 : 0; var a = new List<int>();
+            for (int dj = -g; dj < 2 + g; dj++)
+                for (int di = -g; di < 2 + g; di++)
+                    if (Land.Inb(i + di, j + dj)) a.Add(Land.Idx(i + di, j + dj));
+            return a;
+        }
+
+        // ring(b, fn): the cells around a building (its own cells left out)
+        public bool Ring(string t, int bi, int bj, Func<int, bool> fn)
+        {
+            int g = Big(t) ? 1 : 0;
+            for (int j = bj - 1 - g; j <= bj + 2 + g; j++)
+                for (int i = bi - 1 - g; i <= bi + 2 + g; i++)
+                {
+                    if (!Land.Inb(i, j)) continue;
+                    if (i >= bi - g && i <= bi + 1 + g && j >= bj - g && j <= bj + 1 + g) continue;
+                    if (fn(Land.Idx(i, j))) return true;
+                }
+            return false;
+        }
+
+        // inRing(c, b)
+        public bool InRing(int c, Building b)
+        {
+            int g = Big(b.T) ? 1 : 0, i = c % Land.W, j = c / Land.W;
+            return i >= b.I - 1 - g && i <= b.I + 2 + g && j >= b.J - 1 - g && j <= b.J + 2 + g && Land.Bld[c] == 0;
+        }
+
+        bool Walkable(int c) => Land.Heights[c] >= 2;   // walkable(c, realH); bridges come later
+
+        // reach(realH): every cell the residents can walk to from the hall (clouds do not stop it, as in the prototype)
+        public byte[] Reach()
+        {
+            var r = new byte[Land.N]; var q = new List<int>();
+            var h = Hall;
+            if (h == null) return r;
+            Ring(h.T, h.I, h.J, c => { if (Walkable(c) && Land.Bld[c] == 0) { r[c] = 1; q.Add(c); } return false; });
+            while (q.Count > 0)
+            {
+                int c = q[q.Count - 1]; q.RemoveAt(q.Count - 1);
+                int i = c % Land.W, j = c / Land.W, l = Land.Heights[c];
+                for (int d = 0; d < 4; d++)
+                {
+                    int ni = i + DX[d], nj = j + DZ[d];
+                    if (!Land.Inb(ni, nj)) continue;
+                    int nc = Land.Idx(ni, nj);
+                    if (r[nc] != 0 || Land.Bld[nc] != 0 || !Walkable(nc)) continue;
+                    if (Math.Abs(Land.Heights[nc] - l) > 1.01) continue;
+                    r[nc] = 1; q.Add(nc);
+                }
+            }
+            return r;
+        }
+
+        bool Reached(string t, int i, int j, byte[] r) => Ring(t, i, j, c => r[c] == 1);
+
+        // lockReason(kind) for the quick menu
+        public string LockReason(string kind) => "";
+
+        // lack(d)
+        public string Lack(string kind)
+        {
+            var d = Kinds[kind];
+            if (d.Wood > Stock.Wood) return "Не хватает дерева: нужно " + d.Wood + ", есть " + Stock.Wood;
+            if (d.Planks > Stock.Planks) return "Не хватает досок: нужно " + d.Planks + ", есть " + Stock.Planks;
+            if (d.Stone > Stock.Stone) return "Не хватает камня: нужно " + d.Stone + ", есть " + Stock.Stone;
+            return "";
+        }
+
+        // simpleCost122(k): "4 бревна" when only wood is needed
+        public static string CostText(string kind)
+        {
+            var d = Kinds[kind];
+            if (d.Wood > 0 && d.Stone == 0 && d.Planks == 0) return d.Wood + " " + Plur(d.Wood, "бревно", "бревна", "брёвен");
+            var parts = new List<string>();
+            if (d.Wood > 0) parts.Add("Дерево " + d.Wood);
+            if (d.Planks > 0) parts.Add("Доски " + d.Planks);
+            if (d.Stone > 0) parts.Add("Камень " + d.Stone);
+            return string.Join(" · ", parts);
+        }
+
+        public static string Plur(int n, string one, string few, string many)
+        {
+            int a = Math.Abs(n) % 100, b = a % 10;
+            return a > 10 && a < 20 ? many : b == 1 ? one : b >= 2 && b <= 4 ? few : many;
+        }
+
+        // placeCheck(i, j, kind) for the buildings of the quick menu (2×2, on open land)
+        public string PlaceCheck(int i, int j, string kind) => PlaceCheck(i, j, kind, null);
+
+        public string PlaceCheck(int i, int j, string kind, byte[] reachNow)
+        {
+            int bg = Big(kind) ? 1 : 0;
+            if (!Land.Inb(i - bg, j - bg) || !Land.Inb(i + 1 + bg, j + 1 + bg)) return "Здесь край карты";
+            var cs = Cells(kind, i, j);
+            int h = Land.Heights[Land.Idx(i, j)];
+            foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
+            foreach (int c in cs) if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
+            foreach (int c in cs) if (Land.Heights[c] < 2) return bg == 1 ? "Вся площадка 4×4 должна быть на суше" : "На воде строить нельзя";
+            foreach (int c in cs) if (Land.Bld[c] != 0) return "Место занято";
+            foreach (int c in cs) if (Land.Rock[c] != 0) return "На скале строить нельзя";
+            foreach (int c in cs) if (Land.Obj[c] != 0) return "Сначала расчистите место";
+            foreach (int c in cs) if (Land.Heights[c] != h) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
+            var r0 = reachNow ?? Reach();
+            bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
+            if (!any) return "Жители не смогут сюда дойти";
+            // would it cut the way to a building the residents reach now, or leave itself out of reach?
+            foreach (int c in cs) Land.Bld[c] = 255;
+            var r = Reach();
+            bool cut = !Reached(kind, i, j, r);
+            foreach (var b in List) if (!cut && Reached(b.T, b.I, b.J, r0) && !Reached(b.T, b.I, b.J, r)) cut = true;
+            foreach (int c in cs) Land.Bld[c] = 0;
+            if (cut) return "Здание перекроет проход";
+            return "";
+        }
+
+        // suggestSpot(kind): a free flat 2×2 place near the hall, next to trees (lumber) or bushes (gather)
+        public bool SuggestSpot(string kind, out int si, out int sj)
+        {
+            si = sj = -1;
+            var hall = Hall; if (hall == null) return false;
+            int need = kind == "lumber" ? Flora.T_TREE : kind == "gather" ? Flora.T_BUSH : 0;
+            double bd = 1e9;
+            var r0 = Reach();
+            for (int j = 0; j < Land.H - 1; j++)
+                for (int i = 0; i < Land.W - 1; i++)
+                {
+                    double d = Math.Sqrt((double)(i - hall.I) * (i - hall.I) + (double)(j - hall.J) * (j - hall.J));
+                    if (d >= bd || d < 2.9) continue;
+                    if (need != 0)
+                    {
+                        bool ok = false;
+                        for (int y = j - 3; y <= j + 4 && !ok; y++)
+                            for (int x = i - 3; x <= i + 4; x++)
+                                if (Land.Inb(x, y) && Land.Obj[Land.Idx(x, y)] == need) { ok = true; break; }
+                        if (!ok) continue;
+                    }
+                    if (PlaceCheck(i, j, kind, r0).Length > 0) continue;
+                    si = i; sj = j; bd = d;
+                }
+            return si >= 0;
+        }
+
+        // the 'place' branch of confirmOp: pay, add the site, wake the residents
+        public Building Place(int i, int j, string kind)
+        {
+            string why = LockReason(kind);
+            if (why.Length == 0) why = PlaceCheck(i, j, kind);
+            if (why.Length == 0) why = Lack(kind);
+            if (why.Length > 0) { Toast?.Invoke(why, true); return null; }
+            var d = Kinds[kind];
+            Stock.Wood -= d.Wood; Stock.Planks -= d.Planks; Stock.Stone -= d.Stone;
+            var b = new Building { T = kind, I = i, J = j, Style = kind == "house" ? "cottage" : null };
+            List.Add(b);
+            byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
+            foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
+            Version++;
+            bool free = Folk != null && Folk.FreeFolk() > 0;
+            Toast?.Invoke(free ? "Стройка начата: жители уже идут" : "Стройка начата, но свободных жителей нет", false);
+            Folk?.Wake();
+            return b;
+        }
+
+        // the building part of the residents' work step: progress, and finishBuilding at 100 %
+        public bool AddWork(Building b, double dt)
+        {
+            if (b.Done) return true;
+            b.Prog += dt / (Kinds[b.T].Time * BUILD_K);
+            if (b.Prog >= 1) { Finish(b); return true; }
+            return false;
+        }
+
+        void Finish(Building b)
+        {
+            b.Done = true; b.Prog = 1; b.Nb = 0; b.Pop = .55;
+            Version++;
+            var d = Kinds[b.T];
+            if (d.Max > 0) Toast?.Invoke("Готово: " + d.Name, false);   // workers («Работников: N») come with the next step
+            Finished?.Invoke(b);
+        }
+
+        // the house variant the prototype draws: GEO['bay_cottage1_v' + floor(hash(i+283, j+71) * 3)]
+        public static int HouseVariant(int i, int j) => (int)Math.Floor(TerraMath.Hash(i + 283, j + 71) * 3);
+    }
+}

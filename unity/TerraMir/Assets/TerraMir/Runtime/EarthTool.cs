@@ -5,8 +5,11 @@
 // One finger changes the land in earth mode; a second finger cancels that stroke and moves the camera instead.
 // «Убрать» (step U10, the prototype's Стройка → Расчистить): a tap marks the nearest tree, bush or boulder for
 // the residents to clear, or takes the mark away; one finger still moves the camera. The top line shows the store.
-// The rules live in TerraMir.Core (Earthworks, Folk, Clearing). The look is plain IMGUI for now; the storybook
-// style comes in stage 5.
+// «Стройка» (step U11, the prototype's quick menu v122): «Дом с крыльцом», «Дом лесорубов», «Хижина собирателя».
+// A choice shows the outline on a suggested place and flies the camera there; one finger moves the outline;
+// the bar shows the cost and the reason a place does not fit, «Готово» pays and starts the building site.
+// The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
+// the storybook style comes in stage 5.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -15,15 +18,17 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U10";
+        public const string Cycle = "U11";
 
         public LandView View;
         public CameraRig Rig;
         Earthworks Works => View.Works;
         Camera cam;
 
-        bool earthMode, clearMode;
+        bool earthMode, clearMode, buildMode;
         BuildingView houses;
+        SiteView sites;
+        string placeKind; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
         string toastMsg; bool toastBad; float toastUntil;
@@ -38,6 +43,8 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : bad ? 2.6f : 2.3f);
             houses = View.GetComponent<BuildingView>();
+            sites = View.GetComponent<SiteView>();
+            View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
         }
 
@@ -55,13 +62,66 @@ namespace TerraMir
             Works.Rollback(); Works.Cancel();
             fingerDown = false;
             earthMode = on;
-            if (on) clearMode = false;
+            if (on) { clearMode = false; SetBuild(false); }
             if (drop) Toast("Изменение земли отменено: его не подтвердили кнопкой «Готово»", false, 2.6f);
+        }
+
+        void SetBuild(bool on)
+        {
+            buildMode = on;
+            if (!on) CancelPlace();
+        }
+
+        void CancelPlace()
+        {
+            placeKind = null;
+            if (sites != null) sites.GhostKind = null;
+        }
+
+        // baySuggest(kind): choose a building, put its outline on a free place near the hall and look there
+        void ChooseKind(string kind)
+        {
+            string why = View.Sites.LockReason(kind);
+            if (why.Length > 0) { Toast(why, true); return; }
+            placeKind = kind;
+            if (View.Sites.SuggestSpot(kind, out int si, out int sj))
+            {
+                SetHouse(si + 1, sj + 1);
+                Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 26));
+            }
+            else
+            {
+                if (sites != null) sites.GhostKind = null;
+                Toast("Выберите ровное место 2×2. Если тесно, расчистите деревья или расширьте берег.", false, 5.5f);
+            }
+        }
+
+        // setHouse(p): the outline's corner under the finger, and whether the place fits
+        void SetHouse(double x, double z)
+        {
+            var land = View.Land;
+            placeI = Mathf.Clamp((int)System.Math.Round(x - 1, System.MidpointRounding.AwayFromZero), 1, land.W - 3);
+            placeJ = Mathf.Clamp((int)System.Math.Round(z - 1, System.MidpointRounding.AwayFromZero), 1, land.H - 3);
+            placeWhy = View.Sites.PlaceCheck(placeI, placeJ, placeKind);
+            if (sites != null) { sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0; }
+        }
+
+        bool Placing => buildMode && placeKind != null;
+
+        void PlaceAt(Vector2 screen)
+        {
+            if (View.Pick(cam.ScreenPointToRay(screen), out double gx, out double gz)) SetHouse(gx, gz);
+        }
+
+        void ConfirmPlace()
+        {
+            if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
+            if (View.Sites.Place(placeI, placeJ, placeKind) != null) CancelPlace();
         }
 
         void Update()
         {
-            Rig.PanEnabled = !earthMode;
+            Rig.PanEnabled = !earthMode && !Placing;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
@@ -101,6 +161,7 @@ namespace TerraMir
         {
             if (OverUI(pos)) return;
             fingerDown = true; downAt = pos; moved = 0;
+            if (Placing && !locked) { PlaceAt(pos); return; }
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
             if (PickCell(pos, out int i, out int j)) Works.BeginStroke(View.Land.Idx(i, j));
@@ -110,6 +171,7 @@ namespace TerraMir
         {
             if (!fingerDown || locked) return;
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
+            if (Placing) { PlaceAt(pos); return; }
             if (!earthMode) return;
             if (PickCell(pos, out int i, out int j)) Works.MoveStroke(i, j, moved);
         }
@@ -218,15 +280,20 @@ namespace TerraMir
 
             // bottom row: modes, then the earth tools
             float x = left, y = bottom - h;
-            string[] modes = { "Осмотр", "Земля", "Убрать" };
-            int now = earthMode ? 1 : clearMode ? 2 : 0;
-            for (int k = 0; k < 3; k++)
+            string[] modes = { "Осмотр", "Земля", "Убрать", "Стройка" };
+            int now = earthMode ? 1 : clearMode ? 2 : buildMode ? 3 : 0;
+            for (int k = 0; k < modes.Length; k++)
             {
                 float w = W(modes[k]);
                 if (Button(new Rect(x, y, w, h), modes[k], now == k))
                 {
                     if (k == 1) SetEarth(!earthMode);
-                    else { SetEarth(false); clearMode = k == 2 && !clearMode; fingerDown = false; }
+                    else
+                    {
+                        SetEarth(false); fingerDown = false;
+                        bool clear = k == 2 && !clearMode, build = k == 3 && !buildMode;
+                        clearMode = clear; SetBuild(build);
+                    }
                 }
                 x += w + gap;
             }
@@ -252,6 +319,36 @@ namespace TerraMir
 
             // the confirm bar above the row
             float above = y - gap;
+            if (buildMode)
+            {
+                // the quick menu: one button per building, with its cost; red when the store is short
+                float bx = left, by = above - h;
+                foreach (var kind in Construction.Menu)
+                {
+                    var d = Construction.Kinds[kind];
+                    string t = d.Name + " · " + Construction.CostText(kind);
+                    float w = W(t);
+                    if (Button(new Rect(bx, by, w, h), t, placeKind == kind)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }
+                    bx += w + gap;
+                }
+                above = by - gap;
+            }
+            if (Placing && sites != null && sites.GhostKind != null)
+            {
+                var d = Construction.Kinds[placeKind];
+                string lack = View.Sites.Lack(placeKind);
+                float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;
+                var bar = new Rect(bx, by, bw, bh);
+                drawn.Add(bar);
+                GUI.Box(bar, GUIContent.none, box);
+                float yes = W("Готово"), no = W("Отмена");
+                labelBold.normal.textColor = lack.Length > 0 ? new Color(1f, .55f, .45f) : Color.white;
+                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), Construction.CostText(placeKind), labelBold);
+                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), placeWhy.Length == 0 ? d.Name : placeWhy, label);
+                if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) CancelPlace();
+                if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true, placeWhy.Length == 0 && lack.Length == 0)) ConfirmPlace();
+                above = by - gap;
+            }
             if (earthMode && Works.Op != null)
             {
                 float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;

@@ -57,6 +57,8 @@ namespace TerraMir
             houses.View = view;
             var people = view.gameObject.AddComponent<FolkView>();
             people.View = view;
+            var sites = view.gameObject.AddComponent<SiteView>();
+            sites.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
