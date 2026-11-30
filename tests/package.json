@@ -478,7 +478,8 @@
     "egipetskie-tsapli": "node shot.js \"\" life495.js",
     "kamneshar": "node shot.js \"\" life496.js",
     "karakal": "node shot.js \"\" life497.js",
-    "gekkony": "node shot.js \"\" life498.js"
+    "gekkony": "node shot.js \"\" life498.js",
+    "cherepakha": "node shot.js \"\" life499.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
