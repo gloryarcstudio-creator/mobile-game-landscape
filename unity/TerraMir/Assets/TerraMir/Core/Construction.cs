@@ -52,6 +52,7 @@ namespace TerraMir.Core
             { "store", new BuildKind { Name = "Склад", Wood = 5, Stone = 3, Time = 5, Desc = "Сюда тоже несут ресурсы, путь короче. Каждый склад вмещает ещё 30 каждого ресурса." } },   // step U37
             { "fisher", new BuildKind { Name = "Рыбацкая хижина", Wood = 4, Time = 4, Max = 2, Desc = "Рыбаки ловят рыбу у берега и приносят еду. Ставится у воды." } },   // step U35
             { "farm", new BuildKind { Name = "Ферма", Wood = 5, Time = 5, Max = 2, Desc = "Фермеры растят урожай прямо на поле. Колодец рядом прибавляет еды." } },   // step U36
+            { "market", new BuildKind { Name = "Рынок", Planks = 4, Stone = 2, Time = 6, Desc = "Обмен излишков на то, чего не хватает." } },   // step U38
             { "quarry", new BuildKind { Name = "Каменоломня", Wood = 5, Time = 5, Max = 2, Desc = "Каменотёсы добывают камень из скалы. Ставится рядом со скалой." } },   // step U34
             { "explorer", new BuildKind { Name = "Дом исследователей", Wood = 6, Planks = 12, Time = 6, Max = 2, One = true, Desc = "Исследователи идут к краю облаков и открывают скрытую землю на востоке." } },   // step U31
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
@@ -74,8 +75,8 @@ namespace TerraMir.Core
         // the quick menu (showSimple122): a building other than the house is left out while it is locked
         // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported;
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
-        // fishers' hut; step U36: the farm; step U37: the store)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "quarry", "sawmill", "explorer" };
+        // fishers' hut; step U36: the farm; step U37: the store; step U38: the market)
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "quarry", "sawmill", "market", "explorer" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -88,6 +89,7 @@ namespace TerraMir.Core
             { "fisher", new[] { new[] { 4, 5, 0 } } },
             { "farm", new[] { new[] { 0, 6, 3 } } },
             { "store", new[] { new[] { 0, 6, 6 } } },
+            { "market", new[] { new[] { 0, 8, 6 } } },
         };
         public static readonly Dictionary<string, int[]> BayUp = new Dictionary<string, int[]>
         {
@@ -215,6 +217,7 @@ namespace TerraMir.Core
             if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
             if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
             if (kind == "store") return List.Exists(b => b.T == "house" && b.Done) ? "" : "Нужен жилой дом";
+            if (kind == "market") return List.Exists(b => b.T == "store" && b.Done) && List.Exists(b => b.T == "sawmill" && b.Done) ? "" : "Нужны склад и лесопилка";
             if (kind == "farm") return (Folk != null ? Folk.People.Count : 0) >= 8 ? "" : "Нужно 8 жителей";
             if (kind == "fisher") return (Folk != null ? Folk.People.Count : 0) >= 6 ? "" : "Нужно 6 жителей";
             if (kind == "quarry") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Нужен дом лесорубов";
@@ -421,6 +424,7 @@ namespace TerraMir.Core
                 int got = Folk != null ? Folk.Staff(b, need, MaxW(b)) : 0;
                 Toast?.Invoke((b.Lvl > 1 ? "Улучшено: " : "Готово: ") + d.Name + (got > 0 ? ". Работников: " + got : ". Свободных жителей нет"), false);
             }
+            else if (b.T == "market" && b.Lvl > 1) Toast?.Invoke("Рынок расширен: у торговца новые обмены", false);   // step U38
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
@@ -640,6 +644,7 @@ namespace TerraMir.Core
                        + " · житель стоит " + FolkPrice() + " еды" + (VeryCozy() ? ". Очень уютно: +1 место в каждом доме" : hn > 0 ? ". Уют " + 2 * need + " даст +1 место в каждом доме" : "");
             }
             if (b.T == "store") return "Все склады вместе вмещают " + StoreCap() + " каждого ресурса" + upText;   // step U37
+            if (b.T == "market") return "Торговец меняет излишки";   // step U38
             return d.Ok;   // the pier: B.pier.ok
         }
 

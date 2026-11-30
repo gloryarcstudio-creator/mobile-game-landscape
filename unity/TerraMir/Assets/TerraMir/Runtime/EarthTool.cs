@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U37";
+        public const string Cycle = "U38";
 
         public LandView View;
         public CameraRig Rig;
@@ -50,8 +50,9 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle;
         bool journalOpen, jGoals; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done
+        bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool pathMode; PathStroke paths;              // tool.build === 'path'
         bool bridgeMode, brStroke; int brAi, brAj;    // tool.build === 'bridge'; stroke = {a}
         BridgeCheck brOp;                             // op = {type:'bridge', ok, why, br}
@@ -603,6 +604,7 @@ namespace TerraMir
             rowDone.normal.textColor = new Color(.72f, .78f, .74f);
             rowCur = new GUIStyle(label) { fontStyle = FontStyle.Bold };       // .goal.cur
             rowCur.normal.textColor = new Color(1f, .85f, .4f);
+            sideStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleRight, wordWrap = false };   // .item .c
         }
 
         float W(string text) => Mathf.Max(64 * U, btn.CalcSize(new GUIContent(text)).x + 4 * U);
@@ -631,6 +633,7 @@ namespace TerraMir
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
 
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
+            if (tradeOpen) { DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
 
             // top right: start the world again; the first press asks, the second within 3.5 s does it
             bool armed = Time.unscaledTime < resetArm;
@@ -757,10 +760,11 @@ namespace TerraMir
                 bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0 && !(selB.T == "explorer" && View.Lands.FoundC);
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
                 bool ruin = selB.Ruin && d != null && d.Restore != null;
-                bool up = Construction.UpCost(selB) != null && selB.T != "market";
-                // pAct: «Восстановить» on a ruin, «Улучшить», or on a finished pier «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
+                bool up = Construction.UpCost(selB) != null && selB.T != "market", trade = selB.Done && !selB.Ruin && selB.T == "market";
+                // pAct: «Восстановить» on a ruin, «Улучшить», «Торговать» on a finished market, or on a finished pier
+                // «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
                 string bayPhase = View.Folk.Bay.Phase;
-                string act = ruin ? "Восстановить" : up ? "Улучшить" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
+                string act = ruin ? "Восстановить" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
@@ -776,6 +780,7 @@ namespace TerraMir
                 {
                     if (ruin) View.Sites.Restore(selB);
                     else if (up) View.Sites.Upgrade(selB);
+                    else if (trade) tradeOpen = true;
                     else Sail();
                 }
                 if (w)
@@ -950,6 +955,46 @@ namespace TerraMir
             }
             GUI.EndScrollView();
             if (GUI.Button(new Rect(card.x + pad, card.yMax - pad - closeH, cw - 2 * pad, closeH), "Закрыть", btn)) journalOpen = false;
+        }
+
+        // openTrade(): the trades (three more once a market is upgraded), each pressable while the store has what it
+        // gives, then «Расширить рынок» with its cost when the market whose panel opened the sheet can be upgraded
+        void DrawTrade(float u, float left, float right, float top, float bottom)
+        {
+            var all = new Rect(0, 0, Screen.width, Screen.height);
+            drawn.Add(all);
+            var oldC = GUI.color;
+            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            var offers = Market.Offers(View.Sites.List);
+            var uc = selB != null && selB.T == "market" ? Construction.UpCost(selB) : null;
+            float pad = 12 * u, gapR = 6 * u, rowH = 44 * u, upH = 64 * u, closeH = 40 * u, cw = Mathf.Min(right - left, 520 * u);
+            float ch = pad + 32 * u + offers.Count * (rowH + gapR) + (uc != null ? upH + gapR : 0) + closeH + pad;
+            var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
+            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            labelBold.normal.textColor = Color.white;
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), Market.Title, labelBold);
+            float x = card.x + pad, y = card.y + pad + 32 * u, iw = cw - 2 * pad, cWide = W("Обменять");
+            var st = View.Stock;
+            foreach (var t in offers)
+            {
+                bool can = Market.CanDo(st, t);
+                var row = new Rect(x, y, iw, rowH);
+                bool was = GUI.enabled; GUI.enabled = was && can;
+                if (GUI.Button(row, "<b>" + t.Text + "</b>", taskStyle)) Market.Do(st, t);
+                GUI.Label(new Rect(row.xMax - cWide - 10 * u, row.y, cWide, rowH), "Обменять", sideStyle);
+                GUI.enabled = was;
+                y += rowH + gapR;
+            }
+            if (uc != null)
+            {
+                string cost = Construction.CostText(uc[0], uc[1], uc[2]);
+                float costW = sideStyle.CalcSize(new GUIContent(cost)).x;
+                var row = new Rect(x, y, iw, upH);
+                string tx = "<b>" + Market.Expand + "</b>\n<size=" + Mathf.RoundToInt(12 * u) + ">" + Market.ExpandDesc + "</size>";
+                if (GUI.Button(row, tx, taskStyle) && View.Sites.Upgrade(selB)) tradeOpen = false;
+                GUI.Label(new Rect(row.xMax - costW - 10 * u, row.y, costW, upH), cost, sideStyle);
+            }
+            if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) tradeOpen = false;
         }
     }
 }
