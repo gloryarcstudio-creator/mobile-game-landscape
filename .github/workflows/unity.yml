@@ -133,12 +133,15 @@ jobs:
           KA_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           KA_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
         run: |
-          if [ -z "$KS" ]; then
-            echo "::notice title=Подпись APK::Секрета ANDROID_KEYSTORE_BASE64 нет, APK подписан отладочным ключом."
+          # which of the four secrets this run sees (only "есть" or "нет", never the values)
+          have() { if [ -n "$1" ]; then echo "есть"; else echo "нет"; fi; }
+          seen="ANDROID_KEYSTORE_BASE64 $(have "$KS"), ANDROID_KEYSTORE_PASS $(have "$KS_PASS"), ANDROID_KEYALIAS_NAME $(have "$KA_NAME"), ANDROID_KEYALIAS_PASS $(have "$KA_PASS")"
+          if [ -z "$KS" ] && [ -z "$KS_PASS" ] && [ -z "$KA_NAME" ] && [ -z "$KA_PASS" ]; then
+            echo "::notice title=Подпись APK::Секретов ключа нет ($seen), APK подписан отладочным ключом."
             exit 0
           fi
-          if [ -z "$KS_PASS" ] || [ -z "$KA_NAME" ] || [ -z "$KA_PASS" ]; then
-            echo "::warning title=Подпись APK::Нужны все четыре секрета ANDROID_*; пока APK подписан отладочным ключом."
+          if [ -z "$KS" ] || [ -z "$KS_PASS" ] || [ -z "$KA_NAME" ] || [ -z "$KA_PASS" ]; then
+            echo "::warning title=Подпись APK::Нужны все четыре секрета: $seen. Пока APK подписан отладочным ключом."
             exit 0
           fi
           d="$PROJECT_PATH/Signing"; mkdir -p "$d"; chmod 700 "$d"
