@@ -458,7 +458,8 @@
     "klipspringery": "node shot.js \"\" life475.js",
     "burevestniki": "node shot.js \"\" life476.js",
     "grify": "node shot.js \"\" life477.js",
-    "parusnik": "node shot.js \"\" life478.js"
+    "parusnik": "node shot.js \"\" life478.js",
+    "mangusty": "node shot.js \"\" life479.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
