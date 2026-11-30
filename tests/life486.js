@@ -1,0 +1,30 @@
+// v486: at dusk corals in the atoll lagoon spawn: pink bundles rise to the surface and drift as a pink slick
+const SP = require('path').join(__dirname,'shots') + '/';
+module.exports = async (run) => {
+  const pg = await run('life486', 1280, 800, async (page) => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForTimeout(9000); });
+  const g = (f, a) => pg.evaluate(f, a), ok = (c, m, x) => console.log(m, c ? 'OK' : 'FAIL', x === undefined ? '' : JSON.stringify(x));
+  const cam = a => g(a => { const G = window.__game; Object.assign(G.cam, { tx: a[0], tz: a[1], dist: a[2], pitch: a[3], yaw: a[4] }); G.applyCam(); }, a);
+  const R = () => g(() => window.__game.knr486);
+  const hold = async (name) => { await g(() => window.__game.knrHold(true)); await pg.waitForTimeout(1200); await pg.screenshot({ path: SP + 'life486-' + name + '.png' }); await g(() => window.__game.knrHold(false)); };
+  await cam([61.7, 112, 14, .9, .3]); await g(() => window.__game.knrSim(4)); let F = await R();
+  ok(!F.init && F.drawn.bundles === 0 && F.drawn.slick === 0, 'no coral spawning while the atoll is under clouds', { init: F.init, drawn: F.drawn });
+  await g(() => { const G = window.__game; G.revealLand(8, true); G.lift345(); G.setEve(0); }); await pg.waitForTimeout(1500);
+  await g(() => window.__game.knrSim(1)); F = await R();
+  await cam([F.x, F.z, 12, .9, .3]); await g(() => window.__game.knrSim(8)); F = await R();
+  ok(F.init && F.k > .9 && F.n >= 6 && F.c >= 6 && F.inLagoon && F.minDep >= .2 && F.waves === 0 && F.drawn.bundles === 0 && await g(() => window.__game.knrWave()) !== 1, 'by day the corals are quiet', F);
+  await g(() => window.__game.setEve(.8)); await pg.waitForTimeout(1500);
+  await cam([F.x, F.z, 4.5, .85, .3]);
+  for (let q = 0; q < 40 && (F = await R()).st !== 'wait'; q++) await g(() => window.__game.knrSim(.5));
+  const w0 = F.waves, rc = await g(() => window.__game.knrWave()); await g(() => window.__game.knrSim(4)); await hold('rise');
+  await g(() => window.__game.knrSim(5)); F = await R(); await hold('slick');
+  const chron = await g(() => window.__game.chronKeys.includes('knr486'));
+  ok(rc === 1 && F.waves === w0 + 1 && F.bundles >= 100 && F.surfaced >= 30 && F.drawn.slick >= 15 && F.maxRise <= -.015 && chron, 'the corals let out pink bundles that rise and gather on the surface', { rc, waves: F.waves, bundles: F.bundles, surfaced: F.surfaced, drawn: F.drawn, maxRise: F.maxRise, chron });
+  await g(() => window.__game.knrSim(120)); F = await R();
+  ok(F.waves >= 7 && F.bundles >= 800 && F.surfaced >= 600 && F.maxSlick >= 80 && F.maxRise <= -.015 && F.maxOff <= 3, 'the spawning goes on all evening', { waves: F.waves, bundles: F.bundles, surfaced: F.surfaced, maxSlick: F.maxSlick, maxRise: F.maxRise, maxOff: F.maxOff });
+  await g(() => window.__game.setEve(0)); await pg.waitForTimeout(800); await g(() => window.__game.knrSim(20)); F = await R();
+  ok(F.drawn.bundles === 0 && F.drawn.slick === 0, 'by day the slick is gone', { drawn: F.drawn });
+  await cam([20, 16, 24, .8, 0]); await g(() => window.__game.knrSim(3)); F = await R();
+  ok(F.k === 0 && F.drawn.bundles === 0, 'gone when the view is in the north', { drawn: F.drawn, k: F.k });
+  console.log('help count', await g(() => document.body.innerHTML.includes('529 записей')) ? 'OK' : 'FAIL', await g(() => window.__game.obs.total));
+  await pg.close();
+};
