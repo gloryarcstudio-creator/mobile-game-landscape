@@ -43,15 +43,25 @@ namespace TerraMir.Core
             public Building Role;        // f.role: the workplace, null for a free resident
             public bool Hw;              // f.hw: at a housewarming, hopping while the party lasts (step U17)
             public bool BayParcel;       // f.bayParcel: carries the fishers' basket from the pier (step U20)
+            public bool Load;            // f.load: a workshop's worker carries its raw stuff from the store (step U25)
+            public string JobPr;         // f.job.pr: the workshop kind whose raw stuff is being worked
         }
+
+        // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
+        // it by the workshop and brings m of what it makes (step U25: the sawmill, 2 wood -> 2 planks, under 20 planks)
+        public sealed class Proc { public string In, Out, Job; public int N, Keep, M; public Func<Stock, bool> Full; }
+        public static readonly Dictionary<string, Proc> PROC = new Dictionary<string, Proc>
+        {
+            { "sawmill", new Proc { In = "wood", N = 2, Keep = 12, Out = "planks", M = 2, Job = "saw", Full = s => s.Planks >= 20 } },
+        };
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
         public sealed class Dying { public int C, Type; public double T; }
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "build", 0 } };
-        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "saw", 5 }, { "build", 0 } };
+        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "sawmill", "planks" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
         public readonly float[] BushT;      // bushT: seconds until a picked bush has berries again
@@ -158,6 +168,13 @@ namespace TerraMir.Core
         void Arrive(Person f)
         {
             if (f.Next == "bayCargo") { CollectBayFish(f); return; }
+            if (f.Next == "take")   // at the store: take the workshop's raw stuff if it is still there
+            {
+                f.Path = null; f.JobKind = null; f.State = "idle"; f.Wait = .15;
+                var pr = f.Role != null && PROC.TryGetValue(f.Role.T, out var q) ? q : null;
+                if (pr != null && Stock.Get(pr.In) >= pr.N) { Stock.Add(pr.In, -pr.N); f.Load = true; }
+                return;
+            }
             if (f.Next == "work")
             {
                 f.State = "work"; f.Wt = f.JobKind != null && WORK_T.TryGetValue(f.JobKind, out double wt) ? wt : WORK_CLEAR;   // a site ignores wt
@@ -209,7 +226,14 @@ namespace TerraMir.Core
         {
             if (f.JobC >= 0) Reserved.Remove(f.JobC);
             if (f.JobKind == "build" && f.JobB != null) f.JobB.Nb = Math.Max(0, f.JobB.Nb - 1);
-            f.JobKind = null; f.JobC = -1; f.JobB = null; f.Path = null; f.State = "idle"; f.Wait = .4;
+            f.JobKind = null; f.JobC = -1; f.JobB = null; f.JobPr = null; f.Path = null; f.State = "idle"; f.Wait = .4;
+        }
+
+        // unassign(f, b): the worker goes free; raw stuff on the way to the workshop goes back to the store
+        void Unassign(Person f, Building b)
+        {
+            Abort(f); f.Role = null;
+            if (f.Load) { f.Load = false; if (PROC.TryGetValue(b.T, out var pr)) Stock.Add(pr.In, pr.N); }
         }
 
         // ---------- the housewarming (step U17) ----------
@@ -303,7 +327,7 @@ namespace TerraMir.Core
         // changeWorkers(-1) / unassign(f, b)
         public bool RemoveWorker(Building b)
         {
-            foreach (var f in People) if (f.Role == b) { Abort(f); f.Role = null; return true; }
+            foreach (var f in People) if (f.Role == b) { Unassign(f, b); return true; }
             return false;
         }
 
@@ -311,7 +335,7 @@ namespace TerraMir.Core
         public int ReleaseWorkers(Building b)
         {
             int n = 0;
-            foreach (var f in People) if (f.Role == b) { Abort(f); f.Role = null; n++; }
+            foreach (var f in People) if (f.Role == b) { Unassign(f, b); n++; }
             return n;
         }
 
@@ -442,7 +466,7 @@ namespace TerraMir.Core
                 if (p != null) Go(f, p, "deposit"); else { Deposit(f); f.Wait = .3; }
                 return true;
             }
-            if (f.Role != null && FreeFolk() == 0 && Sites != null)   // nobody is free: a worker steps away to start a waiting site
+            if (f.Role != null && !f.Load && FreeFolk() == 0 && Sites != null)   // nobody is free: a worker steps away to start a waiting site
                 foreach (var b in Sites.List)
                 {
                     if (b.Done || b.Nb >= 1) continue;
@@ -453,11 +477,24 @@ namespace TerraMir.Core
             {
                 var b = f.Role;
                 if (!b.Done) { f.Role = null; return false; }
-                if (FullOf(b.T)) return false;
+                if (FullOf(b.T) && !f.Load) return false;
                 int far = b.T == "lumber" || b.T == "gather" ? 10 : 7, w = land.W;
                 List<int> p = null; string kind = "";
                 if (b.T == "lumber") { kind = "chop"; p = BfsPath(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
                 else if (b.T == "gather") { kind = "pick"; p = BfsPath(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
+                else if (PROC.TryGetValue(b.T, out var pr))
+                {
+                    if (f.Load)   // with the raw stuff: work it by the workshop
+                    {
+                        var q = BfsPath(c, x => Sites.InRing(x, b));
+                        if (q != null) { f.JobKind = pr.Job; f.JobPr = b.T; f.JobC = -1; Go(f, q, "work"); return true; }
+                    }
+                    else if (!(pr.Full != null && pr.Full(Stock)) && Stock.Get(pr.In) >= pr.Keep)   // fetch it from the store
+                    {
+                        var q = BfsPath(c, NearStorage);
+                        if (q != null) { f.JobKind = "take"; f.JobC = -1; Go(f, q, "take"); return true; }
+                    }
+                }
                 if (p != null) { TakeTarget(f, p, kind); return true; }
                 if (Cheb(c, w, b.I, b.J) > 3 && Sites != null)   // nothing to do: wait by the workplace
                 {
@@ -490,6 +527,13 @@ namespace TerraMir.Core
         // finishGather(f) for clearing
         void FinishGather(Person f)
         {
+            if (f.JobPr != null)   // j.pr: the raw stuff is worked, the worker brings what the workshop makes
+            {
+                var pr = PROC[f.JobPr];
+                f.JobPr = null; f.JobKind = null; f.JobC = -1; f.State = "idle"; f.Wait = 0;
+                f.Load = false; f.CarryR = pr.Out; f.CarryN = pr.M;
+                return;
+            }
             int c = f.JobC, k = c >= 0 ? land.Obj[c] : 0;
             if (c >= 0) Reserved.Remove(c);
             string kind = f.JobKind;
@@ -571,7 +615,7 @@ namespace TerraMir.Core
                     int tc = f.Path[f.Pi];
                     if (c != tc && !f.SegOK) { if (!CanStep(c, tc)) { Abort(f); continue; } f.SegOK = true; }
                     double tx = tc % land.W + .5 + f.OX, tz = tc / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
-                    double sp = (f.CarryR != null ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt;
+                    double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt;
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
                     else { f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz); }
                 }

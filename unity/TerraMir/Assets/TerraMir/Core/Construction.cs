@@ -45,6 +45,7 @@ namespace TerraMir.Core
             { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5, Desc = "Два места для жителей. Можно надстроить мансарду." } },
             { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 3, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
+            { "sawmill", new BuildKind { Name = "Лесопилка", Wood = 6, Stone = 2, Time = 6, Max = 1, Desc = "Делает 2 доски из 2 дерева, пока на складе не меньше 12 дерева и меньше 20 досок." } },
             { "pier", new BuildKind { Name = "Причал", Wood = 8, Time = 5, One = true, Desc = "Причал с лодкой. Отсюда можно отправиться к рыбакам.", Ok = "Работает: рыбаки приносят на 1 еды больше" } },
             // the buildings of a new game: names, and what restoring a ruin costs (shown in the panel)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -63,7 +64,8 @@ namespace TerraMir.Core
             { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 } } },
         };
         // the quick menu (showSimple122): a building other than the house is left out while it is locked
-        public static readonly string[] Menu = { "house", "lumber", "gather", "pier" };
+        // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported)
+        public static readonly string[] Menu = { "house", "lumber", "gather", "pier", "sawmill" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -71,6 +73,7 @@ namespace TerraMir.Core
         {
             { "lumber", new[] { new[] { 7, 0, 0 } } },
             { "gather", new[] { new[] { 6, 0, 0 } } },
+            { "sawmill", new[] { new[] { 0, 6, 6 } } },
         };
         public static readonly Dictionary<string, int[]> BayUp = new Dictionary<string, int[]>
         {
@@ -187,6 +190,7 @@ namespace TerraMir.Core
         {
             if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
             if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
+            if (kind == "sawmill") return List.Exists(b => b.T == "lumber" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 7 ? "" : "Нужны дом лесорубов и 7 жителей";
             return "";
         }
 
@@ -487,7 +491,7 @@ namespace TerraMir.Core
             string upText = up != null && b.T != "market" ? ". Улучшение, " + (UpTxt.TryGetValue(b.T, out string ut) ? ut : "+1 работник") + ": " + CostText(up[0], up[1], up[2]) : "";
             if (d.Max > 0)
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
-                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : "") + upText;
+                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "") + upText;
             if (b.T == "house")
             {
                 // syncBayUI: who lives here, the places, and the upgrade

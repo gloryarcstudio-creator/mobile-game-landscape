@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U24";
+        public const string Cycle = "U25";
 
         public LandView View;
         public CameraRig Rig;
@@ -206,6 +206,7 @@ namespace TerraMir
                 Rig.FlyTo(Guide.HallI + 1, Guide.HallJ + 2, Mathf.Min(Rig.dist, 18));
                 Toast("Проведите пальцем по земле, например от ратуши к лесорубам", false, 4.2f);
             }
+            else if (k == 6) GoalPlace("sawmill");
             else if (k == 7)
             {
                 if (PickB(b => b.T == "house" && b.Done && b.Lvl < 2)) Toast("Нажмите «Улучшить» в панели дома", false, 4.2f);
@@ -221,7 +222,7 @@ namespace TerraMir
                 SetBuild(true);
                 Toast("Уют " + View.Sites.Comfort() + " из " + 2 * View.Sites.ComfortNeed() + ". Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая", false, 6.5f);
             }
-            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // bridges, the sawmill, ruins
+            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // ruins, explorers, bridges
         }
 
         // pickB(fn): open the panel of the first building that fits and look at it

@@ -136,8 +136,10 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
-                if (f.CarryR == null) continue;
-                packs[pn] = mats[k]; packCols[pn] = Lin(Folk.PackCol.TryGetValue(f.CarryR, out int pc) ? pc : 0xffffff); pn++;
+                // a workshop's worker with its raw stuff carries a pack of that colour too (step U25)
+                string r = f.CarryR ?? (f.Load && f.Role != null && Folk.PROC.TryGetValue(f.Role.T, out var pr) ? pr.In : null);
+                if (r == null) continue;
+                packs[pn] = mats[k]; packCols[pn] = Lin(Folk.PackCol.TryGetValue(r, out int pc) ? pc : 0xffffff); pn++;
             }
             if (pn > 0)
             {
