@@ -1,6 +1,7 @@
 // Prepares the project the first time it is opened, so nothing has to be set up by hand:
 // an empty main scene (the game builds itself in code, see Bootstrap.cs) added to the build list,
 // linear colour space and landscape screen orientation. Menu: TerraMir > Подготовить проект runs it again.
+// In batch mode (GitHub builds) it does not run by itself; CiBuild calls Prepare().
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,10 +13,11 @@ namespace TerraMir.Setup
     static class TerraMirSetup
     {
         const string SceneDir = "Assets/TerraMir/Scenes";
-        const string ScenePath = SceneDir + "/Main.unity";
+        internal const string ScenePath = SceneDir + "/Main.unity";
 
         static TerraMirSetup()
         {
+            if (Application.isBatchMode) return;
             if (SessionState.GetBool("TerraMirSetupChecked", false)) return;
             SessionState.SetBool("TerraMirSetupChecked", true);
             EditorApplication.delayCall += () => Run(false);
@@ -23,6 +25,8 @@ namespace TerraMir.Setup
 
         [MenuItem("TerraMir/Подготовить проект")]
         static void RunFromMenu() => Run(true);
+
+        internal static void Prepare() => Run(false);
 
         static void Run(bool verbose)
         {

@@ -1,0 +1,132 @@
+# Сборка Unity-проекта «Терра Мир» на GitHub: тесты EditMode и APK для Android.
+# Нужны секреты репозитория UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD
+# (Settings → Secrets and variables → Actions, см. unity/README.md).
+# Пока их нет, тесты и сборка пропускаются и ничего не падает.
+name: Unity
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'unity/TerraMir/**'
+      - '.github/workflows/unity.yml'
+      - '.github/unity-matcher.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+concurrency:
+  group: unity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_PATH: unity/TerraMir
+
+jobs:
+  secrets:
+    name: Секреты Unity
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Сборка пропущена::Добавьте секреты UNITY_LICENSE, UNITY_EMAIL и UNITY_PASSWORD (см. unity/README.md)."
+          fi
+
+  tests:
+    name: Тесты EditMode
+    needs: secrets
+    if: needs.secrets.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-tests-${{ hashFiles('unity/TerraMir/Assets/**', 'unity/TerraMir/Packages/**', 'unity/TerraMir/ProjectSettings/**') }}
+          restore-keys: Library-tests-
+
+      - name: Ошибки компиляции как пометки в GitHub
+        run: echo "::add-matcher::.github/unity-matcher.json"
+
+      - uses: game-ci/unity-test-runner@v4
+        id: tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          testMode: editmode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          checkName: Unity tests
+          artifactsPath: test-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: ${{ steps.tests.outputs.artifactsPath }}
+          retention-days: 7
+          if-no-files-found: ignore
+
+  android:
+    name: APK для Android
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Освободить место на диске
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-android-${{ hashFiles('unity/TerraMir/Assets/**', 'unity/TerraMir/Packages/**', 'unity/TerraMir/ProjectSettings/**') }}
+          restore-keys: Library-android-
+
+      - name: Ошибки компиляции как пометки в GitHub
+        run: echo "::add-matcher::.github/unity-matcher.json"
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          targetPlatform: Android
+          buildName: TerraMir
+          buildMethod: TerraMir.Setup.CiBuild.Android
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 0.2.${{ github.run_number }}
+          androidVersionCode: ${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TerraMir-android-${{ github.run_number }}
+          path: build/Android
+          retention-days: 14
