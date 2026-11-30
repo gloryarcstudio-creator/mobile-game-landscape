@@ -455,7 +455,8 @@
     "luna": "node shot.js \"\" life472.js",
     "kolobusy": "node shot.js \"\" life473.js",
     "tuntsy": "node shot.js \"\" life474.js",
-    "klipspringery": "node shot.js \"\" life475.js"
+    "klipspringery": "node shot.js \"\" life475.js",
+    "burevestniki": "node shot.js \"\" life476.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
