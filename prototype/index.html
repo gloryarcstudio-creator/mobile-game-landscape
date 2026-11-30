@@ -7,10 +7,15 @@
 <style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style>
 </head>
 <body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Терра Мир · Синий пролив</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 
 <style>
+/* v520: hide [hidden] here too. The Claude viewer's wrapper did this for us; a file preview or a plain browser tab does not, and
+   .sheet{display:grid} then showed every dialog (and the 3D failure card) at once. */
+[hidden]{display:none!important}
 /* Layout: the world fills the whole screen; a thin HUD floats on its edges (resources top, tools bottom). */
 :root{
   color-scheme: light;
@@ -1110,7 +1115,7 @@ button:focus-visible,.hud button:focus-visible,#simple122 button:focus-visible,#
 </div>
 
 <div class="sheet" id="fail" hidden>
-  <div class="card"><h1>Не удалось загрузить 3D</h1><p>Обновите страницу. Если не поможет, напишите об этом в чате.</p></div>
+  <div class="card"><h1>Не удалось загрузить 3D</h1><p>Обновите страницу. Если не поможет, напишите об этом в чате.</p><p id="failWhy" style="font-size:12px;opacity:.7"></p></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -1120,15 +1125,24 @@ button:focus-visible,.hud button:focus-visible,#simple122 button:focus-visible,#
 const $ = id => document.getElementById(id);
 /* v344: start once three.js is really there. Some viewers run this script before the three.js tag has finished (a tag inserted by
    script is async) or let an AMD/CommonJS shim catch the UMD build. Wait for THREE, take it from a CommonJS exports object, after 2 s
-   load a second copy with define/module/exports hidden, and show the failure card only after 30 s. */
-function three344(go){ let n=0, own=false, done=false;
-  const pick=()=>{ if(window.THREE&&window.THREE.WebGLRenderer) return true; try{ const ex=window.exports||window.module&&window.module.exports; if(ex&&ex.WebGLRenderer){ window.THREE=ex; return true; } }catch(e){} return false; };
+   load a second copy with define/module/exports hidden, and show the failure card only after 30 s.
+   v520: also look in a host's script-level module/exports (not on window), and after 1 s import the ES module build of the same
+   three.js (a module ignores AMD/CommonJS shims). window.__three344 says where THREE came from; the failure card lists what it saw. */
+function three344(go){ let n=0, own=false, done=false, imp=null;
+  const use=(o,src)=>{ if(o&&o.WebGLRenderer){ if(!(window.THREE&&window.THREE.WebGLRenderer)) window.THREE=o; window.__three344=src; return true; } return false; };
+  const pick=()=>{ if(window.THREE&&window.THREE.WebGLRenderer){ window.__three344=window.__three344||'global'; return true; }
+    try{ const ex=window.exports||window.module&&window.module.exports; if(use(ex,'window.exports')) return true; }catch(e){}
+    try{ if(typeof exports!=='undefined'&&use(exports,'exports')) return true; }catch(e){}
+    try{ if(typeof module!=='undefined'&&module&&use(module.exports,'module.exports')) return true; }catch(e){}
+    return false; };
   const fire=()=>{ if(done) return; done=true; go(); };
+  const why=()=>{ const t=x=>{ try{ return typeof x(); }catch(e){ return 'err'; } }; return 'THREE '+t(()=>window.THREE)+', define '+t(()=>window.define)+', module '+t(()=>module)+', exports '+t(()=>exports)+', import '+(imp||'—'); };
   const tick=()=>{ if(done) return; if(pick()){ fire(); return; }
+    if(imp===null&&n>=10){ imp='…'; try{ import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js').then(m=>{ imp='ok'; if(!done&&!pick()&&use(Object.assign({},m),'module')) fire(); },e=>{ imp='fail: '+(e&&e.message||e); }); }catch(e){ imp='fail: '+e.message; } }
     if(!own&&n>=20){ own=true; const keep={}; for(const k of ['define','module','exports']){ keep[k]=window[k]; try{ window[k]=undefined; }catch(e){} }
       const back=()=>{ for(const k in keep){ try{ window[k]=keep[k]; }catch(e){} } }, sc=document.createElement('script');
       sc.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'; sc.onload=()=>{ back(); if(pick()) fire(); }; sc.onerror=back; (document.head||document.documentElement).appendChild(sc); }
-    if(++n>300){ $('fail').hidden=false; return; } setTimeout(tick,100); };
+    if(++n>300){ const w=why(); try{ console.warn('three344: no three.js after 30 s; '+w); }catch(e){} const f=$('failWhy'); if(f) f.textContent=w; $('fail').hidden=false; return; } setTimeout(tick,100); };
   if(pick()) fire(); else setTimeout(tick,100); }
 three344(()=>{
 
@@ -36486,7 +36500,7 @@ try{
 }catch(e){}
 markRegionB(); genV=savedGen(); generate(); if(!load()){ genV=2; generate(); } // generate first so that baseH always holds the untouched land
 resize(); applyCam(); startWorld();
-const VERSION=519;
+const VERSION=520;
 function infoText(){ return 'Поселение, версия '+VERSION+'\nЭкран '+innerWidth+'×'+innerHeight+', плотность '+(window.devicePixelRatio||1).toFixed(1)+', касания: '+(coarse?'да':'нет')
   +'\nКадров в секунду: сейчас '+Math.round(fpsAvg)+', худшее '+(fpsMin<999?Math.round(fpsMin):'ещё не измерено')+'\nГрафика: '+(gfxFast?'быстрая':'красивая')+(gfxUser?'':' (выбрана автоматически)')+', погода и вечер: '+(weatherOn?'включены':'выключены')+' · автоматические сезоны отключены'
   +'\nЖителей '+folk.length+', зданий '+buildings.length+', цель '+Math.min(goalIdx()+1,GOALS.length)+' из '+GOALS.length+', дела '+deedsDone()+' из '+DEEDS.length+', в игре '+(ptFull?'':'с версии 32 ')+playText()
