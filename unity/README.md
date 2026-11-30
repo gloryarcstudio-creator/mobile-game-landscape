@@ -14,7 +14,7 @@
 ## Как открыть
 
 1. В Unity Hub: «Add» → «Add project from disk» → папка `unity/TerraMir`.
-2. Версия Unity: 6000.3.28f1 (Unity 6.3 LTS), она записана в `ProjectSettings/ProjectVersion.txt`. Такая же версия собирает игру на GitHub. При первом открытии Unity сама создаст недостающие файлы проекта и пустую сцену `Main`.
+2. Версия Unity: 6000.0.85f2 (Unity 6 LTS), она записана в `ProjectSettings/ProjectVersion.txt`. Такая же версия собирает игру на GitHub. При первом открытии Unity сама создаст недостающие файлы проекта и пустую сцену `Main`.
 3. Нажмите Play. Игра собирается сама, сцену настраивать не нужно.
 
 Проверка расчётов: Window → General → Test Runner → EditMode → Run All. Тесты сравнивают высоту земли в C# с высотой из прототипа в 3 056 точках.
