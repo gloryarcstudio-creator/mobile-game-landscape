@@ -130,6 +130,9 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
+          # game-ci v0.1.77 после успешной сборки и возврата лицензии иногда пишет
+          # «There was an error building the project». Итог решают APK и строка из CiBuild.
+          set +e
           game-ci build --engine=unity "$PROJECT_PATH" \
             --targetPlatform=Android \
             --buildName=TerraMir \
@@ -140,8 +143,17 @@ jobs:
             --androidVersionCode=${{ github.run_number }} \
             --dockerIsolationMode=default \
             --containerRegistryRepository=unityci/editor \
-            --containerRegistryImageVersion=3
-          find . -maxdepth 6 -type f -name '*.apk' -not -path '*/Library/*' -exec ls -la {} \; || true
+            --containerRegistryImageVersion=3 2>&1 | tee "$RUNNER_TEMP/build.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          apk=$(find . -maxdepth 6 -type f -name '*.apk' -not -path '*/Library/*' | head -1)
+          if [ -n "$apk" ] && grep -q 'TerraMir build: Succeeded' "$RUNNER_TEMP/build.log"; then
+            ls -la "$apk"
+            if [ "$code" != 0 ]; then echo "::warning title=game-ci::game-ci вернул код $code уже после успешной сборки; APK на месте."; fi
+          else
+            echo "::error title=Сборка APK::APK не собран (код game-ci $code)."
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
