@@ -567,8 +567,14 @@ namespace TerraMir.Core
         {
             if (f.CarryR == null) return;
             if (f.BayParcel) { f.BayParcel = false; if (Bay != null) Bay.Deliveries++; ChronOnce("bay-first-delivery"); }
-            Stock.Add(f.CarryR, f.CarryN);
-            Gained?.Invoke(f, f.CarryR, f.CarryN);
+            // the restored places give one more (step U26): the mill for food, the old quarry for stone, the forest lodge
+            // for wood; the lighthouse for the fishers' food, the apiary for the gatherers' (and the windmill for the farms')
+            string r = f.CarryR, rt = f.Role != null ? f.Role.T : null;
+            int n = f.CarryN + (r == "food" && Works("mill") ? 1 : 0) + (r == "stone" && Works("oldq") ? 1 : 0) + (r == "wood" && Works("lodge") ? 1 : 0)
+                    + (r == "food" && rt == "farm" && Works("windmill") ? 1 : 0) + (r == "food" && rt == "fisher" && Works("light") ? 1 : 0)
+                    + (r == "food" && rt == "gather" && Works("apiary") ? 1 : 0);
+            Stock.Add(r, n);
+            Gained?.Invoke(f, r, n);
             if (Stock.Get(f.CarryR) >= STORE_BASE && fullSaid.Add(f.CarryR))
                 Toast?.Invoke("Склад полон: " + ResName[f.CarryR] + ". Добытчики отдыхают. Постройте или улучшите склад", false);
             f.CarryR = null; f.CarryN = 0;
@@ -672,12 +678,20 @@ namespace TerraMir.Core
             land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;
         }
 
+        bool Works(string t) => Sites != null && Sites.WorksAs(t);
+
+        // finishBuilding for the garden house: every orchard bears fruit in 2..10 s
+        public void GardenBlooms()
+        {
+            for (int c = 0; c < land.N; c++) if (land.Obj[c] == Flora.T_ORCHARD) BushT[c] = (float)(2 + R() * 8);
+        }
+
         // the slow part of tickWorld (every half second): felled trees come back as saplings and grow up in 18 s,
-        // picked bushes fill again. The orchard bears fruit only once the garden house is restored (later).
+        // picked bushes fill again, and once the garden house is restored the orchards bear fruit again (step U26)
         void Grow(double dt)
         {
             if ((slowT += dt) <= .5) return;
-            float st = (float)slowT; bool ch = false;
+            float st = (float)slowT; bool ch = false, gardenOn = Works("garden");
             for (int c = 0; c < land.N; c++)
             {
                 if (RegrowT[c] > 0)
@@ -686,6 +700,7 @@ namespace TerraMir.Core
                     else if ((RegrowT[c] -= st) <= 0) { RegrowT[c] = 0; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; ch = true; }
                 }
                 if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }
+                else if (gardenOn && land.Obj[c] == Flora.T_ORCHARD) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_FRUIT; ch = true; } }
                 else if (land.Obj[c] == Flora.T_TREE && GrowS[c] < 1) { GrowS[c] = Math.Min(1, GrowS[c] + st / 18); ch = true; }
             }
             slowT = 0;

@@ -5,7 +5,8 @@
 // The fishers' boat of the harbour (harbour7, with its fish crates harbour8) sails the strait (step U20): it is drawn
 // from its own geometry and placed every frame where updateBayBoat() puts it, bobbing; the mended boardwalk
 // (harbour6, fixBoards) and the crates show in the phases the prototype shows them. The two fishers (harbour4, 5)
-// walk up and down the cape's boardwalk (step U21).
+// walk up and down the cape's boardwalk (step U21). A ruin that is being restored or stands restored (step U26) is
+// no longer drawn here: SiteView draws the restored place where it stood.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace TerraMir
     public sealed class BuildingView : MonoBehaviour
     {
         public LandView View;
-        readonly List<(BuildingMesh b, GameObject go)> shown = new List<(BuildingMesh, GameObject)>();
+        readonly List<(BuildingMesh b, GameObject go, int site)> shown = new List<(BuildingMesh, GameObject, int)>();   // site: its number in Sites.List, -1 for the harbour
         public readonly List<BuildingMesh> Buildings = new List<BuildingMesh>();   // the hall and the ruins, without the harbour
         GameObject boat, crates, boards; float boatScale = 1;
         readonly GameObject[] fishers = new GameObject[2]; readonly float[] fisherScale = { 1, 1 };
@@ -35,6 +36,7 @@ namespace TerraMir
                 all.AddRange(BuildingMesh.Read(bytes.bytes));
             }
             foreach (var b in all) if (b.I >= 0) Buildings.Add(b);
+            int site = 0;
             foreach (var b in all)
             {
                 var go = new GameObject("Building " + b.Type);
@@ -42,14 +44,14 @@ namespace TerraMir
                 // the export's names and sizes of the boat (neighborBoat), its crates and the mended boardwalk
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
-                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? ToLocalMesh(b, gamma) : ToMesh(b, gamma);
+                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
                 if (b.Type == "harbour6" && b.N == 2124) boards = go;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
-                shown.Add((b, go));
+                shown.Add((b, go, b.I >= 0 ? site++ : -1));
             }
             UpdateVisible();
         }
@@ -80,8 +82,8 @@ namespace TerraMir
             return m;
         }
 
-        // the geometry in its own coordinates (the boat moves): z mirrored, as ToMesh does with world positions
-        static Mesh ToLocalMesh(BuildingMesh b, bool gamma)
+        // the geometry in its own coordinates (the boat moves, a restored place grows): z mirrored, as ToMesh does with world positions
+        public static Mesh LocalMesh(BuildingMesh b, bool gamma)
         {
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
@@ -107,9 +109,11 @@ namespace TerraMir
         void UpdateVisible()
         {
             var bay = View.Folk != null ? View.Folk.Bay : null;
-            foreach (var (b, go) in shown)
+            var list = View.Sites != null ? View.Sites.List : null;
+            foreach (var (b, go, site) in shown)
             {
                 bool on = go == boards && bay != null ? bay.BoardsShown : go == crates && bay != null ? bay.CratesShown : go == boat || BuildingMesh.Shown(View.Land, View.Lands, b);
+                if (on && b.Ruin && list != null && site >= 0 && site < list.Count && !list[site].Ruin) on = false;   // restored: SiteView draws it
                 if (go.activeSelf != on) go.SetActive(on);
             }
         }

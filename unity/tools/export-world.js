@@ -4,7 +4,8 @@
 //   ground heights (the prototype's own sampleY), ground colours (tCol), hidden(c), nearCoast73(c) and the earthCost73 table.
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
-//   buildings.bytes (the hall and the ruins of a new game, their meshes and places) and harbour.bytes (the harbour).
+//   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
+//   and restored.bytes (each ruin as it looks restored, and the old mill's sails).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -48,6 +49,12 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     // (the boats bob, so harbour.bytes differs a little from one export to the next)
     ' __bay(){ const o=[]; bayScene.updateMatrixWorld(true); bayScene.traverse(m=>{ if(!m.isMesh||m.material!==matFlat||m.geometry.index) return; let v=m.visible; for(let p=m.parent;p;p=p.parent) v=v&&p.visible;' +
     '   o.push({t:"harbour"+o.length,i:-1,j:-1,ruin:false,visible:v,m:Array.from(m.matrixWorld.elements),pos:Array.from(m.geometry.attributes.position.array),col:Array.from(m.geometry.attributes.color.array)}); }); return o; },' +
+    // the restored ruins (restoreRuin: e.m.geometry = GEO[b.t] where the ruin stood) and the old mill's sails (bladesGeo, placeBlades)
+    ' __restored(){ const o=[]; buildings.forEach((b,q)=>{ if(!B[b.t].restore) return; const e=bldMeshes[q], g=GEO[b.t]; e.m.updateMatrixWorld(true);' +
+    '   if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for the restored "+b.t);' +
+    '   o.push({t:b.t,i:b.i,j:b.j,ruin:false,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}); });' +
+    '   if(bladesGeo.index) throw new Error("indexed sails");' +
+    '   o.push({t:"blades",i:-1,j:-1,ruin:false,visible:false,m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],pos:Array.from(bladesGeo.attributes.position.array),col:Array.from(bladesGeo.attributes.color.array)}); return o; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
@@ -89,6 +96,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const tex = await page.evaluate(() => window.__game.__tex());
   const blds = await page.evaluate(() => window.__game.__blds());
   const bay = await page.evaluate(() => window.__game.__bay());
+  const restored = await page.evaluate(() => window.__game.__restored());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -118,6 +126,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   };
   writeTMB('buildings.bytes', blds);
   writeTMB('harbour.bytes', bay);
+  writeTMB('restored.bytes', restored);   // the restored ruins at their ruins' places, then the mill's sails (i = j = -1)
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));
   console.log('world v' + w.version, w.W + 'x' + w.H, 'golden points', golden.length / 3, '->', out);
 })().catch(e => { console.error(e); process.exit(1); });

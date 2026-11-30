@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U25";
+        public const string Cycle = "U26";
 
         public LandView View;
         public CameraRig Rig;
@@ -55,7 +55,7 @@ namespace TerraMir
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
             houses = View.GetComponent<BuildingView>();
             sites = View.GetComponent<SiteView>();
-            View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : msg.StartsWith("Причал готов") ? 3.5f : 3.2f);
+            View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
@@ -217,12 +217,35 @@ namespace TerraMir
                 if (PickB(b => b.T != "house" && b.T != "market" && Construction.UpCost(b) != null)) Toast("Нажмите «Улучшить» в панели здания", false, 4.2f);
                 else Toast("Улучшать можно лесорубов, собирателей, рыбаков, каменоломню, лесопилку, ферму и склад", false, 5.2f);
             }
+            else if (k == 9)
+            {
+                if (PickB(b => b.Ruin && (b.T == "mill" || b.T == "garden") && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)))) Toast("Нажмите «Восстановить» в панели руин", false, 4.2f);
+                else Toast("Руины лежат на островах: сначала откройте путь к ним", false, 4.2f);
+            }
+            else if (k == 12)
+            {
+                if (PickB(b => b.Ruin && b.T == "oldq" && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)))) Toast("Нажмите «Восстановить» в панели каменоломни", false, 4.2f);
+                else Toast("Каменоломня стоит на нагорье: сначала откройте землю на востоке", false, 4.2f);
+            }
             else if (k == 13)
             {
                 SetBuild(true);
                 Toast("Уют " + View.Sites.Comfort() + " из " + 2 * View.Sites.ComfortNeed() + ". Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая", false, 6.5f);
             }
-            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // ruins, explorers, bridges
+            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // explorers and bridges
+        }
+
+        // how long the prototype shows the toasts of building and restoring
+        static float SiteToastTime(string msg, bool bad)
+        {
+            if (msg == Construction.NoWayText) return 4.2f;
+            if (bad) return 2.6f;
+            if (msg.StartsWith("Причал готов")) return 3.5f;
+            if (msg.StartsWith("Мельница снова") || msg.StartsWith("Старая каменоломня снова")) return 4f;
+            if (msg.StartsWith("Маяк снова")) return 5f;
+            if (msg.StartsWith("Беседка") || msg.StartsWith("Смотровая башня") || msg.StartsWith("Сад ожил")) return 4.5f;
+            if (msg.StartsWith("Обсерватория") || msg.Contains(" восстановлен")) return 5.2f;
+            return 3.2f;
         }
 
         // pickB(fn): open the panel of the first building that fits and look at it
@@ -565,14 +588,15 @@ namespace TerraMir
             }
             if (selB != null && !earthMode && !clearMode && !buildMode)
             {
-                // the building panel: name, what it is doing, «Улучшить» (pAct) and workers − / + for a workplace
+                // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace
                 var d = Construction.Kinds.TryGetValue(selB.T, out var kd) ? kd : null;
                 bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
+                bool ruin = selB.Ruin && d != null && d.Restore != null;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market";
-                // pAct: «Улучшить», or on a finished pier «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
+                // pAct: «Восстановить» on a ruin, «Улучшить», or on a finished pier «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
                 string bayPhase = View.Folk.Bay.Phase;
-                string act = up ? "Улучшить" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
+                string act = ruin ? "Восстановить" : up ? "Улучшить" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
@@ -586,7 +610,8 @@ namespace TerraMir
                 float cy = by + (bh - 40 * u) * .5f;
                 if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true))
                 {
-                    if (up) View.Sites.Upgrade(selB);
+                    if (ruin) View.Sites.Restore(selB);
+                    else if (up) View.Sites.Upgrade(selB);
                     else Sail();
                 }
                 if (w)

@@ -4,8 +4,9 @@
 // suggestSpot and the 'place' branch of confirmOp: the place is paid for at once and becomes a building site;
 // free residents walk to it (assignWork) and build it in time × BUILD_K seconds, two at a time (finishBuilding).
 // Step U12: a finished workplace takes its first worker (finishBuilding), see Folk for the work itself.
-// Not here yet: the other buildings and 4×4 ones, upgrades, new residents moving into houses, the
-// housewarming, finds and caches under a new building, restoring the ruins.
+// Step U26: restoring the ruins (restoreRuin): the panel's «Восстановить» pays B[t].restore and the ruin becomes a
+// building site the residents restore; a restored place then works (worksAs): see Restore, Finish, PopCap, Comfort.
+// Not here yet: the other buildings and 4×4 ones, finds and caches under a new building.
 using System;
 using System.Collections.Generic;
 
@@ -47,21 +48,22 @@ namespace TerraMir.Core
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
             { "sawmill", new BuildKind { Name = "Лесопилка", Wood = 6, Stone = 2, Time = 6, Max = 1, Desc = "Делает 2 доски из 2 дерева, пока на складе не меньше 12 дерева и меньше 20 досок." } },
             { "pier", new BuildKind { Name = "Причал", Wood = 8, Time = 5, One = true, Desc = "Причал с лодкой. Отсюда можно отправиться к рыбакам.", Ok = "Работает: рыбаки приносят на 1 еды больше" } },
-            // the buildings of a new game: names, and what restoring a ruin costs (shown in the panel)
+            // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
+            // and what the restored place does (B[t].restore, time, ok; step U26)
             { "hall", new BuildKind { Name = "Дом управления" } },
-            { "oldq", new BuildKind { Name = "Старая каменоломня", Restore = new[] { 6, 10, 0 } } },
-            { "mill", new BuildKind { Name = "Старая мельница", Restore = new[] { 0, 10, 6 } } },
-            { "garden", new BuildKind { Name = "Садовый домик", Restore = new[] { 0, 8, 4 } } },
-            { "light", new BuildKind { Name = "Старый маяк", Restore = new[] { 0, 20, 30 } } },
-            { "pavil", new BuildKind { Name = "Старая беседка", Restore = new[] { 20, 14, 0 } } },
-            { "obs", new BuildKind { Name = "Старая обсерватория", Restore = new[] { 20, 18, 30 } } },
-            { "tower", new BuildKind { Name = "Смотровая башня", Restore = new[] { 30, 20, 20 } } },
-            { "manor", new BuildKind { Name = "Старая усадьба", Restore = new[] { 24, 22, 14 } } },
-            { "fort", new BuildKind { Name = "Горная крепость", Restore = new[] { 0, 18, 40 } } },
-            { "lodge", new BuildKind { Name = "Лесная сторожка", Restore = new[] { 18, 14, 8 } } },
-            { "terem", new BuildKind { Name = "Старый терем", Restore = new[] { 30, 26, 12 } } },
-            { "apiary", new BuildKind { Name = "Старая пасека", Restore = new[] { 22, 18, 6 } } },
-            { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 } } },
+            { "oldq", new BuildKind { Name = "Старая каменоломня", Restore = new[] { 6, 10, 0 }, Time = 8, Ok = "Работает: каждая доставка камня даёт на 1 больше" } },
+            { "mill", new BuildKind { Name = "Старая мельница", Restore = new[] { 0, 10, 6 }, Time = 8, Ok = "Работает: каждая доставка еды даёт на 1 больше" } },
+            { "garden", new BuildKind { Name = "Садовый домик", Restore = new[] { 0, 8, 4 }, Time = 6, Ok = "Сад плодоносит: фрукты собирают собиратели" } },
+            { "light", new BuildKind { Name = "Старый маяк", Restore = new[] { 0, 20, 30 }, Time = 12, Ok = "Маяк светит по вечерам: рыбаки приносят на 1 еды больше" } },
+            { "pavil", new BuildKind { Name = "Старая беседка", Restore = new[] { 20, 14, 0 }, Time = 10, Ok = "В беседке собираются по вечерам: уют +2" } },
+            { "obs", new BuildKind { Name = "Старая обсерватория", Restore = new[] { 20, 18, 30 }, Time = 12, Ok = "Звездочёт помогает искать: находки попадаются вдвое чаще" } },
+            { "tower", new BuildKind { Name = "Смотровая башня", Restore = new[] { 30, 20, 20 }, Time = 12, Ok = "С башни видно всю долину: в поселении есть место ещё для 2 жителей" } },
+            { "manor", new BuildKind { Name = "Старая усадьба", Restore = new[] { 24, 22, 14 }, Time = 14, Ok = "В усадьбе снова живут: в поселении есть место ещё для 4 жителей" } },
+            { "fort", new BuildKind { Name = "Горная крепость", Restore = new[] { 0, 18, 40 }, Time = 16, Ok = "По вечерам на башне горит сигнальный огонь: торговый корабль приходит вдвое чаще" } },
+            { "lodge", new BuildKind { Name = "Лесная сторожка", Restore = new[] { 18, 14, 8 }, Time = 12, Ok = "Лесник бережёт лес: каждая доставка дерева даёт на 1 больше" } },
+            { "terem", new BuildKind { Name = "Старый терем", Restore = new[] { 30, 26, 12 }, Time = 16, Ok = "В тереме снова собираются по вечерам: уют поселения +3" } },
+            { "apiary", new BuildKind { Name = "Старая пасека", Restore = new[] { 22, 18, 6 }, Time = 12, Ok = "Пчёлы снова носят мёд: собиратели приносят на 1 еды больше" } },
+            { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 }, Time = 12, Ok = "Наблюдатели снова ведут журнал птиц: уют поселения +2" } },
         };
         // the quick menu (showSimple122): a building other than the house is left out while it is locked
         // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported)
@@ -378,24 +380,74 @@ namespace TerraMir.Core
                 int got = Folk != null ? Folk.Staff(b, need, MaxW(b)) : 0;
                 Toast?.Invoke((b.Lvl > 1 ? "Улучшено: " : "Готово: ") + d.Name + (got > 0 ? ". Работников: " + got : ". Свободных жителей нет"), false);
             }
+            else if (d.Restore != null)
+            {
+                if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
+                Toast?.Invoke(RestoredText(b.T), false);
+            }
             Finished?.Invoke(b);
+        }
+
+        // ---------- restoring the ruins (step U26) ----------
+
+        // NEW_RUINS: the forgotten places of version 35 on the new lands; their builders must be able to walk there
+        public static readonly string[] NewRuins = { "manor", "fort", "lodge", "terem", "apiary", "birdst" };
+        public const string NoWayText = "Строителям сюда не дойти: сначала проложите мост на эту землю";
+
+        // worksAs(t): a finished building of this kind stands (a ruin or a site does not count)
+        public bool WorksAs(string t) => List.Exists(b => b.T == t && b.Done && !b.Ruin);
+
+        // restoreRuin(): pay B[t].restore; the ruin becomes a building site the residents restore in time × BUILD_K s
+        public bool Restore(Building b)
+        {
+            if (b == null || !b.Ruin || !Kinds.TryGetValue(b.T, out var d) || d.Restore == null) return false;
+            if (Array.IndexOf(NewRuins, b.T) >= 0 && !Reached(b.T, b.I, b.J, Reach())) { Toast?.Invoke(NoWayText, true); return false; }
+            var r = d.Restore;
+            string miss = Lack(r[0], r[1], r[2]);
+            if (miss.Length > 0) { Toast?.Invoke(miss, true); return false; }
+            Stock.Wood -= r[0]; Stock.Planks -= r[1]; Stock.Stone -= r[2];
+            b.Ruin = false; b.Done = false; b.Prog = 0; b.Nb = 0; b.Pop = -1;
+            Version++;
+            Toast?.Invoke("Восстановление начато", false);
+            Folk?.Wake();
+            return true;
+        }
+
+        // finishBuilding(k) for a restored place (its festival, a find in the ruins and the islet the watchtower
+        // shows come with later steps)
+        public static string RestoredText(string t)
+        {
+            switch (t)
+            {
+                case "mill": return "Мельница снова работает: каждая доставка еды даёт на 1 больше";
+                case "oldq": return "Старая каменоломня снова работает: каждая доставка камня даёт на 1 больше";
+                case "light": return "Маяк снова светит: вечером его видно издалека, а рыбаки приносят на 1 еды больше";
+                case "pavil": return "Беседка восстановлена: поселение стало уютнее";
+                case "tower": return "Смотровая башня стоит: в поселении есть место ещё для 2 жителей";
+                case "obs": return "Обсерватория снова открыта. Звездочёт помогает жителям искать: находки теперь попадаются вдвое чаще";
+                case "garden": return "Сад ожил: постройте рядом хижину собирателя, чтобы собирать фрукты";
+            }
+            var d = Kinds[t];
+            return Array.IndexOf(NewRuins, t) >= 0 ? d.Name + (t == "terem" ? " восстановлен. " : " восстановлена. ") + d.Ok : "Готово: " + d.Name;
         }
 
         // ---------- residents and comfort (step U13) ----------
 
         public int HouseN() { int n = 0; foreach (var b in List) if (b.T == "house" && b.Done) n++; return n; }
 
-        // comfort(): furniture, cloth, restored places and decorations near houses add to it; none of them yet
-        public int Comfort() => 0;
+        // comfort(): with a finished house, the restored pavilion (+2), terem (+3) and bird station (+2) add to it;
+        // furniture, cloth and decorations near the houses come later
+        public int Comfort() => HouseN() == 0 ? 0 : (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0);
         public int ComfortNeed() => Math.Max(2, 2 * HouseN());
         public bool VeryCozy() => HouseN() > 0 && Comfort() >= 2 * ComfortNeed();
 
-        // popCap(): five, two more for every finished house (and one more each when very cozy)
+        // popCap(): five, two more for every finished house (and one more each when very cozy), two more with the
+        // watchtower restored and four with the manor
         public int PopCap()
         {
             int n = Folk.START_FOLK;
             foreach (var b in List) if (b.T == "house") n += 2 * (b.Lvl - (b.Done ? 0 : 1));
-            return n + (VeryCozy() ? HouseN() : 0);
+            return n + (VeryCozy() ? HouseN() : 0) + (WorksAs("tower") ? 2 : 0) + (WorksAs("manor") ? 4 : 0);
         }
 
         // folkPrice(): food a new resident costs

@@ -5,7 +5,8 @@
 // The pier (U18) turns to the open water beside it, as pierLayout() turns it (rotation.y, mirrored here); a finished
 // pier gets its landing, bank wall, gangway and lantern (U19, makeHomeDock), rebuilt when the ground near it changes.
 // When the harbour office is open (U21) it stands in the pier's place (showBayOffice: GEO.bay_stone2 at .74).
-// The hall and the ruins of a new game are drawn by BuildingView.
+// The hall and the ruins of a new game are drawn by BuildingView; a ruin being restored or restored (step U26) is drawn
+// here, with the prototype's GEO[t] at the ruin's place (restored.bytes), and the restored mill turns its sails.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -23,7 +24,7 @@ namespace TerraMir
         // the place being chosen; Kind is null when there is none
         public string GhostKind; public int GhostI, GhostJ; public bool GhostOk;
 
-        Mesh dock; string dockKey = ""; float dockCheck; bool gamma;
+        Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
 
         void Start()
         {
@@ -36,6 +37,15 @@ namespace TerraMir
                 if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
             foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "bld_sawmill", "bld_sawmill2", "bld_office", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
+            // the restored places as GEO.mill, GEO.garden ... and the mill's sails (bladesGeo), in their own coordinates
+            var restored = Resources.Load<TextAsset>("TerraMir/restored");
+            if (restored == null) Debug.LogError("TerraMir: Resources/TerraMir/restored.bytes is missing");
+            else
+                foreach (var b in BuildingMesh.Read(restored.bytes))
+                {
+                    if (b.Type == "blades") blades = BuildingView.LocalMesh(b, gamma);
+                    else meshes[MeshName(b.Type, b.I, b.J)] = BuildingView.LocalMesh(b, gamma);
+                }
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
         }
@@ -77,9 +87,12 @@ namespace TerraMir
         {
             var sites = View.Sites; var land = View.Land;
             float dt = Mathf.Min(Time.deltaTime, .05f);
-            for (int q = View.StartBuildings; q < sites.List.Count; q++)
+            Building mill = null;
+            for (int q = 1; q < sites.List.Count; q++)
             {
                 var b = sites.List[q];
+                if (q < View.StartBuildings && (b.Ruin || !Construction.Kinds.TryGetValue(b.T, out var sk) || sk.Restore == null)) continue;   // BuildingView draws it
+                if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
@@ -100,6 +113,13 @@ namespace TerraMir
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
                     Graphics.DrawMesh(meshes["scaffold"], Matrix4x4.TRS(at, Quaternion.identity, sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
+            }
+
+            // placeBlades(): the sails of the working mill, 1.12 up and .62 to the front, turning (rotation.z = time × 1.1)
+            if (mill != null && blades != null)
+            {
+                var at = Corner(mill.I, mill.J, land.Heights[land.Idx(mill.I, mill.J)]) + new Vector3(0, 1.12f, -.62f);
+                Graphics.DrawMesh(blades, Matrix4x4.TRS(at, Quaternion.Euler(0, 0, Time.time * 1.1f * Mathf.Rad2Deg), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 
             UpdateDock(dt);
