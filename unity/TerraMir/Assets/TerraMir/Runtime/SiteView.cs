@@ -7,6 +7,8 @@
 // When the harbour office is open (U21) it stands in the pier's place (showBayOffice: GEO.bay_stone2 at .74).
 // The hall and the ruins of a new game are drawn by BuildingView; a ruin being restored or restored (step U26) is drawn
 // here, with the prototype's GEO[t] at the ruin's place (restored.bytes), and the restored mill turns its sails.
+// The bridges (step U32, bridgeGeo) are one mesh, built again when one is added, and the bridge being drawn is shown
+// in the outline's green or red (ghostBridge).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -23,6 +25,10 @@ namespace TerraMir
 
         // the place being chosen; Kind is null when there is none
         public string GhostKind; public int GhostI, GhostJ; public bool GhostOk;
+        // the bridge being drawn (ghostBridge); null when there is none
+        public Bridge GhostBridge; public bool GhostBridgeOk;
+
+        Mesh bridgeMesh, ghostBridgeMesh; int bridgeVer = -1; string ghostBridgeKey = "";
 
         Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
 
@@ -124,6 +130,7 @@ namespace TerraMir
 
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            DrawBridges();
             if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
                 Graphics.DrawMesh(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
@@ -162,32 +169,67 @@ namespace TerraMir
             if (dock != null) { Destroy(dock); dock = null; }
             if (pier == null) return;
             var d = DockMesh.Build(land, View.Sites, pier.I, pier.J);
-            if (d != null && d.Tris > 0) dock = DockToMesh(d, gamma);
+            if (d != null && d.Tris > 0) dock = TriMesh(d.Pos, d.Col, "Pier dock", gamma);
         }
 
-        // the dock's triangles -> Unity, as Flat() does: z mirrored, the winding turned, one normal per triangle
-        static Mesh DockToMesh(DockMesh d, bool gamma)
+        // the bridges (addBridgeMesh), and the one being drawn in the outline's colour (ghostBridge)
+        void DrawBridges()
         {
-            int n = d.Pos.Count;
+            var land = View.Land;
+            if (land.BridgeVersion != bridgeVer)
+            {
+                bridgeVer = land.BridgeVersion;
+                if (bridgeMesh != null) { Destroy(bridgeMesh); bridgeMesh = null; }
+                if (land.Bridges.Count > 0) bridgeMesh = TriMesh(BridgeMesh.Build(land.Bridges), "Bridges");
+            }
+            if (bridgeMesh != null) Graphics.DrawMesh(bridgeMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+
+            var g = GhostBridge;
+            string key = g == null ? "" : g.Ai + "," + g.Aj + "," + g.Di + "," + g.Dj + "," + g.N + "," + g.Ha + "," + g.Hb;
+            if (key != ghostBridgeKey)
+            {
+                ghostBridgeKey = key;
+                if (ghostBridgeMesh != null) { Destroy(ghostBridgeMesh); ghostBridgeMesh = null; }
+                if (g != null) ghostBridgeMesh = TriMesh(BridgeMesh.Build(new[] { g }), "Bridge outline");
+            }
+            if (ghostBridgeMesh != null)
+            {
+                var c = Lin(GhostBridgeOk ? 0x8be28a : 0xff7d63); c.a = .62f;
+                ghostMat.SetVector(ColorId, c);
+                Graphics.DrawMesh(ghostBridgeMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+        }
+
+        Mesh TriMesh(BridgeMesh b, string name) => b.Tris > 0 ? TriMesh(b.Pos, b.Col, name, gamma) : null;
+
+        // triangles in prototype coordinates -> Unity, as Flat() does: z mirrored, the winding turned, one normal per triangle
+        static Mesh TriMesh(List<V3> pos, List<int> colors, string name, bool gamma)
+        {
+            int n = pos.Count, tris = colors.Count;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n];
-            for (int k = 0; k < n; k++) { var p = d.Pos[k]; v[k] = LandView.ToWorld(p.X, p.Y, p.Z); }
-            for (int t = 0; t < d.Tris; t++)
+            for (int k = 0; k < n; k++) { var p = pos[k]; v[k] = LandView.ToWorld(p.X, p.Y, p.Z); }
+            for (int t = 0; t < tris; t++)
             {
                 int a = 3 * t;
                 tri[a] = a; tri[a + 1] = a + 2; tri[a + 2] = a + 1;
                 var f = Vector3.Cross(v[a + 2] - v[a], v[a + 1] - v[a]).normalized;
                 nr[a] = nr[a + 1] = nr[a + 2] = f;
-                var c = Lin(d.Col[t]);
+                var c = Lin(colors[t]);
                 col[a] = col[a + 1] = col[a + 2] = gamma ? c.gamma : c;
             }
-            var m = new Mesh { name = "Pier dock" };
+            var m = new Mesh { name = name };
             if (n > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.colors = col; m.normals = nr; m.triangles = tri;
             m.RecalculateBounds();
             return m;
         }
 
-        void OnDestroy() { if (dock != null) Destroy(dock); }
+        void OnDestroy()
+        {
+            if (dock != null) Destroy(dock);
+            if (bridgeMesh != null) Destroy(bridgeMesh);
+            if (ghostBridgeMesh != null) Destroy(ghostBridgeMesh);
+        }
 
         // m.rotation.y = pierLayout(b).angle for the pier; three.js turns the other way round once z is mirrored
         Quaternion Turn(string t, int i, int j)

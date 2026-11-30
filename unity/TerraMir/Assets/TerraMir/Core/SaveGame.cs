@@ -4,7 +4,7 @@
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
 // lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), lk, and
 // bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk),
-// and the journal: gd reached goals, dd done deeds, pt seconds in the valley.
+// and the journal: gd reached goals, dd done deeds, pt seconds in the valley; br the bridges (ai, aj, di, dj, n, ha, hb).
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -44,6 +44,9 @@ namespace TerraMir.Core
     }
 
     [Serializable]
+    public sealed class SavedBridge { public int ai, aj, di, dj, n, ha, hb; }   // step U32: the prototype's br entries
+
+    [Serializable]
     public sealed class SaveData
     {
         public int v;
@@ -61,6 +64,7 @@ namespace TerraMir.Core
         public int[] gd, dd;  // the journal (step U22): reached goals and done deeds, 1 at their index (gDone, dDone)
         public int pt;        // seconds in the valley (playT)
         public int[] fd;      // the finds (step U29): a bit mask of four per collection, only once one is found
+        public SavedBridge[] br;   // the bridges (step U32)
     }
 
     public static class SaveGame
@@ -103,6 +107,7 @@ namespace TerraMir.Core
                 gd = Flags(folk.Journal?.GDone), dd = Flags(folk.Journal?.DDone),
                 pt = folk.Journal != null ? (int)Math.Floor(folk.Journal.PlayT + .5) : 0,   // Math.round
                 fd = folk.Journal != null && folk.Journal.FindsN() > 0 ? (int[])folk.Journal.Finds.Clone() : null,
+                br = land.Bridges.ConvertAll(e => new SavedBridge { ai = e.Ai, aj = e.Aj, di = e.Di, dj = e.Dj, n = e.N, ha = e.Ha, hb = e.Hb }).ToArray(),
             };
         }
 
@@ -173,6 +178,17 @@ namespace TerraMir.Core
             Array.Clear(folk.Mark, 0, n);
             if (s.mk != null) foreach (int c in s.mk) if (c >= 0 && c < n && land.Obj[c] != 0) folk.Mark[c] = 1;
             Cells(s.pa, land.Path); Cells(s.sec, land.Secret);
+            // bridges = s.br || []; indexBridges() (a bridge that would leave the map is dropped)
+            land.Bridges.Clear();
+            if (s.br != null)
+                foreach (var x in s.br)
+                {
+                    if (x == null || x.n < 1 || Math.Abs(x.di) + Math.Abs(x.dj) != 1) continue;
+                    int ei = x.ai + x.di * (x.n + 1), ej = x.aj + x.dj * (x.n + 1);
+                    if (!land.Inb(x.ai, x.aj) || !land.Inb(ei, ej)) continue;
+                    land.Bridges.Add(new Bridge { Ai = x.ai, Aj = x.aj, Di = x.di, Dj = x.dj, N = x.n, Ha = x.ha, Hb = x.hb });
+                }
+            land.IndexBridges();
 
             // buildings = s.b; indexBuildings()
             sites.List.Clear();

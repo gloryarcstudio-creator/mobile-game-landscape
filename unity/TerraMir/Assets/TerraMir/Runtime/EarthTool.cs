@@ -13,6 +13,8 @@
 // on the current goal takes the camera there as showGoal() does.
 // «Дорожка» (step U23, the prototype's «Дороги и инструменты» → «Дорожка»): in the build menu, one finger draws a path
 // over the ground (PathStroke), a stroke from a path takes paths away; a second finger moves the camera instead.
+// «Мост» (step U32, «Дороги и инструменты» → «Мост»): one finger from a shore over the water shows the bridge in green
+// or red, the bar shows «Дерево N» and whether it fits, «Готово» builds it (Bridges).
 // The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
 // the storybook style comes in stage 5.
 using System.Collections.Generic;
@@ -23,7 +25,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U31";
+        public const string Cycle = "U32";
 
         public LandView View;
         public CameraRig Rig;
@@ -50,6 +52,8 @@ namespace TerraMir
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur;
         bool journalOpen, jGoals; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done
         bool pathMode; PathStroke paths;              // tool.build === 'path'
+        bool bridgeMode, brStroke; int brAi, brAj;    // tool.build === 'bridge'; stroke = {a}
+        BridgeCheck brOp;                             // op = {type:'bridge', ok, why, br}
         float styleUnit;
 
         void Start()
@@ -63,6 +67,7 @@ namespace TerraMir
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
+            View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
@@ -91,14 +96,52 @@ namespace TerraMir
         void SetBuild(bool on)
         {
             buildMode = on;
-            if (!on) { CancelPlace(); SetPath(false); }
+            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); }
         }
 
         void SetPath(bool on)
         {
             if (!on && paths != null) paths.End();
             pathMode = on;
-            if (on) CancelPlace();
+            if (on) { CancelPlace(); SetBridge(false); }
+        }
+
+        void SetBridge(bool on)
+        {
+            bridgeMode = on; brStroke = false;
+            CancelBridge();
+            if (on) { CancelPlace(); SetPath(false); }
+        }
+
+        void CancelBridge()
+        {
+            brOp = null;
+            if (sites != null) sites.GhostBridge = null;
+        }
+
+        // toolDown 'bridge': a bridge starts on land
+        void BridgeDown(Vector2 pos)
+        {
+            if (!PickCell(pos, out int i, out int j)) return;
+            CancelBridge();
+            brAi = i; brAj = j; brStroke = true;
+            if (View.Land.Heights[View.Land.Idx(i, j)] < 2) { Toast(Bridges.StartOnLand, true); brStroke = false; }
+        }
+
+        // toolMove 'bridge': bridgeCheck from the start to the cell under the finger, shown green or red
+        void BridgeMove(Vector2 pos)
+        {
+            if (!brStroke || !PickCell(pos, out int i, out int j)) return;
+            var r = View.Bridges.Check(brAi, brAj, i, j);
+            if (r.Br == null) { if (brOp != null) CancelBridge(); return; }
+            brOp = r;
+            if (sites != null) { sites.GhostBridge = r.Br; sites.GhostBridgeOk = r.Ok; }
+        }
+
+        void ConfirmBridge()
+        {
+            if (brOp == null) return;
+            if (View.Bridges.Build(brOp)) { CancelBridge(); View.Discovery.AfterChange(); }
         }
 
         void CancelPlace()
@@ -112,7 +155,7 @@ namespace TerraMir
         {
             string why = View.Sites.LockReason(kind);
             if (why.Length > 0) { Toast(why, true); return; }
-            SetPath(false);
+            SetPath(false); SetBridge(false);
             placeKind = kind;
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
@@ -201,10 +244,9 @@ namespace TerraMir
             else if (k >= 1 && k <= 3) GoalPlace(k == 1 ? "house" : k == 2 ? "lumber" : "gather");
             else if (k == 4)
             {
-                // the prototype's bridge tool comes later; filling the shallows already opens the way
-                SetEarth(true); Works.Mode = EarthMode.Extend;
+                SetBuild(true); SetBridge(true);
                 Rig.FlyTo(23.5f, 10.5f, 20);
-                Toast("Засыпьте мелководье пролива в режиме «Земля». Мосты появятся в следующих циклах переноса", false, 5.2f);
+                Toast("Ведите мост от берега к берегу через пролив. Можно и засыпать мелководье в режиме «Земля»", false, 5.2f);
             }
             else if (k == 5)
             {
@@ -228,6 +270,13 @@ namespace TerraMir
                 if (PickB(b => b.Ruin && (b.T == "mill" || b.T == "garden") && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)))) Toast("Нажмите «Восстановить» в панели руин", false, 4.2f);
                 else Toast("Руины лежат на островах: сначала откройте путь к ним", false, 4.2f);
             }
+            else if (k == 10) GoalPlace("explorer");
+            else if (k == 11)
+            {
+                SetBuild(true); SetBridge(true);
+                Rig.FlyTo(35.5f, 10.5f, 22);
+                Toast("Проложите мост через восточный пролив: исследователи сами дойдут и откроют землю", false, 5.2f);
+            }
             else if (k == 12)
             {
                 if (PickB(b => b.Ruin && b.T == "oldq" && !View.Lands.Hidden(View.Land.Idx(b.I, b.J)))) Toast("Нажмите «Восстановить» в панели каменоломни", false, 4.2f);
@@ -238,7 +287,7 @@ namespace TerraMir
                 SetBuild(true);
                 Toast("Уют " + View.Sites.Comfort() + " из " + 2 * View.Sites.ComfortNeed() + ". Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая", false, 6.5f);
             }
-            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // explorers and bridges
+            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);
         }
 
         // how long the prototype shows the toasts of building and restoring
@@ -271,7 +320,7 @@ namespace TerraMir
             string why = View.Sites.LockReason(kind);
             SetBuild(true);
             if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
-            SetPath(false);
+            SetPath(false); SetBridge(false);
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
             if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
@@ -332,12 +381,12 @@ namespace TerraMir
         void Update()
         {
             LaterToasts();
-            Rig.PanEnabled = !earthMode && !Placing && !pathMode;
+            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
             {
-                if (fingerDown) { Works.Rollback(); paths.End(); fingerDown = false; }
+                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = false; fingerDown = false; }
                 locked = true;
             }
             else if (tc == 1)
@@ -374,6 +423,7 @@ namespace TerraMir
             fingerDown = true; downAt = pos; moved = 0;
             if (Placing && !locked) { PlaceAt(pos); return; }
             if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
+            if (bridgeMode && !locked) { BridgeDown(pos); return; }
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
             if (PickCell(pos, out int i, out int j)) Works.BeginStroke(View.Land.Idx(i, j));
@@ -385,6 +435,7 @@ namespace TerraMir
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
             if (Placing) { PlaceAt(pos); return; }
             if (pathMode) { if (PickCell(pos, out int pi, out int pj)) paths.Move(pi, pj, moved); return; }
+            if (bridgeMode) { BridgeMove(pos); return; }
             if (!earthMode) return;
             if (PickCell(pos, out int i, out int j)) Works.MoveStroke(i, j, moved);
         }
@@ -395,6 +446,12 @@ namespace TerraMir
             fingerDown = false;
             if (locked) return;
             if (pathMode) { paths.End(); return; }
+            if (bridgeMode)
+            {
+                if (normal && brStroke && brOp == null) Toast(Bridges.DragHint, false);
+                brStroke = false;
+                return;
+            }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
@@ -612,12 +669,34 @@ namespace TerraMir
                 float pw = W(PATH);
                 if (bx > left && bx + pw > right) { bx = left; by -= h + gap; }
                 if (Button(new Rect(bx, by, pw, h), PATH, pathMode)) SetPath(!pathMode);
+                bx += pw + gap;
+                const string BRIDGE = "Мост";
+                float mw = W(BRIDGE);
+                if (bx > left && bx + mw > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, mw, h), BRIDGE, bridgeMode)) SetBridge(!bridgeMode);
                 above = by - gap;
-                if (pathMode)
+                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : null;
+                if (toolHint != null)
                 {
-                    float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(PathStroke.Hint), hw);
-                    GUI.Label(new Rect(left, above - hh, hw, hh), PathStroke.Hint, hintStyle);
+                    float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(toolHint), hw);
+                    GUI.Label(new Rect(left, above - hh, hw, hh), toolHint, hintStyle);
                     above -= hh + gap;
+                }
+                if (bridgeMode && brOp != null)
+                {
+                    // the confirm bar of op 'bridge': «Дерево N» (red when short) and «Мост соединит берега» or why not
+                    var bb = View.Bridges;
+                    float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx2 = left, by2 = above - bh;
+                    var bar = new Rect(bx2, by2, bw, bh);
+                    drawn.Add(bar);
+                    GUI.Box(bar, GUIContent.none, box);
+                    float yes = W("Готово"), no = W("Отмена");
+                    labelBold.normal.textColor = bb.Short(brOp) ? new Color(1f, .55f, .45f) : Color.white;
+                    GUI.Label(new Rect(bx2 + gap, by2 + 4 * u, bw - yes - no - 4 * gap, 22 * u), bb.CostText(brOp), labelBold);
+                    GUI.Label(new Rect(bx2 + gap, by2 + 24 * u, bw - yes - no - 4 * gap, 26 * u), Bridges.Note(brOp), label);
+                    if (Button(new Rect(bx2 + bw - yes - no - 2 * gap, by2 + 6 * u, no, bh - 12 * u), "Отмена")) CancelBridge();
+                    if (Button(new Rect(bx2 + bw - yes - gap, by2 + 6 * u, yes, bh - 12 * u), "Готово", true)) ConfirmBridge();
+                    above = by2 - gap;
                 }
             }
             if (selB != null && !earthMode && !clearMode && !buildMode)

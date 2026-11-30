@@ -2,6 +2,7 @@
 // (terrace121, shoreLevel119, smoothBed121) from the HTML5 prototype.
 // Coordinates are the prototype's: x along the 70 columns, z along the 130 rows, one unit per cell.
 using System;
+using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
 
 namespace TerraMir.Core
@@ -24,12 +25,39 @@ namespace TerraMir.Core
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
         public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
+        // bridges (step U32, indexBridges): the cells over the water (bridgeAt) with the deck's level (bridgeLvl),
+        // and the shore cells at both ends (bridgeEnd)
+        public readonly List<Bridge> Bridges = new List<Bridge>();
+        public readonly byte[] BridgeAt, BridgeEnd;
+        public readonly double[] BridgeLvl;
+        public int BridgeVersion;        // goes up when a bridge is added, so the view rebuilds them
 
         public LandShape(int w, int h)
         {
             W = w; H = h; N = w * h;
             Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
+            BridgeAt = new byte[N]; BridgeEnd = new byte[N]; BridgeLvl = new double[N];
         }
+
+        // indexBridges(): bridgeLvl goes from the start's level to the end's in n + 1 steps
+        public void IndexBridges()
+        {
+            Array.Clear(BridgeAt, 0, N); Array.Clear(BridgeEnd, 0, N);
+            foreach (var b in Bridges)
+            {
+                int n = b.N;
+                for (int k = 1; k <= n; k++)
+                {
+                    int c = Idx(b.Ai + b.Di * k, b.Aj + b.Dj * k);
+                    BridgeAt[c] = 1; BridgeLvl[c] = b.Ha + (b.Hb - b.Ha) * (double)k / (n + 1);
+                }
+                BridgeEnd[Idx(b.Ai, b.Aj)] = 1; BridgeEnd[Idx(b.Ai + b.Di * (n + 1), b.Aj + b.Dj * (n + 1))] = 1;
+            }
+            BridgeVersion++;
+        }
+
+        // lvl(c, realH): a bridge cell stands at its deck's level
+        public double Lvl(int c) => BridgeAt[c] != 0 ? BridgeLvl[c] : Heights[c];
 
         public static LandShape FromWorld(WorldData d)
         {
@@ -112,8 +140,13 @@ namespace TerraMir.Core
             return ShoreLevel119((whole + Terrace121(phase, .97 - .13 * SStep(1.2, 2.85, grade) - .47 * marine)) * STEP) + exposed;
         }
 
-        // standY without bridges for now (bridges come with buildings in stage 3).
-        public double StandY(double x, double z) => SampleY(x, z);
+        // standY(x, z): on a bridge, its deck (bridgeLvl × STEP + .09) when that is above the ground
+        public double StandY(double x, double z)
+        {
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
+            if (Inb(i, j) && BridgeAt[Idx(i, j)] != 0) return Math.Max(SampleY(x, z), BridgeLvl[Idx(i, j)] * STEP + .09);
+            return SampleY(x, z);
+        }
 
         // Where the drawn ground of a cell should go (setTarget in the prototype); the rules keep using Heights.
         public void SetTarget(int c, int level) => TgtY[c] = (float)LevelY(level);

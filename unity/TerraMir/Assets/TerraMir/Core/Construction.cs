@@ -162,7 +162,7 @@ namespace TerraMir.Core
             return i >= b.I - 1 - g && i <= b.I + 2 + g && j >= b.J - 1 - g && j <= b.J + 2 + g && Land.Bld[c] == 0;
         }
 
-        bool Walkable(int c) => Land.Heights[c] >= 2;   // walkable(c, realH); bridges come later
+        bool Walkable(int c) => Land.Heights[c] >= 2 || Land.BridgeAt[c] == 1;   // walkable(c, realH)
 
         // reach(realH): every cell the residents can walk to from the hall (clouds do not stop it, as in the prototype)
         public byte[] Reach()
@@ -174,14 +174,14 @@ namespace TerraMir.Core
             while (q.Count > 0)
             {
                 int c = q[q.Count - 1]; q.RemoveAt(q.Count - 1);
-                int i = c % Land.W, j = c / Land.W, l = Land.Heights[c];
+                int i = c % Land.W, j = c / Land.W; double l = Land.Lvl(c);
                 for (int d = 0; d < 4; d++)
                 {
                     int ni = i + DX[d], nj = j + DZ[d];
                     if (!Land.Inb(ni, nj)) continue;
                     int nc = Land.Idx(ni, nj);
                     if (r[nc] != 0 || Land.Bld[nc] != 0 || !Walkable(nc)) continue;
-                    if (Math.Abs(Land.Heights[nc] - l) > 1.01) continue;
+                    if (Math.Abs(Land.Lvl(nc) - l) > 1.01) continue;
                     r[nc] = 1; q.Add(nc);
                 }
             }
@@ -202,9 +202,9 @@ namespace TerraMir.Core
 
         // waterAt(c) and navigableCell119(c): water a boat can float on (no bridges yet); an earth change being drawn
         // counts as land already
-        public bool WaterAt(int c) => Land.Heights[c] <= 1 && Land.Bld[c] == 0;
+        public bool WaterAt(int c) => Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Bld[c] == 0;
 
-        public bool Navigable(int c) => Land.Heights[c] <= 1 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Works.Op != null && Works.Op.Cells.ContainsKey(c));
+        public bool Navigable(int c) => Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Works.Op != null && Works.Op.Cells.ContainsKey(c));
 
         // openWater(c0): the water at c0 is not a small closed pond: it reaches near the map's edge or 40 cells
         public bool OpenWater(int c0)
@@ -291,6 +291,7 @@ namespace TerraMir.Core
             foreach (int c in cs) if (Land.Bld[c] != 0) return "Место занято";
             foreach (int c in cs) if (Land.Rock[c] != 0) return "На скале строить нельзя";
             foreach (int c in cs) if (Land.Obj[c] != 0) return "Сначала расчистите место";
+            foreach (int c in cs) if (Land.BridgeEnd[c] != 0) return "Здесь выход с моста";   // step U32
             foreach (int c in cs) if (Land.Heights[c] != h) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }

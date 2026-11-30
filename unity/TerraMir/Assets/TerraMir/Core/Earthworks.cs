@@ -89,6 +89,7 @@ namespace TerraMir.Core
             if (VillageCell(c)) return "На этом месте стоит настил или дом";
             if (Land.Rock[c] != 0) return "Скала защищена, её нельзя менять";
             if (Land.Bld[c] != 0) return "Здесь стоит постройка";
+            if (Land.BridgeAt[c] != 0 || Land.BridgeEnd[c] != 0) return "Здесь стоит мост";   // step U32
             int o = Land.Obj[c];
             if (o == Flora.T_TREE) return "Сначала расчистите дерево: Стройка, затем Убрать";
             if (o == Flora.T_BOULDER) return "Сначала расчистите валун: Стройка, затем Убрать";

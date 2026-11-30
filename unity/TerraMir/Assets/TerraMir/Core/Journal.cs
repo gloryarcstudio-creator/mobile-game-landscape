@@ -84,7 +84,7 @@ namespace TerraMir.Core
                 D("Соберите 12 жителей", 12, () => folk.People.Count, "food", 10),
                 D("Поставьте 12 украшений", 12, () => Count(land.Obj, k => k >= 10), "wood", 10),
                 D("Проложите 40 клеток дорожек", 40, () => Count(land.Path, p => p != 0), "stone", 8),
-                D("Постройте три моста", 3, () => 0, "wood", 10),
+                D("Постройте три моста", 3, () => land.Bridges.Count, "wood", 10),
                 D("Найдите три старых тайника под землёй", 3, () => 4 - OldSecrets(), "planks", 6),
                 D("Улучшите пять рабочих зданий", 5, () => sites.List.FindAll(b => b.Done && b.T != "house" && Math.Max(1, b.Lvl) >= 2).Count, "wood", 12),
                 D("Улучшите три жилых дома до третьего уровня", 3, () => sites.List.FindAll(b => b.T == "house" && b.Lvl >= 3).Count, "stone", 10),

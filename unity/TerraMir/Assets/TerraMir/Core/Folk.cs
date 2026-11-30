@@ -109,8 +109,8 @@ namespace TerraMir.Core
 
         double R() => rnd.NextDouble();
 
-        public bool Walkable(int c) => land.Heights[c] >= 2;   // walkable(c,realH); bridges come later
-        public bool CanStep(int a, int b) => Walkable(b) && land.Bld[b] == 0 && !lands.Hidden(b) && Math.Abs(land.Heights[b] - land.Heights[a]) <= 1.01;
+        public bool Walkable(int c) => land.Heights[c] >= 2 || land.BridgeAt[c] == 1;   // walkable(c,realH)
+        public bool CanStep(int a, int b) => Walkable(b) && land.Bld[b] == 0 && !lands.Hidden(b) && Math.Abs(land.Lvl(b) - land.Lvl(a)) <= 1.01;
         public int CellOf(Person f) => land.Idx(Math.Min(Math.Max((int)Math.Floor(f.X), 0), land.W - 1), Math.Min(Math.Max((int)Math.Floor(f.Z), 0), land.H - 1));
 
         // hallSpot(k): the k-th free land cell in the ring around the hall
@@ -636,13 +636,13 @@ namespace TerraMir.Core
         // edgeOfC(x): a land cell of the east (regionC) next to x, without a building, at most one level away
         public bool EdgeOfC(int x)
         {
-            int i = x % land.W, j = x / land.W, l = land.Heights[x];
+            int i = x % land.W, j = x / land.W; double l = land.Lvl(x);
             for (int q = 0; q < 4; q++)
             {
                 int ni = i + DX[q], nj = j + DZ[q];
                 if (!land.Inb(ni, nj)) continue;
                 int nc = land.Idx(ni, nj);
-                if (lands.RegionC[nc] == 1 && land.Heights[nc] >= 2 && land.Bld[nc] == 0 && Math.Abs(land.Heights[nc] - l) <= 1.01) return true;
+                if (lands.RegionC[nc] == 1 && land.Heights[nc] >= 2 && land.BridgeAt[nc] == 0 && land.Bld[nc] == 0 && Math.Abs(land.Heights[nc] - l) <= 1.01) return true;
             }
             return false;
         }
@@ -802,7 +802,7 @@ namespace TerraMir.Core
             {
                 if (RegrowT[c] > 0)
                 {
-                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2 || (EarthBusy != null && EarthBusy(c))) RegrowT[c] = 0;
+                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2 || land.BridgeEnd[c] != 0 || (EarthBusy != null && EarthBusy(c))) RegrowT[c] = 0;
                     else if ((RegrowT[c] -= st) <= 0) { RegrowT[c] = 0; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; ch = true; }
                 }
                 if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }

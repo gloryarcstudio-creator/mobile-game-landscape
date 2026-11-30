@@ -49,7 +49,7 @@ namespace TerraMir.Core
         public bool Hidden(int c)
         {
             int k = Land.Region[c];
-            return (k != 0 && !LandOpen(k)) || (RegionD[c] == 1 && !FoundD) || (RegionB[c] == 1 && !Found) || (RegionC[c] == 1 && !FoundC);
+            return (k != 0 && !LandOpen(k)) || (RegionD[c] == 1 && !FoundD && Land.BridgeAt[c] == 0) || (RegionB[c] == 1 && !Found) || (RegionC[c] == 1 && !FoundC && Land.BridgeAt[c] == 0);
         }
 
         // function coastIndex73(src): distance (up to 6) from the nearest natural land cell, and that cell
