@@ -79,7 +79,7 @@ namespace TerraMir.Tests
         public void CostsAndVariantsAreThePrototypes()
         {
             Assert.AreEqual("4 бревна", Construction.CostText("house"));
-            Assert.AreEqual("4 бревна", Construction.CostText("lumber"));
+            Assert.AreEqual("3 бревна", Construction.CostText("lumber"), "B.lumber.wood = 3 in the running prototype");
             Assert.AreEqual("3 бревна", Construction.CostText("gather"));
             Assert.AreEqual("бревно", Construction.Plur(21, "бревно", "бревна", "брёвен"));
             Assert.AreEqual("брёвен", Construction.Plur(12, "бревно", "бревна", "брёвен"));

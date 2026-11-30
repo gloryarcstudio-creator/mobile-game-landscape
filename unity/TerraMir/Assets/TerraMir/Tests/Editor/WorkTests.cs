@@ -54,7 +54,7 @@ namespace TerraMir.Tests
             Assert.AreEqual("Готово: Дом лесорубов. Работников: 1", said.Last());
             Assert.AreEqual(1, folk.WorkersOf(b));
             Assert.AreEqual(4, folk.FreeFolk());
-            Assert.AreEqual("Работники 1 из 2 · свободны 4", sites.Info(b));
+            Assert.AreEqual("Работники 1 из 2 · свободны 4. Улучшение, +1 работник: Дерево 7", sites.Info(b));
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace TerraMir.Tests
             works.Stock.Wood = Folk.STORE_BASE;   // full before the lodge opens
             Assert.IsTrue(Run(() => b.Done, 60));
             Assert.IsTrue(folk.FullOf("lumber"));
-            Assert.AreEqual("Работники 1 из 2 · свободны 4 · склад полон", sites.Info(b));
+            Assert.AreEqual("Работники 1 из 2 · свободны 4 · склад полон. Улучшение, +1 работник: Дерево 7", sites.Info(b));
             var cutter = folk.People.First(f => f.Role == b);
             Run(() => false, 10);
             Assert.AreNotEqual("chop", cutter.JobKind, "nobody fells trees into a full store");
@@ -125,7 +125,7 @@ namespace TerraMir.Tests
             var h = sites.Place(15, 13, "house");
             Assert.AreEqual("Строится: 0%", sites.Info(h));
             Assert.IsTrue(Run(() => h.Done, 60));
-            Assert.AreEqual("Место для 2 жителей", sites.Info(h));
+            Assert.AreEqual("Свободные места для новосёлов · 2 места · Улучшить: Дерево 6", sites.Info(h));
         }
 
         [Test]

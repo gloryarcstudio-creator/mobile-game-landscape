@@ -1,4 +1,4 @@
-// Draws the buildings the player adds (step U11): a building site rises from the ground as the residents work
+// Draws the buildings the player adds (step U11) and their upgraded levels (U16): a building site rises from the ground as the residents work
 // (scale y .1 + .9 × progress, with the scaffold around it), and gives a little jump when it is finished (pops).
 // Also the see-through green or red outline of the place being chosen (ghostHouse). The meshes are the
 // prototype's own (GEO.bay_cottage1_v0..2, GEO.lumber, GEO.gather, scaffoldGeo), flat shaded like matFlat.
@@ -29,7 +29,7 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
                 if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
-            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_lumber", "bld_gather", "scaffold" })
+            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
@@ -59,7 +59,7 @@ namespace TerraMir
             return m;
         }
 
-        public static string MeshName(string t, int i, int j) => t == "house" ? "bld_house_v" + Construction.HouseVariant(i, j) : "bld_" + t;
+        static string MeshName(string t, int i, int j, int lvl = 1) => Construction.MeshName(t, i, j, lvl);
 
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
@@ -75,7 +75,7 @@ namespace TerraMir
             for (int q = View.StartBuildings; q < sites.List.Count; q++)
             {
                 var b = sites.List[q];
-                if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J), out var mesh)) continue;
+                if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 Vector3 scale;
                 if (!b.Done) scale = new Vector3(1, (float)(.1 + .9 * System.Math.Min(1, b.Prog)), 1);

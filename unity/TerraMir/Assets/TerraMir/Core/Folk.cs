@@ -63,6 +63,11 @@ namespace TerraMir.Core
 
         public readonly List<Person> People = new List<Person>();
         public readonly byte[] Mark;                            // 1 on cells the player marked for clearing
+        public readonly Dictionary<int, string> Homes = new Dictionary<int, string>();   // bay.homes: resident -> "i,j" of the house
+        static readonly string[] FOLK_NAMES = { "Мила", "Тихон", "Ива", "Савва", "Лада", "Матвей", "Вера", "Яков", "Нина", "Фома", "Зоя", "Лука", "Ася", "Прохор", "Тая", "Клим", "Уля", "Назар", "Рада", "Ефим", "Даша", "Глеб", "Поля", "Остап", "Майя", "Демид", "Варя", "Игнат" };
+
+        // folkName(k)
+        public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly List<Dying> DyingList = new List<Dying>();
         public readonly Stock Stock;
@@ -107,7 +112,7 @@ namespace TerraMir.Core
 
         public void Spawn(int n)
         {
-            People.Clear();
+            People.Clear(); Homes.Clear();
             for (int k = 0; k < n; k++) { HallSpot(k * 3 + 5, out double x, out double z); Add(x, z); }
         }
 
@@ -189,6 +194,14 @@ namespace TerraMir.Core
         {
             foreach (var f in People) if (f.Role == b) { Abort(f); f.Role = null; return true; }
             return false;
+        }
+
+        // upgradeB: every worker of b goes free (unassign), and their number is kept for when it is done
+        public int ReleaseWorkers(Building b)
+        {
+            int n = 0;
+            foreach (var f in People) if (f.Role == b) { Abort(f); f.Role = null; n++; }
+            return n;
         }
 
         // finishBuilding for a workplace: need = max(1, keepW) workers, from residents without a job or a load first

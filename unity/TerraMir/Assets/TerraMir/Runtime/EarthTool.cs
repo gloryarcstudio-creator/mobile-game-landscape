@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U15";
+        public const string Cycle = "U16";
 
         public LandView View;
         public CameraRig Rig;
@@ -423,18 +423,23 @@ namespace TerraMir
             }
             if (selB != null && !earthMode && !clearMode && !buildMode)
             {
-                // the building panel: name, what it is doing, and workers − / + for a workplace
+                // the building panel: name, what it is doing, «Улучшить» (pAct) and workers − / + for a workplace
                 var d = Construction.Kinds.TryGetValue(selB.T, out var kd) ? kd : null;
                 bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
-                float bw = Mathf.Min(right - left, 520 * u), bh = 52 * u, bx = left, by = above - bh;
+                bool up = Construction.UpCost(selB) != null && selB.T != "market";
+                string info = View.Sites.Info(selB);
+                float bw = Mathf.Min(right - left, 620 * u), bx = left;
+                float pb = w ? 48 * u : 0, ub = up ? W("Улучшить") : 0, tw = bw - 2 * pb - ub - 5 * gap;
+                float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(info), tw)), by = above - bh;
                 var bar = new Rect(bx, by, bw, bh);
                 drawn.Add(bar);
                 GUI.Box(bar, GUIContent.none, box);
-                float pb = w ? 48 * u : 0;
                 labelBold.normal.textColor = Color.white;
-                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - 2 * pb - 4 * gap, 22 * u), d != null ? d.Name : selB.T, labelBold);
-                GUI.Label(new Rect(bx + gap, by + 24 * u, bw - 2 * pb - 4 * gap, 26 * u), View.Sites.Info(selB), label);
+                GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), Construction.DisplayName(selB), labelBold);
+                GUI.Label(new Rect(bx + gap, by + 24 * u, tw, bh - 26 * u), info, label);
+                float cy = by + (bh - 40 * u) * .5f;
+                if (up && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), "Улучшить", true)) View.Sites.Upgrade(selB);
                 if (w)
                 {
                     if (Button(new Rect(bx + bw - 2 * pb - 2 * gap, by + 6 * u, pb, bh - 12 * u), "−", false, n > 0)) View.Folk.RemoveWorker(selB);

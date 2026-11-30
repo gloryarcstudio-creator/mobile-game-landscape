@@ -40,8 +40,8 @@ namespace TerraMir.Core
         public const double BUILD_K = 1.5;
         public static readonly Dictionary<string, BuildKind> Kinds = new Dictionary<string, BuildKind>
         {
-            { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5, Desc = "Место для 2 жителей. Потом дом можно улучшить." } },   // bayDesigns.house over B.house
-            { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 4, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
+            { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5, Desc = "Два места для жителей. Можно надстроить мансарду." } },
+            { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 3, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
             // the buildings of a new game: names, and what restoring a ruin costs (shown in the panel)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -60,6 +60,27 @@ namespace TerraMir.Core
             { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 } } },
         };
         public static readonly string[] Menu = { "house", "lumber", "gather" };   // the quick menu at the start
+
+        // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
+        // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
+        public static readonly Dictionary<string, int[][]> UP = new Dictionary<string, int[][]>
+        {
+            { "lumber", new[] { new[] { 7, 0, 0 } } },
+            { "gather", new[] { new[] { 6, 0, 0 } } },
+        };
+        public static readonly Dictionary<string, int[]> BayUp = new Dictionary<string, int[]>
+        {
+            { "cottage", new[] { 6, 0, 0 } }, { "forest", new[] { 7, 0, 0 } }, { "stone", new[] { 0, 0, 8 } }, { "stilt", new[] { 8, 0, 0 } },
+        };
+        public static readonly Dictionary<string, string> UpTxt = new Dictionary<string, string>
+        {
+            { "house", "+2 жителя" }, { "farm", "+1 еда с урожая" }, { "market", "новые обмены" }, { "store", "ещё +30 вместимости" },
+        };
+        public static readonly Dictionary<string, string[]> StyleNames = new Dictionary<string, string[]>
+        {
+            { "cottage", new[] { "Дом с крыльцом", "Дом с мансардой" } }, { "forest", new[] { "Лесной сруб", "Лесной теремок" } },
+            { "stone", new[] { "Дом каменщика", "Каменный особняк" } }, { "stilt", new[] { "Дом на сваях", "Дом с галереей" } },
+        };
 
         public readonly List<Building> List = new List<Building>();
         public readonly LandShape Land;
@@ -161,12 +182,13 @@ namespace TerraMir.Core
         public string LockReason(string kind) => "";
 
         // lack(d)
-        public string Lack(string kind)
+        public string Lack(string kind) { var d = Kinds[kind]; return Lack(d.Wood, d.Planks, d.Stone); }
+
+        public string Lack(int wood, int planks, int stone)
         {
-            var d = Kinds[kind];
-            if (d.Wood > Stock.Wood) return "Не хватает дерева: нужно " + d.Wood + ", есть " + Stock.Wood;
-            if (d.Planks > Stock.Planks) return "Не хватает досок: нужно " + d.Planks + ", есть " + Stock.Planks;
-            if (d.Stone > Stock.Stone) return "Не хватает камня: нужно " + d.Stone + ", есть " + Stock.Stone;
+            if (wood > Stock.Wood) return "Не хватает дерева: нужно " + wood + ", есть " + Stock.Wood;
+            if (planks > Stock.Planks) return "Не хватает досок: нужно " + planks + ", есть " + Stock.Planks;
+            if (stone > Stock.Stone) return "Не хватает камня: нужно " + stone + ", есть " + Stock.Stone;
             return "";
         }
 
@@ -278,7 +300,7 @@ namespace TerraMir.Core
             {
                 int need = Math.Max(1, b.KeepW); b.KeepW = 0;
                 int got = Folk != null ? Folk.Staff(b, need, MaxW(b)) : 0;
-                Toast?.Invoke("Готово: " + d.Name + (got > 0 ? ". Работников: " + got : ". Свободных жителей нет"), false);
+                Toast?.Invoke((b.Lvl > 1 ? "Улучшено: " : "Готово: ") + d.Name + (got > 0 ? ". Работников: " + got : ". Свободных жителей нет"), false);
             }
             Finished?.Invoke(b);
         }
@@ -309,7 +331,69 @@ namespace TerraMir.Core
         }
 
         // maxW(b): upgrades add one more later
-        public static int MaxW(Building b) => Kinds.TryGetValue(b.T, out var d) ? d.Max : 0;
+        // maxW(b): a workplace upgraded to level 2 takes one worker more
+        public static int MaxW(Building b) => (Kinds.TryGetValue(b.T, out var d) ? d.Max : 0) + (b.Lvl >= 2 && UP.ContainsKey(b.T) && !UpTxt.ContainsKey(b.T) ? 1 : 0);
+
+        // upCost(b): wood, planks, stone for the next level, null when there is none
+        public static int[] UpCost(Building b)
+        {
+            if (!b.Done || b.Ruin) return null;
+            if (b.T == "house") return b.Lvl == 1 && BayUp.TryGetValue(b.Style ?? "cottage", out var c) ? c : null;
+            return UP.TryGetValue(b.T, out var u) && b.Lvl >= 1 && b.Lvl - 1 < u.Length ? u[b.Lvl - 1] : null;
+        }
+
+        // upgradeB(k): pay, let the workers go (they come back when it is done, keepW), and build the next level
+        public bool Upgrade(Building b)
+        {
+            var cost = b != null ? UpCost(b) : null;
+            if (cost == null) return false;
+            string miss = Lack(cost[0], cost[1], cost[2]);
+            if (miss.Length > 0) { Toast?.Invoke(miss, true); return false; }
+            Stock.Wood -= cost[0]; Stock.Planks -= cost[1]; Stock.Stone -= cost[2];
+            b.KeepW = Folk != null ? Folk.ReleaseWorkers(b) : 0;
+            b.Lvl++; b.Done = false; b.Prog = 0; b.Nb = 0; b.Pop = -1;
+            Version++;
+            Toast?.Invoke("Перестройка начата", false);
+            Folk?.Wake();
+            return true;
+        }
+
+        // the panel's name: a finished house goes by its style and level (bayName in syncBayUI)
+        public static string DisplayName(Building b)
+        {
+            if (b.T == "house" && b.Done && StyleNames.TryGetValue(b.Style ?? "cottage", out var n)) return n[b.Lvl > 1 ? 1 : 0];
+            return Kinds.TryGetValue(b.T, out var d) ? d.Name : b.T;
+        }
+
+        // settlePeople(): the newcomers (from the sixth resident on) keep their home while it has room,
+        // otherwise they take the first house with room; a house has 2 places per level
+        public void Settle()
+        {
+            if (Folk == null) return;
+            var keys = new List<string>(); var rooms = new Dictionary<string, int>();
+            foreach (var b in List)
+                if (b.T == "house" && (b.Done || b.Lvl > 1))
+                {
+                    string key = b.I + "," + b.J;
+                    if (!rooms.ContainsKey(key)) keys.Add(key);
+                    rooms[key] = 2 * b.Lvl;
+                }
+            for (int i = Folk.START_FOLK; i < Folk.People.Count; i++)
+            {
+                if (Folk.Homes.TryGetValue(i, out string id) && rooms.TryGetValue(id, out int left) && left > 0) { rooms[id] = left - 1; continue; }
+                foreach (string key in keys) if (rooms[key] > 0) { Folk.Homes[i] = key; rooms[key]--; break; }
+            }
+        }
+
+        // homePeople(b): the names of the residents who live in this house
+        public List<string> HomePeople(Building b)
+        {
+            var names = new List<string>();
+            if (Folk == null) return names;
+            string key = b.I + "," + b.J;
+            for (int i = 0; i < Folk.People.Count; i++) if (Folk.Homes.TryGetValue(i, out string id) && id == key) names.Add(Folk.Name(i));
+            return names;
+        }
 
         // costText(d): "Дерево 6 · Доски 10"
         public static string CostText(int wood, int planks, int stone)
@@ -327,10 +411,19 @@ namespace TerraMir.Core
             if (!Kinds.TryGetValue(b.T, out var d)) return "";
             if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
             if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%";
+            var up = UpCost(b);
+            string upText = up != null && b.T != "market" ? ". Улучшение, " + (UpTxt.TryGetValue(b.T, out string ut) ? ut : "+1 работник") + ": " + CostText(up[0], up[1], up[2]) : "";
             if (d.Max > 0)
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
-                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : "");
-            if (b.T == "house") return "Место для " + 2 * b.Lvl + " жителей";
+                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : "") + upText;
+            if (b.T == "house")
+            {
+                // syncBayUI: who lives here, the places, and the upgrade
+                Settle();
+                var owners = HomePeople(b);
+                return (owners.Count > 0 ? "Живут: " + string.Join(", ", owners) : "Свободные места для новосёлов") + " · " + 2 * b.Lvl + " места"
+                       + (up != null ? " · Улучшить: " + CostText(up[0], up[1], up[2]) : "");
+            }
             if (b.T == "hall")
             {
                 int hn = HouseN(), need = ComfortNeed();
@@ -339,6 +432,11 @@ namespace TerraMir.Core
             }
             return "";
         }
+
+        // geoFor(b), as a name in meshes.json: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded
+        // workplace (step U16)
+        public static string MeshName(string t, int i, int j, int lvl = 1) =>
+            t == "house" ? "bld_house" + (lvl >= 2 ? "2" : "") + "_v" + HouseVariant(i, j) : "bld_" + t + (lvl >= 2 ? "2" : "");
 
         // the house variant the prototype draws: GEO['bay_cottage1_v' + floor(hash(i+283, j+71) * 3)]
         public static int HouseVariant(int i, int j) => (int)Math.Floor(TerraMath.Hash(i + 283, j + 71) * 3);

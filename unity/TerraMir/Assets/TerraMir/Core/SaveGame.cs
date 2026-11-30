@@ -1,7 +1,8 @@
 // Saving and loading the game (step U14), in the prototype's save() format (v: 2) for the parts ported so far:
 // h levels, r rock, o objects (cell, type pairs), mk marks, pa paths, sec caches, b buildings (t, i, j, style,
 // done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
-// the open lands (found, fc, f4, fx), didEarth, and pop (how many residents).
+// the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
+// lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here).
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -37,6 +38,7 @@ namespace TerraMir.Core
         public int[] rg;
         public bool didEarth;
         public int pop;
+        public string[] homes;
     }
 
     public static class SaveGame
@@ -65,13 +67,15 @@ namespace TerraMir.Core
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
+            var homes = new string[folk.People.Count];
+            for (int k = 0; k < homes.Length; k++) homes[k] = folk.Homes.TryGetValue(k, out string h) ? h : "";
             var s = works.Stock;
             return new SaveData
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
-                didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK,
+                didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
             };
         }
 
@@ -130,6 +134,9 @@ namespace TerraMir.Core
             var workers = new int[s.b.Length];
             for (int k = 0; k < workers.Length; k++) workers[k] = Math.Max(0, s.b[k].workers);
             folk.Restore(Math.Min(Math.Max(s.pop, Folk.START_FOLK), MaxPop), s.rg, workers);
+            if (s.homes != null)
+                for (int k = 0; k < s.homes.Length && k < folk.People.Count; k++)
+                    if (!string.IsNullOrEmpty(s.homes[k])) folk.Homes[k] = s.homes[k];
             land.ObjVersion++;
             return true;
         }
