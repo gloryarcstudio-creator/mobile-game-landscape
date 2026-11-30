@@ -64,7 +64,7 @@ namespace TerraMir.Tests
             int checkedN = 0;
             foreach (var d in Meshes().meshes)
             {
-                var list = all[d.name];
+                if (!all.TryGetValue(d.name, out var list)) continue;   // the residents' meshes are not flora
                 for (int q = 0; q * 16 + 15 < d.first.Length; q++)
                 {
                     var p = list[q]; int o = q * 16;
