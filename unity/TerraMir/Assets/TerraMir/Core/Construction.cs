@@ -351,6 +351,16 @@ namespace TerraMir.Core
             var b = new Building { T = kind, I = i, J = j, Style = kind == "house" ? "cottage" : null };
             List.Add(b);
             byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
+            // a buried cache under the foundation, and now and then a piece of the second collection (step U29)
+            string cache = "";
+            foreach (int c in Cells(kind, i, j)) { string got = Works.OpenCache(c); if (got.Length > 0) cache = got; }
+            var jr = Folk?.Journal;
+            if (jr != null)
+            {
+                if (cache.Length > 0) jr.Note("Строители нашли под фундаментом старый тайник: " + cache, 4.4, 1.1, false);
+                int fi = jr.RollFind(1, .18, 7);
+                if (fi >= 0) jr.GainFind(1, fi, "Строители нашли в земле", cache.Length > 0 ? 5.8 : 1.4);
+            }
             foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
             Version++;
             bool free = Folk != null && Folk.FreeFolk() > 0;
@@ -386,6 +396,14 @@ namespace TerraMir.Core
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
                 if (b.T != "mill" && b.T != "oldq" && b.T != "garden") Folk?.StartFest(12);   // a festival for the old places (step U28)
                 Toast?.Invoke(RestoredText(b.T), false);
+                // a piece of the second collection for sure; after the watchtower it waits for the islet's news (step U29)
+                var jr = Folk?.Journal;
+                if (jr != null)
+                {
+                    int fi = jr.RollFind(1, 1, 1);
+                    bool isle = List.Exists(x => x.T == "obs");
+                    if (fi >= 0) jr.GainFind(1, fi, "В руинах нашли", b.T == "tower" && isle && !Lands.FoundD ? 12 : 5.2);
+                }
             }
             Finished?.Invoke(b);
         }

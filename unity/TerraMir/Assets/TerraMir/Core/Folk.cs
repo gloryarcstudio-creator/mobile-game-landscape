@@ -46,6 +46,8 @@ namespace TerraMir.Core
             public bool Load;            // f.load: a workshop's worker carries its raw stuff from the store (step U25)
             public string JobPr;         // f.job.pr: the workshop kind whose raw stuff is being worked
             public bool Cheer;           // f.cheer: at the festival by the hall, hopping while it lasts (step U28)
+            public int FindS = -1, FindI; // f.find: a piece of a collection carried home with the load (step U29)
+            public string FindWho;
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -594,12 +596,15 @@ namespace TerraMir.Core
                 if (k == Flora.T_TREE) { f.CarryR = "wood"; f.CarryN = GAIN_TREE; }
                 else if (k == Flora.T_BOULDER) { f.CarryR = "stone"; f.CarryN = GAIN_ROCK; }
                 else { f.CarryR = "food"; f.CarryN = k == Flora.T_BUSH ? GAIN_BUSH : 1; }
+                if (k == Flora.T_TREE) Fnd(f, 3, 1 / 18.0, 30, "Жители нашли при расчистке");
+                else if (k == Flora.T_BOULDER) Fnd(f, 4, 1 / 7.0, 12, "Жители нашли под валуном");
             }
             else if (kind == "chop")
             {
                 if (k != Flora.T_TREE) return;
                 RemoveObj(c); RegrowT[c] = (float)(26 + R() * 14);   // lumberjacks replant what they cut
                 f.CarryR = "wood"; f.CarryN = GAIN_TREE;
+                Fnd(f, 3, 1 / 18.0, 30, "Лесорубы нашли в лесу");
             }
             else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
             else
@@ -608,6 +613,14 @@ namespace TerraMir.Core
                 land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.ObjVersion++;
                 f.CarryR = "food"; f.CarryN = GAIN_BUSH;
             }
+        }
+
+        // finishGather's fnd: a piece of a collection may turn up; it goes home with the load (step U29)
+        void Fnd(Person f, int s, double ch, int pity, string who)
+        {
+            if (Journal == null) return;
+            int q = Journal.RollFind(s, ch, pity);
+            if (q >= 0) { f.FindS = s; f.FindI = q; f.FindWho = who; }
         }
 
         // deposit(f)
@@ -626,6 +639,7 @@ namespace TerraMir.Core
             if (Stock.Get(f.CarryR) >= STORE_BASE && fullSaid.Add(f.CarryR))
                 Toast?.Invoke("Склад полон: " + ResName[f.CarryR] + ". Добытчики отдыхают. Постройте или улучшите склад", false);
             f.CarryR = null; f.CarryN = 0;
+            if (f.FindS >= 0) { int s = f.FindS; f.FindS = -1; Journal?.GainFind(s, f.FindI, f.FindWho); }
         }
 
         public void Rescue(Person f)

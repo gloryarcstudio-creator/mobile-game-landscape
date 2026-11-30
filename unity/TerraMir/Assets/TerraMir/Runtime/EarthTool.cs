@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U28";
+        public const string Cycle = "U29";
 
         public LandView View;
         public CameraRig Rig;
@@ -38,6 +38,11 @@ namespace TerraMir
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
         string toastMsg; bool toastBad; float toastUntil;
+        // step U29: toasts that come later (setTimeout) and the finds' queue (noteFind/nextFind: one after another)
+        struct LaterToast { public float At, Secs; public string Msg; public bool Queued; }
+        readonly List<LaterToast> later = new List<LaterToast>();
+        readonly Queue<KeyValuePair<string, float>> findQ = new Queue<KeyValuePair<string, float>>();
+        float findFree;
         float resetArm = -1;              // «Начать мир заново» asks again until this time
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
@@ -51,7 +56,7 @@ namespace TerraMir
         {
             cam = Rig.GetComponent<Camera>();
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
-            Works.Toast += (msg, bad) => Toast(msg, bad);
+            Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
@@ -59,6 +64,8 @@ namespace TerraMir
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
+            View.Folk.Journal.Later += (msg, secs, delay, queued) =>
+                later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
         }
@@ -304,8 +311,27 @@ namespace TerraMir
             if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); View.Discovery.AfterChange(); }
         }
 
+        // the later toasts whose time has come; a queued one waits until the find before it has been read
+        void LaterToasts()
+        {
+            float now = Time.unscaledTime;
+            for (int k = 0; k < later.Count;)
+            {
+                var q = later[k];
+                if (now < q.At) { k++; continue; }
+                later.RemoveAt(k);
+                if (q.Queued) findQ.Enqueue(new KeyValuePair<string, float>(q.Msg, q.Secs)); else Toast(q.Msg, false, q.Secs);
+            }
+            if (findQ.Count > 0 && now >= findFree)
+            {
+                var f = findQ.Dequeue();
+                Toast(f.Key, false, f.Value); findFree = now + f.Value + .25f;
+            }
+        }
+
         void Update()
         {
+            LaterToasts();
             Rig.PanEnabled = !earthMode && !Placing && !pathMode;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;

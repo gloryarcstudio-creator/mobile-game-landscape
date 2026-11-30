@@ -4,8 +4,10 @@
 // A touch is a transaction: SaveCheckpoint() when the finger goes down, Rollback() on a second finger or a
 // cancelled touch, Finish() when the finger lifts (that is what «↶ Назад» undoes).
 // Not here yet, because the things they protect are not in Unity yet: trees, bushes, boulders, decorations,
-// buildings, bridges, stairs and fishing decks (earthReason), the residents' paths (reach, op.bad/lost/blocked),
-// buried caches and finds. They come with stage 3.
+// buildings, bridges, stairs and fishing decks (earthReason), the residents' paths (reach, op.bad/lost/blocked).
+// Step U29: lowering a cell opens a buried cache there (openCache: 6 planks, 8 stone or 10 food, by the cell), a
+// path under water goes, and Dug tells the journal how many cells were dug (a coin of the first collection may
+// turn up, see Journal.RollFind).
 using System;
 using System.Collections.Generic;
 
@@ -40,6 +42,7 @@ namespace TerraMir.Core
         public int Brush = 1;           // 1 or 3
         public EarthOp Op { get; private set; }
         public event Action<string, bool> Toast;  // message, bad
+        public event Action<int, string> Dug;     // confirmOp('earth'): cells lowered, the cache's gift or ""
 
         readonly List<EarthOp> undo = new List<EarthOp>(); // earthUndo: the change before each stroke, newest last
         public int UndoCount => undo.Count;
@@ -257,9 +260,29 @@ namespace TerraMir.Core
             if (Op == null) return false;
             if (Op.Stone > Stone) { Toast?.Invoke("Не хватает камня: нужно " + Op.Stone + ", есть " + Stone + ". Расчистите валуны", true); return false; }
             undo.Clear(); Stone -= Op.Stone;
-            foreach (var kv in Op.Cells) { Land.Heights[kv.Key] = kv.Value; Land.SetTarget(kv.Key, kv.Value); Surface.Activate(kv.Key); }
+            string loot = ""; int dug = 0;
+            foreach (var kv in Op.Cells)
+            {
+                int c = kv.Key, nh = kv.Value;
+                if (nh < Land.Heights[c]) { string q = OpenCache(c); if (q.Length > 0) loot = q; dug++; }
+                Land.Heights[c] = nh; if (nh < 2) Land.Path[c] = 0;
+                Land.SetTarget(c, nh); Surface.Activate(c);
+            }
+            if (loot.Length > 0) Toast?.Invoke("Под землёй нашёлся старый тайник: " + loot, false);
             ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null;
+            Dug?.Invoke(dug, loot);
             return true;
+        }
+
+        // openCache(c): a buried cache is found by digging there or by building on top of it; "" when there is none
+        public string OpenCache(int c)
+        {
+            if (Land.Secret[c] == 0) return "";
+            Land.Secret[c] = 0; Surface?.Activate(c);
+            int pick = (int)Math.Floor(TerraMath.Hash(c, 7) * 3);
+            if (pick == 0) { Stock.Planks += 6; return "6 досок"; }
+            if (pick == 1) { Stock.Stone += 8; return "8 камня"; }
+            Stock.Food += 10; return "10 еды";
         }
 
         // «Отмена» (cancelOp): the ground goes back, nothing is paid

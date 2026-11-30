@@ -2,8 +2,11 @@
 // fourteen goals in order (a reached goal stays reached: gDone), thirty-seven deeds of the settlement, each with a gift
 // (dDone; a deed done while the game runs gives its gift and a toast), the five collections of finds, and the time
 // spent in the valley (playT). What the port does not have yet counts as not done: bridges, decorations, wishes,
-// finds, the ship's rarities, the sawmill and the buildings of the new lands. The chronicle row, the notebook of
-// sightings, the residents' wishes, the finale and the festival at the hall come with later steps.
+// the ship's rarities and the buildings of the new lands. The chronicle row, the notebook of sightings, the
+// residents' wishes and the finale come with later steps.
+// Step U29: the finds themselves (rollFind, gainFind): a piece of a collection turns up now and then when the ground
+// is dug, a building is begun or a ruin restored, a tree or a boulder cleared or a tree felled; a full collection
+// gives its gift and a festival. Their toasts wait their turn (noteFind), see Later.
 using System;
 using System.Collections.Generic;
 
@@ -37,7 +40,11 @@ namespace TerraMir.Core
 
         public readonly bool[] GDone, DDone;
         public readonly int[] DeedVals;
-        public readonly int[] Finds = new int[5];   // a bit mask of the four finds per collection (fd); finds are not ported yet
+        public readonly int[] Finds = new int[5];   // a bit mask of the four finds per collection (fd)
+        public readonly int[] FindP = new int[5];   // findP: tries since the last find of each collection (not saved)
+        public Func<double> Rand;                   // Math.random() for rollFind; tests may set it
+        // a toast that comes later (setTimeout) or waits for the one before it (noteFind's queue): message, seconds, delay, queued
+        public event Action<string, double, double, bool> Later;
         public int WishN;                           // wishes fulfilled (wishN); wishes are not ported yet
         public double PlayT;                        // seconds in the valley (playT)
         public bool Ready;                          // unlockReady: after the first check, deeds give gifts and goals are told
@@ -52,6 +59,9 @@ namespace TerraMir.Core
         public Journal(LandShape land, Lands lands, Earthworks works, Construction sites, Folk folk)
         {
             this.land = land; this.lands = lands; this.works = works; this.sites = sites; this.folk = folk;
+            var rnd = new Random(29); Rand = rnd.NextDouble;
+            if (works != null) works.Dug += OnDug;
+            if (folk != null) folk.Journal = this;
             Goals = new[]
             {
                 G("Расширьте террасу в режиме «Земля»", () => works.DidEarth),
@@ -127,6 +137,48 @@ namespace TerraMir.Core
         static int Bits(int m) => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
         public int FindsN() { int n = 0; foreach (int m in Finds) n += Bits(m); return n; }
         public int SetsDone() { int n = 0; foreach (int m in Finds) if (m == 15) n++; return n; }
+
+        // ---------- finds (step U29) ----------
+
+        public void Note(string msg, double seconds, double delay, bool queued) => Later?.Invoke(msg, seconds, delay, queued);
+
+        // rollFind(s, ch, pity): a missing piece of collection s, or -1; `pity` tries in a row guarantee one;
+        // the restored observatory doubles the chance and halves the tries
+        public int RollFind(int s, double ch, int pity)
+        {
+            if (Finds[s] == 15) return -1;
+            if (sites.WorksAs("obs")) { ch *= 2; pity = (int)Math.Ceiling(pity / 2.0); }
+            FindP[s]++;
+            if (Rand() >= ch && FindP[s] < pity) return -1;
+            FindP[s] = 0;
+            var miss = new List<int>();
+            for (int i = 0; i < 4; i++) if ((Finds[s] >> i & 1) == 0) miss.Add(i);
+            return miss[(int)Math.Floor(Rand() * miss.Count)];
+        }
+
+        // gainFind(s, i, who, x, z, delay): the piece goes into its collection; a full one gives its gift and a festival
+        public void GainFind(int s, int i, string who, double delay = 0)
+        {
+            if (i < 0 || i > 3 || (Finds[s] >> i & 1) != 0) return;
+            Finds[s] |= 1 << i; Version++;
+            var F = FINDS[s]; bool full = Finds[s] == 15;
+            string msg; double sec;
+            if (full)
+            {
+                works.Stock.Add(F.R, F.RN); folk?.StartFest(10); sec = 5.6;
+                msg = "Коллекция «" + F.Name + "» собрана: " + string.Join(", ", F.Items) + ". Жители празднуют и дарят: " + GiftText(F.R, F.RN)
+                      + (sites.WorksAs("museum") ? ". В кабинете находок стало уютнее" : "");
+            }
+            else { sec = 4.2; msg = who + ": " + F.Items[i] + ". Коллекция «" + F.Name + "»: " + Bits(Finds[s]) + " из 4. Все находки в журнале"; }
+            Note(msg, sec, delay, true);
+        }
+
+        // confirmOp('earth'): a cache dug up gives a coin for sure, plain digging now and then (6 % a cell, at most 40 %)
+        void OnDug(int dug, string loot)
+        {
+            int q = loot.Length > 0 ? RollFind(0, 1, 1) : dug > 0 ? RollFind(0, Math.Min(.4, dug * .06), 8) : -1;
+            if (q >= 0) GainFind(0, q, loot.Length > 0 ? "В тайнике лежала" : "В земле нашлась", loot.Length > 0 ? 2.4 : .7);
+        }
 
         // neighbourhood284(): path cells round the finished houses (two cells out, three on the far side)
         int Neighbourhood()

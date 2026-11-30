@@ -60,6 +60,7 @@ namespace TerraMir.Core
         public SavedBay bay;  // the crossing to the fishers (step U20)
         public int[] gd, dd;  // the journal (step U22): reached goals and done deeds, 1 at their index (gDone, dDone)
         public int pt;        // seconds in the valley (playT)
+        public int[] fd;      // the finds (step U29): a bit mask of four per collection, only once one is found
     }
 
     public static class SaveGame
@@ -101,6 +102,7 @@ namespace TerraMir.Core
                 bay = CaptureBay(folk),
                 gd = Flags(folk.Journal?.GDone), dd = Flags(folk.Journal?.DDone),
                 pt = folk.Journal != null ? (int)Math.Floor(folk.Journal.PlayT + .5) : 0,   // Math.round
+                fd = folk.Journal != null && folk.Journal.FindsN() > 0 ? (int[])folk.Journal.Finds.Clone() : null,
             };
         }
 
@@ -204,6 +206,7 @@ namespace TerraMir.Core
                 for (int k = 0; k < jr.GDone.Length; k++) jr.GDone[k] = s.gd != null && k < s.gd.Length && s.gd[k] != 0;
                 for (int k = 0; k < jr.DDone.Length; k++) jr.DDone[k] = s.dd != null && k < s.dd.Length && s.dd[k] != 0;
                 jr.PlayT = Math.Max(0, s.pt);
+                for (int q = 0; q < 5; q++) { jr.Finds[q] = s.fd != null && q < s.fd.Length ? s.fd[q] & 15 : 0; jr.FindP[q] = 0; }
             }
             land.ObjVersion++;
             return true;
