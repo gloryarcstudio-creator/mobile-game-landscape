@@ -463,7 +463,8 @@
     "kraby-prividenia": "node shot.js \"\" life480.js",
     "trubkozub": "node shot.js \"\" life481.js",
     "priboj": "node shot.js \"\" life482.js",
-    "serval": "node shot.js \"\" life483.js"
+    "serval": "node shot.js \"\" life483.js",
+    "ryby-hirurgi": "node shot.js \"\" life484.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
