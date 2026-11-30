@@ -33,6 +33,8 @@ namespace TerraMir.Core
         public int Max;              // workers it takes (B[t].max), 0 for a house
         public string Desc = "";
         public int[] Restore;        // wood, planks, stone to restore a ruin
+        public bool One;             // B[t].one: only one in the settlement
+        public string Ok = "";       // B[t].ok: the panel line of a finished building that takes no workers
     }
 
     public sealed class Construction
@@ -43,6 +45,7 @@ namespace TerraMir.Core
             { "house", new BuildKind { Name = "Дом с крыльцом", Wood = 4, Time = 5, Desc = "Два места для жителей. Можно надстроить мансарду." } },
             { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 3, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
+            { "pier", new BuildKind { Name = "Причал", Wood = 8, Time = 5, One = true, Desc = "Причал с лодкой. Отсюда можно отправиться к рыбакам.", Ok = "Работает: рыбаки приносят на 1 еды больше" } },
             // the buildings of a new game: names, and what restoring a ruin costs (shown in the panel)
             { "hall", new BuildKind { Name = "Дом управления" } },
             { "oldq", new BuildKind { Name = "Старая каменоломня", Restore = new[] { 6, 10, 0 } } },
@@ -59,7 +62,8 @@ namespace TerraMir.Core
             { "apiary", new BuildKind { Name = "Старая пасека", Restore = new[] { 22, 18, 6 } } },
             { "birdst", new BuildKind { Name = "Птичья станция", Restore = new[] { 16, 20, 8 } } },
         };
-        public static readonly string[] Menu = { "house", "lumber", "gather" };   // the quick menu at the start
+        // the quick menu (showSimple122): a building other than the house is left out while it is locked
+        public static readonly string[] Menu = { "house", "lumber", "gather", "pier" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -178,8 +182,63 @@ namespace TerraMir.Core
 
         bool Reached(string t, int i, int j, byte[] r) => Ring(t, i, j, c => r[c] == 1);
 
-        // lockReason(kind) for the quick menu
-        public string LockReason(string kind) => "";
+        // lockReason(kind) for the quick menu: one pier, after the first woodcutters' lodge (step U18)
+        public string LockReason(string kind)
+        {
+            if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
+            if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
+            return "";
+        }
+
+        // waterAt(c) and navigableCell119(c): water a boat can float on (no bridges yet); an earth change being drawn
+        // counts as land already
+        public bool WaterAt(int c) => Land.Heights[c] <= 1 && Land.Bld[c] == 0;
+
+        public bool Navigable(int c) => Land.Heights[c] <= 1 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Works.Op != null && Works.Op.Cells.ContainsKey(c));
+
+        // openWater(c0): the water at c0 is not a small closed pond: it reaches near the map's edge or 40 cells
+        public bool OpenWater(int c0)
+        {
+            var seen = new HashSet<int> { c0 }; var q = new List<int> { c0 };
+            for (int h = 0; h < q.Count; h++)
+            {
+                int c = q[h], i = c % Land.W, j = c / Land.W;
+                if (i <= 1 || j <= 1 || i >= Land.W - 2 || j >= Land.H - 2 || seen.Count >= 40) return true;
+                for (int d = 0; d < 4; d++)
+                {
+                    int ni = i + DX[d], nj = j + DZ[d];
+                    if (!Land.Inb(ni, nj)) continue;
+                    int nc = Land.Idx(ni, nj);
+                    if (seen.Contains(nc) || !Navigable(nc)) continue;
+                    seen.Add(nc); q.Add(nc);
+                }
+            }
+            return false;
+        }
+
+        // pierLayout(b): the open-water cell of the ring the pier faces (the nearest, with a clear approach) and the
+        // rotation.y that turns the pier towards it, measured between the warped points as the prototype does; -1 and 0 when there is none
+        public int PierBerth(int bi, int bj, out double angle)
+        {
+            double x = bi + 1, z = bj + 1, ox = x + TerraMath.Wdx(x, z), oz = z + TerraMath.Wdz(x, z);
+            int best = -1; double bestScore = double.PositiveInfinity;
+            Ring("pier", bi, bj, c =>
+            {
+                if (!WaterAt(c) || !OpenWater(c)) return false;
+                int i = c % Land.W, j = c / Land.W; double dx = i + .5 - x, dz = j + .5 - z;
+                int clear = 0;
+                for (int d = 0; d < 4; d++) { int ni = i + DX[d], nj = j + DZ[d]; if (Land.Inb(ni, nj) && WaterAt(Land.Idx(ni, nj))) clear++; }
+                double score = Math.Sqrt(dx * dx + dz * dz) - clear * .065 + Math.Sqrt((i - 26.0) * (i - 26.0) + (j - 18.0) * (j - 18.0)) * .001;
+                if (score < bestScore) { bestScore = score; best = c; }
+                return false;
+            });
+            angle = 0;
+            if (best < 0) return -1;
+            double wi = best % Land.W + .5, wj = best / Land.W + .5;
+            double vx = wi + TerraMath.Wdx(wi, wj) - ox, vz = wj + TerraMath.Wdz(wi, wj) - oz, len = Math.Sqrt(vx * vx + vz * vz);
+            angle = Math.Atan2(vx / len, vz / len);
+            return best;
+        }
 
         // lack(d)
         public string Lack(string kind) { var d = Kinds[kind]; return Lack(d.Wood, d.Planks, d.Stone); }
@@ -216,6 +275,7 @@ namespace TerraMir.Core
             var cs = Cells(kind, i, j);
             int h = Land.Heights[Land.Idx(i, j)];
             foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
+            if (Kinds.TryGetValue(kind, out var one) && one.One && List.Exists(o => o.T == kind)) return "Такое здание уже есть";
             foreach (int c in cs) if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
             foreach (int c in cs) if (Land.Heights[c] < 2) return bg == 1 ? "Вся площадка 4×4 должна быть на суше" : "На воде строить нельзя";
             foreach (int c in cs) if (Land.Bld[c] != 0) return "Место занято";
@@ -225,6 +285,7 @@ namespace TerraMir.Core
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
             if (!any) return "Жители не смогут сюда дойти";
+            if (kind == "pier" && !Around(i, j, bg, 1, c => WaterAt(c) && OpenWater(c))) return "Причалу нужна открытая вода Синего пролива";
             // would it cut the way to a building the residents reach now, or leave itself out of reach?
             foreach (int c in cs) Land.Bld[c] = 255;
             var r = Reach();
@@ -233,6 +294,15 @@ namespace TerraMir.Core
             foreach (int c in cs) Land.Bld[c] = 0;
             if (cut) return "Здание перекроет проход";
             return "";
+        }
+
+        // around(d, fn) in placeCheck: the cells within d of the place
+        bool Around(int i, int j, int bg, int d, Func<int, bool> fn)
+        {
+            for (int y = j - d - bg; y <= j + 1 + d + bg; y++)
+                for (int x = i - d - bg; x <= i + 1 + d + bg; x++)
+                    if (Land.Inb(x, y) && fn(Land.Idx(x, y))) return true;
+            return false;
         }
 
         // suggestSpot(kind): a free flat 2×2 place near the hall, next to trees (lumber) or bushes (gather)
@@ -297,6 +367,7 @@ namespace TerraMir.Core
             Version++;
             var d = Kinds[b.T];
             if (b.T == "house" && b.Lvl <= 1) Folk?.HwStart(b);   // a new house gets a housewarming (step U17)
+            if (b.T == "pier") Toast?.Invoke("Причал готов. Нажмите на него, чтобы отправиться через Синий пролив", false);
             if (d.Max > 0)
             {
                 int need = Math.Max(1, b.KeepW); b.KeepW = 0;
@@ -431,7 +502,7 @@ namespace TerraMir.Core
                 return "Склад " + Folk.STORE_BASE + " · жителей " + (Folk != null ? Folk.People.Count : 0) + " из " + PopCap() + " · уют " + Comfort() + " из " + need
                        + " · житель стоит " + FolkPrice() + " еды" + (VeryCozy() ? ". Очень уютно: +1 место в каждом доме" : hn > 0 ? ". Уют " + 2 * need + " даст +1 место в каждом доме" : "");
             }
-            return "";
+            return d.Ok;   // the pier: B.pier.ok
         }
 
         // geoFor(b), as a name in meshes.json: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded

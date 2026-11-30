@@ -1,7 +1,8 @@
 // Draws the buildings the player adds (step U11) and their upgraded levels (U16): a building site rises from the ground as the residents work
 // (scale y .1 + .9 × progress, with the scaffold around it), and gives a little jump when it is finished (pops).
 // Also the see-through green or red outline of the place being chosen (ghostHouse). The meshes are the
-// prototype's own (GEO.bay_cottage1_v0..2, GEO.lumber, GEO.gather, scaffoldGeo), flat shaded like matFlat.
+// prototype's own (GEO.bay_cottage1_v0..2, GEO.lumber, GEO.gather, GEO.pier, scaffoldGeo), flat shaded like matFlat.
+// The pier (U18) turns to the open water beside it, as pierLayout() turns it (rotation.y, mirrored here).
 // The hall and the ruins of a new game are drawn by BuildingView.
 using System.Collections.Generic;
 using TerraMir.Core;
@@ -29,7 +30,7 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
                 if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
-            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "scaffold" })
+            foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
@@ -88,7 +89,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Quaternion.identity, scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Turn(b.T, b.I, b.J), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -105,8 +106,16 @@ namespace TerraMir
                 h = System.Math.Max(h, 1.6);
                 var c = Lin(GhostOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), Quaternion.identity, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), Turn(GhostKind, i, j), Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
+        }
+
+        // m.rotation.y = pierLayout(b).angle for the pier; three.js turns the other way round once z is mirrored
+        Quaternion Turn(string t, int i, int j)
+        {
+            if (t != "pier") return Quaternion.identity;
+            View.Sites.PierBerth(i, j, out double a);
+            return Quaternion.Euler(0, -(float)(a * Mathf.Rad2Deg), 0);
         }
 
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;

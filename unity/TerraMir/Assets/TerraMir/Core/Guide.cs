@@ -1,6 +1,6 @@
 // The «Синий пролив» guide (step U15): the prototype's next-step card for the chapters Unity already has.
 // phaseInfo() names the chapter (the first change of the shore, the first house, the woodcutters' lodge, the
-// gatherer's hut, then the pier, which comes later), waiting122() finds its building site while it is being
+// gatherer's hut, the pier (U18), then the crossing to the fishers, which comes later), waiting122() finds its building site while it is being
 // built, and syncBayUI() writes the card: «СЛЕДУЮЩИЙ ШАГ» with a short task, or «ИДЁТ СТРОЙКА» with the site's
 // progress. earthDemo() finds a shore cell near the hall with shallow water beside it; the card's first press
 // drags the shore out there once, so the player sees how it works (nextStep122).
@@ -20,7 +20,9 @@ namespace TerraMir.Core
             if (!Complete(sites, "house")) return new[] { "Первый дом", "Поставьте дом с крыльцом. Готовая площадка уже подобрана. Можно коснуться другого места на карте.", "Выбрать место · 4 бревна", "house" };
             if (!Complete(sites, "lumber")) return new[] { "Лес у берега", "Поставьте дом лесорубов возле деревьев. Первый работник начнёт приносить брёвна на склад.", "Выбрать место · 3 бревна", "lumber" };
             if (!Complete(sites, "gather")) return new[] { "Еда для соседей", "Собиратель пополняет запасы ягодами. Когда в готовом доме есть место и в ратуше есть еда, приходит новый житель.", "Выбрать место · 3 бревна", "gather" };
-            return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
+            if (!Complete(sites, "pier")) return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
+            // bay.phase 'home': the crossing itself comes in a later step
+            return new[] { "Плыть к рыбакам", "С причала видны три рыбацких дома. Ваша лодка готова к первому переходу.", "Пересечь пролив", "sail" };
         }
 
         static bool Complete(Construction sites, string t)

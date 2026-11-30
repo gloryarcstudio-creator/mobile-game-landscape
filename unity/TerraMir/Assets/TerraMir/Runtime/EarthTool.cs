@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U17";
+        public const string Cycle = "U18";
 
         public LandView View;
         public CameraRig Rig;
@@ -48,7 +48,7 @@ namespace TerraMir
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
             houses = View.GetComponent<BuildingView>();
             sites = View.GetComponent<SiteView>();
-            View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
+            View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : msg.StartsWith("Причал готов") ? 3.5f : 3.2f);
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
         }
@@ -131,15 +131,19 @@ namespace TerraMir
                 }
                 return;
             }
-            if (k == "house" || k == "lumber" || k == "gather")
+            if (k == "house" || k == "lumber" || k == "gather" || k == "pier")
             {
                 SetEarth(false); clearMode = false; selB = null;
                 SetBuild(true);
                 ChooseKind(k);
                 return;
             }
-            Toast(info[0] + ": причал и пролив появятся в следующих циклах переноса", false, 3.5f);
+            if (k == "sail") { Sail(); return; }
+            Toast(info[0] + ": это появится в следующих циклах переноса", false, 3.5f);
         }
+
+        // baySail(): the crossing to the fishers is not ported yet
+        void Sail() => Toast("Переход через Синий пролив появится в следующих циклах переноса", false, 3.5f);
 
         // setHouse(p): the outline's corner under the finger, and whether the place fits
         void SetHouse(double x, double z)
@@ -409,13 +413,16 @@ namespace TerraMir
             float above = y - gap;
             if (buildMode)
             {
-                // the quick menu: one button per building, with its cost; red when the store is short
+                // the quick menu: one button per building with its cost, a locked one left out (the pier until the
+                // first lodge is finished); the buttons wrap upwards on a narrow screen
                 float bx = left, by = above - h;
                 foreach (var kind in Construction.Menu)
                 {
+                    if (kind != "house" && View.Sites.LockReason(kind).Length > 0) continue;
                     var d = Construction.Kinds[kind];
                     string t = d.Name + " · " + Construction.CostText(kind);
                     float w = W(t);
+                    if (bx > left && bx + w > right) { bx = left; by -= h + gap; }
                     if (Button(new Rect(bx, by, w, h), t, placeKind == kind)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }
                     bx += w + gap;
                 }
@@ -428,9 +435,11 @@ namespace TerraMir
                 bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market";
+                // pAct: «Улучшить», or «Плыть к рыбакам» on a finished pier (the crossing comes in a later step)
+                string act = up ? "Улучшить" : selB.T == "pier" && selB.Done ? "Плыть к рыбакам" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
-                float pb = w ? 48 * u : 0, ub = up ? W("Улучшить") : 0, tw = bw - 2 * pb - ub - 5 * gap;
+                float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
                 float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(info), tw)), by = above - bh;
                 var bar = new Rect(bx, by, bw, bh);
                 drawn.Add(bar);
@@ -439,7 +448,11 @@ namespace TerraMir
                 GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), Construction.DisplayName(selB), labelBold);
                 GUI.Label(new Rect(bx + gap, by + 24 * u, tw, bh - 26 * u), info, label);
                 float cy = by + (bh - 40 * u) * .5f;
-                if (up && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), "Улучшить", true)) View.Sites.Upgrade(selB);
+                if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true))
+                {
+                    if (up) View.Sites.Upgrade(selB);
+                    else Sail();
+                }
                 if (w)
                 {
                     if (Button(new Rect(bx + bw - 2 * pb - 2 * gap, by + 6 * u, pb, bh - 12 * u), "−", false, n > 0)) View.Folk.RemoveWorker(selB);
