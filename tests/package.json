@@ -500,7 +500,11 @@
     "life517": "node shot.js \"\" life517.js",
     "life518": "node shot.js \"\" life518.js",
     "life519": "node shot.js \"\" life519.js",
-    "rawboot": "node boot.js ../prototype/landscape.html plain"
+    "rawboot": "node boot.js ../prototype/landscape.html plain",
+    "life521": "node shot.js \"\" life521.js",
+    "life522": "node shot.js \"\" life522.js",
+    "life523": "node shot.js \"\" life523.js",
+    "life524": "node shot.js \"\" life524.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
