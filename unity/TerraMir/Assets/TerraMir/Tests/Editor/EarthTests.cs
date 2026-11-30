@@ -196,7 +196,10 @@ namespace TerraMir.Tests
             Tap(tree); Assert.AreEqual("Сначала расчистите дерево: Стройка, затем Убрать", toasts[toasts.Count - 1]);
             Tap(boulder); Assert.AreEqual("Сначала расчистите валун: Стройка, затем Убрать", toasts[toasts.Count - 1]);
             Tap(bush); Assert.AreEqual("Сначала расчистите куст: Стройка, затем Убрать", toasts[toasts.Count - 1]);
-            Tap(land.Idx(27, 17)); Assert.AreEqual("На этом месте стоит настил или дом", toasts[toasts.Count - 1]);
+            int village = land.Idx(27, 17);   // on the old-garden island, which is under clouds in a new game
+            Tap(village); Assert.AreEqual("Эта земля ещё скрыта облаками", toasts[toasts.Count - 1]);
+            lands.Found = true;
+            Tap(village); Assert.AreEqual("На этом месте стоит настил или дом", toasts[toasts.Count - 1]);
             Assert.IsNull(works.Op);
         }
 
