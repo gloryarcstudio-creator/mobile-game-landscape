@@ -12,7 +12,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U3";
+        public const string Cycle = "U4";
 
         public LandView View;
         public CameraRig Rig;
@@ -32,6 +32,7 @@ namespace TerraMir
         {
             cam = Rig.GetComponent<Camera>();
             Works.Toast += (msg, bad) => Toast(msg, bad);
+            Rig.OverUI = OverUI;   // a press on a button does not move the camera
         }
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)

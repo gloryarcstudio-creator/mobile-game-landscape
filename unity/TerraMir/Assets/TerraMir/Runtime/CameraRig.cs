@@ -1,7 +1,9 @@
 // Camera like the prototype's: it orbits a ground point (tx, tz) at a distance, pitch and yaw
 // (applyCam() in landscape.html), with the same limits. Touch (Glory's design from version 74): one finger pans
 // in camera mode, two fingers pan and pinch to zoom, no twist; the arrow buttons turn the camera (Spin).
-// Mouse: left drag pans, right drag turns, wheel zooms.
+// Since U4 the ground holds on to the finger like in the prototype (groundAt on the plane y = 1.2): the spot
+// under the finger stays under it while panning, and pinching or the mouse wheel zooms around the fingers or
+// the cursor. Mouse: left drag pans, right drag turns (and tilts), wheel zooms.
 using TerraMir.Core;
 using UnityEngine;
 
@@ -16,6 +18,8 @@ namespace TerraMir
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
         float pinch0; Vector2 mid0; bool two;
+        bool grab; Vector2 grabG;          // pan={g}: the ground point held by the finger or the mouse
+        public System.Func<Vector2, bool> OverUI;   // set by the on-screen controls: a press there does not pan
 
         void Awake()
         {
@@ -34,29 +38,54 @@ namespace TerraMir
             cam.fieldOfView = Screen.width < Screen.height ? 44 : 32;
         }
 
-        // Move the look-at point by a screen-space drag (pixels).
-        void Pan(Vector2 d)
+        // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2, in prototype coordinates
+        public bool GroundAt(Vector2 screen, out Vector2 g)
         {
-            float k = dist * 1.1f / Mathf.Max(200, Screen.height);
-            // camera right and forward on the ground, in prototype coordinates
-            float rx = Mathf.Cos(yaw), rz = -Mathf.Sin(yaw), fx = -Mathf.Sin(yaw), fz = -Mathf.Cos(yaw);
-            tx -= (d.x * rx + d.y * fx) * k;
-            tz -= (d.x * rz + d.y * fz) * k;
+            g = default;
+            var r = cam.ScreenPointToRay(screen);
+            if (r.direction.y > -1e-4f) return false;
+            float t = (1.2f - r.origin.y) / r.direction.y;
+            Vector3 p = r.origin + r.direction * t;
+            g = new Vector2(p.x, -p.z);
+            return true;
+        }
+
+        // Keep the ground point g under the screen point (cam.tx += pan.g - groundAt(x,y)).
+        void Hold(Vector2 g, Vector2 screen)
+        {
+            if (!GroundAt(screen, out var now)) return;
+            tx += g.x - now.x; tz += g.y - now.y; Apply();
+        }
+
+        // Change the distance and keep the ground under the screen point where it was.
+        void ZoomAt(float factor, Vector2 screen)
+        {
+            bool had = GroundAt(screen, out var g0);
+            dist *= factor; Apply();
+            if (had) Hold(g0, screen);
+        }
+
+        void StartGrab(Vector2 screen)
+        {
+            grab = (OverUI == null || !OverUI(screen)) && GroundAt(screen, out grabG);
         }
 
         void LateUpdate()
         {
             if (Input.touchCount >= 2)
             {
+                grab = false;
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
-                Vector2 m = (a.position + b.position) * .5f, v = b.position - a.position;
-                float len = Mathf.Max(1, v.magnitude);
+                Vector2 m = (a.position + b.position) * .5f;
+                float len = (b.position - a.position).magnitude;
                 if (!two) { two = true; pinch0 = len; mid0 = m; }
                 else
                 {
-                    if (len > 8 && pinch0 > 8) dist *= pinch0 / len;
-                    pinch0 = len;
-                    Pan(m - mid0); mid0 = m;
+                    // the ground under the old centre of the fingers moves to the new centre, zoomed by the pinch
+                    bool had = GroundAt(mid0, out var g0);
+                    if (len > 8 && pinch0 > 8) { dist *= pinch0 / len; Apply(); }
+                    if (had) Hold(g0, m);
+                    pinch0 = len; mid0 = m;
                 }
             }
             else
@@ -65,20 +94,26 @@ namespace TerraMir
                 if (Input.touchCount == 1)
                 {
                     Touch t = Input.GetTouch(0);
-                    if (PanEnabled && t.phase == TouchPhase.Moved) Pan(t.deltaPosition);
+                    if (t.phase == TouchPhase.Began) StartGrab(t.position);
+                    else if (t.phase == TouchPhase.Moved && grab && PanEnabled) Hold(grabG, t.position);
+                    else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) grab = false;
+                }
+                else if (Input.touchSupported)
+                {
+                    grab = false;
                 }
                 else
                 {
                     Vector2 mp = Input.mousePosition;
-                    if (Input.GetMouseButtonDown(0)) { mouseDown = true; lastMouse = mp; }
-                    if (Input.GetMouseButtonUp(0)) mouseDown = false;
+                    if (Input.GetMouseButtonDown(0)) { mouseDown = true; StartGrab(mp); }
+                    if (Input.GetMouseButtonUp(0)) { mouseDown = false; grab = false; }
                     if (Input.GetMouseButtonDown(1)) { rightDown = true; lastMouse = mp; }
                     if (Input.GetMouseButtonUp(1)) rightDown = false;
-                    if (mouseDown && PanEnabled) Pan(mp - lastMouse);
-                    if (rightDown) { yaw += (mp.x - lastMouse.x) * .006f; pitch -= (mp.y - lastMouse.y) * .004f; }
+                    if (mouseDown && grab && PanEnabled && mp != lastMouse) Hold(grabG, mp);
+                    if (rightDown) { yaw -= (mp.x - lastMouse.x) * .008f; pitch -= (mp.y - lastMouse.y) * .004f; }
                     lastMouse = mp;
-                    float wheel = Input.mouseScrollDelta.y;
-                    if (wheel != 0) dist *= Mathf.Pow(.9f, wheel);
+                    float wheel = Input.mouseScrollDelta.y;   // one notch is about deltaY 100 in the browser
+                    if (wheel != 0 && (OverUI == null || !OverUI(mp))) ZoomAt(Mathf.Exp(-wheel * .12f), mp);
                 }
             }
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
