@@ -445,7 +445,8 @@
     "barrakudy": "node shot.js \"\" life462.js",
     "tsaplya": "node shot.js \"\" life463.js",
     "zmeya": "node shot.js \"\" life464.js",
-    "galago": "node shot.js \"\" life465.js"
+    "galago": "node shot.js \"\" life465.js",
+    "kalmary": "node shot.js \"\" life466.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
