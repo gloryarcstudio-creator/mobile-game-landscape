@@ -55,6 +55,8 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '   o.push({t:b.t,i:b.i,j:b.j,ruin:false,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}); });' +
     '   if(bladesGeo.index) throw new Error("indexed sails");' +
     '   o.push({t:"blades",i:-1,j:-1,ruin:false,visible:false,m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],pos:Array.from(bladesGeo.attributes.position.array),col:Array.from(bladesGeo.attributes.color.array)}); return o; },' +
+    // the lit windows and door light of the evening (step U30): WIN and DOORP as they stand after hkFill, by building key
+    ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
@@ -97,6 +99,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const blds = await page.evaluate(() => window.__game.__blds());
   const bay = await page.evaluate(() => window.__game.__bay());
   const restored = await page.evaluate(() => window.__game.__restored());
+  const evening = await page.evaluate(() => window.__game.__evening());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -127,6 +130,8 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('buildings.bytes', blds);
   writeTMB('harbour.bytes', bay);
   writeTMB('restored.bytes', restored);   // the restored ruins at their ruins' places, then the mill's sails (i = j = -1)
+  // evening.json: { wins: [ { k, v: [x, y, z, ...] } ], doors: [ { k, x, z } ] }, offsets from the building's origin (bldWorld)
+  fs.writeFileSync(path.join(path.dirname(out), 'evening.json'), JSON.stringify({ version: w.version, ...evening }));
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));
   console.log('world v' + w.version, w.W + 'x' + w.H, 'golden points', golden.length / 3, '->', out);
 })().catch(e => { console.error(e); process.exit(1); });
