@@ -70,13 +70,15 @@ namespace TerraMir.Tests
         {
             foreach (int c in new[] { 721, 791, 861, 931, 1000, 1070, 1139, 1207, 1208, 1274 }) land.Heights[c] = 1;   // dug by the sea
             foreach (int c in new[] { 573, 574, 575, 577, 578 }) land.Heights[c] = lands.BaseH[c] + 2;                // a hill
+            // DEEDS[k].v() as the prototype counts them (checkDeeds keeps at most n of each)
+            int[] V() => new[] { jr.Deeds[9].V(), jr.Deeds[10].V(), jr.Deeds[11].V(), jr.Deeds[31].V() };
+            Assert.AreEqual(new[] { 15, 10, 5, 10 }, V());
             jr.CheckDeeds();
-            Assert.AreEqual(new[] { 15, 10, 5, 10 }, new[] { jr.DeedVals[9], jr.DeedVals[10], jr.DeedVals[11], jr.DeedVals[31] });
+            Assert.AreEqual(new[] { 15, 6, 5, 8 }, new[] { jr.DeedVals[9], jr.DeedVals[10], jr.DeedVals[11], jr.DeedVals[31] }, "min(n, v)");
             foreach (int c in new[] { 643, 644 }) land.Heights[c] = 1;   // a pit inland
             foreach (int c in new[] { 168, 197 }) land.Heights[c] = 1;   // by the sea, but under the clouds
             Assert.IsTrue(lands.Hidden(168) && lands.Hidden(197));
-            jr.CheckDeeds();
-            Assert.AreEqual(new[] { 19, 14, 5, 10 }, new[] { jr.DeedVals[9], jr.DeedVals[10], jr.DeedVals[11], jr.DeedVals[31] }, "seaCanal284 counts neither");
+            Assert.AreEqual(new[] { 19, 14, 5, 10 }, V(), "seaCanal284 counts neither");
         }
 
         [Test]
