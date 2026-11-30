@@ -447,7 +447,8 @@
     "zmeya": "node shot.js \"\" life464.js",
     "galago": "node shot.js \"\" life465.js",
     "kalmary": "node shot.js \"\" life466.js",
-    "damany": "node shot.js \"\" life467.js"
+    "damany": "node shot.js \"\" life467.js",
+    "vertuny": "node shot.js \"\" life468.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
