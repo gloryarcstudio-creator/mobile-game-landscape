@@ -3,7 +3,8 @@
 // done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
 // lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), lk, and
-// bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk).
+// bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk),
+// and the journal: gd reached goals, dd done deeds, pt seconds in the valley.
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -57,6 +58,8 @@ namespace TerraMir.Core
         public string[] homes;
         public string[] lk;   // chronKeys: things that happen only once, such as the first housewarming's toast
         public SavedBay bay;  // the crossing to the fishers (step U20)
+        public int[] gd, dd;  // the journal (step U22): reached goals and done deeds, 1 at their index (gDone, dDone)
+        public int pt;        // seconds in the valley (playT)
     }
 
     public static class SaveGame
@@ -96,7 +99,19 @@ namespace TerraMir.Core
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
                 lk = new List<string>(folk.ChronKeys).ToArray(),
                 bay = CaptureBay(folk),
+                gd = Flags(folk.Journal?.GDone), dd = Flags(folk.Journal?.DDone),
+                pt = folk.Journal != null ? (int)Math.Floor(folk.Journal.PlayT + .5) : 0,   // Math.round
             };
+        }
+
+        static int[] Flags(bool[] a)
+        {
+            if (a == null) return new int[0];
+            int n = a.Length;
+            while (n > 0 && !a[n - 1]) n--;
+            var r = new int[n];
+            for (int k = 0; k < n; k++) r[k] = a[k] ? 1 : 0;
+            return r;
         }
 
         static SavedBay CaptureBay(Folk folk)
@@ -183,6 +198,13 @@ namespace TerraMir.Core
                 for (int k = 0; k < s.homes.Length && k < folk.People.Count; k++)
                     if (!string.IsNullOrEmpty(s.homes[k])) folk.Homes[k] = s.homes[k];
             if (folk.Bay != null) ApplyBay(s.bay, folk.Bay, n);
+            var jr = folk.Journal;
+            if (jr != null)
+            {
+                for (int k = 0; k < jr.GDone.Length; k++) jr.GDone[k] = s.gd != null && k < s.gd.Length && s.gd[k] != 0;
+                for (int k = 0; k < jr.DDone.Length; k++) jr.DDone[k] = s.dd != null && k < s.dd.Length && s.dd[k] != 0;
+                jr.PlayT = Math.Max(0, s.pt);
+            }
             land.ObjVersion++;
             return true;
         }

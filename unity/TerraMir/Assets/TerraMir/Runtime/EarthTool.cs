@@ -9,6 +9,8 @@
 // A choice shows the outline on a suggested place and flies the camera there; one finger moves the outline;
 // the bar shows the cost and the reason a place does not fit, «Готово» pays and starts the building site.
 // «Осмотр» (step U12): a tap on a building opens its panel (name, state, workers «−» / «+», as selectAt and pInfo).
+// The journal (step U22, openJournal): the guide's last chapter opens the sheet of goals, deeds and finds; «Показать»
+// on the current goal takes the camera there as showGoal() does.
 // The rules live in TerraMir.Core (Earthworks, Folk, Clearing, Construction). The look is plain IMGUI for now;
 // the storybook style comes in stage 5.
 using System.Collections.Generic;
@@ -19,7 +21,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U21";
+        public const string Cycle = "U22";
 
         public LandView View;
         public CameraRig Rig;
@@ -38,7 +40,8 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur;
+        bool journalOpen, jGoals; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done
         float styleUnit;
 
         void Start()
@@ -50,6 +53,8 @@ namespace TerraMir
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : msg.StartsWith("Причал готов") ? 3.5f : 3.2f);
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
+            View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
+            View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
         }
@@ -157,7 +162,65 @@ namespace TerraMir
                 return;
             }
             if (k == "office") { View.Folk.Bay.StartOffice(); return; }
-            Toast(info[0] + ": журнал поселения появится в следующих циклах переноса", false, 3.5f);
+            if (k == "journal") { OpenJournal(); return; }
+            Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
+        }
+
+        void OpenJournal() { jGoals = false; jScroll = Vector2.zero; journalOpen = true; }
+
+        // showGoal(k): «Показать» in the journal takes the camera to the place and picks the mode and tool for the goal
+        void ShowGoal(int k)
+        {
+            journalOpen = false;
+            SetEarth(false); clearMode = false; SetBuild(false); selB = null;
+            if (k == 0)
+            {
+                SetEarth(true); Works.Mode = EarthMode.Extend;
+                bool demo = Guide.EarthDemo(View.Land, View.Lands, Works, out double ax, out double az, out _, out _);
+                Rig.FlyTo(demo ? (float)ax : Guide.HallI + 1, demo ? (float)az : Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
+            }
+            else if (k >= 1 && k <= 3) GoalPlace(k == 1 ? "house" : k == 2 ? "lumber" : "gather");
+            else if (k == 7)
+            {
+                if (PickB(b => b.T == "house" && b.Done && b.Lvl < 2)) Toast("Нажмите «Улучшить» в панели дома", false, 4.2f);
+                else Toast("Сначала достройте жилой дом", false, 3.2f);
+            }
+            else if (k == 8)
+            {
+                if (PickB(b => b.T != "house" && b.T != "market" && Construction.UpCost(b) != null)) Toast("Нажмите «Улучшить» в панели здания", false, 4.2f);
+                else Toast("Улучшать можно лесорубов, собирателей, рыбаков, каменоломню, лесопилку, ферму и склад", false, 5.2f);
+            }
+            else if (k == 13)
+            {
+                SetBuild(true);
+                Toast("Уют " + View.Sites.Comfort() + " из " + 2 * View.Sites.ComfortNeed() + ". Ставьте украшения рядом с домами: они в списке «Здания». Мебель делает столярная, ткань ткацкая", false, 6.5f);
+            }
+            else Toast("Эта цель откроется в следующих циклах переноса", false, 3.5f);   // bridges, paths, the sawmill, ruins
+        }
+
+        // pickB(fn): open the panel of the first building that fits and look at it
+        bool PickB(System.Predicate<Building> fn)
+        {
+            var b = View.Sites.List.Find(fn);
+            if (b == null) return false;
+            selB = b;
+            Rig.FlyTo(b.I + 1, b.J + 1, Mathf.Min(Rig.dist, 18));
+            return true;
+        }
+
+        // showGoal's place(kind): choose the building and put its outline on a suggested place
+        void GoalPlace(string kind)
+        {
+            var d = Construction.Kinds[kind];
+            string why = View.Sites.LockReason(kind);
+            SetBuild(true);
+            if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
+            placeKind = kind;
+            bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
+            if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
+            else if (sites != null) sites.GhostKind = null;
+            Toast(sp ? "Выбрано: " + d.Name + ". Нажмите на свободное ровное место"
+                     : "Выбрано: " + d.Name + ". Ровного свободного места 2×2 сейчас нет: выровняйте землю или расчистите место", false, sp ? 4.2f : 6f);
         }
 
         // baySail(): set off for the fishers' cape, or mend their boardwalk there; without a pier, choose one
@@ -341,6 +404,11 @@ namespace TerraMir
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
             toastStyle.normal.textColor = Color.white;
             taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
+            headStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };    // .lh
+            rowDone = new GUIStyle(label);                                      // .goal.done
+            rowDone.normal.textColor = new Color(.72f, .78f, .74f);
+            rowCur = new GUIStyle(label) { fontStyle = FontStyle.Bold };       // .goal.cur
+            rowCur.normal.textColor = new Color(1f, .85f, .4f);
         }
 
         float W(string text) => Mathf.Max(64 * U, btn.CalcSize(new GUIContent(text)).x + 4 * U);
@@ -366,6 +434,8 @@ namespace TerraMir
             var st = View.Stock;
             string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Жители: " + View.Folk.People.Count + "   Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
+
+            if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
 
             // top right: start the world again; the first press asks, the second within 3.5 s does it
             bool armed = Time.unscaledTime < resetArm;
@@ -534,18 +604,77 @@ namespace TerraMir
             rotL = new Rect(right - s, ry, s, s); rotR = new Rect(right - s, ry + s + gap, s, s);
             Button(rotL, "↺"); Button(rotR, "↻");
 
-            // toast
+            DrawToast(u, left, right, top);
+            Finish();
+        }
+
+        void Finish()
+        {
+            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); }
+        }
+
+        void DrawToast(float u, float left, float right, float top)
+        {
             if (toastMsg != null && Time.unscaledTime < toastUntil)
             {
-                float tw = Mathf.Min(right - left - 2 * s, 560 * u);
+                float s = 48 * u, tw = Mathf.Min(right - left - 2 * s, 560 * u);
                 float th = toastStyle.CalcHeight(new GUIContent(toastMsg), tw);
                 var old = GUI.backgroundColor;
                 GUI.backgroundColor = toastBad ? new Color(1f, .45f, .38f) : new Color(.35f, .6f, .45f);
                 GUI.Box(new Rect((Screen.width - tw) * .5f, top + 30 * u, tw, th), toastMsg, toastStyle);
                 GUI.backgroundColor = old;
             }
+        }
 
-            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); }
+        // openJournal(): the sheet over a dimmed screen; a finger drag scrolls the list
+        void DrawJournal(float u, float left, float right, float top, float bottom)
+        {
+            var jr = View.Folk.Journal;
+            var all = new Rect(0, 0, Screen.width, Screen.height);
+            drawn.Add(all);
+            var oldC = GUI.color;
+            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), ch = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u;
+            var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
+            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            labelBold.normal.textColor = Color.white;
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), labelBold);
+            var view = new Rect(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, ch - 2 * pad - 32 * u - closeH - 8 * u);
+            var rows = jr.Rows(jGoals);
+            float iw = view.width - 20 * u, markW = 20 * u, gapR = 6 * u;
+            string showT = "Показать", foldT = jGoals ? "Свернуть" : "Показать цели";
+            var hs = new float[rows.Count];
+            float total = 0;
+            for (int k = 0; k < rows.Count; k++)
+            {
+                var r = rows[k];
+                float bw = r.Show >= 0 ? W(showT) + gapR : r.Fold ? W(foldT) + gapR : 0;
+                hs[k] = r.Head ? headStyle.CalcHeight(new GUIContent(r.Text), iw) + 10 * u
+                               : Mathf.Max(bw > 0 ? 40 * u : 0, label.CalcHeight(new GUIContent(r.Text), iw - markW - bw)) + 6 * u;
+                total += hs[k];
+            }
+            var e = Event.current;
+            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition)) { jScroll.y = Mathf.Clamp(jScroll.y - e.delta.y, 0, Mathf.Max(0, total - view.height)); e.Use(); }
+            jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, iw, total));
+            float y = 0;
+            for (int k = 0; k < rows.Count; k++)
+            {
+                var r = rows[k];
+                if (r.Head) GUI.Label(new Rect(0, y + 8 * u, iw, hs[k] - 10 * u), r.Text, headStyle);
+                else
+                {
+                    var st = r.Cls == "done" ? rowDone : r.Cls == "cur" ? rowCur : label;
+                    float bw = r.Show >= 0 ? W(showT) : r.Fold ? W(foldT) : 0;
+                    GUI.Label(new Rect(0, y + 3 * u, markW, 24 * u), r.Mark, st);
+                    GUI.Label(new Rect(markW, y + 3 * u, iw - markW - (bw > 0 ? bw + gapR : 0), hs[k] - 6 * u), r.Text, st);
+                    var br = new Rect(iw - bw, y + 3 * u, bw, 36 * u);
+                    if (r.Show >= 0 && GUI.Button(br, showT, btnOn)) { ShowGoal(r.Show); GUI.EndScrollView(); return; }
+                    if (r.Fold && GUI.Button(br, foldT, btn)) jGoals = !jGoals;
+                }
+                y += hs[k];
+            }
+            GUI.EndScrollView();
+            if (GUI.Button(new Rect(card.x + pad, card.yMax - pad - closeH, cw - 2 * pad, closeH), "Закрыть", btn)) journalOpen = false;
         }
     }
 }

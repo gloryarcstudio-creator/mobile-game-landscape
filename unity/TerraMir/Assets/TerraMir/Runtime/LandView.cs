@@ -69,6 +69,7 @@ namespace TerraMir
             Sites.Folk = Folk;
             Folk.EarthBusy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c);
             Folk.Bay = new Bay(Land, Sites, Works.Stock) { Folk = Folk };   // step U20: the crossing to the fishers
+            Folk.Journal = new Journal(Land, Lands, Works, Sites, Folk);    // step U22: goals and deeds
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
@@ -85,6 +86,9 @@ namespace TerraMir
                 }
                 Folk.Spawn(StartFolk);
             }
+            // unlockReady: what is already reached when the game starts is marked without gifts or toasts
+            Folk.Journal.Check();
+            Folk.Journal.Ready = true;
             gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 
             var landShader = Shader.Find("TerraMir/Land");
@@ -180,6 +184,7 @@ namespace TerraMir
         void Update()
         {
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
+            Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             // the prototype checked every 5 s and saved when something had changed
             if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveNow(); }
         }

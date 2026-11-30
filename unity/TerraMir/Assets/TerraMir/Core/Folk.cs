@@ -176,6 +176,7 @@ namespace TerraMir.Core
         // ---------- the fishers' basket (step U20) ----------
 
         public Bay Bay;
+        public Journal Journal;   // step U22: the settlement's journal (saved with the folk, like the bay)
 
         public bool HasBayParcel() { foreach (var f in People) if (f.BayParcel) return true; return false; }
         public bool HasJob(string kind) { foreach (var f in People) if (f.JobKind == kind) return true; return false; }
