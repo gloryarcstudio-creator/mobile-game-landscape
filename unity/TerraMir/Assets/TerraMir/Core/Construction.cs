@@ -84,6 +84,15 @@ namespace TerraMir.Core
 
         public Building Hall => List.Count > 0 ? List[0] : null;
 
+        // indexBuildings(): bld holds each building's number + 1 on the cells it covers
+        public void IndexBuildings()
+        {
+            Array.Clear(Land.Bld, 0, Land.Bld.Length);
+            for (int k = 0; k < List.Count; k++)
+                foreach (int c in Cells(List[k].T, List[k].I, List[k].J)) Land.Bld[c] = (byte)(k + 1);
+            Version++;
+        }
+
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };
 
         public static bool Big(string t) => t == "manor" || t == "fort" || t == "lodge" || t == "terem" || t == "apiary" || t == "birdst"

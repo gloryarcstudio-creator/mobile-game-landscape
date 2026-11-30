@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U13";
+        public const string Cycle = "U14";
 
         public LandView View;
         public CameraRig Rig;
@@ -34,6 +34,8 @@ namespace TerraMir
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
         string toastMsg; bool toastBad; float toastUntil;
+        float resetArm = -1;              // «Начать мир заново» asks again until this time
+        const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle;
@@ -48,6 +50,7 @@ namespace TerraMir
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
+            if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
         }
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
@@ -295,6 +298,20 @@ namespace TerraMir
             var st = View.Stock;
             string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Жители: " + View.Folk.People.Count + "   Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
+
+            // top right: start the world again; the first press asks, the second within 3.5 s does it
+            bool armed = Time.unscaledTime < resetArm;
+            string rt = armed ? "Точно сбросить весь прогресс?" : RESET;
+            float rw = W(rt), rh = 32 * u;
+            var oldBg = GUI.backgroundColor;
+            if (armed) GUI.backgroundColor = new Color(1f, .45f, .38f);
+            bool resetHit = Button(new Rect(right - rw, top, rw, rh), rt);
+            GUI.backgroundColor = oldBg;
+            if (resetHit)
+            {
+                if (!armed) resetArm = Time.unscaledTime + 3.5f;
+                else { resetArm = -1; SetEarth(false); SetBuild(false); View.NewWorld(); return; }
+            }
 
             // bottom row: modes, then the earth tools
             float x = left, y = bottom - h;

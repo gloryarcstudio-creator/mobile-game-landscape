@@ -9,9 +9,13 @@ namespace TerraMir
     {
         static Color Hex(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
 
+        static bool hooked;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
+            // «Начать мир заново» loads the scene again; this hook builds the new game then
+            if (!hooked) { hooked = true; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => Boot(); }
             if (Object.FindFirstObjectByType<LandView>() != null) return;
             Application.targetFrameRate = 60;
 

@@ -1,0 +1,143 @@
+// Saving and loading the game (step U14), in the prototype's save() format (v: 2) for the parts ported so far:
+// h levels, r rock, o objects (cell, type pairs), mk marks, pa paths, sec caches, b buildings (t, i, j, style,
+// done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
+// the open lands (found, fc, f4, fx), didEarth, and pop (how many residents).
+// The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
+// in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
+// their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
+// A save is refused, with nothing changed, when it is not v 2, its map has another size, or its first buildings
+// are not this world's hall and ruins.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    [Serializable]
+    public sealed class SavedBuilding
+    {
+        public string t;
+        public int i, j;
+        public string style;
+        public bool done;
+        public double prog;
+        public int lvl;
+        public bool ruin;
+        public int workers;
+    }
+
+    [Serializable]
+    public sealed class SaveData
+    {
+        public int v;
+        public int[] h, r, o, mk, pa, sec;
+        public SavedBuilding[] b;
+        public int wood, stone, food, planks;
+        public bool found, fc, f4;
+        public int fx;
+        public int[] rg;
+        public bool didEarth;
+        public int pop;
+    }
+
+    public static class SaveGame
+    {
+        public const int MaxPop = 60;
+
+        public static SaveData Capture(LandShape land, Lands lands, Earthworks works, Construction sites, Folk folk)
+        {
+            int n = land.N;
+            var o = new List<int>(); var mk = new List<int>(); var pa = new List<int>(); var sec = new List<int>(); var rg = new List<int>();
+            var r = new int[n];
+            for (int c = 0; c < n; c++)
+            {
+                r[c] = land.Rock[c];
+                if (land.Obj[c] != 0) { o.Add(c); o.Add(land.Obj[c]); }
+                if (folk.Mark[c] != 0) mk.Add(c);
+                if (land.Path[c] != 0) pa.Add(c);
+                if (land.Secret[c] != 0) sec.Add(c);
+                if (folk.RegrowT[c] > 0) rg.Add(c);
+            }
+            var b = new SavedBuilding[sites.List.Count];
+            for (int k = 0; k < b.Length; k++)
+            {
+                var x = sites.List[k];
+                b[k] = new SavedBuilding { t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x) };
+            }
+            int fx = 0;
+            for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
+            var s = works.Stock;
+            return new SaveData
+            {
+                v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
+                wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks,
+                found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
+                didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK,
+            };
+        }
+
+        // why a save cannot be loaded into this world, "" when it can
+        public static string Refusal(SaveData s, LandShape land, Construction sites)
+        {
+            if (s == null) return "no save";
+            if (s.v != 2) return "version " + s.v;
+            if (s.h == null || s.h.Length != land.N) return "the map has another size";
+            if (s.r != null && s.r.Length != land.N) return "the rock has another size";
+            if (s.b == null || s.b.Length < sites.List.Count) return "the hall and the ruins are missing";
+            for (int k = 0; k < s.b.Length; k++)
+            {
+                var x = s.b[k];
+                if (x == null || string.IsNullOrEmpty(x.t) || !land.Inb(x.i, x.j)) return "building " + k + " is broken";
+                if (k < sites.List.Count && (x.t != sites.List[k].T || x.i != sites.List[k].I || x.j != sites.List[k].J)) return "building " + k + " is not " + sites.List[k].T;
+            }
+            if (s.b.Length > 254) return "too many buildings";
+            return "";
+        }
+
+        // load(): false, with nothing changed, when Refusal says why
+        public static bool Apply(SaveData s, LandShape land, Lands lands, Earthworks works, Construction sites, Folk folk)
+        {
+            if (Refusal(s, land, sites).Length > 0) return false;
+            int n = land.N;
+            for (int c = 0; c < n; c++)
+            {
+                int h = Math.Min(Math.Max(s.h[c], LandShape.MINL), LandShape.MAXL);
+                land.Heights[c] = h; land.CurY[c] = land.TgtY[c] = (float)LandShape.LevelY(h);
+                if (s.r != null) land.Rock[c] = (byte)Math.Min(Math.Max(s.r[c], 0), 255);
+            }
+            Array.Clear(land.Obj, 0, n);
+            if (s.o != null) for (int k = 0; k + 1 < s.o.Length; k += 2) if (s.o[k] >= 0 && s.o[k] < n && s.o[k + 1] > 0 && s.o[k + 1] < 256) land.Obj[s.o[k]] = (byte)s.o[k + 1];
+            Array.Clear(folk.Mark, 0, n);
+            if (s.mk != null) foreach (int c in s.mk) if (c >= 0 && c < n && land.Obj[c] != 0) folk.Mark[c] = 1;
+            Cells(s.pa, land.Path); Cells(s.sec, land.Secret);
+
+            // buildings = s.b; indexBuildings()
+            sites.List.Clear();
+            foreach (var x in s.b)
+                sites.List.Add(new Building
+                {
+                    T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
+                    Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1),
+                });
+            sites.IndexBuildings();
+
+            var st = works.Stock;
+            st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
+            lands.Found = s.found; lands.FoundC = s.fc; lands.FoundD = s.f4;
+            int fx = s.fx & 510;
+            for (int k = 1; k < lands.Open.Length; k++) lands.Open[k] = (fx >> k & 1) != 0;
+            works.DidEarth = s.didEarth;
+
+            var workers = new int[s.b.Length];
+            for (int k = 0; k < workers.Length; k++) workers[k] = Math.Max(0, s.b[k].workers);
+            folk.Restore(Math.Min(Math.Max(s.pop, Folk.START_FOLK), MaxPop), s.rg, workers);
+            land.ObjVersion++;
+            return true;
+        }
+
+        static void Cells(int[] src, byte[] dst)
+        {
+            Array.Clear(dst, 0, dst.Length);
+            if (src != null) foreach (int c in src) if (c >= 0 && c < dst.Length) dst[c] = 1;
+        }
+    }
+}

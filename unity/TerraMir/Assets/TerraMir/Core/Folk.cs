@@ -111,6 +111,29 @@ namespace TerraMir.Core
             for (int k = 0; k < n; k++) { HallSpot(k * 3 + 5, out double x, out double z); Add(x, z); }
         }
 
+        // the residents' part of load() and spawnFolk(loadedPop) (step U14): every tree is grown, picked bushes
+        // fill again in 10..30 s, felled trees (rg) come back in 12..32 s, and each finished workplace takes
+        // back its saved number of workers from the new residents
+        public void Restore(int pop, int[] rg, int[] workers)
+        {
+            Reserved.Clear(); DyingList.Clear();
+            for (int c = 0; c < land.N; c++)
+            {
+                GrowS[c] = 1; RegrowT[c] = 0;
+                BushT[c] = land.Obj[c] == Flora.T_BUSH_EMPTY ? (float)(10 + R() * 20) : 0;
+            }
+            if (rg != null) foreach (int c in rg) if (c >= 0 && c < land.N) RegrowT[c] = (float)(12 + R() * 20);
+            Spawn(pop);
+            var list = Sites != null ? Sites.List : null;
+            if (list == null || workers == null) return;
+            for (int k = 0; k < list.Count && k < workers.Length; k++)
+            {
+                var b = list[k]; int w = workers[k];
+                if (!b.Done || !Construction.Kinds.TryGetValue(b.T, out var d) || d.Max <= 0) continue;
+                foreach (var f in People) { if (w <= 0) break; if (f.Role == null) { f.Role = b; w--; } }
+            }
+        }
+
         Person Add(double x, double z)
         {
             var f = new Person { X = x, Z = z, OX = (R() - .5) * .36, OZ = (R() - .5) * .36, Wait = R() * 1.5, Ph = R() * 6, Col = Cols[People.Count % Cols.Length] };

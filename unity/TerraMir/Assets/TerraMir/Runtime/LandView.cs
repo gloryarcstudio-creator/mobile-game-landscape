@@ -23,6 +23,10 @@ namespace TerraMir
         public Construction Sites { get; private set; }
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
+        public bool Loaded { get; private set; }          // the game came from a save
+        public static string PendingToast;                // said by the next EarthTool, after «Начать мир заново»
+
+        float saveT; string lastSave; bool saveOff;
 
         Material landMat, waterMat;
         readonly List<Chunk> chunks = new List<Chunk>();
@@ -64,7 +68,22 @@ namespace TerraMir
             Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock) { Sites = Sites };
             Sites.Folk = Folk;
             Folk.EarthBusy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c);
-            Folk.Spawn(StartFolk);
+            // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
+            var save = SaveStore.Read(out bool readable);
+            if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
+            {
+                Loaded = true;
+                Surface.RebuildAll();
+            }
+            else
+            {
+                if (save != null || !readable)
+                {
+                    Debug.LogWarning("TerraMir: the save does not fit this world (" + (save != null ? SaveGame.Refusal(save, Land, Sites) : "unreadable") + "), a new game starts");
+                    SaveStore.PutAside();
+                }
+                Folk.Spawn(StartFolk);
+            }
             gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 
             var landShader = Shader.Find("TerraMir/Land");
@@ -160,6 +179,31 @@ namespace TerraMir
         void Update()
         {
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
+            // the prototype checked every 5 s and saved when something had changed
+            if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveNow(); }
+        }
+
+        // save(): the snapshot is written only when it differs from the last one written
+        public void SaveNow()
+        {
+            if (saveOff || Folk == null) return;
+            string json = JsonUtility.ToJson(SaveGame.Capture(Land, Lands, Works, Sites, Folk));
+            if (json == lastSave) return;
+            if (SaveStore.Write(json)) lastSave = json;
+        }
+
+        void OnApplicationPause(bool paused) { if (paused) SaveNow(); }   // the page was hidden
+        void OnApplicationQuit() => SaveNow();
+
+        // «Начать мир заново»: the save is removed and the scene starts again (Bootstrap builds a new game)
+        public void NewWorld()
+        {
+            saveOff = true;
+            SaveStore.Delete();
+            PendingToast = "Мир создан заново";
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0) UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
+            else UnityEngine.SceneManagement.SceneManager.LoadScene(scene.name);
         }
 
         // Where a screen ray meets the ground, in prototype coordinates (grid x, z before the warp).
