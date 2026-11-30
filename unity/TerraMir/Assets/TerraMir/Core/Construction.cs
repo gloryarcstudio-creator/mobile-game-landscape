@@ -49,6 +49,7 @@ namespace TerraMir.Core
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
             { "sawmill", new BuildKind { Name = "Лесопилка", Wood = 6, Stone = 2, Time = 6, Max = 1, Desc = "Делает 2 доски из 2 дерева, пока на складе не меньше 12 дерева и меньше 20 досок." } },
             { "pier", new BuildKind { Name = "Причал", Wood = 8, Time = 5, One = true, Desc = "Причал с лодкой. Отсюда можно отправиться к рыбакам.", Ok = "Работает: рыбаки приносят на 1 еды больше" } },
+            { "fisher", new BuildKind { Name = "Рыбацкая хижина", Wood = 4, Time = 4, Max = 2, Desc = "Рыбаки ловят рыбу у берега и приносят еду. Ставится у воды." } },   // step U35
             { "quarry", new BuildKind { Name = "Каменоломня", Wood = 5, Time = 5, Max = 2, Desc = "Каменотёсы добывают камень из скалы. Ставится рядом со скалой." } },   // step U34
             { "explorer", new BuildKind { Name = "Дом исследователей", Wood = 6, Planks = 12, Time = 6, Max = 2, One = true, Desc = "Исследователи идут к краю облаков и открывают скрытую землю на востоке." } },   // step U31
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
@@ -70,8 +71,9 @@ namespace TerraMir.Core
         };
         // the quick menu (showSimple122): a building other than the house is left out while it is locked
         // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported;
-        // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "pier", "quarry", "sawmill", "explorer" };
+        // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
+        // fishers' hut)
+        public static readonly string[] Menu = { "house", "lumber", "gather", "fisher", "pier", "quarry", "sawmill", "explorer" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -81,6 +83,7 @@ namespace TerraMir.Core
             { "gather", new[] { new[] { 6, 0, 0 } } },
             { "sawmill", new[] { new[] { 0, 6, 6 } } },
             { "quarry", new[] { new[] { 0, 0, 8 } } },
+            { "fisher", new[] { new[] { 4, 5, 0 } } },
         };
         public static readonly Dictionary<string, int[]> BayUp = new Dictionary<string, int[]>
         {
@@ -197,6 +200,7 @@ namespace TerraMir.Core
         {
             if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
             if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
+            if (kind == "fisher") return (Folk != null ? Folk.People.Count : 0) >= 6 ? "" : "Нужно 6 жителей";
             if (kind == "quarry") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Нужен дом лесорубов";
             if (kind == "sawmill") return List.Exists(b => b.T == "lumber" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 7 ? "" : "Нужны дом лесорубов и 7 жителей";
             if (kind == "explorer") return Lands.Found && (Folk != null ? Folk.People.Count : 0) >= 12 ? "" : "Нужны открытый остров и 12 жителей";
@@ -300,6 +304,7 @@ namespace TerraMir.Core
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
             if (!any) return "Жители не смогут сюда дойти";
+            if (kind == "fisher" && !Around(i, j, bg, 2, WaterAt)) return "Рыбацкую хижину ставят у воды";
             if (kind == "pier" && !Around(i, j, bg, 1, c => WaterAt(c) && OpenWater(c))) return "Причалу нужна открытая вода Синего пролива";
             if (kind == "quarry" && !Around(i, j, bg, 4, c => Land.Rock[c] == 1)) return "Каменоломню ставят рядом со скалой";
             // would it cut the way to a building the residents reach now, or leave itself out of reach?
