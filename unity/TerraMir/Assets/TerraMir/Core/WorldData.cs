@@ -20,8 +20,9 @@ namespace TerraMir.Core
         // Cloud puffs from buildClouds(): x, y, z, size, phase, group, bank (7 numbers each);
         // landC: the centre x, z of each land 0..8 (LANDS[k].cx/cz), where its clouds part from.
         public double[] puffs, landC;
-        // Paths (pathM) and buried caches (secret) as cell, value pairs; only the cells that are set.
-        public int[] path, secret;
+        // Objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret) as cell, value pairs;
+        // only the cells that are set.
+        public int[] obj, path, secret;
         // Reference heights from the prototype's sampleY at fixed points: x, z, y repeated.
         // The edit-mode tests compare LandShape.SampleY with them.
         public double[] golden;

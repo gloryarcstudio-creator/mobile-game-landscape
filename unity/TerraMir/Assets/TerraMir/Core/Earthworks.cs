@@ -82,11 +82,28 @@ namespace TerraMir.Core
             int W = Land.W, H = Land.H, i = c % W, j = (c - i) / W;
             if (i == 0 || j == 0 || i == W - 1 || j == H - 1) return "Это край карты";
             if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
+            if (VillageCell(c)) return "На этом месте стоит настил или дом";
             if (Land.Rock[c] != 0) return "Скала защищена, её нельзя менять";
+            int o = Land.Obj[c];
+            if (o == Flora.T_TREE) return "Сначала расчистите дерево: Стройка, затем Убрать";
+            if (o == Flora.T_BOULDER) return "Сначала расчистите валун: Стройка, затем Убрать";
+            if (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) return "Сначала расчистите куст: Стройка, затем Убрать";
+            if (o >= 10) return "Сначала уберите украшение: Стройка, затем Убрать";
+            if (o != 0) return "Старый сад трогать нельзя";
             if (Lands.BaseH[c] < 2 && !Lands.NearCoast(c)) return "Создавать острова можно в бирюзовой полосе: до 5 клеток от открытого природного берега";
             if (nh > LandShape.MAXL) return "Достигнута вершина: уровень +12";
             if (nh < LandShape.MINL) return "Достигнуто дно: уровень −6";
             return "";
+        }
+
+        // villageCell(c): the fishing village on the cape and its three huts (buildings come in stage 3)
+        static readonly double[,] fishingHuts = { { 26.15, 16.11 }, { 29.63, 15.15 }, { 30.38, 16.98 } };
+        public bool VillageCell(int c)
+        {
+            double x = c % Land.W + .5, z = c / Land.W + .5;
+            if (x > 25.4 && x < 31.0 && z > 16.6 && z < 18.95) return true;
+            for (int k = 0; k < 3; k++) if (Math.Abs(fishingHuts[k, 0] - x) < .91 && Math.Abs(fishingHuts[k, 1] - z) < .93) return true;
+            return false;
         }
 
         // toolDown in earth mode: the finger touched cell c

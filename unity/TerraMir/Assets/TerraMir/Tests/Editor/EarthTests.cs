@@ -69,7 +69,7 @@ namespace TerraMir.Tests
                         for (int dx = -1; dx <= 1 && ok; dx++)
                         {
                             int c = land.Idx(i + dx, j + dz);
-                            if (land.Heights[c] != h || land.Rock[c] != 0 || lands.Hidden(c)) ok = false;
+                            if (land.Heights[c] != h || land.Rock[c] != 0 || land.Obj[c] != 0 || lands.Hidden(c) || works.VillageCell(c)) ok = false;
                         }
                     if (ok) return land.Idx(i, j);
                 }
@@ -179,6 +179,28 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void TreesBouldersAndTheVillageAreKept()
+        {
+            works.Mode = EarthMode.Raise;
+            int tree = -1, boulder = -1, bush = -1;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (lands.Hidden(c) || land.Rock[c] != 0 || works.VillageCell(c)) continue;
+                int i = c % land.W, j = c / land.W;
+                if (i == 0 || j == 0 || i == land.W - 1 || j == land.H - 1) continue;
+                if (tree < 0 && land.Obj[c] == Flora.T_TREE) tree = c;
+                if (boulder < 0 && land.Obj[c] == Flora.T_BOULDER) boulder = c;
+                if (bush < 0 && land.Obj[c] == Flora.T_BUSH) bush = c;
+            }
+            Assert.GreaterOrEqual(tree, 0); Assert.GreaterOrEqual(boulder, 0); Assert.GreaterOrEqual(bush, 0);
+            Tap(tree); Assert.AreEqual("Сначала расчистите дерево: Стройка, затем Убрать", toasts[toasts.Count - 1]);
+            Tap(boulder); Assert.AreEqual("Сначала расчистите валун: Стройка, затем Убрать", toasts[toasts.Count - 1]);
+            Tap(bush); Assert.AreEqual("Сначала расчистите куст: Стройка, затем Убрать", toasts[toasts.Count - 1]);
+            Tap(land.Idx(27, 17)); Assert.AreEqual("На этом месте стоит настил или дом", toasts[toasts.Count - 1]);
+            Assert.IsNull(works.Op);
+        }
+
+        [Test]
         public void FirstShoreCellsAreFree()
         {
             // shallow water (level 1) next to open land: the very first change of up to 4 such cells costs nothing
@@ -187,7 +209,7 @@ namespace TerraMir.Tests
             {
                 int i = c % land.W, j = c / land.W;
                 if (i == 0 || j == 0 || i == land.W - 1 || j == land.H - 1) continue;
-                if (land.Heights[c] == 1 && land.Rock[c] == 0 && !lands.Hidden(c) && lands.NearCoast(c)) target = c;
+                if (land.Heights[c] == 1 && land.Rock[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c) && !works.VillageCell(c) && lands.NearCoast(c)) target = c;
             }
             Assert.GreaterOrEqual(target, 0);
             works.Mode = EarthMode.Raise;

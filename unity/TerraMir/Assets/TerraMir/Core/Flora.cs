@@ -1,0 +1,88 @@
+// Trees, bushes, boulders and the old orchard on the map: which mesh each object cell uses and where exactly it
+// stands, a port of refreshObjects() and placeInst() from the prototype (step U5).
+// The meshes themselves are exported from the prototype into Resources/TerraMir/meshes.json (see MeshSet).
+// Objects that are decorations (obj >= 10), the stone arch, fruit trees and dying animations come later.
+using System;
+using System.Collections.Generic;
+using static TerraMir.Core.TerraMath;
+
+namespace TerraMir.Core
+{
+    public static class Flora
+    {
+        // obj[] values in the prototype
+        public const int T_TREE = 1, T_BOULDER = 2, T_ORCHARD = 3, T_ARCH = 4, T_BUSH = 5, T_BUSH_EMPTY = 6, T_FRUIT = 7;
+
+        // Mesh names in meshes.json, in the order the view draws them.
+        public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush" };
+
+        public struct Inst
+        {
+            public double X, Y, Z;   // prototype coordinates
+            public double Rot;       // turn around y, radians (three.js rotation.y)
+            public double Scale;
+            public int Cell;
+        }
+
+        // The tree kind of cell c: bayRegion of the cell's corner, and in meadows a third are birches,
+        // among rocks a third are firs.
+        public static string TreeZone(int c, int w)
+        {
+            int i = c % w, j = c / w;
+            string region = LandSurface.BayRegion(i, j);
+            double r = Hash(i + 74, j + 12);
+            return region == "meadow" && r < .34 ? "birch" : region == "rock" && r < .33 ? "fir" : region;
+        }
+
+        // placeInst(mesh,k,c,scaleMul): a little off the cell centre, turned and sized by hashes of the cell.
+        public static Inst Place(LandShape land, int c, double scaleMul)
+        {
+            int i = c % land.W, j = c / land.W;
+            double r1 = Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = Hash(i + 13, j + 29);
+            double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36;
+            return new Inst { X = x + Wdx(x, z), Y = land.SampleY(x, z) - .012, Z = z + Wdz(x, z), Rot = r3 * 6.28, Scale = (.85 + r3 * .4) * scaleMul, Cell = c };
+        }
+
+        // refreshObjects(): every tree, bush, boulder and orchard tree, in cell order, by mesh name.
+        // Trees on the far lands 5..8 stay hidden while their land is closed (version 411).
+        public static Dictionary<string, List<Inst>> Build(LandShape land, Lands lands)
+        {
+            var o = new Dictionary<string, List<Inst>>();
+            foreach (var k in Kinds) o[k] = new List<Inst>();
+            for (int c = 0; c < land.N; c++)
+            {
+                int k = land.Obj[c];
+                if (k == T_TREE)
+                {
+                    int reg = land.Region[c];
+                    if (reg > 4 && !lands.LandOpen(reg)) continue;
+                    o[TreeZone(c, land.W)].Add(Place(land, c, 1));   // growS is 1 for every tree of a new game
+                }
+                else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
+                else if (k == T_BOULDER) o["boulder"].Add(Place(land, c, 1));
+                else if (k == T_BUSH) o["bush"].Add(Place(land, c, 1.15));
+            }
+            return o;
+        }
+    }
+
+    // meshes.json, written by unity/tools/export-world.js from the prototype's own geometry
+    [Serializable]
+    public class MeshSet
+    {
+        public int version;
+        public MeshData[] meshes;
+    }
+
+    [Serializable]
+    public class MeshData
+    {
+        public string name;
+        public int n;                  // vertices
+        public float[] pos, nor, col;  // 3 per vertex, prototype coordinates, linear colours
+        public float[] twig;           // twig118: u, v, and 1 on the leafy sprig cards
+        public int[] idx;              // triangles, three.js winding
+        public int count;              // instances in the prototype's new game
+        public float[] first;          // the first (up to 12) instance matrices, 16 numbers each, column-major
+    }
+}

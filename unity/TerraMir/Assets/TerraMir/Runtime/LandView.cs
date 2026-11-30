@@ -106,9 +106,13 @@ namespace TerraMir
                 }
         }
 
+        // Goes up each time the drawn ground changes, so trees and bushes can settle on it again.
+        public int GroundVersion { get; private set; }
+
         // After Surface.Rebuild: refresh the chunks that overlap the changed vertices.
         public void RefreshChanged()
         {
+            GroundVersion++;
             int S = LandSurface.S;
             foreach (var ch in chunks)
             {
