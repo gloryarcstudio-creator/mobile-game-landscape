@@ -471,7 +471,8 @@
     "fizalii": "node shot.js \"\" life488.js",
     "nerazluchniki": "node shot.js \"\" life489.js",
     "ryba-napoleon": "node shot.js \"\" life490.js",
-    "cesarki": "node shot.js \"\" life491.js"
+    "cesarki": "node shot.js \"\" life491.js",
+    "akuly-moloty": "node shot.js \"\" life492.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
