@@ -23,7 +23,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U30";
+        public const string Cycle = "U31";
 
         public LandView View;
         public CameraRig Rig;
@@ -57,7 +57,7 @@ namespace TerraMir
             cam = Rig.GetComponent<Camera>();
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
-            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
+            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
@@ -624,7 +624,7 @@ namespace TerraMir
             {
                 // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace
                 var d = Construction.Kinds.TryGetValue(selB.T, out var kd) ? kd : null;
-                bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0;
+                bool w = selB.Done && !selB.Ruin && d != null && d.Max > 0 && !(selB.T == "explorer" && View.Lands.FoundC);
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
                 bool ruin = selB.Ruin && d != null && d.Restore != null;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market";

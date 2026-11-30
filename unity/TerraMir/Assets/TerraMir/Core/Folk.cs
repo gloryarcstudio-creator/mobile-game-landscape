@@ -63,7 +63,7 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "saw", 5 }, { "build", 0 } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "saw", 5 }, { "explore", 12 }, { "build", 0 } };
         public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "sawmill", "planks" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
@@ -545,6 +545,14 @@ namespace TerraMir.Core
                         if (q != null) { f.JobKind = "take"; f.JobC = -1; Go(f, q, "take"); return true; }
                     }
                 }
+                else if (b.T == "explorer")   // step U31: to the edge of the clouds over the east
+                {
+                    if (!lands.FoundC)
+                    {
+                        var q = BfsPath(c, EdgeOfC);
+                        if (q != null) { f.JobKind = "explore"; f.JobC = -1; Go(f, q, "work"); return true; }
+                    }
+                }
                 if (p != null) { TakeTarget(f, p, kind); return true; }
                 if (Cheb(c, w, b.I, b.J) > 3 && Sites != null)   // nothing to do: wait by the workplace
                 {
@@ -577,6 +585,12 @@ namespace TerraMir.Core
         // finishGather(f) for clearing
         void FinishGather(Person f)
         {
+            if (f.JobKind == "explore")   // j.kind 'explore': the explorers have found the way
+            {
+                f.JobKind = null; f.JobC = -1; f.State = "idle"; f.Wait = 0;
+                DiscoverC(f);
+                return;
+            }
             if (f.JobPr != null)   // j.pr: the raw stuff is worked, the worker brings what the workshop makes
             {
                 var pr = PROC[f.JobPr];
@@ -613,6 +627,34 @@ namespace TerraMir.Core
                 land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.ObjVersion++;
                 f.CarryR = "food"; f.CarryN = GAIN_BUSH;
             }
+        }
+
+        // ---------- the house of explorers (step U31) ----------
+
+        public const string FoundCText = "Исследователи нашли дорогу: облака расходятся над скалистым нагорьем. Награда: 12 камня и 4 доски";
+
+        // edgeOfC(x): a land cell of the east (regionC) next to x, without a building, at most one level away
+        public bool EdgeOfC(int x)
+        {
+            int i = x % land.W, j = x / land.W, l = land.Heights[x];
+            for (int q = 0; q < 4; q++)
+            {
+                int ni = i + DX[q], nj = j + DZ[q];
+                if (!land.Inb(ni, nj)) continue;
+                int nc = land.Idx(ni, nj);
+                if (lands.RegionC[nc] == 1 && land.Heights[nc] >= 2 && land.Bld[nc] == 0 && Math.Abs(land.Heights[nc] - l) <= 1.01) return true;
+            }
+            return false;
+        }
+
+        // discoverC(f): the clouds over the east part, 12 stone and 4 planks; the explorers are free again
+        void DiscoverC(Person f)
+        {
+            if (lands.FoundC) return;
+            lands.FoundC = true; Stock.Stone += 12; Stock.Planks += 4;
+            foreach (var x in People)
+                if (x.Role != null && x.Role.T == "explorer") { if (x != f && x.JobKind != null) Abort(x); x.Role = null; }
+            Toast?.Invoke(FoundCText, false);
         }
 
         // finishGather's fnd: a piece of a collection may turn up; it goes home with the load (step U29)
