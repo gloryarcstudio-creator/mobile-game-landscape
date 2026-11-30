@@ -63,6 +63,7 @@ namespace TerraMir
             int hallI = Sites.Hall != null ? Sites.Hall.I : 12, hallJ = Sites.Hall != null ? Sites.Hall.J : 13;
             Folk = new Folk(Land, Lands, hallI, hallJ, 74, Works.Stock) { Sites = Sites };
             Sites.Folk = Folk;
+            Folk.EarthBusy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c);
             Folk.Spawn(StartFolk);
             gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 

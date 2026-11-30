@@ -274,6 +274,31 @@ namespace TerraMir.Core
             Finished?.Invoke(b);
         }
 
+        // ---------- residents and comfort (step U13) ----------
+
+        public int HouseN() { int n = 0; foreach (var b in List) if (b.T == "house" && b.Done) n++; return n; }
+
+        // comfort(): furniture, cloth, restored places and decorations near houses add to it; none of them yet
+        public int Comfort() => 0;
+        public int ComfortNeed() => Math.Max(2, 2 * HouseN());
+        public bool VeryCozy() => HouseN() > 0 && Comfort() >= 2 * ComfortNeed();
+
+        // popCap(): five, two more for every finished house (and one more each when very cozy)
+        public int PopCap()
+        {
+            int n = Folk.START_FOLK;
+            foreach (var b in List) if (b.T == "house") n += 2 * (b.Lvl - (b.Done ? 0 : 1));
+            return n + (VeryCozy() ? HouseN() : 0);
+        }
+
+        // folkPrice(): food a new resident costs
+        public int FolkPrice()
+        {
+            int n = Folk != null ? Folk.People.Count : Folk.START_FOLK;
+            bool house = HouseN() > 0;
+            return Folk.FOOD_PER_FOLK + Math.Max(0, n - Folk.START_FOLK) / 4 - (Comfort() >= ComfortNeed() && house ? 1 : 0);
+        }
+
         // maxW(b): upgrades add one more later
         public static int MaxW(Building b) => Kinds.TryGetValue(b.T, out var d) ? d.Max : 0;
 
@@ -297,7 +322,12 @@ namespace TerraMir.Core
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
                        + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : "");
             if (b.T == "house") return "Место для " + 2 * b.Lvl + " жителей";
-            if (b.T == "hall") return "Склад " + Folk.STORE_BASE + " · жителей " + (Folk != null ? Folk.People.Count : 0);
+            if (b.T == "hall")
+            {
+                int hn = HouseN(), need = ComfortNeed();
+                return "Склад " + Folk.STORE_BASE + " · жителей " + (Folk != null ? Folk.People.Count : 0) + " из " + PopCap() + " · уют " + Comfort() + " из " + need
+                       + " · житель стоит " + FolkPrice() + " еды" + (VeryCozy() ? ". Очень уютно: +1 место в каждом доме" : hn > 0 ? ". Уют " + 2 * need + " даст +1 место в каждом доме" : "");
+            }
             return "";
         }
 

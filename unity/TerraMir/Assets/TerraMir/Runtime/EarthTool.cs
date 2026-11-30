@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U12";
+        public const string Cycle = "U13";
 
         public LandView View;
         public CameraRig Rig;
@@ -293,7 +293,7 @@ namespace TerraMir
 
             // top left: build name and the store
             var st = View.Stock;
-            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
+            string head = "Терра Мир · Unity " + Cycle + " · " + Application.version + "    Жители: " + View.Folk.People.Count + "   Дерево: " + st.Wood + "   Камень: " + st.Stone + "   Еда: " + st.Food;
             GUI.Label(new Rect(left, top, 640 * u, 24 * u), head, hintStyle);
 
             // bottom row: modes, then the earth tools

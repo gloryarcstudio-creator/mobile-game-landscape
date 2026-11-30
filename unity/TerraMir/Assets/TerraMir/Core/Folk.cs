@@ -7,6 +7,8 @@
 // Step U12: workplaces. A finished woodcutters' lodge or gatherers' hut takes a free resident as its worker
 // (more with «+»); woodcutters fell grown trees within 10 cells (17 s) and bring wood, gatherers pick bushes
 // (5 s) and bring food. Felled trees grow again from a sapling (regrowT, growS), picked bushes fill again (bushT).
+// Step U13: every 12 s a new resident comes when a house has room and the store has the food (tickWorld),
+// and forests slowly spread from their edges.
 // Resting and the many pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -51,7 +53,11 @@ namespace TerraMir.Core
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
         public readonly float[] BushT;      // bushT: seconds until a picked bush has berries again
-        double slowT;
+        double slowT, growT, treeT;
+        public const int START_FOLK = 5, FOOD_PER_FOLK = 3;
+        public const double GROW_EVERY = 12;
+        public Func<int, bool> EarthBusy;   // a cell in the unconfirmed earth change: no sapling there
+        public event Action<Person> Arrived;
         public static readonly Dictionary<string, int> PackCol = new Dictionary<string, int>
             { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 } };   // PACK_COL
 
@@ -402,7 +408,9 @@ namespace TerraMir.Core
         public void Update(double dt, double t)
         {
             for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
+            Arrivals(dt);
             Grow(dt);
+            Spread(dt);
             foreach (var f in People)
             {
                 int c = CellOf(f);
@@ -432,6 +440,43 @@ namespace TerraMir.Core
             }
         }
 
+        // tickWorld: a new resident every GROW_EVERY seconds while there is room and food
+        void Arrivals(double dt)
+        {
+            if ((growT += dt) <= GROW_EVERY) return;
+            growT = 0;
+            if (Sites == null) return;
+            int price = Sites.FolkPrice();
+            if (People.Count < Sites.PopCap() && Stock.Food >= price)
+            {
+                Stock.Food -= price;
+                HallSpot(People.Count * 3 + 1, out double x, out double z);
+                var f = Add(x, z);
+                Toast?.Invoke("Пришёл новый житель", false);
+                Arrived?.Invoke(f);
+            }
+        }
+
+        // tickWorld: forests slowly spread from their own edges (a sapling next to a grown tree, every 12 s)
+        void Spread(double dt)
+        {
+            if ((treeT += dt) <= 12) return;
+            treeT = 0;
+            var trees = new List<int>();
+            for (int c = 0; c < land.N; c++) if (land.Obj[c] == Flora.T_TREE && GrowS[c] >= 1 && !lands.Hidden(c)) trees.Add(c);
+            int limit = 130 + (lands.LandOpen(1) ? 80 : 0) + (lands.LandOpen(2) ? 15 : 0) + (lands.LandOpen(3) ? 105 : 0) + (lands.LandOpen(4) ? 165 : 0)
+                        + (lands.LandOpen(5) ? 150 : 0) + (lands.LandOpen(6) ? 10 : 0) + (lands.LandOpen(7) ? 120 : 0) + (lands.LandOpen(8) ? 12 : 0);
+            if (trees.Count == 0 || trees.Count >= limit) return;
+            int s = trees[(int)Math.Floor(R() * trees.Count)], d = (int)Math.Floor(R() * 4);
+            int i = s % land.W + DX[d], j = s / land.W + DZ[d];
+            if (!land.Inb(i, j)) return;
+            int nc = land.Idx(i, j);
+            if (land.Heights[nc] < 2 || land.Obj[nc] != 0 || land.Bld[nc] != 0 || land.Rock[nc] != 0 || lands.Hidden(nc)) return;
+            if (EarthBusy != null && EarthBusy(nc)) return;
+            if (Sites != null) foreach (var b in Sites.List) if (Math.Max(Math.Abs(i - b.I - .5), Math.Abs(j - b.J - .5)) < 3.6) return;
+            land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;
+        }
+
         // the slow part of tickWorld (every half second): felled trees come back as saplings and grow up in 18 s,
         // picked bushes fill again. The orchard bears fruit only once the garden house is restored (later).
         void Grow(double dt)
@@ -442,7 +487,7 @@ namespace TerraMir.Core
             {
                 if (RegrowT[c] > 0)
                 {
-                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2) RegrowT[c] = 0;
+                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2 || (EarthBusy != null && EarthBusy(c))) RegrowT[c] = 0;
                     else if ((RegrowT[c] -= st) <= 0) { RegrowT[c] = 0; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; ch = true; }
                 }
                 if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }
