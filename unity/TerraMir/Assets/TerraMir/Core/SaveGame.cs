@@ -2,7 +2,7 @@
 // h levels, r rock, o objects (cell, type pairs), mk marks, pa paths, sec caches, b buildings (t, i, j, style,
 // done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
-// lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here).
+// lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), and lk.
 // The rules of load() are kept: a mark stays only on a cell that still holds something, picked bushes fill again
 // in 10..30 s, felled trees come back in 12..32 s, every tree is grown, the residents start by the hall and take
 // their old workplaces (spawnFolk), and pop is kept between START_FOLK and 60.
@@ -39,6 +39,7 @@ namespace TerraMir.Core
         public bool didEarth;
         public int pop;
         public string[] homes;
+        public string[] lk;   // chronKeys: things that happen only once, such as the first housewarming's toast
     }
 
     public static class SaveGame
@@ -76,6 +77,7 @@ namespace TerraMir.Core
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
+                lk = new List<string>(folk.ChronKeys).ToArray(),
             };
         }
 
@@ -134,6 +136,8 @@ namespace TerraMir.Core
             var workers = new int[s.b.Length];
             for (int k = 0; k < workers.Length; k++) workers[k] = Math.Max(0, s.b[k].workers);
             folk.Restore(Math.Min(Math.Max(s.pop, Folk.START_FOLK), MaxPop), s.rg, workers);
+            folk.ChronKeys.Clear();
+            if (s.lk != null) foreach (var k in s.lk) if (!string.IsNullOrEmpty(k)) folk.ChronKeys.Add(k);
             if (s.homes != null)
                 for (int k = 0; k < s.homes.Length && k < folk.People.Count; k++)
                     if (!string.IsNullOrEmpty(s.homes[k])) folk.Homes[k] = s.homes[k];

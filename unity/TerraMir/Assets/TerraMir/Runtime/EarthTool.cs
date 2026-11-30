@@ -19,7 +19,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U16";
+        public const string Cycle = "U17";
 
         public LandView View;
         public CameraRig Rig;
@@ -45,7 +45,7 @@ namespace TerraMir
         {
             cam = Rig.GetComponent<Camera>();
             Works.Toast += (msg, bad) => Toast(msg, bad);
-            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : bad ? 2.6f : 2.3f);
+            View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : bad ? 2.6f : 2.3f);
             houses = View.GetComponent<BuildingView>();
             sites = View.GetComponent<SiteView>();
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);

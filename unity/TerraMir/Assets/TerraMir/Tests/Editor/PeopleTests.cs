@@ -56,7 +56,7 @@ namespace TerraMir.Tests
             Assert.IsTrue(Run(() => h.Done, 60));
             Assert.AreEqual(7, sites.PopCap());
             Assert.IsTrue(Run(() => folk.People.Count == 6, 13), "one comes within 12 s");
-            Assert.AreEqual("Пришёл новый житель", said.Last());
+            CollectionAssert.Contains(said, "Пришёл новый житель");   // the housewarming may say something too (U17)
             Assert.AreEqual(3, works.Stock.Food, "6 - 3");
             var f = folk.People[5];
             Assert.AreEqual(Folk.Cols[5], f.Col);

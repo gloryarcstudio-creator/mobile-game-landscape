@@ -1,6 +1,8 @@
 // Draws and moves the residents (step U9). The figures are the prototype's own (a capsule body, a round
 // head, a soft shadow disc, the pack on the back while carrying), exported into meshes.json; the walking and
 // working rules live in TerraMir.Core.Folk. Step U10 adds the pack and the yellow marks over cells to clear.
+// Step U17 adds the housewarming confetti: 56 small coloured paper quads burst over the new house when the first
+// guest comes, flutter down and lie on the ground until they fade (hwArrive, updateHouse89; cfM, CF_N).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -19,6 +21,14 @@ namespace TerraMir
         readonly Matrix4x4[] marks = new Matrix4x4[64];   // markMesh holds 64
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // confetti (cfs): position, speed, spin and time left; six colours, drawn one colour at a time
+        const int CF_N = 56;
+        static readonly int[] CF_COL = { 0xf25c54, 0xf7b32b, 0x4fb0c6, 0x7cc16b, 0xb388eb, 0xffffff };
+        struct Bit { public float X, Y, Z, VX, VY, VZ, R, RS, T; }
+        readonly Bit[] cfs = new Bit[CF_N];
+        Mesh paper; Material[] paperMats;
+        readonly Matrix4x4[] paperM = new Matrix4x4[CF_N];
 
         void Start()
         {
@@ -45,6 +55,56 @@ namespace TerraMir
             packMat = new Material(tinted) { enableInstancing = true };
             markMat = new Material(unlit) { enableInstancing = true };   // MeshBasicMaterial 0xffd866
             markMat.SetVector(ColorId, Lin(0xffd866));
+
+            // PlaneGeometry(.07, .05) with MeshBasicMaterial({side: DoubleSide}): both faces, unlit, one material per colour
+            paper = new Mesh { name = "Confetti" };
+            paper.vertices = new[] { new Vector3(-.035f, -.025f, 0), new Vector3(.035f, -.025f, 0), new Vector3(-.035f, .025f, 0), new Vector3(.035f, .025f, 0) };
+            paper.triangles = new[] { 0, 2, 1, 1, 2, 3, 0, 1, 2, 1, 3, 2 };
+            paper.RecalculateBounds();
+            paperMats = new Material[CF_COL.Length];
+            for (int q = 0; q < CF_COL.Length; q++) { paperMats[q] = new Material(unlit) { enableInstancing = true }; paperMats[q].SetVector(ColorId, Lin(CF_COL[q])); }
+            Folk.PartyBegan += Burst;
+        }
+
+        void OnDestroy() { if (View != null && View.Folk != null) View.Folk.PartyBegan -= Burst; }
+
+        // hwArrive(): the burst over the house
+        void Burst(Building b)
+        {
+            var land = View.Land;
+            float x = b.I + 1, z = b.J + 1, y = (float)(LandShape.LevelY(land.Heights[land.Idx(b.I, b.J)]) + 1.5);
+            for (int q = 0; q < CF_N; q++)
+            {
+                float a = Random.value * 6.283f, sp = .6f + Random.value * 1.2f;
+                cfs[q] = new Bit
+                {
+                    X = x + (float)TerraMath.Wdx(x, z), Y = y, Z = z + (float)TerraMath.Wdz(x, z),
+                    VX = Mathf.Sin(a) * sp, VZ = Mathf.Cos(a) * sp, VY = 1.6f + Random.value * 1.6f,
+                    R = Random.value * 6, RS = (Random.value - .5f) * 12, T = 3.2f + Random.value * 1.2f,
+                };
+            }
+        }
+
+        // updateHouse89: the paper falls slower and slower, stops on the ground and shrinks away at the end
+        void DrawConfetti(float dt)
+        {
+            var land = View.Land;
+            for (int col = 0; col < CF_COL.Length; col++)
+            {
+                int n = 0;
+                for (int q = col; q < CF_N; q += CF_COL.Length)
+                {
+                    ref var p = ref cfs[q];
+                    if (p.T <= 0) continue;
+                    p.T -= dt; p.VY -= dt * 2.2f; p.VX *= 1 - dt * .9f; p.VZ *= 1 - dt * .9f; if (p.VY < -.5f) p.VY = -.5f;
+                    p.X += p.VX * dt; p.Y += p.VY * dt; p.Z += p.VZ * dt; p.R += p.RS * dt;
+                    float gy = (float)land.StandY(p.X, p.Z) + .02f;
+                    if (p.Y < gy) { p.Y = gy; p.VX = p.VZ = 0; p.RS = 0; }
+                    if (p.T <= 0) continue;
+                    paperM[n++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Min(1, p.T * 2));
+                }
+                if (n > 0) Graphics.DrawMeshInstanced(paper, 0, paperMats[col], paperM, n, null, ShadowCastingMode.Off, false);
+            }
         }
 
         // three.js colours are linear; Unity's Color fields are used as they are by these shaders
@@ -63,6 +123,7 @@ namespace TerraMir
                 cols[k] = Lin(f.Col);
             }
             DrawMarks(Time.time);
+            DrawConfetti(Mathf.Min(Time.deltaTime, .05f));
             if (n == 0) return;
             props.Clear(); props.SetVectorArray(ColorId, cols);
             Graphics.DrawMeshInstanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);

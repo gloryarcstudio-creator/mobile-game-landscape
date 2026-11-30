@@ -296,6 +296,7 @@ namespace TerraMir.Core
             b.Done = true; b.Prog = 1; b.Nb = 0; b.Pop = .55;
             Version++;
             var d = Kinds[b.T];
+            if (b.T == "house" && b.Lvl <= 1) Folk?.HwStart(b);   // a new house gets a housewarming (step U17)
             if (d.Max > 0)
             {
                 int need = Math.Max(1, b.KeepW); b.KeepW = 0;

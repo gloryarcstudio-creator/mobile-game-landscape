@@ -41,6 +41,7 @@ namespace TerraMir.Core
             public string CarryR;        // f.carry.r: wood, stone or food; null when empty-handed
             public int CarryN;
             public Building Role;        // f.role: the workplace, null for a free resident
+            public bool Hw;              // f.hw: at a housewarming, hopping while the party lasts (step U17)
         }
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
@@ -64,6 +65,11 @@ namespace TerraMir.Core
         public readonly List<Person> People = new List<Person>();
         public readonly byte[] Mark;                            // 1 on cells the player marked for clearing
         public readonly Dictionary<int, string> Homes = new Dictionary<int, string>();   // bay.homes: resident -> "i,j" of the house
+        public readonly HashSet<string> ChronKeys = new HashSet<string>();               // chronKeys: things that happen once (saved as lk)
+
+        // the housewarming (HW, step U17): the new house, seconds left, whether the guests have come, how many were invited
+        public Building HwB; public double HwT; public bool HwArr; public int HwN, HwCount;
+        public event Action<Building> PartyBegan;   // the first guest came: confetti (hwArrive)
         static readonly string[] FOLK_NAMES = { "Мила", "Тихон", "Ива", "Савва", "Лада", "Матвей", "Вера", "Яков", "Нина", "Фома", "Зоя", "Лука", "Ася", "Прохор", "Тая", "Клим", "Уля", "Назар", "Рада", "Ефим", "Даша", "Глеб", "Поля", "Остап", "Майя", "Демид", "Варя", "Игнат" };
 
         // folkName(k)
@@ -112,7 +118,7 @@ namespace TerraMir.Core
 
         public void Spawn(int n)
         {
-            People.Clear(); Homes.Clear();
+            People.Clear(); Homes.Clear(); HwB = null; HwT = 0; HwArr = false;
             for (int k = 0; k < n; k++) { HallSpot(k * 3 + 5, out double x, out double z); Add(x, z); }
         }
 
@@ -156,6 +162,12 @@ namespace TerraMir.Core
                 if (f.JobC >= 0) { int tc = f.JobC; f.Rot = Math.Atan2(tc % land.W + .5 - f.X, tc / land.W + .5 - f.Z); }
             }
             else if (f.Next == "deposit") { Deposit(f); f.State = "idle"; f.Wait = .25; }
+            else if (f.Next == "hw")
+            {
+                f.State = "idle"; f.Next = "idle"; f.Hw = true; f.Wait = 9 + R() * 4;
+                if (HwB != null) f.Rot = Math.Atan2(HwB.I + 1 - f.X, HwB.J + 1 - f.Z) + (R() - .5) * .5;
+                HwArrive();
+            }
             else f.State = "idle";
         }
 
@@ -165,6 +177,72 @@ namespace TerraMir.Core
             if (f.JobC >= 0) Reserved.Remove(f.JobC);
             if (f.JobKind == "build" && f.JobB != null) f.JobB.Nb = Math.Max(0, f.JobB.Nb - 1);
             f.JobKind = null; f.JobC = -1; f.JobB = null; f.Path = null; f.State = "idle"; f.Wait = .4;
+        }
+
+        // ---------- the housewarming (step U17) ----------
+
+        // chronOnce(k): true the first time only
+        public bool ChronOnce(string key) => ChronKeys.Add(key);
+
+        // festNear72(h, x, front): a free cell in the two rows in front of a building, or anywhere up to 2 cells round it
+        public static bool FestNear(LandShape land, Building h, int x, bool front)
+        {
+            int i = x % land.W, j = (x - i) / land.W, g = Construction.Big(h.T) ? 1 : 0;
+            if (land.Bld[x] != 0) return false;
+            int dx = Math.Max(Math.Max(h.I - g - i, 0), i - h.I - 1 - g), dz = Math.Max(Math.Max(h.J - g - j, 0), j - h.J - 1 - g);
+            return front ? j > h.J + 1 + g && dz <= 2 && dx <= 1 : Math.Max(dx, dz) <= 2 && dz + dx > 0;
+        }
+
+        // hwStart(k): up to four free residents within 22 cells, the nearest first, walk to the new house;
+        // with fewer than two there is no party
+        public int HwStart(Building b)
+        {
+            var taken = new HashSet<int>(); int n = 0;
+            HwB = b; HwT = 40; HwArr = false;
+            var list = new List<Person>();
+            foreach (var f in People)
+                if (f.Role == null && f.State == "idle" && f.CarryR == null && f.JobKind == null && !f.Hw && Dist(f, b) < 22) list.Add(f);
+            list = StableByDist(list, b);   // the nearest first; ties keep the residents' order, as JavaScript's sort does
+            foreach (var f in list)
+            {
+                if (n >= 4) break;
+                int c0 = CellOf(f);
+                var p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, true) && land.Heights[x] >= 2);
+                if (p == null || p.Count > 30) p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, false) && land.Heights[x] >= 2);
+                if (p == null || p.Count > 30) continue;
+                taken.Add(p.Count > 0 ? p[p.Count - 1] : c0);
+                Go(f, p, "hw"); n++;
+            }
+            if (n < 2)
+            {
+                foreach (var f in People) { if (f.Next == "hw" && f.State == "walk") f.Next = "idle"; if (f.Hw) f.Wait = Math.Min(f.Wait, .5); }
+                HwB = null; HwT = 0; HwArr = false;
+                return 0;
+            }
+            HwN = n; HwCount++;
+            foreach (var f in People) if (f.Hw && f.State == "idle") { HwArrive(); break; }
+            return n;
+        }
+
+        static double Dist(Person f, Building b) { double dx = f.X - b.I - 1, dz = f.Z - b.J - 1; return Math.Sqrt(dx * dx + dz * dz); }
+
+        static List<Person> StableByDist(List<Person> list, Building b)
+        {
+            var idx = new List<(double d, int k, Person f)>();
+            for (int k = 0; k < list.Count; k++) idx.Add((Dist(list[k], b), k, list[k]));
+            idx.Sort((x, y) => x.d != y.d ? x.d.CompareTo(y.d) : x.k.CompareTo(y.k));
+            var r = new List<Person>();
+            foreach (var e in idx) r.Add(e.f);
+            return r;
+        }
+
+        // hwArrive(): the first guest is there; the party lasts 14 s more
+        void HwArrive()
+        {
+            if (HwArr || HwB == null) return;
+            HwArr = true; HwT = 14;
+            PartyBegan?.Invoke(HwB);
+            if (ChronOnce("hw1")) Toast?.Invoke("Новоселье: соседи пришли поздравить хозяев нового дома", false);
         }
 
         // wakeFolk(): idle residents without a workplace look for work right away
@@ -444,6 +522,7 @@ namespace TerraMir.Core
         public void Update(double dt, double t)
         {
             for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
+            if (HwT > 0) { HwT -= dt; if (HwT <= 0) { HwB = null; HwArr = false; } }   // updateHouse89
             Arrivals(dt);
             Grow(dt);
             Spread(dt);
@@ -451,7 +530,7 @@ namespace TerraMir.Core
             {
                 int c = CellOf(f);
                 if (!Walkable(c) && land.Bld[c] == 0) { Rescue(f); c = CellOf(f); }
-                if (f.State == "idle") { if ((f.Wait -= dt) <= 0 && !AssignWork(f)) Wander(f); }
+                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Hw = false; if (!AssignWork(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
@@ -471,7 +550,8 @@ namespace TerraMir.Core
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
-                double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06 : 0;
+                double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
+                           : f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop;
             }
         }
