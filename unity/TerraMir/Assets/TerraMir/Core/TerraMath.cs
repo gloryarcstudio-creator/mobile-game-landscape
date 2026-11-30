@@ -1,0 +1,57 @@
+// Math helpers ported one to one from the HTML5 prototype (prototype/landscape.html).
+// The prototype computes in double precision, so this port does too; results are cast to float only where
+// the prototype stores them in a Float32Array.
+using System;
+
+namespace TerraMir.Core
+{
+    public static class TerraMath
+    {
+        public static double Clamp(double v, double a, double b) => v < a ? a : (v > b ? b : v);
+        public static int Clamp(int v, int a, int b) => v < a ? a : (v > b ? b : v);
+        public static double Lerp(double a, double b, double t) => a + (b - a) * t;
+
+        // const sstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+        public static double SStep(double a, double b, double x)
+        {
+            double t = Clamp((x - a) / (b - a), 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+
+        // function hash(i,j){ const n=Math.sin(i*127.1+j*311.7)*43758.5453; return n-Math.floor(n); }
+        public static double Hash(double i, double j)
+        {
+            double n = Math.Sin(i * 127.1 + j * 311.7) * 43758.5453;
+            return n - Math.Floor(n);
+        }
+
+        // function vnoise(x,z) — smooth value noise
+        public static double VNoise(double x, double z)
+        {
+            double i = Math.Floor(x), j = Math.Floor(z);
+            double fx = x - i, fz = z - j;
+            fx = fx * fx * (3 - 2 * fx);
+            fz = fz * fz * (3 - 2 * fz);
+            return Lerp(Lerp(Hash(i, j), Hash(i + 1, j), fx), Lerp(Hash(i, j + 1), Hash(i + 1, j + 1), fx), fz);
+        }
+
+        // function fbm(x,z)
+        public static double Fbm(double x, double z) =>
+            VNoise(x, z) * 0.6 + VNoise(x * 2.1 + 7, z * 2.1 + 3) * 0.3 + VNoise(x * 4.3 + 11, z * 4.3 + 5) * 0.1;
+
+        // The ground mesh is drawn with a gentle domain warp so the grid never looks square (wdx/wdz in the prototype).
+        public static double Wdx(double x, double z) => 0.27 * (Math.Sin(x * .61 + z * 1.17) + Math.Sin(z * .43 - x * .27 + 2.1)) * .5;
+        public static double Wdz(double x, double z) => 0.27 * (Math.Sin(z * .57 + x * 1.09 + .7) + Math.Sin(x * .39 - z * .31 + 4.2)) * .5;
+
+        // function unwarp(X,Z): from a point on the drawn (warped) ground back to grid coordinates.
+        public static void Unwarp(double X, double Z, out double x, out double z)
+        {
+            x = X; z = Z;
+            for (int k = 0; k < 2; k++)
+            {
+                double nx = X - Wdx(x, z), nz = Z - Wdz(x, z);
+                x = nx; z = nz;
+            }
+        }
+    }
+}

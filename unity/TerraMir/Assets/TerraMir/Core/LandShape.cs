@@ -1,0 +1,113 @@
+// Height of the ground anywhere on the map: a one-to-one port of sampleY() and its helpers
+// (terrace121, shoreLevel119, smoothBed121) from the HTML5 prototype.
+// Coordinates are the prototype's: x along the 70 columns, z along the 130 rows, one unit per cell.
+using System;
+using static TerraMir.Core.TerraMath;
+
+namespace TerraMir.Core
+{
+    public sealed class LandShape
+    {
+        public const double STEP = 0.6;     // height of one level
+        public const double WATER = 0.93;   // sea level
+        public const double DEEP_Y = -2.4;  // deep sea floor
+        public const int MINL = -4, MAXL = 14;
+
+        public readonly int W, H, N;
+        public readonly int[] Heights;   // level per cell (the rules use this)
+        public readonly float[] CurY;    // drawn height per cell, eases toward TgtY (Float32Array in the prototype)
+        public readonly float[] TgtY;
+        public readonly byte[] Rock;
+        public readonly byte[] Region;
+
+        public LandShape(int w, int h)
+        {
+            W = w; H = h; N = w * h;
+            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N];
+        }
+
+        public static LandShape FromWorld(WorldData d)
+        {
+            var s = new LandShape(d.w, d.h);
+            for (int c = 0; c < s.N; c++)
+            {
+                s.Heights[c] = d.heights[c];
+                s.CurY[c] = s.TgtY[c] = (float)LevelY(d.heights[c]);
+                s.Rock[c] = (byte)(d.rock != null && c < d.rock.Length ? d.rock[c] : 0);
+                s.Region[c] = (byte)(d.region != null && c < d.region.Length ? d.region[c] : 0);
+            }
+            return s;
+        }
+
+        public static double LevelY(int level) => level * STEP;
+        public int Idx(int i, int j) => j * W + i;
+        public bool Inb(int i, int j) => i >= 0 && j >= 0 && i < W && j < H;
+
+        // Two beds within a playable level. Their top and foot meet adjacent cells at exactly
+        // the old level endpoints, so building pads and terrain-tool targets keep their heights.
+        public static double Terrace121(double phase, double strength)
+        {
+            double ledge = .39 * SStep(.135, .315, phase) + .61 * SStep(.605, .79, phase);
+            return Lerp(phase, ledge, strength);
+        }
+
+        public static double ShoreLevel119(double y)
+        {
+            if (y >= WATER) return y;
+            double depth = WATER - y;
+            return WATER - depth * (.88 + .56 * depth / (WATER - DEEP_Y));
+        }
+
+        double SmoothBed121(double x, double z)
+        {
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
+            double fx = x - i, fz = z - j;
+            int x0 = Clamp(i - 1, 0, W - 1), x1 = Clamp(i, 0, W - 1), x2 = Clamp(i + 1, 0, W - 1);
+            double l = .5 * (1 - fx) * (1 - fx), r = .5 * fx * fx, m = 1 - l - r;
+            double t = .5 * (1 - fz) * (1 - fz), b = .5 * fz * fz;
+            double Row(int k) { int c = Clamp(k, 0, H - 1) * W; return l * CurY[c + x0] + m * CurY[c + x1] + r * CurY[c + x2]; }
+            return t * Row(j - 1) + (1 - t - b) * Row(j) + b * Row(j + 1);
+        }
+
+        public double SampleY(double x, double z) => SampleY(x, z, out _);
+
+        // function sampleY(x,z,reading): layer is the height in levels used for the contour lines.
+        public double SampleY(double x, double z, out double layer)
+        {
+            double u = x - .5, v = z - .5;
+            int iu = (int)Math.Floor(u), jv = (int)Math.Floor(v);
+            double tx = u - iu, tz = v - jv;
+            int i0 = Clamp(iu, 0, W - 1), j0 = Clamp(jv, 0, H - 1), i1 = Clamp(iu + 1, 0, W - 1), j1 = Clamp(jv + 1, 0, H - 1);
+            double a = CurY[j0 * W + i0], b = CurY[j0 * W + i1], c = CurY[j1 * W + i0], d = CurY[j1 * W + i1];
+            double rk = Lerp(Lerp(Rock[j0 * W + i0], Rock[j0 * W + i1], tx), Lerp(Rock[j1 * W + i0], Rock[j1 * W + i1], tx), tz);
+            double exposed = rk > .01 ? rk * (.060 + .043 * Math.Sin(x * 2.43 + z * .72) + .028 * Math.Cos(z * 2.14 - x * .79)) : 0;
+            double raw = Lerp(Lerp(a, b, tx), Lerp(c, d, tx), tz);
+            bool flat = a == b && a == c && a == d;
+            if (flat && (raw >= WATER + .12 || raw <= DEEP_Y + .005))
+            {
+                layer = raw / STEP;
+                return ShoreLevel119(raw) + exposed;
+            }
+            // Round the bends of offshore shelves; interpolate back to the editable inland grid.
+            double marine = 1 - SStep(WATER - .18, WATER + .12, raw);
+            double q = (raw + (marine != 0 ? Clamp(SmoothBed121(x, z) - raw, -.18, .18) * marine * .75 : 0)) / STEP;
+            double whole = Math.Floor(q), f = q - whole;
+            double variation = .045 * Math.Sin(x * .48 + z * .27) + .024 * Math.Sin(z * .76 - x * .22);
+            double phase = f + 4 * f * (1 - f) * variation;
+            layer = whole + phase;
+            double grade = Math.Max(Math.Max(a, b), Math.Max(c, d)) - Math.Min(Math.Min(a, b), Math.Min(c, d));
+            return ShoreLevel119((whole + Terrace121(phase, .97 - .13 * SStep(1.2, 2.85, grade) - .47 * marine)) * STEP) + exposed;
+        }
+
+        // standY without bridges for now (bridges come with buildings in stage 3).
+        public double StandY(double x, double z) => SampleY(x, z);
+
+        // Change one cell's level; the drawn height then eases toward it (see LandSurface.Step).
+        public void SetLevel(int c, int level)
+        {
+            level = Clamp(level, MINL, MAXL);
+            Heights[c] = level;
+            TgtY[c] = (float)LevelY(level);
+        }
+    }
+}

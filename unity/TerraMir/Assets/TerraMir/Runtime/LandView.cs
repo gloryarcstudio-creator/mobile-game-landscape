@@ -1,0 +1,165 @@
+// Draws the ground and the sea. The rules and heights live in TerraMir.Core (prototype coordinates);
+// this class turns them into Unity meshes.
+// Unity is left-handed and three.js right-handed, so prototype z becomes -z here (see ToWorld): that keeps
+// the map the same way round as in the browser version.
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class LandView : MonoBehaviour
+    {
+        public const int ChunkCells = 10;   // a chunk is 10 x 10 cells = 71 x 71 vertices
+
+        public WorldData World { get; private set; }
+        public LandShape Land { get; private set; }
+        public LandSurface Surface { get; private set; }
+
+        Material landMat, waterMat;
+        readonly List<Chunk> chunks = new List<Chunk>();
+        int chunksX, chunksZ;
+        bool gammaSpace;
+
+        sealed class Chunk
+        {
+            public int I0, J0, I1, J1;          // cells (I1, J1 exclusive)
+            public Mesh Mesh;
+            public Vector3[] V; public Vector3[] Nrm; public Color[] Col; public Vector2[] Uv;
+        }
+
+        public static Vector3 ToWorld(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
+
+        void Awake()
+        {
+            var json = Resources.Load<TextAsset>("TerraMir/world");
+            if (json == null) { Debug.LogError("TerraMir: Resources/TerraMir/world.json is missing"); enabled = false; return; }
+            World = JsonUtility.FromJson<WorldData>(json.text);
+            Land = LandShape.FromWorld(World);
+            Surface = new LandSurface(Land);
+            Surface.RebuildAll();
+            gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+
+            var landShader = Shader.Find("TerraMir/Land");
+            var waterShader = Shader.Find("TerraMir/Water");
+            if (landShader == null || waterShader == null) Debug.LogError("TerraMir: shaders TerraMir/Land or TerraMir/Water not found");
+            landMat = new Material(landShader != null ? landShader : Shader.Find("Standard"));
+            waterMat = new Material(waterShader != null ? waterShader : Shader.Find("Standard"));
+
+            chunksX = (Land.W + ChunkCells - 1) / ChunkCells; chunksZ = (Land.H + ChunkCells - 1) / ChunkCells;
+            for (int cz = 0; cz < chunksZ; cz++)
+                for (int cx = 0; cx < chunksX; cx++)
+                    chunks.Add(MakeChunk(cx * ChunkCells, cz * ChunkCells));
+            MakeWater();
+        }
+
+        Chunk MakeChunk(int i0, int j0)
+        {
+            var ch = new Chunk { I0 = i0, J0 = j0, I1 = Mathf.Min(Land.W, i0 + ChunkCells), J1 = Mathf.Min(Land.H, j0 + ChunkCells) };
+            int S = LandSurface.S, na = (ch.I1 - ch.I0) * S + 1, nb = (ch.J1 - ch.J0) * S + 1;
+            ch.V = new Vector3[na * nb]; ch.Nrm = new Vector3[na * nb]; ch.Col = new Color[na * nb]; ch.Uv = new Vector2[na * nb];
+            var tris = new int[(na - 1) * (nb - 1) * 6];
+            int t = 0;
+            for (int b = 0; b < nb - 1; b++)
+                for (int a = 0; a < na - 1; a++)
+                {
+                    int v = b * na + a;
+                    // prototype order (v, v+NX, v+1), reversed because z is mirrored
+                    tris[t++] = v; tris[t++] = v + 1; tris[t++] = v + na;
+                    tris[t++] = v + 1; tris[t++] = v + na + 1; tris[t++] = v + na;
+                }
+            ch.Mesh = new Mesh { name = $"Land {i0},{j0}" };
+            ch.Mesh.indexFormat = IndexFormat.UInt16;
+            ch.Mesh.MarkDynamic();
+            Fill(ch);
+            ch.Mesh.vertices = ch.V; ch.Mesh.normals = ch.Nrm; ch.Mesh.colors = ch.Col; ch.Mesh.uv = ch.Uv;
+            ch.Mesh.triangles = tris;
+            ch.Mesh.RecalculateBounds();
+            var go = new GameObject(ch.Mesh.name);
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = ch.Mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = landMat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+            return ch;
+        }
+
+        void Fill(Chunk ch)
+        {
+            int S = LandSurface.S, NX = Surface.NX, na = (ch.I1 - ch.I0) * S + 1, nb = (ch.J1 - ch.J0) * S + 1;
+            for (int b = 0; b < nb; b++)
+                for (int a = 0; a < na; a++)
+                {
+                    int v = b * na + a, g = (ch.J0 * S + b) * NX + ch.I0 * S + a;
+                    ch.V[v] = new Vector3(Surface.PosX[g], Surface.Hgt[g], -Surface.PosZ[g]);
+                    ch.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
+                    var c = new Color(Surface.Col[g * 3], Surface.Col[g * 3 + 1], Surface.Col[g * 3 + 2], 1);
+                    ch.Col[v] = gammaSpace ? c.gamma : c;
+                    ch.Uv[v] = new Vector2(Surface.Layer[g], 0);
+                }
+        }
+
+        // After Surface.Rebuild: refresh the chunks that overlap the changed vertices.
+        public void RefreshChanged()
+        {
+            int S = LandSurface.S;
+            foreach (var ch in chunks)
+            {
+                if (ch.I1 * S < Surface.ChangedA0 || ch.I0 * S > Surface.ChangedA1 || ch.J1 * S < Surface.ChangedB0 || ch.J0 * S > Surface.ChangedB1) continue;
+                Fill(ch);
+                ch.Mesh.vertices = ch.V; ch.Mesh.normals = ch.Nrm; ch.Mesh.colors = ch.Col; ch.Mesh.uv = ch.Uv;
+                ch.Mesh.RecalculateBounds();
+            }
+        }
+
+        void MakeWater()
+        {
+            var m = new Mesh { name = "Sea" };
+            float y = (float)LandShape.WATER, pad = 60;
+            m.vertices = new[] { new Vector3(-pad, y, pad), new Vector3(Land.W + pad, y, pad), new Vector3(-pad, y, -Land.H - pad), new Vector3(Land.W + pad, y, -Land.H - pad) };
+            m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+            m.RecalculateBounds();
+            var go = new GameObject("Sea");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = waterMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+        }
+
+        void Update()
+        {
+            if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
+        }
+
+        // Where a screen ray meets the ground, in prototype coordinates (grid x, z before the warp).
+        public bool Pick(Ray ray, out double gx, out double gz)
+        {
+            gx = gz = 0;
+            float t = 0, step = .25f, far = 400;
+            bool prevAbove = true;
+            for (; t < far; t += step)
+            {
+                Vector3 p = ray.origin + ray.direction * t;
+                TerraMath.Unwarp(p.x, -p.z, out double ux, out double uz);
+                if (ux < 0 || uz < 0 || ux > Land.W || uz > Land.H) continue;
+                bool above = p.y > Land.SampleY(ux, uz);
+                if (!above && prevAbove && t > 0)
+                {
+                    float lo = t - step, hi = t;   // refine between the last point above and this one
+                    for (int k = 0; k < 12; k++)
+                    {
+                        float mid = (lo + hi) * .5f; Vector3 q = ray.origin + ray.direction * mid;
+                        TerraMath.Unwarp(q.x, -q.z, out double qx, out double qz);
+                        if (q.y > Land.SampleY(qx, qz)) lo = mid; else hi = mid;
+                    }
+                    Vector3 r = ray.origin + ray.direction * hi;
+                    TerraMath.Unwarp(r.x, -r.z, out gx, out gz);
+                    return true;
+                }
+                prevAbove = above;
+            }
+            return false;
+        }
+    }
+}
