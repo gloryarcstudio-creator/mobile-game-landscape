@@ -480,7 +480,8 @@
     "karakal": "node shot.js \"\" life497.js",
     "gekkony": "node shot.js \"\" life498.js",
     "cherepakha": "node shot.js \"\" life499.js",
-    "life500": "node shot.js \"\" life500.js"
+    "life500": "node shot.js \"\" life500.js",
+    "life501": "node shot.js \"\" life501.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
