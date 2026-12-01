@@ -15,6 +15,11 @@
 // camera, eight leafy tufts to .95, a flag at the end; then they hop for 1.6 s and sit inside facing the door, one peeking out
 // now and then. It stays 240 s after they leave, then sinks in 3 s (one barely begun goes after 20 s). No draws. NetView draws
 // the sticks, tufts and flags (HutStk, HutLf, HutFl).
+// Step U136: «Лошадки» (lshOk, lshCell, kidLsh, lshPose; the prototype's v331): up to three children gallop on hobby horses
+// round a lawn cell (one joins a cell where one or two gallop, else takes a free one like the hoop's; four at most), on a circle
+// of .4, a third of a turn apart, all by the one clock so they keep their spacing, bouncing and leaning forward; which way they
+// go is the cell's hash. Each lap counts; with two or more on a cell the chronicle. No draws. NetView draws the sticks and the
+// carved heads (a coat colour for each child).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -316,6 +321,65 @@ namespace TerraMir.Core
                 }
                 if (!S.Said && S.G > .4 && near0 && NearCam != null && NearCam(c)) { S.Said = true; if (folk.ChronOnce(HUT_CHRON)) Toast?.Invoke(HUT_TOAST, 3.4f); }
             }
+        }
+
+        public const int PK_LSH = 1034;                  // h.pk 'lsh': «Лошадки» (step U136)
+        public const string LSH_CHRON = "lsh1";          // «Дети впервые скакали по кругу на лошадках на палочках»
+        public const string LSH_TOAST = "Дети скачут на лошадках на палочках";
+        public const int LSH_N = 6;                      // hobby horses drawn at most
+        public static readonly int[] LSH_COL = { 0xffffff, 0x9a6238, 0xd8a060, 0x6a4a3a };   // the heads' coats, by the child
+
+        public int LshN;                                 // lshN: laps all told
+        public int LshJL = 14, LshSL = 14;               // lshJL, lshSL
+        public bool PlayLsh;                             // «Лошадки» is on (the view's children)
+
+        public bool LshOk() => HoopOk();
+
+        // lshCell(x, h, join): level free lawn with free level neighbours (the prototype's seasonal piece by the hall, decC, is
+        // not in the port)
+        public bool LshCell(int x, Kid h, bool join)
+        {
+            if (Hgt(x) < 2 || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.BridgeAt[x] != 0 || land.Rock[x] != 0 || lands.Hidden(x)
+                || folk.IsShore(x) || !join && At(x, h) > 0) return false;
+            int i = x % land.W, j = x / land.W;
+            for (int q = 0; q < 4; q++)
+            {
+                if (!land.Inb(i + HDX[q], j + HDZ[q])) return false;
+                int n = land.Idx(i + HDX[q], j + HDZ[q]);
+                if (land.Bld[n] != 0 || sites.WaterAt(n) || Hgt(n) != Hgt(x) || At(n, h) > 0) return false;
+            }
+            return true;
+        }
+
+        // kidLsh(h): join a cell where one or two gallop, else take a free one
+        public bool Lsh(Kid h)
+        {
+            if (!LshOk()) return false;
+            bool On(Kid o) => o != h && o.Pk == PK_LSH && (o.St == "play" || o.St == "walk" && o.Next == "play");
+            if (List.Count(On) >= 4) return false;
+            bool Join(int x)
+            {
+                int n = List.Count(o => On(o) && o.Play == x);
+                return n >= 1 && n <= 2 && LshCell(x, h, true);
+            }
+            if (!Go(h, Join, "play", LshJL) && !Go(h, x => LshCell(x, h, false), "play", LshSL)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_LSH; h.Lc = 0;
+            return true;
+        }
+
+        // lshPose: galloping round; a lap counted, and the chronicle with two or more on the cell
+        void LshPose(Kid h, double t, int c, double cx, double cz, int i, int j, double u, out double lift, out double hop)
+        {
+            lift = double.NaN;
+            double R = .4, dir = TerraMath.Hash(i + 3, j + 11) < .5 ? 1 : -1, w = 1.9, a = t * w * dir + (h.Slot % 3) * 2.094;
+            h.X = cx + Math.Sin(a) * R; h.Z = cz + Math.Cos(a) * R; h.Rot = Math.Atan2(Math.Cos(a) * dir, -Math.Sin(a) * dir); h.Tilt = .12;
+            double lap = Math.Floor(u * w / 6.283);   // h.lc: as the hoop's, its laps
+            if (lap > h.Lc)
+            {
+                h.Lc = lap; LshN++;
+                if (List.Count(o => o.Pk == PK_LSH && o.St == "play" && o.Play == c) >= 2 && NearCam != null && NearCam(c) && folk.ChronOnce(LSH_CHRON)) Toast?.Invoke(LSH_TOAST, 3f);
+            }
+            hop = Math.Abs(Math.Sin(t * 10 + h.Slot * 1.3)) * .05;
         }
     }
 }
