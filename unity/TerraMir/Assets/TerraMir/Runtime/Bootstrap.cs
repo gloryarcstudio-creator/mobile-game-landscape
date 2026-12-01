@@ -150,6 +150,8 @@ namespace TerraMir
             hopv.View = view;
             var netv = view.gameObject.AddComponent<NetView>();           // step U106: the butterfly nets
             netv.View = view;
+            var zayv = view.gameObject.AddComponent<ZayView>();           // step U132: the sunbeam and the pocket mirror
+            zayv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

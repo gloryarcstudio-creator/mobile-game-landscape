@@ -99,6 +99,8 @@ namespace TerraMir.Core
             public Tops.Top Tq;                          // h.tq: its spinning top (step U110)
             public double[] PlA, PlB, Pp;                // h.plA, h.plB: the ends of its throw line; h.pp: its plane (x, y, z, yaw, pitch, roll) (step U111)
             public int Plk = -1;                         // h.plk: the last throw counted
+            public double Zx = double.NaN, Zz, Zh;       // h.zx, h.zz, h.zh: where it chases the sunbeam, when it last stamped (step U132)
+            public int Zc = -1;                          // h.zc: the cell it chases it on
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -274,6 +276,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_KOSH) h.Pt += 36;
                 if (h.Pk == PK_LAP) h.Pt += 40;
                 if (h.Pk == PK_GRL) h.Pt += 36;
+                if (h.Pk == PK_ZAY) h.Pt += 10;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -951,6 +954,7 @@ namespace TerraMir.Core
             if (PlayKosh && R() < .3 && Kosh(h)) return true;           // step U129
             if (PlayLap && R() < .3 && Lap(h)) return true;             // step U130
             if (PlayGrl && R() < .3 && Grl(h)) return true;             // step U131
+            if (PlayZay && R() < .35 && Zay(h)) return true;            // step U132
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1072,6 +1076,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_KOSH) { KoshPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U129
             if (h.Pk == PK_LAP) { LapPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U130
             if (h.Pk == PK_GRL) { GrlPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U131
+            if (h.Pk == PK_ZAY) { ZayPose(h, t, pdt, c, cx, cz, out lift, out hop); return; }      // step U132
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1359,6 +1364,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_KOSH ? HoopOk() && KOSH.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LAP ? HoopOk() && LAP.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_GRL ? HoopOk() && GRL.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_ZAY ? ZayOk() && ZAY.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1407,6 +1413,7 @@ namespace TerraMir.Core
             DropKosh();                // updateKosh268 likewise (step U129; NetView draws the ring's arms)
             DropLap();                 // updateLap271 likewise (step U130; NetView draws the ball, the bat and the lines)
             DropGrl();                 // updateGrl273 likewise (step U131; NetView draws the pairs' hands)
+            UpdateZay(dt, t);          // updateZay242 (step U132; ZayView draws the spot and the mirror)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)

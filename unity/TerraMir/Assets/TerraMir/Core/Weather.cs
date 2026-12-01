@@ -35,6 +35,7 @@ namespace TerraMir.Core
 
         public bool IsRain => Cur == "rain";
         public bool Rain(double over) => Cur == "rain" && K > over;   // weather.cur === 'rain' && weather.k > over
+        public bool Murk(double over) => (Cur == "rain" || Cur == "storm" || Cur == "fog") && K > over;   // zayOk's weather (step U132)
         public bool RainNow() => Rain(.5);                            // rainNow(): seasonK.winter < .5 until the seasons come
         public bool RainShown => Rain(.02);                           // rain.visible (and not in winter)
         public double RainOpacity => K * .5;
