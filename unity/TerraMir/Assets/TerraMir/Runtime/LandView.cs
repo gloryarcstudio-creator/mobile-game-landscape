@@ -49,6 +49,7 @@ namespace TerraMir
         public Oven Oven { get; private set; }             // step U65: the outdoor oven
         public Banya Banya { get; private set; }           // step U66: the bath house
         public Story Story { get; private set; }           // step U67: the storyteller's bench
+        public Waterwheel Waterwheel { get; private set; } // step U68: the water wheel
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -105,6 +106,7 @@ namespace TerraMir
             if (decorJson == null) Debug.LogError("TerraMir: Resources/TerraMir/decor.json is missing");
             Decor = new Decor(decorJson != null ? JsonUtility.FromJson<DecorSet>(decorJson.text) : new DecorSet { kinds = new DecorKind[0], groups = new DecorGroup[0], fresh = new string[0] }, Land, Lands, Sites);
             Decor.Unseat = Folk.Unseat; Folk.Lifted = () => Decor.Lifted;   // step U48: resting at the decorations
+            Folk.ShoreRot = Decor.WaterRot; Folk.LowShore = Decor.LowShore;  // step U68: the water wheel faces the water
             Folk.Eve = () => EveningView.Eve;                               // step U49: the hammock is not for the evening
             FirePits = new FirePits(Folk, Land, Lands);                     // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
@@ -127,6 +129,7 @@ namespace TerraMir
             Oven = new Oven(Folk, Land, Lands) { NearCam = Tables.NearCam, Smoke = Smoke };                  // step U65
             Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
             Story = new Story(Folk);                                                                         // step U67
+            Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam };                           // step U68
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
