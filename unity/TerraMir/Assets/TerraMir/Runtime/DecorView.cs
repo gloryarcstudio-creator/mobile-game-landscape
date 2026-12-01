@@ -1,6 +1,8 @@
 // Draws the decorations (step U42) as refreshObjects places them: each one's whole look from decormesh.bytes (exported from
 // the prototype's DECOR_MESH; the parts that move there stand still here for now) on its cell at the ground's height,
 // turned by decRot; a fence is a post with a rail to each neighbouring fence. Flat shaded like matFlat, GPU instanced.
+// While one is being moved (step U43) it leaves its cell and floats over the cell under the finger (ghostDecor) above a
+// green or red ring (ghostTile).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -15,8 +17,10 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        Material mat;
+        Material mat, ringMat;
+        Mesh ring;
         int objSeen = -1, groundSeen = -1;
+        static readonly int ColorId = Shader.PropertyToID("_Color");
 
         void Start()
         {
@@ -24,6 +28,8 @@ namespace TerraMir
             var bytes = Resources.Load<TextAsset>("TerraMir/decormesh");
             if (shader == null || bytes == null) { Debug.LogError("TerraMir: shader TerraMir/Smooth or Resources/TerraMir/decormesh.bytes is missing"); enabled = false; return; }
             mat = new Material(shader) { enableInstancing = true };
+            var blob = Shader.Find("TerraMir/Blob");
+            if (blob != null) { ringMat = new Material(blob); ring = Ring(.3f, .47f, 24); }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
@@ -43,7 +49,7 @@ namespace TerraMir
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || !kinds.TryGetValue(t, out var k)) continue;
+                if (t < 10 || c == decor.Lifted || !kinds.TryGetValue(t, out var k)) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
                 if (t == 14)
                 {
@@ -65,6 +71,44 @@ namespace TerraMir
                     k.Mats.CopyTo(a, batch, 0, m);
                     Graphics.DrawMeshInstanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
                 }
+            Ghost();
         }
+
+        // dragShow: the decoration over the cell under the finger, .32 above the ground (or the water), and the ring
+        void Ghost()
+        {
+            var decor = View.Decor; var land = View.Land;
+            int c = decor.Over;
+            if (decor.Lifted < 0 || c < 0 || !kinds.TryGetValue(decor.LiftedT, out var k)) return;
+            decor.Pose(c, out double x, out _, out double z, out _);
+            double y = System.Math.Max(land.CurY[c], LandShape.WATER);
+            Graphics.DrawMesh(k.Mesh, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (ring == null) return;
+            var col = Lin(decor.OverWhy.Length > 0 ? 0xff7d63 : 0x8be28a); col.a = .9f;
+            ringMat.SetVector(ColorId, col);
+            Graphics.DrawMesh(ring, At(x, y + .06, z, 0, Vector3.one), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // THREE.RingGeometry(inner, outer, segments).rotateX(-PI/2): a flat ring facing up
+        static Mesh Ring(float a, float b, int n)
+        {
+            var v = new Vector3[2 * (n + 1)]; var t = new int[6 * n];
+            for (int q = 0; q <= n; q++)
+            {
+                float ang = q * 2 * Mathf.PI / n, cs = Mathf.Cos(ang), sn = Mathf.Sin(ang);
+                v[2 * q] = new Vector3(a * cs, 0, a * sn); v[2 * q + 1] = new Vector3(b * cs, 0, b * sn);
+            }
+            for (int q = 0; q < n; q++)
+            {
+                int o = 2 * q;
+                t[6 * q] = o; t[6 * q + 1] = o + 2; t[6 * q + 2] = o + 1;
+                t[6 * q + 3] = o + 1; t[6 * q + 4] = o + 2; t[6 * q + 5] = o + 3;
+            }
+            var m = new Mesh { vertices = v, triangles = t };
+            m.RecalculateBounds();
+            return m;
+        }
+
+        static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
     }
 }

@@ -2,7 +2,7 @@
 // answers on cells of a new game (free, short of stone, water, the hall, a tree, the island, the jetty away from the
 // shore), lowShore and waterRot on the map, decRot's quarter turns, what the catalogue lists before the first delivery,
 // paying and clearAt's refund (wood and stone, not planks), comfort from decorations near a house, the fence's rails,
-// the save, and the meshes in decormesh.bytes.
+// the save, and the meshes in decormesh.bytes. Step U43: moving one for free (dragStart, dragMove's decorWhy, dragEnd).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -168,8 +168,69 @@ namespace TerraMir.Tests
             Assert.AreEqual(72, by["dec_14"], "the fence post");
             Assert.AreEqual(72, by["dec_rail"]);
             Assert.AreEqual(4572, by["dec_56"], "the apple tree, its moving parts at rest");
-            foreach (var d in decor.Set.kinds.Where(d => !d.rare)) Assert.IsTrue(by.ContainsKey("dec_" + d.t), d.k);
+            foreach (var d in decor.Set.kinds.Where(kd => !kd.rare)) Assert.IsTrue(by.ContainsKey("dec_" + d.t), d.k);
             foreach (var m in list) Assert.AreEqual(0, m.N % 3, m.Type);
+        }
+
+        [Test]
+        public void MoveOneForFree()
+        {
+            Assert.AreEqual(". Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, ресурсы вернутся.", Decor.HINT_TAIL);
+            Assert.IsFalse(decor.AnyPlaced());
+            int a = C(15, 13), b = C(16, 14);
+            Assert.IsTrue(decor.Place(a, "flower"));
+            Assert.IsTrue(decor.AnyPlaced());
+            int n = 0; decor.Points((c, x, y, z) => n++);
+            Assert.AreEqual(1, n);
+            Assert.IsFalse(decor.Lift(C(8, 6)), "a tree stays");
+            Assert.IsTrue(decor.Lift(a));
+            CollectionAssert.AreEqual(new[] { a, 10, a }, new[] { decor.Lifted, decor.LiftedT, decor.Over });
+            Assert.AreEqual("", decor.Spot(a, 10, a), "decorWhy(c, from): its own cell is fine");
+            decor.Hover(C(12, 13)); Assert.AreEqual("Место занято", decor.OverWhy);
+            decor.Hover(C(22, 11)); Assert.AreEqual("На воде украшения не ставят", decor.OverWhy);
+            decor.Hover(C(8, 6)); Assert.AreEqual("Здесь уже что-то есть", decor.OverWhy);
+            decor.Hover(b); Assert.AreEqual("", decor.OverWhy);
+            Assert.IsTrue(decor.Drop(true));
+            CollectionAssert.AreEqual(new[] { 0, 10, -1, 9 }, new[] { land.Obj[a], land.Obj[b], decor.Lifted, works.Stock.Wood }, "moved, and free");
+
+            Assert.IsTrue(decor.Lift(b));
+            decor.Hover(C(12, 13));
+            Assert.IsFalse(decor.Drop(true));
+            Assert.AreEqual("Место занято. Украшение вернулось на место", said.Last());
+            Assert.AreEqual(10, land.Obj[b]);
+            Assert.IsTrue(decor.Lift(b));
+            decor.Hover(a);
+            Assert.IsFalse(decor.Drop(false), "two fingers or a lost pointer put it back");
+            Assert.AreEqual(10, land.Obj[b]); Assert.AreEqual(0, land.Obj[a]);
+        }
+
+        [Test]
+        public void TheShoreOnesStayOnTheShore()
+        {
+            int src = 72, dst = 74;
+            Assert.IsTrue(decor.LowShore(src) && decor.LowShore(dst));
+            Assert.AreEqual(1, land.Obj[73], "73 has something on it in a new game");
+            Assert.IsTrue(decor.Place(src, "boat"));
+            Assert.IsTrue(decor.Lift(src));
+            Assert.AreEqual(33, decor.LiftedT);
+            decor.Hover(C(15, 13)); Assert.AreEqual(Decor.SHORE_WHY, decor.OverWhy);
+            decor.Hover(73); Assert.AreEqual("Здесь уже что-то есть", decor.OverWhy);
+            decor.Hover(dst); Assert.AreEqual("", decor.OverWhy);
+            Assert.AreEqual(Math.PI, decor.HoverRot(dst), 1e-12, "facing the water");
+            Assert.IsTrue(decor.Drop(true));
+            Assert.AreEqual(33, land.Obj[dst]); Assert.AreEqual(Math.PI, decor.Rot(dst), 1e-12);
+        }
+
+        [Test]
+        public void ALiftedFenceLetsGo()
+        {
+            int a = C(15, 13), b = C(16, 13);
+            land.Obj[a] = land.Obj[b] = 14;
+            Assert.AreEqual(1, decor.Rails(b).Count);
+            Assert.IsTrue(decor.Lift(a));
+            Assert.AreEqual(2, decor.Rails(b).Count, "its neighbour stands alone while it is carried");
+            decor.Drop(false);
+            Assert.AreEqual(1, decor.Rails(b).Count);
         }
     }
 }

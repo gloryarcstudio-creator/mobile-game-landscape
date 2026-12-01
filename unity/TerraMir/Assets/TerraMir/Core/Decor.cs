@@ -2,7 +2,8 @@
 // NEW_DEC), decorAt's rules for where one may stand, what it costs (lack, pay), clearAt's taking one away (wood and stone
 // come back, planks do not), the catalogue's list (openCatalog: before the first delivery from the fishers only the
 // one-resource ones without planks, and stone ones once stone is known), and where each one stands and faces (placeDecor,
-// decRot, waterRot, lowShore). The rare ones come with the trading ship and the free moving of a decoration later.
+// decRot, waterRot, lowShore), and moving one for free with the «Переставить» tool (step U43: dragStart, dragMove,
+// dragEnd, decorWhy). The rare ones come with the trading ship later.
 using System;
 using System.Collections.Generic;
 
@@ -15,7 +16,13 @@ namespace TerraMir.Core
     public sealed class Decor
     {
         public const string SHORE_WHY = "Мостки, лодку, водяное колесо и тарзанку ставят на низком берегу у самой воды";
-        public const string HINT_TAIL = ". Нажмите на свободную клетку. Если убрать, ресурсы вернутся.";
+        public const string HINT_TAIL = ". Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, ресурсы вернутся.";
+        // step U43: the move tool's hint (HINTS.move), its tap without a drag, and the tip after the first decoration
+        public const string MOVE_HINT = "Нажмите на украшение и ведите палец на новое место. Переставлять можно сколько угодно, это бесплатно.";
+        public const string MOVE_TAP = "Нажмите на украшение и ведите палец на новое место";
+        public const string MOVE_NONE = "Украшений пока нет: выберите их в списке «Украшения»";
+        public const string MOVE_TIP = "Украшение можно бесплатно переставить: инструмент «Переставить»";
+        public const string MOVE_BACK = ". Украшение вернулось на место";
         public const string NOTE_TAIL = ". Украшения рядом с домами добавляют уют: когда его хватает, новому жителю нужно меньше еды.";
 
         public readonly DecorSet Set;
@@ -24,6 +31,10 @@ namespace TerraMir.Core
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         Stock Stock => sites.Stock;
         public event Action<string, bool> Toast;
+        // dragD (step U43): the decoration being moved (its cell, -1 when none, and its type), the cell under the finger
+        // and why it may not stand there ("" when it may)
+        public int Lifted = -1, LiftedT, Over = -1;
+        public string OverWhy = "";
 
         public Decor(DecorSet set, LandShape land, Lands lands, Construction sites)
         {
@@ -84,17 +95,74 @@ namespace TerraMir.Core
 
         public static string CostText(DecorKind d) => Construction.CostText(d.wood, d.planks, d.stone);
 
-        // decorAt's checks, in its order (the inn's and stable's gates come with those buildings)
-        public string Why(int c, string key)
+        // decorWhy(c, from, k): where a decoration of type t may stand, in decorAt's order (the inn's and stable's gates
+        // come with those buildings); the cell it is being moved from is always fine
+        public string Spot(int c, int t, int from = -1)
         {
-            var d = Kinds[key];
+            if (c == from) return "";
             if (lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
             if (land.Heights[c] < 2) return "На воде украшения не ставят";
             if (land.Bld[c] != 0) return "Место занято";
             if (land.Obj[c] != 0) return "Здесь уже что-то есть";
             if (land.BridgeAt[c] != 0) return "Здесь стоит мост";
-            if (Shore(d.t) && !LowShore(c)) return SHORE_WHY;
-            return Lack(key);
+            if (Shore(t) && !LowShore(c)) return SHORE_WHY;
+            return "";
+        }
+
+        // decorAt's checks: the place, then the cost
+        public string Why(int c, string key)
+        {
+            string s = Spot(c, Kinds[key].t);
+            return s.Length > 0 ? s : Lack(key);
+        }
+
+        public bool AnyPlaced()
+        {
+            for (int c = 0; c < land.N; c++) if (land.Obj[c] >= 10) return true;
+            return false;
+        }
+
+        // nearestOnScreen's points for dragStart: every decoration not under the clouds, a quarter level above its cell
+        public void Points(Action<int, double, double, double> put)
+        {
+            for (int c = 0; c < land.N; c++)
+            {
+                if (land.Obj[c] < 10 || lands.Hidden(c)) continue;
+                double x = c % land.W + .5, z = c / land.W + .5;
+                put(c, x + TerraMath.Wdx(x, z), land.CurY[c] + .25, z + TerraMath.Wdz(x, z));
+            }
+        }
+
+        // dragStart once the decoration is found: it leaves its cell (refreshObjects skips it) and follows the finger
+        public bool Lift(int c)
+        {
+            if (c < 0 || c >= land.N || land.Obj[c] < 10 || lands.Hidden(c)) return false;
+            Lifted = Over = c; LiftedT = land.Obj[c]; OverWhy = "";
+            land.ObjVersion++;
+            return true;
+        }
+
+        // dragMove: a new cell under the finger, and whether the decoration may stand there
+        public void Hover(int c)
+        {
+            if (Lifted < 0 || c == Over) return;
+            Over = c; OverWhy = Spot(c, LiftedT, Lifted);
+        }
+
+        // dragShow's turn: the shore ones face the water, the rest a quarter turn by the cell's hash
+        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+
+        // dragEnd(commit): on a new cell it may stand on, the decoration moves there; otherwise it goes back
+        public bool Drop(bool commit)
+        {
+            if (Lifted < 0) return false;
+            int from = Lifted, to = Over; string why = OverWhy;
+            Lifted = Over = -1; OverWhy = "";
+            land.ObjVersion++;
+            if (!commit || to == from || to < 0) return false;
+            if (why.Length > 0) { Toast?.Invoke(why + MOVE_BACK, true); return false; }
+            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT;
+            return true;
         }
 
         // decorAt(sx,sy) once the cell is known: pay and put it there
@@ -104,7 +172,7 @@ namespace TerraMir.Core
             if (why.Length > 0) { Toast?.Invoke(why, true); return false; }
             var d = Kinds[key];
             Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone;
-            land.Obj[c] = d.t; land.ObjVersion++;
+            land.Obj[c] = (byte)d.t; land.ObjVersion++;
             return true;
         }
 
@@ -150,7 +218,7 @@ namespace TerraMir.Core
             void Link(int di, int dj, bool force)
             {
                 int ni = i + di, nj = j + dj;
-                bool ok = land.Inb(ni, nj) && land.Obj[land.Idx(ni, nj)] == 14 && land.Heights[land.Idx(ni, nj)] == land.Heights[c];
+                bool ok = land.Inb(ni, nj) && land.Obj[land.Idx(ni, nj)] == 14 && land.Heights[land.Idx(ni, nj)] == land.Heights[c] && land.Idx(ni, nj) != Lifted;
                 if (!ok && !force) return;
                 any = true;
                 double mx = x + di * .5, mz = z + dj * .5, bx = mx + TerraMath.Wdx(mx, mz) - ax, bz = mz + TerraMath.Wdz(mx, mz) - az;

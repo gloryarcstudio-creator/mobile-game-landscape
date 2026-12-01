@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U42";
+        public const string Cycle = "U43";
 
         public LandView View;
         public CameraRig Rig;
@@ -60,6 +60,8 @@ namespace TerraMir
         StairCheck stOp;                              // op = {type:'stair', ok, why, lo, hi, cost}
         string decorKind;                             // tool.build === 'decor': the decoration chosen (step U42)
         bool decorOpen; Vector2 dScroll;              // the catalogue's «Украшения» tab
+        bool moveMode, tipMove;                       // tool.build === 'move'; tipMove (step U43)
+        Vector2 dragOff, dragAt;                      // dragD.ox, oy (Unity screen y grows upward) and sx, sy
         float styleUnit;
 
         void Start()
@@ -104,28 +106,36 @@ namespace TerraMir
         void SetBuild(bool on)
         {
             buildMode = on;
-            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; }
+            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false); }
         }
 
         void SetPath(bool on)
         {
             if (!on && paths != null) paths.End();
             pathMode = on;
-            if (on) { CancelPlace(); SetBridge(false); SetStair(false); decorKind = null; }
+            if (on) { CancelPlace(); SetBridge(false); SetStair(false); decorKind = null; SetMove(false); }
         }
 
         void SetBridge(bool on)
         {
             bridgeMode = on; brStroke = false;
             CancelBridge();
-            if (on) { CancelPlace(); SetPath(false); SetStair(false); decorKind = null; }
+            if (on) { CancelPlace(); SetPath(false); SetStair(false); decorKind = null; SetMove(false); }
         }
 
         void SetStair(bool on)
         {
             stairMode = on; stStroke = false;
             CancelStair();
-            if (on) { CancelPlace(); SetPath(false); SetBridge(false); decorKind = null; }
+            if (on) { CancelPlace(); SetPath(false); SetBridge(false); decorKind = null; SetMove(false); }
+        }
+
+        // tool.build = 'move' (step U43): a decoration under the finger follows it to a new cell
+        void SetMove(bool on)
+        {
+            if (!on) View.Decor.Drop(false);
+            moveMode = on;
+            if (on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; }
         }
 
         void CancelStair()
@@ -201,7 +211,7 @@ namespace TerraMir
         {
             string why = View.Sites.LockReason(kind);
             if (why.Length > 0) { Toast(why, true); return; }
-            SetPath(false); SetBridge(false); SetStair(false); decorKind = null;
+            SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false);
             placeKind = kind;
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
@@ -366,7 +376,7 @@ namespace TerraMir
             string why = View.Sites.LockReason(kind);
             SetBuild(true);
             if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
-            SetPath(false); SetBridge(false); SetStair(false); decorKind = null;
+            SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false);
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
             if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
@@ -427,12 +437,12 @@ namespace TerraMir
         void Update()
         {
             LaterToasts();
-            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode;
+            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
             {
-                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = stStroke = false; fingerDown = false; }
+                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = stStroke = false; View.Decor.Drop(false); fingerDown = false; }
                 locked = true;
             }
             else if (tc == 1)
@@ -458,6 +468,8 @@ namespace TerraMir
                 if (Input.GetMouseButtonUp(0)) Up(true, mp);
                 held = mp; holding = Input.GetMouseButton(0);
             }
+            if (View.Decor.Lifted >= 0 && fingerDown && !locked) DragEdge(Time.unscaledDeltaTime);
+            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             // the arrow buttons turn the camera while they are held
             Vector2 g = new Vector2(held.x, Screen.height - held.y);
             Rig.Spin = holding && rotL.Contains(g) ? 1 : holding && rotR.Contains(g) ? -1 : 0;
@@ -471,6 +483,7 @@ namespace TerraMir
             if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (bridgeMode && !locked) { BridgeDown(pos); return; }
             if (stairMode && !locked) { StairDown(pos); return; }
+            if (moveMode && !locked && DragStart(pos)) return;   // step U43
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
             if (PickCell(pos, out int i, out int j)) Works.BeginStroke(View.Land.Idx(i, j));
@@ -480,6 +493,7 @@ namespace TerraMir
         {
             if (!fingerDown || locked) return;
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
+            if (View.Decor.Lifted >= 0) { DragMove(pos); return; }
             if (Placing) { PlaceAt(pos); return; }
             if (pathMode) { if (PickCell(pos, out int pi, out int pj)) paths.Move(pi, pj, moved); return; }
             if (bridgeMode) { BridgeMove(pos); return; }
@@ -506,6 +520,8 @@ namespace TerraMir
                 stStroke = false;
                 return;
             }
+            if (View.Decor.Lifted >= 0) { View.Decor.Drop(normal); return; }   // dragEnd (step U43)
+            if (moveMode) { if (normal && moved < 9) Toast(View.Decor.AnyPlaced() ? Decor.MOVE_TAP : Decor.MOVE_NONE, false); return; }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
@@ -544,11 +560,53 @@ namespace TerraMir
             View.Folk.ToggleMark(best);
         }
 
-        // decorAt(sx,sy): the chosen decoration on the cell under the finger
+        // decorAt(sx,sy): the chosen decoration on the cell under the finger; the first one brings the move tool's tip
         void DecorAt(Vector2 screen)
         {
             if (!PickCell(screen, out int i, out int j)) return;
-            View.Decor.Place(View.Land.Idx(i, j), decorKind);
+            if (View.Decor.Place(View.Land.Idx(i, j), decorKind) && !tipMove) { tipMove = true; Toast(Decor.MOVE_TIP, false, 3.6f); }
+        }
+
+        // dragStart(sx,sy): the nearest decoration on the screen within 44 dp is lifted; it keeps its offset from the finger
+        bool DragStart(Vector2 screen)
+        {
+            float max = 44 * U;
+            int best = -1; float bd = max * max;
+            View.Decor.Points((c, x, y, z) =>
+            {
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z));
+                if (p.z <= 0) return;
+                float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
+                if (d < bd) { bd = d; best = c; }
+            });
+            if (best < 0 || !View.Decor.Lift(best)) return false;
+            int bi = best % View.Land.W, bj = best / View.Land.W;
+            double cx = bi + .5, cz = bj + .5;
+            var v = cam.WorldToScreenPoint(LandView.ToWorld(cx + TerraMath.Wdx(cx, cz), View.Land.CurY[best] + .05, cz + TerraMath.Wdz(cx, cz)));
+            dragOff = new Vector2(v.x - screen.x, v.y - screen.y); dragAt = screen;
+            return true;
+        }
+
+        // dragMove(sx,sy): the cell under the decoration's point; on a touch screen it rides up to 30 dp above the finger
+        void DragMove(Vector2 pos)
+        {
+            dragAt = pos;
+            float lift = Input.touchCount > 0 ? Mathf.Min(moved, 30) * U : 0;
+            if (PickCell(pos + dragOff + new Vector2(0, lift), out int i, out int j)) View.Decor.Hover(View.Land.Idx(i, j));
+        }
+
+        // dragEdge(dt): a finger within 46 dp of the screen's edge moves the camera that way
+        void DragEdge(float dt)
+        {
+            float m = 46 * U;
+            int dx = dragAt.x < m ? -1 : dragAt.x > Screen.width - m ? 1 : 0;
+            int dy = dragAt.y > Screen.height - m ? -1 : dragAt.y < m ? 1 : 0;   // the prototype's y grows downward
+            if (dx == 0 && dy == 0) return;
+            var mid = new Vector2(Screen.width * .5f, Screen.height * .5f);
+            if (!Rig.GroundAt(mid, out var g0) || !Rig.GroundAt(mid + new Vector2(dx * 60 * U, -dy * 60 * U), out var g1)) return;
+            Rig.tx += (g1.x - g0.x) * dt * 2.2f; Rig.tz += (g1.y - g0.y) * dt * 2.2f;
+            Rig.Apply();
+            DragMove(dragAt);
         }
 
         // demolishAsk(k): the hall and the old places stay; any other building gets the confirm bar (step U27)
@@ -752,8 +810,13 @@ namespace TerraMir
                 float dw = W(decorLabel);
                 if (bx > left && bx + dw > right) { bx = left; by -= h + gap; }
                 if (Button(new Rect(bx, by, dw, h), decorLabel, decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
+                bx += dw + gap;
+                const string MOVE = "Переставить";
+                float mw = W(MOVE);
+                if (bx > left && bx + mw > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, mw, h), MOVE, moveMode)) SetMove(!moveMode);
                 above = by - gap;
-                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : null;
+                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
                 if (toolHint != null)
                 {
                     float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(toolHint), hw);
@@ -1078,7 +1141,7 @@ namespace TerraMir
                     // choose it: tool.build = 'decor' in the build mode
                     SetEarth(false); clearMode = false; selB = null;
                     if (!buildMode) SetBuild(true);
-                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false);
+                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
                     decorKind = keys[q]; decorOpen = false;
                     GUI.EndScrollView();
                     return;
