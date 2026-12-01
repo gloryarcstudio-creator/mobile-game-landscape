@@ -57,6 +57,7 @@ namespace TerraMir
         public Pens Pens { get; private set; }             // step U75: the rabbits and the goat
         public Rides Rides { get; private set; }           // step U76: the rocking horse and the swing boat
         public Strides Strides { get; private set; }       // step U77: the giant strides and the stilts
+        public RingToss RingToss { get; private set; }     // step U78: the ring toss
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -143,7 +144,8 @@ namespace TerraMir
             Pens = new Pens(Folk, Land, Lands) { NearCam = Tables.NearCam };                                // step U75
             Rides = new Rides(Folk, Land, Lands);                                                             // step U76
             Strides = new Strides(Folk, Land, Lands) { NearCam = Tables.NearCam };                          // step U77
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides };   // step U72
+            RingToss = new RingToss(Folk, Lands) { NearCam = Tables.NearCam };                              // step U78
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss };   // step U72
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
