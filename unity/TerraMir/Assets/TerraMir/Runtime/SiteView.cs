@@ -43,7 +43,7 @@ namespace TerraMir
             if (json == null || smooth == null || blob == null) { Debug.LogError("TerraMir: meshes.json or the Smooth/Blob shaders are missing"); enabled = false; return; }
             gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
-                if (d.name.StartsWith("bld_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);
+                if (d.name.StartsWith("bld_") || d.name.StartsWith("wm_") || d.name.StartsWith("sch_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);   // the windmill's cap and sails, the school's birch and bell too
             foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "bld_sawmill", "bld_sawmill2", "bld_quarry", "bld_quarry2", "bld_fisher", "bld_fisher2", "bld_farm", "bld_farm2", "bld_store", "bld_store2", "bld_market", "bld_market2", "bld_bakery", "bld_tools", "bld_carpenter", "bld_weaver", "bld_office", "scaffold" })
                 if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
             // the restored places as GEO.mill, GEO.garden ... and the mill's sails (bladesGeo), in their own coordinates
@@ -60,7 +60,7 @@ namespace TerraMir
         }
 
         // a non-indexed three.js mesh -> Unity, z mirrored, one normal per triangle (flatShading)
-        static Mesh Flat(MeshData d, bool gamma)
+        internal static Mesh Flat(MeshData d, bool gamma)
         {
             int n = d.n;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];

@@ -134,6 +134,8 @@ namespace TerraMir
             clodv.View = view;
             var shipv = view.gameObject.AddComponent<ShipView>();         // step U87: the shipyard's ship
             shipv.View = view;
+            var innv = view.gameObject.AddComponent<InnView>();           // step U93: the travellers at the inn
+            innv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
