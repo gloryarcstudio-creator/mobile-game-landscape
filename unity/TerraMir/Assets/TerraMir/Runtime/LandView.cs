@@ -43,6 +43,7 @@ namespace TerraMir
         public Greenhouse Greenhouse { get; private set; } // step U61: the greenhouse
         public Gazebo Gazebo { get; private set; }         // step U62: the gazebo
         public Stage Stage { get; private set; }           // step U62: the stage with the balalaika
+        public Gorodki Gorodki { get; private set; }       // step U63: gorodki
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -115,6 +116,7 @@ namespace TerraMir
             Greenhouse = new Greenhouse(Folk);                                                               // step U61
             Gazebo = new Gazebo(Folk);                                                                       // step U62
             Stage = new Stage(Folk, Lands) { NearCam = Tables.NearCam };                                     // step U62
+            Gorodki = new Gorodki(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U63
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

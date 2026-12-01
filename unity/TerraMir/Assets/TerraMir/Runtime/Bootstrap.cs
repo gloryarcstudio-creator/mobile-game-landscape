@@ -94,6 +94,8 @@ namespace TerraMir
             studio.View = view;
             var stage = view.gameObject.AddComponent<StageView>();      // step U62: the balalaika, the gazebo's lantern
             stage.View = view;
+            var gorodki = view.gameObject.AddComponent<GorodkiView>();  // step U63: gorodki
+            gorodki.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
