@@ -44,6 +44,7 @@ namespace TerraMir
         public Frogs Frogs { get; private set; }               // step U157: the frogs on the lilies
         public Storks Storks { get; private set; }             // step U158: the storks at the stork nests
         public Owl Owl { get; private set; }                   // step U159: the owl in the evening
+        public Bats Bats { get; private set; }                 // step U160: the bats over the hall
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -219,6 +220,7 @@ namespace TerraMir
             Frogs = new Frogs(Land, Lilies) { Eve = () => EveningView.Eve, Splash = c => Clods.Spawn(Land, c), ChronOnce = Folk.ChronOnce };   // step U157
             Storks = new Storks(Land, Lands) { Eve = () => EveningView.Eve, ChronOnce = Folk.ChronOnce };   // step U158
             Owl = new Owl(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, ChronOnce = Folk.ChronOnce };   // step U159
+            Bats = new Bats(Land, hallI, hallJ) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U160
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

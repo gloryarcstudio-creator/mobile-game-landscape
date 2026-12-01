@@ -23,7 +23,8 @@
 // Step U157: the frogs on the lilies (Core/Frogs, updateFrogs), turned about y, their throats puffing (scale) as they croak.
 // Step U158: the storks at the stork nests (Core/Storks, updateStorks): standing ones turned about y, flying ones banked, wings
 // beating (scale x); all cast shadows. Step U159: the owl in the evening (Core/Owl, updateOwl), turned by owlD (YXZ), 1.3 times
-// the size, its wings beating as it flies; its eyes unlit (Shaders/Eyes) so they shine in the dusk.
+// the size, its wings beating as it flies; its eyes unlit (Shaders/Eyes) so they shine in the dusk. Step U160: the bats over the
+// hall on summer evenings (Core/Bats, updateBats), banking, wings beating fast (scale x), sized by how far in they are; no shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -37,7 +38,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh;
+        readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
         readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
@@ -103,6 +105,7 @@ namespace TerraMir
                 else if (b.Type == "stork_flying") storkFlyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "owl") owlMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "owl_eyes") owlEyeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bat") batMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -148,6 +151,26 @@ namespace TerraMir
             Leap();
             Nest();
             Hoot();
+            Flutter();
+        }
+
+        // updateBats' drawing (dummy, XYZ with no x turn): turned about y and banked about z (z mirrored: y turns the other way,
+        // z stays), scale (K × wings, K, K)
+        void Flutter()
+        {
+            var bats = View.Bats;
+            if (bats == null || batMesh == null) return;
+            bats.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = bats.Shown;
+            if (n == 0) return;
+            float s = (float)bats.K;
+            for (int i = 0; i < n; i++)
+            {
+                var A = bats.At[i];
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
+                batM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
+            }
+            Graphics.DrawMeshInstanced(batMesh, 0, mat, batM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateOwl's drawing: owlD in YXZ order (look about y, then pitch about x), the body 1.3 times the size and its wings'
