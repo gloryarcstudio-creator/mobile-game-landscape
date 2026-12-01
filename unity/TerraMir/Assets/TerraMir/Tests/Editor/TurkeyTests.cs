@@ -1,0 +1,175 @@
+// Checks the turkey (step U47) against the running prototype: one a farm for the hens' farms; the display step by step
+// as updateTurkey144 draws it (a farm at 15,13, TK.cool held off, tkStart(0), steps of .05 s: the body's scale / 1.3,
+// rotation.x / .6, the fan's x scale and its matrix element [5] on the body, the wing's place; the display ends after
+// the step at 5.05 s); the first display near the view told once; a walking resident nearby, a rooster's crow and the
+// day's cool-down start it; and its slower walk.
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    public class TurkeyTests
+    {
+        LandShape land; Lands lands; Earthworks works; Construction sites; Hens hens; Turkeys tks; List<string> said;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world").text);
+            land = LandShape.FromWorld(w);
+            lands = Lands.FromWorld(w, land);
+            works = new Earthworks(land, lands, new LandSurface(land));
+            sites = new Construction(land, lands, works);
+            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/buildings").bytes))
+                if (b.I >= 0) sites.AddStart(b.Type, b.I, b.J, b.Ruin);
+            hens = new Hens(land, lands, sites);
+            var keys = new HashSet<string>();
+            tks = new Turkeys(hens) { ChronOnce = keys.Add };
+            said = new List<string>();
+            tks.Toast += m => said.Add(m);
+        }
+
+        Building Farm(int i, int j)
+        {
+            var b = new Building { T = "farm", I = i, J = j, Done = true, Prog = 1 };
+            sites.List.Add(b); sites.IndexBuildings();
+            return b;
+        }
+
+        [Test]
+        public void OneAFarm()
+        {
+            var a = Farm(15, 13);
+            tks.Update(2.1, 0, 0, 0, 0, 60, 0);
+            Assert.AreEqual(a, tks.List[0].B);
+            Assert.IsTrue(tks.List[0].Ok);
+            Assert.IsTrue(tks.List.Skip(1).All(h => h.B == null));
+            Assert.AreEqual(1.0, tks.List[0].Rot, 1e-12, "rot k 1.9 + 1 while it stands");
+        }
+
+        [Test]
+        public void TheDisplayStepByStep()
+        {
+            Farm(15, 13);
+            tks.Cool = 1e9;
+            tks.Update(2.1, 0, 0, 15.5, 16, 30, 0);
+            Assert.IsTrue(tks.Start(0));
+            // step, e, puff, pitch, fan scale x, fan element [5], wing x, wing y (the prototype's matrices)
+            double[][] want = {
+                new[] { 0, .05, 1.0028, -0.00336, .3196, .19112, .09042, .18916 },
+                new[] { 10, .55, 1.1, -.12, 1, .99281, .105, .16 },
+                new[] { 50, 2.55, 1.1, -.12, 1, .99281, .105, .16 },
+                new[] { 90, 4.55, 1.084375, -.10125, .89062, .91449, .10266, .16469 },
+                new[] { 95, 4.8, 1.025926, -0.031111, .48148, .41871, .09389, .18222 },
+                new[] { 99, 5.0, 1.0, 0, .3, .16426, .09, .19 } };
+            double t = 0; int got = 0, ended = -1;
+            var h = tks.List[0];
+            for (int k = 0; k < 110; k++)
+            {
+                t += .05; tks.Update(.05, t, 0, 15.5, 16, 30, 0);
+                if (tks.Display != 0) { ended = k; break; }
+                var row = want.FirstOrDefault(r => (int)r[0] == k);
+                if (row == null) continue;
+                string at = " at step " + k;
+                Assert.AreEqual(row[1], tks.E, 1e-4, "e" + at);
+                Assert.AreEqual(row[2], h.Puff, 1e-5, "puff" + at);
+                Assert.AreEqual(row[3], h.Pitch, 1e-5, "pitch" + at);
+                Assert.AreEqual(row[4], Turkeys.FanWide(h.Fan), 2e-5, "fan wide" + at);
+                Assert.AreEqual(row[5], System.Math.Cos(Turkeys.FanTilt(h.Fan)) * Turkeys.FanTall(h.Fan), 2e-5, "fan [5]" + at);
+                Assert.AreEqual(row[6], Turkeys.WingX(h.Wd), 2e-5, "wing x" + at);
+                Assert.AreEqual(row[7], Turkeys.WingY(h.Wd), 2e-5, "wing y" + at);
+                got++;
+            }
+            Assert.AreEqual(6, got);
+            Assert.AreEqual(100, ended, "the display ends after the step at 5.05 s");
+            CollectionAssert.AreEqual(new[] { Turkeys.SHOW_TOAST }, said, "told at .7 s, the view being near");
+            Assert.IsTrue(tks.Said);
+        }
+
+        [Test]
+        public void NotToldFarFromTheView()
+        {
+            Farm(15, 13);
+            tks.Cool = 1e9;
+            tks.Update(2.1, 0, 0, 60, 100, 30, 0);
+            Assert.IsTrue(tks.Start(0));
+            for (int k = 0; k < 110; k++) tks.Update(.05, k * .05, 0, 60, 100, 30, 0);
+            Assert.AreEqual(0, said.Count);
+            Assert.IsFalse(tks.Said);
+        }
+
+        [Test]
+        public void WhatStartsIt()
+        {
+            Farm(15, 13);
+            tks.Cool = 1e9;
+            bool near = true;
+            tks.Walker = (x, z) => near;
+            tks.Update(2.1, 0, 0, 60, 100, 60, 0);
+            tks.Update(2.1, 2.1, 0, 60, 100, 60, 0);
+            Assert.AreEqual(0, tks.Display, "a resident walked by");
+            Assert.AreEqual(20 - 2.1, tks.List[0].K, 1e-9, "then not again for 20 s");
+            double t = 4.2;
+            while (tks.Display >= 0) { t += .05; tks.Update(.05, t, 0, 60, 100, 60, 0); }
+            tks.Update(2.1, t += 2.1, 0, 60, 100, 60, 0);
+            Assert.AreEqual(-1, tks.Display, "the same turkey waits 20 s");
+
+            near = false;
+            var b = new Turkeys(hens);
+            b.Cool = 1e9;
+            b.Update(2.1, 0, 0, 15.5, 16, 30, 0);
+            b.Update(.05, .05, 0, 15.5, 16, 30, 1);
+            Assert.That(b.Ans, Is.InRange(1.4 - .05, 2.4 - .05), "answering the rooster's crow");
+            double bt = .05;
+            while (b.Display < 0 && bt < 3) { bt += .05; b.Update(.05, bt, 0, 15.5, 16, 30, 1); }
+            Assert.AreEqual(0, b.Display);
+
+            var c = new Turkeys(hens);
+            c.Update(2.1, 0, 0, 15.5, 16, 30, 0);
+            Assert.AreEqual(15 - 2.1, c.Cool, 1e-9);
+            double ct = 0;
+            while (c.Display < 0 && ct < 20) { ct += .05; c.Update(.05, ct, 0, 15.5, 16, 30, 0); }
+            Assert.AreEqual(0, c.Display, "by day, near the view");
+            Assert.That(c.Cool, Is.InRange(12.0, 25.0));
+            var d = new Turkeys(hens);
+            d.Update(2.1, 0, .7, 15.5, 16, 30, 0);
+            for (int k = 0; k < 400; k++) d.Update(.05, k * .05, .7, 15.5, 16, 30, 0);
+            Assert.AreEqual(-1, d.Display, "not in the evening");
+        }
+
+        [Test]
+        public void ItWalksSlowly()
+        {
+            Farm(15, 13);
+            tks.Cool = 1e9;
+            double t = 0, dt = .05;
+            tks.Update(dt, t, 0, 0, 0, 60, 0);
+            var h = tks.List[0];
+            double lx = h.X, lz = h.Z;
+            bool walked = false;
+            for (int s = 0; s < 1200; s++)
+            {
+                t += dt; tks.Update(dt, t, 0, 0, 0, 60, 0);
+                double step = System.Math.Sqrt((h.X - lx) * (h.X - lx) + (h.Z - lz) * (h.Z - lz));
+                bool again = h.X == h.Tx && h.Z == h.Tz && step > Turkeys.WALK * dt + 1e-9;
+                if (!again) Assert.LessOrEqual(step, Turkeys.WALK * dt + 1e-9);
+                if (step > 0) walked = true;
+                Assert.IsTrue(h.Hop >= 0 && h.Hop <= .016 + 1e-12);
+                Assert.IsTrue(h.Pitch >= 0 && h.Pitch <= .45);
+                lx = h.X; lz = h.Z;
+            }
+            Assert.IsTrue(walked);
+        }
+
+        [Test]
+        public void TheLook()
+        {
+            var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes);
+            CollectionAssert.AreEqual(new[] { "hen", "rooster", "rooster_wing", "turkey", "turkey_fan", "turkey_wing" }, list.Select(m => m.Type).ToArray());
+            CollectionAssert.AreEqual(new[] { 660, 1008, 36, 756, 648, 36 }, list.Select(m => m.N).ToArray());
+        }
+    }
+}

@@ -2,7 +2,9 @@
 // like matFlat, GPU instanced, casting shadows. Each frame it moves them (Core/Hens, updateHens) and places each one as
 // the prototype does: on the ground plus its hop, turned by rotation.y and bent forward by its peck (rotation.x).
 // Step U46: the rooster at each of those farms (Core/Roosters), 1.15 times the size, without shadows, with its two
-// wings hinged at its shoulders; it crows at dawn and now and then by day, toward the camera.
+// wings hinged at its shoulders; it crows at dawn and now and then by day, toward the camera. Step U47: the turkey
+// (Core/Turkeys), 1.3 times the size and puffed while it shows off, its fan and its two wings placed on the body as
+// updateTurkey144's matrices place them.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,9 +16,10 @@ namespace TerraMir
         public LandView View;
         public CameraRig Rig;   // where the view is (cam.tx, cam.tz, cam.dist): the rooster nearest it crows
 
-        Mesh mesh, roMesh, wingMesh;
+        Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh;
         Material mat;
         readonly Matrix4x4[] mats = new Matrix4x4[Hens.N], roM = new Matrix4x4[Roosters.N], wingM = new Matrix4x4[2 * Roosters.N];
+        readonly Matrix4x4[] tkM = new Matrix4x4[Turkeys.N], tkFanM = new Matrix4x4[Turkeys.N], tkWingM = new Matrix4x4[2 * Turkeys.N];
 
         void Start()
         {
@@ -30,6 +33,9 @@ namespace TerraMir
                 if (b.Type == "hen") mesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rooster") roMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rooster_wing") wingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turkey") tkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turkey_fan") tkFanMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turkey_wing") tkWingMesh = BuildingView.ToMesh(b, gamma);
             }
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
@@ -50,6 +56,41 @@ namespace TerraMir
             }
             if (n > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true);
             Roost();
+            Strut();
+        }
+
+        static Quaternion Turn(double pitch, double rot) =>
+            Quaternion.AngleAxis(-(float)pitch * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)rot * Mathf.Rad2Deg, Vector3.up);
+
+        // updateTurkey144's drawing, with z mirrored (translations' z and rotation.x change sign, rotation.z stays):
+        // body: rotation (.6 pitch, rot, 0), scale (1.3 puff, 1.3 puff, 1.3); on the body at scale 1.3, the fan at
+        // (0, .17, -.11) × rotX(tilt) × scale(wide, tall, 1), each wing at (±x, y, 0) × rotZ(±turn) × rotX(tilt) × scale(1, long, 1)
+        void Strut()
+        {
+            var tks = View.Turkeys;
+            if (tks == null || tkMesh == null || Rig == null) return;
+            tks.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, EveningView.Eve, Rig.tx, Rig.tz, Rig.dist, View.Roosters != null ? View.Roosters.CrowN : 0);
+            int n = 0, wn = 0;
+            foreach (var h in tks.List)
+            {
+                if (h.B == null || !h.Ok) continue;
+                tks.Pose(h, out double x, out double y, out double z);
+                var at = LandView.ToWorld(x, y, z); var q = Turn(h.Pitch * .6, h.Rot);
+                float s = (float)Turkeys.SCALE, p = (float)h.Puff;
+                tkM[n] = Matrix4x4.TRS(at, q, new Vector3(s * p, s * p, s));
+                var b = Matrix4x4.TRS(at, q, Vector3.one * s);
+                tkFanM[n++] = b * Matrix4x4.TRS(new Vector3(0, .17f, .11f), Quaternion.AngleAxis(-(float)Turkeys.FanTilt(h.Fan) * Mathf.Rad2Deg, Vector3.right),
+                                                new Vector3((float)Turkeys.FanWide(h.Fan), (float)Turkeys.FanTall(h.Fan), 1));
+                for (int sg = 1; sg >= -1; sg -= 2)
+                {
+                    var wq = Quaternion.AngleAxis(sg * (float)Turkeys.WingTurn(h.Wd) * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(-(float)Turkeys.WingTilt(h.Wd) * Mathf.Rad2Deg, Vector3.right);
+                    tkWingM[wn++] = b * Matrix4x4.TRS(new Vector3(sg * (float)Turkeys.WingX(h.Wd), (float)Turkeys.WingY(h.Wd), 0), wq, new Vector3(1, (float)Turkeys.WingLong(h.Wd), 1));
+                }
+            }
+            if (n == 0) return;
+            Graphics.DrawMeshInstanced(tkMesh, 0, mat, tkM, n, null, ShadowCastingMode.Off, true);
+            if (tkFanMesh != null) Graphics.DrawMeshInstanced(tkFanMesh, 0, mat, tkFanM, n, null, ShadowCastingMode.Off, true);
+            if (tkWingMesh != null) Graphics.DrawMeshInstanced(tkWingMesh, 0, mat, tkWingM, wn, null, ShadowCastingMode.Off, true);
         }
 
         // updateRooster102's drawing: rotation (.6 pitch, rot, 0), scale 1.15; each wing = body × (±.08, .165, -.005) × rotZ(±wing)
