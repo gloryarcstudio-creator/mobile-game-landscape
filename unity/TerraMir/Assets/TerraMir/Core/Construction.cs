@@ -66,6 +66,7 @@ namespace TerraMir.Core
             { "windmill", new BuildKind { Name = "Ветряная мельница", Wood = 20, Planks = 16, Stone = 12, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Мельница поворачивает крылья навстречу ветру. Каждая доставка еды с ферм даёт на 1 больше.", Ok = "Мельница мелет зерно с ферм: каждая доставка еды с ферм даёт на 1 больше" } },   // step U89
             { "inn", new BuildKind { Name = "Постоялый двор", Wood = 18, Planks = 20, Stone = 10, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Здесь останавливаются путники с торговых кораблей. При дворе есть место ещё для 3 жителей.", Ok = "Путники с кораблей сидят за длинным столом во дворе. При дворе есть место ещё для 3 жителей" } },   // step U92
             { "stable", new BuildKind { Name = "Конюшня", Wood = 20, Planks = 12, Stone = 6, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. В загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки: строительство идёт на четверть быстрее.", Ok = "Телега подвозит материалы на стройки: строительство идёт на четверть быстрее" } },   // step U94
+            { "nhall", new BuildKind { Name = "Народный дом", Wood = 22, Planks = 24, Stone = 12, Time = 12, One = true, Desc = "Главное здание, площадка 4×4, строят только на новой земле. Второе место для праздников: жители и дети с новых земель празднуют здесь, а не у далёкой ратуши. Над площадью вьётся флаг, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2.", Ok = "Жители с новых земель празднуют у Народного дома, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2" } },   // step U96
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
             // and what the restored place does (B[t].restore, time, ok; step U26)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -88,7 +89,7 @@ namespace TerraMir.Core
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
         // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable" };
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable", "nhall" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -249,6 +250,7 @@ namespace TerraMir.Core
             if (kind == "windmill") return List.Exists(b => b.T == "farm" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 16 ? "" : "Нужны ферма и 16 жителей";   // step U89
             if (kind == "inn") return List.Exists(b => b.T == "pier" && b.Done) && List.Exists(b => b.T == "market" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 18 ? "" : "Нужны причал, рынок и 18 жителей";   // step U92
             if (kind == "stable") return Lands.LandOpen(1) && List.Exists(b => b.T == "farm" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 16 ? "" : "Нужны открытая Южная земля, где пасутся лошади, ферма и 16 жителей";   // step U94
+            if (kind == "nhall") { int lo = 0; for (int k = 1; k <= 8; k++) if (Lands.LandOpen(k)) lo++; return lo >= 1 && (Folk != null ? Folk.People.Count : 0) >= 20 ? "" : "Нужны открытая новая земля и 20 жителей"; }   // step U96
             if (kind == "shipyard") return Lands.FoundC && (Folk != null ? Folk.People.Count : 0) >= 14 ? "" : "Нужны открытая земля на востоке и 14 жителей";   // step U85
             return "";
         }
@@ -343,6 +345,7 @@ namespace TerraMir.Core
             foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
             if (Kinds.TryGetValue(kind, out var one) && one.One && List.Exists(o => o.T == kind)) return "Такое здание уже есть";
             foreach (int c in cs) if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
+            if (kind == "nhall") foreach (int c in cs) if (Land.Region[c] == 0) return "Народный дом строят только на новых землях: на Южной, Дальней или Тёплой земле, на островах или на атолле";   // step U96
             foreach (int c in cs) if (Land.Heights[c] < 2 && !WetOk(c)) return kind == "shipyard" ? "Середина площадки должна быть на суше" : bg == 1 ? "Вся площадка 4×4 должна быть на суше" : "На воде строить нельзя";
             foreach (int c in cs) if (Land.Bld[c] != 0) return "Место занято";
             foreach (int c in cs) if (Land.Rock[c] != 0) return "На скале строить нельзя";
@@ -386,6 +389,8 @@ namespace TerraMir.Core
         public const string SCHOOL_OPEN = "Школа открыта. Весной, осенью и зимой дети приходят сюда днём на уроки, а на переменках бегают по двору. Школа добавляет поселению 3 уюта";
 
         public const string INN_OPEN = "Постоялый двор открыт. Путники с торговых кораблей идут сюда от причала и сидят за длинным столом во дворе, а вечером один из них играет на скрипке. При дворе есть место ещё для 3 жителей";
+
+        public const string NHALL_OPEN = "Народный дом открыт. Теперь жители и дети с новых земель празднуют здесь, а тёплыми вечерами у крыльца играет гармонист. Уют поселения +2";
 
         public const string STABLE_OPEN = "Конюшня готова: в загоне пасётся лошадь, а телега подвозит брёвна и камень на стройки. Строительство теперь идёт на четверть быстрее";
 
@@ -600,6 +605,13 @@ namespace TerraMir.Core
             else if (b.T == "school") { Folk?.StartFest(12); Toast?.Invoke(SCHOOL_OPEN, false); }   // step U90
             else if (b.T == "inn") { Folk?.StartFest(12); Toast?.Invoke(INN_OPEN, false); }   // step U92
             else if (b.T == "stable") { Folk?.StartFest(10); Toast?.Invoke(STABLE_OPEN, false); }   // step U94
+            else if (b.T == "nhall")   // step U96: the deed's toast of the same moment goes first
+            {
+                Folk?.StartFest(14);
+                var jr = Folk?.Journal;
+                int k72 = jr != null ? Array.FindIndex(jr.Deeds, x => x.T.Contains("Народный дом")) : -1;
+                if (jr == null || k72 < 0 || jr.DDone[k72]) Toast?.Invoke(NHALL_OPEN, false); else jr.Note(NHALL_OPEN, 6, 5.4, false);
+            }
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
@@ -698,14 +710,14 @@ namespace TerraMir.Core
         public int HouseN() { int n = 0; foreach (var b in List) if (b.T == "house" && b.Done) n++; return n; }
 
         // comfort(): with a finished house, furniture and cloth (up to 2 a house each; step U41), the restored
-        // pavilion (+2), terem (+3) and bird station (+2), the museum (+1 a collection; step U88), the school (+3; U90), and every decoration
+        // pavilion (+2), terem (+3) and bird station (+2), the museum (+1 a collection; step U88), the school (+3; U90), the people's hall (+2; U96), and every decoration
         // near a house (step U42) add to it
         public int Comfort()
         {
             int hn = HouseN();
             if (hn == 0) return 0;
             return Math.Min(Stock.Furn, 2 * hn) + Math.Min(Stock.Cloth, 2 * hn) + (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0)
-                   + (WorksAs("museum") ? SetsDone() : 0) + (WorksAs("school") ? 3 : 0) + Decor.NearHouses(Land, List);
+                   + (WorksAs("museum") ? SetsDone() : 0) + (WorksAs("school") ? 3 : 0) + (WorksAs("nhall") ? 2 : 0) + Decor.NearHouses(Land, List);
         }
 
         // goodsCap(): the workshops make furniture and cloth up to 2 a finished house

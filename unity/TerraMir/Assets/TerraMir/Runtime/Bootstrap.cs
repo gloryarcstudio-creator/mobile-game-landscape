@@ -138,6 +138,8 @@ namespace TerraMir
             innv.View = view;
             var stbv = view.gameObject.AddComponent<StableView>();         // step U94: the stable's paddock horse
             stbv.View = view;
+            var nhv = view.gameObject.AddComponent<NHallView>();          // step U96: the people's hall's flag and accordion player
+            nhv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
