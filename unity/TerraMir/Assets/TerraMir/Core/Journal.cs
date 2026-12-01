@@ -329,6 +329,11 @@ namespace TerraMir.Core
                     for (int i = 0; i < 4; i++) { if ((m >> i & 1) != 0) got.Add(F.Items[i]); dots += (m >> i & 1) != 0 ? "●" : "○"; }
                     L.Add(new Row { Mark = ok ? "✓" : "·", Text = F.Name + " " + dots + (got.Count > 0 ? ": " + string.Join(", ", got) : "") + (ok ? "" : ". Их " + F.Who + " · подарок: " + GiftText(F.R, F.RN)), Cls = ok ? "done" : "" });
                 }
+                if (!sites.List.Exists(b => b.T == "museum"))   // step U88
+                {
+                    string lr = sites.LockReason("museum");
+                    L.Add(new Row { Mark = "·", Text = "Кабинет находок: " + (lr != "" ? lr : "можно построить, он в списке «Здания»") });
+                }
             }
             if (!allG) { if (gi >= WISH_FROM) head("Цели"); goalsPart(); deedsPart(); findsPart(); }
             else

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U87";
+        public const string Cycle = "U88";
 
         public LandView View;
         public CameraRig Rig;
@@ -51,7 +51,7 @@ namespace TerraMir
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle;
-        bool journalOpen, jGoals; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done
+        bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool pathMode; PathStroke paths;              // tool.build === 'path'
         bool bridgeMode, brStroke; int brAi, brAj;    // tool.build === 'bridge'; stroke = {a}
@@ -307,7 +307,7 @@ namespace TerraMir
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
         }
 
-        void OpenJournal() { jGoals = false; jScroll = Vector2.zero; journalOpen = true; }
+        void OpenJournal() { jGoals = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
 
         // showGoal(k): «Показать» in the journal takes the camera to the place and picks the mode and tool for the goal
         void ShowGoal(int k)
@@ -869,10 +869,11 @@ namespace TerraMir
                 bool ruin = selB.Ruin && d != null && d.Restore != null;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market", trade = selB.Done && !selB.Ruin && selB.T == "market";
                 bool yd = View.Voyage.CanSail(selB);   // step U87: «Снарядить плавание» at the finished shipyard
+                bool mus = selB.T == "museum" && selB.Done;   // step U88: «Коллекции» opens the journal at the finds
                 // pAct: «Восстановить» on a ruin, «Улучшить», «Торговать» on a finished market, or on a finished pier
                 // «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
                 string bayPhase = View.Folk.Bay.Phase;
-                string act = ruin ? "Восстановить" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
+                string act = ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
@@ -887,6 +888,7 @@ namespace TerraMir
                 if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true))
                 {
                     if (ruin) View.Sites.Restore(selB);
+                    else if (mus) { OpenJournal(); jFinds = true; }
                     else if (yd) View.Voyage.Start(View.Voyage.NextLand());
                     else if (up) View.Sites.Upgrade(selB);
                     else if (trade) tradeOpen = true;
@@ -1041,6 +1043,14 @@ namespace TerraMir
                 hs[k] = r.Head ? headStyle.CalcHeight(new GUIContent(r.Text), iw) + 10 * u
                                : Mathf.Max(bw > 0 ? 40 * u : 0, label.CalcHeight(new GUIContent(r.Text), iw - markW - bw)) + 6 * u;
                 total += hs[k];
+            }
+            if (jFinds)   // openFinds(): the finds' heading at the top (scrollIntoView, block start)
+            {
+                int fk = rows.FindIndex(r => r.Head && r.Text.StartsWith("Коллекции находок"));
+                float at = 0;
+                for (int k = 0; k < fk; k++) at += hs[k];
+                if (fk >= 0) jScroll.y = Mathf.Clamp(at, 0, Mathf.Max(0, total - view.height));
+                jFinds = false;
             }
             var e = Event.current;
             if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition)) { jScroll.y = Mathf.Clamp(jScroll.y - e.delta.y, 0, Mathf.Max(0, total - view.height)); e.Use(); }

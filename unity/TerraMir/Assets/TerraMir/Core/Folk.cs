@@ -872,7 +872,7 @@ namespace TerraMir.Core
         {
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
             if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
-            if (RestN() > 0 && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48)
+            if ((RestN() > 0 || MusB() != null) && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48), or the museum (U88)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);
             for (int d = 0; d < 4; d++)
@@ -911,6 +911,9 @@ namespace TerraMir.Core
         }
 
         public int RestN() { Scan(); return restN; }
+
+        // musB(): the finished museum, where idle residents come to look at the finds (step U88)
+        public Building MusB() => Sites?.List.Find(b => b.T == "museum" && b.Done && !b.Ruin);
         public List<int> CellsOf(int k) { Scan(); return cells.TryGetValue(k, out var list) ? list : new List<int>(); }
         public List<int> RockCells() => CellsOf(T_ROCKER);
         public List<int> FireCells() => CellsOf(T_FIREPIT);
@@ -974,11 +977,15 @@ namespace TerraMir.Core
         {
             if (EveNow() > .35 && FireCells().Count > 0 && R() < .75 && FireRest(f)) return true;   // the evening's fire first
             int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
+            var mb = MusB();
+            bool mOk = mb != null && People.FindAll(o => o.RestC >= 0 && Sites.InRing(o.RestC, mb)).Count < 3;   // three at most round the museum
             var p = BfsPath(c0, x =>
             {
                 int k = land.Obj[x], i = x % land.W;
-                if (Math.Abs(i - i0) > 10 || Math.Abs(x / land.W - j0) > 10 || !RestKind(k)) return false;
+                if (Math.Abs(i - i0) > 10 || Math.Abs(x / land.W - j0) > 10) return false;
                 Resting.TryGetValue(x, out int n);
+                if (k == 0) return mOk && land.BridgeAt[x] == 0 && Sites.InRing(x, mb) && n == 0;   // a free cell round the museum (step U88)
+                if (!RestKind(k)) return false;
                 if (k == T_HAMMOCK) return HamOk() && n == 0;
                 if (k == T_ROCKER) return n == 0;
                 if (k == T_FIREPIT) return n < 4;
@@ -1265,7 +1272,13 @@ namespace TerraMir.Core
                 return;
             }
             if (k == T_SWING) { f.X = i + .5; f.Z = j + .5; f.Rot = a + Math.PI / 2; f.SitY = .12; f.Wait = 6 + R() * 8; f.Rest = true; return; }
-            if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN) { EndRest(f); f.Wait = .3; return; }
+            if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN)
+            {
+                // by the museum, looking at its middle (6..14 s; step U88)
+                var mb = k == 0 ? MusB() : null;
+                if (mb != null && Sites.InRing(c, mb)) { f.X = i + .5; f.Z = j + .5; f.Rot = Math.Atan2(mb.I + 1 - f.X, mb.J + 1 - f.Z); f.SitY = 0; f.Wait = 6 + R() * 8; f.Rest = true; return; }
+                EndRest(f); f.Wait = .3; return;
+            }
             if (k == T_BENCH)
             {
                 double u = f.Ph > 3 ? .13 : -.13;
