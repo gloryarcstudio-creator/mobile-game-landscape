@@ -4,7 +4,8 @@
 // cone 2.4 s after they come, with a scoop in one of three colours, while the seller bends over the cart. The first one
 // sold goes into the chronicle (cream0) and is told, later ones now and then near the camera. A buyer with nothing to buy
 // leaves soon; when the cart closes, the seller packs up within a second and the buyers within two. The places are in
-// Core/Folk; the children come in the next step.
+// Core/Folk. Step U105: the children (Core/Kids) get theirs 2.6 s after they come; the first goes into the chronicle
+// (cream1), and the seller bends over the cart for them too.
 using System;
 using System.Collections.Generic;
 
@@ -14,11 +15,15 @@ namespace TerraMir.Core
     {
         public const string CHRON = "cream0";   // «Житель купил первое мороженое у тележки»
         public const string TOAST = "У тележки продают мороженое";
+        public const string CHRON_KID = "cream1";   // «Дети впервые купили мороженое у тележки»
+        public const string TOAST_KID = "Дети получили мороженое";
         public static readonly int[] CONE_COL = { 0xf4a6c0, 0xfaf4e6, 0x8a5a3a };   // the scoops: strawberry, vanilla, chocolate
         public const int MAX_CONES = 40;
 
         public readonly Dictionary<int, double> UmbU = new Dictionary<int, double>();   // icS: how far each cart's umbrella is open
         public int CreamN;                               // creamN: cones sold
+        public int CreamKid;                             // creamKid: of them to the children (step U105)
+        public Func<int, double, bool> KidWaits;         // a child waits at the cart on c for its cone (Kids.ConeWait)
         public Func<int, bool> NearCam;                  // nearCam(c)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly Lands lands; readonly Random rnd;
@@ -36,7 +41,7 @@ namespace TerraMir.Core
             int c = f.RestC;
             if (f.Icv == 1)
             {
-                bool buyer = folk.People.Exists(o => o.Rest && o.Icv == 2 && o.RestC == c && !o.Cone && o.IcT > .8);
+                bool buyer = folk.People.Exists(o => o.Rest && o.Icv == 2 && o.RestC == c && !o.Cone && o.IcT > .8) || KidWaits != null && KidWaits(c, t);
                 f.RotX = buyer ? .22 + Math.Abs(Math.Sin(t * 5 + f.Ph)) * .15 : .03;
                 if (!folk.CreamOk()) f.Wait = Math.Min(f.Wait, 1);
                 return;
@@ -57,6 +62,20 @@ namespace TerraMir.Core
             }
             f.RotX = Math.Sin(t * 1.4 + f.Ph) > .55 ? -.12 : 0;
             if (f.IcT > 4.5) f.Rot += Math.Sin(t * .4 + f.Ph) * .4 * dt;
+        }
+
+        // a child at the cart got its cone (kidPose): c is where it stands
+        public void KidCone(int c)
+        {
+            CreamN++; CreamKid++;
+            if (folk.ChronOnce(CHRON_KID) || NearCam != null && NearCam(c) && rnd.NextDouble() < .3) Toast?.Invoke(TOAST_KID, 3f);
+        }
+
+        // where updateCarts puts a child's cone (scaled 1.25, turned with the child): in its right hand before it
+        public static void KidConeAt(double x, double z, double y, double rot, out double cx, out double cy, out double cz)
+        {
+            double fx = Math.Sin(rot), fz = Math.Cos(rot);
+            cx = x + TerraMath.Wdx(x, z) + fx * .07 + fz * .05; cy = y + .17; cz = z + TerraMath.Wdz(x, z) + fz * .07 - fx * .05;
         }
 
         // updateCarts' umbrellas: each shown cart's opens while the cart is open and folds when it closes

@@ -171,7 +171,8 @@ namespace TerraMir
             RingToss = new RingToss(Folk, Lands) { NearCam = Tables.NearCam };                              // step U78
             Bubbles = new Bubbles { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };                        // step U102
             Hops = new Hops(Land, Lands) { ChronOnce = Folk.ChronOnce, NearCam = Tables.NearCam, Rain = Weather.Rain };   // step U103
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Rain = Weather.Rain, Puddles = Puddles, Clods = Clods, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss, Bubbles = Bubbles, Wind = Tables.Wind, Hops = Hops };   // step U72
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Rain = Weather.Rain, Puddles = Puddles, Clods = Clods, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss, Bubbles = Bubbles, Wind = Tables.Wind, Hops = Hops, IceCream = IceCream };   // step U72
+            IceCream.KidWaits = Kids.ConeWait;                                                             // step U105: the seller serves the children too
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };

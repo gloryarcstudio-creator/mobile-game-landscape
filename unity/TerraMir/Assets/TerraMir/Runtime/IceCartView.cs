@@ -1,6 +1,6 @@
 // Draws the ice-cream cart of step U104 (Core/IceCream) from creammesh.bytes, as the prototype's umbM, coneM and scoopM:
 // each shown cart's red and white umbrella over it, opening out and folding up tall and narrow, and the cone in each
-// buyer's hand with its scoop in the buyer's colour. It runs the carts' umbrellas each frame; the seller's and the
+// buyer's hand with its scoop in the buyer's colour, then in each child's (step U105). It runs the carts' umbrellas each frame; the seller's and the
 // buyers' parts are in IceCream.IcFolk.
 using TerraMir.Core;
 using UnityEngine;
@@ -68,6 +68,18 @@ namespace TerraMir
                 int s = Mathf.Clamp(f.ConeC, 0, 2);
                 scoopM[s][sn[s]++] = m;
             }
+            var kids = View.Kids;
+            if (kids != null)
+                foreach (var h in kids.List)
+                {
+                    if (k >= IceCream.MAX_CONES) break;
+                    if (!(h.Pk == Kids.PK_CREAM && h.St == "play" && h.Cone != 0 && h.Grow > .5)) continue;
+                    IceCream.KidConeAt(h.X, h.Z, h.Y, h.Rot, out double x, out double y, out double z);
+                    var m = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(h.Rot * Mathf.Rad2Deg), Vector3.up), new Vector3(1.25f, 1.25f, 1.25f));
+                    coneM[k++] = m;
+                    int s = (h.Cone - 1) % 3;
+                    scoopM[s][sn[s]++] = m;
+                }
             if (n > 0) Graphics.DrawMeshInstanced(umb, 0, mat, umbM, n, null, ShadowCastingMode.On, true);
             if (k > 0) Graphics.DrawMeshInstanced(cone, 0, mat, coneM, k, null, ShadowCastingMode.Off, true);
             for (int s = 0; s < 3; s++)
