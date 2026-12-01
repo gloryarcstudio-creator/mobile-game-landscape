@@ -55,6 +55,7 @@ namespace TerraMir
         public Jetty Jetty { get; private set; }           // step U70: fishing from the jetty
         public Kids Kids { get; private set; }             // step U72: the children
         public Pens Pens { get; private set; }             // step U75: the rabbits and the goat
+        public Rides Rides { get; private set; }           // step U76: the rocking horse and the swing boat
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -139,7 +140,8 @@ namespace TerraMir
             FishJumps = new FishJumps(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U69
             Jetty = new Jetty(Folk, FishJumps);                                                              // step U70
             Pens = new Pens(Folk, Land, Lands) { NearCam = Tables.NearCam };                                // step U75
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens };   // step U72
+            Rides = new Rides(Folk, Land, Lands);                                                             // step U76
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides };   // step U72
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };

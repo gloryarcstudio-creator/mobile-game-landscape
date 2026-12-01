@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -164,6 +164,10 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '   const pos=Array.from(g.attributes.position.array), k=tint===undefined?null:new THREE.Color(tint), m=mul?[mul.r,mul.g,mul.b]:[1,1,1];' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:k?pos.map((_,i)=>[k.r,k.g,k.b][i%3]):Array.from(g.attributes.color.array).map((v,i)=>v*m[i%3])}; };' +
     '   return [one("goatbody",goatM.geometry),one("goathead",goatHd.geometry),one("rope",ropeM.geometry,0xb09060)].concat(RAB_COL.map((c,k)=>one("rabbit"+k,rabM.geometry,undefined,c))); },' +
+    // the rides (step U76): the rocking horse on its rockers, the swing boat with its hangers
+    ' __rides(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||!g.attributes.color) throw new Error("no flat mesh for "+t);' +
+    '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
+    '   return [one("horse",rhM.geometry),one("boat",swbM.geometry)]; },' +
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]})),chims:Object.keys(CHIMNEY).map(k=>({k,v:CHIMNEY[k]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
@@ -230,6 +234,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const fish = await page.evaluate(() => window.__game.__fish());
   const play = await page.evaluate(() => window.__game.__play());
   const pens = await page.evaluate(() => window.__game.__pens());
+  const rides = await page.evaluate(() => window.__game.__rides());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -281,6 +286,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('fishmesh.bytes', fish);            // a jumping fish, a splash ring (step U69), the jetty fisher's rod (step U70)
   writeTMB('playmesh.bytes', play);            // the carousel's top, the seesaw's beam (step U74)
   writeTMB('penmesh.bytes', pens);             // the goat's body, head and rope, the rabbits in their four colours (step U75)
+  writeTMB('ridemesh.bytes', rides);           // the rocking horse, the swing boat (step U76)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));

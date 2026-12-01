@@ -13,6 +13,7 @@
 // Step U74: the carousel turns (carAng) and the children ride its horses; the seesaw's beam (updateSeesaws) rests on
 // one end, tips toward a lone child's end and see-saws under two, the first time told in the chronicle (saw1).
 // Step U75: two children stand by the tethered goat (Pens), either side of it, and watch it.
+// Step U76: a child rides the rocking horse in its saddle, two stand at the swing boat's ends facing each other (Rides).
 using System;
 using System.Collections.Generic;
 
@@ -47,6 +48,7 @@ namespace TerraMir.Core
         public Func<double> Eve;                         // eve
         public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
         public Pens Pens;                                // the goats they watch (goatS, step U75)
+        public Rides Rides;                              // the rocking horses and swing boats they ride (step U76)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -145,7 +147,7 @@ namespace TerraMir.Core
         {
             if (lands.Hidden(c)) return 0;
             int k = land.Obj[c];
-            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66) return k;
+            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83) return k;
             if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
             return 0;
         }
@@ -234,6 +236,21 @@ namespace TerraMir.Core
                 double v = (u + h.Slot * 1.7) % 6;
                 if (v < 3.6) lift = cy - .04; else hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05;
                 return;
+            }
+            if (h.Pk == 82)
+            {
+                var s = Rides?.HorseAt(c);
+                h.Rot = folk.DecRot(c);
+                if (s == null || !s.Ok) { h.X = cx; h.Z = cz; lift = cy + .37; return; }
+                h.X = s.Sx - TerraMath.Wdx(cx, cz); h.Z = s.Sz - TerraMath.Wdz(cx, cz); h.Tilt = s.Ang; lift = s.Sy - .07; return;
+            }
+            if (h.Pk == 83)
+            {
+                var s = Rides?.BoatAt(c); int q = h.Slot % 2; double rr = folk.DecRot(c);
+                h.Rot = q == 1 ? rr : rr + Math.PI;
+                if (s == null || !s.Ok) { h.X = cx; h.Z = cz; lift = cy + .27; return; }
+                var p = s.Pts[q];
+                h.X = p[0] - TerraMath.Wdx(cx, cz); h.Z = p[2] - TerraMath.Wdz(cx, cz); h.Tilt = q == 1 ? s.Ang : -s.Ang; lift = p[1]; return;
             }
             if (h.Pk == 66)
             {
@@ -423,6 +440,7 @@ namespace TerraMir.Core
                 h.Gy = land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
             }
             UpdateSeesaws(dt, t);
+            Rides?.Update(dt, this);   // updateRockHorses, updateSwingBoats: after the children, as in the prototype's frame
         }
     }
 }

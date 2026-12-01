@@ -114,6 +114,8 @@ namespace TerraMir
             playv.View = view;
             var penv = view.gameObject.AddComponent<PenView>();             // step U75: the rabbits and the goat
             penv.View = view;
+            var ridev = view.gameObject.AddComponent<RidesView>();         // step U76: the rocking horse, the swing boat
+            ridev.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
