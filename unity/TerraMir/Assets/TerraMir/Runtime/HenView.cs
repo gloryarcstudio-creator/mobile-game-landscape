@@ -21,6 +21,8 @@
 // Step U155: the gulls over the water (Core/Gulls, updateGulls), turned by guD (YXZ: pitch, turn, bank), wings beating (scale x).
 // Step U156: the water lilies on dug ponds (Core/Lilies, updateLilies), on the bobbing water, turning a little, no shadows.
 // Step U157: the frogs on the lilies (Core/Frogs, updateFrogs), turned about y, their throats puffing (scale) as they croak.
+// Step U158: the storks at the stork nests (Core/Storks, updateStorks): standing ones turned about y, flying ones banked, wings
+// beating (scale x); all cast shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -34,7 +36,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh;
+        readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
         readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
         readonly Matrix4x4[] lilyM = new Matrix4x4[Lilies.N];
         readonly Matrix4x4[] guM = new Matrix4x4[Gulls.N], guWM = new Matrix4x4[Gulls.N];
@@ -94,6 +97,8 @@ namespace TerraMir
                 else if (b.Type == "gull_wings") guWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lily") lilyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frog") frogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "stork") storkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "stork_flying") storkFlyMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -135,6 +140,29 @@ namespace TerraMir
             Wheel();
             Float();
             Leap();
+            Nest();
+        }
+
+        // updateStorks' drawing (dummy, XYZ with no x turn): the standing ones turned about y, the flying ones turned about y and
+        // banked about z (z mirrored: y turns the other way, z stays), the wings' width in scale x
+        void Nest()
+        {
+            var storks = View.Storks;
+            if (storks == null || storkMesh == null) return;
+            storks.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int i = 0; i < storks.NStand; i++)
+            {
+                var S = storks.Stand[i];
+                storkM[i] = Matrix4x4.TRS(LandView.ToWorld(S[0], S[1], S[2]), Quaternion.AngleAxis(-(float)S[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
+            }
+            for (int i = 0; i < storks.NFly; i++)
+            {
+                var F = storks.Fly[i];
+                var q = Quaternion.AngleAxis(-(float)F[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)F[4] * Mathf.Rad2Deg, Vector3.forward);
+                storkFM[i] = Matrix4x4.TRS(LandView.ToWorld(F[0], F[1], F[2]), q, new Vector3((float)F[5], 1, 1));
+            }
+            if (storks.NStand > 0) Graphics.DrawMeshInstanced(storkMesh, 0, mat, storkM, storks.NStand, null, ShadowCastingMode.On, true);
+            if (storks.NFly > 0 && storkFlyMesh != null) Graphics.DrawMeshInstanced(storkFlyMesh, 0, mat, storkFM, storks.NFly, null, ShadowCastingMode.On, true);
         }
 
         // updateFrogs' drawing: each frog turned about y (z mirrored: the other way), scaled (x, y, z) as its throat puffs; no shadows
