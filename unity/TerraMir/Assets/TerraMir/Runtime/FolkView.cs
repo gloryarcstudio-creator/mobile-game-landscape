@@ -143,6 +143,16 @@ namespace TerraMir
         // three.js colours are linear; Unity's Color fields are used as they are by these shaders
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
 
+        // f.g.matrix: where the figure stands, and g.rotation (order YXZ): the facing, then leaning back in a rocking chair
+        // or lying in a hammock (step U49), then swaying to the accordion at a fire pit (step U50)
+        public static Matrix4x4 Body(Folk.Person f)
+        {
+            Folk.Drawn(f, out double x, out double y, out double z);
+            var q = Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(f.RotX * Mathf.Rad2Deg), Vector3.right)
+                    * Quaternion.AngleAxis((float)(f.RotZ * Mathf.Rad2Deg), Vector3.forward);
+            return Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
+        }
+
         void Update()
         {
             Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
@@ -152,10 +162,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
-                Folk.Drawn(f, out double x, out double y, out double z);
-                // g.rotation (order YXZ): the facing, then leaning back in a rocking chair or lying in a hammock (step U49)
-                var q = Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(f.RotX * Mathf.Rad2Deg), Vector3.right);
-                mats[k] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
+                mats[k] = Body(f);
                 if (!f.Ham) blobs[bn++] = mats[k];   // no shadow blob under the hammock
                 cols[k] = Lin(f.Col);
             }

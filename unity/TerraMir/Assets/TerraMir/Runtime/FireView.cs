@@ -1,0 +1,119 @@
+// Draws the fire pits in the evening (step U50) as updateFirePits does, with Core/FirePits: on each lit pit the flames
+// (FP_FL from firemesh.bytes, unlit vertex colours) turning and flickering, a warm glow over it (fpGlow: an additive disc
+// .69 across facing the camera, as a 2.4 point of glowTex shows under the prototype's 32° view; brighter as the
+// evening deepens) and four sparks rising (fpSpark, .037 across); and the accordion (accM) in each player's hands,
+// squeezing in and out. The residents' part (the places, the sway) is in Core/Folk.
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class FireView : MonoBehaviour
+    {
+        public LandView View;
+        public Camera Cam;
+
+        const int FPG_N = 60, FPS_N = 240;
+        Mesh flame, accordion, glow, spark;
+        Material flameMat, accMat, glowMat, sparkMat;
+        readonly Matrix4x4[] flameM = new Matrix4x4[FPG_N], glowM = new Matrix4x4[FPG_N], sparkM = new Matrix4x4[FPS_N], accM = new Matrix4x4[FirePits.MAX_PLAYERS];
+        readonly Vector4[] glowC = new Vector4[FPG_N], sparkC = new Vector4[FPS_N];
+        readonly MaterialPropertyBlock glowProps = new MaterialPropertyBlock(), sparkProps = new MaterialPropertyBlock();   // one array length each
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        void Start()
+        {
+            var bytes = Resources.Load<TextAsset>("TerraMir/firemesh");
+            var flameShader = Shader.Find("TerraMir/Flame"); var smooth = Shader.Find("TerraMir/Smooth"); var sparkShader = Shader.Find("TerraMir/Spark");
+            if (bytes == null || flameShader == null || smooth == null || sparkShader == null) { Debug.LogError("TerraMir: firemesh.bytes or the Flame/Smooth/Spark shaders are missing"); enabled = false; return; }
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            {
+                if (b.Type == "flame") flame = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "accordion") accordion = BuildingView.ToMesh(b, gamma);
+            }
+            if (flame == null || accordion == null) { Debug.LogError("TerraMir: firemesh.bytes has no flame or accordion"); enabled = false; return; }
+            flameMat = new Material(flameShader) { enableInstancing = true };
+            accMat = new Material(smooth) { enableInstancing = true };
+            glowMat = new Material(sparkShader) { enableInstancing = true, renderQueue = 3004 };
+            sparkMat = new Material(sparkShader) { enableInstancing = true, renderQueue = 3004 };
+            glow = Disc(.344f, 16); spark = Disc(.0186f, 6);
+        }
+
+        // glowTex as a disc in the XY plane: white at the centre, .6 at three tenths out, nothing at the rim
+        static Mesh Disc(float r, int n)
+        {
+            var v = new Vector3[1 + 2 * n]; var col = new Color[v.Length]; var tri = new int[n * 9];
+            v[0] = Vector3.zero; col[0] = Color.white;
+            for (int k = 0; k < n; k++)
+            {
+                float a = 2 * Mathf.PI * k / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+                v[1 + k] = new Vector3(cs * r * .3f, sn * r * .3f, 0); col[1 + k] = new Color(.6f, .6f, .6f, 1);
+                v[1 + n + k] = new Vector3(cs * r, sn * r, 0); col[1 + n + k] = Color.black;
+            }
+            for (int k = 0; k < n; k++)
+            {
+                int a = 1 + k, b = 1 + (k + 1) % n, c = 1 + n + k, d = 1 + n + (k + 1) % n, o = k * 9;
+                tri[o] = 0; tri[o + 1] = b; tri[o + 2] = a;
+                tri[o + 3] = a; tri[o + 4] = b; tri[o + 5] = d;
+                tri[o + 6] = a; tri[o + 7] = d; tri[o + 8] = c;
+            }
+            var m = new Mesh { name = "Fire glow" };
+            m.vertices = v; m.colors = col; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        void LateUpdate()
+        {
+            var land = View.Land; var folk = View.Folk; var pits = View.FirePits;
+            if (land == null || folk == null || pits == null) return;
+            double t = Time.time, eve = EveningView.Eve;
+            pits.Update(Mathf.Min(Time.deltaTime, .05f), eve);
+            var face = Cam != null ? Cam.transform.rotation : Quaternion.identity;
+            float op = (float)(.3 + .7 * eve);
+            int n = 0, s = 0;
+            foreach (int c in folk.FireCells())
+            {
+                if (View.Lands.Hidden(c) || n >= FPG_N) continue;
+                double k = pits.K.TryGetValue(c, out double v) ? v : 0;
+                if (k < .02) continue;
+                int i = c % land.W, j = c / land.W;
+                double x = i + .5 + TerraMath.Wdx(i + .5, j + .5), z = j + .5 + TerraMath.Wdz(i + .5, j + .5), y = land.CurY[c];
+                FirePits.Flame(i, j, k, t, out double rot, out double sx, out double sy, out double sz);
+                flameM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up), new Vector3((float)sx, (float)sy, (float)sz));
+                float b = (float)FirePits.Glow(i, j, k, t);
+                glowM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y + .3, z), face, Vector3.one);
+                glowC[n] = new Vector4(b, b * .55f, b * .2f, 1) * op;
+                n++;
+                for (int q = 0; q < 4 && s < FPS_N; q++)
+                {
+                    FirePits.Spark(i, j, q, k, t, out double dx, out double dy, out double dz, out double e);
+                    sparkM[s] = Matrix4x4.TRS(LandView.ToWorld(x + dx, y + dy, z + dz), face, Vector3.one);
+                    sparkC[s] = new Vector4((float)e, (float)e * .6f, (float)e * .2f, 1);
+                    s++;
+                }
+            }
+            if (n > 0)
+            {
+                Graphics.DrawMeshInstanced(flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
+                glowProps.SetVectorArray(ColorId, glowC);
+                Graphics.DrawMeshInstanced(glow, 0, glowMat, glowM, n, glowProps, ShadowCastingMode.Off, false);
+            }
+            if (s > 0)
+            {
+                sparkProps.SetVectorArray(ColorId, sparkC);
+                Graphics.DrawMeshInstanced(spark, 0, sparkMat, sparkM, s, sparkProps, ShadowCastingMode.Off, false);
+            }
+            // the accordion: on the player's matrix, .22 up and .13 forward, squeezing along x
+            int m = 0;
+            foreach (var p in pits.Players)
+            {
+                if (m >= accM.Length) break;
+                accM[m++] = FolkView.Body(p) * Matrix4x4.TRS(new Vector3(0, .22f, -.13f), Quaternion.identity, new Vector3((float)FirePits.Squeeze(t, p.Ph), 1, 1));
+            }
+            if (m > 0) Graphics.DrawMeshInstanced(accordion, 0, accMat, accM, m, null, ShadowCastingMode.On, true);
+        }
+    }
+}

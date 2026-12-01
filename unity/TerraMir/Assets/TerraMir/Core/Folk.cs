@@ -11,6 +11,7 @@
 // and forests slowly spread from their edges.
 // Step U48: free residents rest at a bench, a well, a fountain or a swing within 10 cells (seekRest, sit, endRest,
 // unseat). Step U49: the hammock (lying in it while the evening has not come) and the rocking chair (rocking with it).
+// Step U50: the fire pit (four round it, sought first in the evening; FirePits lights it and picks the accordion player).
 // The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -55,6 +56,9 @@ namespace TerraMir.Core
             public double SitY;          // f.sitY: how high it sits above the ground
             public bool Ham, Rock;       // f.ham, f.rock: lying in a hammock, sitting in a rocking chair (step U49)
             public double RotX;          // f.g.rotation.x: leaning back (the rocking chair) or lying (the hammock)
+            public bool Fpit, Acc;       // f.fpit, f.acc: sitting at a fire pit, playing the accordion there (step U50)
+            public int Seat = -1;        // f.seat: which of the four places round the fire pit
+            public double RotZ;          // f.g.rotation.z: swaying to the accordion
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -100,11 +104,11 @@ namespace TerraMir.Core
         public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
-        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50;
+        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        readonly List<int> rockCells = new List<int>();
+        readonly List<int> rockCells = new List<int>(), fpCells = new List<int>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
         public readonly Stock Stock;
@@ -789,14 +793,14 @@ namespace TerraMir.Core
 
         // ---------- resting (step U48) ----------
 
-        public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING || k == T_HAMMOCK || k == T_ROCKER;
+        public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING || k == T_HAMMOCK || k == T_ROCKER || k == T_FIREPIT;
 
         // refreshObjects' restN and rockCells: the decorations residents rest at, the rocking chairs (the one being moved
         // is left out)
         void Scan()
         {
             if (restV == land.ObjVersion) return;
-            restV = land.ObjVersion; restN = 0; rockCells.Clear();
+            restV = land.ObjVersion; restN = 0; rockCells.Clear(); fpCells.Clear();
             int lifted = Lifted != null ? Lifted() : -1;
             for (int c = 0; c < land.N; c++)
             {
@@ -804,19 +808,36 @@ namespace TerraMir.Core
                 int k = land.Obj[c];
                 if (RestKind(k)) restN++;
                 if (k == T_ROCKER) rockCells.Add(c);
+                if (k == T_FIREPIT) fpCells.Add(c);
             }
         }
 
         public int RestN() { Scan(); return restN; }
         public List<int> RockCells() { Scan(); return rockCells; }
+        public List<int> FireCells() { Scan(); return fpCells; }
+        double EveNow() => Eve != null ? Eve() : 0;
 
         // hamOk(): not in the evening (winter and rain come with the seasons and the weather)
-        public bool HamOk() => (Eve != null ? Eve() : 0) < .75;
+        public bool HamOk() => EveNow() < .75;
+
+        // fireRest(f): in the evening, to a fire pit within 12 cells each way with a place left of the four
+        public bool FireRest(Person f)
+        {
+            int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
+            var p = BfsPath(c0, x => land.Obj[x] == T_FIREPIT && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4
+                                     && Math.Abs(x % land.W - i0) <= 12 && Math.Abs(x / land.W - j0) <= 12);
+            if (p == null) return false;
+            int g = p.Count > 0 ? p[p.Count - 1] : c0;
+            Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
+            f.RestC = g; Go(f, p, "rest");
+            return true;
+        }
 
         // seekRest(f): by the cheapest route to the nearest one within 10 cells each way that has room (one on a bench
         // or a swing, two at a well or a fountain); it is held for the resident at once
         public bool SeekRest(Person f)
         {
+            if (EveNow() > .35 && FireCells().Count > 0 && R() < .75 && FireRest(f)) return true;   // the evening's fire first
             int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
             var p = BfsPath(c0, x =>
             {
@@ -825,6 +846,7 @@ namespace TerraMir.Core
                 Resting.TryGetValue(x, out int n);
                 if (k == T_HAMMOCK) return HamOk() && n == 0;
                 if (k == T_ROCKER) return n == 0;
+                if (k == T_FIREPIT) return n < 4;
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -858,6 +880,17 @@ namespace TerraMir.Core
                 ChronOnce("rock1");
                 return;
             }
+            if (k == T_FIREPIT)   // the first free place of four round it, facing the fire (18..32 s in the evening, else 10..18 s)
+            {
+                int q = 0;
+                while (People.Exists(o => o != f && o.Rest && o.RestC == c && o.Seat == q)) q++;
+                if (q > 3) { EndRest(f); f.Wait = .3; return; }
+                f.Seat = q;
+                double fa = q * Math.PI / 2 + Math.PI / 4 + a;
+                f.X = i + .5 + Math.Sin(fa) * .46; f.Z = j + .5 + Math.Cos(fa) * .46; f.Rot = fa + Math.PI; f.SitY = .09;
+                f.Fpit = true; f.Wait = EveNow() > .3 ? 18 + R() * 14 : 10 + R() * 8; f.Rest = true;
+                return;
+            }
             if (k == T_SWING) { f.X = i + .5; f.Z = j + .5; f.Rot = a + Math.PI / 2; f.SitY = .12; f.Wait = 6 + R() * 8; f.Rest = true; return; }
             if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN) { EndRest(f); f.Wait = .3; return; }
             if (k == T_BENCH)
@@ -884,6 +917,13 @@ namespace TerraMir.Core
                 if (n > 0) Resting[f.RestC] = n; else Resting.Remove(f.RestC);
             }
             f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.RotX = 0;
+            f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0;
+        }
+
+        // fireFolk(f): the others at the fire sway to the accordion
+        public void FireFolk(Person f, double t)
+        {
+            f.RotZ = !f.Acc && People.Exists(o => o.Acc && o.RestC == f.RestC) ? Math.Sin(t * 2.6 + f.Ph) * .07 : 0;
         }
 
         // updateRockers: a rocking chair with someone in it rocks (.13 each way at 1.7 a second, by its own phase), an
@@ -945,7 +985,7 @@ namespace TerraMir.Core
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
-                if (f.Rest && f.Rock) RockFolk(f);
+                if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
