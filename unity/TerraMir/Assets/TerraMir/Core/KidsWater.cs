@@ -13,6 +13,12 @@
 // camera, the jar at the chest with water and three tadpoles wriggling in it), pour (the jar tips, a stream of drops back
 // into the water), rest. Five tadpoles more swim in the shallows (two while the jar holds three). The chronicle and a toast
 // on the first look near the view.
+// Step U140: «Замок из песка» (castleOk, zcCell, kidCastle, zcPose, updateCastle141; the prototype's v141): in summer,
+// not late in the day nor in the rain, three children at most, one to a low shore cell (tdpCell's rule), squat a little
+// inland facing the water and pat, a red bucket at their side. The castle stands .2 toward the water and grows 1/16 a
+// second while someone builds it: the mound, the keep, four towers one by one, the flag; done, it goes into the chronicle.
+// Left alone it ages (four times as fast in a hard rain), sinks after 120 s and is gone at 130; three at most, the oldest
+// going first.
 using System;
 using System.Collections.Generic;
 
@@ -261,6 +267,100 @@ namespace TerraMir.Core
             }
             if (nj > 0) TdpSeen = true;
             TdpNj = nj; TdpNt = nt;
+        }
+
+        public const int PK_CASTLE = 1038;               // h.pk 'castle': «Замок из песка» (step U140)
+        public const string CASTLE_CHRON = "castle1";    // «Дети впервые построили на берегу замок из песка»
+        public const string CASTLE_TOAST = "На берегу вырос замок из песка";
+        public const int ZC_N = 3, ZC_BUCKETS = 4, ZC_PARTS = ZC_N * 7;
+        public const int ZC_BASE = 0, ZC_KEEP = 1, ZC_TOWER = 2, ZC_FLAG = 3;
+        static readonly int[] ZC_TX = { -1, 1, 1, -1 }, ZC_TZ = { -1, -1, 1, 1 };   // the towers' corners, in the order they rise
+
+        // ZC: the castles (the cell, where it stands, its turn toward the water, how far built, how long left alone, done);
+        // castles finished all told; this frame's parts (kind, x, y, z in the world, turn, height) and buckets (x, y, z, size)
+        public sealed class SandCastle { public int C; public double X, Z, Ry, P, Age; public bool Done; }
+        public readonly List<SandCastle> ZC = new List<SandCastle>();
+        public int ZcN, ZcNp, ZcNb;
+        public readonly double[][] ZcPart = NewRows(ZC_PARTS, 6), ZcBuck = NewRows(ZC_BUCKETS, 4);
+        public bool PlayCastle;                          // «Замок из песка» is on (the view's children)
+        public Func<double> RainK;                       // weather.cur === 'rain' ? weather.k : 0
+
+        public bool CastleOk() => EveNow() < .6 && !(Rain != null && Rain(.3));
+
+        // kidCastle(h): zcCell is tdpCell's rule
+        public bool Castle(Kid h)
+        {
+            if (!CastleOk() || Playing(h, PK_CASTLE) >= 3) return false;
+            if (!Go(h, x => TdpCell(x, h), "play", 16)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_CASTLE;
+            return true;
+        }
+
+        // zcPose: a little inland of the middle, facing the water, patting
+        void ZcPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, u = t - h.T0;
+            h.X = cx - Math.Sin(a) * .06; h.Z = cz - Math.Cos(a) * .06; h.Rot = a + Math.Sin(u * .6 + h.Ph) * .3;
+            h.Tilt = .28 + Math.Max(0, Math.Sin(u * 5.5 + h.Ph)) * .16;
+            lift = land.StandY(h.X, h.Z) - .04; hop = 0;
+        }
+
+        bool ZcBuilds(int c) => List.Exists(o => o.Pk == PK_CASTLE && o.St == "play" && o.Grow > .3 && o.Play == c);
+
+        // updateCastle141(dt, t): the castles grow while built and age when left; their parts and the buckets
+        public void UpdateCastle(double dt, double t)
+        {
+            double rain = RainK != null ? 1 + 3 * RainK() : 1;
+            int nb = 0, np = 0;
+            foreach (var h in List)
+            {
+                if (h.Pk != PK_CASTLE || h.St != "play" || h.Grow <= .3) continue;
+                int c = h.Play, i = c % land.W, j = c / land.W;
+                var k = ZC.Find(o => o.C == c);
+                if (k == null)
+                {
+                    double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0;
+                    if (ZC.Count >= ZC_N) ZC.RemoveAt(0);
+                    k = new SandCastle { C = c, X = i + .5 + Math.Sin(a) * .2, Z = j + .5 + Math.Cos(a) * .2, Ry = a };
+                    ZC.Add(k);
+                }
+                k.Age = 0; k.P = Math.Min(1, k.P + dt / 16);
+                if (k.P >= 1 && !k.Done) { k.Done = true; ZcN++; if (folk.ChronOnce(CASTLE_CHRON)) Toast?.Invoke(CASTLE_TOAST, 3.2f); }
+                if (nb < ZC_BUCKETS)
+                {
+                    double bx = h.X + Math.Cos(h.Rot) * .1, bz = h.Z + -Math.Sin(h.Rot) * .1;
+                    var B = ZcBuck[nb++];
+                    B[0] = bx + TerraMath.Wdx(i + .5, j + .5); B[1] = land.StandY(bx, bz); B[2] = bz + TerraMath.Wdz(i + .5, j + .5); B[3] = h.Grow;
+                }
+            }
+            for (int q = ZC.Count - 1; q >= 0; q--)
+            {
+                var k = ZC[q];
+                if (!ZcBuilds(k.C)) k.Age += dt * rain;
+                if (k.Age > 130 || land.Obj[k.C] != 0 || land.Bld[k.C] != 0 || lands.Hidden(k.C)) ZC.RemoveAt(q);
+            }
+            foreach (var k in ZC)
+            {
+                int i = k.C % land.W, j = k.C / land.W;
+                double x = k.X + TerraMath.Wdx(i + .5, j + .5), z = k.Z + TerraMath.Wdz(i + .5, j + .5), y = land.StandY(k.X, k.Z) - .004;
+                double sk = k.Age > 120 ? Math.Max(.02, 1 - (k.Age - 120) / 10) : 1, p = k.P, ca = Math.Cos(k.Ry), sa = Math.Sin(k.Ry);
+                ZcPut(ref np, ZC_BASE, x, y, z, ca, sa, k.Ry, sk, 0, 0, 0, Math.Min(1, p / .2));
+                if (p > .25) ZcPut(ref np, ZC_KEEP, x, y, z, ca, sa, k.Ry, sk, 0, .035, 0, Math.Min(1, (p - .25) / .15));
+                for (int e = 0; e < 4; e++)
+                {
+                    double s0 = .4 + e * .1;
+                    if (p > s0) ZcPut(ref np, ZC_TOWER, x, y, z, ca, sa, k.Ry, sk, ZC_TX[e] * .066, .03, ZC_TZ[e] * .066, Math.Min(1, (p - s0) / .15));
+                }
+                if (p > .9) ZcPut(ref np, ZC_FLAG, x, y, z, ca, sa, k.Ry, sk, 0, .035 + .0755, 0, Math.Min(1, (p - .9) / .08));
+            }
+            ZcNp = np; ZcNb = nb;
+        }
+
+        // the prototype's put(M, n, lx, ly, lz, sy, 1): turned with the castle, sunk as it ages
+        void ZcPut(ref int np, int kind, double x, double y, double z, double ca, double sa, double ry, double sk, double lx, double ly, double lz, double sy)
+        {
+            var R = ZcPart[np++];
+            R[0] = kind; R[1] = x + lx * ca + lz * sa; R[2] = y + ly * sk; R[3] = z - lx * sa + lz * ca; R[4] = ry; R[5] = Math.Max(.02, sy) * sk;
         }
     }
 }
