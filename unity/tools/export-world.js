@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -61,7 +61,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     // and, for the kinds whose moving parts are drawn by their own views (steps U51-U59), the bare look refreshObjects places
     // (bare_<t>: DECOn_MESH without those parts), so that they are not drawn twice (step U60)
-    '   const BARE={57:DECO12_MESH[1],58:DECO12_MESH[2],54:DECO11_MESH[1],59:DECO13_MESH[0],62:DECO14_MESH[0],64:DECO14_MESH[2],67:DECO15_MESH[2],69:DECO16_MESH[1],73:DECO17_MESH[2],74:DECO18_MESH[0],76:DECO18_MESH[2],77:DECO19_MESH[0],78:DECO19_MESH[1],79:DECO19_MESH[2],80:DECO20_MESH[0],84:DECO21_MESH[1],85:DECO21_MESH[2],91:DECO23_MESH[2]};' +
+    '   const BARE={57:DECO12_MESH[1],58:DECO12_MESH[2],54:DECO11_MESH[1],60:DECO13_MESH[1],59:DECO13_MESH[0],62:DECO14_MESH[0],64:DECO14_MESH[2],67:DECO15_MESH[2],69:DECO16_MESH[1],73:DECO17_MESH[2],74:DECO18_MESH[0],76:DECO18_MESH[2],77:DECO19_MESH[0],78:DECO19_MESH[1],79:DECO19_MESH[2],80:DECO20_MESH[0],84:DECO21_MESH[1],85:DECO21_MESH[2],91:DECO23_MESH[2]};' +
     '   const meshes=ks.filter(k=>!DECOR[k].rare&&DECOR[k].t!==14).map(k=>one("dec_"+DECOR[k].t,DECOR_MESH[DECOR[k].t].geometry)).concat([one("dec_14",fenceMesh.geometry),one("dec_rail",railMesh.geometry)],Object.keys(BARE).map(t=>one("bare_"+t,BARE[t].geometry)));' +
     '   return {kinds:ks.map(k=>{ const d=DECOR[k]; return {k,name:d.name,desc:d.desc||"",wood:d.wood|0,planks:d.planks|0,stone:d.stone|0,t:d.t,rare:!!d.rare}; }),' +
     '     groups:DECOR_GROUPS.map(g=>({name:g[0],keys:g[1].slice()})),fresh:NEW_DEC.slice(),meshes}; },' +
@@ -142,6 +142,10 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __puppets(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     '   return [one("petrushka",pupAM.geometry),one("bear",pupBM.geometry)]; },' +
+    // the outdoor oven's peel, mouth glow (white, coloured per instance) and loaf, and a smoke puff (its colour baked in) (step U65)
+    ' __oven(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,tint)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||tint===undefined&&!g.attributes.color) throw new Error("no flat mesh for "+t);' +
+    '   const pos=Array.from(g.attributes.position.array), k=tint===undefined?null:new THREE.Color(tint); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:k?pos.map((_,i)=>[k.r,k.g,k.b][i%3]):Array.from(g.attributes.color.array)}; };' +
+    '   return [one("peel",peelM.geometry),one("glow",ovenGlow.geometry,0xffffff),one("loaf",loafM.geometry),one("smoke",smokeMesh.geometry,0xf4f3ee)]; },' +
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
@@ -202,6 +206,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const stage = await page.evaluate(() => window.__game.__stage());
   const gorodki = await page.evaluate(() => window.__game.__gorodki());
   const puppets = await page.evaluate(() => window.__game.__puppets());
+  const oven = await page.evaluate(() => window.__game.__oven());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -247,6 +252,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('stagemesh.bytes', stage);          // the balalaika and the gazebo's lantern (step U62)
   writeTMB('gorodkimesh.bytes', gorodki);      // gorodki's skittle and bat (step U63)
   writeTMB('puppetmesh.bytes', puppets);       // the puppet theatre's Petrushka and bear (step U64)
+  writeTMB('ovenmesh.bytes', oven);            // the oven's peel, glow and loaf, a smoke puff (step U65)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));
