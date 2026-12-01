@@ -88,6 +88,7 @@ namespace TerraMir.Core
             public int Pk;                               // h.pk: the decoration kind it plays on (or PK_PUDDLE)
             public double Pn = double.NaN;               // h.pn: the jump it is at in the puddle
             public double Lc = -1;                       // h.lc: the last round of bubbles it blew
+            public double KiteE = -1;                    // h.kite.e: how far its kite has climbed (-1: h.kite null; step U142)
             public int Cart = -1, Cone;                  // h.cart: the ice-cream cart it stands at; h.cone: its cone (1..3, the scoop's colour + 1)
             public Nets.Fly Nb;                          // h.nb: the butterfly it chases (step U106)
             public int Sw;                               // h.sw: 1 while it swings the net
@@ -287,6 +288,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_BRZ) h.Pt += 10;
                 if (h.Pk == PK_TDP) h.Pt += 8;
                 if (h.Pk == PK_CASTLE) h.Pt += 6;
+                if (h.Pk == PK_KITE) { h.Pt += 12; h.KiteE = -1; }
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -974,6 +976,7 @@ namespace TerraMir.Core
             if (PlayTdp && R() < .35 && Tdp(h)) return true;   // step U139
             if (PlayCastle && R() < .35 && Castle(h)) return true;   // step U140 (kidSnf before it, a winter game, is left out)
             if (PlaySkip && R() < .35 && Skip(h)) return true;       // step U141
+            if (PlayKite && R() < .4 && Kite(h)) return true;        // step U142 (the fair after it is not ported)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1105,6 +1108,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_TDP) { TdpPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U139
             if (h.Pk == PK_CASTLE) { ZcPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U140
             if (h.Pk == PK_SKIP) { SkipPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U141
+            if (h.Pk == PK_KITE) { KitePose(h, t, cx, cz, out lift, out hop); return; }            // step U142
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1402,6 +1406,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_TDP ? TdpOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_CASTLE ? CastleOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_SKIP ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
+                            : h.Pk == PK_KITE ? KiteOk(.22) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1458,7 +1463,8 @@ namespace TerraMir.Core
             UpdateBrz(dt, t);          // updateSplash225 (step U138; NetView draws the drops)
             UpdateTdp(dt, t);          // updateTadp206 (step U139; NetView draws the jars, the tadpoles and the drops)
             UpdateCastle(dt, t);       // updateCastle141 (step U140; NetView draws the castles and the buckets)
-            UpdateStones(dt);          // updateStones (step U141; after the children in the prototype's loop; NetView draws them)
+            UpdateKites(dt, t);        // updateKites (step U142; after the children in the prototype's loop; NetView draws them)
+            UpdateStones(dt);          // updateStones (step U141; after the kites in the prototype's loop; NetView draws them)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)

@@ -41,6 +41,9 @@
 // Step U140: updateCastle141's sand castles (zcBase, zcKeep, zcTow casting shadows, zcFlag; turned toward the water, as high
 // as Kids says) and the red buckets beside the children (zcBuck).
 // Step U141: updateStones's flat stones (stone: grey, spinning as they hop, 1.3 as big; no shadow).
+// Step U142: updateKites's kites (kite: its colour times the white sail and the brown sticks: Shaders/SmoothTint; the three.js
+// matrix Kids works out, mirrored in z), the tails' bows (kitetail, coloured and white by turns) and the strings (LineSegments
+// in Shaders/Blob, .75 opaque).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -51,9 +54,13 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall, udoRope, udoBag, lapBall, lapBat, lapLine, vybBall, hutStk, hutLf, hutFl, lshStk, lshHd, brzDrop, tdpJar, tdpRim, tdpWat, tdpTad, tdpDrop, zcBase, zcKeep, zcTow, zcFlag, zcBuck, stone;
-        Material mat, wingMat, planeMat, lshMat, dropMat, jarMat, watMat, tadMat, tdpDropMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS], udoRopeM = new Matrix4x4[1], udoBagM = new Matrix4x4[1], koshM = new Matrix4x4[Kids.KOSH_LINKS], lapBallM = new Matrix4x4[1], lapBatM = new Matrix4x4[1], lapLineM = new Matrix4x4[2], grlM = new Matrix4x4[Kids.GRL_LINKS], vybM = new Matrix4x4[Kids.VYB_N], hutSM = new Matrix4x4[Kids.HUT_N * 11], hutLM = new Matrix4x4[Kids.HUT_N * 8], hutFM = new Matrix4x4[Kids.HUT_N], lshSM = new Matrix4x4[Kids.LSH_N], lshHM = new Matrix4x4[Kids.LSH_N], brzM = new Matrix4x4[Kids.BRZ_DROPS], jarM = new Matrix4x4[Kids.TDP_N], watM = new Matrix4x4[Kids.TDP_N], tadM = new Matrix4x4[Kids.TDP_N * 8], tdpDropM = new Matrix4x4[Kids.TDP_DROPS], zcBaseM = new Matrix4x4[Kids.ZC_N], zcKeepM = new Matrix4x4[Kids.ZC_N], zcTowM = new Matrix4x4[Kids.ZC_N * 4], zcFlagM = new Matrix4x4[Kids.ZC_N], zcBuckM = new Matrix4x4[Kids.ZC_BUCKETS], stoneM = new Matrix4x4[Kids.SKIP_N];
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall, udoRope, udoBag, lapBall, lapBat, lapLine, vybBall, hutStk, hutLf, hutFl, lshStk, lshHd, brzDrop, tdpJar, tdpRim, tdpWat, tdpTad, tdpDrop, zcBase, zcKeep, zcTow, zcFlag, zcBuck, stone, kite, kiteTail, kiteLine;
+        Material kiteMat, kiteLineMat, mat, wingMat, planeMat, lshMat, dropMat, jarMat, watMat, tadMat, tdpDropMat;
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS], udoRopeM = new Matrix4x4[1], udoBagM = new Matrix4x4[1], koshM = new Matrix4x4[Kids.KOSH_LINKS], lapBallM = new Matrix4x4[1], lapBatM = new Matrix4x4[1], lapLineM = new Matrix4x4[2], grlM = new Matrix4x4[Kids.GRL_LINKS], vybM = new Matrix4x4[Kids.VYB_N], hutSM = new Matrix4x4[Kids.HUT_N * 11], hutLM = new Matrix4x4[Kids.HUT_N * 8], hutFM = new Matrix4x4[Kids.HUT_N], lshSM = new Matrix4x4[Kids.LSH_N], lshHM = new Matrix4x4[Kids.LSH_N], brzM = new Matrix4x4[Kids.BRZ_DROPS], jarM = new Matrix4x4[Kids.TDP_N], watM = new Matrix4x4[Kids.TDP_N], tadM = new Matrix4x4[Kids.TDP_N * 8], tdpDropM = new Matrix4x4[Kids.TDP_DROPS], zcBaseM = new Matrix4x4[Kids.ZC_N], zcKeepM = new Matrix4x4[Kids.ZC_N], zcTowM = new Matrix4x4[Kids.ZC_N * 4], zcFlagM = new Matrix4x4[Kids.ZC_N], zcBuckM = new Matrix4x4[Kids.ZC_BUCKETS], stoneM = new Matrix4x4[Kids.SKIP_N], kiteM = new Matrix4x4[Kids.KITE_N], kiteTM = new Matrix4x4[Kids.KITE_N * Kids.KITE_TAIL];
+        readonly Vector4[] kiteC = new Vector4[Kids.KITE_N], kiteTC = new Vector4[Kids.KITE_N * Kids.KITE_TAIL];
+        readonly Vector3[] kiteLineV = new Vector3[Kids.KITE_N * Kids.KITE_SEGS * 2];
+        readonly int[] kiteLineIx = new int[Kids.KITE_N * Kids.KITE_SEGS * 2];
+        readonly MaterialPropertyBlock kiteProps = new MaterialPropertyBlock(), kiteTProps = new MaterialPropertyBlock();
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N], lshC = new Vector4[Kids.LSH_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock(), lshProps = new MaterialPropertyBlock();
@@ -108,8 +115,10 @@ namespace TerraMir
                 else if (b.Type == "zcflag") zcFlag = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "zcbuck") zcBuck = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stone") stone = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kite") kite = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kitetail") kiteTail = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null || udoRope == null || udoBag == null || lapBall == null || lapBat == null || lapLine == null || vybBall == null || hutStk == null || hutLf == null || hutFl == null || lshStk == null || lshHd == null || brzDrop == null || tdpJar == null || tdpRim == null || tdpWat == null || tdpTad == null || tdpDrop == null || zcBase == null || zcKeep == null || zcTow == null || zcFlag == null || zcBuck == null || stone == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null || udoRope == null || udoBag == null || lapBall == null || lapBat == null || lapLine == null || vybBall == null || hutStk == null || hutLf == null || hutFl == null || lshStk == null || lshHd == null || brzDrop == null || tdpJar == null || tdpRim == null || tdpWat == null || tdpTad == null || tdpDrop == null || zcBase == null || zcKeep == null || zcTow == null || zcFlag == null || zcBuck == null || stone == null || kite == null || kiteTail == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -130,6 +139,13 @@ namespace TerraMir
             watMat = new Material(seeThrough != null ? seeThrough : smooth) { enableInstancing = true }; watMat.SetVector(ColorId, new Vector4(1, 1, 1, .6f));
             tadMat = new Material(flame != null ? flame : smooth) { enableInstancing = true };
             tdpDropMat = new Material(unlit != null ? unlit : smooth) { enableInstancing = true }; tdpDropMat.SetVector(ColorId, Lin(0xcfeaf2));
+            kiteMat = new Material(smoothTint != null ? smoothTint : smooth) { enableInstancing = true };   // step U142
+            var blob = Shader.Find("TerraMir/Blob");
+            if (blob != null) { kiteLineMat = new Material(blob); var lc = Lin(0xf4f1e8); kiteLineMat.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, .75f)); }
+            kiteLine = new Mesh { name = "KiteStrings" };
+            kiteLine.MarkDynamic();
+            kiteLine.vertices = kiteLineV;
+            for (int q = 0; q < kiteLineIx.Length; q++) kiteLineIx[q] = q;
         }
 
         void LateUpdate()
@@ -530,6 +546,35 @@ namespace TerraMir
                 stoneM[skn] = Matrix4x4.TRS(LandView.ToWorld(skv[0], skv[1], skv[2]), Quaternion.AngleAxis(-(float)(skv[3] * Mathf.Rad2Deg), Vector3.up), Vector3.one * 1.3f);
             }
             if (kids.StoneN > 0) Graphics.DrawMeshInstanced(stone, 0, mat, stoneM, kids.StoneN, null, ShadowCastingMode.Off, false);
+            for (int kk = 0; kk < kids.KiteNk; kk++)   // step U142: three.js's matrix with z mirrored on both sides
+            {
+                var K = kids.KiteAt[kk];
+                var km = Matrix4x4.identity;
+                km.m00 = (float)K[3]; km.m10 = (float)K[4]; km.m20 = -(float)K[5];
+                km.m01 = (float)K[6]; km.m11 = (float)K[7]; km.m21 = -(float)K[8];
+                km.m02 = -(float)K[9]; km.m12 = -(float)K[10]; km.m22 = (float)K[11];
+                km.m03 = (float)K[0]; km.m13 = (float)K[1]; km.m23 = -(float)K[2];
+                kiteM[kk] = km; kiteC[kk] = Lin(Kids.KITE_COL[(int)K[12]]);
+            }
+            if (kids.KiteNk > 0) { kiteProps.Clear(); kiteProps.SetVectorArray(ColorId, kiteC); Graphics.DrawMeshInstanced(kite, 0, kiteMat, kiteM, kids.KiteNk, kiteProps, ShadowCastingMode.Off, false); }
+            for (int kti = 0; kti < kids.KiteNt; kti++)
+            {
+                var kt = kids.KiteTailAt[kti];
+                kiteTM[kti] = Matrix4x4.TRS(LandView.ToWorld(kt[0], kt[1], kt[2]), Quaternion.AngleAxis(-(float)(kt[3] * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis((float)(kt[4] * Mathf.Rad2Deg), Vector3.forward), Vector3.one * (float)kt[5]);
+                kiteTC[kti] = kt[6] == 1 ? (Vector4)Lin(Kids.KITE_COL[(int)kids.KiteAt[kti / Kids.KITE_TAIL][12]]) : new Vector4(1, 1, 1, 1);
+            }
+            if (kids.KiteNt > 0) { kiteTProps.Clear(); kiteTProps.SetVectorArray(ColorId, kiteTC); Graphics.DrawMeshInstanced(kiteTail, 0, kiteMat, kiteTM, kids.KiteNt, kiteTProps, ShadowCastingMode.Off, false); }
+            if (kids.KiteNl > 0 && kiteLineMat != null)
+            {
+                for (int kl = 0; kl < kids.KiteNl; kl++)
+                {
+                    var ks = kids.KiteLine[kl];
+                    kiteLineV[kl * 2] = LandView.ToWorld(ks[0], ks[1], ks[2]); kiteLineV[kl * 2 + 1] = LandView.ToWorld(ks[3], ks[4], ks[5]);
+                }
+                kiteLine.vertices = kiteLineV;
+                kiteLine.SetIndices(kiteLineIx, 0, kids.KiteNl * 2, MeshTopology.Lines, 0);
+                Graphics.DrawMesh(kiteLine, Matrix4x4.identity, kiteLineMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }
