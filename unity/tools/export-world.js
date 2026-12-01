@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   and restored.bytes (each ruin as it looks restored, and the old mill's sails).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -55,6 +55,13 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '   o.push({t:b.t,i:b.i,j:b.j,ruin:false,visible:e.m.visible,m:Array.from(e.m.matrixWorld.elements),pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}); });' +
     '   if(bladesGeo.index) throw new Error("indexed sails");' +
     '   o.push({t:"blades",i:-1,j:-1,ruin:false,visible:false,m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],pos:Array.from(bladesGeo.attributes.position.array),col:Array.from(bladesGeo.attributes.color.array)}); return o; },' +
+    // the decorations (step U42): DECOR (names, costs, t, descriptions), DECOR_GROUPS and NEW_DEC for decor.json, and for
+    // decormesh.bytes the whole look of each one that is not a rare (DECOR_MESH[t], moving parts at rest), the fence post and rail
+    ' __decor(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], ks=Object.keys(DECOR), one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for decor "+t);' +
+    '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
+    '   const meshes=ks.filter(k=>!DECOR[k].rare&&DECOR[k].t!==14).map(k=>one("dec_"+DECOR[k].t,DECOR_MESH[DECOR[k].t].geometry)).concat([one("dec_14",fenceMesh.geometry),one("dec_rail",railMesh.geometry)]);' +
+    '   return {kinds:ks.map(k=>{ const d=DECOR[k]; return {k,name:d.name,desc:d.desc||"",wood:d.wood|0,planks:d.planks|0,stone:d.stone|0,t:d.t,rare:!!d.rare}; }),' +
+    '     groups:DECOR_GROUPS.map(g=>({name:g[0],keys:g[1].slice()})),fresh:NEW_DEC.slice(),meshes}; },' +
     // the lit windows and door light of the evening (step U30): WIN and DOORP as they stand after hkFill, by building key
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
@@ -100,6 +107,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const bay = await page.evaluate(() => window.__game.__bay());
   const restored = await page.evaluate(() => window.__game.__restored());
   const evening = await page.evaluate(() => window.__game.__evening());
+  const decor = await page.evaluate(() => window.__game.__decor());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -130,6 +138,9 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('buildings.bytes', blds);
   writeTMB('harbour.bytes', bay);
   writeTMB('restored.bytes', restored);   // the restored ruins at their ruins' places, then the mill's sails (i = j = -1)
+  writeTMB('decormesh.bytes', decor.meshes);  // dec_<t> for each decoration, dec_rail for the fence's rails (step U42)
+  // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
+  fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));
   // evening.json: { wins: [ { k, v: [x, y, z, ...] } ], doors: [ { k, x, z } ] }, offsets from the building's origin (bldWorld)
   fs.writeFileSync(path.join(path.dirname(out), 'evening.json'), JSON.stringify({ version: w.version, ...evening }));
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));

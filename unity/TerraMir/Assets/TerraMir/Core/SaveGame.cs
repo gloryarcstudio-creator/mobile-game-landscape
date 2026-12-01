@@ -42,6 +42,7 @@ namespace TerraMir.Core
         public bool stilt;            // bay.licensed.stiltPlan
         public bool project, projectDone;   // bay.project: the harbour office (step U21)
         public double ends;                 // when it opens, Date.now() milliseconds
+        public bool stones;                 // bay.stones (step U42)
     }
 
     [Serializable]
@@ -135,13 +136,14 @@ namespace TerraMir.Core
             int cargo = y.Cargo;
             foreach (var f in folk.People) if (f.BayParcel && f.CarryR != null) cargo += f.CarryN;
             return new SavedBay { phase = y.Phase, route = y.Route.ToArray(), leg = y.Leg, legTime = y.LegTime, cargo = cargo, deliveries = y.Deliveries, nextTrip = y.NextTrip, stilt = y.StiltPlan,
-                                  project = y.HasProject, projectDone = y.ProjectDone, ends = y.ProjectEnds };
+                                  project = y.HasProject, projectDone = y.ProjectDone, ends = y.ProjectEnds, stones = y.Stones };
         }
 
         static void ApplyBay(SavedBay s, Bay y, int n)
         {
             y.Phase = "home"; y.Route = new List<int>(); y.Leg = 0; y.LegTime = 0; y.Cargo = 0; y.Deliveries = 0; y.NextTrip = 0; y.StiltPlan = false;
             y.HasProject = false; y.ProjectDone = false; y.ProjectEnds = 0;
+            y.Stones = s != null && s.stones;
             if (s == null || string.IsNullOrEmpty(s.phase)) return;
             if (s.phase != "home" && s.phase != "outbound" && s.phase != "visit" && s.phase != "inbound" && s.phase != "docked") return;
             y.Phase = s.phase;
@@ -229,7 +231,11 @@ namespace TerraMir.Core
             if (s.homes != null)
                 for (int k = 0; k < s.homes.Length && k < folk.People.Count; k++)
                     if (!string.IsNullOrEmpty(s.homes[k])) folk.Homes[k] = s.homes[k];
-            if (folk.Bay != null) ApplyBay(s.bay, folk.Bay, n);
+            if (folk.Bay != null)
+            {
+                ApplyBay(s.bay, folk.Bay, n);
+                if (sites.WorksAs("quarry") || st.Stone > 0) folk.Bay.Stones = true;   // load(): bay.stones
+            }
             var jr = folk.Journal;
             if (jr != null)
             {

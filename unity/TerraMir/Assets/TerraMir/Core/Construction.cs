@@ -427,6 +427,7 @@ namespace TerraMir.Core
             var d = Kinds[b.T];
             if (b.T == "house" && b.Lvl <= 1) Folk?.HwStart(b);   // a new house gets a housewarming (step U17)
             if (b.T == "pier") Toast?.Invoke("Причал готов. Нажмите на него, чтобы отправиться через Синий пролив", false);
+            if (b.T == "quarry" && Folk?.Bay != null) Folk.Bay.Stones = true;   // bay.stones (step U42)
             if (d.Max > 0)
             {
                 int need = Math.Max(1, b.KeepW); b.KeepW = 0;
@@ -528,13 +529,14 @@ namespace TerraMir.Core
 
         public int HouseN() { int n = 0; foreach (var b in List) if (b.T == "house" && b.Done) n++; return n; }
 
-        // comfort(): with a finished house, furniture and cloth (up to 2 a house each; step U41) and the restored
-        // pavilion (+2), terem (+3) and bird station (+2) add to it; decorations near the houses come later
+        // comfort(): with a finished house, furniture and cloth (up to 2 a house each; step U41), the restored
+        // pavilion (+2), terem (+3) and bird station (+2), and every decoration near a house (step U42) add to it
         public int Comfort()
         {
             int hn = HouseN();
             if (hn == 0) return 0;
-            return Math.Min(Stock.Furn, 2 * hn) + Math.Min(Stock.Cloth, 2 * hn) + (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0);
+            return Math.Min(Stock.Furn, 2 * hn) + Math.Min(Stock.Cloth, 2 * hn) + (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0)
+                   + Decor.NearHouses(Land, List);
         }
 
         // goodsCap(): the workshops make furniture and cloth up to 2 a finished house

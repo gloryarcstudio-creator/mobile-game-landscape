@@ -57,6 +57,8 @@ namespace TerraMir
 
             var flora = view.gameObject.AddComponent<FloraView>();
             flora.View = view;
+            var decor = view.gameObject.AddComponent<DecorView>();   // step U42: the decorations
+            decor.View = view;
             var houses = view.gameObject.AddComponent<BuildingView>();
             houses.View = view;
             var people = view.gameObject.AddComponent<FolkView>();

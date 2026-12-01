@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U41";
+        public const string Cycle = "U42";
 
         public LandView View;
         public CameraRig Rig;
@@ -58,6 +58,8 @@ namespace TerraMir
         BridgeCheck brOp;                             // op = {type:'bridge', ok, why, br}
         bool stairMode, stStroke; int stAi, stAj;     // tool.build === 'stair'; stroke = {a, stair}
         StairCheck stOp;                              // op = {type:'stair', ok, why, lo, hi, cost}
+        string decorKind;                             // tool.build === 'decor': the decoration chosen (step U42)
+        bool decorOpen; Vector2 dScroll;              // the catalogue's «Украшения» tab
         float styleUnit;
 
         void Start()
@@ -73,6 +75,7 @@ namespace TerraMir
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
             View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
             View.Stairs.Toast += (msg, bad) => Toast(msg, bad);
+            View.Decor.Toast += (msg, bad) => Toast(msg, bad, msg == "Убрано, ресурсы вернулись" ? 1.4f : bad ? 2.6f : 2.3f);
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
@@ -101,28 +104,28 @@ namespace TerraMir
         void SetBuild(bool on)
         {
             buildMode = on;
-            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); }
+            if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; }
         }
 
         void SetPath(bool on)
         {
             if (!on && paths != null) paths.End();
             pathMode = on;
-            if (on) { CancelPlace(); SetBridge(false); SetStair(false); }
+            if (on) { CancelPlace(); SetBridge(false); SetStair(false); decorKind = null; }
         }
 
         void SetBridge(bool on)
         {
             bridgeMode = on; brStroke = false;
             CancelBridge();
-            if (on) { CancelPlace(); SetPath(false); SetStair(false); }
+            if (on) { CancelPlace(); SetPath(false); SetStair(false); decorKind = null; }
         }
 
         void SetStair(bool on)
         {
             stairMode = on; stStroke = false;
             CancelStair();
-            if (on) { CancelPlace(); SetPath(false); SetBridge(false); }
+            if (on) { CancelPlace(); SetPath(false); SetBridge(false); decorKind = null; }
         }
 
         void CancelStair()
@@ -198,7 +201,7 @@ namespace TerraMir
         {
             string why = View.Sites.LockReason(kind);
             if (why.Length > 0) { Toast(why, true); return; }
-            SetPath(false); SetBridge(false); SetStair(false);
+            SetPath(false); SetBridge(false); SetStair(false); decorKind = null;
             placeKind = kind;
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
@@ -363,7 +366,7 @@ namespace TerraMir
             string why = View.Sites.LockReason(kind);
             SetBuild(true);
             if (why.Length > 0) { Toast(d.Name + ": " + char.ToLower(why[0]) + why.Substring(1), false, 4.2f); return; }
-            SetPath(false); SetBridge(false); SetStair(false);
+            SetPath(false); SetBridge(false); SetStair(false); decorKind = null;
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
             if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
@@ -504,6 +507,7 @@ namespace TerraMir
                 return;
             }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
+            if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
             if (normal) Works.EndStroke(); else Works.Rollback();
@@ -536,7 +540,15 @@ namespace TerraMir
                 if (kb >= 0 && bb < dObj) { DemolishAsk(View.Sites.List[kb]); return; }
             }
             if (best < 0) { Toast("Здесь нечего убирать", false); return; }
+            if (View.Land.Obj[best] >= 10 && View.Decor.Remove(best)) return;   // a decoration: away, with its wood and stone (step U42)
             View.Folk.ToggleMark(best);
+        }
+
+        // decorAt(sx,sy): the chosen decoration on the cell under the finger
+        void DecorAt(Vector2 screen)
+        {
+            if (!PickCell(screen, out int i, out int j)) return;
+            View.Decor.Place(View.Land.Idx(i, j), decorKind);
         }
 
         // demolishAsk(k): the hall and the old places stay; any other building gets the confirm bar (step U27)
@@ -634,6 +646,7 @@ namespace TerraMir
 
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
             if (tradeOpen) { DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
+            if (decorOpen) { DrawDecor(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
 
             // top right: start the world again; the first press asks, the second within 3.5 s does it
             bool armed = Time.unscaledTime < resetArm;
@@ -732,8 +745,15 @@ namespace TerraMir
                 float sw = W(STAIR);
                 if (bx > left && bx + sw > right) { bx = left; by -= h + gap; }
                 if (Button(new Rect(bx, by, sw, h), STAIR, stairMode)) SetStair(!stairMode);
+                bx += sw + gap;
+                // «Украшения»: the catalogue's second tab; the chosen decoration's name while one is being put down
+                var decK = decorKind != null && View.Decor.Kinds.TryGetValue(decorKind, out var decD) ? decD : null;
+                string decorLabel = decK != null ? decK.name : "Украшения";
+                float dw = W(decorLabel);
+                if (bx > left && bx + dw > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, dw, h), decorLabel, decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
                 above = by - gap;
-                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : null;
+                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : null;
                 if (toolHint != null)
                 {
                     float hw = Mathf.Min(right - left, 640 * u), hh = hintStyle.CalcHeight(new GUIContent(toolHint), hw);
@@ -995,6 +1015,78 @@ namespace TerraMir
                 GUI.Label(new Rect(row.xMax - costW - 10 * u, row.y, costW, upH), cost, sideStyle);
             }
             if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) tradeOpen = false;
+        }
+
+        // openCatalog('d'): the comfort note, then each group of DECOR_GROUPS with the decorations it lists (before the
+        // first basket of fish only the simple ones); a press chooses one to put down; a finger drag scrolls the list
+        void DrawDecor(float u, float left, float right, float top, float bottom)
+        {
+            var all = new Rect(0, 0, Screen.width, Screen.height);
+            drawn.Add(all);
+            var oldC = GUI.color;
+            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), ch = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u;
+            var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
+            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            labelBold.normal.textColor = Color.white;
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), "Украшения", labelBold);
+            var view = new Rect(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, ch - 2 * pad - 32 * u - closeH - 8 * u);
+            float iw = view.width - 20 * u, gapR = 6 * u;
+            var dec = View.Decor; var bay = View.Folk.Bay;
+            int deliveries = bay != null ? bay.Deliveries : 0; bool stones = bay != null && bay.Stones;
+            // the rows: kind 0 the note, 1 a group's heading, 2 a decoration
+            var texts = new List<string>(); var kinds = new List<int>(); var keys = new List<string>();
+            texts.Add("Уют " + View.Sites.Comfort() + " из " + View.Sites.ComfortNeed() + Decor.NOTE_TAIL); kinds.Add(0); keys.Add(null);
+            int small = Mathf.RoundToInt(12 * u);
+            foreach (var g in dec.Set.groups)
+            {
+                bool any = false;
+                foreach (var k in g.keys) if (dec.Kinds.TryGetValue(k, out var gk) && !gk.rare) any = true;
+                if (!any) continue;
+                texts.Add(g.name); kinds.Add(1); keys.Add(null);
+                foreach (var k in g.keys)
+                {
+                    if (!dec.Kinds.TryGetValue(k, out var d) || !Decor.Listed(d, deliveries, stones)) continue;
+                    texts.Add("<b>" + d.name + "</b>" + (dec.IsNew(k) ? "  <color=#ffd866>новое</color>" : "") + "\n<size=" + small + ">" + Decor.CostText(d) + " · " + d.desc + "</size>");
+                    kinds.Add(2); keys.Add(k);
+                }
+            }
+            var hs = new float[texts.Count];
+            float total = 0;
+            for (int q = 0; q < texts.Count; q++)
+            {
+                hs[q] = kinds[q] == 0 ? label.CalcHeight(new GUIContent(texts[q]), iw) + 8 * u
+                      : kinds[q] == 1 ? headStyle.CalcHeight(new GUIContent(texts[q]), iw) + 12 * u
+                      : Mathf.Max(48 * u, taskStyle.CalcHeight(new GUIContent(texts[q]), iw)) + gapR;
+                total += hs[q];
+            }
+            var e = Event.current;
+            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition)) { dScroll.y = Mathf.Clamp(dScroll.y - e.delta.y, 0, Mathf.Max(0, total - view.height)); e.Use(); }
+            dScroll = GUI.BeginScrollView(view, dScroll, new Rect(0, 0, iw, total));
+            float y = 0;
+            for (int q = 0; q < texts.Count; q++)
+            {
+                if (kinds[q] == 0) GUI.Label(new Rect(0, y, iw, hs[q] - 8 * u), texts[q], label);
+                else if (kinds[q] == 1) GUI.Label(new Rect(0, y + 8 * u, iw, hs[q] - 12 * u), texts[q], headStyle);
+                else
+                {
+                    var oldBg = GUI.backgroundColor;
+                    if (keys[q] == decorKind) GUI.backgroundColor = new Color(1f, .85f, .4f);   // the one being put down
+                    bool hit = GUI.Button(new Rect(0, y, iw, hs[q] - gapR), texts[q], taskStyle);
+                    GUI.backgroundColor = oldBg;
+                    if (!hit) { y += hs[q]; continue; }
+                    // choose it: tool.build = 'decor' in the build mode
+                    SetEarth(false); clearMode = false; selB = null;
+                    if (!buildMode) SetBuild(true);
+                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false);
+                    decorKind = keys[q]; decorOpen = false;
+                    GUI.EndScrollView();
+                    return;
+                }
+                y += hs[q];
+            }
+            GUI.EndScrollView();
+            if (GUI.Button(new Rect(card.x + pad, card.yMax - pad - closeH, cw - 2 * pad, closeH), "Закрыть", btn)) decorOpen = false;
         }
     }
 }

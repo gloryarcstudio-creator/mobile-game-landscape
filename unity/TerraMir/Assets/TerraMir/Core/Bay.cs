@@ -26,6 +26,7 @@ namespace TerraMir.Core
         public int Cargo, Deliveries;
         public double NextTrip;
         public bool StiltPlan;               // bay.licensed.stiltPlan: the boardwalk is mended
+        public bool Stones;                  // bay.stones: stone is known (a quarry was finished; step U42)
         double clock;                        // bayClock
 
         readonly LandShape land; readonly Construction sites; readonly Stock stock;

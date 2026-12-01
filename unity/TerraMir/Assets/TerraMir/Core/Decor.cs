@@ -1,0 +1,179 @@
+// The decorations (step U42): the prototype's DECOR (exported into Resources/TerraMir/decor.json with DECOR_GROUPS and
+// NEW_DEC), decorAt's rules for where one may stand, what it costs (lack, pay), clearAt's taking one away (wood and stone
+// come back, planks do not), the catalogue's list (openCatalog: before the first delivery from the fishers only the
+// one-resource ones without planks, and stone ones once stone is known), and where each one stands and faces (placeDecor,
+// decRot, waterRot, lowShore). The rare ones come with the trading ship and the free moving of a decoration later.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    [Serializable] public sealed class DecorKind { public string k, name, desc; public int wood, planks, stone, t; public bool rare; }
+    [Serializable] public sealed class DecorGroup { public string name; public string[] keys; }
+    [Serializable] public sealed class DecorSet { public int version; public DecorKind[] kinds; public DecorGroup[] groups; public string[] fresh; }
+
+    public sealed class Decor
+    {
+        public const string SHORE_WHY = "Мостки, лодку, водяное колесо и тарзанку ставят на низком берегу у самой воды";
+        public const string HINT_TAIL = ". Нажмите на свободную клетку. Если убрать, ресурсы вернутся.";
+        public const string NOTE_TAIL = ". Украшения рядом с домами добавляют уют: когда его хватает, новому жителю нужно меньше еды.";
+
+        public readonly DecorSet Set;
+        public readonly Dictionary<string, DecorKind> Kinds = new Dictionary<string, DecorKind>();
+        public readonly Dictionary<int, DecorKind> ByT = new Dictionary<int, DecorKind>();   // DECOR_BY_T
+        readonly LandShape land; readonly Lands lands; readonly Construction sites;
+        Stock Stock => sites.Stock;
+        public event Action<string, bool> Toast;
+
+        public Decor(DecorSet set, LandShape land, Lands lands, Construction sites)
+        {
+            Set = set; this.land = land; this.lands = lands; this.sites = sites;
+            foreach (var d in set.kinds) { Kinds[d.k] = d; ByT[d.t] = d; }
+        }
+
+        // the four that stand on the low shore and face the water: jetty, boat, water wheel, rope swing
+        public static bool Shore(int t) => t == 32 || t == 33 || t == 86 || t == 89;
+
+        // lowShore(c): a level-2 cell with no bridge, next to open water that is not under the clouds
+        public bool LowShore(int c)
+        {
+            if (c < 0 || land.Heights[c] != 2 || land.BridgeAt[c] != 0) return false;
+            int i = c % land.W, j = c / land.W;
+            for (int q = 0; q < 4; q++)
+            {
+                int x = i + DI[q], y = j + DJ[q];
+                if (land.Inb(x, y) && sites.WaterAt(land.Idx(x, y)) && !lands.Hidden(land.Idx(x, y))) return true;
+            }
+            return false;
+        }
+        static readonly int[] DI = { 1, -1, 0, 0 }, DJ = { 0, 0, 1, -1 };
+
+        // waterRot(c): toward the first water below, right, above or left of it; otherwise as decRot turns the rest
+        public double WaterRot(int c)
+        {
+            int i = c % land.W, j = c / land.W;
+            int[] di = { 0, 1, 0, -1 }, dj = { 1, 0, -1, 0 };
+            double[] a = { 0, Math.PI / 2, Math.PI, -Math.PI / 2 };
+            for (int q = 0; q < 4; q++)
+            {
+                int x = i + di[q], y = j + dj[q];
+                if (land.Inb(x, y) && sites.WaterAt(land.Idx(x, y))) return a[q];
+            }
+            return QuarterTurns(i, j) * Math.PI / 2;
+        }
+
+        // Math.round(hash(i + 5, j + 9) * 4): JS rounds halves up, C#'s Math.Round would round them to even
+        public static double QuarterTurns(int i, int j) => Math.Floor(TerraMath.Hash(i + 5, j + 9) * 4 + .5);
+
+        // decRot(c): the shore ones face the water, the easel stands at .45, the rest a quarter turn by the cell's hash
+        public double Rot(int c)
+        {
+            int k = land.Obj[c];
+            if (Shore(k)) return WaterRot(c);
+            if (k == 57) return .45;
+            return QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+        }
+
+        // decorLack(k): a rare one waits for the ship; the others need their wood, planks and stone
+        public string Lack(string key)
+        {
+            var d = Kinds[key];
+            if (d.rare) return "В запасе этого нет: диковины привозит торговый корабль";
+            return sites.Lack(d.wood, d.planks, d.stone);
+        }
+
+        public static string CostText(DecorKind d) => Construction.CostText(d.wood, d.planks, d.stone);
+
+        // decorAt's checks, in its order (the inn's and stable's gates come with those buildings)
+        public string Why(int c, string key)
+        {
+            var d = Kinds[key];
+            if (lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
+            if (land.Heights[c] < 2) return "На воде украшения не ставят";
+            if (land.Bld[c] != 0) return "Место занято";
+            if (land.Obj[c] != 0) return "Здесь уже что-то есть";
+            if (land.BridgeAt[c] != 0) return "Здесь стоит мост";
+            if (Shore(d.t) && !LowShore(c)) return SHORE_WHY;
+            return Lack(key);
+        }
+
+        // decorAt(sx,sy) once the cell is known: pay and put it there
+        public bool Place(int c, string key)
+        {
+            string why = Why(c, key);
+            if (why.Length > 0) { Toast?.Invoke(why, true); return false; }
+            var d = Kinds[key];
+            Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone;
+            land.Obj[c] = d.t; land.ObjVersion++;
+            return true;
+        }
+
+        // clearAt on a decoration: it goes, its wood and stone come back
+        public bool Remove(int c)
+        {
+            int k = land.Obj[c];
+            if (k < 10 || !ByT.TryGetValue(k, out var d)) return false;
+            land.Obj[c] = 0; land.ObjVersion++;
+            Stock.Wood += d.wood; Stock.Stone += d.stone;
+            Toast?.Invoke("Убрано, ресурсы вернулись", false);
+            return true;
+        }
+
+        // openCatalog's item(k): before the first basket of fish reaches the store only the decorations of one resource
+        // show, without planks, and the stone ones once stone is known (bay.stones)
+        public static bool Listed(DecorKind d, int deliveries, bool stones)
+        {
+            if (d.rare) return false;
+            if (deliveries > 0) return true;
+            int n = (d.wood > 0 ? 1 : 0) + (d.planks > 0 ? 1 : 0) + (d.stone > 0 ? 1 : 0);
+            return !(n > 1 || d.planks > 0 || (d.stone > 0 && !stones));
+        }
+
+        public bool IsNew(string key) => Set.fresh != null && Array.IndexOf(Set.fresh, key) >= 0;
+
+        // placeDecor(mesh, k, c): where a decoration stands, in prototype coordinates, and its turn
+        public void Pose(int c, out double x, out double y, out double z, out double rot)
+        {
+            double cx = c % land.W + .5, cz = c / land.W + .5;
+            x = cx + TerraMath.Wdx(cx, cz); y = land.CurY[c]; z = cz + TerraMath.Wdz(cx, cz);
+            rot = Rot(c);
+        }
+
+        // the fence (obj 14): a post on the cell and a rail to each neighbouring fence on the same level; a lone post gets
+        // rails both ways along x. Each rail: from the post toward the half-way point, (angle, length scale) as refreshObjects
+        public List<double[]> Rails(int c)
+        {
+            var r = new List<double[]>();
+            int i = c % land.W, j = c / land.W;
+            double x = i + .5, z = j + .5, ax = x + TerraMath.Wdx(x, z), az = z + TerraMath.Wdz(x, z);
+            bool any = false;
+            void Link(int di, int dj, bool force)
+            {
+                int ni = i + di, nj = j + dj;
+                bool ok = land.Inb(ni, nj) && land.Obj[land.Idx(ni, nj)] == 14 && land.Heights[land.Idx(ni, nj)] == land.Heights[c];
+                if (!ok && !force) return;
+                any = true;
+                double mx = x + di * .5, mz = z + dj * .5, bx = mx + TerraMath.Wdx(mx, mz) - ax, bz = mz + TerraMath.Wdz(mx, mz) - az;
+                r.Add(new[] { Math.Atan2(-bz, bx), Math.Sqrt(bx * bx + bz * bz) / .5 + .02 });
+            }
+            Link(1, 0, false); Link(-1, 0, false); Link(0, 1, false); Link(0, -1, false);
+            if (!any) { Link(1, 0, true); Link(-1, 0, true); }
+            return r;
+        }
+
+        // comfort(): every decoration within the box i-3..i+4, j-3..j+4 of a finished house counts once
+        public static int NearHouses(LandShape land, List<Building> list)
+        {
+            var hs = list.FindAll(b => b.T == "house" && b.Done);
+            if (hs.Count == 0) return 0;
+            int n = 0;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (land.Obj[c] < 10) continue;
+                int i = c % land.W, j = c / land.W;
+                foreach (var b in hs) if (i >= b.I - 3 && i <= b.I + 4 && j >= b.J - 3 && j <= b.J + 4) { n++; break; }
+            }
+            return n;
+        }
+    }
+}
