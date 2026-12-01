@@ -10,6 +10,8 @@
 // or a story bench with a teller on it that has room (KID_CAP), plays there 14..28 s (the story 12 s longer) in its own
 // place (slot) as kidPose has it, and runs home after; the carousel, seesaw, goat, rocking horse, swing boat, giant
 // strides, rope swing, stilts and ring toss come with their own movements in the next steps.
+// Step U74: the carousel turns (carAng) and the children ride its horses; the seesaw's beam (updateSeesaws) rests on
+// one end, tips toward a lone child's end and see-saws under two, the first time told in the chronicle (saw1).
 using System;
 using System.Collections.Generic;
 
@@ -18,6 +20,7 @@ namespace TerraMir.Core
     public sealed class Kids
     {
         public const int KID_N = 8;
+        public const int T_CAROUSEL = 35, T_SEESAW = 47;   // carCells, sawCells: listed by Folk.CellsOf (step U74)
         public static readonly int[] KID_COL = { 0xf2a65a, 0x6fb3e0, 0xf06f8f, 0x8cc65a, 0xb58be0, 0xf2d04f, 0x5fc7b5, 0xe8845a };
         public const string TOAST = "В улучшенном доме подрос ребёнок. Дети бегают у дома, а песочницы и горки из списка украшений им особенно нравятся";
         // KID_CAP: how many children a decoration takes at once
@@ -140,7 +143,7 @@ namespace TerraMir.Core
         {
             if (lands.Hidden(c)) return 0;
             int k = land.Obj[c];
-            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 48 || k == 61 || k == 65) return k;
+            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65) return k;
             if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
             return 0;
         }
@@ -168,6 +171,28 @@ namespace TerraMir.Core
             return true;
         }
 
+        // carAng(c, t): how far the carousel has turned
+        public static double CarAng(int c, int w, double t) => t * .8 + TerraMath.Hash(c % w + 3, c / w + 7) * 6.283;
+
+        public readonly Dictionary<int, double> SawTh = new Dictionary<int, double>();   // sawTh: each seesaw's tilt
+
+        // updateSeesaws (the beam's part): with two on it the beam goes up and down, with one it tips down at that child's
+        // end, empty it rests on one end; it eases toward that four times a second
+        public void UpdateSeesaws(double dt, double t)
+        {
+            foreach (int c in folk.CellsOf(T_SEESAW))
+            {
+                if (lands.Hidden(c)) continue;
+                int i = c % land.W, j = c / land.W, n = 0; Kid one = null;
+                foreach (var h in List) if (h.B != null && h.Ok && h.St == "play" && h.Pk == 47 && h.Play == c) { if (n == 0) one = h; n++; }
+                double hs = TerraMath.Hash(i + 3, j + 11);
+                double tg = n >= 2 ? .27 * Math.Sin(t * 1.9 + hs * 6) : n == 1 ? -(one.Slot % 2 == 1 ? 1 : -1) * .27 : (hs > .5 ? .27 : -.27);
+                if (!SawTh.TryGetValue(c, out double th)) th = tg;
+                th += (tg - th) * Math.Min(1, dt * 4); SawTh[c] = th;
+                if (n >= 2) folk.ChronOnce("saw1");
+            }
+        }
+
         // kidPose(h, t, dt): where it is while it plays; lift NaN stands it on the ground
         public void Pose(Kid h, double t, out double lift, out double hop)
         {
@@ -179,6 +204,12 @@ namespace TerraMir.Core
                 double rr = folk.ShoreRot != null ? folk.ShoreRot(c) : folk.DecRot(c), lz = h.Slot % 2 == 1 ? .16 : -.12;
                 h.X = cx + lz * Math.Sin(rr); h.Z = cz + lz * Math.Cos(rr); h.Rot = rr + (h.Slot % 2 == 1 ? Math.PI : 0);
                 lift = cy + .06 + Math.Sin(t * 1.6 + h.Ph) * .012; return;
+            }
+            if (h.Pk == 35)
+            {
+                double a = CarAng(c, land.W, t) + (h.Slot % 4) * Math.PI / 2;
+                h.X = cx + Math.Sin(a) * .3; h.Z = cz + Math.Cos(a) * .3; h.Rot = a + Math.PI / 2;
+                lift = cy + .25 + Math.Sin(t * 2.6 + h.Slot * 1.6) * .025; return;
             }
             if (h.Pk == 29)
             {
@@ -212,6 +243,12 @@ namespace TerraMir.Core
                 if (v < 5.8) { P(0, .46); F(Math.Sin(t * 2 + h.Ph) * .8); lift = cy; return; }
                 double a = (v - 5.8) * 1.9 + h.Slot * 2.1; P(Math.Sin(a) * .5, Math.Cos(a) * .5); F(a + Math.PI / 2);
                 hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .06; return;
+            }
+            if (h.Pk == 47)
+            {
+                double sd = h.Slot % 2 == 1 ? 1 : -1, th = SawTh.TryGetValue(c, out double v0) ? v0 : 0;
+                P(sd * .37, 0); F(sd > 0 ? -Math.PI / 2 : Math.PI / 2);
+                lift = cy + .25 + Math.Sin(th) * sd * .37; hop = At(c, h) == 0 ? Math.Abs(Math.Sin(t * 5 + h.Ph)) * .05 : 0; return;
             }
             if (h.Pk == 48)
             {
@@ -375,6 +412,7 @@ namespace TerraMir.Core
                 else { h.Wx = TerraMath.Wdx(h.X, h.Z); h.Wz = TerraMath.Wdz(h.X, h.Z); }
                 h.Gy = land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
             }
+            UpdateSeesaws(dt, t);
         }
     }
 }

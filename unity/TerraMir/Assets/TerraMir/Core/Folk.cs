@@ -194,7 +194,7 @@ namespace TerraMir.Core
         public Func<int, bool> LowShore;                 // lowShore(c) (Decor.LowShore)
         public Action<Person, double, double> FishFolk;  // fishFolk(f, dt, t) (Core/Jetty)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, Kids.T_CAROUSEL, Kids.T_SEESAW };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();

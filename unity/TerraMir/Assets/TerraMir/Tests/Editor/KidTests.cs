@@ -4,6 +4,7 @@
 // come out again; at a festival they run before the hall and cheer facing it; a child whose house is no longer upgraded
 // loses its home. Step U73: their games on the playground decorations, where the prototype's kidPose puts them (golden
 // poses), the room each takes, the story bench only with a teller on it, and going home when the game is over or gone.
+// Step U74: riding the turning carousel and the seesaw (golden poses), the seesaw's beam with none, one and two on it.
 using System.Linq;
 using NUnit.Framework;
 using TerraMir.Core;
@@ -88,6 +89,56 @@ namespace TerraMir.Tests
             Check(14, 16, 88, 2, 12.1, 14.77, 16.79, 4.690984498856951, 1.1500000476837158, 0);
             Check(2, 1, 33, 1, 12.5, 2.5, 1.34, 6.283185307179586, 1.2676491188375187, 0);
             Check(2, 1, 33, 0, 12.5, 2.5, 1.62, 3.141592653589793, 1.2676491188375187, 0);
+        }
+
+        [Test]
+        public void TheCarouselAndSeesaw()
+        {
+            var h = kids.List[0]; h.Ph = 1.3; h.T0 = 10;
+            int c = Put(14, 16, 35);
+            Assert.AreEqual(35, kids.PlayKind(c));
+            Assert.AreEqual(15.168435054205368, Kids.CarAng(c, land.W, 12.3), 1e-9);
+            h.Play = c; h.Pk = 35; h.Slot = 0;
+            kids.Pose(h, 12.3, out double l, out double hp);
+            Assert.AreEqual(14.654119383784446, h.X, 1e-9); Assert.AreEqual(16.24261465554173, h.Z, 1e-9); Assert.AreEqual(16.739231381000266, h.Rot, 1e-9);
+            Assert.AreEqual(1.4633658737998911, l, 1e-9); Assert.AreEqual(0.0, hp, 1e-12);
+            h.Slot = 3;
+            kids.Pose(h, 15.1, out l, out hp);
+            Assert.AreEqual(14.461206299869765, h.X, 1e-9); Assert.AreEqual(16.20251882609112, h.Z, 1e-9); Assert.AreEqual(23.691620361384956, h.Rot, 1e-9);
+            Assert.AreEqual(1.4519406647296234, l, 1e-9);
+
+            // the seesaw: at its end, up or down with the beam, bobbing when alone on it
+            Put(14, 16, 47);
+            Assert.AreEqual(47, kids.PlayKind(c));
+            kids.SawTh[c] = .2; h.Pk = 47; h.Slot = 0;
+            kids.Pose(h, 13.3, out l, out hp);
+            Assert.AreEqual(14.5, h.X, 1e-9); Assert.AreEqual(16.87, h.Z, 1e-9); Assert.AreEqual(System.Math.PI, h.Rot, 1e-9);
+            Assert.AreEqual(1.3764923952895431, l, 1e-9); Assert.AreEqual(0.04837359144477408, hp, 1e-9);
+            h.Slot = 1;
+            kids.Pose(h, 13.3, out l, out hp);
+            Assert.AreEqual(14.5, h.X, 1e-9); Assert.AreEqual(16.13, h.Z, 1e-9); Assert.AreEqual(0.0, h.Rot, 1e-9);
+            Assert.AreEqual(1.5235077000778885, l, 1e-9); Assert.AreEqual(0.04837359144477408, hp, 1e-9);
+
+            // the beam: empty it rests on one end (hash .396 here: the near one), tips toward one child, see-saws under two
+            kids.SawTh.Clear();
+            kids.UpdateSeesaws(.1, 5);
+            Assert.AreEqual(-.27, kids.SawTh[c], 1e-12);
+            var b = new Building { T = "house", I = 15, J = 13, Done = true, Lvl = 3 };
+            h.B = b; h.Ok = true; h.St = "play"; h.Play = c; h.Slot = 0;
+            kids.UpdateSeesaws(.1, 5);
+            Assert.AreEqual(-.27 + .54 * .4, kids.SawTh[c], 1e-12, "toward the lone child's end");
+            Assert.IsFalse(folk.ChronKeys.Contains("saw1"));
+            var g = kids.List[1]; g.B = b; g.Ok = true; g.St = "play"; g.Pk = 47; g.Play = c; g.Slot = 1;
+            kids.UpdateSeesaws(1, 7);
+            Assert.AreEqual(.27 * System.Math.Sin(7 * 1.9 + 0.39631146696046926 * 6), kids.SawTh[c], 1e-9, "up and down under two");
+            Assert.IsTrue(folk.ChronKeys.Contains("saw1"));
+            hp = 0;
+            kids.Pose(h, 13.3, out l, out hp);
+            Assert.AreEqual(0.0, hp, 1e-12, "not alone: no bobbing");
+
+            var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/playmesh").bytes);
+            CollectionAssert.AreEqual(new[] { "cartop", "sawbeam" }, list.Select(m => m.Type).ToArray());
+            CollectionAssert.AreEqual(new[] { 1308, 252 }, list.Select(m => m.N).ToArray());
         }
 
         [Test]
