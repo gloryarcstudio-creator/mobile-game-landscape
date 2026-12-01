@@ -12,7 +12,8 @@
 // the sheep by the weaver's and the farms (Core/Sheep, updateSheep), turned by rotation (head's tilt, rot, 0), growing in.
 // Step U148: the ducks by the shore (Core/Ducks, updateDucks), bobbing and rocking on the water. Step U149: the doves over the
 // dovecotes (Core/Pigeons, updatePigeons), wings beating (scale x) while they circle, no shadows. Step U150: the squirrels on
-// the trees near the camera (Core/Squirrels, updateSquirrels), turned by sqD (YXZ: rot, then pitch), no shadows.
+// the trees near the camera (Core/Squirrels, updateSquirrels), turned by sqD (YXZ: rot, then pitch), no shadows. Step U151:
+// the swallows over the summer meadows (Core/Swallows, updateSwallows), banking as they swoop, wings beating (scale x).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -26,7 +27,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh;
+        readonly Matrix4x4[] swM = new Matrix4x4[Swallows.N];
         readonly Matrix4x4[] sqM = new Matrix4x4[Squirrels.N];
         readonly Matrix4x4[] doveM = new Matrix4x4[Pigeons.N];
         readonly Matrix4x4[] duckM = new Matrix4x4[Ducks.N];
@@ -67,6 +69,7 @@ namespace TerraMir
                 else if (b.Type == "duck") duckMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dove") doveMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "squirrel") sqMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "swallow") swMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -99,6 +102,24 @@ namespace TerraMir
             Quack();
             Coo();
             Scamper();
+            Swoop();
+        }
+
+        // updateSwallows' drawing: swD (YXZ, no x turn) turned about y, banked about z (z mirrored: y turns the other way, z
+        // stays), scale (swK × 1.3 × wings, swK × 1.3, swK × 1.3), no shadows
+        void Swoop()
+        {
+            var sws = View.Swallows;
+            if (sws == null || swMesh == null) return;
+            sws.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            float s = (float)sws.Size;
+            for (int i = 0; i < sws.Shown; i++)
+            {
+                var A = sws.At[i];
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
+                swM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
+            }
+            if (sws.Shown > 0) Graphics.DrawMeshInstanced(swMesh, 0, mat, swM, sws.Shown, null, ShadowCastingMode.Off, true);
         }
 
         // updateSquirrels' drawing: sqD in YXZ order (rot about y, then pitch about x), scale max(.001, g) × 1.6

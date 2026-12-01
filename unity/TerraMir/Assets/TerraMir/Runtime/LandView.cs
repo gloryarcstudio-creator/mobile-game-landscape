@@ -35,6 +35,7 @@ namespace TerraMir
         public Ducks Ducks { get; private set; }           // step U148: the ducks by the shore
         public Pigeons Pigeons { get; private set; }       // step U149: the doves over the dovecotes
         public Squirrels Squirrels { get; private set; }   // step U150: the squirrels on the trees near the camera
+        public Swallows Swallows { get; private set; }     // step U151: the swallows over the summer meadows
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -201,6 +202,7 @@ namespace TerraMir
             Ducks = new Ducks(Land, Lands, hallI, hallJ) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U148
             Pigeons = new Pigeons(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Rot = Decor.Rot, ChronOnce = Folk.ChronOnce };   // step U149
             Squirrels = new Squirrels(Land, Lands, Folk) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, ChronOnce = Folk.ChronOnce };   // step U150
+            Swallows = new Swallows(Land) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Ok = Hares.Ok, ChronOnce = Folk.ChronOnce };   // step U151
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
