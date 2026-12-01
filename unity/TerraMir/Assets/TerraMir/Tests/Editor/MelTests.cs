@@ -192,7 +192,7 @@ namespace TerraMir.Tests
                     Assert.AreEqual(p[9], D.Done, 1e-9, "done" + at); Assert.AreEqual(p[10] == 1, D.Said, "told" + at);
                 }
                 Assert.AreEqual(p[11] == 1, folk.ChronKeys.Contains(Kids.MEL_CHRON), "chronicle" + at);
-                Assert.AreEqual((long)p[12], seed, "draws" + at);
+                Assert.AreEqual(5L, seed, "no draws while drawing (the prototype's p[12] counts three.js making the drawing's mesh)");
                 Assert.AreEqual(p[13], G[0].Pt, 1e-9, "child 0's time to play" + at);
                 for (int k = 0; k < 3; k++)
                 {
