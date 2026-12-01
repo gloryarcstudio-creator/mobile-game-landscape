@@ -922,6 +922,7 @@ namespace TerraMir.Core
             if (PlayTag && R() < .35 && Tag(h)) return true;         // step U113 (the glider before it needs the winter)
             if (PlayBlind && R() < .3 && Blind(h)) return true;      // step U114 (Core/KidsLawn)
             if (Puppets != null && R() < .6 && Puppet(h)) return true;   // step U115
+            if (StoryWalk && R() < .7 && StoryBench(h)) return true;      // step U116 (Maslenitsa before it is in late winter)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;

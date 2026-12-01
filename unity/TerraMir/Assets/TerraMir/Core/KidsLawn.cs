@@ -8,6 +8,8 @@
 // chronicle (blind1) and is told. One alone drifts to the middle facing the camera's target and hops.
 // Step U115: the puppet show (kidPuppet): up to four children go to the cells a step before a booth with a resident playing
 // in it (Core/Puppets), two to a cell, stand side by side facing it and bob now and then, jumping as they laugh.
+// Step U116: the story bench (kidStory): a child runs to a bench with a teller on it and room, 24 steps away at most (the
+// playground's way, after the named games, goes 16), and listens there as before (pk 88).
 using System;
 using System.Collections.Generic;
 
@@ -38,6 +40,7 @@ namespace TerraMir.Core
         public const int PK_PUPPET = 1014;               // h.pk 'puppet': watching the puppet show (step U115)
         public Puppets Puppets;                          // the shows they watch and laugh at
         static readonly int[] SEAT_X = { 0, -1, 1 };     // the places before a booth, banLocal(c, x, 1)
+        public bool StoryWalk;                           // kidTryPlay tries the story bench (LandView sets it, as Leapfrog)
 
         // the other children playing pk (on c, when given) or on their way to
         int Playing(Kid h, int pk, int c = -1)
@@ -200,6 +203,17 @@ namespace TerraMir.Core
             };
             if (!Go(h, goal, "play", 20)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Booth = bo; h.Pk = PK_PUPPET;
+            return true;
+        }
+
+        // kidStory(h): not late at night, to a story bench with a teller on it (storyOn) and room, 24 steps away at most
+        public bool StoryBench(Kid h)
+        {
+            if (EveNow() > .8) return false;
+            var S = folk.CellsOf(Folk.T_STORY).FindAll(e => !lands.Hidden(e) && PlayKind(e) == Folk.T_STORY && At(e, h) < KID_CAP[Folk.T_STORY]);
+            if (S.Count == 0) return false;
+            if (!Go(h, x => S.Contains(x), "play", 24)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = Folk.T_STORY;
             return true;
         }
 
