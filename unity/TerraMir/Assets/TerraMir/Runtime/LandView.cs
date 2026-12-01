@@ -118,7 +118,7 @@ namespace TerraMir
             Folk.Journal = new Journal(Land, Lands, Works, Sites, Folk);    // step U22: goals and deeds
             Discovery = new Discovery(Land, Lands, Sites, Works.Stock);     // step U24: the island behind the clouds
             Bridges = new Bridges(Land, Lands, Works.Stock);                // step U32
-            Stairs = new Stairs(Land, Lands, Works.Stock);                  // step U33
+            Stairs = new Stairs(Land, Lands, Works.Stock) { GateLast = cs => Sites.GateLast(cs) };                  // step U33
             var decorJson = Resources.Load<TextAsset>("TerraMir/decor");     // step U42: the decorations
             if (decorJson == null) Debug.LogError("TerraMir: Resources/TerraMir/decor.json is missing");
             Decor = new Decor(decorJson != null ? JsonUtility.FromJson<DecorSet>(decorJson.text) : new DecorSet { kinds = new DecorKind[0], groups = new DecorGroup[0], fresh = new string[0] }, Land, Lands, Sites);

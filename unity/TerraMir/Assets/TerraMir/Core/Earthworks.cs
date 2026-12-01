@@ -38,6 +38,7 @@ namespace TerraMir.Core
         public Stock Stock = new Stock();   // the village store, shared with the residents
         public int Stone { get => Stock.Stone; set => Stock.Stone = value; }   // 0 in a new game
         public bool DidEarth;           // set by the first confirmed change
+        public Func<List<int>, string> GateLast;   // gateLast70 from Construction (step U92): the inn's last gate stays free
         public EarthMode Mode = EarthMode.Extend;
         public int Brush = 1;           // 1 or 3
         public EarthOp Op { get; private set; }
@@ -96,6 +97,13 @@ namespace TerraMir.Core
             if (Land.Bld[c] != 0) return "Здесь стоит постройка";
             if (Land.BridgeAt[c] != 0 || Land.BridgeEnd[c] != 0) return "Здесь стоит мост";   // step U32
             if (Land.StairCell[c] != 0) return "Здесь стоит лестница";   // step U33
+            if (GateLast != null)   // step U92: gateLast70([c, ...op.cells.keys()])
+            {
+                var gc = new List<int> { c };
+                if (Op != null) gc.AddRange(Op.Cells.Keys);
+                string gw = GateLast(gc);
+                if (gw.Length > 0) return gw;
+            }
             int o = Land.Obj[c];
             if (o == Flora.T_TREE) return "Сначала расчистите дерево: Стройка, затем Убрать";
             if (o == Flora.T_BOULDER) return "Сначала расчистите валун: Стройка, затем Убрать";

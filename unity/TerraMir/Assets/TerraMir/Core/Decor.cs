@@ -100,8 +100,8 @@ namespace TerraMir.Core
 
         public static string CostText(DecorKind d) => Construction.CostText(d.wood, d.planks, d.stone);
 
-        // decorWhy(c, from, k): where a decoration of type t may stand, in decorAt's order (the inn's and stable's gates
-        // come with those buildings); the cell it is being moved from is always fine
+        // decorWhy(c, from, k): where a decoration of type t may stand, in decorAt's order (the inn's and the stable's last
+        // gate stays free: step U92); the cell it is being moved from is always fine
         public string Spot(int c, int t, int from = -1)
         {
             if (c == from) return "";
@@ -110,6 +110,8 @@ namespace TerraMir.Core
             if (land.Bld[c] != 0) return "Место занято";
             if (land.Obj[c] != 0) return "Здесь уже что-то есть";
             if (land.BridgeAt[c] != 0) return "Здесь стоит мост";
+            string gw = sites.GateLast(new List<int> { c });   // step U92: the inn's last gate stays free
+            if (gw.Length > 0) return gw;
             if (Shore(t) && !LowShore(c)) return SHORE_WHY;
             return "";
         }

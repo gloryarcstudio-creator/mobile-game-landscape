@@ -64,6 +64,7 @@ namespace TerraMir.Core
             { "shipyard", new BuildKind { Name = "Верфь", Wood = 14, Planks = 18, Stone = 10, Time = 10, One = true, Desc = "Главное здание у воды, площадка 4×4. На верфи строят корабль, и он уплывает к далёким землям под облаками." } },   // step U85
             { "school", new BuildKind { Name = "Школа", Wood = 16, Planks = 22, Stone = 8, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Весной, осенью и зимой днём сюда ходят дети: на уроках они в классе, а на переменке бегают по двору. Добавляет 3 уюта.", Ok = "Дети ходят сюда на уроки весной, осенью и зимой, летом у них каникулы. Школа добавляет 3 уюта" } },   // step U90
             { "windmill", new BuildKind { Name = "Ветряная мельница", Wood = 20, Planks = 16, Stone = 12, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Мельница поворачивает крылья навстречу ветру. Каждая доставка еды с ферм даёт на 1 больше.", Ok = "Мельница мелет зерно с ферм: каждая доставка еды с ферм даёт на 1 больше" } },   // step U89
+            { "inn", new BuildKind { Name = "Постоялый двор", Wood = 18, Planks = 20, Stone = 10, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Здесь останавливаются путники с торговых кораблей. При дворе есть место ещё для 3 жителей.", Ok = "Путники с кораблей сидят за длинным столом во дворе. При дворе есть место ещё для 3 жителей" } },   // step U92
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
             // and what the restored place does (B[t].restore, time, ok; step U26)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -86,7 +87,7 @@ namespace TerraMir.Core
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
         // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill" };
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -129,7 +130,10 @@ namespace TerraMir.Core
         public Construction(LandShape land, Lands lands, Earthworks works)
         {
             Land = land; Lands = lands; Works = works;
+            works.GateLast = cs => GateLast(cs);   // earthReason's gate rule (step U92)
         }
+
+        public Func<int> InnGuests;   // the travellers staying at the inn now (gst without lv), from the inn's yard (step U93)
 
         // the buildings of a new game, in the prototype's order (bld cells hold their number + 1)
         public void AddStart(string t, int i, int j, bool ruin)
@@ -241,6 +245,7 @@ namespace TerraMir.Core
             if (kind == "museum") { int fn = FindsN(); return fn >= 4 ? "" : "Нужно 4 находки, сейчас " + fn + ". Они записаны в журнале"; }   // step U88
             if (kind == "school") return List.Exists(b => b.T == "house" && b.Done && Math.Max(1, b.Lvl) >= 2) && (Folk != null ? Folk.People.Count : 0) >= 16 ? "" : "Нужны дом второго уровня, где растут дети, и 16 жителей";   // step U90
             if (kind == "windmill") return List.Exists(b => b.T == "farm" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 16 ? "" : "Нужны ферма и 16 жителей";   // step U89
+            if (kind == "inn") return List.Exists(b => b.T == "pier" && b.Done) && List.Exists(b => b.T == "market" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 18 ? "" : "Нужны причал, рынок и 18 жителей";   // step U92
             if (kind == "shipyard") return Lands.FoundC && (Folk != null ? Folk.People.Count : 0) >= 14 ? "" : "Нужны открытая земля на востоке и 14 жителей";   // step U85
             return "";
         }
@@ -362,6 +367,12 @@ namespace TerraMir.Core
             foreach (var b in List) if (!cut && Reached(b.T, b.I, b.J, r0) && !Reached(b.T, b.I, b.J, r)) cut = true;
             foreach (int c in cs) Land.Bld[c] = 0;
             if (cut) return "Здание перекроет проход";
+            // the last open gate of the inn stays free, and the inn needs one in front of its door (step U92)
+            string gw = GateLast(cs, r, r0);
+            if (gw.Length > 0) return gw;
+            if (kind == "inn" && !Gate(i, j, kind).Exists(c => r[c] == 1 && Land.Heights[c] >= 2 && Math.Abs(Land.Heights[c] - h) <= 1 && Land.BridgeAt[c] == 0 && Land.StairCell[c] == 0
+                                                             && Land.Rock[c] == 0 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Land.Obj[c] != 0 && !NatObj(Land.Obj[c]))))
+                return "Перед постоялым двором нужна свободная ровная земля у входа, куда могут дойти путники";
             // the school needs a yard in front of its door: at least two usable cells the residents reach (step U90)
             if (kind == "school" && SchYardUse(i, j, c => r[c] == 1 && Land.Heights[c] >= 2 && Math.Abs(Land.Heights[c] - h) <= 1 && Land.BridgeAt[c] == 0 && Land.StairCell[c] == 0
                                                          && Land.Rock[c] == 0 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Land.Obj[c] != 0 && !NatObj(Land.Obj[c]))).Count < 2)
@@ -370,6 +381,49 @@ namespace TerraMir.Core
         }
 
         public const string SCHOOL_OPEN = "Школа открыта. Весной, осенью и зимой дети приходят сюда днём на уроки, а на переменках бегают по двору. Школа добавляет поселению 3 уюта";
+
+        public const string INN_OPEN = "Постоялый двор открыт. Путники с торговых кораблей идут сюда от причала и сидят за длинным столом во дворе, а вечером один из них играет на скрипке. При дворе есть место ещё для 3 жителей";
+
+        // GATE70: the cells in front of the inn where the travellers come in, and the stable's where its cart drives out
+        static readonly Dictionary<string, int[][]> GATE = new Dictionary<string, int[][]> { { "inn", new[] { new[] { 0, 3 }, new[] { 1, 3 } } }, { "stable", new[] { new[] { 1, 3 }, new[] { 2, 3 } } } };
+
+        // gate70(S, t)
+        public List<int> Gate(int i, int j, string t)
+        {
+            var a = new List<int>();
+            foreach (var g in GATE[t]) if (Land.Inb(i + g[0], j + g[1])) a.Add(Land.Idx(i + g[0], j + g[1]));
+            return a;
+        }
+
+        // gateOk70(c, S): open level ground by the building's own level
+        public bool GateOk(int c, Building s) => Land.Heights[c] >= 2 && Land.Bld[c] == 0 && !Lands.Hidden(c) && Land.BridgeAt[c] == 0 && Land.StairCell[c] == 0
+                                                && Land.Rock[c] == 0 && Land.Obj[c] == 0 && Math.Abs(Land.Heights[c] - Land.Heights[Land.Idx(s.I, s.J)]) <= 1;
+
+        // gateLast70(cs, r): the last open gate (gateUse70: one the residents reach now) of the inn or the stable stays free:
+        // no building, decoration, earthwork or staircase may take it (cs), nor cut the way to it (r, the reach after the
+        // change); "" when it may
+        public string GateLast(List<int> cs, byte[] r = null, byte[] now = null)
+        {
+            foreach (var b in List)
+            {
+                if ((b.T != "inn" && b.T != "stable") || b.Ruin) continue;
+                if (now == null) now = Reach();
+                var rn = now;
+                var ok = Gate(b.I, b.J, b.T).FindAll(c => GateOk(c, b) && rn[c] == 1);
+                if (ok.Count == 0 || !ok.TrueForAll(c => cs.Contains(c) || r != null && r[c] != 1)) continue;
+                bool at = ok.Exists(c => cs.Contains(c));
+                return b.T == "inn" ? (at ? "Здесь вход на постоялый двор: оставьте его свободным" : "Так путники не дойдут до входа на постоялый двор")
+                                    : (at ? "Здесь выезд из конюшни: оставьте его свободным" : "Так телега не сможет выехать из конюшни");
+            }
+            return "";
+        }
+
+        // whether the residents reach one of its gates now (info70's shut, the other way round)
+        public bool GateOpen(Building b)
+        {
+            var now = Reach();
+            return Gate(b.I, b.J, b.T).Exists(c => GateOk(c, b) && now[c] == 1);
+        }
 
         // schYard(S): the row in front of the school (+z), one cell wider on each side, and the two cells beside its front row
         public List<int> SchYard(int i, int j)
@@ -475,6 +529,7 @@ namespace TerraMir.Core
                 int wd = 0, n = 0;
                 var clear = Cells(kind, i, j);
                 if (kind == "school") foreach (int y in SchYard(i, j)) if (Land.Bld[y] == 0) clear.Add(y);   // and the school's yard (step U90)
+                if (kind == "inn" || kind == "stable") foreach (int y in Gate(i, j, kind)) if (Land.Bld[y] == 0) clear.Add(y);   // and the gate (step U92)
                 foreach (int c in clear)
                 {
                     int k = Land.Obj[c];
@@ -538,6 +593,7 @@ namespace TerraMir.Core
             else if (b.T == "shipyard") Toast?.Invoke("Готово: " + d.Name, false);   // step U85
             else if (b.T == "windmill") { Folk?.StartFest(10); Toast?.Invoke(Windmill.READY, false); }   // step U89
             else if (b.T == "school") { Folk?.StartFest(12); Toast?.Invoke(SCHOOL_OPEN, false); }   // step U90
+            else if (b.T == "inn") { Folk?.StartFest(12); Toast?.Invoke(INN_OPEN, false); }   // step U92
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
@@ -652,12 +708,12 @@ namespace TerraMir.Core
         public bool VeryCozy() => HouseN() > 0 && Comfort() >= 2 * ComfortNeed();
 
         // popCap(): five, two more for every finished house (and one more each when very cozy), two more with the
-        // watchtower restored and four with the manor
+        // watchtower restored, four with the manor and three with the inn (step U92)
         public int PopCap()
         {
             int n = Folk.START_FOLK;
             foreach (var b in List) if (b.T == "house") n += 2 * (b.Lvl - (b.Done ? 0 : 1));
-            return n + (VeryCozy() ? HouseN() : 0) + (WorksAs("tower") ? 2 : 0) + (WorksAs("manor") ? 4 : 0);
+            return n + (VeryCozy() ? HouseN() : 0) + (WorksAs("tower") ? 2 : 0) + (WorksAs("manor") ? 4 : 0) + (WorksAs("inn") ? 3 : 0);
         }
 
         // folkPrice(): food a new resident costs
@@ -758,6 +814,12 @@ namespace TerraMir.Core
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
                        + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "")
                        + (b.T == "carpenter" ? " · мебель " + Math.Min(Stock.Furn, GoodsCap()) + " из " + GoodsCap() : b.T == "weaver" ? " · ткань " + Math.Min(Stock.Cloth, GoodsCap()) + " из " + GoodsCap() : "") + upText;
+            if (b.T == "inn")   // info70('inn'), step U92: the travellers, and whether the way to the gate is shut
+            {
+                int gn = InnGuests != null ? InnGuests() : 0;
+                bool shut = !Lands.Hidden(Land.Idx(b.I, b.J)) && !GateOpen(b);
+                return d.Ok + (gn > 0 ? ". Сейчас здесь путников: " + gn : ". Путников пока нет: они приходят с торговым кораблём") + (shut ? ". Вход перед постоялым двором занят: путники с корабля не дойдут" : "");
+            }
             if (b.T == "museum") return "Находок " + FindsN() + " из 20, собрано коллекций " + SetsDone() + " из 5 · уют +" + SetsDone();   // step U88
             if (b.T == "house")
             {
