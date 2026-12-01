@@ -184,12 +184,12 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __cream(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,tint)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||tint===undefined&&!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   const pos=Array.from(g.attributes.position.array), k=tint===undefined?null:new THREE.Color(tint); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:k?pos.map((_,i)=>[k.r,k.g,k.b][i%3]):Array.from(g.attributes.color.array)}; };' +
     '   return [one("icumb",umbM.geometry),one("cone",coneM.geometry,0xd09a50)].concat(CONE_COL.map((c,k)=>one("scoop"+k,scoopM.geometry,c))); },' +
-    // the children's butterfly net (step U106), jump rope (step U107), hoop and its stick (step U109), spinning top (step U110), paper plane (step U111), ball (step U112), tag cap (step U113), blindfold (step U114)
+    // the children's butterfly net (step U106), jump rope (step U107), hoop and its stick (step U109), spinning top (step U110), paper plane (step U111), ball (step U112), tag cap (step U113), blindfold (step U114), paper boat (step U118)
     ' __nets(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; },' +
     // a mesh drawn from both sides (the blindfold band, an open tube): each triangle once more the other way round
     '   two=o=>{ const P=o.pos.slice(), C=o.col.slice(); for(let k=0;k<o.pos.length;k+=9) for(const v of [0,2,1]){ for(let e=0;e<3;e++){ P.push(o.pos[k+v*3+e]); C.push(o.col[k+v*3+e]); } } o.pos=P; o.col=C; return o; };' +
-    '   return [one("net",netM.geometry),one("jrope",jrM.geometry),one("hoop",hpM.geometry),one("hstick",hpStk.geometry),one("top",tpM.geometry),one("pplane",plM.geometry),one("ball",mjM.geometry),one("tgcap",tgCap.geometry),two(one("jmband",jmBand.geometry))]; },' +
+    '   return [one("net",netM.geometry),one("jrope",jrM.geometry),one("hoop",hpM.geometry),one("hstick",hpStk.geometry),one("top",tpM.geometry),one("pplane",plM.geometry),one("ball",mjM.geometry),one("tgcap",tgCap.geometry),two(one("jmband",jmBand.geometry)),one("paper",paperM.geometry)]; },' +
     // the rain barrel's watering can (step U81)
     ' __barrel(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], g0=wcanM.geometry, g=g0.index?g0.toNonIndexed():g0; if(!g.attributes.color) throw new Error("no flat mesh for wcan");' +
     '   return [{t:"wcan",i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}]; },' +

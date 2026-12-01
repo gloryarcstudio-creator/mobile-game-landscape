@@ -17,6 +17,8 @@
 // the seeker counts to ten facing away while the others run and crouch at their places (10 s at most), then it walks to
 // each in turn (round by the base when the way is not straight), the one found runs back; the first find goes into the
 // chronicle. The game ends 2.5 s after the last is found (45 s of seeking at most), or when the seeker or all but one leave.
+// Step U118: paper boats (kidPaper): up to three children on free cells of the low shore, side by side facing the water,
+// crouch and set a boat on it every 14 s (Core/PaperBoats), then stand watching it, swaying, with a hop.
 using System;
 using System.Collections.Generic;
 
@@ -72,6 +74,8 @@ namespace TerraMir.Core
         public int HsGames, HsFound;
         public bool PlayHide;                            // kidTryPlay tries hide-and-seek (LandView sets it, as Leapfrog)
         public Func<int, bool> NearCam;                  // nearCam(c): a find near the camera is told now and then
+        public const int PK_PAPER = 1016;                // h.pk 'paper': paper boats (step U118)
+        public PaperBoats Papers;                        // the boats they set on the water
 
         // the other children playing pk (on c, when given) or on their way to
         int Playing(Kid h, int pk, int c = -1)
@@ -503,6 +507,30 @@ namespace TerraMir.Core
         {
             for (int q = 1; q < G.St.Count; q++) if (G.St[q] != "hid") return false;
             return true;
+        }
+
+        // kidPaper(h): spring or summer (v540 is summer), not late in the day nor in the rain; to a free cell of the low shore
+        // 16 steps away at most; three at most
+        public bool Paper(Kid h)
+        {
+            if (Papers == null || folk.LowShore == null || EveNow() > .6 || Rain != null && Rain(.4) || Playing(h, PK_PAPER) >= KID_CAP[PK_PAPER]) return false;
+            if (!Go(h, x => folk.LowShore(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_PAPER; h.Lc = -1;
+            return true;
+        }
+
+        // kidPose 'paper': .3 toward the water, side by side by slot, facing it; every 14 s (later by 4.3 s a slot) crouched
+        // for 1.4 s, then the boat goes on the water .32 ahead, pushed within .3 of straight out, and the child stands
+        // swaying, hopping a little at first
+        void PaperPose(Kid h, double t, int c, double cx, double cz, double u, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, o = (h.Slot % 3 - 1) * .24, w = u + h.Slot * 4.3, cyc = Math.Floor(w / 14), v = w % 14;
+            h.X = cx + Math.Sin(a) * .3 + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * .3 - Math.Sin(a) * o; h.Rot = a;
+            if (v < 1.4) { lift = land.StandY(h.X, h.Z) - .05; return; }
+            if (h.Lc != cyc) { h.Lc = cyc; Papers?.Launch(h.X + Math.Sin(a) * .32, h.Z + Math.Cos(a) * .32, a + (Mr() - .5) * .6); }
+            h.Rot = a + Math.Sin(t * 1.5 + h.Ph) * .25;
+            hop = v > 1.6 && v < 2.8 ? Math.Abs(Math.Sin(t * 10 + h.Ph)) * .06 : 0;
         }
 
         // whether one of the booth on c's three places falls in the cell x

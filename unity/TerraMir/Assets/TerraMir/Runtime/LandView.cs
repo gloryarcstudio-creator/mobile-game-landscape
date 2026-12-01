@@ -59,6 +59,7 @@ namespace TerraMir
         public Hops Hops { get; private set; }             // step U103: the hopscotch they chalk
         public Nets Nets { get; private set; }             // step U106: the butterflies they catch
         public Tops Tops { get; private set; }             // step U110: their spinning tops
+        public PaperBoats Papers { get; private set; }     // step U118: their paper boats
         public Pens Pens { get; private set; }             // step U75: the rabbits and the goat
         public Rides Rides { get; private set; }           // step U76: the rocking horse and the swing boat
         public Strides Strides { get; private set; }       // step U77: the giant strides and the stilts
@@ -175,7 +176,8 @@ namespace TerraMir
             Hops = new Hops(Land, Lands) { ChronOnce = Folk.ChronOnce, NearCam = Tables.NearCam, Rain = Weather.Rain };   // step U103
             Nets = new Nets { ChronOnce = Folk.ChronOnce, NearCam = Tables.NearCam };                        // step U106
             Tops = new Tops(Land) { ChronOnce = Folk.ChronOnce };                                             // step U110
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Rain = Weather.Rain, Puddles = Puddles, Clods = Clods, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss, Bubbles = Bubbles, Wind = Tables.Wind, Hops = Hops, IceCream = IceCream, Nets = Nets, Leapfrog = true, RollHoops = true, Tops = Tops, PaperPlanes = true, Balls = true, PlayTag = true, PlayBlind = true, Puppets = Puppets, StoryWalk = true, PlayHide = true, NearCam = Tables.NearCam, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U72
+            Papers = new PaperBoats(Land, Sites, Tables.Wind) { ChronOnce = Folk.ChronOnce, Ripple = FishJumps.Ripple };   // step U118
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Rain = Weather.Rain, Puddles = Puddles, Clods = Clods, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss, Bubbles = Bubbles, Wind = Tables.Wind, Hops = Hops, IceCream = IceCream, Nets = Nets, Leapfrog = true, RollHoops = true, Tops = Tops, PaperPlanes = true, Balls = true, PlayTag = true, PlayBlind = true, Puppets = Puppets, StoryWalk = true, PlayHide = true, NearCam = Tables.NearCam, Papers = Papers, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U72
             IceCream.KidWaits = Kids.ConeWait;                                                             // step U105: the seller serves the children too
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
