@@ -87,7 +87,7 @@ namespace TerraMir.Tests
             for (int k = 0; k < 19; k++) p.Update(.05, tt += .05, 12, hall, land);
             Assert.AreEqual(16, p.List.Count, 1, "16 a second");
             Assert.IsTrue(p.List.All(q => q.Y > hy - 1 && System.Math.Abs(q.X - hall.I - 1) < 3 && System.Math.Abs(q.Z - hall.J - 1) < 3));
-            for (int k = 0; k < 140; k++) { p.Update(.05, tt += .05, 12, hall, land); Assert.That(p.List.Count, Is.LessThanOrEqualTo(Petals.MAX)); }
+            for (int k = 0; k < 140; k++) { p.Update(.05, tt += .05, 12, hall, land); Assert.That(p.List.Count, Is.LessThanOrEqualTo(Petals.CAP)); }
             Assert.That(p.List.Count, Is.GreaterThan(40));
             p.Update(.05, tt += .05, 1.9, hall, land);
             int n = p.List.Count;

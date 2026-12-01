@@ -82,7 +82,7 @@ namespace TerraMir
         // rotation.set(t·sp + ph, ph + .7t, .6·t·sp) (three.js order XYZ; with z mirrored x and y turn the other way)
         void DrawPetals(float dt, float t)
         {
-            petals.Update(dt, t, Folk.FestT, View.Sites.Hall, View.Land);
+            petals.Update(dt, t, Folk.FestT, View.Sites.Hall, View.Land, View.Sites.Of70("nhall"));   // step U97: and from the people's hall
             var list = petals.List;
             for (int col = 0; col < Petals.Cols.Length; col++)
             {

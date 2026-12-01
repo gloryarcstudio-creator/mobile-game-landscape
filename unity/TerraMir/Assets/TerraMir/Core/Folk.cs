@@ -68,6 +68,7 @@ namespace TerraMir.Core
             public bool Load;            // f.load: a workshop's worker carries its raw stuff from the store (step U25)
             public string JobPr;         // f.job.pr: the workshop kind whose raw stuff is being worked
             public bool Cheer;           // f.cheer: at the festival by the hall, hopping while it lasts (step U28)
+            public bool FN;              // f.fN: the festival it goes to is at the people's hall (step U97)
             public int FindS = -1, FindI; // f.find: a piece of a collection carried home with the load (step U29)
             public string FindWho;
             public int RestC = -1;       // f.restC: the decoration it rests at or walks to, -1 without (step U48)
@@ -304,7 +305,7 @@ namespace TerraMir.Core
             else if (f.Next == "fest")   // at the festival: face the hall and cheer for 1.4..3 s
             {
                 f.State = "idle"; f.Next = "idle"; f.Cheer = true; f.Wait = 1.4 + R() * 1.6;
-                var h = Sites != null ? Sites.Hall : null;
+                var h = (f.FN ? Sites?.Of70("nhall") : null) ?? Sites?.Hall;   // f.fN && nhB72() || buildings[0] (step U97)
                 if (h != null) f.Rot = Math.Atan2(h.I + 1 - f.X, h.J + 1 - f.Z) + (R() - .5) * .8;
             }
             else if (f.Next == "rest")   // at the decoration: work first, otherwise sit down (step U48)
@@ -397,17 +398,27 @@ namespace TerraMir.Core
                 if (f.Role == null && f.State == "idle" && !f.Rest && f.CarryR == null) f.Wait = Math.Min(f.Wait, .2 + R() * 1.2);
         }
 
-        // seekFest(f): walk to a free cell in front of the hall (or round it), at most 26 steps away
-        bool SeekFest(Person f)
+        // seekFest(f): walk to a free cell in front of the hall (or round it), at most 26 steps away; with the people's
+        // hall (step U97) the nearer of the two is tried first
+        public bool SeekFest(Person f)
         {
-            var h = Sites != null ? Sites.Hall : null;
-            if (h == null) return false;
+            var h0 = Sites != null ? Sites.Hall : null;
+            if (h0 == null) return false;
+            var nb = Sites.Of70("nhall");
+            var hs = new List<Building> { h0 };
+            if (nb != null)
+            {
+                if (Math.Sqrt((nb.I + 1 - f.X) * (nb.I + 1 - f.X) + (nb.J + 1 - f.Z) * (nb.J + 1 - f.Z)) < Math.Sqrt((h0.I + 1 - f.X) * (h0.I + 1 - f.X) + (h0.J + 1 - f.Z) * (h0.J + 1 - f.Z))) hs.Insert(0, nb);
+                else hs.Add(nb);
+            }
             int c0 = CellOf(f);
-            var p = BfsPath(c0, x => FestNear(land, h, x, true));
-            if (p == null || p.Count > 26) p = BfsPath(c0, x => FestNear(land, h, x, false));
-            if (p == null || p.Count > 26) return false;
-            Go(f, p, "fest");
-            return true;
+            foreach (var h in hs)
+            {
+                var p = BfsPath(c0, x => FestNear(land, h, x, true));
+                if (p == null || p.Count > 26) p = BfsPath(c0, x => FestNear(land, h, x, false));
+                if (p != null && p.Count <= 26) { f.FN = h == nb; Go(f, p, "fest"); return true; }
+            }
+            return false;
         }
 
         // ---------- the housewarming (step U17) ----------

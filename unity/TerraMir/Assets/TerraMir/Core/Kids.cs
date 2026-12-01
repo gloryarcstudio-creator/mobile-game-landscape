@@ -112,15 +112,16 @@ namespace TerraMir.Core
         Func<int, bool> Door(Kid h) { var b = h.B; return x => { int i = x % land.W, j = x / land.W; return j == b.J + 2 && (i == b.I || i == b.I + 1) && land.Bld[x] == 0; }; }
         Func<int, bool> Near(Kid h) { var b = h.B; return x => InRing(x, b) && Land(x, b); }
 
-        // kidFest72(): before the hall (the new hall's square comes with it)
-        Func<int, bool> Fest()
+        // kidFest72(): the two rows before the hall, or before the people's hall (step U97), whichever is reached first
+        public Func<int, bool> Fest()
         {
-            var hb = sites.Hall;
+            Building hb = sites.Hall, nb = sites.Of70("nhall");
             return x =>
             {
                 if (land.Bld[x] != 0 || Hgt(x) < 2) return false;
                 int i = x % land.W, j = x / land.W;
-                return hb != null && j >= hb.J + 2 && j <= hb.J + 3 && i >= hb.I - 1 && i <= hb.I + 2;
+                return hb != null && j >= hb.J + 2 && j <= hb.J + 3 && i >= hb.I - 1 && i <= hb.I + 2
+                       || nb != null && j >= nb.J + 3 && j <= nb.J + 4 && i >= nb.I - 2 && i <= nb.I + 3;
             };
         }
 
@@ -485,7 +486,7 @@ namespace TerraMir.Core
                 }
                 else if (h.St == "fest")
                 {
-                    var hb = sites.Hall;   // festHall72: the hall (the new hall comes with it)
+                    var hb = sites.FestHall(h.X, h.Z);   // festHall72: the hall or the people's hall, whichever is nearer (step U97)
                     if (hb != null) h.Rot = Math.Atan2(hb.I + 1 - h.X, hb.J + 1 - h.Z);
                     hop = Math.Abs(Math.Sin(t * 6.5 + h.Ph)) * .16;
                     if (!fest && (h.Wait -= dt) <= 0 && !Go(h, Near(h), "home", 40)) h.Ok = false;

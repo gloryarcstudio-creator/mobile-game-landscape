@@ -146,6 +146,21 @@ namespace TerraMir.Core
 
         public Building Hall => List.Count > 0 ? List[0] : null;
 
+        // bOf70(t): the finished building of a kind, not under the clouds
+        public Building Of70(string t)
+        {
+            var b = List.Find(x => x.T == t && x.Done && !x.Ruin);
+            return b != null && !Lands.Hidden(Land.Idx(b.I, b.J)) ? b : null;
+        }
+
+        // festHall72(x, z): the hall or the people's hall, whichever is nearer (step U97); null when neither stands
+        public Building FestHall(double x, double z)
+        {
+            Building h = Hall, nb = Of70("nhall");
+            if (h == null || nb == null) return nb ?? h;
+            return Math.Sqrt((nb.I + 1 - x) * (nb.I + 1 - x) + (nb.J + 1 - z) * (nb.J + 1 - z)) < Math.Sqrt((h.I + 1 - x) * (h.I + 1 - x) + (h.J + 1 - z) * (h.J + 1 - z)) ? nb : h;
+        }
+
         // indexBuildings(): bld holds each building's number + 1 on the cells it covers
         public void IndexBuildings()
         {
