@@ -282,6 +282,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_HUT) h.Pt += 34;
                 if (h.Pk == PK_LSH) h.Pt += 22;
                 if (h.Pk == PK_WHB) h.Pt += 26;
+                if (h.Pk == PK_BRZ) h.Pt += 10;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -965,6 +966,7 @@ namespace TerraMir.Core
             if (PlayHut && R() < .25 && Hut(h)) return true;            // step U135
             if (PlayLsh && R() < .3 && Lsh(h)) return true;             // step U136
             if (PlayWhb && R() < (WHB.Count > 0 ? .85 : .25) && Whb(h)) return true;   // step U137
+            if (PlayBrz && R() < .4 && Brz(h)) return true;   // step U138 (chizhik, before it in the prototype, is not ported yet)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1092,6 +1094,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_HUT) { HutPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U135
             if (h.Pk == PK_LSH) { LshPose(h, t, c, cx, cz, i, j, u, out lift, out hop); return; }  // step U136
             if (h.Pk == PK_WHB) { WhbPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U137
+            if (h.Pk == PK_BRZ) { BrzPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U138
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1385,6 +1388,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_HUT ? HutOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && HutAt(h.Play) != null
                             : h.Pk == PK_LSH ? LshOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_WHB ? WhbOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && WhbStay(h)
+                            : h.Pk == PK_BRZ ? BrzOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1438,6 +1442,7 @@ namespace TerraMir.Core
             UpdateMel(dt, t);          // updateMel320 (step U134; MelView draws the drawings)
             UpdateHut(dt, t);          // updateHut328 (step U135; NetView draws the huts)
             UpdateWhb();               // updateWhb340 (step U137)
+            UpdateBrz(dt, t);          // updateSplash225 (step U138; NetView draws the drops)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)

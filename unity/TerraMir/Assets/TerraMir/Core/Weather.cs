@@ -55,6 +55,10 @@ namespace TerraMir.Core
 
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
+        // summerPhase325(): v540 keeps summer all year; seasonPos() is 1 + this, the summer's own part, going from 0 to .9 and back
+        // over the year of the valley (SEASON_LEN * 4 = 1440 s of playT); 0 when the weather is off (step U138)
+        public double SummerPhase(double playT) => On ? .9 * (1 - Math.Abs(2 * (Math.Max(0, playT) / 1440.0 % 1) - 1)) : 0;
+
         // skyNow: the evening's sky, then toward the rain's or the fog's (linear light); the fog takes the same colour
         public static double[] Sky(double eve, string cur, double k)
         {
