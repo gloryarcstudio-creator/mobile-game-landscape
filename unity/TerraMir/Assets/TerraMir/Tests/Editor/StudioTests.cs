@@ -54,9 +54,10 @@ namespace TerraMir.Tests
             var f = folk.People[0];
             SitAt(f, c);
             Assert.IsTrue(f.Rest && f.Paint);
-            // banLocal(c, -.12, .32) and the turn toward the canvas in the prototype
-            Assert.AreEqual(14.82, f.X, 1e-9); Assert.AreEqual(16.62, f.Z, 1e-9);
-            Assert.AreEqual(4.294164650805461, f.Rot, 1e-12);
+            // banLocal(c, -.12, .32) and the turn toward the canvas in the prototype (the easel stands at .45)
+            Assert.AreEqual(.45, folk.DecRot(c), 1e-12); Assert.AreEqual(.45, decor.Rot(c), 1e-12);
+            Assert.AreEqual(14.531135318633273, f.X, 1e-9); Assert.AreEqual(16.840338936846205, f.Z, 1e-9);
+            Assert.AreEqual(3.1733683240105646, f.Rot, 1e-12);
             Assert.AreEqual(0.0, f.SitY, 1e-12);
             Assert.That(f.Wait, Is.InRange(14.0, 22.0));
             var q = ea.PaintS[c];
@@ -131,9 +132,9 @@ namespace TerraMir.Tests
                    * Matrix4x4.Translate(new Vector3(0, .52f, -.055f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)(.12 * Mathf.Rad2Deg), Vector3.right))
                    * Matrix4x4.Translate(new Vector3(0, -.138f, -.009f));
             var sun = cv.MultiplyPoint3x4(new Vector3(.1f, .215f, -.004f));
-            Assert.AreEqual(14.461600188177062, sun.x, 1e-4); Assert.AreEqual(1.7980025713392194, sun.y, 1e-4); Assert.AreEqual(-16.359730736962245, sun.z, 1e-4);
+            Assert.AreEqual(14.518483775802835, sun.x, 1e-4); Assert.AreEqual(1.7980025713392194, sun.y, 1e-4); Assert.AreEqual(-16.469080228468954, sun.z, 1e-4);
             var sky = cv.MultiplyPoint3x4(new Vector3(0, .115f, 0));
-            Assert.AreEqual(14.469600174362538, sky.x, 1e-4); Assert.AreEqual(1.6982428589246772, sky.y, 1e-4); Assert.AreEqual(-16.459730736962246, sky.z, 1e-4);
+            Assert.AreEqual(14.431918783831616, sky.x, 1e-4); Assert.AreEqual(1.6982428589246772, sky.y, 1e-4); Assert.AreEqual(-16.51978034625965, sky.z, 1e-4);
         }
 
         [Test]

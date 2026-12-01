@@ -883,9 +883,12 @@ namespace TerraMir.Core
         public void BanLocal(int c, double lx, double lz, out double x, out double z)
         {
             int i = c % land.W, j = c / land.W;
-            double r = Decor.QuarterTurns(i, j) * Math.PI / 2;
+            double r = DecRot(c);
             x = i + .5 + lx * Math.Cos(r) + lz * Math.Sin(r); z = j + .5 - lx * Math.Sin(r) + lz * Math.Cos(r);
         }
+        // decRot(c) for the places residents use: the easel stands at .45, the rest a quarter turn by the cell's hash (as
+        // Decor.Rot; the shore ones come with the jetty)
+        public double DecRot(int c) => land.Obj[c] == T_EASEL ? .45 : Decor.QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
         double EveNow() => Eve != null ? Eve() : 0;
 
         // hamOk(): not in the evening (winter and rain come with the seasons and the weather)
@@ -948,7 +951,7 @@ namespace TerraMir.Core
         public void Sit(Person f)
         {
             int c = f.RestC, k = land.Obj[c], i = c % land.W, j = c / land.W;
-            double a = Decor.QuarterTurns(i, j) * Math.PI / 2;
+            double a = DecRot(c);
             if (k == T_HAMMOCK)
             {
                 if (!HamOk()) { EndRest(f); f.Wait = .3; return; }
