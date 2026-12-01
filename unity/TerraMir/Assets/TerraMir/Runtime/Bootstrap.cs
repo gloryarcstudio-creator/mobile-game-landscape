@@ -108,6 +108,8 @@ namespace TerraMir
             wheel.View = view;
             var fishv = view.gameObject.AddComponent<FishView>();       // step U69: jumping fish, splash rings
             fishv.View = view;
+            var kidv = view.gameObject.AddComponent<KidView>();         // step U72: the children
+            kidv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

@@ -1,0 +1,242 @@
+// The children (step U72), the base of the prototype's updateKids without their games: every 2.5 s each upgraded house
+// (level 2 and up, finished, not under the clouds) keeps a child, a third-level house two, eight at most in the valley
+// (homeOut); the first child goes into the chronicle and is told (kid1), eight children too (kid8). A child appears by
+// its house, runs to a spot in front of it now and then and stands bobbing in between, walks back when it has strayed,
+// goes in at the door in the evening (shrinking away inside) and comes out again in the morning, and runs to the hall to
+// cheer at a festival. The games (sandpits, slides, swings and the rest) come in the next steps; the rain that also sends
+// them in comes with the weather, the may tree and the school with the seasons.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Kids
+    {
+        public const int KID_N = 8;
+        public static readonly int[] KID_COL = { 0xf2a65a, 0x6fb3e0, 0xf06f8f, 0x8cc65a, 0xb58be0, 0xf2d04f, 0x5fc7b5, 0xe8845a };
+        public const string TOAST = "В улучшенном доме подрос ребёнок. Дети бегают у дома, а песочницы и горки из списка украшений им особенно нравятся";
+
+        public sealed class Kid
+        {
+            public Building B;                           // h.b: its house
+            public int K, Pi, Play = -1, Slot, Col;
+            public double X, Z, Y, Gy, Tx, Tz, Wait, Rot, Ph, Grow, Think, Pt, T0, Tilt;
+            public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
+            public string St = "home", Next = "", Pk;
+            public List<int> Path;
+        }
+
+        public readonly List<Kid> List = new List<Kid>();
+        public Func<double> Eve;                         // eve
+        public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
+        public event Action<string, float> Toast;
+        readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
+        double kidT;
+
+        public Kids(Folk folk, LandShape land, Lands lands, Construction sites, int seed = 71)
+        {
+            this.folk = folk; this.land = land; this.lands = lands; this.sites = sites; rnd = new Random(seed);
+            for (int k = 0; k < KID_N; k++) List.Add(new Kid { K = k, Ph = k * 2.3, Col = KID_COL[k] });
+        }
+
+        double R() => rnd.NextDouble();
+        double EveNow() => Eve != null ? Eve() : 0;
+        static double Clamp(double x, double a, double b) => Math.Max(a, Math.Min(b, x));
+        int Hgt(int c) => land.Heights[c];
+
+        // kidLand(c, b): a free cell of land on the house's level or next to it
+        public bool Land(int c, Building b) =>
+            Hgt(c) >= 2 && Math.Abs(Hgt(c) - Hgt(land.Idx(b.I, b.J))) <= 1 && land.Bld[c] == 0 && !lands.Hidden(c) && land.BridgeAt[c] == 0
+            && land.StairCell[c] == 0 && (land.Obj[c] == 0 || land.Obj[c] == 10) && !(Busy != null && Busy(c));
+
+        // kidSpot(b): somewhere to stand by the house, mostly in front of it; else any free cell close by
+        public double[] Spot(Building b)
+        {
+            for (int n = 0; n < 14; n++)
+            {
+                bool front = R() < .75;
+                double x = front ? b.I - .6 + R() * 3.2 : (R() < .5 ? b.I - 1 : b.I + 2) + R();
+                double z = front ? b.J + 2 + R() * .95 : b.J + R() * 2.9;
+                int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
+                if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue;
+                return new[] { Clamp(x, i + .15, i + .85), Clamp(z, j + .15, j + .85) };
+            }
+            var L = new List<int[]>();
+            for (int j = b.J - 2; j <= b.J + 3; j++)
+                for (int i = b.I - 2; i <= b.I + 3; i++)
+                    if (land.Inb(i, j) && Land(land.Idx(i, j), b)) L.Add(new[] { i, j });
+            if (L.Count == 0) return null;
+            var q = L[(int)Math.Floor(R() * L.Count)];
+            return new[] { q[0] + .2 + R() * .6, q[1] + .2 + R() * .6 };
+        }
+
+        // inRing(c, b): the ring of cells round the building
+        bool InRing(int c, Building b)
+        {
+            int g = Construction.Big(b.T) ? 1 : 0, i = c % land.W, j = c / land.W;
+            return i >= b.I - 1 - g && i <= b.I + 2 + g && j >= b.J - 1 - g && j <= b.J + 2 + g && land.Bld[c] == 0;
+        }
+
+        Func<int, bool> Door(Kid h) { var b = h.B; return x => { int i = x % land.W, j = x / land.W; return j == b.J + 2 && (i == b.I || i == b.I + 1) && land.Bld[x] == 0; }; }
+        Func<int, bool> Near(Kid h) { var b = h.B; return x => InRing(x, b) && Land(x, b); }
+
+        // kidFest72(): before the hall (the new hall's square comes with it)
+        Func<int, bool> Fest()
+        {
+            var hb = sites.Hall;
+            return x =>
+            {
+                if (land.Bld[x] != 0 || Hgt(x) < 2) return false;
+                int i = x % land.W, j = x / land.W;
+                return hb != null && j >= hb.J + 2 && j <= hb.J + 3 && i >= hb.I - 1 && i <= hb.I + 2;
+            };
+        }
+
+        int CellAt(double x, double z) => Guide.CellAt(land, x, z);
+
+        // kidGo(h, goal, next, max)
+        bool Go(Kid h, Func<int, bool> goal, string next, int max)
+        {
+            var p = folk.BfsPath(CellAt(h.X, h.Z), goal);
+            if (p == null || p.Count > max) return false;
+            h.Path = p; h.Pi = 0; h.Next = next; h.St = "walk";
+            return true;
+        }
+
+        // kidArrive(h, t)
+        void Arrive(Kid h, double t)
+        {
+            h.Path = null;
+            if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
+            else if (h.Next == "in") h.St = "in";
+            else { h.St = "home"; h.Tx = h.X; h.Tz = h.Z; h.Wait = 1 + R() * 3; }
+        }
+
+        // kidTryPlay(h): the games come in the next steps
+        bool TryPlay(Kid h) => false;
+
+        // homeOut(list, cap, kids): a child keeps its house while the house stands and has room; the others take one with room
+        void HomeOut(List<Building> list, Func<Building, int> cap)
+        {
+            var n = new Dictionary<Building, int>();
+            foreach (var h in List)
+            {
+                if (h.B == null) continue;
+                n.TryGetValue(h.B, out int m);
+                if (list.Contains(h.B) && m < cap(h.B)) n[h.B] = m + 1;
+                else { h.B = null; h.Ok = false; }
+            }
+            foreach (var h in List)
+            {
+                if (h.B != null) continue;
+                var b = list.Find(x => (n.TryGetValue(x, out int m) ? m : 0) < cap(x));
+                if (b != null) { h.B = b; h.Ok = false; n[b] = (n.TryGetValue(b, out int m2) ? m2 : 0) + 1; }
+            }
+        }
+
+        static int Lvl(Building b) => b.Lvl > 0 ? b.Lvl : 1;
+        public int WithHome() { int k = 0; foreach (var h in List) if (h.B != null) k++; return k; }
+
+        // updateKids(dt, t)
+        public void Update(double dt, double t)
+        {
+            if ((kidT -= dt) <= 0)
+            {
+                kidT = 2.5;
+                HomeOut(sites.List.FindAll(b => b.T == "house" && b.Done && Lvl(b) >= 2 && !lands.Hidden(land.Idx(b.I, b.J))), b => Lvl(b) >= 3 ? 2 : 1);
+                if (!folk.ChronKeys.Contains("kid1") && WithHome() > 0) { folk.ChronOnce("kid1"); Toast?.Invoke(TOAST, 6f); }
+                if (WithHome() >= KID_N) folk.ChronOnce("kid8");
+            }
+            bool wantIn = EveNow() > .7, fest = folk.FestT > 2 && sites.Hall != null;
+            foreach (var h in List)
+            {
+                h.Shown = false;
+                if (h.B == null) { h.St = "home"; h.Play = -1; continue; }
+                var b = h.B;
+                if (!h.Ok)
+                {
+                    var p = Spot(b); if (p == null) continue;
+                    h.X = h.Tx = p[0]; h.Z = h.Tz = p[1]; h.Ok = true; h.Grow = 0; h.St = wantIn ? "in" : "home"; h.Path = null; h.Play = -1;
+                    h.Wait = 1 + R() * 3; h.Think = R();
+                }
+                if (!fest) h.Fested = false;
+                if ((h.Think -= dt) <= 0)
+                {
+                    h.Think = .8 + R() * .6;
+                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in")) { h.Play = -1; if (!Go(h, Door(h), "in", 40)) h.St = "in"; }
+                    else if (!wantIn && h.St == "in" && h.Grow <= .01 && R() < .35)
+                    {
+                        var p = Land(CellAt(b.I + 1, b.J + 2.15), b) ? new double[] { b.I + 1, b.J + 2.15 } : Spot(b);
+                        if (p != null)
+                        {
+                            h.X = p[0]; h.Z = p[1]; h.St = "home";
+                            var q = Spot(b); h.Tx = q != null ? q[0] : h.X; h.Tz = q != null ? q[1] : h.Z; h.Wait = 0;
+                        }
+                    }
+                    else if (fest && !wantIn && h.St == "home" && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
+                }
+                double hop = 0; h.Tilt = 0;
+                if (h.St == "walk")
+                {
+                    if (h.Pi >= h.Path.Count) Arrive(h, t);
+                    else
+                    {
+                        int tc = h.Path[h.Pi];
+                        if (!folk.Walkable(tc) || land.Bld[tc] != 0 || lands.Hidden(tc)) { h.Ok = false; continue; }
+                        bool last = h.Pi == h.Path.Count - 1;
+                        double o = last ? (h.Next == "play" ? 0 : .3) : .15, tx = tc % land.W + .5 + Math.Sin(h.Ph) * o, tz = tc / land.W + .5 + Math.Cos(h.Ph) * o;
+                        double dx = tx - h.X, dz = tz - h.Z, d = Math.Sqrt(dx * dx + dz * dz), sp = 1.7 * (land.Path[tc] != 0 ? 1.3 : 1) * dt;
+                        if (d <= sp) { h.X = tx; h.Z = tz; if (++h.Pi >= h.Path.Count) Arrive(h, t); }
+                        else { h.X += dx / d * sp; h.Z += dz / d * sp; h.Rot = Math.Atan2(dx, dz); }
+                        hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
+                    }
+                }
+                else if (h.St == "home")
+                {
+                    double dx = h.Tx - h.X, dz = h.Tz - h.Z, d = Math.Sqrt(dx * dx + dz * dz);
+                    if (d < .03)
+                    {
+                        if ((h.Wait -= dt) <= 0)
+                        {
+                            h.Wait = 2 + R() * 5;
+                            double hx = h.X - b.I - 1, hz = h.Z - b.J - 1;
+                            if (Math.Sqrt(hx * hx + hz * hz) > 4.5) { if (!Go(h, Near(h), "home", 40)) h.Ok = false; }
+                            else if (!(R() < .5 && !wantIn && !fest && TryPlay(h)))
+                            {
+                                var p = Spot(b);
+                                if (p != null && Math.Sqrt((p[0] - h.X) * (p[0] - h.X) + (p[1] - h.Z) * (p[1] - h.Z)) < 3.2 && Land(CellAt((h.X + p[0]) / 2, (h.Z + p[1]) / 2), b)) { h.Tx = p[0]; h.Tz = p[1]; }
+                                else if (p == null) h.Ok = false;
+                            }
+                        }
+                        else hop = Math.Sin(t * .5 + h.Ph) > .3 ? Math.Max(0, Math.Sin(t * 5 + h.Ph)) * .07 : 0;
+                    }
+                    else
+                    {
+                        double sp = Math.Min(d, 1.1 * dt); h.X += dx / d * sp; h.Z += dz / d * sp; h.Rot = Math.Atan2(dx, dz);
+                        hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
+                    }
+                }
+                else if (h.St == "fest")
+                {
+                    var hb = sites.Hall;   // festHall72: the hall (the new hall comes with it)
+                    if (hb != null) h.Rot = Math.Atan2(hb.I + 1 - h.X, hb.J + 1 - h.Z);
+                    hop = Math.Abs(Math.Sin(t * 6.5 + h.Ph)) * .16;
+                    if (!fest && (h.Wait -= dt) <= 0 && !Go(h, Near(h), "home", 40)) h.Ok = false;
+                }
+                else if (h.St == "in")
+                {
+                    double dx = b.I + 1 - h.X, dz = b.J + 2.02 - h.Z, d = Math.Sqrt(dx * dx + dz * dz);
+                    if (d > .05 && h.Grow > .01 && d < 1.6)
+                    {
+                        double sp = Math.Min(d, 1.2 * dt); h.X += dx / d * sp; h.Z += dz / d * sp; h.Rot = Math.Atan2(dx, dz);
+                        hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .04;
+                    }
+                    else h.Grow = Math.Max(0, h.Grow - dt * 2.5);
+                }
+                if (h.St != "in") h.Grow = Math.Min(1, h.Grow + dt * 2);
+                if (h.Grow <= .01) continue;
+                h.Gy = land.StandY(h.X, h.Z); h.Y = h.Gy + hop; h.Shown = true;
+            }
+        }
+    }
+}

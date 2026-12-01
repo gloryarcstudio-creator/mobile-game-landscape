@@ -1,0 +1,67 @@
+// Draws and runs the children (step U72) with Core/Kids: the residents' own figures (capsule body, round head, shadow
+// disc from meshes.json) at .6 of their size (the head at .76), each child in its own colour (KID_COL), growing in as it
+// comes out and shrinking away as it goes in, bobbing as it runs and cheers.
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class KidView : MonoBehaviour
+    {
+        public LandView View;
+
+        Mesh body, head, blob;
+        Material bodyMat, headMat, blobMat;
+        readonly Matrix4x4[] bodyM = new Matrix4x4[Kids.KID_N], headM = new Matrix4x4[Kids.KID_N], blobM = new Matrix4x4[Kids.KID_N];
+        readonly Vector4[] cols = new Vector4[Kids.KID_N];
+        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        void Start()
+        {
+            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var tinted = Shader.Find("TerraMir/Tinted"); var blobShader = Shader.Find("TerraMir/Blob");
+            if (json == null || tinted == null || blobShader == null) { Debug.LogError("TerraMir: meshes.json or the Tinted/Blob shaders are missing"); enabled = false; return; }
+            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            {
+                if (d.name == "folkBody") body = FloraView.ToMesh(d, false);
+                else if (d.name == "folkHead") head = FloraView.ToMesh(d, false);
+                else if (d.name == "folkBlob") blob = FloraView.ToMesh(d, false);
+            }
+            if (body == null || head == null || blob == null) { Debug.LogError("TerraMir: meshes.json has no resident meshes"); enabled = false; return; }
+            bodyMat = new Material(tinted) { enableInstancing = true };
+            headMat = new Material(tinted) { enableInstancing = true };
+            headMat.SetVector(ColorId, Lin(0xf0c9a0));
+            blobMat = new Material(blobShader) { enableInstancing = true };
+            var b = Lin(0x10201c); b.a = .2f; blobMat.SetVector(ColorId, b);
+        }
+
+        static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
+        static Quaternion Turn(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.up);       // three.js rotation.y
+        static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
+
+        void Update()
+        {
+            var kids = View.Kids;
+            if (kids == null) return;
+            kids.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
+            int n = 0;
+            foreach (var h in kids.List)
+            {
+                if (!h.Shown) continue;
+                double wx = TerraMath.Wdx(h.X, h.Z), wz = TerraMath.Wdz(h.X, h.Z), g = h.Grow, x = h.X + wx, z = h.Z + wz;
+                bodyM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.6 * g));
+                headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.76 * g));
+                blobM[n] = Matrix4x4.TRS(LandView.ToWorld(x, System.Math.Min(h.Gy, h.Y), z), Turn(h.Rot), Vector3.one * (float)(.6 * g));
+                cols[n] = Lin(h.Col);
+                n++;
+            }
+            if (n == 0) return;
+            props.Clear(); props.SetVectorArray(ColorId, cols);
+            Graphics.DrawMeshInstanced(body, 0, bodyMat, bodyM, n, props, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(head, 0, headMat, headM, n, null, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(blob, 0, blobMat, blobM, n, null, ShadowCastingMode.Off, false);
+        }
+    }
+}
