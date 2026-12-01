@@ -47,6 +47,13 @@
 // hops toward the target (1.2 s), the throw (.5 s): a hit (the target ducks, the ball drops at its feet) or a miss (it
 // dodges, the ball bounces on), the end (1.2 s). The next leader is the target hit, else the catcher. The first freeze seen
 // near the camera goes into the chronicle (sht1) and is told.
+// Step U127: «Цепи кованые» (kidCep, cepSplit, cepPlan, cepPos, cepCalc, cepPose, updateCep263; the prototype's v263): as
+// «Гуси-лебеди», four to six children in two teams (split at random) in two lines facing each other, holding hands. A round
+// of 6.4 s (draws: the gap, the runner, the break, likelier in a short chain, the captive): to the lines (1.2 s), the chant
+// (the calling line hops on four beats, the other twice), the runner steps out and its line closes up (.6 s), the run at
+// the gap (1 s), the hit (.4 s): the chain breaks (the two stagger aside, the runner leads one of them home) or holds (the
+// runner bounces back and joins that line), regroup (1 s), the end (.8 s); the other team calls next. The first hit seen near
+// the camera goes into the chronicle (cep1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1502,6 +1509,291 @@ namespace TerraMir.Core
         public ShtGame ShtShown(double t)
         {
             foreach (var c in SHT.Keys) { var S = ShtCalc(c, t); if (S != null && (S.Links.Count > 0 || S.Ball != null)) return S; }
+            return null;
+        }
+
+        public const int PK_CEP = 1025;                  // h.pk 'cep': «Цепи кованые» (step U127)
+        public const string CEP_CHRON = "cep1";          // «Дети впервые играли в «Цепи кованые»»
+        public const string CEP_TOAST = "«Цепи кованые, раскуйте нас!»: разбег, и цепь держит или рвётся";
+        public const int CEP_LINKS = 8;                  // cepArm: hands drawn at most
+        public const double CEP_END = 6.4;               // a round's length
+        static readonly double[] CEP_T = { 1.2, 2.6, 3.2, 4.2, 4.6, 5.6 };   // the chant, the step out, the run, the hit, the regroup, the end begin
+
+        // cepPlan: the calling team (Ct), the runner from the other, the gap (G: between the G-th and the next in the calling
+        // line), whether the chain breaks (Brk), the captive (Cap: one of the two at the gap)
+        public sealed class CepPlan { public int Ct, Run, G, Cap; public bool Brk; }
+
+        // cepPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean
+        public sealed class CepPt { public double P, Q, Dp, Dq, Hop, Tilt; }
+
+        // CEP: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, the team whose turn it is to call (Turn), the teams (by the place in
+        // the slots' order, in line order: team 0 far, team 1 near), breaks, holds, splits (Games), the plan, where each stood
+        // when the last round ended (From), the sounds made (Nk), told; worked out once a frame (Ct): each child's place (K),
+        // the joined hands (Links: from x, y, z to x, y, z), the stage (Ph: wait, setup, chant, step, run, hit, regroup, end),
+        // the round's time (Q)
+        public sealed class CepGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Turn, Brks, Holds, Games, Nk = -1;
+            public List<int>[] Teams;
+            public CepPlan Plan;
+            public double[][] From;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, CepGame> CEP = new Dictionary<int, CepGame>();
+        public int CepN;                                 // cepN: rounds played
+        public bool PlayCep;                             // «Цепи кованые» is on (the view's children)
+
+        // kidCep(h): as kidGus
+        public bool Cep(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!CEP.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 5 && List.Exists(o => o != h && o.Pk == PK_CEP && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (CEP.Count >= 1 || !Go(h, x => !CEP.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .74), "play", 8)
+                && !Go(h, x => !CEP.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_CEP;
+            if (!CEP.ContainsKey(c))
+                CEP[c] = new CepGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .74) ? 1.35 : HockRoom(c, ux, uz, .62) ? 1.18 : 1, T0 = Now };
+            return true;
+        }
+
+        // cepSplit(S): two teams at random (a shuffle, the first half the far team) and which calls first
+        void CepSplit(CepGame S)
+        {
+            var o = new List<int>();
+            for (int k = 0; k < S.N; k++) o.Add(k);
+            for (int k = o.Count - 1; k > 0; k--) { int j = (int)Math.Floor(Mr() * (k + 1)); int sw = o[k]; o[k] = o[j]; o[j] = sw; }
+            int hf = (S.N + 1) / 2;
+            S.Teams = new[] { o.GetRange(0, hf), o.GetRange(hf, o.Count - hf) };
+            S.Turn = Mr() < .5 ? 0 : 1; S.Games++;
+        }
+
+        // cepPlan(S): the teams split again when they do not fit, the calling team needs two; then the gap, the runner, the
+        // break (likelier in a short chain), the captive
+        CepPlan CepPlanOf(CepGame S)
+        {
+            if (S.Teams == null || S.Teams[0].Count + S.Teams[1].Count != S.N || S.Teams[0].Count == 0 || S.Teams[1].Count == 0) CepSplit(S);
+            int ct = S.Teams[S.Turn].Count >= 2 ? S.Turn : 1 - S.Turn;
+            if (S.Teams[ct].Count < 2) { CepSplit(S); ct = S.Turn; }
+            var A = S.Teams[ct]; var B = S.Teams[1 - ct]; int m = A.Count, g = (int)Math.Floor(Mr() * (m - 1));
+            int run = B[(int)Math.Floor(Mr() * B.Count)];
+            bool brk = Mr() < Math.Max(.3, .75 - .12 * (m - 2));
+            int cap = A[g + (Mr() < .5 ? 0 : 1)];
+            return new CepPlan { Ct = ct, Run = run, G = g, Brk = brk, Cap = cap };
+        }
+
+        // cepLine(m, j, t): the j-th of m in a team's line (t: the near team)
+        static double[] CepLine(int m, int j, int t) => new[] { (j - (m - 1) / 2.0) * .2, t != 0 ? .35 : -.35 };
+
+        // cepPos(S, u): everyone's place at the round's time u, the lines holding hands, the teams after the round (A1: the
+        // calling team, B1: the other)
+        static CepPt[] CepPos(CepGame S, double u, out string ph, out List<List<int>> lines, out List<int> A1, out List<int> B1)
+        {
+            var L = S.Plan; var T = CEP_T; int ct = L.Ct, bt = 1 - ct; var A0 = S.Teams[ct]; var B0 = S.Teams[bt]; var res = new CepPt[S.N];
+            int ri = B0.IndexOf(L.Run); var Bm = B0.Where(k => k != L.Run).ToList();
+            List<int> na, nb;
+            if (L.Brk) { na = A0.Where(k => k != L.Cap).ToList(); nb = new List<int>(Bm); nb.InsertRange(ri, new[] { L.Run, L.Cap }); }
+            else { na = new List<int>(A0); na.Insert(L.G + 1, L.Run); nb = Bm; }
+            double Tq(int tm) => tm != 0 ? .35 : -.35;
+            double[] Hm(List<int> list, int team, int k) => CepLine(list.Count, list.IndexOf(k), team);
+            double fq = Tq(ct), bq = Tq(bt), sg = Math.Sign(fq - bq);
+            string phs = u < T[0] ? "setup" : u < T[1] ? "chant" : u < T[2] ? "step" : u < T[3] ? "run" : u < T[4] ? "hit" : u < T[5] ? "regroup" : "end";
+            double[] ga = Hm(A0, ct, A0[L.G]), gb = Hm(A0, ct, A0[L.G + 1]), Fp = { Hm(B0, bt, L.Run)[0], bq + sg * .12 };
+            double gx = (ga[0] + gb[0]) / 2;
+            double[] Home0(int k) => A0.Contains(k) ? Hm(A0, ct, k) : Hm(B0, bt, k);
+            double[] Home1(int k) => na.Contains(k) ? Hm(na, ct, k) : Hm(nb, bt, k);
+            double[] At4(int k)   // where everybody stands when the hit is over
+            {
+                if (k == L.Run) return L.Brk ? new[] { gx, fq + sg * .1 } : new[] { gx, fq - sg * .16 };
+                if (L.Brk && k == A0[L.G]) return new[] { ga[0] - .07, ga[1] };
+                if (L.Brk && k == A0[L.G + 1]) return new[] { gb[0] + .07, gb[1] };
+                return A0.Contains(k) ? Home0(k) : Hm(Bm, bt, k);
+            }
+            bool AtGap(int k) => k == A0[L.G] || k == A0[L.G + 1];
+            for (int k = 0; k < S.N; k++)
+            {
+                double p, q, dp = 0, dq = 0, hop = 0, tilt = 0; var h0 = Home0(k); int mine = A0.Contains(k) ? ct : bt; double face = -Math.Sign(Tq(mine));
+                if (u < T[0])
+                {
+                    var f = S.From != null && k < S.From.Length && S.From[k] != null ? S.From[k] : h0; double ks = TerraMath.SStep(0, T[0], u);
+                    p = TerraMath.Lerp(f[0], h0[0], ks); q = TerraMath.Lerp(f[1], h0[1], ks);
+                    bool mv = ks > 0 && ks < 1 && Math.Sqrt((h0[0] - f[0]) * (h0[0] - f[0]) + (h0[1] - f[1]) * (h0[1] - f[1])) > .02;
+                    if (mv) { dp = h0[0] - f[0]; dq = h0[1] - f[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; } else dq = face;
+                }
+                else if (u < T[1])
+                {
+                    p = h0[0]; q = h0[1]; dq = face; double v = u - T[0];
+                    if (mine == ct && v < .85) { double b = (v % .2) / .2; hop = Math.Sin(Math.PI * b) * .025; }
+                    else if (mine == bt && v >= .85 && v < 1.25) { double b = ((v - .85) % .2) / .2; hop = Math.Sin(Math.PI * b) * .025; }
+                    if (k == L.Run && v >= 1.25) tilt = .1;
+                }
+                else if (u < T[2])
+                {
+                    double e = TerraMath.SStep(T[1], T[2], u);
+                    if (k == L.Run) { p = TerraMath.Lerp(h0[0], Fp[0], e); q = TerraMath.Lerp(h0[1], Fp[1], e); dq = face; tilt = .15 * e; }
+                    else if (mine == bt) { var h1 = Hm(Bm, bt, k); p = TerraMath.Lerp(h0[0], h1[0], e); q = h0[1]; dq = face; }
+                    else { p = h0[0]; q = h0[1]; dq = face; }
+                }
+                else if (u < T[3])
+                {
+                    double e = (u - T[2]) / (T[3] - T[2]);
+                    if (k == L.Run)
+                    {
+                        double k2 = e * e * (1.6 - .6 * e);
+                        p = TerraMath.Lerp(Fp[0], gx, k2); q = TerraMath.Lerp(Fp[1], fq - sg * .06, k2); dp = gx - Fp[0]; dq = fq - Fp[1]; tilt = .25; hop = Math.Abs(Math.Sin(u * 14)) * .035;
+                    }
+                    else if (mine == bt) { var h1 = Hm(Bm, bt, k); p = h1[0]; q = h1[1]; dq = face; }
+                    else { p = h0[0]; q = h0[1]; dq = face; double br = TerraMath.SStep(.6, .95, e); tilt = (AtGap(k) ? -.2 : -.08) * br; }
+                }
+                else if (u < T[4])
+                {
+                    double e = TerraMath.SStep(T[3], T[4], u); var t4 = At4(k);
+                    if (k == L.Run)
+                    {
+                        p = TerraMath.Lerp(gx, t4[0], e); q = TerraMath.Lerp(fq - sg * .06, t4[1], e); dq = L.Brk ? sg : -sg;
+                        if (!L.Brk) { dq = sg; hop = Math.Sin(Math.PI * e) * .05; tilt = -.2 * (1 - e); } else tilt = .2 * (1 - e);
+                    }
+                    else if (mine == bt) { var h1 = Hm(Bm, bt, k); p = h1[0]; q = h1[1]; dq = face; }
+                    else
+                    {
+                        p = TerraMath.Lerp(h0[0], t4[0], e); q = h0[1]; dq = face;
+                        if (L.Brk && AtGap(k)) { tilt = .25 * Math.Sin(Math.PI * e); hop = .02 * Math.Sin(Math.PI * e); }
+                        else if (!L.Brk && AtGap(k)) tilt = .15 * Math.Sin(Math.PI * e);
+                    }
+                }
+                else
+                {
+                    double e = u < T[5] ? TerraMath.SStep(T[4], T[5], u) : 1; var t4 = At4(k); var h1 = Home1(k);
+                    bool mv = e < 1 && Math.Sqrt((h1[0] - t4[0]) * (h1[0] - t4[0]) + (h1[1] - t4[1]) * (h1[1] - t4[1])) > .03;
+                    p = TerraMath.Lerp(t4[0], h1[0], e); q = TerraMath.Lerp(t4[1], h1[1], e); int fin = na.Contains(k) ? ct : bt;
+                    if (mv) { dp = h1[0] - t4[0]; dq = h1[1] - t4[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; } else dq = -Math.Sign(Tq(fin));
+                }
+                res[k] = new CepPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt };
+            }
+            // who holds hands with whom (in line order)
+            var ls = new List<List<int>>();
+            if (phs == "setup") { if (u > T[0] - .3) { ls.Add(A0); ls.Add(B0); } }
+            else if (phs == "chant") { ls.Add(A0); ls.Add(B0); }
+            else if (phs == "step" || phs == "run") { ls.Add(A0); ls.Add(Bm); }
+            else if (phs == "hit")
+            {
+                if (L.Brk) { ls.Add(A0.GetRange(0, L.G + 1)); ls.Add(A0.GetRange(L.G + 1, A0.Count - L.G - 1)); ls.Add(Bm); }
+                else { ls.Add(A0); ls.Add(Bm); }
+            }
+            else if (phs == "regroup")
+            {
+                if (L.Brk) { ls.Add(na); ls.Add(Bm); ls.Add(new List<int> { L.Run, L.Cap }); }
+                else { ls.Add(A0); ls.Add(Bm); if (u > T[5] - .3) ls.Add(na); }
+            }
+            else { ls.Add(na); ls.Add(nb); }
+            ph = phs; lines = ls; A1 = na; B1 = nb;
+            return res;
+        }
+
+        // cepCalc(c, t): the game worked out once a frame
+        public CepGame CepCalc(int c, double t)
+        {
+            if (!CEP.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_CEP && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .2, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.Teams = null; S.From = null; S.Plan = CepPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+            }
+            double u = t - S.T0;
+            while (u >= CEP_END)
+            {
+                var E0 = CepPos(S, CEP_END - .001, out _, out _, out var nA, out var nB); var L0 = S.Plan;
+                S.From = new double[S.N][]; for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                S.Teams[L0.Ct] = nA; S.Teams[1 - L0.Ct] = nB;
+                if (L0.Brk) S.Brks++; else S.Holds++;
+                S.Turn = 1 - L0.Ct; S.T0 += CEP_END; u = t - S.T0; S.Rd++; CepN++; S.Plan = CepPlanOf(S);
+            }
+            var E = CepPos(S, u, out string ph, out var lines, out _, out _);
+            var Qp = new double[S.N][];
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq, rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : Math.Atan2(ux, uz);
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = v.Tilt, Hop = v.Hop }; Qp[k] = new[] { x, z, v.Hop };
+            }
+            foreach (var line in lines)
+                for (int j = 0; j + 1 < line.Count; j++)
+                {
+                    int ia = line[j], ib = line[j + 1];
+                    var a = ia >= 0 && ia < Qp.Length ? Qp[ia] : null; var b = ib >= 0 && ib < Qp.Length ? Qp[ib] : null;
+                    if (a == null || b == null) continue;
+                    double dx = b[0] - a[0], dz = b[1] - a[1], d = Math.Sqrt(dx * dx + dz * dz);
+                    if (d < .05 || d > .42 * S.Sc) continue;
+                    double nx = dx / d, nz = dz / d, ya = land.StandY(a[0], a[1]) + a[2] + .16, yb = land.StandY(b[0], b[1]) + b[2] + .16;
+                    S.Links.Add(new[] { a[0] + nx * .045, ya, a[1] + nz * .045, b[0] - nx * .045, yb, b[1] - nz * .045 });
+                }
+            int key = S.Rd * 10; double cv = u - CEP_T[0];
+            if (ph == "chant")   // the beats, «Кем из нас?», the name (no sounds in the port yet)
+            {
+                for (int bt = 0; bt < 4; bt++) if (S.Nk < key + 1 + bt && cv >= bt * .2) S.Nk = key + 1 + bt;
+                if (S.Nk < key + 5 && cv >= .85) S.Nk = key + 5;
+                if (S.Nk < key + 6 && cv >= 1.3) S.Nk = key + 6;
+            }
+            if (ph == "hit" && S.Nk < key + 7)
+            {
+                S.Nk = key + 7;
+                if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(CEP_CHRON)) Toast?.Invoke(CEP_TOAST, 3.4f); }
+            }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // cepPose: where the game puts the child; one it leaves out stands in the middle
+        void CepPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = CepCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateCep263's first half: a game no one plays or goes to is dropped
+        public void DropCep()
+        {
+            List<int> gone = null;
+            foreach (var c in CEP.Keys)
+                if (!List.Exists(o => o.Pk == PK_CEP && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) CEP.Remove(c);
+        }
+
+        // updateCep263's second half: the first game's joined hands (the view warps them by its cell)
+        public CepGame CepShown(double t)
+        {
+            foreach (var c in CEP.Keys) { var S = CepCalc(c, t); if (S != null) return S; }
             return null;
         }
 
