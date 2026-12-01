@@ -38,6 +38,7 @@ namespace TerraMir
         public Weaving Weaving { get; private set; }       // step U57: the loom and the basket maker's bench
         public Drops Drops { get; private set; }           // step U58: drops of water
         public Sweep Sweep { get; private set; }           // step U58: the well sweep
+        public Archery Archery { get; private set; }       // step U59: the archery target
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -105,6 +106,7 @@ namespace TerraMir
             Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U57
             Drops = new Drops();                                                                             // step U58
             Sweep = new Sweep(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam, Drops = Drops };         // step U58
+            Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

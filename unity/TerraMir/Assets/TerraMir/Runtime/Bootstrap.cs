@@ -88,6 +88,8 @@ namespace TerraMir
             weave.View = view;
             var sweep = view.gameObject.AddComponent<SweepView>();      // step U58: the well sweep and the drops
             sweep.View = view; sweep.Cam = cam;
+            var archery = view.gameObject.AddComponent<ArcheryView>();  // step U59: the archery target
+            archery.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
