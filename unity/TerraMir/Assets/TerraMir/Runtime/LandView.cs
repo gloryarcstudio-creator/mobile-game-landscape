@@ -47,6 +47,7 @@ namespace TerraMir
         public Puppets Puppets { get; private set; }       // step U64: the puppet theatre
         public Smoke Smoke { get; private set; }           // step U65: smoke puffs
         public Oven Oven { get; private set; }             // step U65: the outdoor oven
+        public Banya Banya { get; private set; }           // step U66: the bath house
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -123,6 +124,7 @@ namespace TerraMir
             Puppets = new Puppets(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U64
             Smoke = new Smoke { Wind = Tables.Wind };                                                        // step U65
             Oven = new Oven(Folk, Land, Lands) { NearCam = Tables.NearCam, Smoke = Smoke };                  // step U65
+            Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
