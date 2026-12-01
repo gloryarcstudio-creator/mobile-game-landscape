@@ -37,6 +37,7 @@ namespace TerraMir
         public Squirrels Squirrels { get; private set; }   // step U150: the squirrels on the trees near the camera
         public Swallows Swallows { get; private set; }     // step U151: the swallows over the summer meadows
         public Heron Heron { get; private set; }           // step U152: the heron at the low shore
+        public Dragonflies Dragonflies { get; private set; }   // step U153: the dragonflies over the ponds
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -205,6 +206,7 @@ namespace TerraMir
             Squirrels = new Squirrels(Land, Lands, Folk) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, ChronOnce = Folk.ChronOnce };   // step U150
             Swallows = new Swallows(Land) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Ok = Hares.Ok, ChronOnce = Folk.ChronOnce };   // step U151
             Heron = new Heron(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, LowShore = Decor.LowShore, WaterRot = Decor.WaterRot, ChronOnce = Folk.ChronOnce };   // step U152
+            Dragonflies = new Dragonflies(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Water = Sites.WaterAt, ChronOnce = Folk.ChronOnce };   // step U153
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

@@ -15,6 +15,8 @@
 // the trees near the camera (Core/Squirrels, updateSquirrels), turned by sqD (YXZ: rot, then pitch), no shadows. Step U151:
 // the swallows over the summer meadows (Core/Swallows, updateSwallows), banking as they swoop, wings beating (scale x).
 // Step U152: the heron at the low shore (Core/Heron, updateHeron), turned by hrD (YXZ), its wings beating while it flies.
+// Step U153: the dragonflies over the ponds (Core/Dragonflies, updateDragonflies), each in its colour, their see-through wings
+// (white at .45, no depth writes, like the prototype's MeshBasicMaterial) flickering; no shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -28,7 +30,11 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh;
+        readonly Matrix4x4[] dfM = new Matrix4x4[Dragonflies.N], dfWM = new Matrix4x4[Dragonflies.N];
+        readonly Vector4[] dfC = new Vector4[Dragonflies.N];
+        readonly MaterialPropertyBlock dfProps = new MaterialPropertyBlock();
+        Material dfWingMat;
         readonly Matrix4x4[] swM = new Matrix4x4[Swallows.N];
         readonly Matrix4x4[] sqM = new Matrix4x4[Squirrels.N];
         readonly Matrix4x4[] doveM = new Matrix4x4[Pigeons.N];
@@ -73,11 +79,15 @@ namespace TerraMir
                 else if (b.Type == "swallow") swMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "heron") heronMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "heron_wings") heronWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dragonfly") dfMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dragonfly_wings") dfWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
             var hc = Lin(Hares.SUMMER);
             for (int k = 0; k < Hares.N; k++) hareC[k] = hc;
+            var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
+            if (blob != null) { dfWingMat = new Material(blob) { enableInstancing = true }; dfWingMat.SetVector(ColorId, new Vector4(1, 1, 1, .45f)); }
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
 
@@ -107,6 +117,31 @@ namespace TerraMir
             Scamper();
             Swoop();
             Wade();
+            Flit();
+        }
+
+        // updateDragonflies' drawing: dfD turned about y alone (z mirrored: it turns the other way), scale max(.001, g) × 1.6, each
+        // body in its colour; the wings on the same place, x scaled as they flicker; no shadows
+        void Flit()
+        {
+            var dfs = View.Dragonflies;
+            if (dfs == null || dfMesh == null) return;
+            dfs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = dfs.Shown;
+            if (n == 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                var A = dfs.At[i];
+                var at = LandView.ToWorld(A[0], A[1], A[2]);
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up);
+                float s = (float)A[4];
+                dfM[i] = Matrix4x4.TRS(at, q, Vector3.one * s);
+                dfWM[i] = Matrix4x4.TRS(at, q, new Vector3(s * (float)A[5], s, s));
+                dfC[i] = Lin(Dragonflies.COL[dfs.Col[i]]);
+            }
+            dfProps.Clear(); dfProps.SetVectorArray(ColorId, dfC);
+            Graphics.DrawMeshInstanced(dfMesh, 0, hareMat, dfM, n, dfProps, ShadowCastingMode.Off, true);
+            if (dfWingMesh != null && dfWingMat != null) Graphics.DrawMeshInstanced(dfWingMesh, 0, dfWingMat, dfWM, n, null, ShadowCastingMode.Off, false);
         }
 
         // updateHeron's drawing: hrD in YXZ order (rot about y, then pitch about x), scale 1.4; the wings (x scaled as they beat)
