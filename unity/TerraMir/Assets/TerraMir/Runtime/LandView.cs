@@ -51,6 +51,7 @@ namespace TerraMir
         public Story Story { get; private set; }           // step U67: the storyteller's bench
         public Waterwheel Waterwheel { get; private set; } // step U68: the water wheel
         public FishJumps FishJumps { get; private set; }   // step U69: jumping fish, splash rings
+        public Jetty Jetty { get; private set; }           // step U70: fishing from the jetty
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -131,6 +132,7 @@ namespace TerraMir
             Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
             Story = new Story(Folk);                                                                         // step U67
             FishJumps = new FishJumps(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U69
+            Jetty = new Jetty(Folk, FishJumps);                                                              // step U70
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };

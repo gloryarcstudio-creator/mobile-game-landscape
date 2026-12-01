@@ -1,6 +1,7 @@
 // Draws the jumping fish and the splash rings (step U69) with Core/FishJumps, from fishmesh.bytes: each fish in the air
 // along its arc, heading where it goes and tipping with it (fjMesh), and each ring on the water spreading and fading
-// (ripples: white, see-through, no depth writes). It runs the fish on each frame.
+// (ripples: white, see-through, no depth writes); the rod in the hands of each resident fishing from a jetty (rodMesh,
+// step U70). It runs the fish on each frame.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -11,9 +12,10 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh fish, ring;
+        Mesh fish, ring, rod;
         Material mat, ringMat;
-        readonly Matrix4x4[] fishM = new Matrix4x4[FishJumps.FJ_N];
+        readonly Matrix4x4[] fishM = new Matrix4x4[FishJumps.FJ_N], rodM = new Matrix4x4[12];
+        readonly System.Collections.Generic.List<Folk.Person> fishers = new System.Collections.Generic.List<Folk.Person>();
         readonly MaterialPropertyBlock ringProps = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
@@ -27,8 +29,9 @@ namespace TerraMir
             {
                 if (b.Type == "fish") fish = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ring") ring = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rod") rod = BuildingView.ToMesh(b, gamma);
             }
-            if (fish == null || ring == null) { Debug.LogError("TerraMir: fishmesh.bytes lacks the fish or the ring"); enabled = false; return; }
+            if (fish == null || ring == null || rod == null) { Debug.LogError("TerraMir: fishmesh.bytes lacks the fish, the ring or the rod"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };
             ringMat = new Material(blob) { renderQueue = 3002 };
         }
@@ -49,6 +52,12 @@ namespace TerraMir
                 fishM[n++] = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), Turn(yaw) * AboutX(pitch), Vector3.one);
             }
             if (n > 0) Graphics.DrawMeshInstanced(fish, 0, mat, fishM, n, null, ShadowCastingMode.Off, false);
+            if (View.Jetty != null)
+            {
+                View.Jetty.Fishers(fishers);
+                for (int k = 0; k < fishers.Count; k++) rodM[k] = FolkView.Body(fishers[k]);
+                if (fishers.Count > 0) Graphics.DrawMeshInstanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
+            }
             foreach (var r in fj.Ripples)
             {
                 if (r.T >= FishJumps.RING_T) continue;
