@@ -188,7 +188,7 @@ namespace TerraMir.Tests
         public void TheHorseRollsInTheDust()
         {
             // hrlPose at some moments of the roll (goldens)
-            var poses = new[] { new[] { .5, 1 }, new[] { 1.5, -1 }, new[] { 2.3, 1 }, new[] { 2.8, -1 }, new[] { 4, 1 }, new[] { 5.8, 1 }, new[] { 6.6, -1 }, new[] { 7.5, 1 }, new[] { 8, 1 }, new[] { 8.9, -1 } };
+            var poses = new[] { new[] { .5, 1 }, new[] { 1.5, -1 }, new[] { 2.3, 1 }, new[] { 2.8, -1 }, new[] { 4.0, 1 }, new[] { 5.8, 1 }, new[] { 6.6, -1 }, new[] { 7.5, 1 }, new[] { 8.0, 1 }, new[] { 8.9, -1 } };
             const string POSES = "0.302017,0,0.173867;0.112808,-0.458789,0;0.11,2.25,0;0.11,-3.194534,0;0.11,3.14573,0;0.11,2.25,0;0.164,-1.074074,-0.202254;0.36,0.01462,0;0.36,-0.012022,0;0.36,0,0";
             Near(POSES, string.Join(";", poses.Select(q => string.Join(",", Stable.Pose(q[0], (int)q[1]).Select(F)))), "hrlPose");
 
