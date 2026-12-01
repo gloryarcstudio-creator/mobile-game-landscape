@@ -86,6 +86,8 @@ namespace TerraMir
             bench.View = view;
             var weave = view.gameObject.AddComponent<WeaveView>();      // step U57: the loom and the basket maker's bench
             weave.View = view;
+            var sweep = view.gameObject.AddComponent<SweepView>();      // step U58: the well sweep and the drops
+            sweep.View = view; sweep.Cam = cam;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
