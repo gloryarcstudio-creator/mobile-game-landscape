@@ -168,10 +168,10 @@ namespace TerraMir.Tests
         public void TheLook()
         {
             var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes);
-            // then the hare (step U144), the deer and its antlers (U145), the cat and its tail (U146), the sheep (U147)
-            CollectionAssert.AreEqual(new[] { "hen", "rooster", "rooster_wing", "turkey", "turkey_fan", "turkey_wing", "hare", "deer", "deer_antlers", "cat", "cat_tail", "sheep" },
+            // then the hare (step U144), the deer and its antlers (U145), the cat and its tail (U146), the sheep (U147), the duck (U148)
+            CollectionAssert.AreEqual(new[] { "hen", "rooster", "rooster_wing", "turkey", "turkey_fan", "turkey_wing", "hare", "deer", "deer_antlers", "cat", "cat_tail", "sheep", "duck" },
                                       list.Select(m => m.Type).ToArray());
-            CollectionAssert.AreEqual(new[] { 660, 1008, 36, 756, 648, 36, 648, 588, 144, 804, 36, 636 }, list.Select(m => m.N).ToArray());
+            CollectionAssert.AreEqual(new[] { 660, 1008, 36, 756, 648, 36, 648, 588, 144, 804, 36, 636, 552 }, list.Select(m => m.N).ToArray());
         }
     }
 }

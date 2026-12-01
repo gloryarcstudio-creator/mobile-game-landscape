@@ -10,6 +10,7 @@
 // size as they grow in or fade, the first one with its antlers on the same matrix. Step U146: the cats by the houses (Core/Cats,
 // updateCats), 1.25 times the size, each in its coat (tinted per instance), the tail on the body at (0, .075, -.11). Step U147:
 // the sheep by the weaver's and the farms (Core/Sheep, updateSheep), turned by rotation (head's tilt, rot, 0), growing in.
+// Step U148: the ducks by the shore (Core/Ducks, updateDucks), bobbing and rocking on the water.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -23,7 +24,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh;
+        readonly Matrix4x4[] duckM = new Matrix4x4[Ducks.N];
         readonly Matrix4x4[] sheepM = new Matrix4x4[Flock.N];
         readonly Matrix4x4[] catM = new Matrix4x4[Cats.N], catTM = new Matrix4x4[Cats.N];
         readonly Vector4[] catC = new Vector4[Cats.N];
@@ -58,6 +60,7 @@ namespace TerraMir
                 else if (b.Type == "cat") catMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cat_tail") catTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "sheep") sheepMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "duck") duckMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -87,6 +90,24 @@ namespace TerraMir
             Graze();
             Purr();
             Bleat();
+            Quack();
+        }
+
+        // updateDucks' drawing: rotation (rock, rot, 0) in XYZ order; the ducks not out are not drawn (the prototype shrinks them)
+        void Quack()
+        {
+            var ducks = View.Ducks;
+            if (ducks == null || duckMesh == null) return;
+            ducks.Update(Mathf.Min(Time.deltaTime, .1f));
+            int n = 0;
+            foreach (var d in ducks.List)
+            {
+                if (!d.Ok) continue;
+                Ducks.Pose(d, Time.time, out double x, out double y, out double z, out double rock);
+                var q = Quaternion.AngleAxis(-(float)rock * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)d.Rot * Mathf.Rad2Deg, Vector3.up);
+                duckM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
+            }
+            if (n > 0) Graphics.DrawMeshInstanced(duckMesh, 0, mat, duckM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateSheep's drawing (aniD, YXZ order): rotation y rot, then x tl, scale max(.01, grow)
