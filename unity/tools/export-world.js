@@ -187,6 +187,9 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __voy(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], F=(t,mesh)=>{ const g0=mesh.geometry, g=g0.index?g0.toNonIndexed():g0; if(!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     '   return [F("ship",voyMesh),F("trade",shipMesh),F("mark",wishMesh)]; },' +
+    // the forest, stone and stilt houses at levels 1 and 2 in their three variants (step U100): GEO.bay_<style><level>_v<n>
+    ' __houses(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], out=[]; for(const s of ["forest","stone","stilt"]) for(const l of [1,2]) for(let v=0;v<3;v++){ const g0=GEO["bay_"+s+l+"_v"+v], g=g0&&g0.index?g0.toNonIndexed():g0;' +
+    '   if(!g||!g.attributes.color) throw new Error("no flat mesh for bay_"+s+l+"_v"+v); out.push({t:"bld_house_"+s+l+"_v"+v,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}); } return out; },' +
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]})),chims:Object.keys(CHIMNEY).map(k=>({k,v:CHIMNEY[k]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
@@ -259,6 +262,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const umbs = await page.evaluate(() => window.__game.__umb());
   const barrel = await page.evaluate(() => window.__game.__barrel());
   const voyM = await page.evaluate(() => window.__game.__voy());
+  const houses = await page.evaluate(() => window.__game.__houses());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -316,6 +320,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('umbmesh.bytes', umbs);             // the umbrella in its seven colours (step U80)
   writeTMB('barrelmesh.bytes', barrel);        // the watering can (step U81)
   writeTMB('shipmesh.bytes', voyM);            // the shipyard's ship (step U87), the trade ship and its marker (U91)
+  writeTMB('housemesh.bytes', houses);         // the forest, stone and stilt houses, levels 1–2, variants 0–2 (step U100)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));

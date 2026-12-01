@@ -27,6 +27,7 @@ namespace TerraMir.Core
         public double NextTrip;
         public bool StiltPlan;               // bay.licensed.stiltPlan: the boardwalk is mended
         public bool Stones;                  // bay.stones: stone is known (a quarry was finished; step U42)
+        public readonly HashSet<string> Licensed = new HashSet<string>();   // bay.licensed[style]: a house of that style was upgraded on the map (step U100)
         double clock;                        // bayClock
 
         readonly LandShape land; readonly Construction sites; readonly Stock stock;

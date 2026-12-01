@@ -27,6 +27,7 @@ namespace TerraMir.Core
         public int lvl;
         public bool ruin;
         public int workers;
+        public bool newTier;          // b.newTier (step U100)
     }
 
     [Serializable]
@@ -43,6 +44,7 @@ namespace TerraMir.Core
         public bool project, projectDone;   // bay.project: the harbour office (step U21)
         public double ends;                 // when it opens, Date.now() milliseconds
         public bool stones;                 // bay.stones (step U42)
+        public string[] licensed;           // bay.licensed: the house styles that may be built at level 2 (step U100)
     }
 
     [Serializable]
@@ -99,7 +101,7 @@ namespace TerraMir.Core
             for (int k = 0; k < b.Length; k++)
             {
                 var x = sites.List[k];
-                b[k] = new SavedBuilding { t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x) };
+                b[k] = new SavedBuilding { t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
@@ -139,7 +141,7 @@ namespace TerraMir.Core
             int cargo = y.Cargo;
             foreach (var f in folk.People) if (f.BayParcel && f.CarryR != null) cargo += f.CarryN;
             return new SavedBay { phase = y.Phase, route = y.Route.ToArray(), leg = y.Leg, legTime = y.LegTime, cargo = cargo, deliveries = y.Deliveries, nextTrip = y.NextTrip, stilt = y.StiltPlan,
-                                  project = y.HasProject, projectDone = y.ProjectDone, ends = y.ProjectEnds, stones = y.Stones };
+                                  project = y.HasProject, projectDone = y.ProjectDone, ends = y.ProjectEnds, stones = y.Stones, licensed = new List<string>(y.Licensed).ToArray() };
         }
 
         static void ApplyBay(SavedBay s, Bay y, int n)
@@ -147,6 +149,8 @@ namespace TerraMir.Core
             y.Phase = "home"; y.Route = new List<int>(); y.Leg = 0; y.LegTime = 0; y.Cargo = 0; y.Deliveries = 0; y.NextTrip = 0; y.StiltPlan = false;
             y.HasProject = false; y.ProjectDone = false; y.ProjectEnds = 0;
             y.Stones = s != null && s.stones;
+            y.Licensed.Clear();
+            if (s != null && s.licensed != null) foreach (var st in s.licensed) if (st == "cottage" || st == "forest" || st == "stone" || st == "stilt") y.Licensed.Add(st);
             if (s == null || string.IsNullOrEmpty(s.phase)) return;
             if (s.phase != "home" && s.phase != "outbound" && s.phase != "visit" && s.phase != "inbound" && s.phase != "docked") return;
             y.Phase = s.phase;
@@ -214,7 +218,7 @@ namespace TerraMir.Core
                 sites.List.Add(new Building
                 {
                     T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
-                    Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1),
+                    Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
                 });
             sites.IndexBuildings();
             foreach (var b in sites.List) if (b.T == "shipyard" || b.T == "boats") b.Rot = sites.YardRot(b.I, b.J);   // addBuildingMesh: b.rot = yardRot (steps U85, U98)
@@ -239,6 +243,7 @@ namespace TerraMir.Core
             {
                 ApplyBay(s.bay, folk.Bay, n);
                 if (sites.WorksAs("quarry") || st.Stone > 0) folk.Bay.Stones = true;   // load(): bay.stones
+                foreach (var b in sites.List) if (b.T == "house" && b.Done && b.Lvl >= 2) folk.Bay.Licensed.Add(b.Style ?? "cottage");   // and bay.licensed (step U100)
             }
             var jr = folk.Journal;
             if (jr != null)

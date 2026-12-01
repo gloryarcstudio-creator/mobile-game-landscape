@@ -55,6 +55,10 @@ namespace TerraMir
                     if (b.Type == "blades") blades = BuildingView.LocalMesh(b, gamma);
                     else meshes[MeshName(b.Type, b.I, b.J)] = BuildingView.LocalMesh(b, gamma);
                 }
+            // the forest, stone and stilt houses at levels 1 and 2, three variants each (step U100): GEO.bay_<style><level>_v<n>
+            var houses = Resources.Load<TextAsset>("TerraMir/housemesh");
+            if (houses == null) Debug.LogError("TerraMir: Resources/TerraMir/housemesh.bytes is missing");
+            else foreach (var b in BuildingMesh.Read(houses.bytes)) meshes[b.Type] = BuildingView.LocalMesh(b, gamma);
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
         }
@@ -83,7 +87,7 @@ namespace TerraMir
             return m;
         }
 
-        static string MeshName(string t, int i, int j, int lvl = 1) => Construction.MeshName(t, i, j, lvl);
+        static string MeshName(string t, int i, int j, int lvl = 1, string style = null) => Construction.MeshName(t, i, j, lvl, style);
 
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
@@ -103,7 +107,7 @@ namespace TerraMir
                 if (q < View.StartBuildings && (b.Ruin || !Construction.Kinds.TryGetValue(b.T, out var sk) || sk.Restore == null)) continue;   // BuildingView draws it
                 if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
-                if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
+                if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 Vector3 scale;
                 if (!b.Done) scale = new Vector3(1, (float)(.1 + .9 * System.Math.Min(1, b.Prog)), 1);
