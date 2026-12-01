@@ -65,6 +65,7 @@ namespace TerraMir
         public Puddles Puddles { get; private set; }       // step U83: the puddles after the rain
         public Clods Clods { get; private set; }           // step U83: splashes, and the clods of step U84
         public Voyage Voyage { get; private set; }         // step U86: the shipyard's voyages to the lands under the clouds
+        public Windmill Windmill { get; private set; }     // step U89: the windmill's cap and sails
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -170,6 +171,7 @@ namespace TerraMir
             };
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
+            Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))

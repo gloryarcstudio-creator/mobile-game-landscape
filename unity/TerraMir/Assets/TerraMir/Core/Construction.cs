@@ -62,6 +62,7 @@ namespace TerraMir.Core
             { "explorer", new BuildKind { Name = "Дом исследователей", Wood = 6, Planks = 12, Time = 6, Max = 2, One = true, Desc = "Исследователи идут к краю облаков и открывают скрытую землю на востоке." } },   // step U31
             { "museum", new BuildKind { Name = "Кабинет находок", Wood = 8, Planks = 8, Stone = 6, Time = 7, One = true, Desc = "Здесь хранят находки жителей, и свободные жители приходят их рассматривать. Каждая собранная коллекция добавляет 1 уют." } },   // step U88
             { "shipyard", new BuildKind { Name = "Верфь", Wood = 14, Planks = 18, Stone = 10, Time = 10, One = true, Desc = "Главное здание у воды, площадка 4×4. На верфи строят корабль, и он уплывает к далёким землям под облаками." } },   // step U85
+            { "windmill", new BuildKind { Name = "Ветряная мельница", Wood = 20, Planks = 16, Stone = 12, Time = 12, One = true, Desc = "Главное здание, площадка 4×4. Мельница поворачивает крылья навстречу ветру. Каждая доставка еды с ферм даёт на 1 больше.", Ok = "Мельница мелет зерно с ферм: каждая доставка еды с ферм даёт на 1 больше" } },   // step U89
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
             // and what the restored place does (B[t].restore, time, ok; step U26)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -84,7 +85,7 @@ namespace TerraMir.Core
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
         // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard" };
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "windmill" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -237,6 +238,7 @@ namespace TerraMir.Core
             if (kind == "sawmill") return List.Exists(b => b.T == "lumber" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 7 ? "" : "Нужны дом лесорубов и 7 жителей";
             if (kind == "explorer") return Lands.Found && (Folk != null ? Folk.People.Count : 0) >= 12 ? "" : "Нужны открытый остров и 12 жителей";
             if (kind == "museum") { int fn = FindsN(); return fn >= 4 ? "" : "Нужно 4 находки, сейчас " + fn + ". Они записаны в журнале"; }   // step U88
+            if (kind == "windmill") return List.Exists(b => b.T == "farm" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 16 ? "" : "Нужны ферма и 16 жителей";   // step U89
             if (kind == "shipyard") return Lands.FoundC && (Folk != null ? Folk.People.Count : 0) >= 14 ? "" : "Нужны открытая земля на востоке и 14 жителей";   // step U85
             return "";
         }
@@ -498,6 +500,7 @@ namespace TerraMir.Core
             else if (b.T == "tools") Toast?.Invoke("Мастерская готова: любая работа теперь идёт быстрее", false);   // step U40
             else if (b.T == "museum") { Folk?.StartFest(10); Toast?.Invoke("Кабинет находок открыт: жители приходят посмотреть на коллекции. Каждая собранная коллекция добавляет 1 уют", false); }   // step U88
             else if (b.T == "shipyard") Toast?.Invoke("Готово: " + d.Name, false);   // step U85
+            else if (b.T == "windmill") { Folk?.StartFest(10); Toast?.Invoke(Windmill.READY, false); }   // step U89
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s

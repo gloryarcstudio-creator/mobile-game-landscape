@@ -131,6 +131,18 @@ namespace TerraMir
                 Graphics.DrawMesh(blades, Matrix4x4.TRS(at, Quaternion.Euler(0, 0, Time.time * 1.1f * Mathf.Rad2Deg), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 
+            // updateWindmill: the windmill's cap turned to the wind and its sails spinning (step U89)
+            var wm = View.Windmill != null ? View.Windmill.Update(dt) : null;
+            if (wm != null && meshes.TryGetValue("wm_cap", out var capM) && meshes.TryGetValue("wm_sails", out var sailM))
+            {
+                var wv = View.Windmill; var o = Evening.Origin(land, wm.I, wm.J);
+                wv.Cap(o, out double cx, out double cy, out double cz);
+                wv.Hub(o, out double hx, out double hy, out double hz);
+                var yaw = Quaternion.AngleAxis(-(float)(wv.Yaw * Mathf.Rad2Deg), Vector3.up);   // rotation.y
+                Graphics.DrawMesh(capM, Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), yaw, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(sailM, Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), yaw * Quaternion.AngleAxis((float)(wv.Spin * Mathf.Rad2Deg), Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
