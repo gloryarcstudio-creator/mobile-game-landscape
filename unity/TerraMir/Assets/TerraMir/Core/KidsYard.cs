@@ -67,6 +67,15 @@
 // (1 s), the cat prowls round and lunges at a gate, the mouse runs out and in through the lifted gates with the cat
 // closing behind, on the last leg the catch; the swap (1.4 s: the cat takes the nearest ring place, that one becomes the
 // mouse, the mouse the cat). The first catch seen near the camera goes into the chronicle (kosh1) and is told.
+// Step U130: «Лапта» (kidLap, lapRoom, lapPlan, lapPos, lapCalc, lapPose, updateLap271; the prototype's v271): four to seven
+// children on a lawn cell with a field's room across the screen (sc 1.6, 1.3 or 1 by lapRoom 1.3, 1.04, .8): two teams by
+// the place in the slots' order, one batting (the batter on the home line, the rest waiting behind), one fielding. A round
+// (draws: the outcome, run one in two, else tag three in five, else catch; where the ball lands): to place (1.4 s, the ball
+// thrown back, the bat picked up), the toss and the swing, the ball's flight with the nearest fielder running to it and the
+// batter running for the town; run: the throw misses, a second fielder fetches the ball and the batter reaches the town
+// (the next batter up); tag: the throw hits him (the teams swap); catch: caught in the air (the teams swap). The two lines
+// are drawn on the grass. The first round end seen near the camera goes into the chronicle (lap1) and is told. The wild
+// horses and the bison the prototype keeps off the field are not in the port yet.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2272,6 +2281,315 @@ namespace TerraMir.Core
         public KoshGame KoshShown(double t)
         {
             foreach (var c in KOSH.Keys) { var S = KoshCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
+            return null;
+        }
+
+        public const int PK_LAP = 1028;                  // h.pk 'lap': «Лапта» (step U130)
+        public const string LAP_CHRON = "lap1";          // «Дети впервые играли в лапту»
+        public const string LAP_TOAST_CITY = "Лапта: мяч отбит, бегун добежал до города";
+        public const string LAP_TOAST_TAG = "Лапта: бегуна осалили мячом, команды меняются";
+        public const string LAP_TOAST_CATCH = "Лапта: мяч поймали «свечкой», команды меняются";
+        public const double LAP_T0 = 1.4, LAP_HOME = -.55, LAP_CITY = .64;   // the setup's length, the home line, the town
+        static readonly double[][] LAP_WAIT = { new[] { -.75, -.2 }, new[] { -.75, .2 }, new[] { -.82, 0 } };   // the batting team waiting
+
+        // lapPlan: the outcome (O: run, tag, catch), the fielders' spots (FS), the times (toss T0, hit TH, landing TL, the batter
+        // off TS, at the town TR, the throw reaching him TT, the ball fetched TF), where the ball lands (Bp, Bq), the batter's
+        // side (Qr), the fielder running to it (Fi) and the one fetching (Fj), the way from the ball to the runner (Dx, Dz), the
+        // throw's mark (M), where it hits (HT), where the ball rolls (R0, R1), the stages (PH: name, from) and the end
+        public sealed class LapPlan
+        {
+            public string O;
+            public double[][] FS;
+            public double T0, TH, TL, TS, TR, TT, TF, Bp, Bq, Qr, Dx, Dz, End;
+            public int Fi, Fj;
+            public double[] M, HT, R0, R1;
+            public List<(string N, double A)> PH;
+        }
+
+        // LAP: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, runs home and swaps, the teams (A bats, B fields; by the place in the
+        // slots' order) and the batter (Bi), the plan, where each stood when the last round ended (From), the ball and the bat
+        // then (Bf, Bat0), the sounds made (Nk), told; worked out once a frame (Ct): each child's place (K), the ball (x, y, z),
+        // the bat (from x, y, z to x, y, z), the two lines (x, y, z, turn, length), the stage (Ph: wait, setup, toss, fly, throw,
+        // catch, tag, miss, city), the round's time (Q)
+        public sealed class LapGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Runs, Sw, Bi, Nk = -1;
+            public List<int> A, B;
+            public LapPlan Plan;
+            public Dictionary<int, double[]> From;
+            public double[] Bf, Ball, Bat;
+            public double[][] Bat0, Lines;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+        }
+
+        public readonly Dictionary<int, LapGame> LAP = new Dictionary<int, LapGame>();
+        public int LapN;                                 // lapN: rounds played
+        public bool PlayLap;                             // «Лапта» is on (the view's children)
+
+        // lapRoom(c, u, r): the field's sides (half and all the way out, three across) on the same flat ground, nothing built,
+        // grown or standing there (the prototype also keeps 3.4 from the wild horses and the bison, not in the port yet)
+        public bool LapRoom(int c, double ux, double uz, double r)
+        {
+            double ci = c % land.W + .5, cj = c / land.W + .5, px = -uz, pz = ux;
+            for (int sd = -1; sd <= 1; sd += 2)
+                foreach (var f in new[] { .5, 1 })
+                    foreach (var a in new[] { -.5, 0, .5 })
+                    {
+                        int k = CellAt(ci + px * r * f * sd + ux * a * r, cj + pz * r * f * sd + uz * a * r);
+                        if (k < 0 || land.Bld[k] != 0 || land.Obj[k] != 0 || land.Rock[k] != 0 || sites.WaterAt(k) || Hgt(k) != Hgt(c) || lands.Hidden(k)
+                            || land.StairCell[k] != 0 || land.BridgeAt[k] != 0) return false;
+                    }
+            return true;
+        }
+
+        // kidLap(h): join the game with one to six on it, else start the one game on a lawn cell with the most room the
+        // field can have
+        public bool Lap(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!LAP.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 6 && List.Exists(o => o != h && o.Pk == PK_LAP && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 28) && (LAP.Count >= 1 || !Go(h, x => !LAP.ContainsKey(x) && HpCell(x, h) && LapRoom(x, ux, uz, 1.3), "play", 16)
+                && !Go(h, x => !LAP.ContainsKey(x) && HpCell(x, h) && LapRoom(x, ux, uz, 1.04), "play", 22)
+                && !Go(h, x => !LAP.ContainsKey(x) && HpCell(x, h) && LapRoom(x, ux, uz, .8), "play", 26))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_LAP;
+            if (!LAP.ContainsKey(c))
+                LAP[c] = new LapGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = LapRoom(c, ux, uz, 1.3) ? 1.6 : LapRoom(c, ux, uz, 1.04) ? 1.3 : 1, T0 = Now };
+            return true;
+        }
+
+        // lapPlan(S): the outcome and where the ball lands drawn; the rest follows
+        LapPlan LapPlanOf(LapGame S)
+        {
+            string o = Mr() < .5 ? "run" : Mr() < .6 ? "tag" : "catch";
+            int nB = S.B.Count;
+            double[][] FS = nB >= 4 ? new[] { new[] { .08, .22 }, new[] { .3, -.2 }, new[] { .5, .14 }, new[] { .7, -.04 } }
+                : nB >= 3 ? new[] { new[] { .08, .22 }, new[] { .34, -.18 }, new[] { .56, .12 } } : new[] { new[] { .15, .17 }, new[] { .45, -.13 } };
+            double T0 = LAP_T0, TH = T0 + .8, TL = TH + .9, TS = TH + .2, TR = TS + 1.6 + .6 * S.Sc, TT = TL + .65;
+            double bp = .2 + Mr() * .32, bq = (Mr() * 2 - 1) * .24, qr = bq > 0 ? -.3 : .3;
+            int fi = 0; double bd = 1e9;
+            for (int j = 0; j < nB; j++) { double d = Math.Sqrt((FS[j][0] - bp) * (FS[j][0] - bp) + (FS[j][1] - bq) * (FS[j][1] - bq)); if (d < bd) { bd = d; fi = j; } }
+            int fj = fi == 0 ? 1 : 0;
+            double e = (TT - TS) / (TR - TS); var H = new[] { TerraMath.Lerp(LAP_HOME, LAP_CITY, e), qr * e };
+            double hx = H[0] - bp, hz = H[1] - bq, hl = Math.Sqrt(hx * hx + hz * hz); if (hl == 0) hl = 1;
+            double dx = hx / hl, dz = hz / hl;
+            double[] Cl(double a, double b) => new[] { TerraMath.Clamp(a, -.78, .78), TerraMath.Clamp(b, -.4, .4) };
+            double[] M = H, HT = H, R0 = H, R1 = H; double TF = 0, end = TL + 1.5;
+            if (o == "tag") { HT = new[] { H[0] - dx * .07 / S.Sc, H[1] - dz * .07 / S.Sc }; R0 = Cl(H[0] - dx * .2, H[1] - dz * .2); end = TT + 1.5; }
+            if (o == "run")
+            {
+                M = new[] { H[0] - .13, H[1] }; double mx = M[0] - bp, mz = M[1] - bq, ml = Math.Sqrt(mx * mx + mz * mz); if (ml == 0) ml = 1;
+                R0 = Cl(M[0] + mx / ml * .3, M[1] + mz / ml * .3); R1 = Cl(M[0] + mx / ml * .48, M[1] + mz / ml * .48);
+                var f = FS[fj]; TF = TT + .1 + Math.Max(.6, Math.Sqrt((R1[0] - f[0]) * (R1[0] - f[0]) + (R1[1] - f[1]) * (R1[1] - f[1])) / .7); end = Math.Max(TR + 1.1, TF + .5);
+            }
+            var PH = new List<(string N, double A)> { ("toss", T0), ("fly", TH), (o == "catch" ? "catch" : "throw", TL) };
+            if (o == "tag") PH.Add(("tag", TT));
+            if (o == "run") { PH.Add(("miss", TT)); PH.Add(("city", TR)); }
+            return new LapPlan { O = o, FS = FS, T0 = T0, TH = TH, TL = TL, TS = TS, TR = TR, TT = TT, TF = TF, Bp = bp, Bq = bq, Qr = qr, Fi = fi, Fj = fj, Dx = dx, Dz = dz, M = M, HT = HT, R0 = R0, R1 = R1, PH = PH, End = end };
+        }
+
+        // lapPos(S, u): everyone's place at the round's time u (by the place in the slots' order), the ball (p, q, height) and
+        // the bat (from, to)
+        static KoshPt[] LapPos(LapGame S, double u, out string ph, out double[] ball, out double[][] bat)
+        {
+            var L = S.Plan; var res = new KoshPt[S.N];
+            double T0 = LAP_T0, ik = 1 / S.Sc, ks = TerraMath.SStep(0, T0, u), TA = L.O == "catch" ? L.TL - .15 : L.TL + .05;
+            int nA = S.A.Count, bt = S.A[S.Bi], ct = S.B[L.Fi], ft = S.B[L.Fj];
+            bool run = L.O == "run", tag = L.O == "tag", cat = L.O == "catch";
+            double Jump(double v, double a) => v > a && v < a + .95 ? Math.Abs(Math.Sin((v - a) * Math.PI / .32)) * .055 : 0;
+            double[] Place(int k)
+            {
+                int a = S.A.IndexOf(k);
+                if (a >= 0) { if (k == bt) return new[] { LAP_HOME, 0.0 }; int w = ((a - S.Bi + nA) % nA) - 1; return w >= 0 && w < LAP_WAIT.Length ? LAP_WAIT[w] : new[] { -.8, 0.0 }; }
+                int b = S.B.IndexOf(k); return b >= 0 && b < L.FS.Length ? L.FS[b] : new[] { .3, 0.0 };
+            }
+            double[] Rp(double v) { double e = TerraMath.Clamp((v - L.TS) / (L.TR - L.TS), 0, 1); return new[] { TerraMath.Lerp(LAP_HOME, LAP_CITY, e), L.Qr * e }; }
+            string phs = "setup";
+            foreach (var x in L.PH) if (u >= x.A) phs = x.N;
+            for (int k = 0; k < S.N; k++)
+            {
+                var pl = Place(k); bool isA = S.A.Contains(k);
+                double p = pl[0], q = pl[1], dp = 0, dq = 0, hop = 0, tilt = 0; bool mv = false;
+                void Look(double x, double z) { dp = x - p; dq = z - q; }
+                void M2(double[] a, double[] b, double t0, double t1)
+                {
+                    double e = TerraMath.Clamp((u - t0) / (t1 - t0), 0, 1);
+                    p = TerraMath.Lerp(a[0], b[0], e); q = TerraMath.Lerp(a[1], b[1], e); mv = e > 0 && e < 1;
+                }
+                if (u < T0)
+                {
+                    var f = S.From != null && S.From.TryGetValue(k, out var f0) ? f0 : pl;
+                    p = TerraMath.Lerp(f[0], pl[0], ks); q = TerraMath.Lerp(f[1], pl[1], ks);
+                    if (ks > 0 && ks < 1 && Math.Sqrt((pl[0] - f[0]) * (pl[0] - f[0]) + (pl[1] - f[1]) * (pl[1] - f[1])) > .03) { mv = true; dp = pl[0] - f[0]; dq = pl[1] - f[1]; }
+                    else if (isA) dp = 1; else Look(LAP_HOME, 0);
+                }
+                else if (k == bt)
+                {
+                    var r = Rp(tag ? Math.Min(u, L.TT) : cat ? Math.Min(u, L.TL) : u); p = r[0]; q = r[1];
+                    if (u < L.TS) dp = 1;
+                    else if (run && u >= L.TR) { dp = -1; hop = Jump(u, L.TR); }
+                    else if (tag && u >= L.TT) { Look(L.Bp, L.Bq); tilt = -.22 * (1 - TerraMath.SStep(L.TT, L.TT + .7, u)); }
+                    else if (cat && u >= L.TL) { Look(L.Bp, L.Bq); tilt = -.08; }
+                    else
+                    {
+                        mv = true; dp = LAP_CITY - LAP_HOME; dq = L.Qr;
+                        if (run && u > L.TT - .2 && u < L.TT + .2) { hop = .08 * Math.Sin(Math.PI * (u - L.TT + .2) / .4); q += .06 * Math.Sign(L.Qr) * Math.Sin(Math.PI * (u - L.TT + .2) / .4); }
+                    }
+                }
+                else if (k == ct)
+                {
+                    M2(pl, new[] { L.Bp, L.Bq }, L.TH + .1, TA);
+                    if (mv) { dp = L.Bp - pl[0]; dq = L.Bq - pl[1]; }
+                    else if (u < TA || cat) Look(LAP_HOME, 0);
+                    else { var h = Rp(L.TT); Look(h[0], h[1]); if (u >= L.TL + .12 && u < L.TL + .42) tilt = .28 * Math.Sin(Math.PI * (u - L.TL - .12) / .3); }
+                    if (cat) hop = Jump(u, L.TL + .1);
+                    if (tag) hop = Jump(u, L.TT + .05);
+                }
+                else if (run && k == ft) { M2(pl, L.R1, L.TT + .1, L.TF); if (mv) { dp = L.R1[0] - pl[0]; dq = L.R1[1] - pl[1]; } else Look(LAP_HOME, 0); }
+                else
+                {
+                    if (isA) dp = 1; else Look(LAP_HOME, 0);
+                    if (!isA && !run) hop = Jump(u, (tag ? L.TT : L.TL) + .05);
+                    if (isA && run) hop = Jump(u, L.TR);
+                }
+                if (mv) { hop = Math.Max(hop, Math.Abs(Math.Sin(u * 13 + k)) * .03); if (tilt == 0) tilt = .1; }
+                res[k] = new KoshPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt };
+            }
+            double[] Arc(double[] a, double[] b, double e, double hh) => new[] { TerraMath.Lerp(a[0], b[0], e), TerraMath.Lerp(a[1], b[1], e), TerraMath.Lerp(a[2], b[2], e) + 4 * hh * e * (1 - e) };
+            double[] BH = { LAP_HOME + .06 * ik, -.05 * ik, .16 }, HP = { LAP_HOME + .163 * ik, .1 * ik, .158 };
+            double[] bl;
+            if (u < T0) bl = S.Bf != null ? Arc(S.Bf, BH, TerraMath.SStep(.1, T0 - .05, u), .35) : BH;
+            else if (u < L.TH)
+            {
+                double e = (u - T0) / (L.TH - T0), y = e < .5 ? .16 + .39 * (1 - (1 - e * 2) * (1 - e * 2)) : .55 - (.55 - .158) * ((e - .5) * 2) * ((e - .5) * 2);
+                bl = new[] { TerraMath.Lerp(BH[0], HP[0], e), TerraMath.Lerp(BH[1], HP[1], e), y };
+            }
+            else if (u < L.TL) bl = Arc(HP, cat ? new[] { L.Bp - .06 * ik, L.Bq, .27 } : new[] { L.Bp, L.Bq, .03 }, (u - L.TH) / (L.TL - L.TH), .45 + .25 * S.Sc);
+            else if (cat) bl = new[] { L.Bp - .06 * ik, L.Bq, .27 + .17 * TerraMath.SStep(L.TL + .25, L.TL + .55, u) };
+            else
+            {
+                var ch = new[] { L.Bp + L.Dx * .06 * ik, L.Bq + L.Dz * .06 * ik, .2 };
+                if (u < L.TL + .15) bl = new[] { L.Bp, L.Bq, .024 + .05 * Math.Sin(Math.PI * (u - L.TL) / .15) };
+                else if (u < L.TL + .25) bl = ch;
+                else if (tag) bl = u < L.TT ? Arc(ch, new[] { L.HT[0], L.HT[1], .17 }, (u - L.TL - .25) / (L.TT - L.TL - .25), .06)
+                    : Arc(new[] { L.HT[0], L.HT[1], .17 }, new[] { L.R0[0], L.R0[1], .024 }, TerraMath.SStep(L.TT, L.TT + .4, u), .08);
+                else if (u < L.TT) bl = Arc(ch, new[] { L.M[0], L.M[1], .15 }, (u - L.TL - .25) / (L.TT - L.TL - .25), .06);
+                else if (u < L.TT + .3) bl = Arc(new[] { L.M[0], L.M[1], .15 }, new[] { L.R0[0], L.R0[1], .024 }, (u - L.TT) / .3, 0);
+                else if (u < L.TF) { double e = TerraMath.SStep(L.TT + .3, L.TT + .8, u); bl = new[] { TerraMath.Lerp(L.R0[0], L.R1[0], e), TerraMath.Lerp(L.R0[1], L.R1[1], e), .024 }; }
+                else { var F = res[ft]; bl = new[] { F.P - .06 * ik, F.Q, .18 }; }
+            }
+            double[] hb = { LAP_HOME + .02 * ik, .06 * ik, .14 };
+            double[] D3(double x, double y, double z) { double l = Math.Sqrt(x * x + y * y + z * z); if (l == 0) l = 1; return new[] { hb[0] + x / l * .19 * ik, hb[1] + y / l * .19 * ik, hb[2] + z / l * .19 }; }
+            double[] Sw(double a, double y) => D3(Math.Cos(a), Math.Sin(a), y);
+            var drop = new[] { new[] { LAP_HOME + .03 * ik, .13 * ik, .012 }, new[] { LAP_HOME + .18 * ik, .24 * ik, .012 } };
+            double[][] bt2;
+            if (u < T0 * .75) bt2 = S.Bat0 ?? drop;
+            else if (u < L.TH - .4) bt2 = new[] { hb, D3(-.3, .12, .95) };
+            else if (u < L.TH - .1) { double e = TerraMath.SStep(L.TH - .4, L.TH - .1, u); bt2 = new[] { hb, D3(TerraMath.Lerp(-.3, -.85, e), TerraMath.Lerp(.12, .3, e), TerraMath.Lerp(.95, .35, e)) }; }
+            else if (u < L.TH + .03) bt2 = new[] { hb, Sw(TerraMath.Lerp(2.83, .27, (u - L.TH + .1) / .13), .12) };
+            else if (u < L.TH + .15) bt2 = new[] { hb, Sw(TerraMath.Lerp(.27, -.7, (u - L.TH - .03) / .12), .25) };
+            else bt2 = drop;
+            ph = phs; ball = bl; bat = bt2;
+            return res;
+        }
+
+        // lapCalc(c, t): the game worked out once a frame
+        public LapGame LapCalc(int c, double t)
+        {
+            if (!LAP.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_LAP && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Ball = null; S.Bat = null; S.Lines = null; S.Ph = "wait"; S.Q = 0;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux, sc = S.Sc;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * sc; z = S.Cz + (pz * p + uz * q) * sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .15, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.A = new List<int>(); S.B = new List<int>();
+                for (int k = 0; k < S.N; k++) (k % 2 != 0 ? S.B : S.A).Add(k);
+                S.Bi = 0; S.From = new Dictionary<int, double[]>();
+                for (int k = 0; k < P.Count; k++) { double dx = P[k].X - S.Cx, dz = P[k].Z - S.Cz; S.From[k] = new[] { (px * dx + pz * dz) / sc, (ux * dx + uz * dz) / sc }; }
+                S.Bf = null; S.Bat0 = null; S.Plan = LapPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.End)
+            {
+                var L0 = S.Plan; var E0 = LapPos(S, L0.End - .001, out _, out double[] bf, out double[][] b0);
+                S.From = new Dictionary<int, double[]>(); for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                S.Bf = bf; S.Bat0 = b0;
+                if (L0.O == "run") { S.Bi = (S.Bi + 1) % S.A.Count; S.Runs++; }
+                else { var a = S.A; S.A = S.B; S.B = a; S.Bi = S.Rd % S.A.Count; S.Sw++; }
+                S.T0 += L0.End; u = t - S.T0; S.Rd++; LapN++; S.Plan = LapPlanOf(S);
+            }
+            var E = LapPos(S, u, out string ph, out double[] ball, out double[][] bat); var L = S.Plan; double rot0 = Math.Atan2(ux, uz);
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq;
+                S.K[h] = new BallPose { X = x, Z = z, Rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : rot0, Tilt = v.Tilt, Hop = v.Hop };
+            }
+            double[] W3(double[] v) { W2(v[0], v[1], out double x, out double z); return new[] { x, land.StandY(x, z) + v[2], z }; }
+            S.Ball = W3(ball); var ba = W3(bat[0]); var bb = W3(bat[1]); S.Bat = new[] { ba[0], ba[1], ba[2], bb[0], bb[1], bb[2] };
+            S.Lines = new double[2][];
+            for (int i = 0; i < 2; i++) { W2(i == 0 ? LAP_HOME + .07 : LAP_CITY - .04, 0, out double x, out double z); S.Lines[i] = new[] { x, land.StandY(x, z) + .008, z, rot0, .84 * sc }; }
+            int key = S.Rd * 10 + L.PH.Count(x => u >= x.A);
+            if (S.Nk < key)
+            {
+                S.Nk = key;   // a knock at the hit, a whistle at the throw, a thud at the tag, two notes at the town or the catch (no sounds in the port yet)
+                if ((ph == "city" || ph == "tag" || ph == "catch") && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38)
+                {
+                    S.Said = true;
+                    if (folk.ChronOnce(LAP_CHRON)) Toast?.Invoke(ph == "city" ? LAP_TOAST_CITY : ph == "tag" ? LAP_TOAST_TAG : LAP_TOAST_CATCH, 3.4f);
+                }
+            }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // lapPose: where the game puts the child; one it leaves out stands in the middle
+        void LapPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = LapCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateLap271's first half: a game no one plays or goes to is dropped
+        public void DropLap()
+        {
+            List<int> gone = null;
+            foreach (var c in LAP.Keys)
+                if (!List.Exists(o => o.Pk == PK_LAP && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) LAP.Remove(c);
+        }
+
+        // updateLap271's second half: the first game with a ball out (the view warps it by its cell)
+        public LapGame LapShown(double t)
+        {
+            foreach (var c in LAP.Keys) { var S = LapCalc(c, t); if (S != null && S.Ball != null) return S; }
             return null;
         }
 

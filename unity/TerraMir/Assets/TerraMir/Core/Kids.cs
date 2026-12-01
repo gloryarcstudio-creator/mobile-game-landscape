@@ -272,6 +272,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_CEP) h.Pt += 36;
                 if (h.Pk == PK_UDO) h.Pt += 36;
                 if (h.Pk == PK_KOSH) h.Pt += 36;
+                if (h.Pk == PK_LAP) h.Pt += 40;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -947,6 +948,7 @@ namespace TerraMir.Core
             if (PlayCep && R() < .3 && Cep(h)) return true;             // step U127
             if (PlayUdo && R() < .3 && Udo(h)) return true;             // step U128
             if (PlayKosh && R() < .3 && Kosh(h)) return true;           // step U129
+            if (PlayLap && R() < .3 && Lap(h)) return true;             // step U130
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1066,6 +1068,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_CEP) { CepPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U127
             if (h.Pk == PK_UDO) { UdoPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U128
             if (h.Pk == PK_KOSH) { KoshPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U129
+            if (h.Pk == PK_LAP) { LapPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U130
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1351,6 +1354,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_CEP ? HoopOk() && CEP.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_UDO ? HoopOk() && UDO.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_KOSH ? HoopOk() && KOSH.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_LAP ? HoopOk() && LAP.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1397,6 +1401,7 @@ namespace TerraMir.Core
             DropCep();                 // updateCep263 likewise (step U127; NetView draws the joined hands)
             DropUdo();                 // updateUdo266 likewise (step U128; NetView draws the rope and the bag)
             DropKosh();                // updateKosh268 likewise (step U129; NetView draws the ring's arms)
+            DropLap();                 // updateLap271 likewise (step U130; NetView draws the ball, the bat and the lines)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)

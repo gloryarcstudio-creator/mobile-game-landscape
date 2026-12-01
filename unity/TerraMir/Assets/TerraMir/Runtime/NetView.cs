@@ -26,6 +26,8 @@
 // Step U128: updateUdo266's rope (udoRope: a thin box from the leader's hand to the bag) and bag (udoBag, turned with the rope
 // and by time, at the game's size).
 // Step U129: updateKosh268's ring arms (koshLink, ten at most, as gusLink: two pieces a gate, arched when lifted).
+// Step U130: updateLap271's ball (lapBall), bat (lapBat: the handle and the blade, from the hand along its way) and the two
+// lines on the grass (lapLine, turned with the field and as long as it is wide).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,9 +38,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall, udoRope, udoBag;
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall, udoRope, udoBag, lapBall, lapBat, lapLine;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS], udoRopeM = new Matrix4x4[1], udoBagM = new Matrix4x4[1], koshM = new Matrix4x4[Kids.KOSH_LINKS];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS], udoRopeM = new Matrix4x4[1], udoBagM = new Matrix4x4[1], koshM = new Matrix4x4[Kids.KOSH_LINKS], lapBallM = new Matrix4x4[1], lapBatM = new Matrix4x4[1], lapLineM = new Matrix4x4[2];
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
@@ -72,8 +74,11 @@ namespace TerraMir
                 else if (b.Type == "shtball") shtBall = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "udorope") udoRope = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "udobag") udoBag = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lapball") lapBall = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lapbat") lapBat = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lapline") lapLine = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null || udoRope == null || udoBag == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null || udoRope == null || udoBag == null || lapBall == null || lapBat == null || lapLine == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -341,6 +346,24 @@ namespace TerraMir
                     koshM[khn++] = Matrix4x4.TRS(ka, kq, new Vector3(.8f, .8f, Mathf.Max(.001f, kd.magnitude)));
                 }
                 if (khn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, koshM, khn, null, ShadowCastingMode.Off, true);
+            }
+            var lap = kids.LapShown(t);
+            if (lap != null)
+            {
+                double lpx = TerraMath.Wdx(lap.Cx, lap.Cz), lpz = TerraMath.Wdz(lap.Cx, lap.Cz);
+                for (int lpi = 0; lpi < 2; lpi++)
+                {
+                    var lpw = lap.Lines[lpi];
+                    lapLineM[lpi] = Matrix4x4.TRS(LandView.ToWorld(lpw[0] + lpx, lpw[1], lpw[2] + lpz), Quaternion.AngleAxis(-(float)(lpw[3] * Mathf.Rad2Deg), Vector3.up), new Vector3(1, 1, (float)lpw[4]));
+                }
+                Graphics.DrawMeshInstanced(lapLine, 0, mat, lapLineM, 2, null, ShadowCastingMode.Off, true);
+                lapBallM[0] = Matrix4x4.Translate(LandView.ToWorld(lap.Ball[0] + lpx, lap.Ball[1], lap.Ball[2] + lpz));
+                Graphics.DrawMeshInstanced(lapBall, 0, mat, lapBallM, 1, null, ShadowCastingMode.On, true);
+                var lpb = lap.Bat;
+                Vector3 lpA = LandView.ToWorld(lpb[0] + lpx, lpb[1], lpb[2] + lpz), lpB = LandView.ToWorld(lpb[3] + lpx, lpb[4], lpb[5] + lpz), lpD = lpB - lpA;
+                var lpQ = lpD.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-lpD, Vector3.up) : Quaternion.identity;
+                lapBatM[0] = Matrix4x4.TRS(lpA, lpQ, new Vector3(1, 1, Mathf.Max(.001f, lpD.magnitude)));
+                Graphics.DrawMeshInstanced(lapBat, 0, mat, lapBatM, 1, null, ShadowCastingMode.On, true);
             }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
