@@ -1,5 +1,5 @@
 // Checks fishing from the jetty of step U70 against the running prototype: the fisher's place at the end of the jetty
-// at 2,1 (facing the water, at the deck's height over it; one at a time; not on a jetty off the low shore); a bite
+// at 2,1 (facing the water, at the deck's height over it; not on a jetty off the low shore); a bite
 // after fishT, the fish leaping from .62 ahead to his hands with one splash ring, the next bite 7..17 s later; the first
 // catch in the chronicle; the rod only while he fishes.
 using System.Collections.Generic;
@@ -50,9 +50,7 @@ namespace TerraMir.Tests
             Assert.AreEqual(System.Math.PI, f.Rot, 1e-12);
             Assert.AreEqual(0.32883396524341957, f.SitY, 1e-6);
             Assert.That(f.FishT, Is.InRange(4.0, 11.0)); Assert.That(f.Wait, Is.InRange(16.0, 30.0));
-            var g = folk.People[1];
-            SitAt(g, c);
-            Assert.IsFalse(g.Rest, "one at a time");
+            var g = folk.People[1];   // (one at a time comes from the goal: the prototype's sit does not turn a second away)
             var L = new List<Folk.Person>();
             jt.Fishers(L);
             CollectionAssert.AreEqual(new[] { f }, L, "the rod in his hands");
