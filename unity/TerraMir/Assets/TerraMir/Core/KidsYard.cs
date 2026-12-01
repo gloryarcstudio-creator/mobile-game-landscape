@@ -34,6 +34,12 @@
 // their arms and the wolf jumps out at one goose (two draws: which, and whether caught, likelier for the last); a caught
 // goose walks into the den. When all are caught the first caught becomes the wolf, the wolf the mother. The first catch
 // seen near the camera goes into the chronicle (gus1) and is told.
+// Step U125: «Испорченный телефон» (kidTel, telPos, telCalc, telPose, updateTel259; the prototype's v259): as «Гуси-лебеди»,
+// four to six children stand in a row across the screen (a slight bow toward the camera). A round: to place (1.2 s), the
+// first thinks (.8 s), the word is whispered down the row (1.1 s each: the speaker steps closer, leans in and cups a hand
+// at the neighbour's ear, the listener leans and nods), the last says it aloud with both arms up (1.2 s), then the first
+// shakes its head and all laugh (1.6 s); the next round runs the other way. The first «say» seen near the camera goes into
+// the chronicle (tel1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1036,6 +1042,207 @@ namespace TerraMir.Core
         public GusGame GusShown(double t)
         {
             foreach (var c in GUS.Keys) { var S = GusCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
+            return null;
+        }
+
+        public const int PK_TEL = 1023;                  // h.pk 'tel': «Испорченный телефон» (step U125)
+        public const string TEL_CHRON = "tel1";          // «Дети впервые играли в «Испорченный телефон»»
+        public const string TEL_TOAST = "«Испорченный телефон»: слово дошло совсем другим";
+        public const int TEL_LINKS = 4;                  // telArm: arms drawn at most
+        public const double TEL_W = 1.1;                 // one whisper's length
+
+        // telEnd(n): a round's length for n children; TEL_ROW(k, n): the k-th child's place in the row (across, a slight bow
+        // toward the camera)
+        public static double TelEnd(int n) => 2 + (n - 1) * TEL_W + 2.8;
+        static void TelRow(int k, int n, out double p, out double q)
+        {
+            double a = n > 1 ? (double)k / (n - 1) : .5;
+            p = -.42 + .84 * a; q = .06 * (1 - (2 * a - 1) * (2 * a - 1));
+        }
+
+        // telPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean, the arm (Arm:
+        // 2 both up, else the side of the hand cupped at the neighbour's ear), the head's shake
+        public sealed class TelPt { public double P, Q, Dp, Dq, Hop, Tilt, Sh; public int Arm; }
+
+        // TEL: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, the way the word goes (Dir), rounds said, where each stood when the last
+        // round ended (From), the sounds made (Nk), told; worked out once a frame (Ct): each child's place (K), the arms (Links:
+        // from x, y, z to x, y, z), the stage (Ph: wait, setup, think, whisper, say, laugh), the whisper (W: -1 none), the
+        // round's time (Q)
+        public sealed class TelGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Dir = 1, Says, Nk = -1, W = -1;
+            public double[][] From;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, TelGame> TEL = new Dictionary<int, TelGame>();
+        public int TelN;                                 // telN: rounds played
+        public bool PlayTel;                             // «Испорченный телефон» is on (the view's children)
+
+        // kidTel(h): as kidGus
+        public bool Tel(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!TEL.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 5 && List.Exists(o => o != h && o.Pk == PK_TEL && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (TEL.Count >= 1 || !Go(h, x => !TEL.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .74), "play", 8)
+                && !Go(h, x => !TEL.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_TEL;
+            if (!TEL.ContainsKey(c))
+                TEL[c] = new TelGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .74) ? 1.35 : HockRoom(c, ux, uz, .62) ? 1.18 : 1, T0 = Now };
+            return true;
+        }
+
+        // telPos(S, u, n): everyone's place at the round's time u, by the place in the row (the slots' order)
+        static TelPt[] TelPos(TelGame S, double u, int n, out string ph, out int w)
+        {
+            var res = new TelPt[n]; var seq = new int[n];
+            for (int k = 0; k < n; k++) seq[k] = S.Dir > 0 ? k : n - 1 - k;
+            double ks = TerraMath.SStep(0, 1.2, u), tW = 2 + (n - 1) * TEL_W, tS = tW + 1.2; bool walk = u < 1.2 && ks > 0 && ks < 1;
+            w = u >= 2 && u < tW ? (int)Math.Floor((u - 2) / TEL_W) : -1;
+            double lw = w >= 0 ? (u - 2 - w * TEL_W) / TEL_W : 0;
+            ph = u < 1.2 ? "setup" : u < 2 ? "think" : u < tW ? "whisper" : u < tS ? "say" : "laugh";
+            for (int k = 0; k < n; k++)
+            {
+                TelRow(k, n, out double rp, out double rq);
+                double fp = rp, fq = rq;
+                if (S.From != null && k < S.From.Length && S.From[k] != null) { fp = S.From[k][0]; fq = S.From[k][1]; }
+                double p = TerraMath.Lerp(fp, rp, ks), q = TerraMath.Lerp(fq, rq, ks), dp = 0, dq = 1, hop = walk ? Math.Abs(Math.Sin(u * 10 + k)) * .02 : 0, tilt = 0, sh = 0;
+                int arm = 0; bool first = seq[0] == k, last = seq[n - 1] == k;
+                if (ph == "think" && first) { sh = Math.Sin(u * 9) * .25; tilt = .06; }
+                if (ph == "whisper")
+                {
+                    int sp = seq[w], ls = w + 1 < n ? seq[w + 1] : -1, dr = ls > sp ? 1 : -1;
+                    if (k == sp)
+                    {
+                        double lean = TerraMath.SStep(0, .15, lw) * (1 - TerraMath.SStep(.8, .95, lw));
+                        p += dr * .06 * lean; dp = dr; dq = .35; tilt = .5 * lean; if (lw > .12 && lw < .82) arm = dr;
+                    }
+                    else if (k == ls)
+                    {
+                        double lean = TerraMath.SStep(0, .15, lw) * (1 - TerraMath.SStep(.85, 1, lw));
+                        p -= dr * .015 * lean; dp = -dr; dq = .8; tilt = .2 * lean; if (lw > .82) hop = Math.Abs(Math.Sin((lw - .82) * 30)) * .02;
+                    }
+                    else if (Array.IndexOf(seq, k) < w) { dp = dr * .4; dq = 1; }
+                }
+                if (ph == "say")
+                {
+                    double e = (u - tW) / 1.2;
+                    if (last) { hop = Math.Abs(Math.Sin(e * Math.PI * 2)) * .06; arm = 2; tilt = -.08; }
+                    else { dp = (k < seq[n - 1] ? 1 : -1) * .5; dq = 1; }
+                }
+                if (ph == "laugh")
+                {
+                    double e = (u - tS) / 1.6;
+                    if (first && e < .45) sh = Math.Sin(e * 40) * .35;
+                    else { hop = Math.Abs(Math.Sin(u * 11 + k * 1.7)) * .05; tilt = -.22 * Math.Abs(Math.Sin(u * 6 + k)); }
+                }
+                res[k] = new TelPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt, Arm = arm, Sh = sh };
+            }
+            return res;
+        }
+
+        // telCalc(c, t): the game worked out once a frame
+        public TelGame TelCalc(int c, double t)
+        {
+            if (!TEL.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_TEL && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            bool near = NearCam != null && NearCam(c) && CamDist() < 38;
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0; S.W = -1;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .2, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.From = null;
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 40);
+            }
+            int n = S.N; double u = t - S.T0;
+            while (u >= TelEnd(n))
+            {
+                var E0 = TelPos(S, TelEnd(n) - .001, n, out _, out _);
+                S.From = new double[n][]; for (int k = 0; k < n; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                S.T0 += TelEnd(n); u = t - S.T0; S.Rd++; S.Dir = -S.Dir; TelN++;
+            }
+            var E = TelPos(S, u, n, out string ph, out int w);
+            for (int k = 0; k < n; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq, rot = Math.Atan2(wx, wz) + v.Sh;
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = v.Tilt, Hop = v.Hop };
+                if (v.Arm == 0) continue;
+                double y = land.StandY(x, z) + v.Hop + .17, s2 = S.Sc;
+                if (v.Arm == 2)
+                {
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        double ax = x + px * sd * .045, az = z + pz * sd * .045;
+                        S.Links.Add(new[] { ax, y, az, ax + px * sd * .035, y + .1, az + pz * sd * .035 });
+                    }
+                }
+                else
+                {
+                    int d = v.Arm; double ax = x + px * d * .03 + ux * .02, az = z + pz * d * .03 + uz * .02;
+                    S.Links.Add(new[] { ax, y, az, ax + px * d * .085 * s2 + ux * .02, y + .07, az + pz * d * .085 * s2 + uz * .02 });
+                }
+            }
+            int key = S.Rd * 30;
+            if (ph == "whisper" && S.Nk < key + 1 + w) { S.Nk = key + 1 + w; if (near) for (int i = 0; i < 3; i++) Mr(); }   // the hiss's pitches (no sounds in the port yet; the draws kept)
+            if (ph == "say" && S.Nk < key + 20)
+            {
+                S.Nk = key + 20; S.Says++;
+                if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(TEL_CHRON)) Toast?.Invoke(TEL_TOAST, 3.4f); }
+            }
+            if (ph == "laugh" && S.Nk < key + 21) S.Nk = key + 21;
+            S.Ph = ph; S.Q = u; S.W = w; S.Ct = t;
+            return S;
+        }
+
+        // telPose: where the game puts the child; one it leaves out stands in the middle
+        void TelPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = TelCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateTel259's first half: a game no one plays or goes to is dropped
+        public void DropTel()
+        {
+            List<int> gone = null;
+            foreach (var c in TEL.Keys)
+                if (!List.Exists(o => o.Pk == PK_TEL && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) TEL.Remove(c);
+        }
+
+        // updateTel259's second half: the first game with an arm out (the view warps them by its cell)
+        public TelGame TelShown(double t)
+        {
+            foreach (var c in TEL.Keys) { var S = TelCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
             return null;
         }
 
