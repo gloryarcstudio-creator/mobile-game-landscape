@@ -112,6 +112,8 @@ namespace TerraMir
             kidv.View = view;
             var playv = view.gameObject.AddComponent<PlaygroundView>();   // step U74: the carousel's top, the seesaw's beam
             playv.View = view;
+            var penv = view.gameObject.AddComponent<PenView>();             // step U75: the rabbits and the goat
+            penv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

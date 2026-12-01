@@ -12,6 +12,7 @@
 // strides, rope swing, stilts and ring toss come with their own movements in the next steps.
 // Step U74: the carousel turns (carAng) and the children ride its horses; the seesaw's beam (updateSeesaws) rests on
 // one end, tips toward a lone child's end and see-saws under two, the first time told in the chronicle (saw1).
+// Step U75: two children stand by the tethered goat (Pens), either side of it, and watch it.
 using System;
 using System.Collections.Generic;
 
@@ -45,6 +46,7 @@ namespace TerraMir.Core
         public readonly List<Kid> List = new List<Kid>();
         public Func<double> Eve;                         // eve
         public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
+        public Pens Pens;                                // the goats they watch (goatS, step U75)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -143,7 +145,7 @@ namespace TerraMir.Core
         {
             if (lands.Hidden(c)) return 0;
             int k = land.Obj[c];
-            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65) return k;
+            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66) return k;
             if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
             return 0;
         }
@@ -232,6 +234,14 @@ namespace TerraMir.Core
                 double v = (u + h.Slot * 1.7) % 6;
                 if (v < 3.6) lift = cy - .04; else hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05;
                 return;
+            }
+            if (h.Pk == 66)
+            {
+                double gx = .3, gz = 0;
+                if (Pens != null && Pens.Goats.TryGetValue(c, out var g)) { gx = g.X; gz = g.Z; }
+                double a = Math.Atan2(gx, gz) + (h.Slot % 2 == 1 ? .55 : -.55), rr = Math.Sqrt(gx * gx + gz * gz) + .2, kx = Math.Sin(a) * rr, kz = Math.Cos(a) * rr;
+                P(kx, kz); F(Math.Atan2(gx - kx, gz - kz));
+                hop = Math.Sin(t * .9 + h.Ph) > .7 ? Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05 : 0; return;
             }
             if (h.Pk == 61)
             {
