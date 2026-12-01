@@ -75,13 +75,16 @@ namespace TerraMir.Tests
             for (int k = 0; k < 20; k++) ch.Update(.3);
             Assert.IsTrue(sm.List.Where(q => q.A == 0).All(q => tops.Any(x => System.Math.Abs(x - q.X) < 1e-9)));
 
-            // none from a site, a ruin or a stilt house
+            // none from a site or a ruin; a stilt house smokes from its chimney turned with it (step U101)
             h.Done = false;
             Assert.AreEqual(1, ch.Sources().Count);
             h.Done = true; h.Ruin = true;
             Assert.AreEqual(1, ch.Sources().Count);
-            h.Ruin = false; h.Style = "stilt";
-            Assert.AreEqual(1, ch.Sources().Count);
+            h.Ruin = false; h.Style = "stilt"; h.Lvl = 1; h.Rot = System.Math.PI / 2;
+            src = ch.Sources();
+            Assert.AreEqual(2, src.Count);
+            // CHIMNEY h_stilt1 (-.377, 1.88, -.2071) turned a quarter: x + z, z - x
+            Near(new[] { 16.0315 - .2071, 1.2 + 1.88, 14.0881 + .377 }, src[0], 1e-4, "the stilt house's chimney top");
         }
     }
 }

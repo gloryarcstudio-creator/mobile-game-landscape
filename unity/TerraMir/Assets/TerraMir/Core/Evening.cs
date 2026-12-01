@@ -96,6 +96,7 @@ namespace TerraMir.Core
         readonly Dictionary<string, double[]> win = new Dictionary<string, double[]>();
         readonly Dictionary<string, double[]> door = new Dictionary<string, double[]>();
         public readonly List<double[]> Windows = new List<double[]>();   // x, y, z
+        public readonly List<double> WinTurn = new List<double>();       // each window's rotation.y: a stilt house's turn (step U101)
         public readonly List<double[]> Doors = new List<double[]>();     // x, y, z; the pool is scaled .62 × .5
 
         public Evening(EveningSet set)
@@ -116,20 +117,32 @@ namespace TerraMir.Core
             return new[] { x + TerraMath.Wdx(x, z), LandShape.LevelY(land.Heights[land.Idx(i, j)]), z + TerraMath.Wdz(x, z) };
         }
 
+        // bldMeshes[k].m: where a building's mesh stands and its turn; a stilt house stands on the water at least and turns
+        // to the shore (step U101), the other houses stand unturned
+        public static double[] Origin(LandShape land, Building b, out double ry)
+        {
+            var m = Origin(land, b.I, b.J);
+            ry = 0;
+            if (Construction.Stilt(b)) { m[1] = Math.Max(m[1], LandShape.WATER); ry = double.IsNaN(b.Rot) ? 0 : b.Rot; }
+            return m;
+        }
+
         // refreshWindows(): the lit windows and the door pools of the finished buildings that are not under the clouds
         public void Refresh(Construction sites, LandShape land, Lands lands)
         {
-            Windows.Clear(); Doors.Clear();
+            Windows.Clear(); WinTurn.Clear(); Doors.Clear();
             foreach (var b in sites.List)
             {
                 if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
                 string key = Key(b);
                 if (!win.TryGetValue(key, out var w) || w.Length < 3) continue;
-                var m = Origin(land, b.I, b.J);   // houses stand unturned here; stilt houses are not ported
+                var m = Origin(land, b, out double ry);
+                double rc = Math.Cos(ry), rs = Math.Sin(ry);
                 for (int q = 0; q + 2 < w.Length; q += 3)
                 {
                     if (Windows.Count >= WIN_MAX) break;
-                    Windows.Add(new[] { m[0] + w[q], m[1] + w[q + 1], m[2] + w[q + 2] });
+                    Windows.Add(new[] { m[0] + w[q] * rc + w[q + 2] * rs, m[1] + w[q + 1], m[2] - w[q] * rs + w[q + 2] * rc });
+                    WinTurn.Add(ry);
                 }
                 if (Doors.Count < DOOR_MAX && b.Style != "stilt")
                 {

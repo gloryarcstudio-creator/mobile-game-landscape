@@ -253,6 +253,8 @@ namespace TerraMir.Core
                 jr.PlayT = Math.Max(0, s.pt);
                 for (int q = 0; q < 5; q++) { jr.Finds[q] = s.fd != null && q < s.fd.Length ? s.fd[q] & 15 : 0; jr.FindP[q] = 0; }
             }
+            var rr = sites.Reach();
+            foreach (var b in sites.List) if (Construction.Stilt(b)) b.Rot = sites.StiltRot(b.I, b.J, rr);   // addBuildingMesh: b.rot = stiltShore117(b).angle (step U101)
             land.ObjVersion++;
             return true;
         }

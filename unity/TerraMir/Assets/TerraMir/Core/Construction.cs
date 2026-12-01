@@ -50,9 +50,11 @@ namespace TerraMir.Core
             // the bay house designs (step U100): B[k] as the prototype makes it from bayDesigns, bayStyleNames and bayUp
             { "bayForest", new BuildKind { Name = "Лесной сруб", Wood = 5, Time = 6, Desc = "Два места. Дом можно улучшить." } },
             { "bayStone", new BuildKind { Name = "Дом каменщика", Stone = 6, Time = 6, Desc = "Два места. Дом можно улучшить." } },
+            { "bayStilt", new BuildKind { Name = "Дом на сваях", Wood = 8, Time = 6, Desc = "Два места. Ставится на границе берега и мелководья." } },   // step U101
             { "bayAttic", new BuildKind { Name = "Дом с мансардой", Wood = 10, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
             { "bayForest2", new BuildKind { Name = "Лесной теремок", Wood = 12, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
             { "bayStone2", new BuildKind { Name = "Каменный особняк", Stone = 14, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
+            { "bayStilt2", new BuildKind { Name = "Дом с галереей", Wood = 16, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
             { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 3, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
             { "sawmill", new BuildKind { Name = "Лесопилка", Wood = 6, Stone = 2, Time = 6, Max = 1, Desc = "Делает 2 доски из 2 дерева, пока на складе не меньше 12 дерева и меньше 20 досок." } },
@@ -97,7 +99,7 @@ namespace TerraMir.Core
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
         // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
-        public static readonly string[] Menu = { "house", "bayForest", "bayStone", "bayAttic", "bayForest2", "bayStone2", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable", "nhall", "boats" };
+        public static readonly string[] Menu = { "house", "bayForest", "bayStone", "bayStilt", "bayAttic", "bayForest2", "bayStone2", "bayStilt2", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable", "nhall", "boats" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -254,14 +256,40 @@ namespace TerraMir.Core
         bool Reached(string t, int i, int j, byte[] r) => Ring(t, i, j, c => r[c] == 1);
 
         // lockReason(kind) for the quick menu: one pier, after the first woodcutters' lodge (step U18)
-        // bayDesigns: the house designs of the quick menu, their style and level (step U100; the stilt house comes next)
+        // bayDesigns: the house designs of the quick menu, their style and level (step U100; the stilt houses step U101)
         public sealed class Design { public string Style; public int Level; }
         public static readonly Dictionary<string, Design> Designs = new Dictionary<string, Design>
         {
             { "house", new Design { Style = "cottage", Level = 1 } }, { "bayForest", new Design { Style = "forest", Level = 1 } },
             { "bayStone", new Design { Style = "stone", Level = 1 } }, { "bayAttic", new Design { Style = "cottage", Level = 2 } },
             { "bayForest2", new Design { Style = "forest", Level = 2 } }, { "bayStone2", new Design { Style = "stone", Level = 2 } },
+            { "bayStilt", new Design { Style = "stilt", Level = 1 } }, { "bayStilt2", new Design { Style = "stilt", Level = 2 } },
         };
+
+        public static bool Stilt(Building b) => b.T == "house" && b.Style == "stilt";
+
+        // stiltShore117(b): where the stilt house's boardwalk meets the shore, the dry free cell around it nearest the house
+        // (one the residents reach now and a low one preferred), and the house turns its door that way (step U101)
+        public bool StiltShore(int bi, int bj, byte[] r, out V3 home, out V3 foot)
+        {
+            double hx = bi + 1, hz = bj + 1;
+            var h0 = new V3(hx + TerraMath.Wdx(hx, hz), Land.SampleY(hx, hz), hz + TerraMath.Wdz(hx, hz));
+            var best = default(V3); bool found = false; double score = double.PositiveInfinity;
+            Ring("house", bi, bj, c =>
+            {
+                if (Land.Heights[c] < 2 || Land.Bld[c] != 0 || Land.Rock[c] != 0 || Land.Obj[c] == Flora.T_TREE) return false;
+                double fx = c % Land.W + .5, fz = c / Land.W + .5;
+                var f = new V3(fx + TerraMath.Wdx(fx, fz), Land.SampleY(fx, fz), fz + TerraMath.Wdz(fx, fz));
+                double d = Math.Sqrt((h0.X - f.X) * (h0.X - f.X) + (h0.Z - f.Z) * (h0.Z - f.Z)) + (r != null && r[c] != 0 ? 0 : .25) + Math.Max(0, f.Y - LandShape.WATER - .36);
+                if (d < score) { score = d; best = f; found = true; }
+                return false;
+            });
+            home = h0; foot = best;
+            return found;
+        }
+
+        // stiltShore117(b).angle: the stilt house's turn
+        public double StiltRot(int bi, int bj, byte[] r) => StiltShore(bi, bj, r, out var home, out var foot) ? Math.Atan2(foot.X - home.X, foot.Z - home.Z) : 0;
 
         // bayLock(k): a level-2 design once such a house was upgraded on the map; the forest house with the lodge, the stone
         // house once stone is known, the stilt house with the fishers' plan
@@ -391,6 +419,19 @@ namespace TerraMir.Core
             int c00 = Land.Idx(i, j), c10 = Land.Idx(i + 1, j), c01 = Land.Idx(i, j + 1), c11 = Land.Idx(i + 1, j + 1);
             bool WetOk(int c) => (kind == "shipyard" || kind == "boats") && h == 2 && c != c00 && c != c10 && c != c01 && c != c11 && Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Obj[c] == 0;
             foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
+            if (Designs.TryGetValue(kind, out var sd) && sd.Style == "stilt")   // the stilt house stands on the border of shore and shallows (step U101)
+            {
+                foreach (int c in cs)
+                    if (Lands.Hidden(c) || Land.Bld[c] != 0 || Land.Obj[c] != 0 || Land.Rock[c] != 0 || Land.StairCell[c] != 0 || Land.BridgeAt[c] != 0 || Land.BridgeEnd[c] != 0 || Land.Heights[c] > 2 || Land.Heights[c] < 1)
+                        return "Нужен свободный низкий берег с мелководьем";
+                var rn = reachNow ?? Reach();
+                if (!cs.Exists(c => Land.Heights[c] == 1) || !cs.Exists(c => Land.Heights[c] == 2) || !Ring("house", i, j, c => rn[c] == 1)) return "Край дома должен стоять на воде, вход — у суши";
+                foreach (int c in cs) Land.Bld[c] = 255;
+                var rs = Reach();
+                bool cutS = !Reached("house", i, j, rs) || List.Exists(o => Reached(o.T, o.I, o.J, rn) && !Reached(o.T, o.I, o.J, rs));
+                foreach (int c in cs) Land.Bld[c] = 0;
+                return cutS ? "Здесь дом перекроет тропу" : "";
+            }
             if (Kinds.TryGetValue(kind, out var one) && one.One && List.Exists(o => o.T == kind)) return "Такое здание уже есть";
             foreach (int c in cs) if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
             if (kind == "nhall") foreach (int c in cs) if (Land.Region[c] == 0) return "Народный дом строят только на новых землях: на Южной, Дальней или Тёплой земле, на островах или на атолле";   // step U96
@@ -594,6 +635,7 @@ namespace TerraMir.Core
             Designs.TryGetValue(kind, out var dz);   // a house design builds a house of its style and level (step U100)
             var b = new Building { T = dz != null ? "house" : kind, I = i, J = j, Style = dz?.Style, Lvl = dz != null ? dz.Level : 1, NewTier = dz != null && dz.Level > 1 };
             if (kind == "shipyard" || kind == "boats") b.Rot = YardRot(i, j);   // addBuildingMesh: b.rot = yardRot(b.i, b.j); the boat station too (step U98)
+            if (Stilt(b)) b.Rot = StiltRot(i, j, Reach());   // and stiltShore117(b).angle for a stilt house (step U101)
             List.Add(b);
             if (Big(kind))
             {

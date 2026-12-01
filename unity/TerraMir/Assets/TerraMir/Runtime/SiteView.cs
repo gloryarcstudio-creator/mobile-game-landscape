@@ -34,6 +34,7 @@ namespace TerraMir
         Mesh stairMesh, ghostStairMesh; int stairVer = -1, ghostStairLo = -1, ghostStairHi = -1;
 
         Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
+        Mesh stiltAcc; string stiltKey = ""; float stiltCheck; int ghostStiltAt = -1; double ghostStiltRot;   // step U101
 
         void Start()
         {
@@ -109,6 +110,8 @@ namespace TerraMir
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
+                bool onStilts = Construction.Stilt(b);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
+                if (onStilts) at.y = Mathf.Max(at.y, (float)LandShape.WATER);
                 Vector3 scale;
                 if (!b.Done) scale = new Vector3(1, (float)(.1 + .9 * System.Math.Min(1, b.Prog)), 1);
                 else if (b.Pop >= 0)
@@ -120,7 +123,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Turn(b.T, b.I, b.J, b.Rot), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -159,6 +162,8 @@ namespace TerraMir
 
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            UpdateStilts(dt);
+            if (stiltAcc != null) Graphics.DrawMesh(stiltAcc, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
             DrawStairs();
             if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
@@ -173,8 +178,41 @@ namespace TerraMir
                 h = System.Math.Max(h, 1.6);
                 var c = Lin(GhostOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), Turn(GhostKind, i, j), Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                var gq = Turn(GhostKind, i, j);
+                if (Construction.Designs.TryGetValue(GhostKind, out var gd) && gd.Style == "stilt")   // ghostHouse.rotation.y = stiltShore117({i, j}).angle (step U101)
+                {
+                    int gk = j * land.W + i;
+                    if (gk != ghostStiltAt) { ghostStiltAt = gk; ghostStiltRot = View.Sites.StiltRot(i, j, View.Sites.Reach()); }
+                    gq = Quaternion.Euler(0, -(float)(ghostStiltRot * Mathf.Rad2Deg), 0);
+                }
+                Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), gq, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
+        }
+
+        // refreshStiltAccess117(): the finished stilt houses' piles and boardwalks, built again when a stilt house is finished
+        // or the drawn ground around one changes (step U101)
+        void UpdateStilts(float dt)
+        {
+            if ((stiltCheck -= dt) > 0) return;
+            stiltCheck = .5f;
+            var land = View.Land;
+            var sb = new System.Text.StringBuilder();
+            foreach (var b in View.Sites.List)
+            {
+                if (!Construction.Stilt(b) || !b.Done) continue;
+                double hsum = 0;
+                for (int y = b.J - 2; y <= b.J + 3; y++)
+                    for (int x = b.I - 2; x <= b.I + 3; x++)
+                        if (land.Inb(x, y)) { int c = land.Idx(x, y); hsum = hsum * 1.0001 + land.CurY[c] + 3 * land.Bld[c] + 7 * land.Obj[c]; }
+                sb.Append(b.I).Append(',').Append(b.J).Append(':').Append(hsum.ToString("R")).Append(';');
+            }
+            string key = sb.ToString();
+            if (key == stiltKey) return;
+            stiltKey = key;
+            if (stiltAcc != null) { Destroy(stiltAcc); stiltAcc = null; }
+            if (key.Length == 0) return;
+            var d = DockMesh.StiltAccess(land, View.Sites);
+            if (d.Tris > 0) stiltAcc = TriMesh(d.Pos, d.Col, "Stilt access", gamma);
         }
 
         // refreshHarbor117(): the dock of the finished pier, built again when the pier or the drawn ground around it changes

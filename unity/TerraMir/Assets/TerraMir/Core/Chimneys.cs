@@ -1,7 +1,7 @@
 // Chimney smoke (step U71), the sources of the prototype's updateSmoke: every .3 s one of the finished houses and the
 // bakery that are not under the clouds, picked at random, puffs smoke (2.2..3.1 s of life) from its chimney top: CHIMNEY
 // by hkey as hkFill leaves it (evening.json chims), from the building's origin. Houses stand unturned as in the
-// prototype; the stilt houses, which turn to the shore, are not ported. Core/Smoke lets the puffs rise and drift.
+// prototype; a stilt house turns to the shore and its chimney with it (step U101). Core/Smoke lets the puffs rise and drift.
 using System;
 using System.Collections.Generic;
 
@@ -31,10 +31,11 @@ namespace TerraMir.Core
             src.Clear();
             foreach (var b in sites.List)
             {
-                if (!b.Done || b.Ruin || b.Style == "stilt" || lands.Hidden(land.Idx(b.I, b.J))) continue;
+                if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
                 if (!chim.TryGetValue(Evening.Key(b), out var O)) continue;
-                var m = Evening.Origin(land, b.I, b.J);
-                src.Add(new[] { m[0] + O[0], m[1] + O[1], m[2] + O[2] });
+                var m = Evening.Origin(land, b, out double ry);   // a stilt house's chimney turns with it (step U101)
+                double rc = Math.Cos(ry), rs = Math.Sin(ry);
+                src.Add(new[] { m[0] + O[0] * rc + O[2] * rs, m[1] + O[1], m[2] + O[2] * rc - O[0] * rs });
             }
             return src;
         }

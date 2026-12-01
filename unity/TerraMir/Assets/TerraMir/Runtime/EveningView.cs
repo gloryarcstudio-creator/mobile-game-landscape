@@ -151,7 +151,11 @@ namespace TerraMir
                     winT = 1;
                     eve.Refresh(View.Sites, View.Land, View.Lands);
                     winM.Clear(); doorM.Clear();
-                    foreach (var w in eve.Windows) winM.Add(Matrix4x4.TRS(LandView.ToWorld(w[0], w[1], w[2]), Quaternion.identity, Vector3.one));
+                    for (int k = 0; k < eve.Windows.Count; k++)
+                    {
+                        var w = eve.Windows[k];
+                        winM.Add(Matrix4x4.TRS(LandView.ToWorld(w[0], w[1], w[2]), Quaternion.Euler(0, -(float)(eve.WinTurn[k] * Mathf.Rad2Deg), 0), Vector3.one));
+                    }
                     foreach (var d in eve.Doors) doorM.Add(Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, new Vector3(.62f, 1, .5f)));
                 }
                 if (winMat != null && winM.Count > 0)

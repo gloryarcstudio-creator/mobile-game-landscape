@@ -55,8 +55,8 @@ namespace TerraMir.Tests
                 var d = Construction.Kinds[kv.Key];
                 Assert.AreEqual(kv.Value, string.Join("|", d.Name, d.Wood, d.Planks, d.Stone, d.Time, d.Desc), kv.Key);
             }
-            // PLACE's order (the stilt houses come with the next step)
-            CollectionAssert.AreEqual(new[] { "house", "bayForest", "bayStone", "bayAttic", "bayForest2", "bayStone2", "lumber" }, new List<string>(Construction.Menu).GetRange(0, 7));
+            // PLACE's order (with the stilt houses of step U101)
+            CollectionAssert.AreEqual(new[] { "house", "bayForest", "bayStone", "bayStilt", "bayAttic", "bayForest2", "bayStone2", "bayStilt2", "lumber" }, new List<string>(Construction.Menu).GetRange(0, 9));
             Assert.AreEqual("forest", Construction.Designs["bayForest2"].Style); Assert.AreEqual(2, Construction.Designs["bayForest2"].Level);
             Assert.AreEqual("cottage", Construction.Designs["bayAttic"].Style); Assert.AreEqual(1, Construction.Designs["house"].Level);
         }

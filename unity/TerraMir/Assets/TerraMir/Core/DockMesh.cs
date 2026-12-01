@@ -54,6 +54,31 @@ namespace TerraMir.Core
             return m;
         }
 
+        // refreshStiltAccess117(): each finished stilt house turned to its shore, the piles from under its floor down to the
+        // bed where the water is deeper, and a boardwalk from its door to the shore (step U101)
+        public static DockMesh StiltAccess(LandShape land, Construction sites)
+        {
+            var m = new DockMesh(land);
+            var r = sites.Reach();
+            foreach (var b in sites.List)
+            {
+                if (!Construction.Stilt(b) || !b.Done) continue;
+                if (!sites.StiltShore(b.I, b.J, r, out var home, out var foot)) continue;
+                double a = Math.Atan2(foot.X - home.X, foot.Z - home.Z), ca = Math.Cos(a), sa = Math.Sin(a);
+                b.Rot = a;
+                double x = b.I + 1, z = b.J + 1;
+                var p = new V3(x + TerraMath.Wdx(x, z), Math.Max(WATER, LandShape.LevelY(land.Heights[land.Idx(b.I, b.J)])), z + TerraMath.Wdz(x, z));
+                foreach (double xx in new[] { -.69, .65 })
+                    foreach (double zz in new[] { -.57, .57, .89 })
+                    {
+                        double fy = p.Y - .49, px = p.X + xx * ca + zz * sa, pz = p.Z - xx * sa + zz * ca, bed = m.Ground(px, pz);
+                        if (bed < fy) m.Bx(.092, fy - bed + .11, .092, px, (fy + bed) * .5 - .038, pz, 0x71958a, a);
+                    }
+                m.Boardwalk(new V3(p.X + sa * .81, p.Y + .43, p.Z + ca * .81), new V3(foot.X, foot.Y + .068, foot.Z), .52, false);
+            }
+            return m;
+        }
+
         double Ground(double X, double Z) { TerraMath.Unwarp(X, Z, out double x, out double z); return land.SampleY(x, z); }
 
         // ---------- the prototype's pieces ----------
