@@ -66,6 +66,7 @@ namespace TerraMir
         public Clods Clods { get; private set; }           // step U83: splashes, and the clods of step U84
         public Voyage Voyage { get; private set; }         // step U86: the shipyard's voyages to the lands under the clouds
         public Windmill Windmill { get; private set; }     // step U89: the windmill's cap and sails
+        public TradeShip Ship { get; private set; }        // step U91: the trade ship with its rare decorations
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -172,12 +173,14 @@ namespace TerraMir
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
+            Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
                 Loaded = true;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
+                LoadShip(save);                               // step U91
                 Surface.RebuildAll();
             }
             else
@@ -292,12 +295,35 @@ namespace TerraMir
             if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveNow(); }
         }
 
+        // ra and so: the rare decorations in the store and the ship's offer while it sails in or waits (step U91)
+        void SaveShip(SaveData data)
+        {
+            var ks = new List<string>(); var ns = new List<int>();
+            foreach (var k in TradeShip.RARE) if (Decor.Rare(k) > 0) { ks.Add(k); ns.Add(Decor.Rare(k)); }
+            data.raK = ks.ToArray(); data.raN = ns.ToArray();
+            var o = Ship != null && (Ship.St == "in" || Ship.St == "dock") ? Ship.Off : null;
+            data.soK = o != null ? o.K : null; data.soR = o != null ? o.R : null; data.soN = o != null ? o.N : null;
+        }
+
+        // load(): rareN (at most 30 of each), the offer if it is a sound one; the ship waits away, 5 s with an offer, else 90 s
+        void LoadShip(SaveData save)
+        {
+            Decor.RareN.Clear();
+            if (save.raK != null && save.raN != null)
+                for (int q = 0; q < save.raK.Length && q < save.raN.Length; q++)
+                    if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
+            var o = new TradeShip.Offer { K = save.soK, R = save.soR, N = save.soN };
+            Ship.Off = TradeShip.OfferOk(o) ? o : null;
+            Ship.St = "away"; Ship.Path = null; Ship.T = Ship.Off != null ? 5 : 90;
+        }
+
         // save(): the snapshot is written only when it differs from the last one written
         public void SaveNow()
         {
             if (saveOff || Folk == null) return;
             var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
+            SaveShip(data);                                 // ra, so (step U91)
             string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;

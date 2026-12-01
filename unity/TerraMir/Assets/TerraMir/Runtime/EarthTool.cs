@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U90";
+        public const string Cycle = "U91";
 
         public LandView View;
         public CameraRig Rig;
@@ -53,6 +53,7 @@ namespace TerraMir
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
+        bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
         bool pathMode; PathStroke paths;              // tool.build === 'path'
         bool bridgeMode, brStroke; int brAi, brAj;    // tool.build === 'bridge'; stroke = {a}
         BridgeCheck brOp;                             // op = {type:'bridge', ok, why, br}
@@ -100,6 +101,7 @@ namespace TerraMir
             View.RainBarrel.Toast += (msg, secs) => Toast(msg, false, secs);  // step U81: watering from the rain barrel
             View.Rainbow.Toast += (msg, secs) => Toast(msg, false, secs);     // step U82: the rainbow
             View.Voyage.Toast += (msg, bad, secs) => Toast(msg, bad, secs);   // step U87: the shipyard's voyages
+            View.Ship.Toast += (msg, bad) => Toast(msg, bad, 5.6f);           // step U91: the trade ship at the pier
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
@@ -588,7 +590,10 @@ namespace TerraMir
         void DecorAt(Vector2 screen)
         {
             if (!PickCell(screen, out int i, out int j)) return;
-            if (View.Decor.Place(View.Land.Idx(i, j), decorKind) && !tipMove) { tipMove = true; Toast(Decor.MOVE_TIP, false, 3.6f); }
+            string k = decorKind;
+            if (!View.Decor.Place(View.Land.Idx(i, j), k)) return;
+            if (View.Decor.Kinds[k].rare && View.Decor.Rare(k) <= 0) SetMove(true);   // decorPay: the last one from the store, then the move tool
+            if (!tipMove) { tipMove = true; Toast(Decor.MOVE_TIP, false, 3.6f); }
         }
 
         // dragStart(sx,sy): the nearest decoration on the screen within 44 dp is lifted; it keeps its offset from the finger
@@ -644,6 +649,7 @@ namespace TerraMir
         // selectAt(sx,sy): the building nearest to the finger within 46 dp, or nothing (closes the panel)
         void SelectAt(Vector2 screen)
         {
+            if (ShipNear(screen)) { selB = null; shipOpen = true; return; }   // the waiting trade ship (step U91)
             float max = (float)Clearing.SelectDp * U;
             int kb = -1; float bb = max * max;
             Clearing.BuildingPoints(View.Land, View.Lands, View.Sites.List, (q, x, y, z) =>
@@ -728,6 +734,7 @@ namespace TerraMir
 
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
             if (tradeOpen) { DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
+            if (shipOpen) { DrawShip(u, left, right, top); DrawToast(u, left, right, top); Finish(); return; }
             if (decorOpen) { DrawDecor(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
 
             // top right: start the world again; the first press asks, the second within 3.5 s does it
@@ -870,11 +877,12 @@ namespace TerraMir
                 bool up = Construction.UpCost(selB) != null && selB.T != "market", trade = selB.Done && !selB.Ruin && selB.T == "market";
                 bool yd = View.Voyage.CanSail(selB);   // step U87: «Снарядить плавание» at the finished shipyard
                 bool mus = selB.T == "museum" && selB.Done;   // step U88: «Коллекции» opens the journal at the finds
+                bool shp = selB.T == "pier" && selB.Done && View.Ship != null && View.Ship.St == "dock";   // step U91: «Торговый корабль»
                 // pAct: «Восстановить» on a ruin, «Улучшить», «Торговать» on a finished market, or on a finished pier
                 // «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
                 string bayPhase = View.Folk.Bay.Phase;
-                string act = ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
-                string info = View.Sites.Info(selB);
+                string act = ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : shp ? "Торговый корабль" : null;
+                string info = View.Sites.Info(selB) + (shp ? TradeShip.AT_PIER : "");
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
                 float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(info), tw)), by = above - bh;
@@ -892,6 +900,7 @@ namespace TerraMir
                     else if (yd) View.Voyage.Start(View.Voyage.NextLand());
                     else if (up) View.Sites.Upgrade(selB);
                     else if (trade) tradeOpen = true;
+                    else if (shp && bayPhase != "home" && bayPhase != "visit") shipOpen = true;
                     else Sail();
                 }
                 if (w)
@@ -1116,6 +1125,57 @@ namespace TerraMir
             if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) tradeOpen = false;
         }
 
+        // shipNear(sx, sy): the waiting trade ship within 40 dp of the tap, half a unit above the water (step U91)
+        bool ShipNear(Vector2 screen)
+        {
+            var s = View.Ship;
+            if (s == null || s.St != "dock") return false;
+            double px = s.X + TerraMath.Wdx(s.X, s.Z), pz = s.Z + TerraMath.Wdz(s.X, s.Z);
+            var p = cam.WorldToScreenPoint(LandView.ToWorld(px, LandShape.WATER + .5, pz));
+            return p.z > 0 && (new Vector2(p.x, p.y) - screen).magnitude < 40 * U;
+        }
+
+        // openShip(): what the merchant brought, what he asks and what the store has; «Обменять», or what is short
+        void DrawShip(float u, float left, float right, float top)
+        {
+            var s = View.Ship;
+            if (s == null || s.St != "dock" || s.Off == null) { shipOpen = false; return; }
+            var all = new Rect(0, 0, Screen.width, Screen.height);
+            drawn.Add(all);
+            var oldC = GUI.color;
+            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            var d = View.Decor.Kinds[s.Off.K];
+            string text = TradeShip.OfferText(d.name, d.desc), ask = "Купец просит: " + TradeShip.PriceText(s.Off), have = "У вас есть: " + s.HaveText(), miss = s.Lack();
+            float pad = 12 * u, gapR = 6 * u, closeH = 40 * u, btnH = 44 * u, cw = Mathf.Min(right - left, 520 * u), iw = cw - 2 * pad;
+            float th = label.CalcHeight(new GUIContent(text), iw), ah = label.CalcHeight(new GUIContent(ask), iw), hh = label.CalcHeight(new GUIContent(have), iw);
+            float ch = pad + 32 * u + th + gapR + ah + hh + 2 * gapR + btnH + gapR + closeH + pad;
+            var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
+            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
+            labelBold.normal.textColor = Color.white;
+            GUI.Label(new Rect(card.x + pad, card.y + pad, iw, 26 * u), "Торговый корабль", labelBold);
+            float x = card.x + pad, y = card.y + pad + 32 * u;
+            GUI.Label(new Rect(x, y, iw, th), text, label); y += th + gapR;
+            GUI.Label(new Rect(x, y, iw, ah), ask, label); y += ah;
+            GUI.Label(new Rect(x, y, iw, hh), have, label); y += hh + 2 * gapR;
+            bool was = GUI.enabled; GUI.enabled = was && miss.Length == 0;
+            if (GUI.Button(new Rect(x, y, iw, btnH), miss.Length > 0 ? miss : "Обменять", btnOn))
+            {
+                string k = s.Buy();
+                if (k != null)
+                {
+                    // shipBuy: the build mode with the decoration chosen
+                    shipOpen = false;
+                    SetEarth(false); clearMode = false; selB = null;
+                    if (!buildMode) SetBuild(true);
+                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
+                    decorKind = k;
+                    Toast(TradeShip.BoughtText(View.Decor.Kinds[k].name), false, 6.2f);
+                }
+            }
+            GUI.enabled = was;
+            if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) shipOpen = false;
+        }
+
         // openCatalog('d'): the comfort note, then each group of DECOR_GROUPS with the decorations it lists (before the
         // first basket of fish only the simple ones); a press chooses one to put down; a finger drag scrolls the list
         void DrawDecor(float u, float left, float right, float top, float bottom)
@@ -1137,6 +1197,15 @@ namespace TerraMir
             var texts = new List<string>(); var kinds = new List<int>(); var keys = new List<string>();
             texts.Add("Уют " + View.Sites.Comfort() + " из " + View.Sites.ComfortNeed() + Decor.NOTE_TAIL); kinds.Add(0); keys.Add(null);
             int small = Mathf.RoundToInt(12 * u);
+            // the rare ones bought from the trade ship and still in the store (step U91)
+            bool rareHead = false;
+            foreach (var rk in TradeShip.RARE)
+            {
+                if (dec.Rare(rk) <= 0 || !dec.Kinds.TryGetValue(rk, out var rd)) continue;
+                if (!rareHead) { texts.Add("Диковины с корабля, готовы к установке"); kinds.Add(1); keys.Add(null); rareHead = true; }
+                texts.Add("<b>" + rd.name + "</b>\n<size=" + small + ">Диковина с корабля, в запасе: " + dec.Rare(rk) + " · " + rd.desc + "</size>");
+                kinds.Add(2); keys.Add(rk);
+            }
             foreach (var g in dec.Set.groups)
             {
                 bool any = false;

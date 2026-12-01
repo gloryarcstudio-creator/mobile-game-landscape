@@ -3,7 +3,8 @@
 // come back, planks do not), the catalogue's list (openCatalog: before the first delivery from the fishers only the
 // one-resource ones without planks, and stone ones once stone is known), and where each one stands and faces (placeDecor,
 // decRot, waterRot, lowShore), and moving one for free with the «Переставить» tool (step U43: dragStart, dragMove,
-// dragEnd, decorWhy). The rare ones come with the trading ship later.
+// dragEnd, decorWhy). The rare ones come with the trade ship (step U91): bought ones wait in the store (rareN) until
+// they are placed, and one taken away goes back there.
 using System;
 using System.Collections.Generic;
 
@@ -27,6 +28,9 @@ namespace TerraMir.Core
 
         public readonly DecorSet Set;
         public readonly Dictionary<string, DecorKind> Kinds = new Dictionary<string, DecorKind>();
+        public readonly Dictionary<string, int> RareN = new Dictionary<string, int>();   // rareN: rare decorations bought from the ship and not placed yet
+        public int Rare(string k) => RareN.TryGetValue(k, out int n) ? n : 0;
+        public const string RARE_BACK = "Убрано в запас: поставить снова можно из списка «Здания»";
         public readonly Dictionary<int, DecorKind> ByT = new Dictionary<int, DecorKind>();   // DECOR_BY_T
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         Stock Stock => sites.Stock;
@@ -90,7 +94,7 @@ namespace TerraMir.Core
         public string Lack(string key)
         {
             var d = Kinds[key];
-            if (d.rare) return "В запасе этого нет: диковины привозит торговый корабль";
+            if (d.rare) return Rare(key) > 0 ? "" : "В запасе этого нет: диковины привозит торговый корабль";
             return sites.Lack(d.wood, d.planks, d.stone);
         }
 
@@ -173,7 +177,8 @@ namespace TerraMir.Core
             string why = Why(c, key);
             if (why.Length > 0) { Toast?.Invoke(why, true); return false; }
             var d = Kinds[key];
-            Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone;
+            if (d.rare) { int n = Rare(key) - 1; if (n <= 0) RareN.Remove(key); else RareN[key] = n; }   // decorPay: one less in the store
+            else { Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone; }
             land.Obj[c] = (byte)d.t; land.ObjVersion++;
             return true;
         }
@@ -186,7 +191,8 @@ namespace TerraMir.Core
             Unseat?.Invoke(c);
             land.Obj[c] = 0; land.ObjVersion++;
             Stock.Wood += d.wood; Stock.Stone += d.stone;
-            Toast?.Invoke("Убрано, ресурсы вернулись", false);
+            if (d.rare) RareN[d.k] = Rare(d.k) + 1;   // a rare one goes back to the store
+            Toast?.Invoke(d.rare ? RARE_BACK : "Убрано, ресурсы вернулись", false);
             return true;
         }
 

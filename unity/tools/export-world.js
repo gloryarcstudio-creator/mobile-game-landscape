@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings), umbmesh.bytes (the umbrella in its seven colours), barrelmesh.bytes (the watering can), shipmesh.bytes (the shipyard's ship).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings), umbmesh.bytes (the umbrella in its seven colours), barrelmesh.bytes (the watering can), shipmesh.bytes (the shipyard's ship, the trade ship and the marker over it).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -184,8 +184,9 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __barrel(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], g0=wcanM.geometry, g=g0.index?g0.toNonIndexed():g0; if(!g.attributes.color) throw new Error("no flat mesh for wcan");' +
     '   return [{t:"wcan",i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}]; },' +
     // the shipyard's ship (voyMesh, step U87), in its own coordinates; the view scales it by 1.35
-    ' __voy(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], g0=voyMesh.geometry, g=g0.index?g0.toNonIndexed():g0; if(!g.attributes.color) throw new Error("no flat mesh for the ship");' +
-    '   return [{t:"ship",i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}]; },' +
+    ' __voy(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], F=(t,mesh)=>{ const g0=mesh.geometry, g=g0.index?g0.toNonIndexed():g0; if(!g.attributes.color) throw new Error("no flat mesh for "+t);' +
+    '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
+    '   return [F("ship",voyMesh),F("trade",shipMesh),F("mark",wishMesh)]; },' +
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]})),chims:Object.keys(CHIMNEY).map(k=>({k,v:CHIMNEY[k]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
@@ -314,7 +315,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('ringmesh.bytes', rings);           // the ring toss's ring in its five colours (step U78)
   writeTMB('umbmesh.bytes', umbs);             // the umbrella in its seven colours (step U80)
   writeTMB('barrelmesh.bytes', barrel);        // the watering can (step U81)
-  writeTMB('shipmesh.bytes', voyM);            // the shipyard's ship (step U87)
+  writeTMB('shipmesh.bytes', voyM);            // the shipyard's ship (step U87), the trade ship and its marker (U91)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));

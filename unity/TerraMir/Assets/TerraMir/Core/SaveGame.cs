@@ -73,6 +73,8 @@ namespace TerraMir.Core
         public SavedBridge[] br;   // the bridges (step U32)
         public SavedStair[] st;    // the stairs (step U33)
         public int vy;             // the land of the shipyard's voyage under way (step U87), set by LandView
+        public string[] raK; public int[] raN;           // ra (step U91): rare decorations in the store, set by LandView
+        public string soK; public string[] soR; public int[] soN;   // so: the trade ship's offer while it sails in or waits
     }
 
     public static class SaveGame
