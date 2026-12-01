@@ -84,6 +84,8 @@ namespace TerraMir
             smithy.View = view; smithy.Cam = cam;
             var bench = view.gameObject.AddComponent<WorkbenchView>();   // step U56: the workbench
             bench.View = view;
+            var weave = view.gameObject.AddComponent<WeaveView>();      // step U57: the loom and the basket maker's bench
+            weave.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

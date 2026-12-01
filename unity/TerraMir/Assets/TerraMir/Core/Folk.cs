@@ -18,6 +18,7 @@
 // Step U54: the pottery wheel and the spinning wheel, one at a time (Core/Crafts turns them).
 // Step U55: the anvil and the grindstone, one at a time (Core/Smithy strikes, grinds and throws the sparks).
 // Step U56: the workbench, one at a time, not late in the evening (Core/Workbench planes the board).
+// Step U57: the loom (not late in the evening) and the basket maker's bench, one at a time (Core/Weaving weaves).
 // The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -81,6 +82,9 @@ namespace TerraMir.Core
             public double GrSp;          // f.grSp: time to the next sparks
             public bool Wb, WbS;         // f.wb: at the workbench (step U56); f.wbS: pushing the plane (a stroke to finish)
             public double WbT;           // f.wbT: time at the plane
+            public bool Loom, LStop, Bask, BStop;   // f.loom, f.bask: at the loom, at the basket (step U57); f.lStop, f.bStop: the last row is done
+            public double LT, BT;        // f.lT, f.bT: time at the loom, at the basket
+            public int Lc = -1, Bc = -1; // f.lc, f.bc: the pass whose row is counted
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -128,7 +132,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,
                          T_CHECKERS = 62, T_SAMOVAR = 72, T_CHIMES = 64, T_RACK = 73,
-                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74;
+                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
         public Func<Person, double, double> ChkLean;   // chkFolk: how a checkers player leans, by its game (Core/Tables)
@@ -141,8 +145,9 @@ namespace TerraMir.Core
         public Action<int> AnvSat;       // a resident came to the anvil on cell c (Core/Smithy)
         public Action<Person, double, double> SmithFolk, GrindFolk;   // smithFolk(f, dt, t), grindFolk(f, dt, t)
         public Action<Person, double> WbFolk;     // wbFolk(f, dt) (Core/Workbench)
+        public Action<Person, double> LoomFolk, BaskFolk;   // loomFolk(f, dt), baskFolk(f, dt) (Core/Weaving)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -830,7 +835,8 @@ namespace TerraMir.Core
 
         public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING || k == T_HAMMOCK || k == T_ROCKER || k == T_FIREPIT
                                              || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR || k == T_RACK
-                                             || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK;
+                                             || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK
+                                             || k == T_LOOM || k == T_BASKET;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -903,6 +909,8 @@ namespace TerraMir.Core
                 if (k == T_RACK) return n == 0 && (RackNeed == null || RackNeed(x));   // nor the rack
                 if (k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND) return n == 0;   // nor the spinning wheel, nor the anvil
                 if (k == T_BENCHWORK) return n == 0 && EveNow() < .8;   // nor the workbench
+                if (k == T_LOOM) return n == 0 && EveNow() < .85;       // nor the loom
+                if (k == T_BASKET) return n == 0;
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -960,6 +968,14 @@ namespace TerraMir.Core
             {
                 if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
                 BanLocal(c, 0, -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Tele = true; f.Wait = 14 + R() * 8; f.Rest = true;
+                return;
+            }
+            if (k == T_LOOM || k == T_BASKET)   // one at a time, on the loom's stool or the basket maker's bench, facing it (18..26 s)
+            {
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                if (k == T_LOOM) { BanLocal(c, 0, .37, out f.X, out f.Z); f.SitY = .14; f.Loom = true; f.LStop = false; f.LT = 0; f.Lc = -1; }
+                else { BanLocal(c, 0, .3, out f.X, out f.Z); f.SitY = .1; f.Bask = true; f.BStop = false; f.BT = 0; f.Bc = -1; }
+                f.Rot = a + Math.PI; f.Wait = 18 + R() * 8; f.Rest = true;
                 return;
             }
             if (k == T_BENCHWORK)   // one at a time, before the bench (13..19 s); the plane moves it along the board
@@ -1064,7 +1080,7 @@ namespace TerraMir.Core
             f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.RotX = 0;
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
-            f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false;
+            f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false;
         }
 
         // fireFolk(f): the others at the fire sway to the accordion
@@ -1142,6 +1158,8 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Smith) SmithFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Grind) GrindFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Wb) WbFolk?.Invoke(f, dt);
+                else if (f.Rest && f.Loom) LoomFolk?.Invoke(f, dt);
+                else if (f.Rest && f.Bask) BaskFolk?.Invoke(f, dt);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
