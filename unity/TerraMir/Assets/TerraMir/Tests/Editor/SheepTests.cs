@@ -237,7 +237,8 @@ namespace TerraMir.Tests
                     if (h.B == null || !h.Ok) continue;
                     flock.Pose(h, out double x, out double y, out double z);
                     double ca = System.Math.Cos(h.Tl), sa = System.Math.Sin(h.Tl), cb = System.Math.Cos(h.Rot), sb = System.Math.Sin(h.Rot), s = Flock.Size(h);
-                    double[] el = { cb * s, sa * sb * s, -ca * sb * s, 0, ca * s, sa * s, sb * s, -sa * cb * s, ca * cb * s, x, y, z };
+                    // aniD turns in YXZ order: Ry(rot)·Rx(tilt)·s
+                    double[] el = { cb * s, 0, -sb * s, sb * sa * s, ca * s, cb * sa * s, sb * ca * s, -sa * s, cb * ca * s, x, y, z };
                     for (int m = 0; m < 12; m++) se[m] += el[m];
                 }
                 for (int m = 0; m < 12; m++) Assert.AreEqual(p[6 + m], se[m], 1e-9, "sheep's " + en[m] + at);

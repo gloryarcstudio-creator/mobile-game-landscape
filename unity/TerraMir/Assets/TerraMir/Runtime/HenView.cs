@@ -89,7 +89,7 @@ namespace TerraMir
             Bleat();
         }
 
-        // updateSheep's drawing: rotation (tl, rot, 0) in XYZ order, scale max(.01, grow)
+        // updateSheep's drawing (aniD, YXZ order): rotation y rot, then x tl, scale max(.01, grow)
         void Bleat()
         {
             var flock = View.Flock;
@@ -100,13 +100,13 @@ namespace TerraMir
             {
                 if (h.B == null || !h.Ok) continue;
                 flock.Pose(h, out double x, out double y, out double z);
-                var q = Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
+                var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 sheepM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
             }
             if (n > 0) Graphics.DrawMeshInstanced(sheepMesh, 0, mat, sheepM, n, null, ShadowCastingMode.On, true);
         }
 
-        // updateCats' drawing: rotation (0, rot, 0), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the
+        // updateCats' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the
         // body turned (x, y, 0); z mirrored: the tail's -.11 becomes +.11, both turns change sign
         void Purr()
         {
@@ -130,7 +130,7 @@ namespace TerraMir
             if (catTailMesh != null) Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, catTM, n, catProps, ShadowCastingMode.On, true);
         }
 
-        // updateDeer's drawing: rotation (tl, rot, 0) in XYZ order, scale max(.01, grow) × .85; the antlers on the first deer
+        // updateDeer's drawing (aniD, YXZ order): rotation y rot, then x tl, scale max(.01, grow) × .85; the antlers on the first deer
         void Graze()
         {
             var herd = View.DeerHerd;
@@ -142,7 +142,7 @@ namespace TerraMir
                 var h = herd.List[k];
                 if (!h.Ok) continue;
                 herd.Pose(h, out double x, out double y, out double z);
-                var q = Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
+                var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 deerM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)DeerHerd.Size(h));
                 if (k == 0) antlerM[0] = deerM[n];
                 n++;
