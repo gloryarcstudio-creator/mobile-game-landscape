@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -64,6 +64,10 @@ namespace TerraMir.Core
         public const string PLANE_TOAST = "Дети запускают бумажные самолётики";
         public const int PL_N = 2;                       // PL_N: planes at a time
         public static readonly int[] PL_COL = { 0xf7f6ef, 0xdcecfb, 0xfbf0c6 };   // by the order they are drawn in
+        public const int PK_BALL = 1011;                 // h.pk 'ball': a ball kicked about the lawn (step U112)
+        public const string BALL_CHRON = "ball1";        // «Дети впервые пасовали друг другу мяч на лужайке»
+        public const string BALL_TOAST = "Дети играют в мяч";
+        public const int MJ_N = 2;                       // MJ_N: ball games at a time
         static readonly int[] HDX = { 1, -1, 0, 0 }, HDZ = { 0, 0, 1, -1 };   // DIRS
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
@@ -130,6 +134,22 @@ namespace TerraMir.Core
         public Tops Tops;                                // step U110: the spinning tops
         public int PlN;                                  // plN: paper planes thrown (step U111)
         public bool PaperPlanes;                         // kidTryPlay tries paper planes (LandView sets it, as Leapfrog)
+        // MJ: the ball game on each cell (step U112): the passing axis (A), the lone child's start (A0), when one and when two
+        // began to play (T1, T2), how many play (M), the last kick counted (Kk); worked out once a frame (Ct): where each
+        // child stands (K) and the ball (Bx, Bz, its heading and spin)
+        public sealed class BallPose { public double X, Z, Rot, Tilt, Hop; }
+        public sealed class BallGame
+        {
+            public double A, A0, T1, T2, Ct = -1, Kk = -1;
+            public int M;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public bool HasBall;
+            public double Bx, Bz, Bry, Bspin;
+        }
+        public readonly Dictionary<int, BallGame> MJ = new Dictionary<int, BallGame>();
+        public int MjN;                                  // mjN: kicks
+        public bool Balls;                               // kidTryPlay tries the ball (LandView sets it, as Leapfrog)
+        public double Now;                               // time: when kidBall starts a game (Update sets it)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -611,6 +631,111 @@ namespace TerraMir.Core
             return true;
         }
 
+        // kidBall(h): four at most in two games; to a lone child's game 10 steps away at most, else (while there are fewer
+        // than two games) to a cell as the hoop takes with no game, 14 steps away at most
+        public bool Ball(Kid h)
+        {
+            if (!HoopOk()) return false;
+            int n = 0;
+            foreach (var o in List) if (o != h && o.Pk == PK_BALL && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            if (n >= MJ_N * 2) return false;
+            Func<int, bool> join = x => MJ.ContainsKey(x) && At(x, h) == 1 && List.Exists(o => o != h && o.Pk == PK_BALL && o.Play == x);
+            if (!Go(h, join, "play", 10) && (MJ.Count >= MJ_N || !Go(h, x => HpCell(x, h) && !MJ.ContainsKey(x), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_BALL;
+            if (!MJ.ContainsKey(c)) { int i = c % land.W, j = c / land.W; MJ[c] = new BallGame { A = TerraMath.Hash(i + 9, j + 4) * Math.PI, T1 = Now, T2 = Now }; }
+            return true;
+        }
+
+        // mjCalc(c, t): alone, a child runs round the cell (.38 out, 1.5 rad/s) kicking the ball every 1.2 s, the ball going
+        // ahead to where the next kick comes; two stand .42 either side along the cell's axis and pass every 2.2 s (wind-up,
+        // the kick at .35 s, the ball rolling to the other's feet by 1.5 s, stopped with a tap). Each kick is counted; a pass
+        // once there are four kicks goes into the chronicle.
+        public BallGame BallCalc(int c, double t)
+        {
+            if (!MJ.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            int i = c % land.W, j = c / land.W;
+            double cx = i + .5, cz = j + .5;
+            var P = new List<Kid>();
+            foreach (var o in List) if (o.Pk == PK_BALL && o.St == "play" && o.Play == c) P.Add(o);
+            for (int a = 1; a < P.Count; a++)   // by slot, keeping the order otherwise (the prototype's sort is stable)
+            {
+                var y = P[a]; int b = a - 1;
+                while (b >= 0 && P[b].Slot > y.Slot) { P[b + 1] = P[b]; b--; }
+                P[b + 1] = y;
+            }
+            int m = Math.Min(2, P.Count);
+            S.K.Clear(); S.HasBall = false;
+            if (m != S.M)
+            {
+                if (m == 1) { var h0 = P[0]; S.A0 = Math.Atan2(h0.X - cx, h0.Z - cz); if (double.IsNaN(S.A0) || double.IsInfinity(S.A0)) S.A0 = 0; S.T1 = t; }
+                if (m == 2) S.T2 = t;
+                S.M = m; S.Kk = -1;
+            }
+            if (m == 1)
+            {
+                var h = P[0];
+                const double W1 = 1.5, PER = 1.2, RAD = .38;
+                double d = TerraMath.Hash(i + 5, j + 9) < .5 ? 1 : -1, uu = t - S.T1, k = Math.Floor(uu / PER), x = (uu - k * PER) / PER;
+                double A = S.A0 + d * W1 * uu, B = S.A0 + d * (W1 * k * PER + .2 + W1 * PER * (1 - (1 - x) * (1 - x)));
+                S.K[h] = new BallPose { X = cx + Math.Sin(A) * RAD, Z = cz + Math.Cos(A) * RAD, Rot = Math.Atan2(Math.Cos(A) * d, -Math.Sin(A) * d), Tilt = x < .12 ? .18 : 0, Hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .04 };
+                S.HasBall = true; S.Bx = cx + Math.Sin(B) * RAD; S.Bz = cz + Math.Cos(B) * RAD; S.Bry = Math.Atan2(Math.Cos(B) * d, -Math.Sin(B) * d); S.Bspin = (B - S.A0) * d * RAD / .05;
+                if (k != S.Kk) { S.Kk = k; if (k > 0) MjN++; }
+            }
+            else if (m == 2)
+            {
+                const double PER2 = 2.2;
+                double ax = Math.Sin(S.A), az = Math.Cos(S.A), uu = t - S.T2, n = Math.Floor(uu / PER2), q = uu - n * PER2;
+                int odd = (int)(n % 2);
+                Kid H = P[odd], Rv = P[1 - odd];
+                double s1 = odd != 0 ? 1 : -1, kpx = cx + ax * .42 * s1, kpz = cz + az * .42 * s1, rpx = cx + ax * .42 * -s1, rpz = cz + az * .42 * -s1;
+                double ddx = rpx - kpx, ddz = rpz - kpz, dl = Math.Sqrt(ddx * ddx + ddz * ddz);
+                if (dl == 0) dl = 1;
+                double ux = (rpx - kpx) / dl, uz = (rpz - kpz) / dl, L = dl - .2;
+                double f = q < .35 ? 0 : q < 1.5 ? 1 - Math.Pow(1 - (q - .35) / 1.15, 2) : 1;
+                S.K[H] = new BallPose { X = kpx, Z = kpz, Rot = Math.Atan2(ux, uz), Tilt = q > .12 && q < .35 ? -.15 : q >= .35 && q < .6 ? .22 * (1 - (q - .35) / .25) : 0, Hop = q > .6 && q < 1.2 ? Math.Abs(Math.Sin(t * 9 + H.Ph)) * .02 : 0 };
+                S.K[Rv] = new BallPose { X = rpx, Z = rpz, Rot = Math.Atan2(-ux, -uz), Tilt = q > 1.35 && q < 1.6 ? .14 : 0, Hop = q > .5 && q < 1.3 ? Math.Abs(Math.Sin(t * 10 + Rv.Ph)) * .04 : 0 };
+                S.HasBall = true; S.Bx = kpx + ux * (.1 + L * f); S.Bz = kpz + uz * (.1 + L * f); S.Bry = Math.Atan2(ux, uz); S.Bspin = (n * L + L * f) / .05;
+                if (q >= .35 && n != S.Kk) { S.Kk = n; MjN++; if (MjN >= 4 && folk.ChronOnce(BALL_CHRON)) Toast?.Invoke(BALL_TOAST, 3f); }
+            }
+            foreach (var o in P)
+                if (!S.K.ContainsKey(o)) S.K[o] = new BallPose { X = cx + (o.Slot % 2 != 0 ? .25 : -.25), Z = cz + .3, Rot = 0, Tilt = 0, Hop = Math.Abs(Math.Sin(t * 6 + o.Ph)) * .04 };
+            S.Ct = t;
+            return S;
+        }
+
+        // mjPose
+        void BallKid(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            var S = BallCalc(c, t);
+            lift = double.NaN;
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; hop = 0; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateBall136: a game no child plays or goes to any more is dropped
+        public void DropBalls()
+        {
+            var gone = new List<int>();
+            foreach (var kv in MJ)
+                if (!List.Exists(o => o.Pk == PK_BALL && o.Play == kv.Key && (o.St == "play" || o.St == "walk" && o.Next == "play"))) gone.Add(kv.Key);
+            foreach (var g in gone) MJ.Remove(g);
+        }
+
+        // updateBall136: the ball on the ground where it rolls (the cell's warp added), heading ry and rolled by spin, as big
+        // as the smallest child playing there
+        public bool BallAt(int c, double t, out double x, out double y, out double z, out double ry, out double spin, out double g)
+        {
+            x = y = z = ry = spin = 0; g = double.PositiveInfinity;
+            var S = BallCalc(c, t);
+            if (S == null || !S.HasBall) return false;
+            foreach (var o in List) if (o.Pk == PK_BALL && o.Play == c && o.St == "play") g = Math.Min(g, o.Grow);
+            int i = c % land.W, j = c / land.W;
+            x = S.Bx + TerraMath.Wdx(i + .5, j + .5); y = land.StandY(S.Bx, S.Bz) + .05 * g; z = S.Bz + TerraMath.Wdz(i + .5, j + .5); ry = S.Bry; spin = S.Bspin;
+            return true;
+        }
+
         // whether a child waits at the cart on c for its cone (icFolk: the seller bends over the cart)
         public bool ConeWait(int c, double t) => List.Exists(h => h.Pk == PK_CREAM && h.St == "play" && h.Cart == c && h.Cone == 0 && t - h.T0 > 1.2);
 
@@ -629,6 +754,7 @@ namespace TerraMir.Core
             if (RollHoops && R() < .3 && Hoop(h)) return true;      // step U109
             if (Tops != null && R() < .3 && Top(h)) return true;     // step U110
             if (PaperPlanes && R() < .3 && Plane(h)) return true;    // step U111
+            if (Balls && R() < .3 && Ball(h)) return true;           // step U112
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -731,6 +857,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_HOOP) { HoopPose(h, t, i, j, cx, cz, u, out lift, out hop); return; }   // step U109
             if (h.Pk == PK_TOP) { TopPose(h, t, i, j, cx, cz, out lift, out hop); return; }        // step U110
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
+            if (h.Pk == PK_BALL) { BallKid(h, t, c, cx, cz, out lift, out hop); return; }          // step U112
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -913,6 +1040,7 @@ namespace TerraMir.Core
         // updateKids(dt, t)
         public void Update(double dt, double t)
         {
+            Now = t;
             if ((kidT -= dt) <= 0)
             {
                 kidT = 2.5;
@@ -999,6 +1127,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_HOOP ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_TOP ? TopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_BALL ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && MJ.ContainsKey(h.Play)
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
@@ -1032,6 +1161,7 @@ namespace TerraMir.Core
             Rides?.Update(dt, this);   // updateRockHorses, updateSwingBoats: after the children, as in the prototype's frame
             Strides?.Update(dt, this); // updateGiantSteps, updateStilts
             RingToss?.Update(dt, this);
+            DropBalls();               // updateBall136 drops the games no one plays (step U112)
         }
     }
 }
