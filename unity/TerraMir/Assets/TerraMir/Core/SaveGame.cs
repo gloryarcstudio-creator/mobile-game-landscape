@@ -72,6 +72,7 @@ namespace TerraMir.Core
         public int[] fd;      // the finds (step U29): a bit mask of four per collection, only once one is found
         public SavedBridge[] br;   // the bridges (step U32)
         public SavedStair[] st;    // the stairs (step U33)
+        public int vy;             // the land of the shipyard's voyage under way (step U87), set by LandView
     }
 
     public static class SaveGame
@@ -214,6 +215,7 @@ namespace TerraMir.Core
                     Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1),
                 });
             sites.IndexBuildings();
+            foreach (var b in sites.List) if (b.T == "shipyard") b.Rot = sites.YardRot(b.I, b.J);   // addBuildingMesh: b.rot = yardRot (step U85)
 
             var st = works.Stock;
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);

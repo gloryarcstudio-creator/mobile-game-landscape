@@ -132,6 +132,8 @@ namespace TerraMir
             puddlev.View = view;
             var clodv = view.gameObject.AddComponent<ClodView>();         // step U83, U84: splashes and clods
             clodv.View = view;
+            var shipv = view.gameObject.AddComponent<ShipView>();         // step U87: the shipyard's ship
+            shipv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

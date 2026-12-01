@@ -64,6 +64,7 @@ namespace TerraMir
         public Rainbow Rainbow { get; private set; }       // step U82: the rainbow after the rain
         public Puddles Puddles { get; private set; }       // step U83: the puddles after the rain
         public Clods Clods { get; private set; }           // step U83: splashes, and the clods of step U84
+        public Voyage Voyage { get; private set; }         // step U86: the shipyard's voyages to the lands under the clouds
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -167,11 +168,14 @@ namespace TerraMir
                 ChronOnce = Folk.ChronOnce,
                 Walker = (tx, tz) => Folk.People.Exists(f => f.State == "walk" && (f.X - tx) * (f.X - tx) + (f.Z - tz) * (f.Z - tz) < 1.2 * 1.2)
             };
+            Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
+            Sites.YardInfo = Voyage.Info;
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
                 Loaded = true;
+                Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 Surface.RebuildAll();
             }
             else
@@ -290,7 +294,9 @@ namespace TerraMir
         public void SaveNow()
         {
             if (saveOff || Folk == null) return;
-            string json = JsonUtility.ToJson(SaveGame.Capture(Land, Lands, Works, Sites, Folk));
+            var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
+            data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
+            string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;
         }

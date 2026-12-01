@@ -118,6 +118,7 @@ namespace TerraMir.Core
         public readonly Earthworks Works;
         public Stock Stock => Works.Stock;
         public Folk Folk;                                   // set by the owner; wakes residents and checks who is free
+        public Func<string> YardInfo;                       // yardInfo(): the shipyard's line in the panel (Core/Voyage, step U86)
         public event Action<string, bool> Toast;
         public event Action<Building> Finished;
         public int Version;                                 // goes up when a building is added or finished
@@ -700,6 +701,7 @@ namespace TerraMir.Core
             if (!Kinds.TryGetValue(b.T, out var d)) return "";
             if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
             if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%";
+            if (b.T == "shipyard") return YardInfo != null ? YardInfo() : d.Ok;   // step U86
             var up = UpCost(b);
             string upText = up != null && b.T != "market" ? ". Улучшение, " + (UpTxt.TryGetValue(b.T, out string ut) ? ut : "+1 работник") + ": " + CostText(up[0], up[1], up[2]) : "";
             if (b.T == "explorer")   // step U31

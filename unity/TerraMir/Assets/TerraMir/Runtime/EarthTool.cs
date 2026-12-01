@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U85";
+        public const string Cycle = "U87";
 
         public LandView View;
         public CameraRig Rig;
@@ -99,6 +99,8 @@ namespace TerraMir
             View.RingToss.Toast += (msg, secs) => Toast(msg, false, secs);    // step U78: a ring on a peg
             View.RainBarrel.Toast += (msg, secs) => Toast(msg, false, secs);  // step U81: watering from the rain barrel
             View.Rainbow.Toast += (msg, secs) => Toast(msg, false, secs);     // step U82: the rainbow
+            View.Voyage.Toast += (msg, bad, secs) => Toast(msg, bad, secs);   // step U87: the shipyard's voyages
+            View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
@@ -866,10 +868,11 @@ namespace TerraMir
                 int n = w ? View.Folk.WorkersOf(selB) : 0;
                 bool ruin = selB.Ruin && d != null && d.Restore != null;
                 bool up = Construction.UpCost(selB) != null && selB.T != "market", trade = selB.Done && !selB.Ruin && selB.T == "market";
+                bool yd = View.Voyage.CanSail(selB);   // step U87: «Снарядить плавание» at the finished shipyard
                 // pAct: «Восстановить» on a ruin, «Улучшить», «Торговать» on a finished market, or on a finished pier
                 // «Плыть к рыбакам» (bay.phase home) / «Починить настил» (visit)
                 string bayPhase = View.Folk.Bay.Phase;
-                string act = ruin ? "Восстановить" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
+                string act = ruin ? "Восстановить" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : null;
                 string info = View.Sites.Info(selB);
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
@@ -884,6 +887,7 @@ namespace TerraMir
                 if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true))
                 {
                     if (ruin) View.Sites.Restore(selB);
+                    else if (yd) View.Voyage.Start(View.Voyage.NextLand());
                     else if (up) View.Sites.Upgrade(selB);
                     else if (trade) tradeOpen = true;
                     else Sail();
