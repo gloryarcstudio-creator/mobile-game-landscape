@@ -21,6 +21,12 @@
 // хочешь выбирай» walking round while the birthday child spins and steps toward the one it chooses (by hash), and the two
 // swap places, the crown hopping across. The ring is smaller when the four side neighbours are not free and level. The
 // first «ширины» seen near the camera goes into the chronicle (kar1) and is told.
+// Step U123: «Ручеёк» (kidRuc, rucPlan, rucCalc, rucPose, updateRuc252; the prototype's v252): one game at a time, three to
+// five children on a lawn cell: pairs in a column running slantwise (so the partners do not hide each other on screen),
+// partners facing along it with their hands joined over their heads (an arch), one runner and the rest watching. Each
+// round (by hash of the cell and the round) the runner walks in under the arches from the back to a pair, takes one
+// partner by the hand, leads it to the front and they raise a new arch; the one left runs round to the back, and the pairs
+// that were in front step back a place. The first pick seen near the camera goes into the chronicle (ruch1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -575,6 +581,203 @@ namespace TerraMir.Core
                 var S = KarCalc(c, t);
                 if (S != null && (S.Links.Count > 0 || S.Crown != null)) return S;
             }
+            return null;
+        }
+
+        public const int PK_RUC = 1021;                  // h.pk 'ruc': «Ручеёк» (step U123)
+        public const string RUC_CHRON = "ruch1";         // «Дети впервые играли в «Ручеёк»»
+        public const string RUC_TOAST = "«Ручеёк»: проходят под воротами и выбирают себе пару";
+        public const int RUC_LINKS = 8;                  // rucLink: arms drawn at most
+        const double RUC_SP = .22, RUC_V = .35;          // the pairs' spacing, the runner's pace
+
+        // rucPlan: the round's pair (K) and partner (Sd) the runner takes, when it reaches them (A) and the front (B), when the
+        // round ends, the column's back (PB) and front (F)
+        public sealed class RucPlan { public int K, Sd; public double A, B, End, PB, F; }
+
+        // RUC: the game on its cell: the middle and the way to the camera when it began, the round's start (T0), who plays
+        // (Sig: their slots), the pairs' slots front first, the runner's, the watchers' (Ex), the round, its plan, picks;
+        // worked out once a frame (Ct): each child's place (K), the arms (Links: from x, y, z to x, y, z: the arches, two
+        // pieces each, and the runner's hand in its partner's), the stage (Ph: wait, in, pick, lead, arch, shift), the round's
+        // time (Q)
+        public sealed class RucGame
+        {
+            public double Cx, Cz, Ux, Uz, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public List<int[]> Pairs = new List<int[]>();
+            public int Run = -1, Rd, Picks;
+            public List<int> Ex = new List<int>();
+            public RucPlan Plan;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, RucGame> RUC = new Dictionary<int, RucGame>();
+        public int RucN;                                 // rucN: rounds played
+        public bool PlayRuc;                             // «Ручеёк» is on (the view's children)
+
+        // kidRuc(h): join the game with one to four on it, else start the one game on a free lawn cell
+        public bool Ruc(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!RUC.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 4 && List.Exists(o => o != h && o.Pk == PK_RUC && o.Play == x);
+            }
+            if (!Go(h, Join, "play", 16) && (RUC.Count >= 1 || !Go(h, x => !RUC.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_RUC;
+            if (!RUC.ContainsKey(c)) { NbU(out double ux, out double uz); RUC[c] = new RucGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, T0 = Now }; }
+            return true;
+        }
+
+        static double RucPos(int i) => .16 - RUC_SP * i;
+
+        // rucPlan(c, S): by hash of the cell and the round
+        public static RucPlan RucPlanOf(int c, RucGame S)
+        {
+            int P = S.Pairs.Count, k = (int)Math.Floor(TerraMath.Hash(c * .21 + S.Rd * 1.9, 4.4) * P), sd = TerraMath.Hash(S.Rd * 3.7 + .3, c * .13) < .5 ? 0 : 1;
+            double PB = RucPos(P), F = RucPos(0) + RUC_SP, a = .5 + (RucPos(k) - PB) / RUC_V, b = a + .5 + (F - RucPos(k)) / RUC_V;
+            return new RucPlan { K = k, Sd = sd, A = a, B = b, End = b + 1.5, PB = PB, F = F };
+        }
+
+        // rucCalc(c, t): the game worked out once a frame
+        public RucGame RucCalc(int c, double t)
+        {
+            if (!RUC.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_RUC && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0;
+            double r2 = Math.Sqrt(.5), px = (S.Ux - S.Uz) * r2, pz = (S.Ux + S.Uz) * r2, vx = (-S.Uz - S.Ux) * r2, vz = (S.Ux - S.Uz) * r2, fwd = Math.Atan2(px, pz);
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + px * p + vx * q; z = S.Cz + pz * p + vz * q; }
+            void Arch(double p, double k)
+            {
+                W2(p, .09, out double ax, out double az); W2(p, -.09, out double bx, out double bz); W2(p, 0, out double mx, out double mz);
+                double gy = land.StandY(mx, mz), hy = gy + .15 + .14 * k, my = gy + .15 + .21 * k;
+                S.Links.Add(new[] { ax, hy, az, mx, my, mz }); S.Links.Add(new[] { mx, my, mz, bx, hy, bz });
+            }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 3)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(.16, k != 0 ? -.12 : .12, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = fwd, Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t;
+                var sl = P.ConvertAll(o => o.Slot); int np = (sl.Count - 1) / 2;
+                S.Pairs = new List<int[]>(); for (int i = 0; i < np; i++) S.Pairs.Add(new[] { sl[2 * i], sl[2 * i + 1] });
+                S.Run = sl[2 * np]; S.Ex = sl.GetRange(2 * np + 1, sl.Count - 2 * np - 1); S.Plan = RucPlanOf(c, S);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.End)
+            {
+                var L0 = S.Plan; var pr0 = S.Pairs[L0.K]; int tk = pr0[L0.Sd], lf = pr0[1 - L0.Sd];
+                var np2 = new List<int[]> { L0.Sd == 0 ? new[] { tk, S.Run } : new[] { S.Run, tk } };
+                for (int i = 0; i < S.Pairs.Count; i++) if (i != L0.K) np2.Add(S.Pairs[i]);
+                S.Pairs = np2; S.Run = lf; S.T0 += L0.End; u = t - S.T0; S.Rd++; RucN++; S.Plan = RucPlanOf(c, S);
+            }
+            var L = S.Plan;
+            Kid ByS(int sl) => P.Find(o => o.Slot == sl);
+            double Bob(int k) => Math.Abs(Math.Sin(t * 10 + k)) * .022;
+            double us = L.Sd == 0 ? 1 : -1, pk = RucPos(L.K), shift = TerraMath.SStep(L.B + .4, L.B + 1.2, u);
+            for (int i = 0; i < S.Pairs.Count; i++)
+            {
+                if (i == L.K) continue;
+                double p = i < L.K ? TerraMath.Lerp(RucPos(i), RucPos(i + 1), shift) : RucPos(i);
+                for (int sd = 0; sd < 2; sd++)
+                {
+                    W2(p, sd != 0 ? -.12 : .12, out double x, out double z); var o = ByS(S.Pairs[i][sd]);
+                    if (o != null) S.K[o] = new BallPose { X = x, Z = z, Rot = fwd, Tilt = 0, Hop = shift > 0 && shift < 1 && i < L.K ? Bob(sd) : 0 };
+                }
+                Arch(p, 1);
+            }
+            var pr = S.Pairs[L.K]; Kid RN = ByS(S.Run), TK = ByS(pr[L.Sd]), LF = ByS(pr[1 - L.Sd]);
+            string ph = "in";
+            // the runner and the partner it takes
+            double rp = L.PB, ru = 0, rrot = fwd, tp = pk, tu = us * .12, trot = fwd;
+            bool walkR = false, walkT = false;
+            if (u < .5) rp = L.PB;
+            else if (u < L.A) { rp = TerraMath.Lerp(L.PB, pk, (u - .5) / (L.A - .5)); walkR = true; }
+            else if (u < L.A + .5)
+            {
+                ph = "pick"; rp = pk; double tw = Math.PI / 2 * TerraMath.SStep(L.A, L.A + .25, u) * (1 - TerraMath.SStep(L.A + .3, L.A + .5, u));
+                rrot = fwd + us * tw; trot = fwd - us * tw;
+            }
+            else if (u < L.B)
+            {
+                ph = "lead"; double e = (u - L.A - .5) / (L.B - L.A - .5); rp = tp = TerraMath.Lerp(pk, L.F, e);
+                ru = -us * .06 * TerraMath.SStep(0, .15, e); tu = us * (.12 - .06 * TerraMath.SStep(0, .15, e)); walkR = walkT = true;
+            }
+            else
+            {
+                ph = u < L.B + .4 ? "arch" : "shift"; double e = TerraMath.SStep(L.B, L.B + .4, u); rp = tp = TerraMath.Lerp(L.F, RucPos(0), shift);
+                ru = -us * (.06 + .06 * e); tu = us * (.06 + .06 * e); walkR = walkT = shift > 0 && shift < 1;
+            }
+            if (u < L.A) Arch(pk, 1);
+            if (u >= L.B) Arch(TerraMath.Lerp(L.F, RucPos(0), shift), TerraMath.SStep(L.B, L.B + .4, u));
+            if (u >= L.A + .2 && u < L.B + .1)
+            {
+                W2(rp, ru, out double ax, out double az); W2(tp, tu, out double bx, out double bz); double gy = land.StandY(ax, az);
+                S.Links.Add(new[] { ax, gy + .14, az, bx, gy + .14, bz });
+            }
+            if (RN != null) { W2(rp, ru, out double x, out double z); S.K[RN] = new BallPose { X = x, Z = z, Rot = rrot, Tilt = 0, Hop = walkR ? Bob(1) : 0 }; }
+            if (TK != null) { W2(tp, tu, out double x, out double z); S.K[TK] = new BallPose { X = x, Z = z, Rot = trot, Tilt = 0, Hop = walkT ? Bob(2) : 0 }; }
+            // the one left alone runs round to the back
+            if (LF != null)
+            {
+                double lp = pk, lu = -us * .12, lrot = fwd, lh = 0;
+                if (u >= L.A + .5)
+                {
+                    double e = TerraMath.Clamp((u - L.A - .5) / (L.B + .9 - L.A - .5), 0, 1);
+                    if (e < .2) { lu = -us * TerraMath.Lerp(.12, .3, e / .2); lrot = Math.Atan2(-us * vx, -us * vz); }
+                    else if (e < .8) { lp = TerraMath.Lerp(pk, L.PB, (e - .2) / .6); lu = -us * .3; lrot = fwd + Math.PI; }
+                    else { lp = L.PB; lu = -us * TerraMath.Lerp(.3, 0, (e - .8) / .2); lrot = Math.Atan2(us * vx, us * vz); }
+                    if (e >= 1) lrot = fwd;
+                    lh = e > 0 && e < 1 ? Bob(3) : 0;
+                }
+                W2(lp, lu, out double x, out double z); S.K[LF] = new BallPose { X = x, Z = z, Rot = lrot, Tilt = 0, Hop = lh };
+            }
+            for (int k = 0; k < S.Ex.Count; k++)
+            {
+                var o = ByS(S.Ex[k]); if (o == null) continue;
+                W2(-.05 + k * .2, .34, out double x, out double z);
+                S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(-vx, -vz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 5 + o.Ph)) * .02 };
+            }
+            if (u >= L.A && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; S.Picks++; if (folk.ChronOnce(RUC_CHRON)) Toast?.Invoke(RUC_TOAST, 3.4f); }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // rucPose: where the game puts the child; one it leaves out stands in the middle
+        void RucPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = RucCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateRuc252's first half: a game no one plays or goes to is dropped
+        public void DropRuc()
+        {
+            List<int> gone = null;
+            foreach (var c in RUC.Keys)
+                if (!List.Exists(o => o.Pk == PK_RUC && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) RUC.Remove(c);
+        }
+
+        // updateRuc252's second half: the first game's arms (the view warps them by its cell)
+        public RucGame RucShown(double t)
+        {
+            foreach (var c in RUC.Keys) { var S = RucCalc(c, t); if (S != null) return S; }
             return null;
         }
 
