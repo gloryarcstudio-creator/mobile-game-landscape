@@ -6,6 +6,8 @@
 // (Core/Turkeys), 1.3 times the size and puffed while it shows off, its fan and its two wings placed on the body as
 // updateTurkey144's matrices place them. Step U144: the hares in the meadows away from the houses (Core/Hares, updateHares),
 // hareMesh's white look tinted brown per instance (HARE_SUMMER), turned by rotation (tilt, rot, 0), grown in to 1.3, casting shadows.
+// Step U145: the deer at the edge of the woods (Core/Deer, updateDeer), turned by rotation (head's tilt, rot, 0), .85 times the
+// size as they grow in or fade, the first one with its antlers on the same matrix.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,7 +19,8 @@ namespace TerraMir
         public LandView View;
         public CameraRig Rig;   // where the view is (cam.tx, cam.tz, cam.dist): the rooster nearest it crows
 
-        Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh;
+        Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
+        readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
         Material mat, hareMat;
         readonly Matrix4x4[] hareM = new Matrix4x4[Hares.N];
         readonly Vector4[] hareC = new Vector4[Hares.N];
@@ -43,6 +46,8 @@ namespace TerraMir
                 else if (b.Type == "turkey_fan") tkFanMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "turkey_wing") tkWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hare") hareMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "deer") deerMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "deer_antlers") antlerMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -69,6 +74,29 @@ namespace TerraMir
             Roost();
             Strut();
             Hop();
+            Graze();
+        }
+
+        // updateDeer's drawing: rotation (tl, rot, 0) in XYZ order, scale max(.01, grow) × .85; the antlers on the first deer
+        void Graze()
+        {
+            var herd = View.DeerHerd;
+            if (herd == null || deerMesh == null) return;
+            herd.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = 0;
+            for (int k = 0; k < herd.List.Count; k++)
+            {
+                var h = herd.List[k];
+                if (!h.Ok) continue;
+                herd.Pose(h, out double x, out double y, out double z);
+                var q = Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
+                deerM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)DeerHerd.Size(h));
+                if (k == 0) antlerM[0] = deerM[n];
+                n++;
+            }
+            if (n == 0) return;
+            Graphics.DrawMeshInstanced(deerMesh, 0, mat, deerM, n, null, ShadowCastingMode.On, true);
+            if (herd.Antlers && antlerMesh != null) Graphics.DrawMeshInstanced(antlerMesh, 0, mat, antlerM, 1, null, ShadowCastingMode.On, true);
         }
 
         // updateHares' drawing: rotation (tilt, rot, 0) in XYZ order, scale grow × 1.3, in this season's coat

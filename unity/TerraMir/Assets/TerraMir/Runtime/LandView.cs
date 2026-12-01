@@ -29,6 +29,7 @@ namespace TerraMir
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
+        public DeerHerd DeerHerd { get; private set; }     // step U145: the deer at the edge of the woods
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -189,6 +190,7 @@ namespace TerraMir
                 Walker = (tx, tz) => Folk.People.Exists(f => f.State == "walk" && (f.X - tx) * (f.X - tx) + (f.Z - tz) * (f.Z - tz) < 1.2 * 1.2)
             };
             Hares = new Hares(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U144
+            DeerHerd = new DeerHerd(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Eve = () => EveningView.Eve };   // step U145
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
