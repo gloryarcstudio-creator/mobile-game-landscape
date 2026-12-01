@@ -5,6 +5,11 @@
 // goes in at the door in the evening (shrinking away inside) and comes out again in the morning, and runs to the hall to
 // cheer at a festival. The games (sandpits, slides, swings and the rest) come in the next steps; the rain that also sends
 // them in comes with the weather, the may tree and the school with the seasons.
+// Step U73 adds their games on the playground decorations that need no moving parts of their own: now and then a child
+// at home runs (16 steps at most) to a sandbox, slide, haystack, boat on the shore, tree house, kids' hut, rabbit hutch
+// or a story bench with a teller on it that has room (KID_CAP), plays there 14..28 s (the story 12 s longer) in its own
+// place (slot) as kidPose has it, and runs home after; the carousel, seesaw, goat, rocking horse, swing boat, giant
+// strides, rope swing, stilts and ring toss come with their own movements in the next steps.
 using System;
 using System.Collections.Generic;
 
@@ -15,6 +20,12 @@ namespace TerraMir.Core
         public const int KID_N = 8;
         public static readonly int[] KID_COL = { 0xf2a65a, 0x6fb3e0, 0xf06f8f, 0x8cc65a, 0xb58be0, 0xf2d04f, 0x5fc7b5, 0xe8845a };
         public const string TOAST = "В улучшенном доме подрос ребёнок. Дети бегают у дома, а песочницы и горки из списка украшений им особенно нравятся";
+        // KID_CAP: how many children a decoration takes at once
+        public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
+            { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 } };
+        public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
+        static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
         public sealed class Kid
         {
@@ -22,7 +33,9 @@ namespace TerraMir.Core
             public int K, Pi, Play = -1, Slot, Col;
             public double X, Z, Y, Gy, Tx, Tz, Wait, Rot, Ph, Grow, Think, Pt, T0, Tilt;
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
-            public string St = "home", Next = "", Pk;
+            public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
+            public int Pk;                               // h.pk: the decoration kind it plays on
+            public string St = "home", Next = "";
             public List<int> Path;
         }
 
@@ -107,13 +120,130 @@ namespace TerraMir.Core
         void Arrive(Kid h, double t)
         {
             h.Path = null;
-            if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
+            if (h.Next == "play")
+            {
+                h.St = "play"; h.Pt = 14 + R() * 14; h.T0 = t;
+                var used = new HashSet<int>();
+                foreach (var o in List) if (o != h && o.St == "play" && o.Play == h.Play) used.Add(o.Slot);
+                int q = 0; while (used.Contains(q)) q++;
+                h.Slot = q;
+                if (h.Pk == 88) h.Pt += 12;
+                if (h.Pk == 89) h.Pt += 10;
+            }
+            else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
             else { h.St = "home"; h.Tx = h.X; h.Tz = h.Z; h.Wait = 1 + R() * 3; }
         }
 
-        // kidTryPlay(h): the games come in the next steps
-        bool TryPlay(Kid h) => false;
+        // kidPlayKind(c): what a child can play on here (no winter: v540 keeps the seasons off)
+        public int PlayKind(int c)
+        {
+            if (lands.Hidden(c)) return 0;
+            int k = land.Obj[c];
+            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 48 || k == 61 || k == 65) return k;
+            if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
+            return 0;
+        }
+
+        // kidAt(c, me): the other children playing there or on their way
+        public int At(int c, Kid me)
+        {
+            int n = 0;
+            foreach (var o in List) if (o != me && o.B != null && o.Ok && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            return n;
+        }
+
+        static bool Toy(int k) => k >= 27 && k <= 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83
+                                  || k == 87 || k == 88 || k == 89 || k == 90 || k == 92;
+
+        // kidTryPlay(h): its last way, to a playground decoration with room (the other games come in the next steps)
+        bool TryPlay(Kid h)
+        {
+            bool any = false;
+            for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
+            if (!any) return false;
+            if (!Go(h, x => { int pk = PlayKind(x); return pk != 0 && At(x, h) < KID_CAP[pk]; }, "play", 16)) return false;
+            int g = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = g; h.Pk = PlayKind(g);
+            return true;
+        }
+
+        // kidPose(h, t, dt): where it is while it plays; lift NaN stands it on the ground
+        public void Pose(Kid h, double t, out double lift, out double hop)
+        {
+            int c = h.Play, i = c % land.W, j = c / land.W;
+            double cx = i + .5, cz = j + .5, u = t - h.T0, cy = land.CurY[c];
+            lift = double.NaN; hop = 0;
+            if (h.Pk == 33)
+            {
+                double rr = folk.ShoreRot != null ? folk.ShoreRot(c) : folk.DecRot(c), lz = h.Slot % 2 == 1 ? .16 : -.12;
+                h.X = cx + lz * Math.Sin(rr); h.Z = cz + lz * Math.Cos(rr); h.Rot = rr + (h.Slot % 2 == 1 ? Math.PI : 0);
+                lift = cy + .06 + Math.Sin(t * 1.6 + h.Ph) * .012; return;
+            }
+            if (h.Pk == 29)
+            {
+                double a = u * 1.1 + h.Slot * Math.PI;
+                h.X = cx + Math.Sin(a) * .42; h.Z = cz + Math.Cos(a) * .42; h.Rot = a + Math.PI / 2;
+                hop = Math.Abs(Math.Sin(t * 5 + h.Ph)) * .14; return;
+            }
+            double r = Decor.QuarterTurns(i, j) * Math.PI / 2, cs = Math.Cos(r), sn = Math.Sin(r);
+            void P(double lx, double lz) { h.X = cx + lx * cs + lz * sn; h.Z = cz - lx * sn + lz * cs; }
+            void F(double a) { h.Rot = a + r; }
+            if (h.Pk == 88)
+            {
+                var q = STB_KID[h.Slot % 4]; folk.BanLocal(c, q[0], q[1], out h.X, out h.Z);
+                h.Rot = folk.DecRot(c) + Math.PI + Math.Sin(t * .4 + h.Ph) * .15;
+                lift = cy - .05; hop = Math.Sin(t * .9 + h.Ph * 3) > .93 ? Math.Abs(Math.Sin(t * 14)) * .03 : 0; return;
+            }
+            if (h.Pk == 65)
+            {
+                bool o = h.Slot % 2 == 1; P(o ? .18 : -.14, o ? .52 : .53); F(Math.PI + (o ? -.2 : .2));
+                double v = (u + h.Slot * 1.7) % 6;
+                if (v < 3.6) lift = cy - .04; else hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05;
+                return;
+            }
+            if (h.Pk == 61)
+            {
+                double v = (u + h.Slot * 2.9) % 9;
+                if (v < 1) { P(0, .46); F(Math.PI); lift = cy; hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .04; return; }
+                if (v < 1.6) { double e = (v - 1) / .6; P(0, .46 - .46 * e); F(Math.PI); lift = cy - .06 * e; return; }
+                if (v < 4.4) { P(0, 0); F(Math.PI); lift = cy - .06; return; }
+                if (v < 5) { double e = (v - 4.4) / .6; P(0, .46 * e); F(0); lift = cy - .06 * (1 - e); return; }
+                if (v < 5.8) { P(0, .46); F(Math.Sin(t * 2 + h.Ph) * .8); lift = cy; return; }
+                double a = (v - 5.8) * 1.9 + h.Slot * 2.1; P(Math.Sin(a) * .5, Math.Cos(a) * .5); F(a + Math.PI / 2);
+                hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .06; return;
+            }
+            if (h.Pk == 48)
+            {
+                double v = (u + h.Slot * 2.7) % 8.4;
+                if (v < 1.3) { P(.2, .43); F(Math.PI); lift = cy + .8 * (v / 1.3); hop = Math.Abs(Math.Sin(t * 10 + h.Ph)) * .02; return; }
+                if (v < 6.9)
+                {
+                    var s = TREE[h.Slot % 3]; P(s[0], s[1]); F(Math.Sin(t * .5 + h.Ph) * .6);
+                    lift = cy + .8; hop = Math.Sin(t * 1.5 + h.Ph) > .5 ? Math.Abs(Math.Sin(t * 6 + h.Ph)) * .06 : 0; return;
+                }
+                if (v < 7.9) { P(.2, .43); F(Math.PI); lift = cy + .8 * (1 - (v - 6.9)); return; }
+                P(.26, .46); F(0); hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05; return;
+            }
+            if (h.Pk == 27)
+            {
+                var s = SAND[h.Slot % 3]; P(s[0], s[1]); F(Math.Atan2(-s[0], -s[1]));
+                bool dig = Math.Sin(t * 1.3 + h.Ph) > .6;
+                lift = cy + .03; hop = dig ? Math.Abs(Math.Sin(t * 9 + h.Ph)) * .1 : Math.Abs(Math.Sin(t * 7 + h.Ph)) * .012; return;
+            }
+            // the slide: climb the ladder, sit at the top, slide down, run round to the ladder again
+            double w = (u + h.Slot * 2.15) % 4.3;
+            if (w < 1) { P(0, -.47 + .1 * w); F(0); lift = cy + .56 * w; return; }
+            if (w < 1.4) { P(0, -.27); F(0); lift = cy + .58; return; }
+            if (w < 2) { double e = (w - 1.4) / .6; e *= e; P(0, -.17 + .59 * e); F(0); lift = cy + .58 - .51 * e; return; }
+            if (w < 2.3) { P(0, .5); F(0); lift = cy; hop = Math.Abs(Math.Sin((w - 2) / .3 * Math.PI)) * .1; return; }
+            const double L1 = .37, L2 = .86, L3 = .36;
+            double d = (w - 2.3) / 2 * (L1 + L2 + L3);
+            if (d < L1) { double e = d / L1; P(-.36 * e, .5 - .1 * e); F(Math.Atan2(-.36, -.1)); }
+            else if (d < L1 + L2) { double e = (d - L1) / L2; P(-.36, .4 - .86 * e); F(Math.PI); }
+            else { double e = Math.Min(1, (d - L1 - L2) / L3); P(-.36 + .36 * e, -.46); F(Math.PI / 2); }
+            hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
+        }
 
         // homeOut(list, cap, kids): a child keeps its house while the house stands and has room; the others take one with room
         void HomeOut(List<Building> list, Func<Building, int> cap)
@@ -173,9 +303,9 @@ namespace TerraMir.Core
                             var q = Spot(b); h.Tx = q != null ? q[0] : h.X; h.Tz = q != null ? q[1] : h.Z; h.Wait = 0;
                         }
                     }
-                    else if (fest && !wantIn && h.St == "home" && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
+                    else if (fest && !wantIn && (h.St == "home" || h.St == "play") && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
                 }
-                double hop = 0; h.Tilt = 0;
+                double hop = 0, lift = double.NaN; h.Tilt = 0;
                 if (h.St == "walk")
                 {
                     if (h.Pi >= h.Path.Count) Arrive(h, t);
@@ -216,6 +346,12 @@ namespace TerraMir.Core
                         hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
                     }
                 }
+                else if (h.St == "play")
+                {
+                    h.Pt -= dt;
+                    if (PlayKind(h.Play) != h.Pk || h.Pt <= 0) { h.Play = -1; if (!Go(h, Near(h), "home", 40)) { h.Ok = false; continue; } }
+                    else Pose(h, t, out lift, out hop);
+                }
                 else if (h.St == "fest")
                 {
                     var hb = sites.Hall;   // festHall72: the hall (the new hall comes with it)
@@ -235,7 +371,9 @@ namespace TerraMir.Core
                 }
                 if (h.St != "in") h.Grow = Math.Min(1, h.Grow + dt * 2);
                 if (h.Grow <= .01) continue;
-                h.Gy = land.StandY(h.X, h.Z); h.Y = h.Gy + hop; h.Shown = true;
+                if (h.St == "play") { int pi = h.Play % land.W, pj = h.Play / land.W; h.Wx = TerraMath.Wdx(pi + .5, pj + .5); h.Wz = TerraMath.Wdz(pi + .5, pj + .5); }
+                else { h.Wx = TerraMath.Wdx(h.X, h.Z); h.Wz = TerraMath.Wdz(h.X, h.Z); }
+                h.Gy = land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
             }
         }
     }

@@ -1,6 +1,7 @@
 // Draws and runs the children (step U72) with Core/Kids: the residents' own figures (capsule body, round head, shadow
 // disc from meshes.json) at .6 of their size (the head at .76), each child in its own colour (KID_COL), growing in as it
-// comes out and shrinking away as it goes in, bobbing as it runs and cheers.
+// comes out and shrinking away as it goes in, bobbing as it runs and cheers; up the slide, the tree house and the rest
+// where its game puts it (step U73).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -50,7 +51,7 @@ namespace TerraMir
             foreach (var h in kids.List)
             {
                 if (!h.Shown) continue;
-                double wx = TerraMath.Wdx(h.X, h.Z), wz = TerraMath.Wdz(h.X, h.Z), g = h.Grow, x = h.X + wx, z = h.Z + wz;
+                double g = h.Grow, x = h.X + h.Wx, z = h.Z + h.Wz;   // warped by its play cell while it plays (step U73)
                 bodyM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.6 * g));
                 headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.76 * g));
                 blobM[n] = Matrix4x4.TRS(LandView.ToWorld(x, System.Math.Min(h.Gy, h.Y), z), Turn(h.Rot), Vector3.one * (float)(.6 * g));
