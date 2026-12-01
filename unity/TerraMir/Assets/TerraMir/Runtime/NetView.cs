@@ -12,6 +12,8 @@
 // Step U113: updateTag137's red cap (tgCap: two games at most, no shadow) on the head of whoever is «it» at tag.
 // Step U114: updateBlind145's blindfold (jmBand, both sides: exported twice over; no shadow) on «it» at blind man's buff.
 // Step U118: updatePapers' paper boats (paperM, no shadow), moved here by Core/PaperBoats after the children are posed.
+// Step U119: updateSack207's sacks (skSack, six at most, the body's matrix: YXZ by lean and turn, .6 of its size) and the
+// chalk lines at both ends of each race's track (skLine, a box stretched across the lanes); no shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -22,9 +24,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat;
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -49,8 +51,10 @@ namespace TerraMir
                 else if (b.Type == "tgcap") cap = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "jmband") band = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "paper") boat = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sack") sack = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "skline") chalk = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -174,6 +178,22 @@ namespace TerraMir
                 }
                 if (pb > 0) Graphics.DrawMeshInstanced(boat, 0, mat, boatM, pb, null, ShadowCastingMode.Off, true);
             }
+            int sn = 0;
+            foreach (var h in kids.List)
+            {
+                if (h.Pk != Kids.PK_SACK || h.St != "play" || h.Grow <= .3 || sn >= sackM.Length) continue;
+                var sq = Quaternion.AngleAxis(-(float)(h.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(h.Tilt * Mathf.Rad2Deg), Vector3.right);
+                sackM[sn++] = Matrix4x4.TRS(LandView.ToWorld(h.X + h.Wx, h.Y, h.Z + h.Wz), sq, Vector3.one * (float)(.6 * h.Grow));
+            }
+            if (sn > 0) Graphics.DrawMeshInstanced(sack, 0, mat, sackM, sn, null, ShadowCastingMode.Off, true);
+            int ln = 0;
+            foreach (var c in kids.SK.Keys)
+                for (int sg = -1; sg <= 1 && ln < chalkM.Length; sg += 2)
+                {
+                    if (!kids.SackLine(c, sg, out double x, out double y, out double z, out double ry, out double wd)) break;
+                    chalkM[ln++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(ry * Mathf.Rad2Deg), Vector3.up), new Vector3((float)wd, 1, 1));
+                }
+            if (ln > 0) Graphics.DrawMeshInstanced(chalk, 0, mat, chalkM, ln, null, ShadowCastingMode.Off, true);
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }
