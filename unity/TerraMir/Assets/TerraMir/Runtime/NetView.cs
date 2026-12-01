@@ -4,6 +4,8 @@
 // Step U107: updateJRope's jump rope too (jrM: four at most, no shadow), turning about the line through the hands.
 // Step U109: updateHoop129's hoop (hpM: three at most, standing on the ground where it rolls, turning as it rolls) and the
 // stick from the child's right hand to its back (hpStk, no shadow).
+// Step U110: updateTop165's spinning tops (tpM: two at most), moved here by Core/Tops after the children are posed, drawn
+// from the tip: turned YXZ (lean, precession) and then about its own axis.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,9 +16,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick;
+        Mesh net, wings, rope, hoop, stick, top;
         Material mat, wingMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N];
         readonly Vector4[] flyC = new Vector4[Nets.MAX];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -35,8 +37,9 @@ namespace TerraMir
                 else if (b.Type == "jrope") rope = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hoop") hoop = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hstick") stick = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "top") top = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null) { Debug.LogError("TerraMir: netmesh.bytes lacks the net, the jump rope or the hoop"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null) { Debug.LogError("TerraMir: netmesh.bytes lacks the net, the jump rope, the hoop or the top"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -90,6 +93,21 @@ namespace TerraMir
             {
                 Graphics.DrawMeshInstanced(hoop, 0, mat, hoopM, hn, null, ShadowCastingMode.On, true);
                 Graphics.DrawMeshInstanced(stick, 0, mat, stickM, hn, null, ShadowCastingMode.Off, true);
+            }
+            var tops = View.Tops;
+            if (tops != null)
+            {
+                tops.Update(dt, kids.List);
+                int tn = 0;
+                foreach (var h in kids.List)
+                {
+                    var tq = h.Tq;
+                    if (tq == null || !tq.Shown || tn >= topM.Length) continue;
+                    var tr = Quaternion.AngleAxis(-(float)(tq.Pd * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tq.Tilt * Mathf.Rad2Deg), Vector3.right)
+                             * Quaternion.AngleAxis(-(float)(tq.Sp * Mathf.Rad2Deg), Vector3.up);
+                    topM[tn++] = Matrix4x4.TRS(LandView.ToWorld(tq.Dx, tq.Dy, tq.Dz), tr, Vector3.one * (float)tq.S);
+                }
+                if (tn > 0) Graphics.DrawMeshInstanced(top, 0, mat, topM, tn, null, ShadowCastingMode.On, true);
             }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
