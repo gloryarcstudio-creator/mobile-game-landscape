@@ -168,10 +168,10 @@ namespace TerraMir.Tests
         public void TheLook()
         {
             var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes);
-            // then the hare (step U144), the deer and its antlers (U145), the cat and its tail (U146), the sheep (U147), the duck (U148), the dove (U149), the squirrel (U150), the swallow (U151), the heron and its wings (U152), the dragonfly and its wings (U153)
-            CollectionAssert.AreEqual(new[] { "hen", "rooster", "rooster_wing", "turkey", "turkey_fan", "turkey_wing", "hare", "deer", "deer_antlers", "cat", "cat_tail", "sheep", "duck", "dove", "squirrel", "swallow", "heron", "heron_wings", "dragonfly", "dragonfly_wings" },
+            // then the hare (step U144), the deer and its antlers (U145), the cat and its tail (U146), the sheep (U147), the duck (U148), the dove (U149), the squirrel (U150), the swallow (U151), the heron and its wings (U152), the dragonfly and its wings (U153), the woodpecker and its wings (U154)
+            CollectionAssert.AreEqual(new[] { "hen", "rooster", "rooster_wing", "turkey", "turkey_fan", "turkey_wing", "hare", "deer", "deer_antlers", "cat", "cat_tail", "sheep", "duck", "dove", "squirrel", "swallow", "heron", "heron_wings", "dragonfly", "dragonfly_wings", "woodpecker", "woodpecker_wings" },
                                       list.Select(m => m.Type).ToArray());
-            CollectionAssert.AreEqual(new[] { 660, 1008, 36, 756, 648, 36, 648, 588, 144, 804, 36, 636, 552, 192, 1572, 324, 900, 72, 156, 144 }, list.Select(m => m.N).ToArray());
+            CollectionAssert.AreEqual(new[] { 660, 1008, 36, 756, 648, 36, 648, 588, 144, 804, 36, 636, 552, 192, 1572, 324, 900, 72, 156, 144, 1032, 72 }, list.Select(m => m.N).ToArray());
         }
     }
 }

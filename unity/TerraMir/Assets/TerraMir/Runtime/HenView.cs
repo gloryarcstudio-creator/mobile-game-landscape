@@ -16,7 +16,8 @@
 // the swallows over the summer meadows (Core/Swallows, updateSwallows), banking as they swoop, wings beating (scale x).
 // Step U152: the heron at the low shore (Core/Heron, updateHeron), turned by hrD (YXZ), its wings beating while it flies.
 // Step U153: the dragonflies over the ponds (Core/Dragonflies, updateDragonflies), each in its colour, their see-through wings
-// (white at .45, no depth writes, like the prototype's MeshBasicMaterial) flickering; no shadows.
+// (white at .45, no depth writes, like the prototype's MeshBasicMaterial) flickering; no shadows. Step U154: the woodpecker on a
+// tree near the houses (Core/Woodpecker, updateWoodpecker), turned by wpD (YXZ), 1.5 times the size, its wings beating in flight.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,7 +31,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh;
         readonly Matrix4x4[] dfM = new Matrix4x4[Dragonflies.N], dfWM = new Matrix4x4[Dragonflies.N];
         readonly Vector4[] dfC = new Vector4[Dragonflies.N];
         readonly MaterialPropertyBlock dfProps = new MaterialPropertyBlock();
@@ -81,6 +82,8 @@ namespace TerraMir
                 else if (b.Type == "heron_wings") heronWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dragonfly") dfMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dragonfly_wings") dfWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "woodpecker") wpMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "woodpecker_wings") wpWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -118,6 +121,22 @@ namespace TerraMir
             Swoop();
             Wade();
             Flit();
+            Drum();
+        }
+
+        // updateWoodpecker's drawing: wpD in YXZ order (rot about y, then pitch about x), scale 1.5; the wings (x scaled as they beat)
+        void Drum()
+        {
+            var wp = View.Woodpecker;
+            if (wp == null || wpMesh == null) return;
+            wp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!wp.Shown) return;
+            var at = LandView.ToWorld(wp.X, wp.Y, wp.Z);
+            var q = Quaternion.AngleAxis(-(float)wp.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)wp.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Woodpecker.SCALE;
+            Graphics.DrawMesh(wpMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (wp.Fly && wpWingMesh != null)
+                Graphics.DrawMesh(wpWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Woodpecker.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateDragonflies' drawing: dfD turned about y alone (z mirrored: it turns the other way), scale max(.001, g) × 1.6, each
