@@ -14,6 +14,7 @@
 // dovecotes (Core/Pigeons, updatePigeons), wings beating (scale x) while they circle, no shadows. Step U150: the squirrels on
 // the trees near the camera (Core/Squirrels, updateSquirrels), turned by sqD (YXZ: rot, then pitch), no shadows. Step U151:
 // the swallows over the summer meadows (Core/Swallows, updateSwallows), banking as they swoop, wings beating (scale x).
+// Step U152: the heron at the low shore (Core/Heron, updateHeron), turned by hrD (YXZ), its wings beating while it flies.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -27,7 +28,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh;
         readonly Matrix4x4[] swM = new Matrix4x4[Swallows.N];
         readonly Matrix4x4[] sqM = new Matrix4x4[Squirrels.N];
         readonly Matrix4x4[] doveM = new Matrix4x4[Pigeons.N];
@@ -70,6 +71,8 @@ namespace TerraMir
                 else if (b.Type == "dove") doveMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "squirrel") sqMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "swallow") swMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "heron") heronMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "heron_wings") heronWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -103,6 +106,23 @@ namespace TerraMir
             Coo();
             Scamper();
             Swoop();
+            Wade();
+        }
+
+        // updateHeron's drawing: hrD in YXZ order (rot about y, then pitch about x), scale 1.4; the wings (x scaled as they beat)
+        void Wade()
+        {
+            var heron = View.Heron;
+            if (heron == null || heronMesh == null) return;
+            heron.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!heron.Shown) return;
+            heron.Pose(out double x, out double y, out double z);
+            var at = LandView.ToWorld(x, y, z);
+            var q = Quaternion.AngleAxis(-(float)heron.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)heron.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Heron.SCALE;
+            Graphics.DrawMesh(heronMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (heron.Fly && heronWingMesh != null)
+                Graphics.DrawMesh(heronWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Heron.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateSwallows' drawing: swD (YXZ, no x turn) turned about y, banked about z (z mirrored: y turns the other way, z
