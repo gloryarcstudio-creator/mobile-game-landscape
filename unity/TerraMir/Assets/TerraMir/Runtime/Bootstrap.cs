@@ -136,6 +136,8 @@ namespace TerraMir
             shipv.View = view;
             var innv = view.gameObject.AddComponent<InnView>();           // step U93: the travellers at the inn
             innv.View = view;
+            var stbv = view.gameObject.AddComponent<StableView>();         // step U94: the stable's paddock horse
+            stbv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

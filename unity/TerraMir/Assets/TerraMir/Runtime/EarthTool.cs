@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U93";
+        public const string Cycle = "U94";
 
         public LandView View;
         public CameraRig Rig;
@@ -102,6 +102,7 @@ namespace TerraMir
             View.Rainbow.Toast += (msg, secs) => Toast(msg, false, secs);     // step U82: the rainbow
             View.Voyage.Toast += (msg, bad, secs) => Toast(msg, bad, secs);   // step U87: the shipyard's voyages
             View.Ship.Toast += (msg, bad) => Toast(msg, bad, 5.6f);           // step U91: the trade ship at the pier
+            View.Stable.Toast += (msg, secs) => Toast(msg, false, secs);      // step U94: the horse rolls
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
@@ -377,6 +378,10 @@ namespace TerraMir
             if (msg == Construction.NoWayText) return 4.2f;
             if (bad) return 2.6f;
             if (msg.StartsWith("Причал готов")) return 3.5f;
+            if (msg == Construction.SCHOOL_OPEN) return 6f;          // steps U89–U94: the big buildings' own toasts
+            if (msg == Windmill.READY) return 5.2f;
+            if (msg == Construction.INN_OPEN) return 6.4f;
+            if (msg == Construction.STABLE_OPEN) return 5.6f;
             if (msg.StartsWith("Мельница снова") || msg.StartsWith("Старая каменоломня снова")) return 4f;
             if (msg.StartsWith("Маяк снова")) return 5f;
             if (msg.StartsWith("Беседка") || msg.StartsWith("Смотровая башня") || msg.StartsWith("Сад ожил")) return 4.5f;

@@ -68,6 +68,7 @@ namespace TerraMir
         public Windmill Windmill { get; private set; }     // step U89: the windmill's cap and sails
         public TradeShip Ship { get; private set; }        // step U91: the trade ship with its rare decorations
         public Inn Inn { get; private set; }               // step U93: the travellers at the inn
+        public Stable Stable { get; private set; }         // step U94: the stable's paddock horse
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -177,6 +178,7 @@ namespace TerraMir
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Inn = new Inn(Land, Lands, Sites, Folk, Ship) { Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .45, NearBy = Tables.NearBy };   // step U93
             Sites.InnGuests = Inn.Guests;
+            Stable = new Stable(Land, Lands, Sites) { Wind = Tables.Wind, NearBy = Tables.NearBy, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U94
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
