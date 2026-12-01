@@ -62,6 +62,8 @@ namespace TerraMir
         public Umbrellas Umbrellas { get; private set; }   // step U80: the residents' umbrellas
         public RainBarrel RainBarrel { get; private set; } // step U81: the rain barrel and the watering can
         public Rainbow Rainbow { get; private set; }       // step U82: the rainbow after the rain
+        public Puddles Puddles { get; private set; }       // step U83: the puddles after the rain
+        public Clods Clods { get; private set; }           // step U83: splashes, and the clods of step U84
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -124,6 +126,8 @@ namespace TerraMir
             Folk.Rain = Weather.Rain;                                       // step U80: the residents' doings in the rain
             Umbrellas = new Umbrellas(Folk);                                // step U80
             Rainbow = new Rainbow();                                        // step U82
+            Puddles = new Puddles(Land, Lands, Sites) { RainNow = Weather.RainNow };   // step U83
+            Clods = new Clods(); Works.Clods = Clods;                       // step U83, U84
             FirePits = new FirePits(Folk, Land, Lands) { Rain = Weather.Rain };   // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
@@ -154,7 +158,7 @@ namespace TerraMir
             Rides = new Rides(Folk, Land, Lands);                                                             // step U76
             Strides = new Strides(Folk, Land, Lands) { NearCam = Tables.NearCam };                          // step U77
             RingToss = new RingToss(Folk, Lands) { NearCam = Tables.NearCam };                              // step U78
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss };   // step U72
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Rain = Weather.Rain, Puddles = Puddles, Clods = Clods, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss };   // step U72
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };

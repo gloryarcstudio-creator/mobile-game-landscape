@@ -43,6 +43,11 @@ namespace TerraMir.Core
         public EarthOp Op { get; private set; }
         public event Action<string, bool> Toast;  // message, bad
         public event Action<int, string> Dug;     // confirmOp('earth'): cells lowered, the cache's gift or ""
+        public Clods Clods;                       // the clods flying as the new ground settles (step U84)
+
+        sealed class Thump { public int C; public double T; }
+        readonly List<Thump> thumps = new List<Thump>();   // thumps: the cells still to settle after «Готово»
+        public int ThumpsLeft => thumps.Count;
 
         readonly List<EarthOp> undo = new List<EarthOp>(); // earthUndo: the change before each stroke, newest last
         public int UndoCount => undo.Count;
@@ -262,18 +267,33 @@ namespace TerraMir.Core
             if (Op == null) return false;
             if (Op.Stone > Stone) { Toast?.Invoke("Не хватает камня: нужно " + Op.Stone + ", есть " + Stone + ". Расчистите валуны", true); return false; }
             undo.Clear(); Stone -= Op.Stone;
-            string loot = ""; int dug = 0;
+            string loot = ""; int dug = 0, k = 0;
             foreach (var kv in Op.Cells)
             {
                 int c = kv.Key, nh = kv.Value;
                 if (nh < Land.Heights[c]) { string q = OpenCache(c); if (q.Length > 0) loot = q; dug++; }
                 Land.Heights[c] = nh; if (nh < 2) Land.Path[c] = 0;
                 Land.SetTarget(c, nh); Surface.Activate(c);
+                thumps.Add(new Thump { C = c, T = (k++) * .035 });
             }
             if (loot.Length > 0) Toast?.Invoke("Под землёй нашёлся старый тайник: " + loot, false);
             ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null;
             Dug?.Invoke(dug, loot);
             return true;
+        }
+
+        // the thumps in the prototype's frame: one cell after another (.035 s apart) the new ground drops .11 and springs
+        // back, the clods flying up from it
+        public void UpdateThumps(double dt)
+        {
+            for (int k = thumps.Count - 1; k >= 0; k--)
+            {
+                var h = thumps[k];
+                if ((h.T -= dt) > 0) continue;
+                Land.CurY[h.C] -= .11f; Land.SetTarget(h.C, Land.Heights[h.C]); Surface.Activate(h.C);
+                Clods?.Spawn(Land, h.C);
+                thumps.RemoveAt(k);
+            }
         }
 
         // openCache(c): a buried cache is found by digging there or by building on top of it; "" when there is none

@@ -30,7 +30,8 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 } };
+        public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
@@ -42,7 +43,8 @@ namespace TerraMir.Core
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
             public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
             public double StlPh;                         // h.stlPh: its stride on stilts
-            public int Pk;                               // h.pk: the decoration kind it plays on
+            public int Pk;                               // h.pk: the decoration kind it plays on (or PK_PUDDLE)
+            public double Pn = double.NaN;               // h.pn: the jump it is at in the puddle
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -50,6 +52,10 @@ namespace TerraMir.Core
         public readonly List<Kid> List = new List<Kid>();
         public Func<double> Eve;                         // eve
         public Func<bool> RainNow;                       // rainNow(): it rains hard (Core/Weather, step U79)
+        public Func<double, bool> Rain;                  // weather.cur==='rain'&&weather.k>over
+        public Puddles Puddles;                          // the puddles after the rain (step U83)
+        public Clods Clods;                              // their splashes
+        public int PudJumps;                             // pudJumps
         public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
         public Pens Pens;                                // the goats they watch (goatS, step U75)
         public Rides Rides;                              // the rocking horses and swing boats they ride (step U76)
@@ -169,9 +175,24 @@ namespace TerraMir.Core
         static bool Toy(int k) => k >= 27 && k <= 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83
                                   || k == 87 || k == 88 || k == 89 || k == 90 || k == 92;
 
-        // kidTryPlay(h): its last way, to a playground decoration with room (the other games come in the next steps)
+        // kidPuddle(h): after the rain, not in it nor late in the evening, to a puddle grown past .45 with room; four at most
+        public bool Puddle(Kid h)
+        {
+            if (Puddles == null || RainNow != null && RainNow() || Rain != null && Rain(.3) || EveNow() > .6) return false;
+            if (!Puddles.List.Exists(p => p.S > .45)) return false;
+            int n = 0;
+            foreach (var o in List) if (o != h && o.Pk == PK_PUDDLE && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            if (n >= 4) return false;
+            if (!Go(h, x => Puddles.At(x) > .45 && At(x, h) < KID_CAP[PK_PUDDLE], "play", 14)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_PUDDLE; h.Pn = double.NaN;
+            return true;
+        }
+
+        // kidTryPlay(h): the puddles six times in ten (the school, the maypole and the ice before them are not ported or
+        // wintry), then a playground decoration with room (the other games come in the next steps)
         bool TryPlay(Kid h)
         {
+            if (Puddles != null && Puddles.List.Count > 0 && R() < .6 && Puddle(h)) return true;
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -209,6 +230,24 @@ namespace TerraMir.Core
             int c = h.Play, i = c % land.W, j = c / land.W;
             double cx = i + .5, cz = j + .5, u = t - h.T0, cy = land.CurY[c];
             lift = double.NaN; hop = 0;
+            if (h.Pk == PK_PUDDLE)
+            {
+                var p = Puddles?.Find(c);
+                double px = p != null ? p.X : cx, pz = p != null ? p.Z : cz, a = u * .5 + h.Slot * Math.PI + h.Ph, o = .16;
+                h.X = px + Math.Sin(a) * o; h.Z = pz + Math.Cos(a) * o; h.Rot = a + Math.PI / 2;
+                double ph = Math.Floor((t * 4.4 + h.Ph) / Math.PI);
+                if (h.Pn != ph)
+                {
+                    if (!double.IsNaN(h.Pn) && p != null && p.S > .25)
+                    {
+                        Clods?.Puff(h.X + TerraMath.Wdx(cx, cz), land.StandY(h.X, h.Z) + .03, h.Z + TerraMath.Wdz(cx, cz));
+                        PudJumps++; folk.ChronOnce(Puddles.CHRON);
+                    }
+                    h.Pn = ph;
+                }
+                hop = Math.Abs(Math.Sin(t * 4.4 + h.Ph)) * .17;
+                return;
+            }
             if (h.Pk == 33)
             {
                 double rr = folk.ShoreRot != null ? folk.ShoreRot(c) : folk.DecRot(c), lz = h.Slot % 2 == 1 ? .16 : -.12;
@@ -440,7 +479,8 @@ namespace TerraMir.Core
                 else if (h.St == "play")
                 {
                     h.Pt -= dt;
-                    if (PlayKind(h.Play) != h.Pk || h.Pt <= 0) { h.Play = -1; if (!Go(h, Near(h), "home", 40)) { h.Ok = false; continue; } }
+                    bool ok = h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7 : PlayKind(h.Play) == h.Pk;
+                    if (!ok || h.Pt <= 0) { h.Play = -1; if (!Go(h, Near(h), "home", 40)) { h.Ok = false; continue; } }
                     else Pose(h, t, out lift, out hop);
                 }
                 else if (h.St == "fest")

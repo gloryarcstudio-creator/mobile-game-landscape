@@ -36,7 +36,7 @@ namespace TerraMir
         }
 
         // CircleGeometry(r, n).rotateX(-PI/2): facing up
-        static Mesh Disc(float r, int n)
+        internal static Mesh Disc(float r, int n)
         {
             var v = new Vector3[n + 2]; var nrm = new Vector3[n + 2]; var tri = new int[n * 3];
             v[0] = Vector3.zero; nrm[0] = Vector3.up;

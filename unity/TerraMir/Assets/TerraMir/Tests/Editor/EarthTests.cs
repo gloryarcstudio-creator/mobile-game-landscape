@@ -1,6 +1,7 @@
 // Checks the earthworks port: hidden lands, the coast strip and the stone cost against the prototype's own
 // answers (exported in world.json), and the tools, brush, undo, rollback, confirm and cancel on the start world.
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -235,6 +236,30 @@ namespace TerraMir.Tests
             Assert.AreEqual((float)LandShape.LevelY(2), land.TgtY[c], 1e-6);
             Assert.AreEqual(0, works.UndoCount);
             for (int k = 0; k < land.N; k++) Assert.AreEqual(0f, surf.SelOK[k]);
+        }
+
+        // step U84: after «Готово» the new ground drops .11 and springs back, the clods flying up from it
+        [Test]
+        public void TheGroundSettles()
+        {
+            var cl = new Clods(); works.Clods = cl;
+            int c = FreeCell(2);
+            works.Mode = EarthMode.Raise;
+            Tap(c);
+            Assert.AreEqual(0, works.ThumpsLeft);
+            Assert.IsTrue(works.Confirm());
+            Assert.AreEqual(1, works.ThumpsLeft);
+            float y = land.CurY[c];
+            works.UpdateThumps(.001);
+            Assert.AreEqual(0, works.ThumpsLeft, "the first cell at once");
+            Assert.AreEqual(y - .11f, land.CurY[c], 1e-6);
+            Assert.AreEqual((float)LandShape.LevelY(3), land.TgtY[c], 1e-6, "and back up to its new level");
+            var five = cl.P.Where(q => q.A == 0).ToList();
+            Assert.AreEqual(5, five.Count);
+            foreach (var q in five) CollectionAssert.Contains(Clods.CLOD_COLS, q.Col);
+            Assert.AreEqual(1.2, cl.Live, 1e-12);
+            works.UpdateThumps(1);
+            Assert.AreEqual(y - .11f, land.CurY[c], 1e-6, "once only");
         }
 
         [Test]
