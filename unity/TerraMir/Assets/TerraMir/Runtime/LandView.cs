@@ -59,6 +59,7 @@ namespace TerraMir
         public Strides Strides { get; private set; }       // step U77: the giant strides and the stilts
         public RingToss RingToss { get; private set; }     // step U78: the ring toss
         public Weather Weather { get; private set; }       // step U79: rain and fog, the wind
+        public Umbrellas Umbrellas { get; private set; }   // step U80: the residents' umbrellas
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -118,6 +119,8 @@ namespace TerraMir
             Folk.ShoreRot = Decor.WaterRot; Folk.LowShore = Decor.LowShore;  // step U68: the water wheel faces the water
             Folk.Eve = () => EveningView.Eve;                               // step U49: the hammock is not for the evening
             Weather = new Weather();                                        // step U79
+            Folk.Rain = Weather.Rain;                                       // step U80: the residents' doings in the rain
+            Umbrellas = new Umbrellas(Folk);                                // step U80
             FirePits = new FirePits(Folk, Land, Lands) { Rain = Weather.Rain };   // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52

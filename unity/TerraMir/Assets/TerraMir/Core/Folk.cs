@@ -107,6 +107,7 @@ namespace TerraMir.Core
             public double GhR;           // f.ghR: which way along the greenhouse's aisle the resident faces
             public bool Gz, Bal, BDn, Dance;   // f.gz: in the gazebo; f.bal: playing the balalaika; f.bDn: dancing before the stage; f.dance: hopping (step U62)
             public double GzT, BBase;    // f.gzT: time in the gazebo; f.bBase: which way a dancer faces the stage
+            public double Umb;           // f.umb: how far its umbrella is open, 0..1 (step U80, Core/Umbrellas)
             public bool Gor, GStop;      // f.gor: playing gorodki (step U63); f.gStop: the last round is done
             public double GT, Gw;        // f.gT: time at it; f.gw: how far the bat is swung back
             public int Gc = -1;          // f.gc: the round whose throw is made
@@ -168,6 +169,7 @@ namespace TerraMir.Core
                          T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78, T_OVEN = 60, T_BANYA = 53, T_STORY = 88, T_WATERWHEEL = 86, T_JETTY = 32;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
+        public Func<double, bool> Rain;  // weather.cur === 'rain' && weather.k > over (Core/Weather, steps U79, U80)
         public Func<Person, double, double> ChkLean;   // chkFolk: how a checkers player leans, by its game (Core/Tables)
         public Action<int> TeaMet;       // teaMet(c): a second one sat down to tea at the samovar on cell c (Core/Tables)
         public Func<int, bool> RackNeed; // rackNeed(c): the rack has work (Core/FishRacks)
@@ -865,6 +867,7 @@ namespace TerraMir.Core
         public void Wander(Person f)
         {
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
+            if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
             if (RestN() > 0 && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);
@@ -908,8 +911,25 @@ namespace TerraMir.Core
         public List<int> RockCells() => CellsOf(T_ROCKER);
         public List<int> FireCells() => CellsOf(T_FIREPIT);
 
-        // picOk(): the picnic table is not for winter or rain (they come with the seasons and the weather)
-        public bool PicOk() => true;
+        // picOk(): the picnic table is not for the rain (k > .3; nor for winter, which comes with the seasons)
+        public bool PicOk() => !Wet(.3);
+
+        // the rain: weather.cur === 'rain' && weather.k > over (and not winter, which comes with the seasons)
+        public bool Wet(double over) => Rain != null && Rain(over);
+
+        // seekGaz(f): in the rain (k > .3), six times in ten, to the nearest gazebo with a place left of the four, 18 steps
+        // at most; the place is held at once
+        public bool SeekGaz(Person f)
+        {
+            if (CellsOf(T_GAZEBO).Count == 0 || !Wet(.3) || R() >= .6) return false;
+            int c0 = CellOf(f);
+            var p = BfsPath(c0, x => land.Obj[x] == T_GAZEBO && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4);
+            if (p == null || p.Count > 18) return false;
+            int g = p.Count > 0 ? p[p.Count - 1] : c0;
+            Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
+            f.RestC = g; Go(f, p, "rest");
+            return true;
+        }
 
         // banLocal(c, lx, lz): a place on a decoration's cell, given across and along it as the decoration is turned
         public void BanLocal(int c, double lx, double lz, out double x, out double z)
@@ -924,10 +944,12 @@ namespace TerraMir.Core
                                      : Decor.QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
         double EveNow() => Eve != null ? Eve() : 0;
 
-        // hamOk(): not in the evening (winter and rain come with the seasons and the weather)
-        public bool HamOk() => EveNow() < .75;
-        public bool GorOk() => EveNow() < .75;
-        public bool PupOk() => EveNow() < .8;    // pupOk: not late in the evening (nor in the rain: with the weather)   // gorOk: not late in the evening (nor in winter or the rain: with the seasons, the weather)
+        // hamOk(), gorOk(), arcOk(): not in the evening nor in the rain (k > .3); pupOk(): not late in the evening nor in
+        // the rain (k > .4). Winter comes with the seasons.
+        public bool HamOk() => EveNow() < .75 && !Wet(.3);
+        public bool GorOk() => EveNow() < .75 && !Wet(.3);
+        public bool ArcOk() => EveNow() < .75 && !Wet(.3);
+        public bool PupOk() => EveNow() < .8 && !Wet(.4);
 
         // fireRest(f): in the evening, to a fire pit within 12 cells each way with a place left of the four
         public bool FireRest(Person f)
@@ -957,23 +979,25 @@ namespace TerraMir.Core
                 if (k == T_ROCKER) return n == 0;
                 if (k == T_FIREPIT) return n < 4;
                 if (k == T_PICNIC) return PicOk() && n < 4;
-                if (k == T_CHOP) return n == 0;
-                if (k == T_TELESCOPE) return EveNow() > .4 && n == 0;
-                if (k == T_CHECKERS || k == T_SAMOVAR) return n < 2;   // the samovar is not for rain (it comes with the weather)
-                if (k == T_RACK) return n == 0 && (RackNeed == null || RackNeed(x));   // nor the rack
-                if (k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND) return n == 0;   // nor the spinning wheel, nor the anvil
-                if (k == T_BENCHWORK) return n == 0 && EveNow() < .8;   // nor the workbench
-                if (k == T_LOOM) return n == 0 && EveNow() < .85;       // nor the loom
+                if (k == T_CHOP) return n == 0 && !Wet(.4);
+                if (k == T_TELESCOPE) return EveNow() > .4 && n == 0 && !Wet(.3);
+                if (k == T_CHECKERS) return n < 2;
+                if (k == T_SAMOVAR) return n < 2 && !Wet(.4);   // tea is not for the rain (step U80), nor the rack, the spinning wheel, the anvil...
+                if (k == T_RACK) return n == 0 && (RackNeed == null || RackNeed(x)) && !Wet(.4);
+                if (k == T_SPIN || k == T_ANVIL) return n == 0 && !Wet(.4);
+                if (k == T_POTTER || k == T_GRIND) return n == 0;
+                if (k == T_BENCHWORK) return n == 0 && EveNow() < .8 && !Wet(.4);
+                if (k == T_LOOM) return n == 0 && EveNow() < .85 && !Wet(.4);
                 if (k == T_BASKET) return n == 0;
                 if (k == T_SWEEP) return n == 0 && EveNow() < .85;      // nor the well sweep
-                if (k == T_ARCHERY) return n == 0 && EveNow() < .75;    // arcOk: nor the archery target
-                if (k == T_EASEL) return n == 0 && EveNow() < .8;       // nor the easel
+                if (k == T_ARCHERY) return n == 0 && ArcOk();
+                if (k == T_EASEL) return n == 0 && EveNow() < .8 && !Wet(.4);
                 if (k == T_GREENHOUSE) return n == 0;
                 if (k == T_GAZEBO) return n < 4;
                 if (k == T_STAGE) return n < 3;
                 if (k == T_GORODKI) return n == 0 && GorOk();
                 if (k == T_PUPPETS) return PupOk() && n < 3;
-                if (k == T_OVEN) return n == 0;   // nor the oven
+                if (k == T_OVEN) return n == 0 && !Wet(.5);
                 if (k == T_BANYA) return n < 2;
                 if (k == T_STORY) return n == 0;
                 if (k == T_WATERWHEEL) return n == 0 && LowShore != null && LowShore(x);
@@ -1155,15 +1179,15 @@ namespace TerraMir.Core
                 f.Rot = a + Math.PI; f.Wait = 18 + R() * 8; f.Rest = true;
                 return;
             }
-            if (k == T_BENCHWORK)   // one at a time, before the bench (13..19 s); the plane moves it along the board
+            if (k == T_BENCHWORK)   // one at a time, before the bench (13..19 s); the plane moves it along the board; not in the rain
             {
-                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c) || Wet(.4)) { EndRest(f); f.Wait = .3; return; }
                 BanLocal(c, 0, -.34, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Wb = true; f.WbT = 0; f.WbS = false; f.Wait = 13 + R() * 6; f.Rest = true;
                 return;
             }
-            if (k == T_ANVIL || k == T_GRIND)   // one at a time: before the anvil (14..22 s, a new horseshoe), or on the grindstone's seat (12..18 s)
+            if (k == T_ANVIL || k == T_GRIND)   // one at a time: before the anvil (14..22 s, a new horseshoe; not in the rain), or on the grindstone's seat (12..18 s)
             {
-                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c) || k == T_ANVIL && Wet(.4)) { EndRest(f); f.Wait = .3; return; }
                 if (k == T_ANVIL)
                 {
                     BanLocal(c, 0, -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Smith = true; f.HamP = 0; f.ShoeDone = false; f.Wait = 14 + R() * 8; f.Rest = true;
@@ -1190,9 +1214,9 @@ namespace TerraMir.Core
                 }
                 return;
             }
-            if (k == T_RACK)   // one at a time, before the poles (12..17 s); the first fish after 1.2 s
+            if (k == T_RACK)   // one at a time, before the poles (12..17 s); the first fish after 1.2 s; not in the rain
             {
-                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c) || Wet(.4)) { EndRest(f); f.Wait = .3; return; }
                 BanLocal(c, 0, -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Rack = true; f.Rk = 1.2; f.RkN = 0; f.Wait = 12 + R() * 5; f.Rest = true;
                 RackSat?.Invoke(c);
                 return;

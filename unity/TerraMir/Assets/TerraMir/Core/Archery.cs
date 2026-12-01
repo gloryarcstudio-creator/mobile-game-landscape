@@ -31,7 +31,7 @@ namespace TerraMir.Core
 
         double R() => rnd.NextDouble();
         bool Near(int c) => NearCam != null && NearCam(c);
-        bool ArcOk() => (folk.Eve != null ? folk.Eve() : 0) < .75;
+        bool ArcOk() => folk.ArcOk();   // not in the evening, nor in the rain (step U80)
 
         // arcGet(c)
         public Target Get(int c)

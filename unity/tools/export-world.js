@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings), umbmesh.bytes (the umbrella in its seven colours).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -176,6 +176,10 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __rings(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,tint)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g) throw new Error("no mesh for "+t);' +
     '   const pos=Array.from(g.attributes.position.array), k=new THREE.Color(tint); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:pos.map((_,i)=>[k.r,k.g,k.b][i%3])}; };' +
     '   return RT_COL.map((c,k)=>one("ring"+k,rtRingM.geometry,c)); },' +
+    // the residents' umbrella in each of its seven colours (step U80): the canopy takes the colour, the stick and the tip are tinted by it
+    ' __umb(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,mul)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||!g.attributes.color) throw new Error("no flat mesh for "+t);' +
+    '   const pos=Array.from(g.attributes.position.array), m=[mul.r,mul.g,mul.b]; return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:Array.from(g.attributes.color.array).map((v,i)=>v*m[i%3])}; };' +
+    '   return UMB_COL.map((c,k)=>one("umb"+k,umbMesh.geometry,c)); },' +
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]})),chims:Object.keys(CHIMNEY).map(k=>({k,v:CHIMNEY[k]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
@@ -245,6 +249,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const rides = await page.evaluate(() => window.__game.__rides());
   const strides = await page.evaluate(() => window.__game.__strides());
   const rings = await page.evaluate(() => window.__game.__rings());
+  const umbs = await page.evaluate(() => window.__game.__umb());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -299,6 +304,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('ridemesh.bytes', rides);           // the rocking horse, the swing boat (step U76)
   writeTMB('stridemesh.bytes', strides);       // the giant strides' cap and rope, a stilt (step U77)
   writeTMB('ringmesh.bytes', rings);           // the ring toss's ring in its five colours (step U78)
+  writeTMB('umbmesh.bytes', umbs);             // the umbrella in its seven colours (step U80)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));

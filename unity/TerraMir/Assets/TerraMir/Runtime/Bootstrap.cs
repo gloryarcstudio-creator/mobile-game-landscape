@@ -122,6 +122,8 @@ namespace TerraMir
             ringv.View = view;
             var weatherv = view.gameObject.AddComponent<WeatherView>();   // step U79: rain and fog, the wind
             weatherv.View = view; weatherv.Rig = rig;
+            var umbv = view.gameObject.AddComponent<UmbrellaView>();      // step U80: the umbrellas
+            umbv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

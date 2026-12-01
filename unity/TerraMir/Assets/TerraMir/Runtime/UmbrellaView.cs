@@ -1,0 +1,55 @@
+// Draws the residents' umbrellas (step U80) with Core/Umbrellas, from umbmesh.bytes: each open umbrella over its resident
+// (where the figure stands, turned the way it faces), in its colour by the resident's place in the list, opening out wide
+// and up as it unfolds. The umbrellas open and fold here each frame, by the weather.
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class UmbrellaView : MonoBehaviour
+    {
+        public LandView View;
+
+        readonly Mesh[] umb = new Mesh[7];
+        readonly Matrix4x4[][] umbM = new Matrix4x4[7][];
+        readonly int[] umbN = new int[7];
+        Material mat;
+
+        void Start()
+        {
+            var bytes = Resources.Load<TextAsset>("TerraMir/umbmesh");
+            var smooth = Shader.Find("TerraMir/Smooth");
+            if (bytes == null || smooth == null) { Debug.LogError("TerraMir: umbmesh.bytes or the Smooth shader is missing"); enabled = false; return; }
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            foreach (var b in BuildingMesh.Read(bytes.bytes))
+                if (b.Type.Length == 4 && b.Type.StartsWith("umb")) { int k = b.Type[3] - '0'; if (k >= 0 && k < 7) umb[k] = BuildingView.ToMesh(b, gamma); }
+            for (int k = 0; k < 7; k++)
+            {
+                if (umb[k] == null) { Debug.LogError("TerraMir: umbmesh.bytes lacks an umbrella"); enabled = false; return; }
+                umbM[k] = new Matrix4x4[Umbrellas.MAX];
+            }
+            mat = new Material(smooth) { enableInstancing = true };
+        }
+
+        void LateUpdate()
+        {
+            var folk = View.Folk; var ub = View.Umbrellas; var w = View.Weather;
+            if (folk == null || ub == null || w == null) return;
+            ub.Update(Mathf.Min(Time.deltaTime, .1f), w.Rain(.3));
+            for (int k = 0; k < 7; k++) umbN[k] = 0;
+            int n = 0;
+            for (int k = 0; k < folk.People.Count && n < Umbrellas.MAX; k++)
+            {
+                var f = folk.People[k];
+                if (f.Umb <= .01) continue;
+                Folk.Drawn(f, out double x, out double y, out double z);
+                float u = (float)f.Umb;
+                int c = k % 7;
+                umbM[c][umbN[c]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up), new Vector3(u, (float)Umbrellas.Rise(f.Umb), u));
+                n++;
+            }
+            for (int k = 0; k < 7; k++) if (umbN[k] > 0) Graphics.DrawMeshInstanced(umb[k], 0, mat, umbM[k], umbN[k], null, ShadowCastingMode.Off, true);
+        }
+    }
+}
