@@ -15,7 +15,7 @@ namespace TerraMir.Tests
     public class KidTests
     {
         LandShape land; Lands lands; Earthworks works; Construction sites; Folk folk; Kids kids;
-        double eve; int toasts;
+        double eve; int toasts; bool rain;
 
         [SetUp]
         public void SetUp()
@@ -29,8 +29,8 @@ namespace TerraMir.Tests
                 if (b.I >= 0) sites.AddStart(b.Type, b.I, b.J, b.Ruin);
             folk = new Folk(land, lands, sites.Hall.I, sites.Hall.J, 7, works.Stock) { Sites = sites };
             sites.Folk = folk;
-            eve = 0; toasts = 0;
-            kids = new Kids(folk, land, lands, sites) { Eve = () => eve };
+            eve = 0; toasts = 0; rain = false;
+            kids = new Kids(folk, land, lands, sites) { Eve = () => eve, RainNow = () => rain };
             kids.Toast += (msg, secs) => toasts++;
         }
 
@@ -221,6 +221,21 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, kids.PlayKind(c));
             t += .05; kids.Update(.05, t);
             Assert.AreNotEqual("play", k.St);
+        }
+
+        // step U79: hard rain (rainNow) sends them in by day too, and they come out again after it
+        [Test]
+        public void TheRainSendsThemIn()
+        {
+            House(3);
+            Run(8);
+            Assert.AreEqual(2, kids.WithHome());
+            rain = true;
+            Run(25);
+            foreach (var q in kids.List.Where(q => q.B != null)) { Assert.AreEqual("in", q.St); Assert.IsFalse(q.Shown); }
+            rain = false;
+            Run(25);
+            foreach (var q in kids.List.Where(q => q.B != null)) { Assert.AreNotEqual("in", q.St); Assert.IsTrue(q.Shown); }
         }
 
         [Test]

@@ -117,6 +117,26 @@ namespace TerraMir.Tests
             Assert.IsFalse(folk.FireRest(f), "13 cells away");
         }
 
+        // step U79: the rain (k > .45) puts it out slowly; the fog does not
+        [Test]
+        public void TheRainPutsItOut()
+        {
+            int c = SitFour();
+            var wea = new Weather { Cur = "rain", K = .46 };
+            pits.Rain = wea.Rain;
+            pits.Update(.05, eve);
+            Assert.AreEqual(0.0, pits.K[c], 1e-12, "not lit in the rain");
+            wea.K = .45;
+            pits.Update(.05, eve);
+            Assert.AreEqual(.04, pits.K[c], 1e-12, "lit at k .45");
+            wea.K = .8;
+            pits.Update(.05, eve);
+            Assert.AreEqual(.04 * .96, pits.K[c], 1e-12, "going out slowly");
+            wea.Cur = "fog";
+            pits.Update(.05, eve);
+            Assert.AreEqual(.04 * .96 + (1 - .04 * .96) * .04, pits.K[c], 1e-12, "the fog does not put it out");
+        }
+
         [Test]
         public void ItLightsUpAndOneOfThemPlays()
         {

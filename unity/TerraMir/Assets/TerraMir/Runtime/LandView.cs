@@ -58,6 +58,7 @@ namespace TerraMir
         public Rides Rides { get; private set; }           // step U76: the rocking horse and the swing boat
         public Strides Strides { get; private set; }       // step U77: the giant strides and the stilts
         public RingToss RingToss { get; private set; }     // step U78: the ring toss
+        public Weather Weather { get; private set; }       // step U79: rain and fog, the wind
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -116,10 +117,11 @@ namespace TerraMir
             Decor.Unseat = Folk.Unseat; Folk.Lifted = () => Decor.Lifted;   // step U48: resting at the decorations
             Folk.ShoreRot = Decor.WaterRot; Folk.LowShore = Decor.LowShore;  // step U68: the water wheel faces the water
             Folk.Eve = () => EveningView.Eve;                               // step U49: the hammock is not for the evening
-            FirePits = new FirePits(Folk, Land, Lands);                     // step U50
+            Weather = new Weather();                                        // step U79
+            FirePits = new FirePits(Folk, Land, Lands) { Rain = Weather.Rain };   // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
-            FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind };   // step U53
+            FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind, Rain = () => Weather.IsRain && Weather.K >= .3 };   // step U53
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
             Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Workbench = new Workbench(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam };                // step U56
@@ -141,11 +143,11 @@ namespace TerraMir
             Story = new Story(Folk);                                                                         // step U67
             FishJumps = new FishJumps(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U69
             Jetty = new Jetty(Folk, FishJumps);                                                              // step U70
-            Pens = new Pens(Folk, Land, Lands) { NearCam = Tables.NearCam };                                // step U75
+            Pens = new Pens(Folk, Land, Lands) { NearCam = Tables.NearCam, Rain = Weather.Rain };           // step U75
             Rides = new Rides(Folk, Land, Lands);                                                             // step U76
             Strides = new Strides(Folk, Land, Lands) { NearCam = Tables.NearCam };                          // step U77
             RingToss = new RingToss(Folk, Lands) { NearCam = Tables.NearCam };                              // step U78
-            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss };   // step U72
+            Kids = new Kids(Folk, Land, Lands, Sites) { Eve = () => EveningView.Eve, RainNow = Weather.RainNow, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Pens = Pens, Rides = Rides, Strides = Strides, RingToss = RingToss };   // step U72
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };

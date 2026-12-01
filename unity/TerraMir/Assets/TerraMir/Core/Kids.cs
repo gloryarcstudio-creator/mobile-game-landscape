@@ -3,8 +3,8 @@
 // (homeOut); the first child goes into the chronicle and is told (kid1), eight children too (kid8). A child appears by
 // its house, runs to a spot in front of it now and then and stands bobbing in between, walks back when it has strayed,
 // goes in at the door in the evening (shrinking away inside) and comes out again in the morning, and runs to the hall to
-// cheer at a festival. The games (sandpits, slides, swings and the rest) come in the next steps; the rain that also sends
-// them in comes with the weather, the may tree and the school with the seasons.
+// cheer at a festival. The games (sandpits, slides, swings and the rest) come in the next steps; the rain also sends
+// them in (rainNow, step U79); the may tree and the school come with the seasons.
 // Step U73 adds their games on the playground decorations that need no moving parts of their own: now and then a child
 // at home runs (16 steps at most) to a sandbox, slide, haystack, boat on the shore, tree house, kids' hut, rabbit hutch
 // or a story bench with a teller on it that has room (KID_CAP), plays there 14..28 s (the story 12 s longer) in its own
@@ -49,6 +49,7 @@ namespace TerraMir.Core
 
         public readonly List<Kid> List = new List<Kid>();
         public Func<double> Eve;                         // eve
+        public Func<bool> RainNow;                       // rainNow(): it rains hard (Core/Weather, step U79)
         public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
         public Pens Pens;                                // the goats they watch (goatS, step U75)
         public Rides Rides;                              // the rocking horses and swing boats they ride (step U76)
@@ -367,7 +368,7 @@ namespace TerraMir.Core
                 if (!folk.ChronKeys.Contains("kid1") && WithHome() > 0) { folk.ChronOnce("kid1"); Toast?.Invoke(TOAST, 6f); }
                 if (WithHome() >= KID_N) folk.ChronOnce("kid8");
             }
-            bool wantIn = EveNow() > .7, fest = folk.FestT > 2 && sites.Hall != null;
+            bool wantIn = EveNow() > .7 || RainNow != null && RainNow(), fest = folk.FestT > 2 && sites.Hall != null;
             foreach (var h in List)
             {
                 h.Shown = false;

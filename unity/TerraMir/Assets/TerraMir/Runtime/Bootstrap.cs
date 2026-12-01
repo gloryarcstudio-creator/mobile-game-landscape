@@ -69,7 +69,7 @@ namespace TerraMir
             sites.View = view;
 
             var evening = view.gameObject.AddComponent<EveningView>();   // step U30: the calm evening every five minutes
-            evening.View = view; evening.Sun = sun; evening.Cam = cam;
+            evening.View = view; evening.Sun = sun; evening.Cam = cam; evening.Rig = rig;
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;
             var pastimes = view.gameObject.AddComponent<PastimeView>();  // step U51: the axes and the telescopes
@@ -120,6 +120,8 @@ namespace TerraMir
             stridev.View = view;
             var ringv = view.gameObject.AddComponent<RingTossView>();      // step U78: the rings
             ringv.View = view;
+            var weatherv = view.gameObject.AddComponent<WeatherView>();   // step U79: rain and fog, the wind
+            weatherv.View = view; weatherv.Rig = rig;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

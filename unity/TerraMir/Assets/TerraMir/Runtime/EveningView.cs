@@ -3,7 +3,8 @@
 // pools before the doors (CircleGeometry(1.5, 24), additive, warm at the centre) and the restored lighthouse's beam
 // (an open cone .55 × 3.4 pointing out from the lamp, 0xfff0b0, turning) are drawn. The windows are found again once
 // a second, as refreshWindows did. Step U44: each lantern's glow ball (SphereGeometry(.15, 10, 8), additive, front
-// faces only) and its pool, placed again when the objects or the ground change.
+// faces only) and its pool, placed again when the objects or the ground change. Step U79: the sky, the fog (its colour
+// and how near it closes in, by the camera's distance), the sun and the sky light follow the weather too (Core/Weather).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace TerraMir
         public LandView View;
         public Light Sun;
         public Camera Cam;
+        public CameraRig Rig;   // cam.dist: how near the fog closes in
         public static double Eve;   // eve: how far the evening has come, 0..1
 
         Evening eve;
@@ -130,11 +132,14 @@ namespace TerraMir
             Eve = e;
 
             // updateWeather: sky and fog, sun and sky light (colours blend in linear light, the camera takes sRGB)
-            var sky = C(Evening.Sky(e)).gamma;
+            var wea = View.Weather; string cur = wea != null ? wea.Cur : "clear"; double k = wea != null ? wea.K : 0;
+            var sky = C(Weather.Sky(e, cur, k)).gamma;
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
-            if (Sun != null) { Sun.color = C(Evening.Sun(e)).gamma; Sun.intensity = (float)(Evening.SunK(e) / System.Math.PI); }
-            float hk = (float)(Evening.HemiK(e) / System.Math.PI);
+            double dist = Rig != null ? Rig.dist : 35;
+            RenderSettings.fogStartDistance = (float)Weather.FogNear(dist, cur, k); RenderSettings.fogEndDistance = (float)Weather.FogFar(dist, cur, k);
+            if (Sun != null) { Sun.color = C(Evening.Sun(e)).gamma; Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI); }
+            float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk));
             Shader.SetGlobalVector(HemiGroundId, (Vector4)(C(Evening.Lin(Evening.GROUND)) * hk));
 

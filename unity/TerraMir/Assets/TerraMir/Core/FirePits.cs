@@ -1,6 +1,6 @@
 // The fire pits in the evening (step U50), the prototype's updateFirePits without its sound (that comes later): a fire
-// pit not under the clouds lights up slowly once the evening has come (eve > .22; the rain and autumn's early fires come
-// with the weather and the seasons) and goes out slowly. Where two or more sit round a fire that burns well (k > .6),
+// pit not under the clouds lights up slowly once the evening has come (eve > .22; not in the rain, k > .45, step U79;
+// autumn's early fires come with the seasons) and goes out slowly. Where two or more sit round a fire that burns well (k > .6),
 // the one in the lowest place plays the accordion (at most 12 players) and the others sway (Folk.FireFolk). The first
 // time it is told once a game (chronOnce fire1). The flames turn and flicker by the pit's own hash.
 using System;
@@ -15,6 +15,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, double> K = new Dictionary<int, double>();   // fpK: how far each is lit, 0..1
         public readonly List<Folk.Person> Players = new List<Folk.Person>();          // mus: the accordion players
         public event Action<string> Toast;
+        public Func<double, bool> Rain;   // weather.cur === 'rain' && weather.k > over: the rain puts them out (step U79)
         readonly Folk folk; readonly LandShape land; readonly Lands lands;
 
         public FirePits(Folk folk, LandShape land, Lands lands) { this.folk = folk; this.land = land; this.lands = lands; }
@@ -29,7 +30,7 @@ namespace TerraMir.Core
             {
                 if (lands.Hidden(c)) continue;
                 double k = K.TryGetValue(c, out double v) ? v : 0;
-                k += ((Lit(eve) ? 1 : 0) - k) * Math.Min(1, dt * .8);
+                k += ((Lit(eve) && !(Rain != null && Rain(.45)) ? 1 : 0) - k) * Math.Min(1, dt * .8);
                 K[c] = k;
                 if (k <= .6) continue;   // the flames show from .02 (FireView); the music needs a good fire
                 Folk.Person low = null; int n = 0;

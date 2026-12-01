@@ -3,7 +3,7 @@
 // hutch's corner by its door), nibble while they sit, and go into the hutch and vanish in the evening, coming out again
 // in the morning. The tethered goat walks round its peg on a rope (.38), now turning a little way and on, now grazing
 // with its head down as it slowly goes, now looking about with it up; it bleats every 9..23 s near the camera, looking
-// up, and lies down in the evening. The winter and the rain that also keep them in come with the seasons and the weather.
+// up, and lies down in the evening. The rain also keeps them in (k > .5, step U79); the winter comes with the seasons.
 using System;
 using System.Collections.Generic;
 
@@ -31,6 +31,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, Goat> Goats = new Dictionary<int, Goat>();             // goatS
         public int Bleats;                                                                     // goatBleats
         public Func<int, bool> NearCam;
+        public Func<double, bool> Rain;   // weather.cur === 'rain' && weather.k > over (Core/Weather, step U79)
         public event Action<int> Bleat;                                                        // the bleat's sound comes later
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Random rnd;
 
@@ -52,12 +53,13 @@ namespace TerraMir.Core
             return new[] { .2, .2 };
         }
 
-        public static bool Inside(double eve) => eve > .7;   // seasonK.winter > .6 and the rain come later
-        public static bool Rest(double eve) => eve > .65;    // the goat's rest; the rain comes later
+        public static bool Inside(double eve) => eve > .7;   // or the rain (k > .5); seasonK.winter > .6 comes with the seasons
+        public static bool Rest(double eve) => eve > .65;    // the goat's rest, or the rain (k > .5)
+        bool Wet() => Rain != null && Rain(.5);
 
         public void Update(double dt, double t, double eve)
         {
-            bool inside = Inside(eve);
+            bool inside = Inside(eve) || Wet();
             foreach (int c in folk.CellsOf(T_HUTCH))
             {
                 if (lands.Hidden(c)) continue;
@@ -91,7 +93,7 @@ namespace TerraMir.Core
                 }
             }
 
-            bool rest = Rest(eve);
+            bool rest = Rest(eve) || Wet();
             foreach (int c in folk.CellsOf(T_GOAT))
             {
                 if (lands.Hidden(c)) continue;

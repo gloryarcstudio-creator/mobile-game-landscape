@@ -114,6 +114,23 @@ namespace TerraMir.Tests
             Assert.AreEqual(1, g.RkN);
         }
 
+        // step U79: in the rain (k >= .3) the fish do not dry
+        [Test]
+        public void NotDryingInTheRain()
+        {
+            int c = Put(14, 16, Folk.T_RACK);
+            SitAt(folk.People[0], c);
+            fr.S[c][0] = 0;
+            var wea = new Weather { Cur = "rain", K = .3 };
+            fr.Rain = () => wea.IsRain && wea.K >= .3;
+            fr.Update(.5);
+            Assert.AreEqual(0.0, fr.S[c][0], 1e-12);
+            wea.K = .29; fr.Update(.5);
+            Assert.AreEqual(.5, fr.S[c][0], 1e-12);
+            wea.Cur = "fog"; wea.K = 1; fr.Update(.5);
+            Assert.AreEqual(1.0, fr.S[c][0], 1e-12);
+        }
+
         [Test]
         public void TheFishDryAndSway()
         {

@@ -39,6 +39,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, double[]> S = new Dictionary<int, double[]>();   // rackS: each hook's fish age, -1 when empty
         public int RackN, RackDry;                       // fish hung, dried fish taken down
         public Wind Wind = new Wind();
+        public Func<bool> Rain;   // it rains enough that the fish stop drying (Core/Weather, step U79)
         public Func<int, bool> NearCam;                  // nearCam(c)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly Lands lands; readonly Decor decor; readonly Random rnd;
@@ -76,18 +77,19 @@ namespace TerraMir.Core
             }
         }
 
-        // updateRacks: the fish on racks not under the clouds dry (240 at most, as many as are drawn; the rain comes
-        // with the weather)
+        // updateRacks: the fish on racks not under the clouds dry (240 at most, as many as are drawn), but not in the
+        // rain (step U79: weather.cur === 'rain' && weather.k >= .3)
         public void Update(double dt)
         {
-            int n = 0;
+            int n = 0; bool wet = Rain != null && Rain();
             foreach (int c in folk.CellsOf(Folk.T_RACK))
             {
                 if (lands.Hidden(c) || !S.TryGetValue(c, out var R)) continue;
                 for (int q = 0; q < R.Length; q++)
                 {
                     if (R[q] < 0 || n >= MAX_FISH) continue;
-                    R[q] += dt; n++;
+                    if (!wet) R[q] += dt;   // counted all the same, as the prototype does
+                    n++;
                 }
             }
         }
