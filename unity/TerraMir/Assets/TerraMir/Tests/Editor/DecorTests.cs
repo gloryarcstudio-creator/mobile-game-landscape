@@ -171,8 +171,8 @@ namespace TerraMir.Tests
             foreach (var d in decor.Set.kinds.Where(kd => !kd.rare)) Assert.IsTrue(by.ContainsKey("dec_" + d.t), d.k);
             foreach (var m in list) Assert.AreEqual(0, m.N % 3, m.Type);
             // step U60: bare looks of the kinds whose moving parts have their own views, as refreshObjects places them
-            int[] bareT = { 54, 57, 58, 59, 62, 64, 67, 69, 73, 74, 76, 79, 80, 84, 91 };
-            int[] bareN = { 588, 432, 1752, 696, 1596, 240, 276, 1380, 552, 840, 1800, 1404, 1428, 1392, 504 };
+            int[] bareT = { 54, 57, 58, 59, 62, 64, 67, 69, 73, 74, 76, 79, 80, 84, 85, 91 };
+            int[] bareN = { 588, 432, 1752, 696, 1596, 240, 276, 1380, 552, 840, 1800, 1404, 1428, 1392, 1389, 504 };
             CollectionAssert.AreEquivalent(bareT.Select(t => "bare_" + t), list.Where(m => m.Type.StartsWith("bare_")).Select(m => m.Type));
             for (int q = 0; q < bareT.Length; q++)
             {

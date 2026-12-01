@@ -92,6 +92,8 @@ namespace TerraMir
             archery.View = view;
             var studio = view.gameObject.AddComponent<StudioView>();    // step U61: the easel and the greenhouse
             studio.View = view;
+            var stage = view.gameObject.AddComponent<StageView>();      // step U62: the balalaika, the gazebo's lantern
+            stage.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

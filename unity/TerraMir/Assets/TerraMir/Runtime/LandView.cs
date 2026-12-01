@@ -41,6 +41,8 @@ namespace TerraMir
         public Archery Archery { get; private set; }       // step U59: the archery target
         public Easel Easel { get; private set; }           // step U61: the easel
         public Greenhouse Greenhouse { get; private set; } // step U61: the greenhouse
+        public Gazebo Gazebo { get; private set; }         // step U62: the gazebo
+        public Stage Stage { get; private set; }           // step U62: the stage with the balalaika
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -111,6 +113,8 @@ namespace TerraMir
             Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
             Easel = new Easel(Folk) { NearCam = Tables.NearCam };                                            // step U61
             Greenhouse = new Greenhouse(Folk);                                                               // step U61
+            Gazebo = new Gazebo(Folk);                                                                       // step U62
+            Stage = new Stage(Folk, Lands) { NearCam = Tables.NearCam };                                     // step U62
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
