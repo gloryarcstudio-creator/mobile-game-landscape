@@ -96,6 +96,8 @@ namespace TerraMir
             stage.View = view;
             var gorodki = view.gameObject.AddComponent<GorodkiView>();  // step U63: gorodki
             gorodki.View = view;
+            var puppets = view.gameObject.AddComponent<PuppetView>();   // step U64: the puppet theatre
+            puppets.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

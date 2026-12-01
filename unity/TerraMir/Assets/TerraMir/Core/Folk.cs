@@ -25,6 +25,7 @@
 // Step U62: the gazebo (four on its benches, talking) and the stage (a balalaika player on the stool, up to two dancers
 // before it who stamp, spin and squat while the music plays, hopping as they dance): Core/Gazebo, Core/Stage.
 // Step U63: gorodki, one at a time and not late in the evening; an untidy town is tidied first (Core/Gorodki plays).
+// Step U64: the puppet theatre: the first in the booth plays, up to two watch before it and laugh (Core/Puppets).
 // The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -104,6 +105,7 @@ namespace TerraMir.Core
             public bool Gor, GStop;      // f.gor: playing gorodki (step U63); f.gStop: the last round is done
             public double GT, Gw;        // f.gT: time at it; f.gw: how far the bat is swung back
             public int Gc = -1;          // f.gc: the round whose throw is made
+            public int Pup, Pus;         // f.pup: 1 playing in the puppet booth, 2 watching (step U64); f.pus: which side the watcher stands
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -151,7 +153,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,
                          T_CHECKERS = 62, T_SAMOVAR = 72, T_CHIMES = 64, T_RACK = 73,
-                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77;
+                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
         public Func<Person, double, double> ChkLean;   // chkFolk: how a checkers player leans, by its game (Core/Tables)
@@ -172,8 +174,9 @@ namespace TerraMir.Core
         public Action<Person, double, double> GazFolk, BalFolk, DanceFolk;   // gazFolk (Core/Gazebo), balFolk, danceFolk (Core/Stage): (f, dt, t)
         public Action<Person, double, double> GorFolk;   // gorFolk(f, dt, t) (Core/Gorodki)
         public Func<int, bool> GorDirty;                 // the town on cell c is untidy (Core/Gorodki)
+        public Action<Person, double, double> PupFolk;   // pupFolk(f, dt, t) (Core/Puppets)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -863,7 +866,7 @@ namespace TerraMir.Core
                                              || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR || k == T_RACK
                                              || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK
                                              || k == T_LOOM || k == T_BASKET || k == T_SWEEP || k == T_ARCHERY
-                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI;
+                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -904,7 +907,8 @@ namespace TerraMir.Core
 
         // hamOk(): not in the evening (winter and rain come with the seasons and the weather)
         public bool HamOk() => EveNow() < .75;
-        public bool GorOk() => EveNow() < .75;   // gorOk: not late in the evening (nor in winter or the rain: with the seasons, the weather)
+        public bool GorOk() => EveNow() < .75;
+        public bool PupOk() => EveNow() < .8;    // pupOk: not late in the evening (nor in the rain: with the weather)   // gorOk: not late in the evening (nor in winter or the rain: with the seasons, the weather)
 
         // fireRest(f): in the evening, to a fire pit within 12 cells each way with a place left of the four
         public bool FireRest(Person f)
@@ -949,6 +953,7 @@ namespace TerraMir.Core
                 if (k == T_GAZEBO) return n < 4;
                 if (k == T_STAGE) return n < 3;
                 if (k == T_GORODKI) return n == 0 && GorOk();
+                if (k == T_PUPPETS) return PupOk() && n < 3;
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -1055,6 +1060,21 @@ namespace TerraMir.Core
                 bool dirty = GorDirty != null && GorDirty(c);
                 f.Gor = true; f.GStop = false; f.GT = dirty ? 2.5 : 0; f.Gc = -1;
                 BanLocal(c, 0, .42, out f.X, out f.Z); f.Rot = a + Math.PI; f.SitY = 0; f.Wait = 15 + R() * 6; f.Rest = true;
+                return;
+            }
+            if (k == T_PUPPETS)   // the first hides in the booth and plays (28..38 s), up to two watch before it (12..18 s)
+            {
+                var watch = People.FindAll(o => o != f && o.Rest && o.RestC == c);
+                var M = watch.Find(o => o.Pup == 1);
+                if (watch.Count >= 3 || !PupOk() || M == null && watch.Count > 0) { EndRest(f); f.Wait = .3; return; }
+                if (M == null) { BanLocal(c, 0, -.15, out f.X, out f.Z); f.Rot = a; f.Pup = 1; f.Wait = 28 + R() * 10; }
+                else
+                {
+                    int sl = watch.Exists(o => o.Pup == 2 && o.Pus == 0) ? 1 : 0;
+                    BanLocal(c, sl == 1 ? .2 : -.2, .44, out f.X, out f.Z); f.Rot = a + Math.PI + (sl == 1 ? .25 : -.25);
+                    f.Pup = 2; f.Pus = sl; f.Wait = 12 + R() * 6; M.Wait = Math.Max(M.Wait, 8);
+                }
+                f.SitY = 0; f.Rest = true;
                 return;
             }
             if (k == T_ARCHERY)   // one at a time, at the line facing the target (18..26 s; a round keeps the archer longer)
@@ -1181,7 +1201,7 @@ namespace TerraMir.Core
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
             f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false; f.Shd = false; f.Arch = false; f.Paint = false; f.Gh = false;
-            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false;
+            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0;
         }
 
         // fireFolk(f): the others at the fire sway to the accordion
@@ -1269,6 +1289,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Bal) BalFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.BDn) DanceFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Gor) GorFolk?.Invoke(f, dt, t);
+                else if (f.Rest && f.Pup > 0) PupFolk?.Invoke(f, dt, t);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;
