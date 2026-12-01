@@ -84,6 +84,7 @@ namespace TerraMir
             if (decorJson == null) Debug.LogError("TerraMir: Resources/TerraMir/decor.json is missing");
             Decor = new Decor(decorJson != null ? JsonUtility.FromJson<DecorSet>(decorJson.text) : new DecorSet { kinds = new DecorKind[0], groups = new DecorGroup[0], fresh = new string[0] }, Land, Lands, Sites);
             Decor.Unseat = Folk.Unseat; Folk.Lifted = () => Decor.Lifted;   // step U48: resting at the decorations
+            Folk.Eve = () => EveningView.Eve;                               // step U49: the hammock is not for the evening
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

@@ -10,7 +10,8 @@
 // Step U13: every 12 s a new resident comes when a house has room and the store has the food (tickWorld),
 // and forests slowly spread from their edges.
 // Step U48: free residents rest at a bench, a well, a fountain or a swing within 10 cells (seekRest, sit, endRest,
-// unseat). The many other pastimes come in later steps.
+// unseat). Step U49: the hammock (lying in it while the evening has not come) and the rocking chair (rocking with it).
+// The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
@@ -52,6 +53,8 @@ namespace TerraMir.Core
             public int RestC = -1;       // f.restC: the decoration it rests at or walks to, -1 without (step U48)
             public bool Rest;            // f.rest: sitting there
             public double SitY;          // f.sitY: how high it sits above the ground
+            public bool Ham, Rock;       // f.ham, f.rock: lying in a hammock, sitting in a rocking chair (step U49)
+            public double RotX;          // f.g.rotation.x: leaning back (the rocking chair) or lying (the hammock)
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -97,8 +100,11 @@ namespace TerraMir.Core
         public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
-        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22;
+        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
+        public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
+        public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
+        readonly List<int> rockCells = new List<int>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
         public readonly Stock Stock;
@@ -783,17 +789,29 @@ namespace TerraMir.Core
 
         // ---------- resting (step U48) ----------
 
-        public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING;
+        public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING || k == T_HAMMOCK || k == T_ROCKER;
 
-        // restN: the decorations residents rest at (refreshObjects counts them; the one being moved is left out)
-        public int RestN()
+        // refreshObjects' restN and rockCells: the decorations residents rest at, the rocking chairs (the one being moved
+        // is left out)
+        void Scan()
         {
-            if (restV == land.ObjVersion) return restN;
-            restV = land.ObjVersion; restN = 0;
+            if (restV == land.ObjVersion) return;
+            restV = land.ObjVersion; restN = 0; rockCells.Clear();
             int lifted = Lifted != null ? Lifted() : -1;
-            for (int c = 0; c < land.N; c++) if (c != lifted && RestKind(land.Obj[c])) restN++;
-            return restN;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (c == lifted) continue;
+                int k = land.Obj[c];
+                if (RestKind(k)) restN++;
+                if (k == T_ROCKER) rockCells.Add(c);
+            }
         }
+
+        public int RestN() { Scan(); return restN; }
+        public List<int> RockCells() { Scan(); return rockCells; }
+
+        // hamOk(): not in the evening (winter and rain come with the seasons and the weather)
+        public bool HamOk() => (Eve != null ? Eve() : 0) < .75;
 
         // seekRest(f): by the cheapest route to the nearest one within 10 cells each way that has room (one on a bench
         // or a swing, two at a well or a fountain); it is held for the resident at once
@@ -805,6 +823,8 @@ namespace TerraMir.Core
                 int k = land.Obj[x], i = x % land.W;
                 if (Math.Abs(i - i0) > 10 || Math.Abs(x / land.W - j0) > 10 || !RestKind(k)) return false;
                 Resting.TryGetValue(x, out int n);
+                if (k == T_HAMMOCK) return HamOk() && n == 0;
+                if (k == T_ROCKER) return n == 0;
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -816,11 +836,28 @@ namespace TerraMir.Core
 
         // sit(f): on the swing in the middle, across it (6..14 s); on the bench at one end, by the resident's phase,
         // facing the way the bench is turned (8..17 s); by the well or the fountain on one side, the second one on the
-        // other, facing it (5..11 s). When the decoration has gone, the resident stands up at once.
+        // other, facing it (5..11 s). In the hammock it lies across, a little to one side (14..26 s, not when the evening
+        // has come by then); in the rocking chair, one at a time, it rocks (12..24 s). When the decoration has gone,
+        // the resident stands up at once.
         public void Sit(Person f)
         {
             int c = f.RestC, k = land.Obj[c], i = c % land.W, j = c / land.W;
             double a = Decor.QuarterTurns(i, j) * Math.PI / 2;
+            if (k == T_HAMMOCK)
+            {
+                if (!HamOk()) { EndRest(f); f.Wait = .3; return; }
+                f.Ham = true; f.X = i + .5 + Math.Cos(a) * .2; f.Z = j + .5 - Math.Sin(a) * .2; f.Rot = a + Math.PI / 2; f.RotX = -Math.PI / 2 + .12;
+                f.SitY = .36; f.Wait = 14 + R() * 12; f.Rest = true;
+                ChronOnce("ham1");
+                return;
+            }
+            if (k == T_ROCKER)
+            {
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                f.Rock = true; f.Rot = a; f.X = i + .5; f.Z = j + .5; f.SitY = .23; f.Wait = 12 + R() * 12; f.Rest = true;
+                ChronOnce("rock1");
+                return;
+            }
             if (k == T_SWING) { f.X = i + .5; f.Z = j + .5; f.Rot = a + Math.PI / 2; f.SitY = .12; f.Wait = 6 + R() * 8; f.Rest = true; return; }
             if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN) { EndRest(f); f.Wait = .3; return; }
             if (k == T_BENCH)
@@ -846,7 +883,29 @@ namespace TerraMir.Core
                 int n = (Resting.TryGetValue(f.RestC, out int m) ? m : 1) - 1;
                 if (n > 0) Resting[f.RestC] = n; else Resting.Remove(f.RestC);
             }
-            f.RestC = -1; f.Rest = false; f.SitY = 0;
+            f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.RotX = 0;
+        }
+
+        // updateRockers: a rocking chair with someone in it rocks (.13 each way at 1.7 a second, by its own phase), an
+        // empty one settles slowly
+        public void UpdateRockers(double dt, double t)
+        {
+            foreach (int c in RockCells())
+            {
+                int i = c % land.W, j = c / land.W;
+                bool on = People.Exists(f => f.Rest && f.Rock && f.RestC == c);
+                double tg = on ? .13 * Math.Sin(t * 1.7 + Hash(i + 7, j + 3) * 6) : 0;
+                double a = RockA.TryGetValue(c, out double v) ? v : 0;
+                RockA[c] = a + (tg - a) * Math.Min(1, dt * (on ? 6 : 1.5));
+            }
+        }
+
+        // rockFolk(f): the resident rocks with the chair, leaning back and rising a little
+        public void RockFolk(Person f)
+        {
+            int c = f.RestC, i = c % land.W, j = c / land.W;
+            double r = Decor.QuarterTurns(i, j) * Math.PI / 2, a = RockA.TryGetValue(c, out double v) ? v : 0, zz = .25 * Math.Sin(a) - .03 * Math.Cos(a);
+            f.X = i + .5 + Math.Sin(r) * zz; f.Z = j + .5 + Math.Cos(r) * zz; f.RotX = a; f.SitY = .23 + .35 * (1 - Math.Cos(a));
         }
 
         // unseat(c): whoever sits at a decoration being moved or removed gets up
@@ -886,10 +945,12 @@ namespace TerraMir.Core
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
+                if (f.Rest && f.Rock) RockFolk(f);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
             }
+            UpdateRockers(dt, t);   // after the residents, as the prototype's frame does
         }
 
         // tickWorld: a new resident every GROW_EVERY seconds while there is room and food

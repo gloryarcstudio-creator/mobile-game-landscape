@@ -2,7 +2,7 @@
 // the prototype's DECOR_MESH; the parts that move there stand still here for now) on its cell at the ground's height,
 // turned by decRot; a fence is a post with a rail to each neighbouring fence. Flat shaded like matFlat, GPU instanced.
 // While one is being moved (step U43) it leaves its cell and floats over the cell under the finger (ghostDecor) above a
-// green or red ring (ghostTile).
+// green or red ring (ghostTile). A rocking chair (step U49) is drawn every frame, rocking as updateRockers turns it.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -49,7 +49,7 @@ namespace TerraMir
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || c == decor.Lifted || !kinds.TryGetValue(t, out var k)) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted || !kinds.TryGetValue(t, out var k)) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
                 if (t == 14)
                 {
@@ -71,7 +71,24 @@ namespace TerraMir
                     k.Mats.CopyTo(a, batch, 0, m);
                     Graphics.DrawMeshInstanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
                 }
+            Rockers();
             Ghost();
+        }
+
+        // updateRockers' matrices: on its cell, raised .6 (1 - cos a) and tipped by a about its own x (rotation order YXZ)
+        void Rockers()
+        {
+            if (!kinds.TryGetValue(Folk.T_ROCKER, out var k)) return;
+            var folk = View.Folk; int m = 0;
+            foreach (int c in folk.RockCells())
+            {
+                if (m >= batch.Length) break;
+                View.Decor.Pose(c, out double x, out double y, out double z, out double rot);
+                double a = folk.RockA.TryGetValue(c, out double v) ? v : 0;
+                var q = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);
+                batch[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .6 * (1 - System.Math.Cos(a)), z), q, Vector3.one);
+            }
+            if (m > 0) Graphics.DrawMeshInstanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
         }
 
         // dragShow: the decoration over the cell under the finger, .32 above the ground (or the water), and the ring

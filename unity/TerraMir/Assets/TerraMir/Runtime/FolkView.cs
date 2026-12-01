@@ -17,7 +17,7 @@ namespace TerraMir
         Folk Folk => View.Folk;
         Mesh body, head, blob, pack, mark;
         Material bodyMat, headMat, blobMat, packMat, markMat;
-        Matrix4x4[] mats = new Matrix4x4[0], packs = new Matrix4x4[0];
+        Matrix4x4[] mats = new Matrix4x4[0], packs = new Matrix4x4[0], blobs = new Matrix4x4[0];
         Vector4[] cols = new Vector4[0], packCols = new Vector4[0];
         readonly Matrix4x4[] marks = new Matrix4x4[64];   // markMesh holds 64
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
@@ -147,12 +147,16 @@ namespace TerraMir
         {
             Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
             int n = Folk.People.Count;
-            if (mats.Length != n) { mats = new Matrix4x4[n]; cols = new Vector4[n]; }
+            if (mats.Length != n) { mats = new Matrix4x4[n]; cols = new Vector4[n]; blobs = new Matrix4x4[n]; }
+            int bn = 0;
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
                 Folk.Drawn(f, out double x, out double y, out double z);
-                mats[k] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -(float)(f.Rot * Mathf.Rad2Deg), 0), Vector3.one);
+                // g.rotation (order YXZ): the facing, then leaning back in a rocking chair or lying in a hammock (step U49)
+                var q = Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(f.RotX * Mathf.Rad2Deg), Vector3.right);
+                mats[k] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
+                if (!f.Ham) blobs[bn++] = mats[k];   // no shadow blob under the hammock
                 cols[k] = Lin(f.Col);
             }
             DrawMarks(Time.time);
@@ -162,7 +166,7 @@ namespace TerraMir
             props.Clear(); props.SetVectorArray(ColorId, cols);
             Graphics.DrawMeshInstanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
             Graphics.DrawMeshInstanced(head, 0, headMat, mats, n, null, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(blob, 0, blobMat, mats, n, null, ShadowCastingMode.Off, false);
+            if (bn > 0) Graphics.DrawMeshInstanced(blob, 0, blobMat, blobs, bn, null, ShadowCastingMode.Off, false);
 
             // packs on the backs of those who carry something, coloured by what it is (PACK_COL)
             if (packs.Length != n) { packs = new Matrix4x4[n]; packCols = new Vector4[n]; }
