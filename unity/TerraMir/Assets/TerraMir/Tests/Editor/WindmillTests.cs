@@ -42,7 +42,7 @@ namespace TerraMir.Tests
             var d = Construction.Kinds["windmill"];
             Assert.AreEqual("Ветряная мельница", d.Name); Assert.AreEqual(20, d.Wood); Assert.AreEqual(16, d.Planks); Assert.AreEqual(12, d.Stone); Assert.AreEqual(12, d.Time);
             Assert.IsTrue(d.One); Assert.IsTrue(Construction.Big("windmill")); Assert.AreEqual(0, d.Max);
-            Assert.AreEqual(System.Array.IndexOf(Construction.Menu, "shipyard") + 1, System.Array.IndexOf(Construction.Menu, "windmill"), "PLACE's order (the school comes between them later)");
+            Assert.AreEqual(System.Array.IndexOf(Construction.Menu, "school") + 1, System.Array.IndexOf(Construction.Menu, "windmill"), "PLACE's order");
             const string LOCK = "Нужны ферма и 16 жителей";
             Assert.AreEqual(LOCK, sites.LockReason("windmill"));
             folk.Spawn(16);

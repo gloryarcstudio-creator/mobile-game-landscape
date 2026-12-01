@@ -143,6 +143,16 @@ namespace TerraMir
                 Graphics.DrawMesh(sailM, Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), yaw * Quaternion.AngleAxis((float)(wv.Spin * Mathf.Rad2Deg), Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 
+            // updateSchool: the birch's crown beside the finished school, summer green (baked into sch_crown), and the bell on
+            // its post, which keeps still: in the always-summer valley the children are on holiday (step U90)
+            var sb = sites.List.Find(x => x.T == "school" && x.Done && !x.Ruin);
+            if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && meshes.TryGetValue("sch_crown", out var crownM) && meshes.TryGetValue("sch_bell", out var bellM))
+            {
+                var so = Evening.Origin(land, sb.I, sb.J);
+                Graphics.DrawMesh(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+
             UpdateDock(dt);
             if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
