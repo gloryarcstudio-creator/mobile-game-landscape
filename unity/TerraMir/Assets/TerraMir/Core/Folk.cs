@@ -51,12 +51,14 @@ namespace TerraMir.Core
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
-        // it by the workshop and brings m of what it makes (step U25: the sawmill, 2 wood -> 2 planks, under 20 planks)
-        public sealed class Proc { public string In, Out, Job; public int N, Keep, M; public Func<Stock, bool> Full; }
+        // it by the workshop and brings m of what it makes (step U25: the sawmill, 2 wood -> 2 planks, under 20 planks;
+        // step U39: the bakery; step U41: the carpenter's, 2 planks -> 1 furniture, up to goodsCap)
+        public sealed class Proc { public string In, Out, Job; public int N, Keep, M; public Func<Folk, bool> Full; }
         public static readonly Dictionary<string, Proc> PROC = new Dictionary<string, Proc>
         {
-            { "sawmill", new Proc { In = "wood", N = 2, Keep = 12, Out = "planks", M = 2, Job = "saw", Full = s => s.Planks >= 20 } },
+            { "sawmill", new Proc { In = "wood", N = 2, Keep = 12, Out = "planks", M = 2, Job = "saw", Full = fk => fk.Stock.Planks >= 20 } },
             { "bakery", new Proc { In = "food", N = 2, Keep = 6, Out = "food", M = 5, Job = "bake" } },   // step U39
+            { "carpenter", new Proc { In = "planks", N = 2, Keep = 4, Out = "furn", M = 1, Job = "craft", Full = fk => fk.Stock.Furn >= fk.GoodsCap() } },   // step U41
         };
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
@@ -64,7 +66,7 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "bake", 4 }, { "explore", 12 }, { "build", 0 } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "bake", 4 }, { "craft", 6 }, { "weave", 7 }, { "explore", 12 }, { "build", 0 } };
         public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "fisher", "food" }, { "farm", "food" }, { "quarry", "stone" }, { "sawmill", "planks" }, { "bakery", "food" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
@@ -75,7 +77,7 @@ namespace TerraMir.Core
         public Func<int, bool> EarthBusy;   // a cell in the unconfirmed earth change: no sapling there
         public event Action<Person> Arrived;
         public static readonly Dictionary<string, int> PackCol = new Dictionary<string, int>
-            { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 } };   // PACK_COL
+            { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 }, { "furn", 0xc79a62 }, { "cloth", 0xe8e2f0 } };   // PACK_COL
 
         public readonly List<Person> People = new List<Person>();
         public readonly byte[] Mark;                            // 1 on cells the player marked for clearing
@@ -363,6 +365,7 @@ namespace TerraMir.Core
         public int WorkersOf(Building b) { int n = 0; foreach (var f in People) if (f.Role == b) n++; return n; }
         public bool FullOf(string t) => RES_OF.TryGetValue(t, out string r) && Stock.Get(r) >= StoreCap();   // fullOf(t)
         public int StoreCap() => Sites != null ? Sites.StoreCap() : STORE_BASE;   // storeCap() (step U37)
+        public int GoodsCap() => Sites != null ? Sites.GoodsCap() : 0;           // goodsCap() (step U41)
 
         // changeWorkers(+1): a free resident (one without a job or a load if there is one) goes to work there
         public bool AddWorker(Building b, int maxW)
@@ -550,11 +553,15 @@ namespace TerraMir.Core
                         var q = BfsPath(c, x => Sites.InRing(x, b));
                         if (q != null) { f.JobKind = pr.Job; f.JobPr = b.T; f.JobC = -1; Go(f, q, "work"); return true; }
                     }
-                    else if (!(pr.Full != null && pr.Full(Stock)) && Stock.Get(pr.In) >= pr.Keep)   // fetch it from the store
+                    else if (!(pr.Full != null && pr.Full(this)) && Stock.Get(pr.In) >= pr.Keep)   // fetch it from the store
                     {
                         var q = BfsPath(c, NearStorage);
                         if (q != null) { f.JobKind = "take"; f.JobC = -1; Go(f, q, "take"); return true; }
                     }
+                }
+                else if (b.T == "weaver" && Sites != null)   // step U41: by the weaver's, with flax from a working farm
+                {
+                    if (Stock.Cloth < GoodsCap() && Works("farm")) { kind = "weave"; stand = true; p = BfsPath(c, x => Sites.InRing(x, b) && !Reserved.Contains(x)); }
                 }
                 else if (b.T == "explorer")   // step U31: to the edge of the clouds over the east
                 {
@@ -634,6 +641,7 @@ namespace TerraMir.Core
             else if (kind == "fish") { f.CarryR = "food"; f.CarryN = 2 + (Works("pier") ? 1 : 0); Fnd(f, 2, 1 / 12.0, 20, "Рыбаки нашли в сетях"); }   // step U35
             else if (kind == "farm") { var fb = f.Role; f.CarryR = "food"; f.CarryN = 3 + (fb != null && WellNear(fb) ? 1 : 0) + (fb != null && fb.Lvl >= 2 ? 1 : 0); }   // step U36
             else if (kind == "mine") { f.CarryR = "stone"; f.CarryN = 2; Fnd(f, 4, 1 / 14.0, 24, "Каменотёсы нашли в породе"); }   // step U34
+            else if (kind == "weave") { f.CarryR = "cloth"; f.CarryN = 1; }   // step U41
             else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
             else
             {
@@ -728,7 +736,7 @@ namespace TerraMir.Core
                     + (r == "food" && rt == "gather" && Works("apiary") ? 1 : 0);
             Stock.Add(r, n);
             Gained?.Invoke(f, r, n);
-            if (Stock.Get(f.CarryR) >= StoreCap() && fullSaid.Add(f.CarryR))
+            if (ResName.ContainsKey(r) && Stock.Get(r) >= StoreCap() && fullSaid.Add(r))   // furniture and cloth have no chip
                 Toast?.Invoke("Склад полон: " + ResName[f.CarryR] + ". Добытчики отдыхают. Постройте или улучшите склад", false);
             f.CarryR = null; f.CarryN = 0;
             if (f.FindS >= 0) { int s = f.FindS; f.FindS = -1; Journal?.GainFind(s, f.FindI, f.FindWho); }

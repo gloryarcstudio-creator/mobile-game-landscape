@@ -53,6 +53,8 @@ namespace TerraMir.Core
             { "fisher", new BuildKind { Name = "Рыбацкая хижина", Wood = 4, Time = 4, Max = 2, Desc = "Рыбаки ловят рыбу у берега и приносят еду. Ставится у воды." } },   // step U35
             { "farm", new BuildKind { Name = "Ферма", Wood = 5, Time = 5, Max = 2, Desc = "Фермеры растят урожай прямо на поле. Колодец рядом прибавляет еды." } },   // step U36
             { "bakery", new BuildKind { Name = "Пекарня", Wood = 4, Planks = 2, Stone = 3, Time = 6, Max = 1, One = true, Desc = "Пекарь берёт 2 еды со склада и печёт из них 5. Работает, пока на складе не меньше 6 еды." } },   // step U39
+            { "carpenter", new BuildKind { Name = "Столярная", Wood = 5, Planks = 3, Time = 5, Max = 1, One = true, Desc = "Столяр делает мебель из 2 досок. Каждая мебель добавляет уют, до 2 на дом." } },   // step U41
+            { "weaver", new BuildKind { Name = "Ткацкая мастерская", Wood = 5, Planks = 2, Time = 5, Max = 1, One = true, Desc = "Ткач делает ткань изо льна с фермы. Каждая ткань добавляет уют, до 2 на дом." } },   // step U41
             { "tools", new BuildKind { Name = "Мастерская инструментов", Planks = 4, Stone = 4, Time = 6, One = true, Desc = "С хорошими инструментами любая работа идёт на четверть быстрее.", Ok = "Работает: любая работа идёт на четверть быстрее" } },   // step U40
             { "market", new BuildKind { Name = "Рынок", Planks = 4, Stone = 2, Time = 6, Desc = "Обмен излишков на то, чего не хватает." } },   // step U38
             { "quarry", new BuildKind { Name = "Каменоломня", Wood = 5, Time = 5, Max = 2, Desc = "Каменотёсы добывают камень из скалы. Ставится рядом со скалой." } },   // step U34
@@ -78,8 +80,8 @@ namespace TerraMir.Core
         // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported;
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
-        // step U40: the tools workshop)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "quarry", "sawmill", "market", "bakery", "tools", "explorer" };
+        // step U40: the tools workshop; step U41: the weaver's and the carpenter's)
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -220,6 +222,8 @@ namespace TerraMir.Core
             if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
             if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
             if (kind == "store") return List.Exists(b => b.T == "house" && b.Done) ? "" : "Нужен жилой дом";
+            if (kind == "carpenter") return List.Exists(b => b.T == "sawmill" && b.Done) && List.Exists(b => b.T == "house" && b.Done) ? "" : "Нужны лесопилка и жилой дом";
+            if (kind == "weaver") return List.Exists(b => b.T == "farm" && b.Done) ? "" : "Нужна ферма: лён растёт на её поле";
             if (kind == "tools") return List.Exists(b => b.T == "sawmill" && b.Done) && List.Exists(b => b.T == "quarry" && b.Done) ? "" : "Нужны лесопилка и каменоломня";
             if (kind == "bakery") return WorksAs("mill") ? "" : "Нужна восстановленная мельница";
             if (kind == "market") return List.Exists(b => b.T == "store" && b.Done) && List.Exists(b => b.T == "sawmill" && b.Done) ? "" : "Нужны склад и лесопилка";
@@ -524,9 +528,17 @@ namespace TerraMir.Core
 
         public int HouseN() { int n = 0; foreach (var b in List) if (b.T == "house" && b.Done) n++; return n; }
 
-        // comfort(): with a finished house, the restored pavilion (+2), terem (+3) and bird station (+2) add to it;
-        // furniture, cloth and decorations near the houses come later
-        public int Comfort() => HouseN() == 0 ? 0 : (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0);
+        // comfort(): with a finished house, furniture and cloth (up to 2 a house each; step U41) and the restored
+        // pavilion (+2), terem (+3) and bird station (+2) add to it; decorations near the houses come later
+        public int Comfort()
+        {
+            int hn = HouseN();
+            if (hn == 0) return 0;
+            return Math.Min(Stock.Furn, 2 * hn) + Math.Min(Stock.Cloth, 2 * hn) + (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0);
+        }
+
+        // goodsCap(): the workshops make furniture and cloth up to 2 a finished house
+        public int GoodsCap() => 2 * HouseN();
         public int ComfortNeed() => Math.Max(2, 2 * HouseN());
         public bool VeryCozy() => HouseN() > 0 && Comfort() >= 2 * ComfortNeed();
 
@@ -634,7 +646,8 @@ namespace TerraMir.Core
                 return Lands.FoundC ? "Все земли вокруг открыты" : "Исследователи " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + d.Max + ". Им нужен путь к земле на востоке: мост через пролив";
             if (d.Max > 0)
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
-                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "") + upText;
+                       + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "")
+                       + (b.T == "carpenter" ? " · мебель " + Math.Min(Stock.Furn, GoodsCap()) + " из " + GoodsCap() : b.T == "weaver" ? " · ткань " + Math.Min(Stock.Cloth, GoodsCap()) + " из " + GoodsCap() : "") + upText;
             if (b.T == "house")
             {
                 // syncBayUI: who lives here, the places, and the upgrade

@@ -1,6 +1,6 @@
 // Saving and loading the game (step U14), in the prototype's save() format (v: 2) for the parts ported so far:
 // h levels, r rock, o objects (cell, type pairs), mk marks, pa paths, sec caches, b buildings (t, i, j, style,
-// done, prog, lvl, ruin, workers), the store (wood, stone, food, planks), rg felled trees that will grow back,
+// done, prog, lvl, ruin, workers), the store (wood, stone, food, planks, and fu, cl: furniture and cloth), rg felled trees that will grow back,
 // the open lands (found, fc, f4, fx), didEarth, pop (how many residents), and homes: which house each newcomer
 // lives in (bay.homes in the prototype, "i,j" per resident, "" for none; kept at the top level here), lk, and
 // bay: the crossing to the fishers (phase, route, leg, legTime, cargo, deliveries, nextTrip, the mended boardwalk),
@@ -57,6 +57,7 @@ namespace TerraMir.Core
         public int[] h, r, o, mk, pa, sec;
         public SavedBuilding[] b;
         public int wood, stone, food, planks;
+        public int fu, cl;   // furniture and cloth (step U41)
         public bool found, fc, f4;
         public int fx;
         public int[] rg;
@@ -104,7 +105,7 @@ namespace TerraMir.Core
             return new SaveData
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
-                wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks,
+                wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks, fu = s.Furn, cl = s.Cloth,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
                 lk = new List<string>(folk.ChronKeys).ToArray(),
@@ -214,6 +215,7 @@ namespace TerraMir.Core
 
             var st = works.Stock;
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
+            st.Furn = Math.Max(0, s.fu); st.Cloth = Math.Max(0, s.cl);
             lands.Found = s.found; lands.FoundC = s.fc; lands.FoundD = s.f4;
             int fx = s.fx & 510;
             for (int k = 1; k < lands.Open.Length; k++) lands.Open[k] = (fx >> k & 1) != 0;
