@@ -1,4 +1,4 @@
-// The children's lawn games from step U114 on (the rest of Core/Kids).
+// The children's games from step U114 on, on the lawn and elsewhere (the rest of Core/Kids).
 // Step U114: blind man's buff (kidBlind, jmCalc, jmPose, updateBlind145; the prototype's v145): two to five children on a
 // lawn cell as the hoop takes (not one with tag on it), two games at most. One, chosen at random, is blindfolded and stands
 // 1.4 s; then it gropes at .28 (.5 when within .3) with a wobble towards someone, calling every 2-3.5 s and turning to the
@@ -6,6 +6,8 @@
 // and turned to «it»; when it comes within .38 each decides once (six in ten) to slip away at .5, else stands still for up
 // to 1.5 s and then slips away. A touch (.13) after the stand makes the caught one «it»; the second catch goes into the
 // chronicle (blind1) and is told. One alone drifts to the middle facing the camera's target and hops.
+// Step U115: the puppet show (kidPuppet): up to four children go to the cells a step before a booth with a resident playing
+// in it (Core/Puppets), two to a cell, stand side by side facing it and bob now and then, jumping as they laugh.
 using System;
 using System.Collections.Generic;
 
@@ -33,6 +35,9 @@ namespace TerraMir.Core
         public readonly Dictionary<int, BlindGame> JM = new Dictionary<int, BlindGame>();
         public int JmN;                                  // jmN: catches
         public bool PlayBlind;                           // kidTryPlay tries blind man's buff (LandView sets it, as Leapfrog)
+        public const int PK_PUPPET = 1014;               // h.pk 'puppet': watching the puppet show (step U115)
+        public Puppets Puppets;                          // the shows they watch and laugh at
+        static readonly int[] SEAT_X = { 0, -1, 1 };     // the places before a booth, banLocal(c, x, 1)
 
         // the other children playing pk (on c, when given) or on their way to
         int Playing(Kid h, int pk, int c = -1)
@@ -177,6 +182,51 @@ namespace TerraMir.Core
             h.Tilt = 0;
             double call = S.Cl == h && t - S.Clt < .5 ? Math.Sin(Math.PI * (t - S.Clt) / .5) * .07 : 0;
             hop = call != 0 ? call : Math.Abs(Math.Sin(t * 8 + h.Ph)) * .022;
+        }
+
+        // kidPuppet(h): not late in the evening; to a cell a booth's places fall in (land, nothing on it, about as high as the
+        // booth) with fewer than two children, 20 steps away at most; four at most
+        public bool Puppet(Kid h)
+        {
+            if (Puppets == null || EveNow() > .65 || Playing(h, PK_PUPPET) >= KID_CAP[PK_PUPPET]) return false;
+            var bs = folk.CellsOf(Folk.T_PUPPETS).FindAll(e => !lands.Hidden(e) && Puppets.Master(e) != null);
+            if (bs.Count == 0) return false;
+            int bo = -1;
+            Func<int, bool> goal = x =>
+            {
+                if (Hgt(x) < 2 || land.Obj[x] != 0 || land.Bld[x] != 0 || land.BridgeAt[x] != 0 || land.StairCell[x] != 0) return false;
+                foreach (var b in bs) if (Seat(x, b) && Math.Abs(Hgt(b) - Hgt(x)) <= 1 && At(x, h) < 2) { bo = b; return true; }
+                return false;
+            };
+            if (!Go(h, goal, "play", 20)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Booth = bo; h.Pk = PK_PUPPET;
+            return true;
+        }
+
+        // whether one of the booth on c's three places falls in the cell x
+        bool Seat(int x, int c)
+        {
+            int i = x % land.W, j = x / land.W;
+            foreach (int sx in SEAT_X)
+            {
+                folk.BanLocal(c, sx, 1, out double px, out double pz);
+                if ((int)Math.Floor(px) == i && (int)Math.Floor(pz) == j) return true;
+            }
+            return false;
+        }
+
+        // kidPose 'puppet': .14 toward the booth from the cell's middle, side by side by slot, facing it; a high bob while the
+        // show's watchers laugh, else a little one now and then
+        void PuppetPose(Kid h, double t, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN;
+            int C = h.Booth;
+            double bx = C % land.W + .5, bz = C / land.W + .5, dx = bx - cx, dz = bz - cz, d = Hyp(dx, dz);
+            if (d == 0) d = 1;
+            double ux = dx / d, uz = dz / d, lat = (h.Slot % 3 - 1) * .22;
+            h.X = cx + ux * .14 - uz * lat; h.Z = cz + uz * .14 + ux * lat; h.Rot = Math.Atan2(bx - h.X, bz - h.Z);
+            bool L = Puppets != null && Puppets.PupS.TryGetValue(C, out var S) && S.Laugh > 0;
+            hop = L ? Math.Abs(Math.Sin(t * 12 + h.Ph)) * .07 : Math.Sin(t * 1.1 + h.Ph) > .8 ? Math.Abs(Math.Sin(t * 6 + h.Ph)) * .025 : 0;
         }
 
         // updateBlind145: a game no child plays or goes to any more is dropped
