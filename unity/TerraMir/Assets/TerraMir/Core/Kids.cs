@@ -32,7 +32,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Kids
+    public sealed partial class Kids
     {
         public const int KID_N = 8;
         public const int T_CAROUSEL = 35, T_SEESAW = 47;   // carCells, sawCells: listed by Folk.CellsOf (step U74)
@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -919,6 +919,7 @@ namespace TerraMir.Core
             if (PaperPlanes && R() < .3 && Plane(h)) return true;    // step U111
             if (Balls && R() < .3 && Ball(h)) return true;           // step U112
             if (PlayTag && R() < .35 && Tag(h)) return true;         // step U113 (the glider before it needs the winter)
+            if (PlayBlind && R() < .3 && Blind(h)) return true;      // step U114 (Core/KidsLawn)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1023,6 +1024,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
             if (h.Pk == PK_BALL) { BallKid(h, t, c, cx, cz, out lift, out hop); return; }          // step U112
             if (h.Pk == PK_TAG) { TagPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U113
+            if (h.Pk == PK_BLIND) { BlindPose(h, t, c, cx, cz, out lift, out hop); return; }       // step U114
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1294,6 +1296,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_BALL ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && MJ.ContainsKey(h.Play)
                             : h.Pk == PK_TAG ? TagOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && TG.ContainsKey(h.Play)
+                            : h.Pk == PK_BLIND ? TagOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && JM.ContainsKey(h.Play)
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
@@ -1329,6 +1332,7 @@ namespace TerraMir.Core
             RingToss?.Update(dt, this);
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
+            DropBlinds();              // updateBlind145 (step U114)
         }
     }
 }
