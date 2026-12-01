@@ -56,6 +56,7 @@ namespace TerraMir.Core
         public static readonly Dictionary<string, Proc> PROC = new Dictionary<string, Proc>
         {
             { "sawmill", new Proc { In = "wood", N = 2, Keep = 12, Out = "planks", M = 2, Job = "saw", Full = s => s.Planks >= 20 } },
+            { "bakery", new Proc { In = "food", N = 2, Keep = 6, Out = "food", M = 5, Job = "bake" } },   // step U39
         };
 
         // a tree, bush or boulder that was just removed and shrinks away (dying, t += dt * 5)
@@ -63,8 +64,8 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "explore", 12 }, { "build", 0 } };
-        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "fisher", "food" }, { "farm", "food" }, { "quarry", "stone" }, { "sawmill", "planks" } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "bake", 4 }, { "explore", 12 }, { "build", 0 } };
+        public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "fisher", "food" }, { "farm", "food" }, { "quarry", "stone" }, { "sawmill", "planks" }, { "bakery", "food" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
         public readonly float[] BushT;      // bushT: seconds until a picked bush has berries again
