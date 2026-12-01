@@ -3,7 +3,8 @@
 // horse wanders at .28 a second to a new spot now and then, grazes with its head down or looks up (3..8 s each), and
 // at 7 % of its idle decisions it rolls: lies down, onto its side and its back with its legs up, wriggles, gets up
 // and shakes off the dust (9 s, puffs of dust while it wriggles and shakes; told in the chronicle the first time it is
-// seen up close). It neighs every 20..44 s (no sound here yet). The cart (crt) is the next step.
+// seen up close). It neighs every 20..44 s (no sound here yet). The cart (crt, step U95) is in Core/Cart and runs
+// after the paddock, with the same random numbers.
 using System;
 using System.Collections.Generic;
 
@@ -36,14 +37,18 @@ namespace TerraMir.Core
         public Func<double, double, double, bool> NearBy;      // nearBy58(x, z, r)
         public Func<double> CamDist;                           // cam.dist
         public Func<string, bool> ChronOnce;
+        public Func<double> Eve;                               // eve: the cart stays home late in the evening
+        public Func<bool> Rain;                                // weather.cur === 'rain' && weather.k > .5: and in heavy rain
+        public readonly Cart Cart;                             // crt (step U95)
         public Wind Wind = new Wind();
         public event Action<string, float> Toast;
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         readonly Random rnd = new Random(94);
 
-        public Stable(LandShape land, Lands lands, Construction sites) { this.land = land; this.lands = lands; this.sites = sites; }
+        public Stable(LandShape land, Lands lands, Construction sites) { this.land = land; this.lands = lands; this.sites = sites; Cart = new Cart(land, lands, sites, this); }
 
         double R() => Rand != null ? Rand() : rnd.NextDouble();
+        internal double Rnd() => R();
         static double SS(double a, double b, double x) => TerraMath.SStep(a, b, x);
         static double Wrap(double a) { while (a > Math.PI) a -= 6.283; while (a < -Math.PI) a += 6.283; return a; }
 
@@ -124,7 +129,9 @@ namespace TerraMir.Core
                 h.Hd += ((h.Gz && d <= .03 ? 1.05 : .12) - h.Hd) * Math.Min(1, dt * 2);
                 if (h.Rl > 0) Rolling(p[0] + h.X, p[1] + .012, p[2] + h.Z, dt);
                 if ((Neigh -= dt) <= 0) Neigh = 20 + R() * 24;   // the neigh (a sound in the prototype)
+                Cart.Update(dt, s, p, sites.List.IndexOf(s) + 1);
             }
+            else Cart.Reset();
             // the dust drifts up with the wind and is gone in 1.3 s
             for (int k = Puffs.Count - 1; k >= 0; k--)
             {

@@ -224,7 +224,9 @@ namespace TerraMir.Core
         double R() => rnd.NextDouble();
 
         public bool Walkable(int c) => land.Heights[c] >= 2 || land.BridgeAt[c] == 1;   // walkable(c,realH)
-        public bool CanStep(int a, int b) => Walkable(b) && land.Bld[b] == 0 && !lands.Hidden(b) && (Math.Abs(land.Lvl(b) - land.Lvl(a)) <= 1.01 || land.StairJoins(a, b));
+        public bool NoStair;   // noStair70: the stable's cart looks for a way without staircases (step U95)
+        public bool CanStep(int a, int b) => Walkable(b) && land.Bld[b] == 0 && !lands.Hidden(b) && !(NoStair && land.StairCell[b] != 0)
+                                             && (Math.Abs(land.Lvl(b) - land.Lvl(a)) <= 1.01 || !NoStair && land.StairJoins(a, b));
         public int CellOf(Person f) => land.Idx(Math.Min(Math.Max((int)Math.Floor(f.X), 0), land.W - 1), Math.Min(Math.Max((int)Math.Floor(f.Z), 0), land.H - 1));
 
         // hallSpot(k): the k-th free land cell in the ring around the hall
