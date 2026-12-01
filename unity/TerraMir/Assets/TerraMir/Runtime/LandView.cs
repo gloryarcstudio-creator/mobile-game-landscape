@@ -29,6 +29,7 @@ namespace TerraMir
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
+        public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -87,6 +88,7 @@ namespace TerraMir
             Decor.Unseat = Folk.Unseat; Folk.Lifted = () => Decor.Lifted;   // step U48: resting at the decorations
             Folk.Eve = () => EveningView.Eve;                               // step U49: the hammock is not for the evening
             FirePits = new FirePits(Folk, Land, Lands);                     // step U50
+            Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

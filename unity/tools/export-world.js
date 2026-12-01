@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -72,6 +72,11 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __fire(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     '   return [one("flame",FP_FL.geometry),one("accordion",accM.geometry)]; },' +
+    // the pastimes' moving parts (step U51): the axe in a chopper's hands (axeM), the axe stuck in an idle block (axeStuck),
+    // the telescope's tube (telM, hinged at its middle)
+    ' __pastimes(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for "+t);' +
+    '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
+    '   return [one("axe",axeM.geometry),one("axe_stuck",axeStuck.geometry),one("tube",telM.geometry)]; },' +
     // the lit windows and door light of the evening (step U30): WIN and DOORP as they stand after hkFill, by building key
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
@@ -120,6 +125,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const decor = await page.evaluate(() => window.__game.__decor());
   const critters = await page.evaluate(() => window.__game.__critters());
   const fire = await page.evaluate(() => window.__game.__fire());
+  const pastimes = await page.evaluate(() => window.__game.__pastimes());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -152,6 +158,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('restored.bytes', restored);   // the restored ruins at their ruins' places, then the mill's sails (i = j = -1)
   writeTMB('decormesh.bytes', decor.meshes);  // dec_<t> for each decoration, dec_rail for the fence's rails (step U42)
   writeTMB('firemesh.bytes', fire);            // the fire pit's flames and the accordion (step U50)
+  writeTMB('pastimemesh.bytes', pastimes);     // the axes and the telescope's tube (step U51)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));
