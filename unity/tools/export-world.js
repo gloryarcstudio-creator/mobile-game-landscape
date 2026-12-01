@@ -67,11 +67,12 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     '     groups:DECOR_GROUPS.map(g=>({name:g[0],keys:g[1].slice()})),fresh:NEW_DEC.slice(),meshes}; },' +
     // the farm's animals (step U45): henMesh's merged look, front +z, feet at y 0; the rooster (step U46) and its wing
     // (roWingM's box in its Lambert colour, hinged at its top edge); the turkey, its fan and its wing (step U47); the hare
-    // (hareMesh: white, tinted per instance, step U144); the deer and the first one's antlers (step U145)
+    // (hareMesh: white, tinted per instance, step U144); the deer and the first one's antlers (step U145);
+    // the cat and its tail (white, tinted per instance, step U146)
     ' __critters(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     '   return [one("hen",henMesh.geometry),one("rooster",roMesh.geometry),one("rooster_wing",merge([{geo:roWingM.geometry,color:0x8e3622}])),' +
-    '     one("turkey",tkMesh.geometry),one("turkey_fan",tkFan.geometry),one("turkey_wing",merge([{geo:tkWing.geometry,color:0x5c4532}])),one("hare",hareMesh.geometry),one("deer",deerMesh.geometry),one("deer_antlers",antlerMesh.geometry)]; },' +
+    '     one("turkey",tkMesh.geometry),one("turkey_fan",tkFan.geometry),one("turkey_wing",merge([{geo:tkWing.geometry,color:0x5c4532}])),one("hare",hareMesh.geometry),one("deer",deerMesh.geometry),one("deer_antlers",antlerMesh.geometry),one("cat",catMesh.geometry),one("cat_tail",catTail.geometry)]; },' +
     // the fire pit's flames (FP_FL, MeshBasicMaterial with vertex colours) and the accordion in a player's hands (accM), step U50
     ' __fire(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +

@@ -30,6 +30,7 @@ namespace TerraMir
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
         public DeerHerd DeerHerd { get; private set; }     // step U145: the deer at the edge of the woods
+        public Cats Cats { get; private set; }             // step U146: the cats by the houses
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -191,6 +192,7 @@ namespace TerraMir
             };
             Hares = new Hares(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U144
             DeerHerd = new DeerHerd(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Eve = () => EveningView.Eve };   // step U145
+            Cats = new Cats(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U146
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

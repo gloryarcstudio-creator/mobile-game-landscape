@@ -7,7 +7,8 @@
 // updateTurkey144's matrices place them. Step U144: the hares in the meadows away from the houses (Core/Hares, updateHares),
 // hareMesh's white look tinted brown per instance (HARE_SUMMER), turned by rotation (tilt, rot, 0), grown in to 1.3, casting shadows.
 // Step U145: the deer at the edge of the woods (Core/Deer, updateDeer), turned by rotation (head's tilt, rot, 0), .85 times the
-// size as they grow in or fade, the first one with its antlers on the same matrix.
+// size as they grow in or fade, the first one with its antlers on the same matrix. Step U146: the cats by the houses (Core/Cats,
+// updateCats), 1.25 times the size, each in its coat (tinted per instance), the tail on the body at (0, .075, -.11).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,6 +22,10 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
+        Mesh catMesh, catTailMesh;
+        readonly Matrix4x4[] catM = new Matrix4x4[Cats.N], catTM = new Matrix4x4[Cats.N];
+        readonly Vector4[] catC = new Vector4[Cats.N];
+        readonly MaterialPropertyBlock catProps = new MaterialPropertyBlock();
         Material mat, hareMat;
         readonly Matrix4x4[] hareM = new Matrix4x4[Hares.N];
         readonly Vector4[] hareC = new Vector4[Hares.N];
@@ -48,6 +53,8 @@ namespace TerraMir
                 else if (b.Type == "hare") hareMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "deer") deerMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "deer_antlers") antlerMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cat") catMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cat_tail") catTailMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -75,6 +82,31 @@ namespace TerraMir
             Strut();
             Hop();
             Graze();
+            Purr();
+        }
+
+        // updateCats' drawing: rotation (0, rot, 0), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the
+        // body turned (x, y, 0); z mirrored: the tail's -.11 becomes +.11, both turns change sign
+        void Purr()
+        {
+            var cats = View.Cats;
+            if (cats == null || catMesh == null) return;
+            cats.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = 0;
+            foreach (var h in cats.List)
+            {
+                if (h.B == null || !h.Ok) continue;
+                cats.Pose(h, out double x, out double y, out double z);
+                var body = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)Cats.Size(h));
+                Cats.Tail(h, Time.time, out double rx, out double ry);
+                catM[n] = body;
+                catTM[n] = body * Matrix4x4.TRS(new Vector3(0, .075f, .11f), Quaternion.AngleAxis(-(float)rx * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)ry * Mathf.Rad2Deg, Vector3.up), Vector3.one);
+                catC[n++] = Lin(Cats.COL[h.Col]);
+            }
+            if (n == 0) return;
+            catProps.Clear(); catProps.SetVectorArray(ColorId, catC);
+            Graphics.DrawMeshInstanced(catMesh, 0, hareMat, catM, n, catProps, ShadowCastingMode.On, true);
+            if (catTailMesh != null) Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, catTM, n, catProps, ShadowCastingMode.On, true);
         }
 
         // updateDeer's drawing: rotation (tl, rot, 0) in XYZ order, scale max(.01, grow) × .85; the antlers on the first deer
