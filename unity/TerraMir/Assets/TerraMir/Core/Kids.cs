@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -68,6 +68,10 @@ namespace TerraMir.Core
         public const string BALL_CHRON = "ball1";        // «Дети впервые пасовали друг другу мяч на лужайке»
         public const string BALL_TOAST = "Дети играют в мяч";
         public const int MJ_N = 2;                       // MJ_N: ball games at a time
+        public const int PK_TAG = 1012;                  // h.pk 'tag': tag on the lawn (step U113)
+        public const string TAG_CHRON = "tag1";          // «Дети впервые играли на лужайке в салки»
+        public const string TAG_TOAST = "Дети играют в салки";
+        public const int TG_N = 2;                       // TG_N: tag games at a time, the caps drawn
         static readonly int[] HDX = { 1, -1, 0, 0 }, HDZ = { 0, 0, 1, -1 };   // DIRS
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
@@ -150,6 +154,21 @@ namespace TerraMir.Core
         public int MjN;                                  // mjN: kicks
         public bool Balls;                               // kidTryPlay tries the ball (LandView sets it, as Leapfrog)
         public double Now;                               // time: when kidBall starts a game (Update sets it)
+        // TG: the game of tag on each cell (step U113): who is «it» and who was before, when «it» may chase (Fr), the tags
+        // made; each child's place about the cell's middle, its speed, heading and wandering angle (P); stepped once a frame (Ct)
+        public sealed class TagPos { public double X, Z, Vx, Vz, Ry, Wa; }
+        public sealed class TagGame
+        {
+            public Kid It, Prev;
+            public readonly Dictionary<Kid, TagPos> P = new Dictionary<Kid, TagPos>();
+            public double Ct = -1, Fr;
+            public int N;
+        }
+        public readonly Dictionary<int, TagGame> TG = new Dictionary<int, TagGame>();
+        public int TgN;                                  // tgN: tags
+        public bool PlayTag;                             // kidTryPlay tries tag (LandView sets it, as Leapfrog)
+        public Func<double> Rnd;                         // Math.random of the games stepped each frame (tag); the children's own when unset
+        public Func<double> CamX = () => 0, CamZ = () => 0;   // cam.tx, cam.tz: a lone child waits facing the camera's target
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -162,6 +181,8 @@ namespace TerraMir.Core
         }
 
         double R() => rnd.NextDouble();
+        double Mr() => Rnd != null ? Rnd() : rnd.NextDouble();
+        static double Hyp(double x, double z) => Math.Sqrt(x * x + z * z);
         double EveNow() => Eve != null ? Eve() : 0;
         static double Clamp(double x, double a, double b) => Math.Max(a, Math.Min(b, x));
         int Hgt(int c) => land.Heights[c];
@@ -736,6 +757,148 @@ namespace TerraMir.Core
             return true;
         }
 
+        // tagOk(): as the hoop (the winter's middle, when it would not be played, never comes in v540's summer)
+        public bool TagOk() => EveNow() < .65 && !(Rain != null && Rain(.3));
+
+        // kidTag(h): eight at most in two games; to a game with one to three children 12 steps away at most, else (while there
+        // are fewer than two games) to a cell as the hoop takes with no game, 14 steps away at most
+        public bool Tag(Kid h)
+        {
+            if (!TagOk()) return false;
+            int n = 0;
+            foreach (var o in List) if (o != h && o.Pk == PK_TAG && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            if (n >= TG_N * 4) return false;
+            Func<int, bool> join = x => TG.ContainsKey(x) && At(x, h) >= 1 && At(x, h) < 4;
+            if (!Go(h, join, "play", 12) && (TG.Count >= TG_N || !Go(h, x => HpCell(x, h) && !TG.ContainsKey(x), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_TAG;
+            if (!TG.ContainsKey(c)) TG[c] = new TagGame();
+            return true;
+        }
+
+        // tgCalc(c, t, dt): each newcomer starts somewhere within .45 of the middle; one alone drifts to the middle facing the
+        // camera's target. Of two or more, one is «it» (chosen at random); after .9 s it runs at .95 to the nearest (not the
+        // one who just tagged it, for 1.5 s, while there are three); those within .75 of it run off at .8, along the edge
+        // when it is near, the rest wander at .25; all within .62 of the middle. A touch (.12) passes «it» on; the third tag
+        // goes into the chronicle.
+        public TagGame TagCalc(int c, double t, double dt)
+        {
+            if (!TG.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            S.Ct = t;
+            int i = c % land.W, j = c / land.W;
+            double cx = i + .5, cz = j + .5;
+            const double RAD = .62;
+            var P = new List<Kid>();
+            foreach (var o in List) if (o.Pk == PK_TAG && o.St == "play" && o.Play == c) P.Add(o);
+            var gone = new List<Kid>();
+            foreach (var o in S.P.Keys) if (!P.Contains(o)) gone.Add(o);
+            foreach (var o in gone) S.P.Remove(o);
+            foreach (var o in P)
+                if (!S.P.ContainsKey(o)) { double a = Mr() * 6.283, r = .15 + Mr() * .3; S.P[o] = new TagPos { X = Math.Sin(a) * r, Z = Math.Cos(a) * r, Ry = a, Wa = Mr() * 6.283 }; }
+            if (P.Count < 2)
+            {
+                S.It = null;
+                foreach (var o in P) { var q0 = S.P[o]; q0.X *= 1 - Math.Min(1, dt * 2); q0.Z *= 1 - Math.Min(1, dt * 2); q0.Vx = q0.Vz = 0; q0.Ry = Math.Atan2(CamX() - cx, CamZ() - cz); }
+                return S;
+            }
+            if (S.It == null || !P.Contains(S.It)) { S.It = P[(int)Math.Floor(Mr() * P.Count)]; S.Fr = t + .9; }
+            var it = S.It; var qi = S.P[it]; dt = Math.Min(dt, .1);
+            foreach (var h in P)
+            {
+                var q = S.P[h]; double dx = 0, dz = 0, sp = 0;
+                if (h == it)
+                {
+                    if (t > S.Fr)
+                    {
+                        TagPos best = null; double bd = 1e9;
+                        foreach (var o in P)
+                        {
+                            if (o == it || o == S.Prev && t < S.Fr + 1.5 && P.Count > 2) continue;
+                            var p = S.P[o]; double d = Hyp(p.X - q.X, p.Z - q.Z);
+                            if (d < bd) { bd = d; best = p; }
+                        }
+                        if (best != null) { dx = best.X - q.X; dz = best.Z - q.Z; sp = .95; }
+                    }
+                }
+                else
+                {
+                    double ex = q.X - qi.X, ez = q.Z - qi.Z, d = Hyp(ex, ez);
+                    if (d < .75 && t > S.Fr - .5)
+                    {
+                        double dd = d != 0 ? d : 1;
+                        dx = ex / dd; dz = ez / dd;
+                        double r = Hyp(q.X, q.Z);
+                        if (r > RAD * .7)
+                        {
+                            double tx = -q.Z / r, tz = q.X / r, sg = tx * dx + tz * dz >= 0 ? 1 : -1;
+                            dx = dx * .3 + tx * sg; dz = dz * .3 + tz * sg; dx -= q.X / r * .6; dz -= q.Z / r * .6;
+                        }
+                        sp = .8;
+                    }
+                    else { q.Wa += (Mr() - .5) * dt * 3; dx = Math.Sin(q.Wa) - q.X * 1.5; dz = Math.Cos(q.Wa) - q.Z * 1.5; sp = .25; }
+                }
+                double dl = Hyp(dx, dz);
+                if (dl > 1e-4) { dx /= dl; dz /= dl; }
+                double k = Math.Min(1, dt * 6);
+                q.Vx += (dx * sp - q.Vx) * k; q.Vz += (dz * sp - q.Vz) * k; q.X += q.Vx * dt; q.Z += q.Vz * dt;
+                double rr = Hyp(q.X, q.Z);
+                if (rr > RAD) { q.X *= RAD / rr; q.Z *= RAD / rr; }
+                if (Hyp(q.Vx, q.Vz) > .05) q.Ry = Math.Atan2(q.Vx, q.Vz);
+            }
+            if (t > S.Fr)
+            {
+                foreach (var o in P)
+                {
+                    if (o == it || o == S.Prev && t < S.Fr + 1.5) continue;
+                    var p = S.P[o];
+                    if (Hyp(p.X - qi.X, p.Z - qi.Z) < .12)
+                    {
+                        S.Prev = it; S.It = o; S.Fr = t + .9; S.N++; TgN++; p.Vx = p.Vz = 0;
+                        if (TgN >= 3 && folk.ChronOnce(TAG_CHRON)) Toast?.Invoke(TAG_TOAST, 3f);
+                        break;
+                    }
+                }
+            }
+            return S;
+        }
+
+        // tgPose: «it» stands bobbing before it may chase; with no «it» (alone) they bob in place; running leans with speed
+        void TagPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN;
+            var S = TagCalc(c, t, pdt);
+            if (S == null || !S.P.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; hop = 0; return; }
+            h.X = cx + q.X; h.Z = cz + q.Z; h.Rot = q.Ry;
+            double v = Hyp(q.Vx, q.Vz);
+            if (S.It == h && t < S.Fr) { h.Tilt = 0; hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .03; return; }
+            if (S.It == null) { hop = Math.Abs(Math.Sin(t * 7 + h.Ph)) * .05; return; }
+            h.Tilt = Math.Min(.18, v * .2); hop = Math.Abs(Math.Sin(t * 14 + h.Ph)) * Math.Min(.05, v * .06);
+        }
+
+        // updateTag137: a game no child plays or goes to any more is dropped
+        public void DropTags()
+        {
+            var gone = new List<int>();
+            foreach (var kv in TG)
+                if (!List.Exists(o => o.Pk == PK_TAG && o.Play == kv.Key && (o.St == "play" || o.St == "walk" && o.Next == "play"))) gone.Add(kv.Key);
+            foreach (var g in gone) TG.Remove(g);
+        }
+
+        // updateTag137: the red cap on «it»'s head (.235 up, the cell's warp added), leaning and turned with it, as big as it
+        public bool TagCap(int c, out double x, out double y, out double z, out double tilt, out double rot, out double g)
+        {
+            x = y = z = tilt = rot = g = 0;
+            if (!TG.TryGetValue(c, out var S)) return false;
+            var h = S.It;
+            if (h == null || h.St != "play" || h.Grow < .5) return false;
+            int i = c % land.W, j = c / land.W;
+            g = h.Grow;
+            x = h.X + TerraMath.Wdx(i + .5, j + .5); y = (h.Y != 0 ? h.Y : land.StandY(h.X, h.Z)) + .235 * g; z = h.Z + TerraMath.Wdz(i + .5, j + .5);
+            tilt = h.Tilt; rot = h.Rot;
+            return true;
+        }
+
         // whether a child waits at the cart on c for its cone (icFolk: the seller bends over the cart)
         public bool ConeWait(int c, double t) => List.Exists(h => h.Pk == PK_CREAM && h.St == "play" && h.Cart == c && h.Cone == 0 && t - h.T0 > 1.2);
 
@@ -755,6 +918,7 @@ namespace TerraMir.Core
             if (Tops != null && R() < .3 && Top(h)) return true;     // step U110
             if (PaperPlanes && R() < .3 && Plane(h)) return true;    // step U111
             if (Balls && R() < .3 && Ball(h)) return true;           // step U112
+            if (PlayTag && R() < .35 && Tag(h)) return true;         // step U113 (the glider before it needs the winter)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -858,6 +1022,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_TOP) { TopPose(h, t, i, j, cx, cz, out lift, out hop); return; }        // step U110
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
             if (h.Pk == PK_BALL) { BallKid(h, t, c, cx, cz, out lift, out hop); return; }          // step U112
+            if (h.Pk == PK_TAG) { TagPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U113
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1128,6 +1293,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_TOP ? TopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_BALL ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && MJ.ContainsKey(h.Play)
+                            : h.Pk == PK_TAG ? TagOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && TG.ContainsKey(h.Play)
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
@@ -1162,6 +1328,7 @@ namespace TerraMir.Core
             Strides?.Update(dt, this); // updateGiantSteps, updateStilts
             RingToss?.Update(dt, this);
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
+            DropTags();                // updateTag137 (step U113)
         }
     }
 }

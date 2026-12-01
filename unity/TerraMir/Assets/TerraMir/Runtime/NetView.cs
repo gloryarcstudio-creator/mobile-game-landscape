@@ -9,6 +9,7 @@
 // Step U111: updatePlane131's paper planes (plM: two at most, YXZ by pitch, yaw and roll), white, pale blue or cream by
 // the order they are drawn in.
 // Step U112: updateBall136's balls (mjM: two games at most) where Core/Kids' ball games have them, rolling.
+// Step U113: updateTag137's red cap (tgCap: two games at most, no shadow) on the head of whoever is «it» at tag.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,9 +20,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball;
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -43,8 +44,9 @@ namespace TerraMir
                 else if (b.Type == "top") top = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pplane") plane = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ball") ball = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tgcap") cap = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -136,6 +138,15 @@ namespace TerraMir
                 ballM[bn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), bq, Vector3.one * (float)g);
             }
             if (bn > 0) Graphics.DrawMeshInstanced(ball, 0, mat, ballM, bn, null, ShadowCastingMode.On, true);
+            int cn = 0;
+            foreach (var c in kids.TG.Keys)
+            {
+                if (cn >= capM.Length) break;
+                if (!kids.TagCap(c, out double x, out double y, out double z, out double tilt, out double rot, out double g)) continue;
+                var cq = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tilt * Mathf.Rad2Deg), Vector3.right);
+                capM[cn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), cq, Vector3.one * (float)g);
+            }
+            if (cn > 0) Graphics.DrawMeshInstanced(cap, 0, mat, capM, cn, null, ShadowCastingMode.Off, true);
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }
