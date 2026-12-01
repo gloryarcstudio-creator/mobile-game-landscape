@@ -121,6 +121,9 @@ namespace TerraMir.Core
             public double StT;           // f.stT: time reading
             public bool WwW;             // f.wwW: watching the water wheel (step U68)
             public bool Fishing;         // f.fishing: fishing from the jetty (step U70)
+            public int Icv, Ics, ConeC;  // f.icv: 1 selling at the ice-cream cart, 2 buying (step U104); f.ics: the buyer's side; f.coneC: its scoop's colour
+            public double IcT;           // f.icT: how long the buyer has been there
+            public bool Cone;            // f.cone: the buyer has its ice cream
             public double FishT;         // f.fishT: till the next fish bites
         }
 
@@ -169,7 +172,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,
                          T_CHECKERS = 62, T_SAMOVAR = 72, T_CHIMES = 64, T_RACK = 73,
-                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78, T_OVEN = 60, T_BANYA = 53, T_STORY = 88, T_WATERWHEEL = 86, T_JETTY = 32, T_BARREL = 71;
+                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78, T_OVEN = 60, T_BANYA = 53, T_STORY = 88, T_WATERWHEEL = 86, T_JETTY = 32, T_BARREL = 71, T_ICECART = 75;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
         public Func<double, bool> Rain;  // weather.cur === 'rain' && weather.k > over (Core/Weather, steps U79, U80)
@@ -197,11 +200,12 @@ namespace TerraMir.Core
         public Action<Person, double, double> OvenFolk;  // ovenFolk(f, dt, t) (Core/Oven)
         public Action<int, int> BanSteam;                // banSteam(c, n): n puffs of steam at the bath house's door (Core/Banya)
         public Action<Person, double, double> StoryFolk; // storyFolk(f, dt, t) (Core/Story)
+        public Action<Person, double, double> IcFolk;    // icFolk(f, dt, t) (Core/IceCream, step U104)
         public Func<int, double> ShoreRot;               // waterRot(c): how the shore ones face the water (Decor.WaterRot)
         public Func<int, bool> LowShore;                 // lowShore(c) (Decor.LowShore)
         public Action<Person, double, double> FishFolk;  // fishFolk(f, dt, t) (Core/Jetty)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -904,7 +908,7 @@ namespace TerraMir.Core
                                              || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR || k == T_RACK
                                              || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK
                                              || k == T_LOOM || k == T_BASKET || k == T_SWEEP || k == T_ARCHERY
-                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA || k == T_STORY || k == T_WATERWHEEL || k == T_JETTY || k == T_BARREL;
+                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA || k == T_STORY || k == T_WATERWHEEL || k == T_JETTY || k == T_BARREL || k == T_ICECART;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -970,6 +974,8 @@ namespace TerraMir.Core
         public bool GorOk() => EveNow() < .75 && !Wet(.3);
         public bool ArcOk() => EveNow() < .75 && !Wet(.3);
         public bool PupOk() => EveNow() < .8 && !Wet(.4);
+        // creamOk(): the ice-cream cart opens in summer (v540's only season), not late in the day nor in the rain (step U104)
+        public bool CreamOk() => EveNow() < .6 && !Wet(.3);
 
         // fireRest(f): in the evening, to a fire pit within 12 cells each way with a place left of the four
         public bool FireRest(Person f)
@@ -1021,6 +1027,7 @@ namespace TerraMir.Core
                 if (k == T_STAGE) return n < 3;
                 if (k == T_GORODKI) return n == 0 && GorOk();
                 if (k == T_PUPPETS) return PupOk() && n < 3;
+                if (k == T_ICECART) return CreamOk() && n < 3;
                 if (k == T_OVEN) return n == 0 && !Wet(.5);
                 if (k == T_BARREL) return n == 0 && BarrelLv != null && BarrelLv(x) > .35 && EveNow() < .8 && !Wet(.2);   // and not in winter (the seasons)
                 if (k == T_BANYA) return n < 2;
@@ -1146,6 +1153,21 @@ namespace TerraMir.Core
                     int sl = watch.Exists(o => o.Pup == 2 && o.Pus == 0) ? 1 : 0;
                     BanLocal(c, sl == 1 ? .2 : -.2, .44, out f.X, out f.Z); f.Rot = a + Math.PI + (sl == 1 ? .25 : -.25);
                     f.Pup = 2; f.Pus = sl; f.Wait = 12 + R() * 6; M.Wait = Math.Max(M.Wait, 8);
+                }
+                f.SitY = 0; f.Rest = true;
+                return;
+            }
+            if (k == T_ICECART)   // the first sells behind the cart (30..44 s), up to two buy before it (11..15 s), each on a side (step U104)
+            {
+                var buy = People.FindAll(o => o != f && o.Rest && o.RestC == c);
+                var V = buy.Find(o => o.Icv == 1);
+                if (buy.Count >= 3 || !CreamOk() || V == null && buy.Count > 0) { EndRest(f); f.Wait = .3; return; }
+                if (V == null) { BanLocal(c, 0, -.36, out f.X, out f.Z); f.Rot = a; f.Icv = 1; f.Wait = 30 + R() * 14; }
+                else
+                {
+                    int sl = buy.Exists(o => o.Icv == 2 && o.Ics == 0) ? 1 : 0;
+                    BanLocal(c, sl == 1 ? .2 : -.2, .44, out f.X, out f.Z); f.Rot = a + Math.PI;
+                    f.Icv = 2; f.Ics = sl; f.IcT = 0; f.ConeC = (int)(R() * 3); f.Wait = 11 + R() * 4; V.Wait = Math.Max(V.Wait, 8);
                 }
                 f.SitY = 0; f.Rest = true;
                 return;
@@ -1320,7 +1342,7 @@ namespace TerraMir.Core
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
             f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false; f.Shd = false; f.Arch = false; f.Paint = false; f.Gh = false;
             f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0; f.Oven = false; f.Ban = false; f.Story = false; f.WwW = false; f.Fishing = false;
-            f.Water = false; f.Pour = false;
+            f.Water = false; f.Pour = false; f.Icv = 0; f.Cone = false;
         }
 
         // fireFolk(f): the others at the fire sway to the accordion
@@ -1398,6 +1420,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Smith) SmithFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Grind) GrindFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Wb) WbFolk?.Invoke(f, dt);
+                else if (f.Rest && f.Icv > 0) IcFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Loom) LoomFolk?.Invoke(f, dt);
                 else if (f.Rest && f.Bask) BaskFolk?.Invoke(f, dt);
                 else if (f.Rest && f.Shd) ShdFolk?.Invoke(f, dt);

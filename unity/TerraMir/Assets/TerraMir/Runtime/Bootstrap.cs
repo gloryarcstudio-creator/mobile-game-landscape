@@ -98,6 +98,8 @@ namespace TerraMir
             gorodki.View = view;
             var puppets = view.gameObject.AddComponent<PuppetView>();   // step U64: the puppet theatre
             puppets.View = view;
+            var icecart = view.gameObject.AddComponent<IceCartView>();  // step U104: the ice-cream cart
+            icecart.View = view;
             var oven = view.gameObject.AddComponent<OvenView>();        // step U65: the outdoor oven
             oven.View = view;
             var smoke = view.gameObject.AddComponent<SmokeView>();      // step U65: smoke puffs

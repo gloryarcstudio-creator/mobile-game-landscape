@@ -45,6 +45,7 @@ namespace TerraMir
         public Stage Stage { get; private set; }           // step U62: the stage with the balalaika
         public Gorodki Gorodki { get; private set; }       // step U63: gorodki
         public Puppets Puppets { get; private set; }       // step U64: the puppet theatre
+        public IceCream IceCream { get; private set; }     // step U104: the ice-cream cart
         public Smoke Smoke { get; private set; }           // step U65: smoke puffs
         public Oven Oven { get; private set; }             // step U65: the outdoor oven
         public Banya Banya { get; private set; }           // step U66: the bath house
@@ -155,6 +156,7 @@ namespace TerraMir
             Stage = new Stage(Folk, Lands) { NearCam = Tables.NearCam };                                     // step U62
             Gorodki = new Gorodki(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U63
             Puppets = new Puppets(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U64
+            IceCream = new IceCream(Folk, Lands) { NearCam = Tables.NearCam };                               // step U104
             Smoke = new Smoke { Wind = Tables.Wind };                                                        // step U65
             Oven = new Oven(Folk, Land, Lands) { NearCam = Tables.NearCam, Smoke = Smoke };                  // step U65
             Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
