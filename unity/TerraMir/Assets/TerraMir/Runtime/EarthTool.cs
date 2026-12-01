@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U43";
+        public const string Cycle = "U44";
 
         public LandView View;
         public CameraRig Rig;
@@ -62,6 +62,7 @@ namespace TerraMir
         bool decorOpen; Vector2 dScroll;              // the catalogue's «Украшения» tab
         bool moveMode, tipMove;                       // tool.build === 'move'; tipMove (step U43)
         Vector2 dragOff, dragAt;                      // dragD.ox, oy (Unity screen y grows upward) and sx, sy
+        bool eveSaid;                                 // the first evening's toast was said (step U44)
         float styleUnit;
 
         void Start()
@@ -437,6 +438,7 @@ namespace TerraMir
         void Update()
         {
             LaterToasts();
+            if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
@@ -812,9 +814,9 @@ namespace TerraMir
                 if (Button(new Rect(bx, by, dw, h), decorLabel, decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
                 bx += dw + gap;
                 const string MOVE = "Переставить";
-                float mw = W(MOVE);
-                if (bx > left && bx + mw > right) { bx = left; by -= h + gap; }
-                if (Button(new Rect(bx, by, mw, h), MOVE, moveMode)) SetMove(!moveMode);
+                float movW = W(MOVE);
+                if (bx > left && bx + movW > right) { bx = left; by -= h + gap; }
+                if (Button(new Rect(bx, by, movW, h), MOVE, moveMode)) SetMove(!moveMode);
                 above = by - gap;
                 string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
                 if (toolHint != null)

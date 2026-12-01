@@ -6,12 +6,13 @@ Shader "TerraMir/Glow"
     Properties
     {
         _Color ("Colour (linear) and opacity", Color) = (1, 1, 1, 0)
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (Off for the flat pools, Back for the lanterns' balls)", Float) = 0
     }
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         ZWrite Off
-        Cull Off
+        Cull [_Cull]
         Blend One One
         Pass
         {

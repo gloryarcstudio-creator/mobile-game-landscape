@@ -2,7 +2,8 @@
 // eveAt(time); while the evening lasts the lit windows (PlaneGeometry(.2, .2), MeshBasicMaterial 0xffd88a), the warm
 // pools before the doors (CircleGeometry(1.5, 24), additive, warm at the centre) and the restored lighthouse's beam
 // (an open cone .55 × 3.4 pointing out from the lamp, 0xfff0b0, turning) are drawn. The windows are found again once
-// a second, as refreshWindows did.
+// a second, as refreshWindows did. Step U44: each lantern's glow ball (SphereGeometry(.15, 10, 8), additive, front
+// faces only) and its pool, placed again when the objects or the ground change.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -18,10 +19,12 @@ namespace TerraMir
         public static double Eve;   // eve: how far the evening has come, 0..1
 
         Evening eve;
-        Mesh quad, pool, cone;
-        Material winMat, poolMat, beamMat;
+        Mesh quad, pool, cone, ball;
+        Material winMat, poolMat, beamMat, lampMat;
         float winT;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
+        readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
+        int lampSeen = -1, lampGround = -1, lampLift = -2;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround");
 
@@ -37,8 +40,13 @@ namespace TerraMir
                 winMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 };    // winMesh.renderOrder 3
                 beamMat = new Material(blob) { renderQueue = 3004 };                            // beamMesh.renderOrder 4
             }
-            if (glow != null) poolMat = new Material(glow) { enableInstancing = true, renderQueue = 3002 };   // doorPool 2
-            quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10);
+            if (glow != null)
+            {
+                poolMat = new Material(glow) { enableInstancing = true, renderQueue = 3002 };   // doorPool 2
+                lampMat = new Material(glow) { enableInstancing = true, renderQueue = 3004 };   // glowMesh.renderOrder 4
+                lampMat.SetFloat("_Cull", (float)CullMode.Back);
+            }
+            quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10); ball = Ball(.15f, 10, 8);
         }
 
         static Color C(double[] lin) => new Color((float)lin[0], (float)lin[1], (float)lin[2], 1);
@@ -89,6 +97,32 @@ namespace TerraMir
             return m;
         }
 
+        // SphereGeometry(r, w, h): white, so the glow takes the material's colour
+        static Mesh Ball(float r, int w, int h)
+        {
+            var v = new List<Vector3>(); var tri = new List<int>();
+            for (int iy = 0; iy <= h; iy++)
+                for (int ix = 0; ix <= w; ix++)
+                {
+                    float u = (float)ix / w, q = (float)iy / h;
+                    v.Add(new Vector3(-r * Mathf.Cos(u * 2 * Mathf.PI) * Mathf.Sin(q * Mathf.PI), r * Mathf.Cos(q * Mathf.PI), r * Mathf.Sin(u * 2 * Mathf.PI) * Mathf.Sin(q * Mathf.PI)));
+                }
+            for (int iy = 0; iy < h; iy++)
+                for (int ix = 0; ix < w; ix++)
+                {
+                    int a = iy * (w + 1) + ix + 1, b = iy * (w + 1) + ix, c = (iy + 1) * (w + 1) + ix, d = (iy + 1) * (w + 1) + ix + 1;
+                    if (iy != 0) { tri.Add(a); tri.Add(b); tri.Add(d); }
+                    if (iy != h - 1) { tri.Add(b); tri.Add(c); tri.Add(d); }
+                }
+            var m = new Mesh { name = "Lantern glow" };
+            m.SetVertices(v); m.SetTriangles(tri, 0);
+            var col = new Color[v.Count];
+            for (int k = 0; k < col.Length; k++) col[k] = Color.white;
+            m.colors = col;
+            m.RecalculateBounds();
+            return m;
+        }
+
         void Update()
         {
             if (View == null || View.Sites == null) return;
@@ -128,6 +162,33 @@ namespace TerraMir
                 }
             }
             else winT = 0;
+
+            // the lanterns' glow and pools (placeGlow; glowMesh.visible = poolMesh.visible = eve > .02)
+            if (Evening.LightsOn(e))
+            {
+                int lifted = View.Decor != null ? View.Decor.Lifted : -1;
+                if (View.Land.ObjVersion != lampSeen || View.GroundVersion != lampGround || lifted != lampLift)
+                {
+                    lampSeen = View.Land.ObjVersion; lampGround = View.GroundVersion; lampLift = lifted;
+                    lampM.Clear(); lampP.Clear();
+                    foreach (var l in Evening.Lamps(View.Land, lifted))
+                    {
+                        lampM.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[1], l[2]), Quaternion.identity, Vector3.one));
+                        lampP.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[3], l[2]), Quaternion.identity, Vector3.one));
+                    }
+                }
+                if (lampMat != null && lampM.Count > 0)
+                {
+                    var lc = C(Evening.Lin(Evening.LAMP)); lc.a = (float)Evening.LampOpacity(e, t);
+                    lampMat.SetVector(ColorId, lc);
+                    Graphics.DrawMeshInstanced(ball, 0, lampMat, lampM, null, ShadowCastingMode.Off, false);
+                }
+                if (poolMat != null && lampP.Count > 0)
+                {
+                    poolMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)Evening.PoolOpacity(e, t)));
+                    Graphics.DrawMeshInstanced(pool, 0, poolMat, lampP, null, ShadowCastingMode.Off, false);
+                }
+            }
 
             // updateBeam: the restored lighthouse turns its beam (rotation.y = time × .7)
             var lamp = Evening.Beam(View.Sites, View.Land, e);

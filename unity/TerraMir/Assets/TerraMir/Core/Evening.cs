@@ -5,8 +5,10 @@
 // 10 % dimmer; colours blend in linear light, as three.js does with colour management on. While eve > .02 the
 // windows of the hall, the houses and the restored mill, lighthouse and terem shine (0xffd88a, opacity min(1, 1.4 eve))
 // and a warm pool of light lies before each door (additive, .34 eve, flickering); while eve > .05 the restored
-// lighthouse turns its beam (opacity .3 eve, a turn every 9 s). Weather, seasons and the lanterns' glow (and the
-// toast that asks for lanterns) come with their own steps. Positions are in prototype cells; Unity's z is mirrored.
+// lighthouse turns its beam (opacity .3 eve, a turn every 9 s). Step U44: each lantern (obj 11) glows, a ball
+// (0xffe2a0, additive, .6 eve, flickering) .88 above its cell with a warm pool on the ground, and the first evening of a
+// session says whether lanterns are lit or asks for them. Weather and seasons come with their own steps; so does the
+// lamplighter who lights them one by one. Positions are in prototype cells; Unity's z is mirrored.
 using System;
 using System.Collections.Generic;
 
@@ -23,6 +25,8 @@ namespace TerraMir.Core
         public const int WIN = 0xffd88a, BEAM = 0xfff0b0, GROUND = 0x8ca77c;
         public const double SUN_K = 2.27, HEMI_K = 1.63;   // bioSun, bioHemi of the meadow
         public const int WIN_MAX = 160, DOOR_MAX = 60;
+        public const int LAMP = 0xffe2a0, LAMP_MAX = 240, T_LANTERN = 11;   // glowMat, glowMesh's 240 (step U44)
+        public const string EVE_LIT = "Вечереет: фонари зажглись", EVE_DARK = "Вечереет. Поставьте фонари, и вечером они будут светить";
 
         public static double Sstep(double a, double b, double x) { double t = TerraMath.Clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
@@ -38,6 +42,25 @@ namespace TerraMir.Core
         public static double WinOpacity(double eve) => Math.Min(1, eve * 1.4);
         public static double Flicker(double t) => .9 + Math.Sin(t * 5.3) * .04 + Math.Sin(t * 8.1) * .03;
         public static double PoolOpacity(double eve, double t) => eve * .34 * Flicker(t);
+        public static double LampOpacity(double eve, double t) => eve * .6 * Flicker(t);   // glowMat.opacity
+        public static bool EveSay(double eve) => eve > .3;   // the evening's toast, once a session
+
+        // placeGlow for each lantern refreshObjects places (in cell order, up to 240, not the one being moved):
+        // x, the glow's y (.88 above the cell), z, the pool's y (.09 above it)
+        public static List<double[]> Lamps(LandShape land, int lifted)
+        {
+            var r = new List<double[]>();
+            for (int c = 0; c < land.N && r.Count < LAMP_MAX; c++)
+            {
+                if (land.Obj[c] != T_LANTERN || c == lifted) continue;
+                double x = c % land.W + .5, z = c / land.W + .5, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z);
+                r.Add(new[] { wx, land.CurY[c] + .88, wz, land.CurY[c] + .09 });
+            }
+            return r;
+        }
+
+        // the toast when the first evening comes: lanternMesh.count ? lit : ask for lanterns
+        public static string EveText(LandShape land, int lifted) => Lamps(land, lifted).Count > 0 ? EVE_LIT : EVE_DARK;
         public static double BeamOpacity(double eve) => .3 * eve;
         public static double BeamYaw(double t) => t * .7;   // rotation.y
         public static double SunK(double eve) => SUN_K * (1 - .2 * eve);
