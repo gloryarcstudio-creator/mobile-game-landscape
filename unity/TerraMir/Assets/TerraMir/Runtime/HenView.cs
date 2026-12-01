@@ -26,7 +26,8 @@
 // the size, its wings beating as it flies; its eyes unlit (Shaders/Eyes) so they shine in the dusk. Step U160: the bats over the
 // hall on summer evenings (Core/Bats, updateBats), banking, wings beating fast (scale x), sized by how far in they are; no shadows.
 // Step U161: the hedgehogs by the bushes on summer evenings (Core/Hogs, updateHogs), nodding as they sniff, 1.4 times the size,
-// an apple on the back of one from an orchard or fruit tree; both cast shadows.
+// an apple on the back of one from an orchard or fruit tree; both cast shadows. Step U162: the moths round the lanterns on
+// summer evenings (Core/Moths, updateMoths), dots facing the camera (Blob), fading in and out with mothK.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,6 +44,8 @@ namespace TerraMir
         Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
+        Mesh mothMesh; Material mothMat;
+        readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
         readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
@@ -120,6 +123,7 @@ namespace TerraMir
             var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
             eyeMat = new Material(eyes != null ? eyes : shader);
             if (blob != null) { dfWingMat = new Material(blob) { enableInstancing = true }; dfWingMat.SetVector(ColorId, new Vector4(1, 1, 1, .45f)); }
+            if (blob != null) { mothMat = new Material(blob) { enableInstancing = true }; mothMesh = Dot(.0351f, 10); }   // step U162: the moths
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
 
@@ -158,6 +162,45 @@ namespace TerraMir
             Hoot();
             Flutter();
             Trundle();
+            Circle();
+        }
+
+        // a flat round dot in the XY plane, both faces: the moths' murTex point (.28 under the prototype's 32° view is .08 across,
+        // the dot in it seven eighths of that)
+        static Mesh Dot(float r, int n)
+        {
+            var v = new Vector3[n + 1]; var tri = new int[n * 6];
+            for (int k = 0; k < n; k++) { float a = 2 * Mathf.PI * k / n; v[1 + k] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0); }
+            for (int k = 0; k < n; k++)
+            {
+                int a = 1 + k, b = 1 + (k + 1) % n, o = k * 6;
+                tri[o] = 0; tri[o + 1] = b; tri[o + 2] = a;
+                tri[o + 3] = 0; tri[o + 4] = a; tri[o + 5] = b;
+            }
+            var m = new Mesh { name = "Moth" };
+            m.vertices = v; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // updateMoths' drawing: each moth a dot facing the camera, 0xfff6e4 at mothK's opacity, no shadows
+        void Circle()
+        {
+            var moths = View.Moths;
+            if (moths == null || mothMat == null) return;
+            moths.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = moths.Shown;
+            if (n == 0) return;
+            var cam = Camera.main;
+            var face = cam != null ? cam.transform.rotation : Quaternion.identity;
+            for (int i = 0; i < n; i++)
+            {
+                var A = moths.At[i];
+                mothM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), face, Vector3.one);
+            }
+            var c = Lin(0xfff6e4);
+            mothMat.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)moths.K));
+            Graphics.DrawMeshInstanced(mothMesh, 0, mothMat, mothM, n, null, ShadowCastingMode.Off, false);
         }
 
         // updateHogs' drawing (dummy, XYZ): nodding about x, turned about y (z mirrored: both turn the other way), scaled; the
