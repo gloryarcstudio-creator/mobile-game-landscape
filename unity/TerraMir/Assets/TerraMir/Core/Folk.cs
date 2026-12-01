@@ -28,6 +28,7 @@
 // Step U64: the puppet theatre: the first in the booth plays, up to two watch before it and laugh (Core/Puppets).
 // Step U65: the outdoor oven, one baker at a time (Core/Oven bakes).
 // Step U66: the bath house, two at a time inside (Core/Banya puffs the steam and the chimney's smoke).
+// Step U67: the storyteller's bench, one reader at a time (Core/Story turns the pages).
 // The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -110,6 +111,8 @@ namespace TerraMir.Core
             public int Pup, Pus;         // f.pup: 1 playing in the puppet booth, 2 watching (step U64); f.pus: which side the watcher stands
             public bool Oven, Baked;     // f.oven: baking at the outdoor oven (step U65); f.baked: this visit's loaf is out
             public bool Ban;             // f.ban: steaming in the bath house (step U66)
+            public bool Story;           // f.story: reading on the storyteller's bench (step U67)
+            public double StT;           // f.stT: time reading
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -157,7 +160,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,
                          T_CHECKERS = 62, T_SAMOVAR = 72, T_CHIMES = 64, T_RACK = 73,
-                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78, T_OVEN = 60, T_BANYA = 53;
+                         T_POTTER = 59, T_SPIN = 69, T_ANVIL = 68, T_GRIND = 91, T_BENCHWORK = 74, T_LOOM = 79, T_BASKET = 84, T_SWEEP = 76, T_ARCHERY = 80, T_EASEL = 57, T_GREENHOUSE = 58, T_GAZEBO = 81, T_STAGE = 85, T_GORODKI = 77, T_PUPPETS = 78, T_OVEN = 60, T_BANYA = 53, T_STORY = 88;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
         public Func<Person, double, double> ChkLean;   // chkFolk: how a checkers player leans, by its game (Core/Tables)
@@ -181,8 +184,9 @@ namespace TerraMir.Core
         public Action<Person, double, double> PupFolk;   // pupFolk(f, dt, t) (Core/Puppets)
         public Action<Person, double, double> OvenFolk;  // ovenFolk(f, dt, t) (Core/Oven)
         public Action<int, int> BanSteam;                // banSteam(c, n): n puffs of steam at the bath house's door (Core/Banya)
+        public Action<Person, double, double> StoryFolk; // storyFolk(f, dt, t) (Core/Story)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -872,7 +876,7 @@ namespace TerraMir.Core
                                              || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR || k == T_RACK
                                              || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK
                                              || k == T_LOOM || k == T_BASKET || k == T_SWEEP || k == T_ARCHERY
-                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA;
+                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA || k == T_STORY;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -962,6 +966,7 @@ namespace TerraMir.Core
                 if (k == T_PUPPETS) return PupOk() && n < 3;
                 if (k == T_OVEN) return n == 0;   // nor the oven
                 if (k == T_BANYA) return n < 2;
+                if (k == T_STORY) return n == 0;
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -1091,6 +1096,12 @@ namespace TerraMir.Core
                 if (n >= 2) { EndRest(f); f.Wait = .3; return; }
                 f.Ban = true; f.X = i + .5 + (n > 0 ? .12 : -.1); f.Z = j + .5 - (n > 0 ? .08 : 0); f.SitY = 0; f.Rot = a;
                 f.Wait = 13 + R() * 7; f.Rest = true; BanSteam?.Invoke(c, 3);
+                return;
+            }
+            if (k == T_STORY)   // one at a time, on the bench with the book (24..32 s)
+            {
+                if (People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                BanLocal(c, 0, -.29, out f.X, out f.Z); f.Rot = a; f.SitY = .175; f.Story = true; f.StT = 0; f.Wait = 24 + R() * 8; f.Rest = true;
                 return;
             }
             if (k == T_OVEN)   // one at a time, before the oven's mouth (12..18 s)
@@ -1223,7 +1234,7 @@ namespace TerraMir.Core
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
             f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1; f.Rack = false; f.Potter = false; f.Spin = false;
             f.Smith = false; f.Grind = false; f.GrDone = false; f.Wb = false; f.Loom = false; f.Bask = false; f.Shd = false; f.Arch = false; f.Paint = false; f.Gh = false;
-            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0; f.Oven = false; f.Ban = false;
+            f.Gz = false; f.Bal = false; f.BDn = false; f.Dance = false; f.Gor = false; f.Pup = 0; f.Oven = false; f.Ban = false; f.Story = false;
         }
 
         // fireFolk(f): the others at the fire sway to the accordion
@@ -1313,6 +1324,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Gor) GorFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Pup > 0) PupFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Oven) OvenFolk?.Invoke(f, dt, t);
+                else if (f.Rest && f.Story) StoryFolk?.Invoke(f, dt, t);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;

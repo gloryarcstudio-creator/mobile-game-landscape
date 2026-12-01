@@ -102,6 +102,8 @@ namespace TerraMir
             oven.View = view;
             var smoke = view.gameObject.AddComponent<SmokeView>();      // step U65: smoke puffs
             smoke.View = view;
+            var story = view.gameObject.AddComponent<StoryView>();      // step U67: the storyteller's bench
+            story.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
