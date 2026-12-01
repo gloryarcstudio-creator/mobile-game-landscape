@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -50,6 +50,10 @@ namespace TerraMir.Core
         public const int PK_ROPE = 1006;                 // h.pk 'jrope': the jump rope (step U107)
         public const string ROPE_CHRON = "jrope1";       // «Дети впервые прыгали через скакалку»
         public const string ROPE_TOAST = "Дети прыгают через скакалку";
+        public const int PK_LEAP = 1007;                 // h.pk 'leap': leapfrog (step U108)
+        public const string LEAP_CHRON = "leap1";        // «Дети впервые играли в чехарду»
+        public const string LEAP_TOAST = "Дети играют в чехарду";
+        public const double LF_D = .34;                  // LF_D: one leap along the cell's axis
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
@@ -70,6 +74,7 @@ namespace TerraMir.Core
             public double Np = -.75;                     // h.np: how the net is tipped
             public bool Got;                             // h.got: this swing caught the butterfly
             public double Jp = 1.2 * Math.PI;            // h.jp: where the jump rope is in its turn (step U107)
+            public double Lf0 = double.NaN, LfT;         // h.lf0, h.lfT: the game it was set up for, how far it bends over (step U108)
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -92,6 +97,19 @@ namespace TerraMir.Core
         public IceCream IceCream;                        // the ice-cream carts they buy at (step U105)
         public Nets Nets;                                // their catches with the net (step U106)
         public int JrN;                                  // jrN: jumps over the rope (step U107)
+        // LF: the leapfrog on each cell (step U108): the pair's two places along the cell's axis, the way they go, a leap or
+        // a turn, how long it has gone on, the leaps made, who leaps (J) over whom (H), from where to where
+        public sealed class LeapGame
+        {
+            public readonly double[] S = { -1.5 * LF_D, -.5 * LF_D };
+            public int Dir = 1, N, J, H = 1;
+            public string St = "leap";
+            public double E, Lt = -1, From, To;
+            public bool Go, Land;
+        }
+        public readonly Dictionary<int, LeapGame> LF = new Dictionary<int, LeapGame>();
+        public int LfN;                                  // lfN: leaps landed
+        public bool Leapfrog;                            // kidTryPlay tries leapfrog (LandView sets it; tests without it keep their random sequence)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -325,6 +343,95 @@ namespace TerraMir.Core
             return true;
         }
 
+        // leapOk(): not late in the day nor in the rain (v540 is always summer, so no snow either)
+        public bool LeapOk() => EveNow() < .62 && !(Rain != null && Rain(.3));
+
+        // kidLeap(h): leapfrog, a pair at a time: to a friend's game near (12 steps at most); else with a grown child at home
+        // within 5 to a free cell of land (no decoration, building, stair, bridge or rock; the maypole's cell is not ported)
+        // with no other child, the friend following (14 steps at most)
+        public bool Leap(Kid h)
+        {
+            if (!LeapOk()) return false;
+            var going = List.FindAll(o => o != h && o.Pk == PK_LEAP && o.Play >= 0 && (o.St == "play" || o.St == "walk" && o.Next == "play"));
+            if (going.Count >= KID_CAP[PK_LEAP]) return false;
+            var mate = going.Find(o => At(o.Play, h) < 2);
+            if (mate != null) { if (!Go(h, x => x == mate.Play, "play", 12)) return false; h.Play = mate.Play; h.Pk = PK_LEAP; return true; }
+            var m = List.Find(o => o != h && o.B != null && o.Ok && o.St == "home" && o.Grow > .9 && Math.Sqrt((o.X - h.X) * (o.X - h.X) + (o.Z - h.Z) * (o.Z - h.Z)) < 5);
+            if (m == null) return false;
+            if (!Go(h, x => Hgt(x) >= 2 && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0 && land.BridgeAt[x] == 0 && land.Rock[x] == 0 && At(x, h) < 1, "play", 12)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_LEAP; LF.Remove(h.Play);
+            int g = h.Play;
+            if (Go(m, x => x == g, "play", 14)) { m.Play = g; m.Pk = PK_LEAP; }
+            return true;
+        }
+
+        // lfStay(h, t): while its friend plays there too, or for six seconds waiting for one
+        public bool LfStay(Kid h, double t)
+        {
+            if (!LeapOk() || land.Obj[h.Play] != 0 || land.Bld[h.Play] != 0) return false;
+            return List.Exists(o => o != h && o.Pk == PK_LEAP && o.Play == h.Play && o.Ok && (o.St == "play" || o.St == "walk" && o.Next == "play")) || t - h.T0 < 6;
+        }
+
+        // lfRoles(S): the one behind leaps over the one ahead and lands a step in front of it
+        static void Roles(LeapGame g)
+        {
+            int d = g.Dir;
+            g.J = g.S[0] * d < g.S[1] * d ? 0 : 1; g.H = 1 - g.J; g.From = g.S[g.J]; g.To = g.S[g.H] + LF_D * d; g.Land = false;
+        }
+
+        // lfPose: one bends over (the horse), the other runs up and leaps over its back to land in front and bend over; after
+        // two leaps both turn round and leap back, so the pair stays on its cell. The game goes on once a frame (lt), with
+        // kidPose's dt; the first leap of each four goes into the chronicle at the fourth.
+        void LeapPose(Kid h, double t, int c, double cx, double cz, int i, int j, out double lift, out double hop)
+        {
+            double dt = pdt;
+            if (h.Lf0 != h.T0) { h.Lf0 = h.T0; h.Pt += 8; h.LfT = 0; }
+            if (!LF.TryGetValue(c, out var g)) { g = new LeapGame(); LF[c] = g; }
+            int n = 0;
+            foreach (var o in List) if (o.Pk == PK_LEAP && o.St == "play" && o.Play == c && o.Ok) n++;
+            bool pair = n >= 2;
+            int q = Math.Min(1, h.Slot);
+            double a = TerraMath.Hash(i + 3, j + 11) * 6.283, sa = Math.Sin(a), ca = Math.Cos(a);
+            if (g.Lt != t)
+            {
+                g.Lt = t;
+                if (!pair) { g.St = "leap"; g.E = 0; g.Go = false; }
+                else
+                {
+                    if (!g.Go) { g.Go = true; g.St = "leap"; g.E = 0; Roles(g); }
+                    g.E += dt;
+                    if (g.St == "leap" && !g.Land && g.E >= 1.05) { g.Land = true; LfN++; if (LfN >= 4 && folk.ChronOnce(LEAP_CHRON)) Toast?.Invoke(LEAP_TOAST, 3f); }
+                    if (g.St == "leap" && g.E >= 1.7) { g.S[g.J] = g.To; g.N++; g.E = 0; if (g.N % 2 == 0) g.St = "turn"; else Roles(g); }
+                    else if (g.St == "turn" && g.E >= 1.4) { g.Dir = -g.Dir; g.St = "leap"; g.E = 0; Roles(g); }
+                }
+            }
+            int d = g.Dir;
+            double face = d > 0 ? a : a + Math.PI, e = g.E, s = g.S[q], tg = 0, rot = face;
+            lift = double.NaN; hop = 0;
+            if (!pair) hop = Math.Sin(t * 1.3 + h.Ph) > .5 ? Math.Abs(Math.Sin(t * 7 + h.Ph)) * .03 : 0;
+            else if (g.St == "leap")
+            {
+                if (q == g.J)
+                {
+                    if (e < .5) { s = g.From; tg = e > .38 ? .3 : 0; hop = e > .15 && e < .38 ? Math.Abs(Math.Sin((e - .15) * 13.6)) * .03 : 0; }
+                    else if (e < 1.05)
+                    {
+                        double p = (e - .5) / .55, k = p * p * (3 - 2 * p);
+                        s = g.From + (g.To - g.From) * k; lift = land.StandY(cx + sa * s, cz + ca * s) + .27 * Math.Sin(Math.PI * p); tg = .5 * Math.Sin(Math.PI * p);
+                    }
+                    else { s = g.To; tg = e < 1.2 ? .25 : .85; if (e < 1.2) lift = land.StandY(cx + sa * s, cz + ca * s) - .02; }
+                }
+                else tg = e < 1.05 ? .85 : 0;
+            }
+            else
+            {
+                double k = Math.Min(1, Math.Max(0, (e - .3) / .6)), sk = k * k * (3 - 2 * k);
+                rot = face + Math.PI * sk; tg = g.S[q] * d > g.S[1 - q] * d ? 0 : e > .9 ? .85 : 0;
+            }
+            h.LfT += (tg - h.LfT) * Math.Min(1, dt * 9); h.Tilt = h.LfT; h.Rot = rot; h.X = cx + sa * s; h.Z = cz + ca * s;
+            if (double.IsNaN(lift) && h.LfT > .5) lift = land.StandY(h.X, h.Z) - .03 * Math.Min(1, h.LfT / .85);
+        }
+
         // whether a child waits at the cart on c for its cone (icFolk: the seller bends over the cart)
         public bool ConeWait(int c, double t) => List.Exists(h => h.Pk == PK_CREAM && h.St == "play" && h.Cart == c && h.Cone == 0 && t - h.T0 > 1.2);
 
@@ -339,6 +446,7 @@ namespace TerraMir.Core
             if (IceCream != null && R() < .5 && Cream(h)) return true;   // step U105
             if (Nets != null && R() < .3 && Net(h)) return true;   // step U106
             if (Nets != null && R() < .3 && Rope(h)) return true;   // step U107
+            if (Leapfrog && R() < .3 && Leap(h)) return true;       // step U108
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -437,6 +545,7 @@ namespace TerraMir.Core
                 hop = .075 * Math.Pow(Math.Max(0, -Math.Cos(rph)), 3);
                 return;
             }
+            if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -701,6 +810,7 @@ namespace TerraMir.Core
                     bool ok = h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_LEAP ? LfStay(h, t)
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
