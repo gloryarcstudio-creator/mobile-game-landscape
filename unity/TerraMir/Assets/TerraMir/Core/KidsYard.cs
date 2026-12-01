@@ -40,6 +40,13 @@
 // at the neighbour's ear, the listener leans and nods), the last says it aloud with both arms up (1.2 s), then the first
 // shakes its head and all laugh (1.6 s); the next round runs the other way. The first «say» seen near the camera goes into
 // the chronicle (tel1) and is told.
+// Step U126: «Штандер» (kidSht, shtPlan, shtPos, shtCalc, shtPose, updateSht260; the prototype's v260): as «Гуси-лебеди»,
+// four to six children: the leader in the middle, the rest on a small ring. A round of 6.6 s (draws: who is called, the
+// ring's places, the target, the hit, the leader's way out): to place (1.2 s), the leader tosses the ball up (.4 s), it
+// flies (1.6 s) while all run out and the called one runs in and catches it, «Штандер!» and all freeze (.5 s), three
+// hops toward the target (1.2 s), the throw (.5 s): a hit (the target ducks, the ball drops at its feet) or a miss (it
+// dodges, the ball bounces on), the end (1.2 s). The next leader is the target hit, else the catcher. The first freeze seen
+// near the camera goes into the chronicle (sht1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1243,6 +1250,258 @@ namespace TerraMir.Core
         public TelGame TelShown(double t)
         {
             foreach (var c in TEL.Keys) { var S = TelCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
+            return null;
+        }
+
+        public const int PK_SHT = 1024;                  // h.pk 'sht': «Штандер» (step U126)
+        public const string SHT_CHRON = "sht1";          // «Дети впервые играли в «Штандер»»
+        public const string SHT_TOAST = "«Штандер!»: все замерли, и мяч летит в ближнего";
+        public const int SHT_LINKS = 4;                  // shtArm: arms drawn at most
+        public const double SHT_END = 6.6;               // a round's length
+        static readonly double[] SHT_T = { 1.2, 1.6, 3.2, 3.7, 4.9, 5.4 };   // the toss, the flight, the freeze, the jumps, the throw, the end begin
+
+        // shtPlan: the one called (Call), the one aimed at (Target), whether it is hit, the places they scatter to (Ang, the
+        // leader's Ld)
+        public sealed class ShtPlan { public int Call, Target; public bool Hit; public double[] Ang; public double Ld; }
+
+        // shtPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean, the arms (Arm:
+        // 2 both up, 3 the throwing arm back)
+        public sealed class ShtPt { public double P, Q, Dp, Dq, Hop, Tilt; public int Arm; }
+
+        // SHT: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, the leader (by its place in the slots' order), hits, the plan, where each
+        // stood when the last round ended (From), the sounds made (Nk), told; worked out once a frame (Ct): each child's place
+        // (K), the arms (Links: from x, y, z to x, y, z), the ball (x, y, z; null none), the stage (Ph: wait, setup, toss,
+        // flight, freeze, jumps, throw, end), the round's time (Q)
+        public sealed class ShtGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Lead, Hits, Nk = -1;
+            public ShtPlan Plan;
+            public double[][] From;
+            public double[] Ball;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, ShtGame> SHT = new Dictionary<int, ShtGame>();
+        public int ShtN;                                 // shtN: rounds played
+        public bool PlaySht;                             // «Штандер» is on (the view's children)
+
+        // kidSht(h): as kidGus
+        public bool Sht(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!SHT.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 5 && List.Exists(o => o != h && o.Pk == PK_SHT && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (SHT.Count >= 1 || !Go(h, x => !SHT.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .74), "play", 8)
+                && !Go(h, x => !SHT.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_SHT;
+            if (!SHT.ContainsKey(c))
+                SHT[c] = new ShtGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .74) ? 1.35 : HockRoom(c, ux, uz, .62) ? 1.18 : 1, T0 = Now };
+            return true;
+        }
+
+        // shtPlan(S): draws in the prototype's order: the called, the ring's turn, each one's angle, the target, the hit, the
+        // leader's way out
+        ShtPlan ShtPlanOf(ShtGame S)
+        {
+            int n = S.N; var O = new List<int>();
+            for (int k = 0; k < n; k++) if (k != S.Lead) O.Add(k);
+            int call = O[(int)Math.Floor(Mr() * O.Count)];
+            var T = O.Where(k => k != call).ToList(); T.Add(S.Lead);
+            double a0 = Mr() * 6.283; var ang = new double[n];
+            for (int k = 0; k < n; k++) ang[k] = a0 + k * 6.283 / n + (Mr() - .5) * .5;
+            int target = T[(int)Math.Floor(Mr() * T.Count)];
+            bool hit = Mr() < .6;
+            double ld = a0 + Mr() * 6.283;
+            return new ShtPlan { Call = call, Target = target, Hit = hit, Ang = ang, Ld = ld };
+        }
+
+        // shtXY(a, r): a place on the ring (squashed toward the camera)
+        static void ShtXY(double a, double r, out double p, out double q) { p = Math.Sin(a) * r; q = Math.Cos(a) * r * .8; }
+
+        // shtPos(S, u): everyone's place at the round's time u (by the place in the slots' order) and the ball (across, up,
+        // toward the camera; null none)
+        static ShtPt[] ShtPos(ShtGame S, double u, out string ph, out double[] ball)
+        {
+            var L = S.Plan; int n = S.N; var T = SHT_T; var res = new ShtPt[n];
+            ph = u < T[0] ? "setup" : u < T[1] ? "toss" : u < T[2] ? "flight" : u < T[3] ? "freeze" : u < T[4] ? "jumps" : u < T[5] ? "throw" : "end";
+            void Home(int k, out double p, out double q) { if (k == S.Lead) { p = 0; q = 0; } else ShtXY(L.Ang[k], .2, out p, out q); }
+            void Out(int k, out double p, out double q) { if (k == L.Call) { p = 0; q = 0; } else ShtXY(k == S.Lead ? L.Ld : L.Ang[k], .45, out p, out q); }
+            double run = TerraMath.SStep(T[1] + .1, T[1] + 1.3, u), ks = TerraMath.SStep(0, T[0], u);
+            Out(L.Target, out double tgp, out double tgq);
+            double dl = Math.Sqrt(tgp * tgp + tgq * tgq); if (dl == 0) dl = 1;
+            double jdp = tgp / dl, jdq = tgq / dl, hops = TerraMath.Clamp((u - T[3]) / (T[4] - T[3]) * 3, 0, 3), hf;
+            int hk = (int)Math.Floor(hops); hf = hops - hk;
+            double jr = .07 * (Math.Min(3, hk) + (hk < 3 ? TerraMath.SStep(0, 1, hf) : 0));
+            for (int k = 0; k < n; k++)
+            {
+                Home(k, out double h0p, out double h0q); Out(k, out double op, out double oq);
+                double fp = h0p, fq = h0q;
+                if (S.From != null && k < S.From.Length && S.From[k] != null) { fp = S.From[k][0]; fq = S.From[k][1]; }
+                double p, q, dp = 0, dq = 1, hop = 0, tilt = 0; int arm = 0;
+                if (u < T[1])
+                {
+                    p = TerraMath.Lerp(fp, h0p, ks); q = TerraMath.Lerp(fq, h0q, ks); hop = u < T[0] && ks > 0 && ks < 1 ? Math.Abs(Math.Sin(u * 10 + k)) * .02 : 0;
+                    if (k != S.Lead) { dp = -h0p; dq = -h0q; }
+                    if (ph == "toss" && k == S.Lead)
+                    {
+                        double e = (u - T[0]) / (T[1] - T[0]);
+                        tilt = e < .6 ? .25 * TerraMath.SStep(0, .6, e) : -.15; hop = e > .6 ? .03 * Math.Sin(Math.PI * (e - .6) / .4) : 0; arm = e > .6 ? 2 : 0;
+                    }
+                }
+                else
+                {
+                    p = TerraMath.Lerp(h0p, op, run); q = TerraMath.Lerp(h0q, oq, run); bool mv = run > 0 && run < 1;
+                    if (mv) { hop = Math.Abs(Math.Sin(u * 13 + k)) * .035; dp = op - h0p; dq = oq - h0q; tilt = .2; }
+                    else if (k != L.Call) { dp = -op; dq = -oq; }
+                    if (k == L.Call)
+                    {
+                        if (u >= T[2] - .25 && u < T[3] + .1) arm = 2;
+                        if (u >= T[3])
+                        {
+                            p = jdp * jr; q = jdq * jr; dp = jdp; dq = jdq;
+                            if (ph == "jumps") { hop = hk < 3 ? Math.Sin(Math.PI * hf) * .07 : 0; tilt = hk < 3 ? .15 : 0; }
+                            if (ph == "throw") { double e = (u - T[4]) / (T[5] - T[4]); tilt = e < .5 ? -.2 : .3; arm = e < .5 ? 3 : 0; }
+                        }
+                    }
+                    if (ph == "freeze" && k != L.Call) { hop = 0; tilt = 0; }
+                    if (k == L.Target && u >= T[4] + .3)
+                    {
+                        double e = TerraMath.Clamp((u - T[4] - .3) / .4, 0, 1);
+                        if (L.Hit) tilt = .35 * TerraMath.SStep(0, 1, e) * (1 - TerraMath.SStep(.6, 1, (u - T[5]) / 1.2));
+                        else { double sx = -jdq, sz = jdp; p += sx * .08 * TerraMath.SStep(0, 1, e); q += sz * .08 * TerraMath.SStep(0, 1, e); hop = Math.Sin(Math.PI * e) * .05; }
+                    }
+                }
+                res[k] = new ShtPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt, Arm = arm };
+            }
+            ball = null;
+            var c0 = res[L.Call];
+            if (ph == "toss") { double e = (u - T[0]) / (T[1] - T[0]); ball = e > .6 ? new[] { 0, .2 + .1 * TerraMath.SStep(.6, 1, e), 0 } : new[] { 0, .16, 0 }; }
+            else if (ph == "flight")
+            {
+                double e = (u - T[1]) / (T[2] - T[1]);
+                ball = e >= .93 ? new[] { c0.P, .27, c0.Q } : new[] { 0, .3 + .65 * Math.Sin(Math.PI * Math.Min(1, e * 1.08)), 0 };
+            }
+            else if (ph == "freeze" || ph == "jumps") ball = new[] { c0.P, .29 + c0.Hop, c0.Q };
+            else if (ph == "throw" || ph == "end")
+            {
+                double s0p = jdp * .21, s0y = .24, s0q = jdq * .21, e = TerraMath.Clamp((u - T[4] - .25) / .25, 0, 1); var t0 = res[L.Target];
+                if (u < T[4] + .25) ball = new[] { s0p, .27, s0q };
+                else if (L.Hit)
+                {
+                    if (e < 1) ball = new[] { TerraMath.Lerp(s0p, t0.P, e), TerraMath.Lerp(s0y, .13, e) + Math.Sin(Math.PI * e) * .06, TerraMath.Lerp(s0q, t0.Q, e) };
+                    else { double d = TerraMath.Clamp((u - T[5]) / .5, 0, 1); ball = new[] { t0.P - jdp * .06 * d, .036 + Math.Abs(Math.Cos(d * Math.PI * 1.5)) * .09 * (1 - d), t0.Q - jdq * .06 * d }; }
+                }
+                else
+                {
+                    double g2p = tgp + jdp * .25, g2q = tgq + jdq * .25, d = TerraMath.Clamp((u - T[4] - .25) / .9, 0, 1);
+                    ball = new[] { TerraMath.Lerp(s0p, g2p, d), Math.Max(.036, .24 * (1 - d) + Math.Abs(Math.Sin(d * Math.PI * 2)) * .06 * (1 - d)), TerraMath.Lerp(s0q, g2q, d) };
+                }
+            }
+            return res;
+        }
+
+        // shtCalc(c, t): the game worked out once a frame
+        public ShtGame ShtCalc(int c, double t)
+        {
+            if (!SHT.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_SHT && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0; S.Ball = null;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .2, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.Lead %= S.N; S.From = null; S.Plan = ShtPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 40);
+            }
+            double u = t - S.T0;
+            while (u >= SHT_END)
+            {
+                var E0 = ShtPos(S, SHT_END - .001, out _, out _);
+                S.From = new double[S.N][]; for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                if (S.Plan.Hit) { S.Hits++; S.Lead = S.Plan.Target; } else S.Lead = S.Plan.Call;
+                S.T0 += SHT_END; u = t - S.T0; S.Rd++; ShtN++; S.Plan = ShtPlanOf(S);
+            }
+            var E = ShtPos(S, u, out string ph, out double[] ball);
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq, rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : Math.Atan2(ux, uz);
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = v.Tilt, Hop = v.Hop };
+                if (v.Arm == 0) continue;
+                double y = land.StandY(x, z) + v.Hop + .17, fx = Math.Sin(rot), fz = Math.Cos(rot), sx = Math.Cos(rot), sz = -Math.Sin(rot);
+                if (v.Arm == 2)
+                {
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        double ax = x + sx * sd * .04, az = z + sz * sd * .04;
+                        S.Links.Add(new[] { ax, y, az, ax + sx * sd * .02 + fx * .02, y + .1, az + sz * sd * .02 + fz * .02 });
+                    }
+                }
+                else
+                {
+                    double ax = x + sx * .04, az = z + sz * .04;
+                    S.Links.Add(new[] { ax, y, az, ax - fx * .05, y + .08, az - fz * .05 });
+                }
+            }
+            if (ball != null) { W2(ball[0], ball[2], out double bx, out double bz); S.Ball = new[] { bx, land.StandY(S.Cx, S.Cz) + ball[1], bz }; }
+            int key = S.Rd * 10;
+            if (ph == "toss" && S.Nk < key + 1 && u > SHT_T[0] + .25) S.Nk = key + 1;   // the call's notes (no sounds in the port yet)
+            if (ph == "freeze" && S.Nk < key + 2)
+            {
+                S.Nk = key + 2;
+                if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(SHT_CHRON)) Toast?.Invoke(SHT_TOAST, 3.4f); }
+            }
+            if (ph == "throw" && S.Nk < key + 3 && u > SHT_T[4] + .45) S.Nk = key + 3;
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // shtPose: where the game puts the child; one it leaves out stands in the middle
+        void ShtPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = ShtCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateSht260's first half: a game no one plays or goes to is dropped
+        public void DropSht()
+        {
+            List<int> gone = null;
+            foreach (var c in SHT.Keys)
+                if (!List.Exists(o => o.Pk == PK_SHT && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) SHT.Remove(c);
+        }
+
+        // updateSht260's second half: the first game with an arm out or the ball (the view warps them by its cell)
+        public ShtGame ShtShown(double t)
+        {
+            foreach (var c in SHT.Keys) { var S = ShtCalc(c, t); if (S != null && (S.Links.Count > 0 || S.Ball != null)) return S; }
             return null;
         }
 
