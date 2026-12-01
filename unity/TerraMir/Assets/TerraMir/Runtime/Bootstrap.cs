@@ -140,6 +140,8 @@ namespace TerraMir
             stbv.View = view;
             var nhv = view.gameObject.AddComponent<NHallView>();          // step U96: the people's hall's flag and accordion player
             nhv.View = view;
+            var rwv = view.gameObject.AddComponent<RowingView>();         // step U99: the boat station's rowing boats
+            rwv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

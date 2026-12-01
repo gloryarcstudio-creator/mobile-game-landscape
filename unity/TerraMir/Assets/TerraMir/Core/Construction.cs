@@ -138,6 +138,7 @@ namespace TerraMir.Core
 
         public Func<int> InnGuests;   // the travellers staying at the inn now (gst without lv), from the inn's yard (step U93)
         public Func<bool, string> CartInfo;   // info70('stable'): where the stable's cart is, given whether its way out is shut (step U95)
+        public Func<string> BoatsInfo;        // rwInfo73: where the boats are (step U99)
 
         // the buildings of a new game, in the prototype's order (bld cells hold their number + 1)
         public void AddStart(string t, int i, int j, bool ruin)
@@ -880,6 +881,7 @@ namespace TerraMir.Core
                 bool shut = !Lands.Hidden(Land.Idx(b.I, b.J)) && !GateOpen(b);
                 return d.Ok + (CartInfo != null ? CartInfo(shut) : shut ? ". Телега стоит у конюшни: выезд перед ней занят" : ". Телега стоит у конюшни");
             }
+            if (b.T == "boats") return d.Ok + (BoatsInfo != null ? BoatsInfo() : "");   // step U99: and rwInfo73
             if (b.T == "museum") return "Находок " + FindsN() + " из 20, собрано коллекций " + SetsDone() + " из 5 · уют +" + SetsDone();   // step U88
             if (b.T == "house")
             {

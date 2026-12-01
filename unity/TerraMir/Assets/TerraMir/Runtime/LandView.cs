@@ -70,6 +70,7 @@ namespace TerraMir
         public Inn Inn { get; private set; }               // step U93: the travellers at the inn
         public Stable Stable { get; private set; }         // step U94: the stable's paddock horse
         public NHall NHall { get; private set; }           // step U96: the people's hall's flag and accordion player
+        public Rowing Rowing { get; private set; }         // step U99: the boat station's rowing boats
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -183,6 +184,8 @@ namespace TerraMir
                                                       Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .5 };   // steps U94, U95
             Sites.CartInfo = Stable.Cart.Info;
             NHall = new NHall(Land, Lands, Sites) { Wind = Tables.Wind, Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .35, NearBy = Tables.NearBy, ChronOnce = Folk.ChronOnce };   // step U96
+            Rowing = new Rowing(Land, Lands, Sites) { Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .35, NearBy = Tables.NearBy, ChronOnce = Folk.ChronOnce };   // step U99
+            Sites.BoatsInfo = Rowing.Info;
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
