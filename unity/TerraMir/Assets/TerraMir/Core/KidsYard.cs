@@ -76,6 +76,14 @@
 // (the next batter up); tag: the throw hits him (the teams swap); catch: caught in the air (the teams swap). The two lines
 // are drawn on the grass. The first round end seen near the camera goes into the chronicle (lap1) and is told. The wild
 // horses and the bison the prototype keeps off the field are not in the port yet.
+// Step U131: «Горелки» (kidGrl, grlSeen, grlPlan, grlPos, grlCalc, grlPose, updateGrl273; the prototype's v273): five to
+// seven children on a lawn cell (with room across the screen and no house or tree just toward the camera first; sc 1.3,
+// 1.12 or 1): the one who burns in front facing away, the rest in pairs holding hands behind him (with an even number one
+// watches from behind). A round (draws: join or catch, the side): to place (1.2 s), the chant (2.4 s, the column swaying),
+// the call (.6 s, he looks up at the sky), the last pair lets go and runs up both sides to meet in front of him; join: he
+// is late and they take hands again in front; catch: he tags the runner on his side, they become the front pair and the
+// other runner burns next (or the one watching, who swaps with him). The first round end seen near the camera goes into
+// the chronicle (grl1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2590,6 +2598,267 @@ namespace TerraMir.Core
         public LapGame LapShown(double t)
         {
             foreach (var c in LAP.Keys) { var S = LapCalc(c, t); if (S != null && S.Ball != null) return S; }
+            return null;
+        }
+
+        public const int PK_GRL = 1029;                  // h.pk 'grl': «Горелки» (step U131)
+        public const string GRL_CHRON = "grl1";          // «Дети впервые играли в горелки»
+        public const string GRL_TOAST_JOIN = "Горелки: пара добежала и снова взялась за руки";
+        public const string GRL_TOAST_CATCH = "Горелки: горящий осалил бегущего, теперь у него пара";
+        public const int GRL_LINKS = 8;                  // grlLink: arms drawn at most
+        public const double GRL_T0 = 1.2, GRL_CP = .3, GRL_DP = .25, GRL_Q = .1, GRL_LANE = .34;   // the setup, where he burns, the pairs' spacing, the hands' half width, the runners' lanes
+
+        // grlPlan: the outcome (O: join, catch), the side (Sd), the pairs (M), the times (chant T0, call TC, run TR, the tag
+        // TX, the finish TF), where they meet (MP), the runners' and the catcher's keyframes (KL, KR, KC: time, p, q), the
+        // events (EV: time, which), the stages (PH: name, from) and the end
+        public sealed class GrlPlan
+        {
+            public string O;
+            public int Sd, M;
+            public double T0, TC, TR, TX, TF, MP, End;
+            public List<double[]> KL, KR, KC;
+            public List<double[]> EV;
+            public List<(string N, double A)> PH;
+        }
+
+        // GRL: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, joins and catches, the one who burns (Cat), the pairs front to back
+        // and the odd one out (all by the place in the slots' order), the plan, where each stood when the last round ended
+        // (From), the sounds made (Nk), told; worked out once a frame (Ct): each child's place (K), the arms (Links: from x, y,
+        // z to x, y, z), the stage (Ph: wait, setup, chant, call, run, join, catch), the round's time (Q)
+        public sealed class GrlGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Joins, Catches, Cat, Odd = -1, Nk = -1;
+            public List<int[]> Pairs;
+            public GrlPlan Plan;
+            public Dictionary<int, double[]> From;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, GrlGame> GRL = new Dictionary<int, GrlGame>();
+        public int GrlN;                                 // grlN: rounds played
+        public bool PlayGrl;                             // «Горелки» is on (the view's children)
+
+        // grlSeen(x, u): no house and no tree one to three cells toward the camera
+        public bool GrlSeen(int x, double ux, double uz)
+        {
+            double ci = x % land.W + .5, cj = x / land.W + .5;
+            for (double st = 1; st <= 3.01; st += .5)
+            {
+                int q = CellAt(ci + ux * st, cj + uz * st);
+                if (q >= 0 && (land.Bld[q] != 0 || land.Obj[q] == Flora.T_TREE)) return false;
+            }
+            return true;
+        }
+
+        // kidGrl(h): join the game with one to six on it, else start the one game on a lawn cell with room and nothing in
+        // the way of the camera, then with less room, then any free lawn cell (the prototype's herds are not in the port)
+        public bool Grl(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!GRL.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 6 && List.Exists(o => o != h && o.Pk == PK_GRL && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 28) && (GRL.Count >= 1 || !Go(h, x => !GRL.ContainsKey(x) && HpCell(x, h) && LapRoom(x, ux, uz, .8) && GrlSeen(x, ux, uz), "play", 14)
+                && !Go(h, x => !GRL.ContainsKey(x) && HpCell(x, h) && LapRoom(x, ux, uz, .66), "play", 20)
+                && !Go(h, x => !GRL.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_GRL;
+            if (!GRL.ContainsKey(c))
+                GRL[c] = new GrlGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = LapRoom(c, ux, uz, .8) ? 1.3 : LapRoom(c, ux, uz, .66) ? 1.12 : 1, T0 = Now };
+            return true;
+        }
+
+        // grlPlan(S): join or catch and the side drawn; the runners up both lanes, the catcher's lunge
+        GrlPlan GrlPlanOf(GrlGame S)
+        {
+            int m = S.Pairs.Count; string o = Mr() < .55 ? "join" : "catch"; int sd = Mr() < .5 ? -1 : 1;
+            double T0 = GRL_T0, TC = T0 + 2.4, TR = TC + .6, pl = GRL_CP - GRL_DP * m, MP = GRL_CP + .28, TX = 0, TE;
+            List<double[]> Run(int s) => new List<double[]> { new[] { TR, pl, s * GRL_Q }, new[] { TR + .3, pl + .06, s * GRL_LANE }, new[] { TR + 1.25, GRL_CP + .1, s * GRL_LANE }, new[] { TR + 1.7, MP, s * .06 } };
+            var KL = Run(-1); var KR = Run(1); List<double[]> KC;
+            if (o == "catch")
+            {
+                TX = TR + 1.38; double cq = sd * (GRL_LANE - .05), cp = GRL_CP + .17; var K = sd < 0 ? KL : KR; K.Clear();
+                K.Add(new[] { TR, pl, sd * GRL_Q }); K.Add(new[] { TR + .3, pl + .06, sd * GRL_LANE }); K.Add(new[] { TR + 1.25, GRL_CP + .1, sd * GRL_LANE }); K.Add(new[] { TX, cp, cq }); K.Add(new[] { TX + 1.2, cp, cq });
+                KC = new List<double[]> { new[] { TR, GRL_CP, 0 }, new[] { TR + .95, GRL_CP, 0 }, new[] { TX, cp - .02, cq - sd * .08 }, new[] { TX + 1.2, cp - .02, cq - sd * .08 } }; TE = TX + 1.3;
+            }
+            else { KC = new List<double[]> { new[] { TR, GRL_CP, 0 }, new[] { TR + 1.1, GRL_CP, 0 }, new[] { TR + 1.6, GRL_CP + .07, sd * .2 }, new[] { TR + 2.6, GRL_CP + .07, sd * .2 } }; TE = TR + 2.6; }
+            double TF = o == "join" ? TR + 1.7 : TX;
+            var EV = new List<double[]> { new[] { T0, 0.0 }, new[] { T0 + .6, 1 }, new[] { T0 + 1.2, 2 }, new[] { T0 + 1.8, 3 }, new[] { TC, 4 }, new[] { TC + .2, 5 }, new[] { TC + .4, 6 }, new[] { TR, 7 }, new[] { TF, 8 } };
+            var PH = new List<(string N, double A)> { ("chant", T0), ("call", TC), ("run", TR), (o, TF) };
+            return new GrlPlan { O = o, Sd = sd, M = m, T0 = T0, TC = TC, TR = TR, TX = TX, TF = TF, MP = MP, KL = KL, KR = KR, KC = KC, EV = EV, PH = PH, End = TE };
+        }
+
+        // grlPos(S, u): everyone's place at the round's time u (by the place in the slots' order)
+        static KoshPt[] GrlPos(GrlGame S, double u, out string ph)
+        {
+            var L = S.Plan; var res = new KoshPt[S.N];
+            double ks = TerraMath.SStep(0, GRL_T0, u); int m = L.M; var last = S.Pairs[m - 1]; int hit = L.Sd < 0 ? last[0] : last[1];
+            double[] Kf(List<double[]> K, double v)
+            {
+                if (v <= K[0][0]) return new[] { K[0][1], K[0][2] };
+                for (int i = 0; i + 1 < K.Count; i++)
+                {
+                    var a = K[i]; var b = K[i + 1];
+                    if (v <= b[0]) { double e = b[0] > a[0] ? (v - a[0]) / (b[0] - a[0]) : 1; return new[] { TerraMath.Lerp(a[1], b[1], e), TerraMath.Lerp(a[2], b[2], e) }; }
+                }
+                var z = K[K.Count - 1]; return new[] { z[1], z[2] };
+            }
+            double Jump(double v, double a) => v > a && v < a + .9 ? Math.Abs(Math.Sin((v - a) * Math.PI / .3)) * .05 : 0;
+            double[] Place(int k)
+            {
+                if (k == S.Cat) return new[] { GRL_CP, 0.0 };
+                if (k == S.Odd) return new[] { GRL_CP - GRL_DP * (m + .5), -.4 };
+                for (int j = 0; j < m; j++) { var Q = S.Pairs[j]; if (Q[0] == k) return new[] { GRL_CP - GRL_DP * (j + 1), -GRL_Q }; if (Q[1] == k) return new[] { GRL_CP - GRL_DP * (j + 1), GRL_Q }; }
+                return new[] { 0, .4 };
+            }
+            string phs = "setup";
+            foreach (var x in L.PH) if (u >= x.A) phs = x.N;
+            bool chant = u >= L.T0 && u < L.TR; double sw = chant ? Math.Sin((u - L.T0) * Math.PI * 2 / 1.2) : 0;
+            for (int k = 0; k < S.N; k++)
+            {
+                var pl = Place(k); double p = pl[0], q = pl[1], dp = 1, dq = 0, hop = 0, tilt = 0;
+                void Look(double x, double z) { dp = x - p; dq = z - q; }
+                if (u < L.T0)
+                {
+                    var f = S.From != null && S.From.TryGetValue(k, out var f0) ? f0 : pl;
+                    p = TerraMath.Lerp(f[0], pl[0], ks); q = TerraMath.Lerp(f[1], pl[1], ks);
+                    if (k != S.Cat && f[0] > GRL_CP - .05 && pl[0] < GRL_CP) q += (f[1] >= 0 ? 1 : -1) * .24 * Math.Sin(Math.PI * ks);
+                    if (ks > 0 && ks < 1 && Math.Sqrt((pl[0] - f[0]) * (pl[0] - f[0]) + (pl[1] - f[1]) * (pl[1] - f[1])) > .03) { dp = pl[0] - f[0]; dq = pl[1] - f[1]; hop = Math.Abs(Math.Sin(u * 12 + k)) * .03; tilt = .08; }
+                }
+                else if (k == S.Cat)
+                {
+                    var a = Kf(L.KC, u); var b = Kf(L.KC, u + .06); p = a[0]; q = a[1];
+                    if (u < L.TR) { if (u >= L.TC) tilt = -.2 * Math.Sin(Math.PI * Math.Min(1, (u - L.TC) / .6)); else hop = Math.Abs(sw) * .012; }
+                    else if (Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) > .003) { dp = b[0] - a[0]; dq = b[1] - a[1]; hop = Math.Abs(Math.Sin(u * 14)) * .035; tilt = .2; }
+                    else if (u >= L.TR + 1) { var r = Kf(L.Sd < 0 ? L.KL : L.KR, u); Look(r[0], r[1]); }
+                    if (L.O == "catch") hop = Math.Max(hop, Jump(u, L.TX + .05));
+                }
+                else if (k == last[0] || k == last[1])
+                {
+                    var K = k == last[0] ? L.KL : L.KR; var a = Kf(K, u); var b = Kf(K, u + .06); p = a[0]; q = a[1];
+                    if (u < L.TR) hop = chant ? Math.Max(0, sw * (q < 0 ? 1 : -1)) * .015 : 0;
+                    else if (Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) > .003) { dp = b[0] - a[0]; dq = b[1] - a[1]; hop = Math.Abs(Math.Sin(u * 14 + k)) * .035; tilt = .16; }
+                    else if (L.O == "join") { dp = -1; dq = 0; hop = Jump(u, L.TF); }
+                    else { var cc = Kf(L.KC, u); Look(cc[0], cc[1]); if (k == hit) hop = Jump(u, L.TX + .05); else tilt = -.1; }
+                }
+                else if (k == S.Odd) { Look(GRL_CP, 0); if (u >= L.TF) hop = Jump(u, L.TF + .1); }
+                else { if (chant) hop = Math.Max(0, sw * (q < 0 ? 1 : -1)) * .015; if (u >= L.TF) hop = Jump(u, L.TF + .15 + .05 * (k % 3)); }
+                res[k] = new KoshPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt };
+            }
+            ph = phs;
+            return res;
+        }
+
+        // grlCalc(c, t): the game worked out once a frame
+        public GrlGame GrlCalc(int c, double t)
+        {
+            if (!GRL.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_GRL && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux, sc = S.Sc;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * sc; z = S.Cz + (pz * p + uz * q) * sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 5)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .15, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.Cat = 0; S.Pairs = new List<int[]>();
+                for (int k = 1; k + 1 < S.N; k += 2) S.Pairs.Add(new[] { k, k + 1 });
+                S.Odd = (S.N - 1) % 2 != 0 ? S.N - 1 : -1;
+                S.From = new Dictionary<int, double[]>();
+                for (int k = 0; k < P.Count; k++) { double dx = P[k].X - S.Cx, dz = P[k].Z - S.Cz; S.From[k] = new[] { (px * dx + pz * dz) / sc, (ux * dx + uz * dz) / sc }; }
+                S.Plan = GrlPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.End)
+            {
+                var L0 = S.Plan; var E0 = GrlPos(S, L0.End - .001, out _);
+                S.From = new Dictionary<int, double[]>(); for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                var lp = S.Pairs[S.Pairs.Count - 1]; S.Pairs.RemoveAt(S.Pairs.Count - 1);
+                if (L0.O == "join") { S.Pairs.Insert(0, lp); S.Joins++; }
+                else
+                {
+                    int hit0 = L0.Sd < 0 ? lp[0] : lp[1], lone = L0.Sd < 0 ? lp[1] : lp[0];
+                    S.Pairs.Insert(0, L0.Sd < 0 ? new[] { hit0, S.Cat } : new[] { S.Cat, hit0 }); S.Cat = lone; S.Catches++;
+                    if (S.Odd >= 0) { int od = S.Odd; S.Odd = S.Cat; S.Cat = od; }
+                }
+                S.T0 += L0.End; u = t - S.T0; S.Rd++; GrlN++; S.Plan = GrlPlanOf(S);
+            }
+            var E = GrlPos(S, u, out string ph); var L = S.Plan; double rot0 = Math.Atan2(ux, uz);
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq;
+                S.K[h] = new BallPose { X = x, Z = z, Rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : rot0, Tilt = v.Tilt, Hop = v.Hop };
+            }
+            if (u >= L.T0)
+            {
+                var last = S.Pairs[L.M - 1]; int hit = L.Sd < 0 ? last[0] : last[1]; var H = new List<int[]>();
+                for (int j = 0; j < L.M; j++) if (j < L.M - 1 || u < L.TR || L.O == "join" && u >= L.TF + .1) H.Add(S.Pairs[j]);
+                if (L.O == "catch" && u >= L.TX + .35) H.Add(new[] { S.Cat, hit });
+                foreach (var ab in H)
+                {
+                    if (ab[0] >= P.Count || ab[1] >= P.Count || !S.K.TryGetValue(P[ab[0]], out var A) || !S.K.TryGetValue(P[ab[1]], out var B)) continue;
+                    double d = Math.Sqrt((B.X - A.X) * (B.X - A.X) + (B.Z - A.Z) * (B.Z - A.Z)); if (d == 0) d = 1;
+                    if (d > .45 * sc) continue;
+                    double dx = (B.X - A.X) / d, dz = (B.Z - A.Z) / d, mx = (A.X + B.X) / 2, mz = (A.Z + B.Z) / 2, my = land.StandY(mx, mz) + .135;
+                    S.Links.Add(new[] { A.X + dx * .045, land.StandY(A.X, A.Z) + .15 + A.Hop, A.Z + dz * .045, mx, my, mz });
+                    S.Links.Add(new[] { mx, my, mz, B.X - dx * .045, land.StandY(B.X, B.Z) + .15 + B.Hop, B.Z - dz * .045 });
+                }
+            }
+            int key = S.Rd * 20 + L.EV.Count(x => u >= x[0]);
+            if (S.Nk < key)
+            {
+                S.Nk = key; int i = -1;
+                foreach (var x in L.EV) if (u >= x[0]) i = (int)x[1];   // the last event passed: four chant notes, three ticks, the whistle, the end (no sounds in the port yet)
+                if (i == 8 && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(GRL_CHRON)) Toast?.Invoke(L.O == "join" ? GRL_TOAST_JOIN : GRL_TOAST_CATCH, 3.4f); }
+            }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // grlPose: where the game puts the child; one it leaves out stands in the middle
+        void GrlPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = GrlCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateGrl273's first half: a game no one plays or goes to is dropped
+        public void DropGrl()
+        {
+            List<int> gone = null;
+            foreach (var c in GRL.Keys)
+                if (!List.Exists(o => o.Pk == PK_GRL && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) GRL.Remove(c);
+        }
+
+        // updateGrl273's second half: the first game with arms out (the view warps them by its cell)
+        public GrlGame GrlShown(double t)
+        {
+            foreach (var c in GRL.Keys) { var S = GrlCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
             return null;
         }
 
