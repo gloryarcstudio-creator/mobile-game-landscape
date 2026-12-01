@@ -1,6 +1,6 @@
 // Draws the smoke (step U65) with Core/Smoke, from ovenmesh.bytes' puff: pale see-through balls (smokeMesh: 0xf4f3ee at
 // .6, no depth writes), each grown and faded by its age. It lets the puffs rise and drift on each frame, and runs the
-// bath houses' chimneys first (step U66).
+// bath houses' chimneys (step U66) and the houses' and the bakery's (step U71) first.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -34,6 +34,7 @@ namespace TerraMir
             var sm = View.Smoke;
             if (sm == null) return;
             View.Banya?.Update(Mathf.Min(Time.deltaTime, .05f));
+            View.Chimneys?.Update(Mathf.Min(Time.deltaTime, .05f));
             sm.Update(Mathf.Min(Time.deltaTime, .05f));
             int n = 0;
             foreach (var p in sm.List)

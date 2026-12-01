@@ -48,6 +48,7 @@ namespace TerraMir
         public Smoke Smoke { get; private set; }           // step U65: smoke puffs
         public Oven Oven { get; private set; }             // step U65: the outdoor oven
         public Banya Banya { get; private set; }           // step U66: the bath house
+        public Chimneys Chimneys { get; private set; }     // step U71: chimney smoke
         public Story Story { get; private set; }           // step U67: the storyteller's bench
         public Waterwheel Waterwheel { get; private set; } // step U68: the water wheel
         public FishJumps FishJumps { get; private set; }   // step U69: jumping fish, splash rings
@@ -130,6 +131,8 @@ namespace TerraMir
             Smoke = new Smoke { Wind = Tables.Wind };                                                        // step U65
             Oven = new Oven(Folk, Land, Lands) { NearCam = Tables.NearCam, Smoke = Smoke };                  // step U65
             Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
+            var eveJson = Resources.Load<TextAsset>("TerraMir/evening");                                    // step U71: CHIMNEY
+            Chimneys = new Chimneys(eveJson != null ? JsonUtility.FromJson<EveningSet>(eveJson.text) : null, Sites, Land, Lands) { Smoke = Smoke };
             Story = new Story(Folk);                                                                         // step U67
             FishJumps = new FishJumps(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U69
             Jetty = new Jetty(Folk, FishJumps);                                                              // step U70

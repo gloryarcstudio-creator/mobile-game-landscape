@@ -155,7 +155,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __fish(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,tint)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||tint===undefined&&!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   const pos=Array.from(g.attributes.position.array), k=tint===undefined?null:new THREE.Color(tint); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:k?pos.map((_,i)=>[k.r,k.g,k.b][i%3]):Array.from(g.attributes.color.array)}; };' +
     '   return [one("fish",fjMesh.geometry),one("ring",ripples[0].m.geometry,0xffffff),one("rod",rodMesh.geometry)]; },' +
-    ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
+    ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]})),chims:Object.keys(CHIMNEY).map(k=>({k,v:CHIMNEY[k]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
@@ -271,7 +271,8 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));
-  // evening.json: { wins: [ { k, v: [x, y, z, ...] } ], doors: [ { k, x, z } ] }, offsets from the building's origin (bldWorld)
+  // evening.json: { wins: [ { k, v: [x, y, z, ...] } ], doors: [ { k, x, z } ], chims: [ { k, v: [x, y, z] } ] (CHIMNEY, step U71) },
+  // offsets from the building's origin (bldWorld)
   fs.writeFileSync(path.join(path.dirname(out), 'evening.json'), JSON.stringify({ version: w.version, ...evening }));
   console.log('meshes', meshes.map(m => m.name + ':' + m.n + '/' + m.count).join(' '));
   console.log('world v' + w.version, w.W + 'x' + w.H, 'golden points', golden.length / 3, '->', out);

@@ -16,7 +16,7 @@ namespace TerraMir.Core
 {
     [Serializable] public sealed class EveningWin { public string k; public double[] v; }
     [Serializable] public sealed class EveningDoor { public string k; public double x, z; }
-    [Serializable] public sealed class EveningSet { public int version; public EveningWin[] wins; public EveningDoor[] doors; }   // evening.json
+    [Serializable] public sealed class EveningSet { public int version; public EveningWin[] wins; public EveningDoor[] doors; public EveningWin[] chims; }   // evening.json (chims: CHIMNEY, step U71)
 
     public sealed class Evening
     {
