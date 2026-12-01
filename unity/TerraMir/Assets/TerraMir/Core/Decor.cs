@@ -210,6 +210,13 @@ namespace TerraMir.Core
             rot = Rot(c);
         }
 
+        // decW55 / decW58: a point given on a decoration (across, up, along it, as it is turned) in prototype coordinates
+        public void Local(int c, double lx, double ly, double lz, out double x, out double y, out double z)
+        {
+            Pose(c, out double px, out double py, out double pz, out double r);
+            x = px + Math.Cos(r) * lx + Math.Sin(r) * lz; y = py + ly; z = pz - Math.Sin(r) * lx + Math.Cos(r) * lz;
+        }
+
         // the fence (obj 14): a post on the cell and a rail to each neighbouring fence on the same level; a lone post gets
         // rails both ways along x. Each rail: from the post toward the half-way point, (angle, length scale) as refreshObjects
         public List<double[]> Rails(int c)

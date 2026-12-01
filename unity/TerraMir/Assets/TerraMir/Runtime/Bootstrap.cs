@@ -76,6 +76,8 @@ namespace TerraMir
             pastimes.View = view;
             var tables = view.gameObject.AddComponent<TableView>();      // step U52: the checkers and the samovar
             tables.View = view; tables.Rig = rig;
+            var racks = view.gameObject.AddComponent<RackView>();        // step U53: the fish racks and the wind chimes
+            racks.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

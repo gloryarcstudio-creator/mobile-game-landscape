@@ -211,7 +211,7 @@ namespace TerraMir.Tests
             int c = Put(14, 16, Folk.T_SAMOVAR);
             var a = folk.People[0]; var b = folk.People[1];
             SitAt(a, c); SitAt(b, c);
-            tb.WindA = 0; tb.WindS = .5;
+            tb.Wind.A = 0; tb.Wind.S = .5;
             for (int k = 0; k < 4; k++) tb.UpdateTea(.5);
             Assert.AreEqual(1 / 3.0, tb.TeaS[c].H, 1e-9, "warm in 6 s");
             Assert.AreEqual(0, tb.Puffs.Count, "no steam far from the camera");

@@ -25,7 +25,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, Pot> TeaS = new Dictionary<int, Pot>();
         public readonly List<Puff> Puffs = new List<Puff>();                       // teaPuffs
         public int ChkGames, ChkMoves, TeaN;
-        public double WindA, WindS = .5;                 // wind.a, wind.s
+        public Wind Wind = new Wind();                   // wind.a, wind.s (Core/Wind, step U53)
         public double CamX, CamZ, CamDist = 99;          // cam.tx, cam.tz, cam.dist, set each frame by the view
         public event Action<string, float> Toast;        // the message and how long it shows
 
@@ -34,7 +34,7 @@ namespace TerraMir.Core
         public Tables(Folk folk, LandShape land, Lands lands, Decor decor, int seed = 5)
         {
             this.folk = folk; this.land = land; this.lands = lands; this.decor = decor; rnd = new Random(seed);
-            WindA = rnd.NextDouble() * 6.283;
+            Wind.A = rnd.NextDouble() * 6.283;
             folk.ChkLean = ChkFolk; folk.TeaMet = Met;
         }
 
@@ -47,11 +47,7 @@ namespace TerraMir.Core
         static double Sq(double v) => v * v;
 
         // decW55 / decW58: a point given on a decoration (across, up, along it, as it is turned) in prototype coordinates
-        public void Local(int c, double lx, double ly, double lz, out double x, out double y, out double z)
-        {
-            decor.Pose(c, out double px, out double py, out double pz, out double r);
-            x = px + Math.Cos(r) * lx + Math.Sin(r) * lz; y = py + ly; z = pz - Math.Sin(r) * lx + Math.Cos(r) * lz;
-        }
+        public void Local(int c, double lx, double ly, double lz, out double x, out double y, out double z) => decor.Local(c, lx, ly, lz, out x, out y, out z);
 
         // ---------- checkers ----------
 
@@ -198,7 +194,7 @@ namespace TerraMir.Core
                     Puffs.Add(new Puff { X = x, Y = y, Z = z, L = 1.6 + R() * .8, Ph = R() * 6 });
                 }
             }
-            double s = .04 + WindS * .1, wx = Math.Sin(WindA) * s, wz = Math.Cos(WindA) * s;
+            double s = .04 + Wind.S * .1, wx = Math.Sin(Wind.A) * s, wz = Math.Cos(Wind.A) * s;
             for (int q = Puffs.Count - 1; q >= 0; q--)
             {
                 var p = Puffs[q]; p.T += dt;

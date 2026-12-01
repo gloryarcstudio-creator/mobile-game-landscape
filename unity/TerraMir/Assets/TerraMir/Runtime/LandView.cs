@@ -31,6 +31,7 @@ namespace TerraMir
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
+        public FishRacks FishRacks { get; private set; }   // step U53: the fish racks and the wind chimes
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -91,6 +92,7 @@ namespace TerraMir
             FirePits = new FirePits(Folk, Land, Lands);                     // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
+            FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind };   // step U53
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
