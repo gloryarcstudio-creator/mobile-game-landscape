@@ -60,6 +60,13 @@
 // yet, three to six turns, the one caught): to place (1 s), the spin speeding up, the catch (.5 s: the rope stops short of
 // the one who missed, it staggers, the rest laugh), the swap (1.2 s: the caught one to the middle), the end (.4 s). The first
 // catch seen near the camera goes into the chronicle (udo1) and is told.
+// Step U129: «Кошки-мышки» (kidKosh, koshPlan, koshPos, koshCalc, koshPose, updateKosh268; the prototype's v268): five to seven
+// children on a lawn cell (bigger with room across the screen): a cat, a mouse in the middle and the rest in a ring holding
+// hands (gates between them, the arms lifted for the mouse). A round (draws: the first gate, the cat's way, one to three
+// legs, each through the gate farthest from the cat with a little chance, the way round and one or two gates on): to place
+// (1 s), the cat prowls round and lunges at a gate, the mouse runs out and in through the lifted gates with the cat
+// closing behind, on the last leg the catch; the swap (1.4 s: the cat takes the nearest ring place, that one becomes the
+// mouse, the mouse the cat). The first catch seen near the camera goes into the chronicle (kosh1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2008,6 +2015,263 @@ namespace TerraMir.Core
         public UdoGame UdoShown(double t)
         {
             foreach (var c in UDO.Keys) { var S = UdoCalc(c, t); if (S != null && S.Rope != null) return S; }
+            return null;
+        }
+
+        public const int PK_KOSH = 1027;                 // h.pk 'kosh': «Кошки-мышки» (step U129)
+        public const string KOSH_CHRON = "kosh1";        // «Дети впервые играли в «Кошки-мышки»»
+        public const string KOSH_TOAST = "«Кошки-мышки»: круг пропускает мышку и не пускает кошку";
+        public const int KOSH_LINKS = 10;                // koshLink: arms drawn at most
+        public const double KOSH_T0 = 1, KOSH_R = .3, KOSH_O = .52;   // the setup's length, the ring, the cat's way round outside
+
+        static double KoshW(double a) => Math.Atan2(Math.Sin(a), Math.Cos(a));
+
+        // koshPlan: how many in the ring (Nr) and the angle between them (St), the mouse's and the cat's keyframes (MK, CK:
+        // time, radius, angle), when each gate is lifted (G: from, to), the stages (PH: name, from), legs, when the catch is
+        // (Ce), the ring place the cat takes (Sj), when the swap begins and the round ends
+        public sealed class KoshPlan
+        {
+            public int Nr, Legs, Sj;
+            public double St, Ce, Swap, End;
+            public List<double[]> MK, CK;
+            public List<double[]>[] G;
+            public List<(string N, double A)> PH;
+        }
+
+        // koshPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean
+        public sealed class KoshPt { public double P, Q, Dp, Dq, Hop, Tilt; }
+
+        // KOSH: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, the cat, the mouse and the ring (by the place in the slots' order), the
+        // ring's turn (B0), the plan, where each stood when the last round ended (From), the sounds made (Nk), told; worked out
+        // once a frame (Ct): each child's place (K), the arms (Links: from x, y, z to x, y, z), the stage (Ph: wait, setup,
+        // prowl, out, run, in, catch, swap, end), the round's time (Q)
+        public sealed class KoshGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q, B0;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Cat, Mouse = 1, Nk = -1;
+            public List<int> Ring;
+            public KoshPlan Plan;
+            public Dictionary<int, double[]> From;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, KoshGame> KOSH = new Dictionary<int, KoshGame>();
+        public int KoshN;                                // koshN: rounds played
+        public bool PlayKosh;                            // «Кошки-мышки» is on (the view's children)
+
+        // kidKosh(h): join the game with one to six on it, else start the one game on a lawn cell with more room across the
+        // screen, or failing that any free lawn cell; the ring's turn drawn
+        public bool Kosh(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!KOSH.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 6 && List.Exists(o => o != h && o.Pk == PK_KOSH && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (KOSH.Count >= 1 || !Go(h, x => !KOSH.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .8), "play", 8)
+                && !Go(h, x => !KOSH.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_KOSH;
+            if (!KOSH.ContainsKey(c))
+                KOSH[c] = new KoshGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .8) ? 1.3 : HockRoom(c, ux, uz, .66) ? 1.12 : 1, T0 = Now, B0 = Mr() * 6.283 };
+            return true;
+        }
+
+        // koshPlan(S): the prowl (a gate drawn, the cat's way round), one to three legs (each: the gate farthest from the cat,
+        // with a little chance, the way round, one or two gates on), the last ending in the catch
+        KoshPlan KoshPlanOf(KoshGame S)
+        {
+            int m = S.N - 2; double st = 6.283 / m, T0 = KOSH_T0;
+            double Gam(int g) => S.B0 + (((g % m) + m) % m) * st + st / 2;
+            var M = new List<double[]>(); var C = new List<double[]>(); var G = new List<double[]>[m]; var PH = new List<(string N, double A)>();
+            for (int j = 0; j < m; j++) G[j] = new List<double[]>();
+            int g0 = (int)Math.Floor(Mr() * m); double dc = Mr() < .5 ? 1 : -1, ga = Gam(g0), t, mf, cf = ga - dc * .8 - 1.2 * dc;
+            M.Add(new[] { T0, 0, ga + Math.PI }); C.Add(new[] { T0, KOSH_O, cf }); cf = ga - dc * .8; C.Add(new[] { T0 + .9, KOSH_O, cf }); cf = ga; C.Add(new[] { T0 + 1.25, .36, cf }); C.Add(new[] { T0 + 1.6, KOSH_O, cf });
+            M.Add(new[] { T0 + 1.1, .06, ga + Math.PI }); M.Add(new[] { T0 + 1.6, 0, ga + Math.PI }); PH.Add(("prowl", T0)); t = T0 + 1.6;
+            int legs = 1 + (int)Math.Floor(Mr() * 3), sj = 0; double ce = t;
+            for (int k = 0; k < legs; k++)
+            {
+                bool last = k == legs - 1;
+                int ge = 0; double bd = -1;
+                for (int j = 0; j < m; j++) { double d = Math.Abs(KoshW(Gam(j) - cf)) + Mr() * .6; if (d > bd) { bd = d; ge = j; } }
+                int dir = Mr() < .5 ? 1 : -1, s = m > 3 && Mr() < .5 ? 2 : 1; double Dl = s * st;
+                mf = Gam(ge); M.Add(new[] { t, 0, mf }); M.Add(new[] { t + .35, KOSH_R, mf }); M.Add(new[] { t + .6, .5, mf }); G[ge].Add(new[] { t - .1, t + .65 }); PH.Add(("out", t));
+                cf = cf + KoshW(mf - dir * .9 - cf); C.Add(new[] { t + .6, KOSH_O, cf }); t += .6; PH.Add(("run", t));
+                double dr = Dl * .5 / .6; mf += dir * Dl; M.Add(new[] { t + dr, .5, mf }); cf += dir * (Dl + .45); C.Add(new[] { t + dr, KOSH_O, cf }); t += dr;
+                if (last)
+                {
+                    mf += dir * .35; cf += dir * .66; M.Add(new[] { t + .5, .5, mf }); C.Add(new[] { t + .5, .5, cf }); t += .5; ce = t; PH.Add(("catch", t));
+                    M.Add(new[] { t + .7, .5, mf }); C.Add(new[] { t + .7, .5, cf }); t += .7;
+                    double bj = 1e9; for (int j = 0; j < m; j++) { double d = Math.Abs(KoshW(S.B0 + j * st - mf)); if (d < bj) { bj = d; sj = j; } }
+                    break;
+                }
+                int gi = (((ge + dir * s) % m) + m) % m; G[gi].Add(new[] { t - .15, t + .3 }); PH.Add(("in", t));
+                M.Add(new[] { t + .25, KOSH_R, mf }); M.Add(new[] { t + .6, 0, mf }); cf += dir * .3; C.Add(new[] { t + .3, .36, cf }); C.Add(new[] { t + .65, KOSH_O, cf }); t += .65;
+                M.Add(new[] { t + .3, 0, mf }); C.Add(new[] { t + .3, KOSH_O, cf }); t += .3;
+            }
+            return new KoshPlan { Nr = m, St = st, MK = M, CK = C, G = G, PH = PH, Legs = legs, Ce = ce, Sj = sj, Swap = t, End = t + 1.8 };
+        }
+
+        // koshPos(S, u): everyone's place at the round's time u (by the place in the slots' order: the cat and the mouse along
+        // their keyframes on arcs, the ring standing) and how high each gate is lifted
+        static KoshPt[] KoshPos(KoshGame S, double u, out string ph, out double[] lift)
+        {
+            var L = S.Plan; var res = new KoshPt[S.N];
+            double[] Pol(double r, double a) => new[] { r * Math.Sin(a), r * Math.Cos(a) };
+            double[] Kf(List<double[]> keys, double v)
+            {
+                if (v <= keys[0][0]) return Pol(keys[0][1], keys[0][2]);
+                for (int i = 0; i + 1 < keys.Count; i++)
+                {
+                    var ka = keys[i]; var kb = keys[i + 1];
+                    if (v <= kb[0]) { double ke = kb[0] > ka[0] ? (v - ka[0]) / (kb[0] - ka[0]) : 1; return Pol(ka[1] + (kb[1] - ka[1]) * ke, ka[2] + (kb[2] - ka[2]) * ke); }
+                }
+                var kz = keys[keys.Count - 1]; return Pol(kz[1], kz[2]);
+            }
+            string phs = "setup";
+            foreach (var x in L.PH) if (u >= x.A) phs = x.N;
+            if (u >= L.Swap) phs = u < L.Swap + 1.4 ? "swap" : "end";
+            double[] Ring(int rj) => Pol(KOSH_R, S.B0 + rj * L.St);
+            double ks = TerraMath.SStep(0, KOSH_T0, u), es = TerraMath.SStep(L.Swap, L.Swap + 1.4, u); bool cau = u >= L.Ce && u < L.Ce + .7;
+            for (int k = 0; k < S.N; k++)
+            {
+                int j = S.Ring.IndexOf(k); double p, q, dp = 0, dq = 0, hop = 0, tilt = 0;
+                if (u < KOSH_T0)
+                {
+                    var sp = k == S.Cat ? Kf(L.CK, KOSH_T0) : k == S.Mouse ? Kf(L.MK, KOSH_T0) : Ring(j);
+                    var f = S.From != null && S.From.TryGetValue(k, out var f0) ? f0 : sp;
+                    p = TerraMath.Lerp(f[0], sp[0], ks); q = TerraMath.Lerp(f[1], sp[1], ks);
+                    bool mv = ks > 0 && ks < 1 && Math.Sqrt((sp[0] - f[0]) * (sp[0] - f[0]) + (sp[1] - f[1]) * (sp[1] - f[1])) > .02;
+                    if (mv) { dp = sp[0] - f[0]; dq = sp[1] - f[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; } else { dp = -p; dq = -q; }
+                }
+                else if (u < L.Swap)
+                {
+                    if (j >= 0) { var r = Ring(j); p = r[0]; q = r[1]; dp = -p; dq = -q; if (cau) hop = Math.Abs(Math.Sin(Math.PI * (u - L.Ce) / .35)) * .045; }
+                    else
+                    {
+                        var K2 = k == S.Cat ? L.CK : L.MK; var a = Kf(K2, u); var n2 = Kf(K2, u + .06); double vx = n2[0] - a[0], vz = n2[1] - a[1]; p = a[0]; q = a[1];
+                        if (Math.Sqrt(vx * vx + vz * vz) / .06 > .1) { dp = vx; dq = vz; hop = Math.Abs(Math.Sin(u * 14 + k)) * .03; tilt = k == S.Cat ? .12 : .05; }
+                        else { var o = Kf(k == S.Cat ? L.MK : L.CK, u); dp = o[0] - p; dq = o[1] - q; }
+                        if (cau) { tilt = k == S.Cat ? .25 : -.18; hop = k == S.Mouse ? .02 * Math.Abs(Math.Sin(u * 9)) : 0; }
+                    }
+                }
+                else
+                {
+                    var a = k == S.Cat ? Kf(L.CK, L.Swap) : k == S.Mouse ? Kf(L.MK, L.Swap) : Ring(j);
+                    var b = k == S.Cat ? Ring(L.Sj) : j == L.Sj ? new[] { 0.0, 0.0 } : a;
+                    p = TerraMath.Lerp(a[0], b[0], es); q = TerraMath.Lerp(a[1], b[1], es);
+                    if (es > 0 && es < 1 && Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) > .02) { dp = b[0] - a[0]; dq = b[1] - a[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; }
+                    else { dp = -p; dq = -q; }
+                }
+                res[k] = new KoshPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt };
+            }
+            var lf = new double[L.Nr];
+            for (int g = 0; g < L.Nr; g++)
+            {
+                double v = 0;
+                foreach (var w in L.G[g]) v = Math.Max(v, Math.Min(TerraMath.SStep(w[0], w[0] + .15, u), 1 - TerraMath.SStep(w[1], w[1] + .15, u)));
+                lf[g] = v;
+            }
+            ph = phs; lift = lf;
+            return res;
+        }
+
+        // koshCalc(c, t): the game worked out once a frame
+        public KoshGame KoshCalc(int c, double t)
+        {
+            if (!KOSH.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_KOSH && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 5)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .15, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.Cat = 0; S.Mouse = 1;
+                S.Ring = new List<int>(); for (int k = 2; k < S.N; k++) S.Ring.Add(k);
+                S.From = null; S.Plan = KoshPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.End)
+            {
+                var E0 = KoshPos(S, S.Plan.End - .001, out _, out _);
+                S.From = new Dictionary<int, double[]>(); for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                int j = S.Plan.Sj, oc = S.Cat; S.Cat = S.Mouse; S.Mouse = S.Ring[j]; S.Ring[j] = oc;
+                S.T0 += S.Plan.End; u = t - S.T0; S.Rd++; KoshN++; S.Plan = KoshPlanOf(S);
+            }
+            var E = KoshPos(S, u, out string ph, out double[] lift); var L = S.Plan;
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq, rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : Math.Atan2(ux, uz);
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = v.Tilt, Hop = v.Hop };
+            }
+            if (u >= KOSH_T0 && (u < L.Swap || u >= L.Swap + 1.4) && L.Nr >= 3)
+            {
+                var RG = u >= L.Swap ? S.Ring.Select((rk, rj) => rj == L.Sj ? S.Cat : rk).ToList() : S.Ring;
+                for (int j = 0; j < L.Nr; j++)
+                {
+                    int ia = RG[j], ib = RG[(j + 1) % L.Nr];
+                    if (ia >= P.Count || ib >= P.Count || !S.K.TryGetValue(P[ia], out var A) || !S.K.TryGetValue(P[ib], out var B)) continue;
+                    double d = Math.Sqrt((B.X - A.X) * (B.X - A.X) + (B.Z - A.Z) * (B.Z - A.Z)); if (d == 0) d = 1;
+                    double dx = (B.X - A.X) / d, dz = (B.Z - A.Z) / d, lk = u < L.Swap ? lift[j] : 0, mx = (A.X + B.X) / 2, mz = (A.Z + B.Z) / 2,
+                        my = land.StandY(mx, mz) + .15 + .21 * lk, hy = .15 + .14 * lk;
+                    S.Links.Add(new[] { A.X + dx * .045, land.StandY(A.X, A.Z) + hy + A.Hop, A.Z + dz * .045, mx, my, mz });
+                    S.Links.Add(new[] { mx, my, mz, B.X - dx * .045, land.StandY(B.X, B.Z) + hy + B.Hop, B.Z - dz * .045 });
+                }
+            }
+            int key = S.Rd * 100 + L.PH.Count(x => u >= x.A) + (u >= L.Swap ? 1 : 0);
+            if (S.Nk < key)
+            {
+                S.Nk = key;   // a whistle at the gates, three notes at the catch (no sounds in the port yet)
+                if (ph == "catch" && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(KOSH_CHRON)) Toast?.Invoke(KOSH_TOAST, 3.4f); }
+            }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // koshPose: where the game puts the child; one it leaves out stands in the middle
+        void KoshPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = KoshCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateKosh268's first half: a game no one plays or goes to is dropped
+        public void DropKosh()
+        {
+            List<int> gone = null;
+            foreach (var c in KOSH.Keys)
+                if (!List.Exists(o => o.Pk == PK_KOSH && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) KOSH.Remove(c);
+        }
+
+        // updateKosh268's second half: the first game with arms out (the view warps them by its cell)
+        public KoshGame KoshShown(double t)
+        {
+            foreach (var c in KOSH.Keys) { var S = KoshCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
             return null;
         }
 
