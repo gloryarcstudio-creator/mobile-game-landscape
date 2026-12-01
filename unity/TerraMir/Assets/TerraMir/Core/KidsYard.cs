@@ -27,6 +27,13 @@
 // round (by hash of the cell and the round) the runner walks in under the arches from the back to a pair, takes one
 // partner by the hand, leads it to the front and they raise a new arch; the one left runs round to the back, and the pairs
 // that were in front step back a place. The first pick seen near the camera goes into the chronicle (ruch1) and is told.
+// Step U124: «Гуси-лебеди» (kidGus, hockRoom, gusPlan, gusPos, gusCalc, gusPose, updateGus256; the prototype's v256): one game
+// at a time, four to six children on a lawn cell (bigger with room across the screen): a wolf, a mother goose and geese. A
+// round lasts 9.4 s: everyone walks to place (1.5 s), the mother and the geese chant by turns (seven lines of .7 s, the
+// speaker hopping, the mother waving, the geese shaking their heads at «нам нельзя»), the geese run to the mother flapping
+// their arms and the wolf jumps out at one goose (two draws: which, and whether caught, likelier for the last); a caught
+// goose walks into the den. When all are caught the first caught becomes the wolf, the wolf the mother. The first catch
+// seen near the camera goes into the chronicle (gus1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -778,6 +785,257 @@ namespace TerraMir.Core
         public RucGame RucShown(double t)
         {
             foreach (var c in RUC.Keys) { var S = RucCalc(c, t); if (S != null) return S; }
+            return null;
+        }
+
+        public const int PK_GUS = 1022;                  // h.pk 'gus': «Гуси-лебеди» (step U124)
+        public const string GUS_CHRON = "gus1";          // «Дети впервые играли в «Гуси-лебеди»»
+        public const string GUS_TOAST = "«Гуси-лебеди»: серый волк ловит гусей";
+        public const int GUS_LINKS = 10;                 // gusLink: arms drawn at most
+        public const double GUS_END = 9.4, GUS_RUN = 6.4, GUS_EC = .55;   // a round's length, when the run starts, where it is caught
+
+        // GUS_FIELD, GUS_ARR, GUS_DEN, GUS_WOLF, GUS_MOM: the k-th goose's place on the field and at the mother's, the j-th caught
+        // goose's place by the den, the wolf's and the mother's (across the screen, toward the camera)
+        static double[] GusField(int k) => new[] { -.46 + .085 * k, -.14 + .11 * k };
+        static double[] GusArr(int k) => new[] { .36 - .085 * k, -.14 + .11 * k };
+        static readonly double[][] GUS_DENS = { new[] { -.13, -.3 }, new[] { .24, -.3 }, new[] { -.25, -.22 }, new[] { .32, -.22 } };
+        static double[] GusDen(int j) => GUS_DENS[j % 4];
+        static readonly double[] GUS_WOLF = { .05, -.33 }, GUS_MOM = { .45, .05 };
+
+        // gusPlan: the goose the wolf runs at this round (-1 none) and whether it catches it
+        public sealed class GusPlan { public int Target = -1; public bool Catch; }
+
+        // gusPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean, the arms (Wing:
+        // 1 both flapping, 2 one waving), the head's shake
+        public sealed class GusPt { public double P, Q, Dp, Dq, Hop, Tilt, Sh; public int Wing; }
+
+        // GUS: the game on its cell: the middle and the way to the camera when it began, its size (Sc: by the room across the
+        // screen), the round's start (T0), who plays (Sig), the wolf's, the mother's and the geese's slots, the caught, the
+        // round, games, catches, the plan, where each stood when the last round ended (From), the sounds made (Nk), told;
+        // worked out once a frame (Ct): each child's place (K), the arms (Links: from x, y, z to x, y, z), the stage (Ph:
+        // wait, setup, talk, run, end), the chant's line (Line: -1 none), the round's time (Q)
+        public sealed class GusGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int Wolf = -1, Mom = -1, Rd, Games, Catches, Nk = -1, Line = -1;
+            public List<int> Geese = new List<int>(), Caught = new List<int>();
+            public GusPlan Plan;
+            public Dictionary<int, double[]> From;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+        }
+
+        public readonly Dictionary<int, GusGame> GUS = new Dictionary<int, GusGame>();
+        public int GusN;                                 // gusN: rounds played
+        public bool PlayGus;                             // «Гуси-лебеди» is on (the view's children)
+
+        // hockRoom(c, u, r): three points r to either side of the middle across the screen (and .25 either way along) on cells
+        // free and as high
+        public bool HockRoom(int c, double ux, double uz, double r)
+        {
+            double ci = c % land.W + .5, cj = c / land.W + .5, px = -uz, pz = ux;
+            for (int sd = -1; sd <= 1; sd += 2)
+                foreach (var a in new[] { -.25, 0, .25 })
+                {
+                    int k = CellAt(ci + px * r * sd + ux * a, cj + pz * r * sd + uz * a);
+                    if (k < 0 || land.Bld[k] != 0 || land.Obj[k] != 0 || land.Rock[k] != 0 || sites.WaterAt(k) || Hgt(k) != Hgt(c) || lands.Hidden(k)
+                        || land.StairCell[k] != 0 || land.BridgeAt[k] != 0) return false;
+                }
+            return true;
+        }
+
+        // kidGus(h): join the game with one to five on it, else start the one game on a lawn cell with room across the screen,
+        // or failing that any free lawn cell
+        public bool Gus(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!GUS.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 5 && List.Exists(o => o != h && o.Pk == PK_GUS && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (GUS.Count >= 1 || !Go(h, x => !GUS.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .74), "play", 8)
+                && !Go(h, x => !GUS.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_GUS;
+            if (!GUS.ContainsKey(c))
+                GUS[c] = new GusGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .74) ? 1.35 : HockRoom(c, ux, uz, .62) ? 1.18 : 1, T0 = Now };
+            return true;
+        }
+
+        // gusPlan(c, S): two draws, the goose among those still free and whether it is caught (likelier for the last)
+        GusPlan GusPlanOf(GusGame S)
+        {
+            var F = S.Geese.Where(x => !S.Caught.Contains(x)).ToList();
+            int tg = F.Count > 0 ? F[Math.Min(F.Count - 1, (int)Math.Floor(Mr() * F.Count))] : -1;
+            bool ca = Mr() < (F.Count == 1 ? .8 : .6);
+            return new GusPlan { Target = tg, Catch = ca };
+        }
+
+        // gusPos(S, u): everyone's place at the round's time u: the mother, the caught, the free geese, the wolf (in this order)
+        static List<KeyValuePair<int, GusPt>> GusPos(GusGame S, double u, out string ph, out int line)
+        {
+            var L = S.Plan; var res = new List<KeyValuePair<int, GusPt>>(); var F = S.Geese.Where(x => !S.Caught.Contains(x)).ToList();
+            double[] From(int sl, double[] d) => S.From != null && S.From.TryGetValue(sl, out var f0) ? f0 : d;
+            double ks = TerraMath.SStep(0, 1.5, u); bool walk = u < 1.5 && ks > 0 && ks < 1;
+            ph = u < 1.5 ? "setup" : u < GUS_RUN ? "talk" : u < GUS_RUN + 2.2 ? "run" : "end";
+            line = u >= 1.5 && u < GUS_RUN ? (int)Math.Floor((u - 1.5) / .7) : -1;
+            double lu = line >= 0 ? u - 1.5 - line * .7 : 0, tC = GUS_RUN + 2.2 * GUS_EC;
+            {
+                var f = From(S.Mom, GUS_MOM); bool talk = line >= 0 && line % 2 == 0 && lu < .45;
+                res.Add(new KeyValuePair<int, GusPt>(S.Mom, new GusPt { P = TerraMath.Lerp(f[0], GUS_MOM[0], ks), Q = TerraMath.Lerp(f[1], GUS_MOM[1], ks), Dp = -1, Dq = 0,
+                    Hop = talk ? Math.Abs(Math.Sin(lu * 14)) * .03 : walk ? Math.Abs(Math.Sin(u * 10)) * .02 : 0, Wing = talk || ph == "run" ? 2 : 0 }));
+            }
+            for (int j = 0; j < S.Caught.Count; j++)
+            {
+                int sl = S.Caught[j]; var d = GusDen(j); var f = From(sl, d);
+                res.Add(new KeyValuePair<int, GusPt>(sl, new GusPt { P = TerraMath.Lerp(f[0], d[0], ks), Q = TerraMath.Lerp(f[1], d[1], ks), Dp = 1, Dq = .5 }));
+            }
+            for (int k = 0; k < F.Count; k++)
+            {
+                int sl = F[k]; var a = GusField(k); var b = GusArr(k); var f = From(sl, a);
+                double p, q, hop, dp = 1, dq = 0, sh = 0; int wing = 0;
+                if (u < GUS_RUN)
+                {
+                    p = TerraMath.Lerp(f[0], a[0], ks); q = TerraMath.Lerp(f[1], a[1], ks); hop = walk ? Math.Abs(Math.Sin(u * 10 + k)) * .02 : 0;
+                    if (line >= 0 && line % 2 == 1 && lu < .45) hop = Math.Abs(Math.Sin(lu * 16 + k)) * .03;
+                    if (line == 5 && lu < .6) sh = Math.Sin(lu * 24) * .4;
+                }
+                else
+                {
+                    double e = TerraMath.Clamp((u - GUS_RUN) / 2.2, 0, 1);
+                    p = TerraMath.Lerp(a[0], b[0], e); q = TerraMath.Lerp(a[1], b[1], e); hop = Math.Abs(Math.Sin(u * 12 + k)) * (e < 1 ? .03 : .02); wing = e < 1 ? 1 : 0;
+                    if (sl == L.Target && L.Catch && u >= tC)
+                    {
+                        double pc = TerraMath.Lerp(a[0], b[0], GUS_EC), qc = TerraMath.Lerp(a[1], b[1], GUS_EC), w = TerraMath.SStep(tC + .3, GUS_RUN + 2.2, u); var dn = GusDen(S.Caught.Count);
+                        p = TerraMath.Lerp(pc, dn[0], w); q = TerraMath.Lerp(qc, dn[1], w); hop = 0; wing = 0; dp = w > 0 ? dn[0] - pc : -1; dq = w > 0 ? dn[1] - qc : -.3;
+                    }
+                }
+                res.Add(new KeyValuePair<int, GusPt>(sl, new GusPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Wing = wing, Sh = sh }));
+            }
+            {
+                var W0 = GUS_WOLF; var f = From(S.Wolf, W0);
+                double p = TerraMath.Lerp(f[0], W0[0], ks), q = TerraMath.Lerp(f[1], W0[1], ks), dp = -1, dq = .4, hop = walk ? Math.Abs(Math.Sin(u * 10)) * .02 : 0, tilt = .25;
+                int k = F.IndexOf(L.Target);
+                if (u >= GUS_RUN + .3 && k >= 0)
+                {
+                    var a = GusField(k); var b = GusArr(k);
+                    double ix = TerraMath.Lerp(a[0], b[0], GUS_EC) + (L.Catch ? 0 : .05), iq = TerraMath.Lerp(a[1], b[1], GUS_EC) - (L.Catch ? .07 : .15),
+                        w1 = TerraMath.SStep(GUS_RUN + .3, tC, u), w2 = TerraMath.SStep(tC + .5, GUS_END - .2, u);
+                    p = TerraMath.Lerp(TerraMath.Lerp(W0[0], ix, w1), W0[0], w2); q = TerraMath.Lerp(TerraMath.Lerp(W0[1], iq, w1), W0[1], w2);
+                    bool mv = w1 > 0 && w1 < 1 || w2 > 0 && w2 < 1; tilt = mv ? .3 : .15; hop = mv ? Math.Abs(Math.Sin(u * 12)) * .035 : 0;
+                    if (w2 > 0 && w2 < 1) { dp = W0[0] - ix; dq = W0[1] - iq; }
+                    else if (w2 <= 0) { dp = ix - W0[0]; dq = iq - W0[1]; }
+                }
+                res.Add(new KeyValuePair<int, GusPt>(S.Wolf, new GusPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt }));
+            }
+            return res;
+        }
+
+        // gusCalc(c, t): the game worked out once a frame
+        public GusGame GusCalc(int c, double t)
+        {
+            if (!GUS.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_GUS && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Ph = "wait"; S.Q = 0; S.Line = -1;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .2, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t;
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+                var sl = P.ConvertAll(o => o.Slot); int n = sl.Count;
+                S.Wolf = sl[S.Games % n]; S.Mom = sl[(S.Games + 1) % n]; S.Geese = sl.Where(x => x != S.Wolf && x != S.Mom).ToList();
+                S.Caught = new List<int>(); S.From = null; S.Plan = GusPlanOf(S);
+            }
+            double u = t - S.T0;
+            while (u >= GUS_END)
+            {
+                var E0 = GusPos(S, GUS_END - .001, out _, out _);
+                S.From = new Dictionary<int, double[]>(); foreach (var e in E0) S.From[e.Key] = new[] { e.Value.P, e.Value.Q };
+                if (S.Plan.Catch && S.Plan.Target >= 0) { S.Caught.Add(S.Plan.Target); S.Catches++; }
+                S.T0 += GUS_END; u = t - S.T0; S.Rd++; GusN++;
+                if (S.Geese.All(x => S.Caught.Contains(x)))
+                {
+                    int nw = S.Caught[0], nm = S.Wolf; S.Wolf = nw; S.Mom = nm;
+                    S.Geese = P.Select(o => o.Slot).Where(x => x != S.Wolf && x != S.Mom).ToList(); S.Caught = new List<int>(); S.Games++;
+                }
+                S.Plan = GusPlanOf(S);
+            }
+            var E = GusPos(S, u, out string ph, out int line);
+            Kid ByS(int s) => P.Find(o => o.Slot == s);
+            foreach (var e in E)
+            {
+                var h = ByS(e.Key); if (h == null) continue;
+                var g = e.Value; W2(g.P, g.Q, out double x, out double z);
+                double wx = px * g.Dp + ux * g.Dq, wz = pz * g.Dp + uz * g.Dq, rot = Math.Atan2(wx, wz) + g.Sh;
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = g.Tilt, Hop = g.Hop };
+                if (g.Wing == 0) continue;
+                double y = land.StandY(x, z) + g.Hop + .18, sx = Math.Cos(rot), sz = -Math.Sin(rot);
+                if (g.Wing == 1)
+                {
+                    double a = Math.Sin(u * 14 + e.Key) * .6;
+                    for (int sd = -1; sd <= 1; sd += 2)
+                    {
+                        double ax = x + sx * sd * .045, az = z + sz * sd * .045;
+                        S.Links.Add(new[] { ax, y, az, ax + sx * sd * .1 * Math.Cos(a), y + .1 * Math.Sin(a), az + sz * sd * .1 * Math.Cos(a) });
+                    }
+                }
+                else
+                {
+                    double ax = x + sx * .045, az = z + sz * .045, wv = Math.Sin(u * 10) * .04;
+                    S.Links.Add(new[] { ax, y, az, ax + sx * (.03 + wv), y + .11, az + sz * (.03 + wv) });
+                }
+            }
+            int key = S.Rd * 20; var L = S.Plan; double tC = GUS_RUN + 2.2 * GUS_EC;
+            if (line >= 0 && S.Nk < key + line + 1) S.Nk = key + line + 1;   // the chant's notes (no sounds in the port yet)
+            if (u >= tC && L.Catch && S.Nk < key + 10)
+            {
+                S.Nk = key + 10;
+                if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(GUS_CHRON)) Toast?.Invoke(GUS_TOAST, 3.4f); }
+            }
+            S.Ph = ph; S.Q = u; S.Line = line; S.Ct = t;
+            return S;
+        }
+
+        // gusPose: where the game puts the child; one it leaves out stands in the middle
+        void GusPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = GusCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateGus256's first half: a game no one plays or goes to is dropped
+        public void DropGus()
+        {
+            List<int> gone = null;
+            foreach (var c in GUS.Keys)
+                if (!List.Exists(o => o.Pk == PK_GUS && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) GUS.Remove(c);
+        }
+
+        // updateGus256's second half: the first game with arms out (the view warps them by its cell)
+        public GusGame GusShown(double t)
+        {
+            foreach (var c in GUS.Keys) { var S = GusCalc(c, t); if (S != null && S.Links.Count > 0) return S; }
             return null;
         }
 

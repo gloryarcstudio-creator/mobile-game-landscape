@@ -18,6 +18,7 @@
 // Step U122: updateKar250's arm bars between the children in the ring (karLink, four at most, placed as the elastic) and the
 // birthday child's paper crown (karCrown, both sides: exported twice over); no shadows.
 // Step U123: updateRuc252's arms (rucLink, eight at most: the arm bar's box at .9 of its width, the same colour).
+// Step U124: updateGus256's flapping and waving arms (gusLink, ten at most: the arm bar's box at .8 of its width).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,7 +31,7 @@ namespace TerraMir
 
         Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS];
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
@@ -243,6 +244,20 @@ namespace TerraMir
                     rucM[un++] = Matrix4x4.TRS(ua, uq, new Vector3(.9f, .9f, Mathf.Max(.001f, ud.magnitude)));
                 }
                 if (un > 0) Graphics.DrawMeshInstanced(arm, 0, mat, rucM, un, null, ShadowCastingMode.Off, true);
+            }
+            var gus = kids.GusShown(t);
+            if (gus != null)
+            {
+                double gox = TerraMath.Wdx(gus.Cx, gus.Cz), goz = TerraMath.Wdz(gus.Cx, gus.Cz);
+                int gn = 0;
+                foreach (var L in gus.Links)
+                {
+                    if (gn >= gusM.Length) break;
+                    Vector3 ga = LandView.ToWorld(L[0] + gox, L[1], L[2] + goz), gb = LandView.ToWorld(L[3] + gox, L[4], L[5] + goz), gd = gb - ga;
+                    var gq = gd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-gd, Vector3.up) : Quaternion.identity;
+                    gusM[gn++] = Matrix4x4.TRS(ga, gq, new Vector3(.8f, .8f, Mathf.Max(.001f, gd.magnitude)));
+                }
+                if (gn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, gusM, gn, null, ShadowCastingMode.Off, true);
             }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
