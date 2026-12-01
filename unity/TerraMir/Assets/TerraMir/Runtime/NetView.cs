@@ -15,6 +15,8 @@
 // Step U119: updateSack207's sacks (skSack, six at most, the body's matrix: YXZ by lean and turn, .6 of its size) and the
 // chalk lines at both ends of each race's track (skLine, a box stretched across the lanes); no shadows.
 // Step U121: updateRez248's elastic (rezM: four pieces, each a thin box from one point to the next, no shadow).
+// Step U122: updateKar250's arm bars between the children in the ring (karLink, four at most, placed as the elastic) and the
+// birthday child's paper crown (karCrown, both sides: exported twice over); no shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -25,9 +27,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic;
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1];
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
@@ -56,8 +58,10 @@ namespace TerraMir
                 else if (b.Type == "sack") sack = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "skline") chalk = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rez") elastic = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "karlink") arm = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "crown") crown = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -206,6 +210,25 @@ namespace TerraMir
                 elasticM[k] = Matrix4x4.TRS(ra, rq, new Vector3(1, 1, Mathf.Max(.001f, rd.magnitude)));
             }
             if (rn > 0) Graphics.DrawMeshInstanced(elastic, 0, mat, elasticM, rn, null, ShadowCastingMode.Off, true);
+            var kar = kids.KarShown(t);
+            if (kar != null)
+            {
+                double kox = TerraMath.Wdx(kar.Cx, kar.Cz), koz = TerraMath.Wdz(kar.Cx, kar.Cz);
+                int an = 0;
+                foreach (var L in kar.Links)
+                {
+                    if (an >= armM.Length) break;
+                    Vector3 ka = LandView.ToWorld(L[0] + kox, L[1], L[2] + koz), kb = LandView.ToWorld(L[3] + kox, L[4], L[5] + koz), kd = kb - ka;
+                    var kq = kd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-kd, Vector3.up) : Quaternion.identity;
+                    armM[an++] = Matrix4x4.TRS(ka, kq, new Vector3(1, 1, Mathf.Max(.001f, kd.magnitude)));
+                }
+                if (an > 0) Graphics.DrawMeshInstanced(arm, 0, mat, armM, an, null, ShadowCastingMode.Off, true);
+                if (kar.Crown != null)
+                {
+                    crownM[0] = Matrix4x4.TRS(LandView.ToWorld(kar.Crown[0] + kox, kar.Crown[1], kar.Crown[2] + koz), Quaternion.AngleAxis(-(float)(kar.Crown[3] * Mathf.Rad2Deg), Vector3.up), Vector3.one);
+                    Graphics.DrawMeshInstanced(crown, 0, mat, crownM, 1, null, ShadowCastingMode.Off, true);
+                }
+            }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }

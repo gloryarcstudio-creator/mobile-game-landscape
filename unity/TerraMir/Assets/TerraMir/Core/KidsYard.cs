@@ -14,6 +14,13 @@
 // back) or a win after hip height (a spin); then the jumper swaps with a holder in 1.4 s, that end lying on the ground. A
 // fourth watches beside a holder. The first raise seen near the camera goes into the chronicle (rez1) and is told. The
 // strands are drawn as four pieces (rezM), two per strand through the jumper's line.
+// Step U122: «Каравай» (kidKar, karRoom, karCalc, karPose, updateKar250; the prototype's v250): one game at a time, up to five
+// children on a lawn cell, three needed. The birthday child stands in the middle in a paper crown, the others make a ring
+// round it holding hands (arm bars between neighbours when three or more); a song of 13.4 s: the ring walks round (0-4 s),
+// «вот такой вышины» on tiptoe with hands up, «нижины» squatting, «ширины» wide, «ужины» close, «каравай, каравай, кого
+// хочешь выбирай» walking round while the birthday child spins and steps toward the one it chooses (by hash), and the two
+// swap places, the crown hopping across. The ring is smaller when the four side neighbours are not free and level. The
+// first «ширины» seen near the camera goes into the chronicle (kar1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -400,6 +407,175 @@ namespace TerraMir.Core
                 return 4;
             }
             return 0;
+        }
+
+        public const int PK_KAR = 1020;                  // h.pk 'kar': «Каравай» (step U122)
+        public const string KAR_CHRON = "kar1";          // «Дети впервые водили «Каравай» вокруг именинника»
+        public const string KAR_TOAST = "«Каравай, каравай, кого хочешь выбирай!»";
+        public const int KAR_LINKS = 4;                  // karLink: arm bars drawn at most
+        // the song's parts' starts, and in each the ring's radius, the hands' height, the lift
+        static readonly double[] KAR_T = { 0, 4, 5.6, 7.2, 8.8, 10.4, 12.4, 13.4 }, KAR_R = { .34, .3, .3, .45, .22, .34, .34 },
+                                 KAR_AY = { .15, .31, .06, .16, .15, .15, .15 }, KAR_HOP = { 0, .035, -.05, 0, 0, 0, 0 };
+
+        // KAR: the game on its cell: the middle, the way to the camera when it began, whether the ring has room (Wide), the
+        // song's start (T0), the birthday child's slot (Bd) and the one it chooses (Next), the ring's order (Ord), where the
+        // ring starts round (Th), songs sung; worked out once a frame (Ct): each child's place (K), the part (Ph, -1 waiting),
+        // the song's time (Q), the arm bars (Links: from x, y, z to x, y, z) and the crown (x, y, z, turn; null when none)
+        public sealed class KarGame
+        {
+            public double Cx, Cz, Ux, Uz, T0, Th, Ct = -1, Q;
+            public bool Wide, On, Said;
+            public int Bd = -1, Next = -1, Cycles, Ph = -1;
+            public List<int> Ord = new List<int>();
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public readonly List<double[]> Links = new List<double[]>();
+            public double[] Crown;
+        }
+
+        public readonly Dictionary<int, KarGame> KAR = new Dictionary<int, KarGame>();
+        public int KarN;                                 // karN: songs sung
+        public bool PlayKar;                             // «Каравай» is on (the view's children)
+
+        // karRoom(c): the four side neighbours free and level (the ring may be wide)
+        public bool KarRoom(int c)
+        {
+            double cx = c % land.W + .5, cz = c / land.W + .5;
+            for (int k = 0; k < 8; k += 2) { double a = k * Math.PI / 4; if (!ZayFree(c, cx + Math.Sin(a) * .62, cz + Math.Cos(a) * .62)) return false; }
+            return true;
+        }
+
+        // kidKar(h): join the game with one to four on it, else start the one game on a free lawn cell
+        public bool Kar(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!KAR.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 4 && List.Exists(o => o != h && o.Pk == PK_KAR && o.Play == x);
+            }
+            if (!Go(h, Join, "play", 16) && (KAR.Count >= 1 || !Go(h, x => !KAR.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_KAR;
+            if (!KAR.ContainsKey(c))
+            {
+                NbU(out double ux, out double uz);
+                KAR[c] = new KarGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Wide = KarRoom(c), T0 = Now, Th = Mr() * 6.283 };
+            }
+            return true;
+        }
+
+        // karCalc(c, t): the game worked out once a frame
+        public KarGame KarCalc(int c, double t)
+        {
+            if (!KAR.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_KAR && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Links.Clear(); S.Crown = null; S.Ph = -1; S.Q = 0;
+            double to = Math.Atan2(S.Ux, S.Uz);
+            if (P.Count < 3)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; double a = to + Math.PI + (k - .5) * 1.2, x = S.Cx + Math.Sin(a) * .3, z = S.Cz + Math.Cos(a) * .3;
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(S.Cx - x, S.Cz - z), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On) { S.On = true; S.T0 = t; S.Next = -1; if (!P.Exists(o => o.Slot == S.Bd)) S.Bd = P[(int)Math.Floor(TerraMath.Hash(c + S.Cycles, 3.3) * P.Count)].Slot; }
+            double u = t - S.T0;
+            while (u >= 13.4)
+            {
+                S.T0 += 13.4; u -= 13.4; S.Cycles++; KarN++; S.Th += 4.8;
+                if (S.Next >= 0 && P.Exists(o => o.Slot == S.Next)) { int i = S.Ord.IndexOf(S.Next); if (i >= 0) S.Ord[i] = S.Bd; S.Bd = S.Next; }
+                S.Next = -1;
+            }
+            if (!P.Exists(o => o.Slot == S.Bd)) S.Bd = P[0].Slot;
+            S.Ord = S.Ord.FindAll(sl => sl != S.Bd && P.Exists(o => o.Slot == sl));
+            foreach (var o in P) if (o.Slot != S.Bd && !S.Ord.Contains(o.Slot)) S.Ord.Add(o.Slot);
+            var B = P.Find(o => o.Slot == S.Bd);
+            int m = S.Ord.Count, ph = 0;
+            while (ph < 6 && u >= KAR_T[ph + 1]) ph++;
+            double Sm(double[] A) => TerraMath.Lerp(A[(ph + 6) % 7], A[ph], TerraMath.SStep(KAR_T[ph], KAR_T[ph] + .45, u));
+            double r = Sm(KAR_R) * (S.Wide ? 1 : .82), ay = Sm(KAR_AY), hp = Sm(KAR_HOP), turn = .8 * Math.Min(u, 4) + .8 * TerraMath.Clamp(u - 10.4, 0, 2);
+            bool walk = ph == 0 || ph == 5;
+            if (ph >= 5) S.Next = S.Ord[(int)Math.Floor(TerraMath.Hash(c + S.Cycles * 1.7, 5.5) * m)];
+            void Pos(int k, out double x, out double z, out double a) { a = S.Th + turn + 6.283 * k / m; x = S.Cx + Math.Sin(a) * r; z = S.Cz + Math.Cos(a) * r; }
+            Kid Of(int sl) => P.Find(o => o.Slot == sl);
+            int ci = S.Next >= 0 ? S.Ord.IndexOf(S.Next) : -1;
+            double cpx = 0, cpz = 0, cpa = 0;
+            if (ci >= 0) Pos(ci, out cpx, out cpz, out cpa);
+            double w = ph == 6 ? TerraMath.SStep(12.4, 13.3, u) : 0;
+            for (int k = 0; k < m; k++)
+            {
+                var o = Of(S.Ord[k]); Pos(k, out double x, out double z, out double a);
+                if (ph == 6 && k == ci)
+                {
+                    S.K[o] = new BallPose { X = TerraMath.Lerp(x, S.Cx, w), Z = TerraMath.Lerp(z, S.Cz, w), Rot = w < .85 ? Math.Atan2(S.Cx - x, S.Cz - z) : to, Tilt = 0,
+                                            Hop = Math.Abs(Math.Sin(t * 10)) * .02 * (w > 0 && w < 1 ? 1 : 0) };
+                    continue;
+                }
+                S.K[o] = new BallPose { X = x, Z = z, Rot = a + Math.PI, Tilt = ph == 2 ? .12 : 0, Hop = hp + (walk ? Math.Abs(Math.Sin(t * 7 + k * 1.3)) * .022 : 0) };
+            }
+            double bx = S.Cx, bz = S.Cz, brot = to, bhop = hp;
+            if (ph == 5)
+            {
+                brot = to + 6.283 * TerraMath.SStep(10.5, 11.6, u); bhop = Math.Abs(Math.Sin(t * 8)) * .02;
+                if (ci >= 0 && u > 11.6) { double e = .45 * TerraMath.SStep(11.6, 12.2, u); bx = TerraMath.Lerp(S.Cx, cpx, e); bz = TerraMath.Lerp(S.Cz, cpz, e); brot = Math.Atan2(cpx - S.Cx, cpz - S.Cz); }
+            }
+            else if (ph == 6 && ci >= 0)
+            {
+                bx = TerraMath.Lerp(TerraMath.Lerp(S.Cx, cpx, .45), cpx, w); bz = TerraMath.Lerp(TerraMath.Lerp(S.Cz, cpz, .45), cpz, w);
+                brot = w < .85 ? Math.Atan2(cpx - S.Cx, cpz - S.Cz) : cpa + Math.PI; bhop = Math.Abs(Math.Sin(t * 10)) * .02 * (w > 0 && w < 1 ? 1 : 0);
+            }
+            S.K[B] = new BallPose { X = bx, Z = bz, Rot = brot, Tilt = ph == 2 ? .12 : 0, Hop = bhop };
+            if (ph < 6 && m >= 3)
+                for (int k = 0; k < m; k++)
+                {
+                    Pos(k, out double px, out double pz, out _); Pos((k + 1) % m, out double qx, out double qz, out _);
+                    double d = Math.Sqrt((qx - px) * (qx - px) + (qz - pz) * (qz - pz)); if (d == 0) d = 1;
+                    double dx = (qx - px) / d, dz = (qz - pz) / d;
+                    var h1 = S.K[Of(S.Ord[k])]; var h2 = S.K[Of(S.Ord[(k + 1) % m])];
+                    S.Links.Add(new[] { px + dx * .045, land.StandY(px, pz) + ay + h1.Hop, pz + dz * .045, qx - dx * .045, land.StandY(qx, qz) + ay + h2.Hop, qz - dz * .045 });
+                }
+            {
+                var nb = S.K[B]; var Q = ph == 6 && ci >= 0 ? S.K[Of(S.Next)] : null;
+                double e = Q != null ? TerraMath.SStep(.3, .7, w) : 0, crx = Q != null ? TerraMath.Lerp(nb.X, Q.X, e) : nb.X, crz = Q != null ? TerraMath.Lerp(nb.Z, Q.Z, e) : nb.Z;
+                S.Crown = new[] { crx, land.StandY(crx, crz) + .265 + (Q != null ? TerraMath.Lerp(nb.Hop, Q.Hop, e) + Math.Sin(Math.PI * e) * .12 : nb.Hop), crz, Q != null && e > .5 ? Q.Rot : nb.Rot };
+            }
+            if (!S.Said && ph >= 3 && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(KAR_CHRON)) Toast?.Invoke(KAR_TOAST, 3.4f); }
+            S.Ph = ph; S.Q = u; S.Ct = t;
+            return S;
+        }
+
+        // karPose: where the game puts the child; one it leaves out stands in the middle
+        void KarPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = KarCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateKar250's first half: a game no one plays or goes to is dropped
+        public void DropKar()
+        {
+            List<int> gone = null;
+            foreach (var c in KAR.Keys)
+                if (!List.Exists(o => o.Pk == PK_KAR && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) KAR.Remove(c);
+        }
+
+        // updateKar250's second half: the first game with arm bars or a crown to draw (the view warps them by its cell)
+        public KarGame KarShown(double t)
+        {
+            foreach (var c in KAR.Keys)
+            {
+                var S = KarCalc(c, t);
+                if (S != null && (S.Links.Count > 0 || S.Crown != null)) return S;
+            }
+            return null;
         }
 
         // updateMore246(): a game no one plays or goes to is dropped
