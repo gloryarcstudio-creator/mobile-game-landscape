@@ -14,6 +14,7 @@
 // one end, tips toward a lone child's end and see-saws under two, the first time told in the chronicle (saw1).
 // Step U75: two children stand by the tethered goat (Pens), either side of it, and watch it.
 // Step U76: a child rides the rocking horse in its saddle, two stand at the swing boat's ends facing each other (Rides).
+// Step U77: children run round the giant strides on its ropes, flying up, and stride round the stilts' stand (Strides).
 using System;
 using System.Collections.Generic;
 
@@ -39,6 +40,7 @@ namespace TerraMir.Core
             public double X, Z, Y, Gy, Tx, Tz, Wait, Rot, Ph, Grow, Think, Pt, T0, Tilt;
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
             public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
+            public double StlPh;                         // h.stlPh: its stride on stilts
             public int Pk;                               // h.pk: the decoration kind it plays on
             public string St = "home", Next = "";
             public List<int> Path;
@@ -49,6 +51,7 @@ namespace TerraMir.Core
         public Func<int, bool> Busy;                     // the earthworks' cells (op.cells)
         public Pens Pens;                                // the goats they watch (goatS, step U75)
         public Rides Rides;                              // the rocking horses and swing boats they ride (step U76)
+        public Strides Strides;                          // the giant strides they fly on, the stilts they walk on (step U77)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -147,7 +150,7 @@ namespace TerraMir.Core
         {
             if (lands.Hidden(c)) return 0;
             int k = land.Obj[c];
-            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83) return k;
+            if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83 || k == 87 || k == 90) return k;
             if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
             return 0;
         }
@@ -236,6 +239,19 @@ namespace TerraMir.Core
                 double v = (u + h.Slot * 1.7) % 6;
                 if (v < 3.6) lift = cy - .04; else hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05;
                 return;
+            }
+            if (h.Pk == 90)
+            {
+                double a = u * .32 + h.Slot * 2.094, ph = u * 4.4 + h.Ph;
+                h.X = cx + Math.Sin(a) * .62; h.Z = cz + Math.Cos(a) * .62; h.Rot = a + Math.PI / 2; h.Tilt = Math.Sin(ph) * .06; h.StlPh = ph;
+                lift = land.StandY(h.X, h.Z) + .2 + Math.Abs(Math.Sin(ph)) * .02; return;
+            }
+            if (h.Pk == 87)
+            {
+                var s = Strides?.GiantAt(c);
+                double a = (s != null ? s.Ang : 0) + h.Slot * Math.PI / 2, L = s != null ? Strides.Lift(s, h.Slot) : 0, rr = .52 + L * .4;
+                h.X = cx + Math.Sin(a) * rr; h.Z = cz + Math.Cos(a) * rr; h.Rot = Math.Atan2(Math.Cos(a), -Math.Sin(a));
+                lift = land.StandY(h.X, h.Z) + L; return;
             }
             if (h.Pk == 82)
             {
@@ -441,6 +457,7 @@ namespace TerraMir.Core
             }
             UpdateSeesaws(dt, t);
             Rides?.Update(dt, this);   // updateRockHorses, updateSwingBoats: after the children, as in the prototype's frame
+            Strides?.Update(dt, this); // updateGiantSteps, updateStilts
         }
     }
 }

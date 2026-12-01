@@ -116,6 +116,8 @@ namespace TerraMir
             penv.View = view;
             var ridev = view.gameObject.AddComponent<RidesView>();         // step U76: the rocking horse, the swing boat
             ridev.View = view;
+            var stridev = view.gameObject.AddComponent<StridesView>();     // step U77: the giant strides' cap and ropes, the stilts
+            stridev.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
