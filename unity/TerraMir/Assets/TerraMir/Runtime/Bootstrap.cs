@@ -152,6 +152,8 @@ namespace TerraMir
             netv.View = view;
             var zayv = view.gameObject.AddComponent<ZayView>();           // step U132: the sunbeam and the pocket mirror
             zayv.View = view;
+            var melv = view.gameObject.AddComponent<MelView>();           // step U134: the chalk drawings on the paths
+            melv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

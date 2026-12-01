@@ -278,6 +278,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_GRL) h.Pt += 36;
                 if (h.Pk == PK_ZAY) h.Pt += 10;
                 if (h.Pk == PK_VYB) h.Pt += 16;
+                if (h.Pk == PK_MEL) h.Pt += 16;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -957,6 +958,7 @@ namespace TerraMir.Core
             if (PlayGrl && R() < .3 && Grl(h)) return true;             // step U131
             if (PlayZay && R() < .35 && Zay(h)) return true;            // step U132
             if (PlayVyb && R() < .3 && Vyb(h)) return true;             // step U133 (kidLuz before it needs the v177 puddles, not ported)
+            if (PlayMel && R() < .3 && Mel(h)) return true;             // step U134 (kidTsg before it is a winter game)
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1080,6 +1082,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_GRL) { GrlPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U131
             if (h.Pk == PK_ZAY) { ZayPose(h, t, pdt, c, cx, cz, out lift, out hop); return; }      // step U132
             if (h.Pk == PK_VYB) { VybPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U133
+            if (h.Pk == PK_MEL) { MelPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U134
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1369,6 +1372,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_GRL ? HoopOk() && GRL.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ZAY ? ZayOk() && ZAY.ContainsKey(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_VYB ? VybOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && VYB.ContainsKey(h.Play)
+                            : h.Pk == PK_MEL ? MelOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && MelAt(h.Play) != null
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1419,6 +1423,7 @@ namespace TerraMir.Core
             DropGrl();                 // updateGrl273 likewise (step U131; NetView draws the pairs' hands)
             UpdateZay(dt, t);          // updateZay242 (step U132; ZayView draws the spot and the mirror)
             DropVyb();                 // updateDodge239 likewise (step U133; NetView draws the balls)
+            UpdateMel(dt, t);          // updateMel320 (step U134; MelView draws the drawings)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)
