@@ -116,7 +116,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Turn(b.T, b.I, b.J), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, Turn(b.T, b.I, b.J, b.Rot), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -268,11 +268,14 @@ namespace TerraMir
             if (ghostStairMesh != null) Destroy(ghostStairMesh);
         }
 
-        // m.rotation.y = pierLayout(b).angle for the pier; three.js turns the other way round once z is mirrored
-        Quaternion Turn(string t, int i, int j)
+        // m.rotation.y = pierLayout(b).angle for the pier, b.rot (yardRot, the side with the most water) for the shipyard;
+        // three.js turns the other way round once z is mirrored
+        Quaternion Turn(string t, int i, int j, double rot = double.NaN)
         {
-            if (t != "pier") return Quaternion.identity;
-            View.Sites.PierBerth(i, j, out double a);
+            double a;
+            if (t == "pier") View.Sites.PierBerth(i, j, out a);
+            else if (t == "shipyard") a = double.IsNaN(rot) ? View.Sites.YardRot(i, j) : rot;
+            else return Quaternion.identity;
             return Quaternion.Euler(0, -(float)(a * Mathf.Rad2Deg), 0);
         }
 

@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public int Nb;               // b.nb: residents on their way to build it or building it
         public int KeepW;            // b.keepW: workers to take back after an upgrade (upgrades come later)
         public double Pop = -1;      // seconds left of the little jump when it is finished (pops, .55 s), -1 when none
+        public double Rot = double.NaN;   // b.rot: where the shipyard's slipway looks (yardRot, step U85); NaN works it out
     }
 
     public sealed class BuildKind
@@ -59,6 +60,7 @@ namespace TerraMir.Core
             { "market", new BuildKind { Name = "Рынок", Planks = 4, Stone = 2, Time = 6, Desc = "Обмен излишков на то, чего не хватает." } },   // step U38
             { "quarry", new BuildKind { Name = "Каменоломня", Wood = 5, Time = 5, Max = 2, Desc = "Каменотёсы добывают камень из скалы. Ставится рядом со скалой." } },   // step U34
             { "explorer", new BuildKind { Name = "Дом исследователей", Wood = 6, Planks = 12, Time = 6, Max = 2, One = true, Desc = "Исследователи идут к краю облаков и открывают скрытую землю на востоке." } },   // step U31
+            { "shipyard", new BuildKind { Name = "Верфь", Wood = 14, Planks = 18, Stone = 10, Time = 10, One = true, Desc = "Главное здание у воды, площадка 4×4. На верфи строят корабль, и он уплывает к далёким землям под облаками." } },   // step U85
             // the buildings of a new game: names, what restoring a ruin costs (wood, planks, stone), how long it takes
             // and what the restored place does (B[t].restore, time, ok; step U26)
             { "hall", new BuildKind { Name = "Дом управления" } },
@@ -80,8 +82,8 @@ namespace TerraMir.Core
         // (step U25: the sawmill, which the prototype lists under «Все здания», joins it until the catalogue is ported;
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
-        // step U40: the tools workshop; step U41: the weaver's and the carpenter's)
-        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer" };
+        // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
+        public static readonly string[] Menu = { "house", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "shipyard" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -232,6 +234,7 @@ namespace TerraMir.Core
             if (kind == "quarry") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Нужен дом лесорубов";
             if (kind == "sawmill") return List.Exists(b => b.T == "lumber" && b.Done) && (Folk != null ? Folk.People.Count : 0) >= 7 ? "" : "Нужны дом лесорубов и 7 жителей";
             if (kind == "explorer") return Lands.Found && (Folk != null ? Folk.People.Count : 0) >= 12 ? "" : "Нужны открытый остров и 12 жителей";
+            if (kind == "shipyard") return Lands.FoundC && (Folk != null ? Folk.People.Count : 0) >= 14 ? "" : "Нужны открытая земля на востоке и 14 жителей";   // step U85
             return "";
         }
 
@@ -319,19 +322,29 @@ namespace TerraMir.Core
             if (!Land.Inb(i - bg, j - bg) || !Land.Inb(i + 1 + bg, j + 1 + bg)) return "Здесь край карты";
             var cs = Cells(kind, i, j);
             int h = Land.Heights[Land.Idx(i, j)];
+            // wetOk: the shipyard's outer ring may stand in the water (not its middle 2×2) when the middle is on level 0
+            int c00 = Land.Idx(i, j), c10 = Land.Idx(i + 1, j), c01 = Land.Idx(i, j + 1), c11 = Land.Idx(i + 1, j + 1);
+            bool WetOk(int c) => kind == "shipyard" && h == 2 && c != c00 && c != c10 && c != c01 && c != c11 && Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Obj[c] == 0;
             foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
             if (Kinds.TryGetValue(kind, out var one) && one.One && List.Exists(o => o.T == kind)) return "Такое здание уже есть";
             foreach (int c in cs) if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
-            foreach (int c in cs) if (Land.Heights[c] < 2) return bg == 1 ? "Вся площадка 4×4 должна быть на суше" : "На воде строить нельзя";
+            foreach (int c in cs) if (Land.Heights[c] < 2 && !WetOk(c)) return kind == "shipyard" ? "Середина площадки должна быть на суше" : bg == 1 ? "Вся площадка 4×4 должна быть на суше" : "На воде строить нельзя";
             foreach (int c in cs) if (Land.Bld[c] != 0) return "Место занято";
             foreach (int c in cs) if (Land.Rock[c] != 0) return "На скале строить нельзя";
-            foreach (int c in cs) if (Land.Obj[c] != 0) return "Сначала расчистите место";
+            foreach (int c in cs) if (Land.Obj[c] != 0 && !(bg == 1 && NatObj(Land.Obj[c]))) return "Сначала расчистите место";   // a big place is cleared of trees, bushes and boulders
             foreach (int c in cs) if (Land.BridgeEnd[c] != 0) return "Здесь выход с моста";   // step U32
             foreach (int c in cs) if (Land.StairCell[c] != 0) return "Здесь стоит лестница";   // step U33
-            foreach (int c in cs) if (Land.Heights[c] != h) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
+            foreach (int c in cs) if (Land.Heights[c] != h && !WetOk(c)) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
-            if (!any) return "Жители не смогут сюда дойти";
+            if (!any && !(bg == 1 && Ring(kind, i, j, c => r0[c] == 1))) return "Жители не смогут сюда дойти";
+            if (kind == "shipyard")
+            {
+                int w0 = -1;
+                Around(i, j, bg, 1, c => { if (WaterAt(c) && !Lands.Hidden(c)) { w0 = c; return true; } return false; });
+                if (w0 < 0) return "Верфь ставят у самой воды";
+                if (!OpenWater(w0)) return "Верфи нужна открытая вода, а не пруд";
+            }
             if (kind == "fisher" && !Around(i, j, bg, 2, WaterAt)) return "Рыбацкую хижину ставят у воды";
             if (kind == "pier" && !Around(i, j, bg, 1, c => WaterAt(c) && OpenWater(c))) return "Причалу нужна открытая вода Синего пролива";
             if (kind == "quarry" && !Around(i, j, bg, 4, c => Land.Rock[c] == 1)) return "Каменоломню ставят рядом со скалой";
@@ -343,6 +356,30 @@ namespace TerraMir.Core
             foreach (int c in cs) Land.Bld[c] = 0;
             if (cut) return "Здание перекроет проход";
             return "";
+        }
+
+        // natObj(k): what a big building's place is cleared of by itself
+        public static bool NatObj(int k) => k == Flora.T_TREE || k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY || k == Flora.T_BOULDER;
+
+        // yardRot(i, j): the side of a 4×4 place with the most water in front of it (the near two rows count double),
+        // where the shipyard's slipway looks: 0 to +z, π/2 to +x, π to −z, −π/2 to −x
+        public double YardRot(int i, int j)
+        {
+            int[] sx = { 0, 1, 0, -1 }, sz = { 1, 0, -1, 0 };
+            double[] rots = { 0, Math.PI / 2, Math.PI, -Math.PI / 2 };
+            double best = 0; int bn = -1;
+            for (int s = 0; s < 4; s++)
+            {
+                int dx = sx[s], dz = sz[s], n = 0;
+                for (int d = 1; d <= 4; d++)
+                    for (int q = -1; q <= 2; q++)
+                    {
+                        int x = dx != 0 ? (dx > 0 ? i + 1 + d : i - d) : i + q, y = dz != 0 ? (dz > 0 ? j + 1 + d : j - d) : j + q;
+                        if (Land.Inb(x, y) && Land.Heights[Land.Idx(x, y)] <= 1) n += d <= 2 ? 2 : 1;
+                    }
+                if (n > bn) { bn = n; best = rots[s]; }
+            }
+            return best;
         }
 
         // around(d, fn) in placeCheck: the cells within d of the place
@@ -391,7 +428,27 @@ namespace TerraMir.Core
             var d = Kinds[kind];
             Stock.Wood -= d.Wood; Stock.Planks -= d.Planks; Stock.Stone -= d.Stone;
             var b = new Building { T = kind, I = i, J = j, Style = kind == "house" ? "cottage" : null };
+            if (kind == "shipyard") b.Rot = YardRot(i, j);   // addBuildingMesh: b.rot = yardRot(b.i, b.j)
             List.Add(b);
+            if (Big(kind))
+            {
+                // a big place is cleared of its trees, bushes and boulders, the trees' wood going to the store
+                int wd = 0, n = 0;
+                foreach (int c in Cells(kind, i, j))
+                {
+                    int k = Land.Obj[c];
+                    if (Folk != null) Folk.RegrowT[c] = 0;
+                    if (!NatObj(k)) continue;
+                    Land.Obj[c] = 0; n++;
+                    if (Folk != null) { Folk.Mark[c] = 0; Folk.Reserved.Remove(c); }
+                    if (k == Flora.T_TREE) wd += Folk.GAIN_TREE;
+                }
+                if (n > 0)
+                {
+                    Stock.Wood += wd; Land.ObjVersion++;
+                    if (wd > 0) Toast?.Invoke("Площадку под стройку расчистили: дерево +" + wd, false);
+                }
+            }
             byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
             // a buried cache under the foundation, and now and then a piece of the second collection (step U29)
             string cache = "";
@@ -436,6 +493,7 @@ namespace TerraMir.Core
             }
             else if (b.T == "market" && b.Lvl > 1) Toast?.Invoke("Рынок расширен: у торговца новые обмены", false);   // step U38
             else if (b.T == "tools") Toast?.Invoke("Мастерская готова: любая работа теперь идёт быстрее", false);   // step U40
+            else if (b.T == "shipyard") Toast?.Invoke("Готово: " + d.Name, false);   // step U85
             else if (d.Restore != null)
             {
                 if (b.T == "garden") Folk?.GardenBlooms();   // every orchard bears fruit in 2..10 s
