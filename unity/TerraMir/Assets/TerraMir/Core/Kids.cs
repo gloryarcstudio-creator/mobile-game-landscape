@@ -101,6 +101,8 @@ namespace TerraMir.Core
             public int Plk = -1;                         // h.plk: the last throw counted
             public double Zx = double.NaN, Zz, Zh;       // h.zx, h.zz, h.zh: where it chases the sunbeam, when it last stamped (step U132)
             public int Zc = -1;                          // h.zc: the cell it chases it on
+            public int TdpPh = -1;                       // h.tdp[0]: its phase at the tadpoles (TDP_SCOOP..TDP_REST; -1 not posed yet) (step U139)
+            public double TdpE, TdE;                     // h.tdp[1]: how far in the phase; h.tdE: from it to the water's edge
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -283,6 +285,7 @@ namespace TerraMir.Core
                 if (h.Pk == PK_LSH) h.Pt += 22;
                 if (h.Pk == PK_WHB) h.Pt += 26;
                 if (h.Pk == PK_BRZ) h.Pt += 10;
+                if (h.Pk == PK_TDP) h.Pt += 8;
             }
             else if (h.Next == "fest") { h.St = "fest"; h.Wait = 1 + R(); }
             else if (h.Next == "in") h.St = "in";
@@ -967,6 +970,7 @@ namespace TerraMir.Core
             if (PlayLsh && R() < .3 && Lsh(h)) return true;             // step U136
             if (PlayWhb && R() < (WHB.Count > 0 ? .85 : .25) && Whb(h)) return true;   // step U137
             if (PlayBrz && R() < .4 && Brz(h)) return true;   // step U138 (chizhik, before it in the prototype, is not ported yet)
+            if (PlayTdp && R() < .35 && Tdp(h)) return true;   // step U139
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1095,6 +1099,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_LSH) { LshPose(h, t, c, cx, cz, i, j, u, out lift, out hop); return; }  // step U136
             if (h.Pk == PK_WHB) { WhbPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U137
             if (h.Pk == PK_BRZ) { BrzPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U138
+            if (h.Pk == PK_TDP) { TdpPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U139
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1389,6 +1394,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_LSH ? LshOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_WHB ? WhbOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0 && WhbStay(h)
                             : h.Pk == PK_BRZ ? BrzOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_TDP ? TdpOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1443,6 +1449,7 @@ namespace TerraMir.Core
             UpdateHut(dt, t);          // updateHut328 (step U135; NetView draws the huts)
             UpdateWhb();               // updateWhb340 (step U137)
             UpdateBrz(dt, t);          // updateSplash225 (step U138; NetView draws the drops)
+            UpdateTdp(dt, t);          // updateTadp206 (step U139; NetView draws the jars, the tadpoles and the drops)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)
