@@ -8,7 +8,8 @@
 // hareMesh's white look tinted brown per instance (HARE_SUMMER), turned by rotation (tilt, rot, 0), grown in to 1.3, casting shadows.
 // Step U145: the deer at the edge of the woods (Core/Deer, updateDeer), turned by rotation (head's tilt, rot, 0), .85 times the
 // size as they grow in or fade, the first one with its antlers on the same matrix. Step U146: the cats by the houses (Core/Cats,
-// updateCats), 1.25 times the size, each in its coat (tinted per instance), the tail on the body at (0, .075, -.11).
+// updateCats), 1.25 times the size, each in its coat (tinted per instance), the tail on the body at (0, .075, -.11). Step U147:
+// the sheep by the weaver's and the farms (Core/Sheep, updateSheep), turned by rotation (head's tilt, rot, 0), growing in.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -22,7 +23,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh;
+        Mesh catMesh, catTailMesh, sheepMesh;
+        readonly Matrix4x4[] sheepM = new Matrix4x4[Flock.N];
         readonly Matrix4x4[] catM = new Matrix4x4[Cats.N], catTM = new Matrix4x4[Cats.N];
         readonly Vector4[] catC = new Vector4[Cats.N];
         readonly MaterialPropertyBlock catProps = new MaterialPropertyBlock();
@@ -55,6 +57,7 @@ namespace TerraMir
                 else if (b.Type == "deer_antlers") antlerMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cat") catMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cat_tail") catTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sheep") sheepMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -83,6 +86,24 @@ namespace TerraMir
             Hop();
             Graze();
             Purr();
+            Bleat();
+        }
+
+        // updateSheep's drawing: rotation (tl, rot, 0) in XYZ order, scale max(.01, grow)
+        void Bleat()
+        {
+            var flock = View.Flock;
+            if (flock == null || sheepMesh == null) return;
+            flock.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = 0;
+            foreach (var h in flock.List)
+            {
+                if (h.B == null || !h.Ok) continue;
+                flock.Pose(h, out double x, out double y, out double z);
+                var q = Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
+                sheepM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
+            }
+            if (n > 0) Graphics.DrawMeshInstanced(sheepMesh, 0, mat, sheepM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateCats' drawing: rotation (0, rot, 0), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the
