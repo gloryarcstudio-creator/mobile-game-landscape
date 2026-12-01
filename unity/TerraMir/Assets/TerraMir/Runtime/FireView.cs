@@ -42,7 +42,7 @@ namespace TerraMir
         }
 
         // glowTex as a disc in the XY plane: white at the centre, .6 at three tenths out, nothing at the rim
-        static Mesh Disc(float r, int n)
+        internal static Mesh Disc(float r, int n)
         {
             var v = new Vector3[1 + 2 * n]; var col = new Color[v.Length]; var tri = new int[n * 9];
             v[0] = Vector3.zero; col[0] = Color.white;

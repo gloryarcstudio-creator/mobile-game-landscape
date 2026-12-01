@@ -33,6 +33,7 @@ namespace TerraMir
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
         public FishRacks FishRacks { get; private set; }   // step U53: the fish racks and the wind chimes
         public Crafts Crafts { get; private set; }         // step U54: the pottery wheel and the spinning wheel
+        public Smithy Smithy { get; private set; }         // step U55: the anvil and the grindstone
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -95,6 +96,7 @@ namespace TerraMir
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
             FishRacks = new FishRacks(Folk, Lands, Decor) { NearCam = Tables.NearCam, Wind = Tables.Wind };   // step U53
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
+            Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

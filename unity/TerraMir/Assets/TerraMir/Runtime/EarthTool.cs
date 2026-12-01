@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U54";
+        public const string Cycle = "U55";
 
         public LandView View;
         public CameraRig Rig;
@@ -85,6 +85,7 @@ namespace TerraMir
             View.Tables.Toast += (msg, secs) => Toast(msg, false, secs);   // step U52: tea at the samovar, a game of checkers
             View.FishRacks.Toast += (msg, secs) => Toast(msg, false, secs);   // step U53: fish on the rack
             View.Crafts.Toast += (msg, secs) => Toast(msg, false, secs);      // step U54: a jug, a skein
+            View.Smithy.Toast += (msg, secs) => Toast(msg, false, secs);      // step U55: a horseshoe, a sharp axe
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });

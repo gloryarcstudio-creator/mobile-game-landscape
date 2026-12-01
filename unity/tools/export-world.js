@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -96,6 +96,11 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __crafts(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g,white)=>{ if(!g||g.index||!white&&!g.attributes.color) throw new Error("no flat mesh for "+t);' +
     '   const pos=Array.from(g.attributes.position.array); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:white?pos.map(()=>1):Array.from(g.attributes.color.array)}; };' +
     '   return [one("disc",potDisc.geometry),one("clay",potClay.geometry),one("jug",potDone.geometry,true),one("wheel",wheelM.geometry),one("yarn",yarnM.geometry,true)]; },' +
+    // the smith's hammer (hamM), the horseshoe (shoeM) and the forge's glow box (anvGlow), both white: coloured per
+    // instance), the grindstone's wheel (grWheelM) and the axe held to it (grAxeM), step U55
+    ' __smithy(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g0,white)=>{ const g=g0&&g0.index?g0.toNonIndexed():g0; if(!g||!white&&!g.attributes.color) throw new Error("no flat mesh for "+t);' +
+    '   const pos=Array.from(g.attributes.position.array); return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col:white?pos.map(()=>1):Array.from(g.attributes.color.array)}; };' +
+    '   return [one("hammer",hamM.geometry),one("shoe",shoeM.geometry,true),one("forge",anvGlow.geometry,true),one("stone",grWheelM.geometry),one("blade",grAxeM.geometry)]; },' +
     // the lit windows and door light of the evening (step U30): WIN and DOORP as they stand after hkFill, by building key
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
@@ -148,6 +153,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const tables = await page.evaluate(() => window.__game.__tables());
   const racks = await page.evaluate(() => window.__game.__racks());
   const crafts = await page.evaluate(() => window.__game.__crafts());
+  const smithy = await page.evaluate(() => window.__game.__smithy());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -184,6 +190,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('tablemesh.bytes', tables);         // the checkers pieces and the samovar's steam puff (step U52)
   writeTMB('rackmesh.bytes', racks);           // the drying fish, its string, a wind chime's tube (step U53)
   writeTMB('craftmesh.bytes', crafts);         // the pottery wheel's disc, clay and jug, the spinning wheel and its skein (step U54)
+  writeTMB('smithmesh.bytes', smithy);         // the hammer, the horseshoe, the forge's glow, the grindstone and its axe (step U55)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));
