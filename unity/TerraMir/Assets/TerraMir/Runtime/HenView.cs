@@ -22,7 +22,8 @@
 // Step U156: the water lilies on dug ponds (Core/Lilies, updateLilies), on the bobbing water, turning a little, no shadows.
 // Step U157: the frogs on the lilies (Core/Frogs, updateFrogs), turned about y, their throats puffing (scale) as they croak.
 // Step U158: the storks at the stork nests (Core/Storks, updateStorks): standing ones turned about y, flying ones banked, wings
-// beating (scale x); all cast shadows.
+// beating (scale x); all cast shadows. Step U159: the owl in the evening (Core/Owl, updateOwl), turned by owlD (YXZ), 1.3 times
+// the size, its wings beating as it flies; its eyes unlit (Shaders/Eyes) so they shine in the dusk.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,7 +37,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh;
+        Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
         readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
         readonly Matrix4x4[] lilyM = new Matrix4x4[Lilies.N];
@@ -99,12 +101,16 @@ namespace TerraMir
                 else if (b.Type == "frog") frogMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stork") storkMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stork_flying") storkFlyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "owl") owlMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "owl_eyes") owlEyeMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
             var hc = Lin(Hares.SUMMER);
             for (int k = 0; k < Hares.N; k++) hareC[k] = hc;
             var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
+            var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
+            eyeMat = new Material(eyes != null ? eyes : shader);
             if (blob != null) { dfWingMat = new Material(blob) { enableInstancing = true }; dfWingMat.SetVector(ColorId, new Vector4(1, 1, 1, .45f)); }
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
@@ -141,6 +147,22 @@ namespace TerraMir
             Float();
             Leap();
             Nest();
+            Hoot();
+        }
+
+        // updateOwl's drawing: owlD in YXZ order (look about y, then pitch about x), the body 1.3 times the size and its wings'
+        // beat in scale x while it flies, casting a shadow; the eyes on the same place, unlit
+        void Hoot()
+        {
+            var owl = View.Owl;
+            if (owl == null || owlMesh == null) return;
+            owl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!owl.Shown) return;
+            var at = LandView.ToWorld(owl.X, owl.Y, owl.Z);
+            var q = Quaternion.AngleAxis(-(float)owl.Look * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)owl.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Owl.SCALE;
+            Graphics.DrawMesh(owlMesh, Matrix4x4.TRS(at, q, new Vector3((float)owl.Sx, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (owlEyeMesh != null) Graphics.DrawMesh(owlEyeMesh, Matrix4x4.TRS(at, q, Vector3.one * s), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateStorks' drawing (dummy, XYZ with no x turn): the standing ones turned about y, the flying ones turned about y and
