@@ -120,14 +120,7 @@ namespace TerraMir.Core
         // nbU(): the way from the camera's target to the camera, on the ground
         void NbU(out double ux, out double uz) { double y = CamYaw(); ux = Math.Sin(y); uz = Math.Cos(y); }
 
-        // zayFree(c, x, z): a point of the cell itself, or of a free neighbour as high (no shore, nothing on it)
-        bool ZayFree(int c, double x, double z)
-        {
-            int q = CellAt(x, z);
-            if (q == c) return true;
-            return Hgt(q) == Hgt(c) && land.Obj[q] == 0 && land.Bld[q] == 0 && land.Rock[q] == 0 && !sites.WaterAt(q) && land.StairCell[q] == 0
-                   && land.BridgeAt[q] == 0 && !lands.Hidden(q) && !folk.IsShore(q);
-        }
+        // zayFree(c, x, z): KidsSun.cs (step U132)
 
         // morPt(S, k, n): the k-th of n figures' place
         static void MorPt(MorGame S, int k, int n, out double x, out double z)
