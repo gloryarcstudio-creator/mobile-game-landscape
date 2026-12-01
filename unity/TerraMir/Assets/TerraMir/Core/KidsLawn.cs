@@ -10,6 +10,13 @@
 // in it (Core/Puppets), two to a cell, stand side by side facing it and bob now and then, jumping as they laugh.
 // Step U116: the story bench (kidStory): a child runs to a bench with a teller on it and room, 24 steps away at most (the
 // playground's way, after the named games, goes 16), and listens there as before (pk 88).
+// Step U117: hide-and-seek (kidHide, hsSpots, hsLine, hsPose, hsFind, updateHide): one game at a time, a while after the
+// last (20 s at the start, 50-90 s after each). A child at home picks a base near its house (one of eight cells tried) with
+// two or more hiding places within three cells: a free cell beside a tree, bush, rock or house, seen straight from the base
+// over level, free land; two or three friends at home within 9 join it (24 steps away at most). They gather round the base,
+// the seeker counts to ten facing away while the others run and crouch at their places (10 s at most), then it walks to
+// each in turn (round by the base when the way is not straight), the one found runs back; the first find goes into the
+// chronicle. The game ends 2.5 s after the last is found (45 s of seeking at most), or when the seeker or all but one leave.
 using System;
 using System.Collections.Generic;
 
@@ -41,6 +48,30 @@ namespace TerraMir.Core
         public Puppets Puppets;                          // the shows they watch and laugh at
         static readonly int[] SEAT_X = { 0, -1, 1 };     // the places before a booth, banLocal(c, x, 1)
         public bool StoryWalk;                           // kidTryPlay tries the story bench (LandView sets it, as Leapfrog)
+        public const int PK_HIDE = 1015;                 // h.pk 'hide': hide-and-seek (step U117)
+        public const string HIDE_CHRON = "hide1";        // «Дети впервые играли в прятки»
+        public const string HIDE_TOAST = "Нашёлся! Дети играют в прятки";
+        // a hiding place: where the child crouches, facing what it hides behind, on cell C
+        public sealed class HideSpot { public double X, Z, Rot; public int C; }
+        // hsG: the base cell and its middle, the team (the seeker first), their places, where each is (P) and how it goes
+        // (St: gather, run, hid, found, home), the phase (Ph: gather, count, seek, end, over) and its time, the one sought,
+        // the count, the way the seeker faces while counting, and whether it goes round by the base to the one sought
+        public sealed class HideGame
+        {
+            public int B, Tgt = -1, Cnt, ViaT;
+            public double Bx, Bz, Face, T;
+            public string Ph = "gather";
+            public bool? Via;
+            public readonly List<Kid> Team = new List<Kid>();
+            public readonly List<HideSpot> Spot = new List<HideSpot>();
+            public readonly List<double[]> P = new List<double[]>();
+            public readonly List<string> St = new List<string>();
+        }
+        public HideGame HsG;                             // hsG: the game going on
+        public double HsCool = 20;                       // hsCool: till the next may start
+        public int HsGames, HsFound;
+        public bool PlayHide;                            // kidTryPlay tries hide-and-seek (LandView sets it, as Leapfrog)
+        public Func<int, bool> NearCam;                  // nearCam(c): a find near the camera is told now and then
 
         // the other children playing pk (on c, when given) or on their way to
         int Playing(Kid h, int pk, int c = -1)
@@ -214,6 +245,263 @@ namespace TerraMir.Core
             if (S.Count == 0) return false;
             if (!Go(h, x => S.Contains(x), "play", 24)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = Folk.T_STORY;
+            return true;
+        }
+
+        // Array.sort with a coin for a comparer (()=>Math.random()-.5): each moved back past those the coin puts after it, so
+        // a coin that always says .5 keeps the order
+        void RandSort<T>(List<T> a)
+        {
+            for (int n = 1; n < a.Count; n++)
+            {
+                var y = a[n]; int b = n - 1;
+                while (b >= 0 && Mr() - .5 > 0) { a[b + 1] = a[b]; b--; }
+                a[b + 1] = y;
+            }
+        }
+
+        // hsLine(B, x0, z0, x1, z1, S, S0): every .15 along the way, a cell as high as the base, free and shown (the base, the
+        // place's cell and S0 aside)
+        bool HsLine(int B, double x0, double z0, double x1, double z1, int S, int S0)
+        {
+            int H0 = Hgt(B);
+            double d = Hyp(x1 - x0, z1 - z0);
+            int n = Math.Max(1, (int)Math.Ceiling(d / .15));
+            for (int k = 0; k <= n; k++)
+            {
+                double x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n;
+                int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
+                if (!land.Inb(i, j)) return false;
+                int e = land.Idx(i, j);
+                if (e == B || e == S || e == S0) continue;
+                if (Hgt(e) != H0 || land.Bld[e] != 0 || land.Obj[e] != 0 || land.Rock[e] != 0 || land.BridgeAt[e] != 0 || land.StairCell[e] != 0 || lands.Hidden(e)) return false;
+            }
+            return true;
+        }
+
+        // hsSpots(B): within three cells (not next to the base), each free cell as high with a tree, bush, rock or house
+        // beside it (the first side so in DIRS' order) seen straight from the base: .3 toward it, facing it; shuffled
+        public List<HideSpot> HsSpots(int B)
+        {
+            int bi = B % land.W, bj = B / land.W;
+            double bx = bi + .5, bz = bj + .5;
+            var L = new List<HideSpot>();
+            for (int j = bj - 3; j <= bj + 3; j++)
+                for (int i = bi - 3; i <= bi + 3; i++)
+                {
+                    if (!land.Inb(i, j)) continue;
+                    int e = land.Idx(i, j);
+                    if (e == B || Hgt(e) != Hgt(B) || land.Obj[e] != 0 || land.Rock[e] != 0 || land.Bld[e] != 0 || land.BridgeAt[e] != 0 || land.StairCell[e] != 0 || lands.Hidden(e)) continue;
+                    if (Hyp(i - bi, j - bj) < 1.4) continue;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int a = i + HDX[q], b = j + HDZ[q];
+                        if (!land.Inb(a, b)) continue;
+                        int o = land.Idx(a, b);
+                        if (!(land.Obj[o] != 0 || land.Bld[o] != 0 || land.Rock[o] != 0)) continue;
+                        double x = i + .5 + HDX[q] * .3, z = j + .5 + HDZ[q] * .3;
+                        if (HsLine(B, bx, bz, x, z, e, -1)) { L.Add(new HideSpot { X = x, Z = z, Rot = Math.Atan2(HDX[q], HDZ[q]), C = e }); break; }
+                    }
+                }
+            RandSort(L);
+            return L;
+        }
+
+        // kidHide(h)
+        public bool Hide(Kid h)
+        {
+            if (HsG != null || HsCool > 0 || EveNow() > .55 || Rain != null && Rain(.2) || h.B == null) return false;
+            var bd = h.B; var C = new List<int>();
+            for (int j = bd.J - 3; j <= bd.J + 4; j++)
+                for (int i = bd.I - 3; i <= bd.I + 4; i++)
+                {
+                    if (!land.Inb(i, j)) continue;
+                    int e = land.Idx(i, j);
+                    if (Hgt(e) >= 2 && land.Obj[e] == 0 && land.Rock[e] == 0 && land.Bld[e] == 0 && land.BridgeAt[e] == 0 && land.StairCell[e] == 0 && !lands.Hidden(e)) C.Add(e);
+                }
+            RandSort(C);
+            int B = -1; List<HideSpot> S = null;
+            for (int k = 0; k < C.Count && k < 8; k++) { var sp = HsSpots(C[k]); if (sp.Count >= 2) { B = C[k]; S = sp; break; } }
+            if (B < 0) return false;
+            double bx = B % land.W + .5, bz = B / land.W + .5;
+            var team = new List<Kid> { h }; var paths = new List<List<int>>();
+            var p0 = folk.BfsPath(CellAt(h.X, h.Z), x => x == B);
+            if (p0 == null || p0.Count > 24) return false;
+            paths.Add(p0);
+            foreach (var o in List)
+            {
+                if (team.Count >= 1 + Math.Min(3, S.Count)) break;
+                if (o == h || o.B == null || !o.Ok || o.St != "home" || Hyp(o.X - bx, o.Z - bz) > 9) continue;
+                var p = folk.BfsPath(CellAt(o.X, o.Z), x => x == B);
+                if (p != null && p.Count <= 24) { team.Add(o); paths.Add(p); }
+            }
+            if (team.Count < 3) return false;
+            var G = new HideGame { B = B, Bx = bx, Bz = bz };
+            double ax = 0, az = 0;
+            for (int k = 0; k < team.Count; k++)
+            {
+                var o = team[k]; o.Path = paths[k]; o.Pi = 0; o.Next = "play"; o.St = "walk"; o.Play = B; o.Pk = PK_HIDE;
+                G.Team.Add(o); G.P.Add(null); G.St.Add("gather"); G.Spot.Add(k == 0 ? null : S[k - 1]);
+                if (k > 0) { ax = ax + S[k - 1].X - bx; az = az + S[k - 1].Z - bz; }
+            }
+            G.Face = Math.Atan2(-ax, -az); HsG = G; HsGames++;
+            return true;
+        }
+
+        // hsAlive(h): in the game going on
+        public bool HsAlive(Kid h) => HsG != null && HsG.Team.Contains(h) && HsG.Ph != "over";
+
+        // hsMove(P, x, z, sp): sp nearer to x, z; how far is left
+        static double HsMove(double[] P, double x, double z, double sp)
+        {
+            double dx = x - P[0], dz = z - P[1], d = Hyp(dx, dz);
+            if (d < 1e-4) return 0;
+            double s = Math.Min(d, sp); P[0] += dx / d * s; P[1] += dz / d * s;
+            return d - s;
+        }
+
+        // the ring round the base behind the seeker
+        static void HsRing(HideGame G, double a, out double x, out double z)
+        {
+            x = G.Bx + Math.Sin(G.Face + Math.PI + a) * .32; z = G.Bz + Math.Cos(G.Face + Math.PI + a) * .32;
+        }
+
+        // hsPose(h, t, dt)
+        void HidePose(Kid h, double t, double dt, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var G = HsG;
+            if (G == null) return;
+            int i = G.Team.IndexOf(h);
+            if (i < 0) return;
+            if (G.P[i] == null) G.P[i] = new[] { h.X, h.Z };
+            var P = G.P[i]; double crouch = 0;
+            if (G.Ph == "gather" || G.Ph == "end" || G.St[i] == "home")
+            {
+                double rx, rz;
+                if (i == 0) { rx = G.Bx; rz = G.Bz; } else HsRing(G, (i - 2) * .8, out rx, out rz);
+                double left = HsMove(P, rx, rz, (G.St[i] == "found" || G.St[i] == "home" ? 1.4 : 1) * dt);
+                h.Rot = Math.Atan2(G.Bx - P[0], G.Bz - P[1]);
+                if (i == 0) h.Rot = G.Face + Math.PI;
+                if (left < .02 && G.St[i] == "found") G.St[i] = "home";
+                if (G.Ph == "end" || G.St[i] == "home") hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .08;
+            }
+            else if (G.Ph == "count")
+            {
+                if (i == 0) { HsMove(P, G.Bx, G.Bz, dt); h.Rot = G.Face; h.Tilt = .35; }
+                else
+                {
+                    var S = G.Spot[i];
+                    double left = HsMove(P, S.X, S.Z, 1.3 * dt);
+                    h.Rot = left > .02 ? Math.Atan2(S.X - P[0], S.Z - P[1]) : S.Rot;
+                    if (left < .02) G.St[i] = "hid"; else hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
+                }
+            }
+            else if (G.Ph == "seek")
+            {
+                if (i == 0)
+                {
+                    var S = G.Tgt >= 0 ? G.Spot[G.Tgt] : null;
+                    if (S != null)
+                    {
+                        if (G.Via == null || G.ViaT != G.Tgt) { G.ViaT = G.Tgt; G.Via = !HsLine(G.B, P[0], P[1], S.X, S.Z, S.C, CellAt(P[0], P[1])); }
+                        double tx = G.Via == true ? G.Bx : S.X, tz = G.Via == true ? G.Bz : S.Z, dx = tx - P[0], dz = tz - P[1], d = Hyp(dx, dz);
+                        if (G.Via == true && d < .05) G.Via = false;
+                        if (G.Via == true || d > .26) { HsMove(P, tx, tz, .8 * dt + .001); h.Rot = Math.Atan2(dx, dz) + Math.Sin(t * 3) * .25; hop = Math.Abs(Math.Sin(t * 10)) * .03; }
+                        else HsFind(G);
+                    }
+                }
+                else if (G.St[i] == "hid") { var S = G.Spot[i]; P[0] = S.X; P[1] = S.Z; h.Rot = S.Rot; }
+                else if (G.St[i] == "found")
+                {
+                    HsRing(G, (i - 2) * .8, out double rx, out double rz);
+                    double left = HsMove(P, rx, rz, 1.4 * dt);
+                    h.Rot = Math.Atan2(rx - P[0], rz - P[1]); hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .06;
+                    if (left < .02) G.St[i] = "home";
+                }
+            }
+            if (G.St[i] == "hid" && (G.Ph == "count" || G.Ph == "seek")) { crouch = .07; h.Tilt = .55; }
+            double bw = TerraMath.Wdx(G.Bx, G.Bz), bwz = TerraMath.Wdz(G.Bx, G.Bz);
+            h.X = P[0] + TerraMath.Wdx(P[0], P[1]) - bw; h.Z = P[1] + TerraMath.Wdz(P[0], P[1]) - bwz;
+            lift = land.StandY(P[0], P[1]) - crouch;
+        }
+
+        // the first of the team still hidden, -1 when none
+        static int HsNext(HideGame G)
+        {
+            for (int q = 1; q < G.St.Count; q++) if (G.St[q] == "hid") return q;
+            return -1;
+        }
+
+        // hsFind(G): the one sought is found; the next, or the end
+        void HsFind(HideGame G)
+        {
+            G.St[G.Tgt] = "found"; HsFound++;
+            bool near = NearCam != null && NearCam(G.B);
+            if (folk.ChronOnce(HIDE_CHRON) || near && Mr() < .3) Toast?.Invoke(HIDE_TOAST, 2.8f);
+            G.Tgt = HsNext(G);
+            if (G.Tgt < 0) { G.Ph = "end"; G.T = 0; }
+        }
+
+        bool HsLive(HideGame G, Kid h) => List.Contains(h) && h.B != null && h.Ok && h.Pk == PK_HIDE && h.Play == G.B && (h.St == "play" || h.St == "walk" && h.Next == "play");
+
+        static void HsDrop(HideGame G, int q) { G.Team.RemoveAt(q); G.Spot.RemoveAt(q); G.P.RemoveAt(q); G.St.RemoveAt(q); }
+
+        // hsEnd(): the children go home; the next game waits 50-90 s
+        void HsEnd()
+        {
+            var G = HsG;
+            if (G == null) return;
+            G.Ph = "over";
+            foreach (var h in G.Team) if (h.St == "play" && h.Pk == PK_HIDE) h.Pt = 0;
+            HsG = null; HsCool = 50 + Mr() * 40;
+        }
+
+        // updateHide(dt, t): after the children are posed
+        public void UpdateHide(double dt, double t)
+        {
+            var G = HsG;
+            if (G == null) { if (HsCool > 0) HsCool -= dt; return; }
+            G.T += dt;
+            if (!HsLive(G, G.Team[0])) { HsEnd(); return; }
+            for (int q = G.Team.Count - 1; q > 0; q--)
+                if (!HsLive(G, G.Team[q])) { HsDrop(G, q); if (G.Tgt == q) G.Tgt = -1; else if (G.Tgt > q) G.Tgt--; }
+            if (G.Team.Count < 2) { HsEnd(); return; }
+            foreach (var h in G.Team) if (h.St == "play") h.Pt = Math.Max(h.Pt, 2);
+            if (G.Ph == "gather")
+            {
+                int here = 0;
+                foreach (var o in G.Team) if (o.St == "play") here++;
+                if (here == G.Team.Count && G.T > 1.2 || G.T > 14)
+                {
+                    for (int q = G.Team.Count - 1; q > 0; q--)
+                        if (G.Team[q].St != "play") { var o = G.Team[q]; o.Play = -1; if (!Go(o, Near(o), "home", 40)) o.Ok = false; HsDrop(G, q); }
+                    if (G.Team.Count < 2 || G.Team[0].St != "play") { HsEnd(); return; }
+                    G.Ph = "count"; G.T = 0; G.Cnt = 0;
+                    for (int q = 1; q < G.Team.Count; q++) G.St[q] = "run";
+                }
+            }
+            else if (G.Ph == "count")
+            {
+                if (G.T > G.Cnt + .6 && G.Cnt < 10) G.Cnt++;
+                if (G.T > 6.5 && (HsAllHid(G) || G.T > 10))
+                {
+                    for (int q = 1; q < G.Team.Count; q++) G.St[q] = "hid";
+                    G.Ph = "seek"; G.T = 0; G.Tgt = HsNext(G);
+                    if (G.Tgt < 0) { G.Ph = "end"; G.T = 0; }
+                }
+            }
+            else if (G.Ph == "seek")
+            {
+                if (G.Tgt < 0 || G.St[G.Tgt] != "hid") { G.Tgt = HsNext(G); if (G.Tgt < 0) { G.Ph = "end"; G.T = 0; } }
+                if (G.T > 45) { G.Ph = "end"; G.T = 0; }
+            }
+            else if (G.Ph == "end" && G.T > 2.5) HsEnd();
+        }
+
+        static bool HsAllHid(HideGame G)
+        {
+            for (int q = 1; q < G.St.Count; q++) if (G.St[q] != "hid") return false;
             return true;
         }
 
