@@ -59,7 +59,10 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     // decormesh.bytes the whole look of each one that is not a rare (DECOR_MESH[t], moving parts at rest), the fence post and rail
     ' __decor(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], ks=Object.keys(DECOR), one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for decor "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
-    '   const meshes=ks.filter(k=>!DECOR[k].rare&&DECOR[k].t!==14).map(k=>one("dec_"+DECOR[k].t,DECOR_MESH[DECOR[k].t].geometry)).concat([one("dec_14",fenceMesh.geometry),one("dec_rail",railMesh.geometry)]);' +
+    // and, for the kinds whose moving parts are drawn by their own views (steps U51-U59), the bare look refreshObjects places
+    // (bare_<t>: DECOn_MESH without those parts), so that they are not drawn twice (step U60)
+    '   const BARE={54:DECO11_MESH[1],59:DECO13_MESH[0],62:DECO14_MESH[0],64:DECO14_MESH[2],67:DECO15_MESH[2],69:DECO16_MESH[1],73:DECO17_MESH[2],74:DECO18_MESH[0],76:DECO18_MESH[2],79:DECO19_MESH[2],80:DECO20_MESH[0],84:DECO21_MESH[1],91:DECO23_MESH[2]};' +
+    '   const meshes=ks.filter(k=>!DECOR[k].rare&&DECOR[k].t!==14).map(k=>one("dec_"+DECOR[k].t,DECOR_MESH[DECOR[k].t].geometry)).concat([one("dec_14",fenceMesh.geometry),one("dec_rail",railMesh.geometry)],Object.keys(BARE).map(t=>one("bare_"+t,BARE[t].geometry)));' +
     '   return {kinds:ks.map(k=>{ const d=DECOR[k]; return {k,name:d.name,desc:d.desc||"",wood:d.wood|0,planks:d.planks|0,stone:d.stone|0,t:d.t,rare:!!d.rare}; }),' +
     '     groups:DECOR_GROUPS.map(g=>({name:g[0],keys:g[1].slice()})),fresh:NEW_DEC.slice(),meshes}; },' +
     // the farm's animals (step U45): henMesh's merged look, front +z, feet at y 0; the rooster (step U46) and its wing
@@ -207,7 +210,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('buildings.bytes', blds);
   writeTMB('harbour.bytes', bay);
   writeTMB('restored.bytes', restored);   // the restored ruins at their ruins' places, then the mill's sails (i = j = -1)
-  writeTMB('decormesh.bytes', decor.meshes);  // dec_<t> for each decoration, dec_rail for the fence's rails (step U42)
+  writeTMB('decormesh.bytes', decor.meshes);  // dec_<t> for each decoration, dec_rail for the fence's rails (step U42), bare_<t> (step U60)
   writeTMB('firemesh.bytes', fire);            // the fire pit's flames and the accordion (step U50)
   writeTMB('pastimemesh.bytes', pastimes);     // the axes and the telescope's tube (step U51)
   writeTMB('tablemesh.bytes', tables);         // the checkers pieces and the samovar's steam puff (step U52)

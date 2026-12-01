@@ -162,7 +162,7 @@ namespace TerraMir.Tests
         public void TheMeshes()
         {
             var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/decormesh").bytes);
-            Assert.AreEqual(81, list.Count, "80 decorations and the fence's rail");
+            Assert.AreEqual(81, list.Count(m => m.Type.StartsWith("dec_")), "80 decorations and the fence's rail");
             var by = list.ToDictionary(m => m.Type, m => m.N);
             Assert.AreEqual(492, by["dec_10"]);
             Assert.AreEqual(72, by["dec_14"], "the fence post");
@@ -170,6 +170,15 @@ namespace TerraMir.Tests
             Assert.AreEqual(4572, by["dec_56"], "the apple tree, its moving parts at rest");
             foreach (var d in decor.Set.kinds.Where(kd => !kd.rare)) Assert.IsTrue(by.ContainsKey("dec_" + d.t), d.k);
             foreach (var m in list) Assert.AreEqual(0, m.N % 3, m.Type);
+            // step U60: bare looks of the kinds whose moving parts have their own views, as refreshObjects places them
+            int[] bareT = { 54, 59, 62, 64, 67, 69, 73, 74, 76, 79, 80, 84, 91 };
+            int[] bareN = { 588, 696, 1596, 240, 276, 1380, 552, 840, 1800, 1404, 1428, 1392, 504 };
+            CollectionAssert.AreEquivalent(bareT.Select(t => "bare_" + t), list.Where(m => m.Type.StartsWith("bare_")).Select(m => m.Type));
+            for (int q = 0; q < bareT.Length; q++)
+            {
+                Assert.AreEqual(bareN[q], by["bare_" + bareT[q]], "bare_" + bareT[q]);
+                Assert.Less(by["bare_" + bareT[q]], by["dec_" + bareT[q]], "without its moving parts");
+            }
         }
 
         [Test]

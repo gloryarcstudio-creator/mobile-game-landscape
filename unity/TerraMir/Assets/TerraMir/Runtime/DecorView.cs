@@ -1,6 +1,8 @@
 // Draws the decorations (step U42) as refreshObjects places them: each one's whole look from decormesh.bytes (exported from
 // the prototype's DECOR_MESH; the parts that move there stand still here for now) on its cell at the ground's height,
 // turned by decRot; a fence is a post with a rail to each neighbouring fence. Flat shaded like matFlat, GPU instanced.
+// The kinds whose moving parts their own views draw (steps U51-U59) stand without those parts, as refreshObjects places
+// them (bare_<t>, step U60); the one being moved floats whole.
 // While one is being moved (step U43) it leaves its cell and floats over the cell under the finger (ghostDecor) above a
 // green or red ring (ghostTile). A rocking chair (step U49) is drawn every frame, rocking as updateRockers turns it.
 using System.Collections.Generic;
@@ -14,7 +16,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        sealed class Kind { public Mesh Mesh; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }
+        sealed class Kind { public Mesh Mesh, Whole; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }   // placed (bare where there is one), whole
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat;
@@ -31,11 +33,14 @@ namespace TerraMir
             var blob = Shader.Find("TerraMir/Blob");
             if (blob != null) { ringMat = new Material(blob); ring = Ring(.3f, .47f, 24); }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            var bare = new Dictionary<int, Mesh>();
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
+                if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
-                if (t != 0) kinds[t] = new Kind { Mesh = BuildingView.ToMesh(b, gamma) };
+                if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
             }
+            foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>
@@ -99,7 +104,7 @@ namespace TerraMir
             if (decor.Lifted < 0 || c < 0 || !kinds.TryGetValue(decor.LiftedT, out var k)) return;
             decor.Pose(c, out double x, out _, out double z, out _);
             double y = System.Math.Max(land.CurY[c], LandShape.WATER);
-            Graphics.DrawMesh(k.Mesh, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Graphics.DrawMesh(k.Whole, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (ring == null) return;
             var col = Lin(decor.OverWhy.Length > 0 ? 0xff7d63 : 0x8be28a); col.a = .9f;
             ringMat.SetVector(ColorId, col);
