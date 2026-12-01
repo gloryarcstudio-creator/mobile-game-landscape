@@ -217,7 +217,7 @@ namespace TerraMir.Core
                     Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1),
                 });
             sites.IndexBuildings();
-            foreach (var b in sites.List) if (b.T == "shipyard") b.Rot = sites.YardRot(b.I, b.J);   // addBuildingMesh: b.rot = yardRot (step U85)
+            foreach (var b in sites.List) if (b.T == "shipyard" || b.T == "boats") b.Rot = sites.YardRot(b.I, b.J);   // addBuildingMesh: b.rot = yardRot (steps U85, U98)
 
             var st = works.Stock;
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);

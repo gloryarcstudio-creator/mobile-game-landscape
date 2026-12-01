@@ -296,7 +296,7 @@ namespace TerraMir
         {
             double a;
             if (t == "pier") View.Sites.PierBerth(i, j, out a);
-            else if (t == "shipyard") a = double.IsNaN(rot) ? View.Sites.YardRot(i, j) : rot;
+            else if (t == "shipyard" || t == "boats") a = double.IsNaN(rot) ? View.Sites.YardRot(i, j) : rot;   // the boat station too (step U98)
             else return Quaternion.identity;
             return Quaternion.Euler(0, -(float)(a * Mathf.Rad2Deg), 0);
         }

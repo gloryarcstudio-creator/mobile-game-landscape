@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U97";
+        public const string Cycle = "U98";
 
         public LandView View;
         public CameraRig Rig;
@@ -382,7 +382,7 @@ namespace TerraMir
             if (msg == Windmill.READY) return 5.2f;
             if (msg == Construction.INN_OPEN) return 6.4f;
             if (msg == Construction.STABLE_OPEN) return 5.6f;
-            if (msg == Construction.NHALL_OPEN) return 6f;
+            if (msg == Construction.NHALL_OPEN || msg == Construction.BOATS_OPEN) return 6f;
             if (msg.StartsWith("Мельница снова") || msg.StartsWith("Старая каменоломня снова")) return 4f;
             if (msg.StartsWith("Маяк снова")) return 5f;
             if (msg.StartsWith("Беседка") || msg.StartsWith("Смотровая башня") || msg.StartsWith("Сад ожил")) return 4.5f;
