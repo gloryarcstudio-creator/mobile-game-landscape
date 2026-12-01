@@ -54,6 +54,12 @@
 // the gap (1 s), the hit (.4 s): the chain breaks (the two stagger aside, the runner leads one of them home) or holds (the
 // runner bounces back and joins that line), regroup (1 s), the end (.8 s); the other team calls next. The first hit seen near
 // the camera goes into the chronicle (cep1) and is told.
+// Step U128: «Удочка» (kidUdo, udoPlan, udoPos, udoCalc, udoPose, updateUdo266; the prototype's v266): as «Гуси-лебеди»,
+// four to six children: the leader in the middle swings a rope with a bag low round the ground, the rest on a ring (kept in
+// their order round the middle, evenly spaced) jump it as it passes. A round (draws: the ring's start when it has no places
+// yet, three to six turns, the one caught): to place (1 s), the spin speeding up, the catch (.5 s: the rope stops short of
+// the one who missed, it staggers, the rest laugh), the swap (1.2 s: the caught one to the middle), the end (.4 s). The first
+// catch seen near the camera goes into the chronicle (udo1) and is told.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1794,6 +1800,214 @@ namespace TerraMir.Core
         public CepGame CepShown(double t)
         {
             foreach (var c in CEP.Keys) { var S = CepCalc(c, t); if (S != null) return S; }
+            return null;
+        }
+
+        public const int PK_UDO = 1026;                  // h.pk 'udo': «Удочка» (step U128)
+        public const string UDO_CHRON = "udo1";          // «Дети впервые играли в «Удочку»»
+        public const string UDO_TOAST = "«Удочка»: верёвка с мешочком летит по кругу, а дети прыгают через неё";
+        // UDO_T0: the setup's length; UDO_W, UDO_AC: the rope's speed at first and its gain; UDO_R: the ring; UDO_RL: the rope
+        public const double UDO_T0 = 1, UDO_W = 3.4, UDO_AC = .9, UDO_R = .3, UDO_RL = .44;
+
+        // udoPlan: the ring in order round the middle (J), each one's angle (Beta, by the place in the slots' order), turns,
+        // the one caught (Miss), the rope's angle at first (Th0), how far it goes (Phi) and for how long (Tau), when it stops
+        // (Th) and the round ends (End)
+        public sealed class UdoPlan { public List<int> J; public double[] Beta; public int Revs, Miss; public double Th0, Phi, Tau, Th, End; }
+
+        // udoPos's entry: a child's place (P across, Q toward the camera), the way it faces (Dp, Dq), hop, lean
+        public sealed class UdoPt { public double P, Q, Dp, Dq, Hop, Tilt; }
+
+        // UDO: the game on its cell: the middle and the way to the camera when it began, its size (Sc), the round's start (T0),
+        // who plays (Sig) and how many (N), the round, the leader (by its place in the slots' order), catches, the plan, where
+        // each stood when the last round ended (From), the sounds made (Nk, Sw: the swishes), told; worked out once a frame
+        // (Ct): each child's place (K), the rope (from x, y, z to x, y, z; null none), the bag (x, y, z and its turn), the
+        // rope's angle (Th), the stage (Ph: wait, setup, spin, catch, swap, end), the round's time (Q)
+        public sealed class UdoGame
+        {
+            public double Cx, Cz, Ux, Uz, Sc, T0, Ct = -1, Q, Th;
+            public bool On, Said;
+            public string Sig = "", Ph = "wait";
+            public int N, Rd, Lead, Catches, Nk = -1, Sw;
+            public UdoPlan Plan;
+            public double[][] From;
+            public double[] Rope, Bag;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+        }
+
+        public readonly Dictionary<int, UdoGame> UDO = new Dictionary<int, UdoGame>();
+        public int UdoN;                                 // udoN: rounds played
+        public bool PlayUdo;                             // «Удочка» is on (the view's children)
+
+        // kidUdo(h): as kidGus
+        public bool Udo(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!UDO.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 5 && List.Exists(o => o != h && o.Pk == PK_UDO && o.Play == x);
+            }
+            NbU(out double ux, out double uz);
+            if (!Go(h, Join, "play", 16) && (UDO.Count >= 1 || !Go(h, x => !UDO.ContainsKey(x) && HpCell(x, h) && HockRoom(x, ux, uz, .74), "play", 8)
+                && !Go(h, x => !UDO.ContainsKey(x) && HpCell(x, h), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_UDO;
+            if (!UDO.ContainsKey(c))
+                UDO[c] = new UdoGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, Sc = HockRoom(c, ux, uz, .74) ? 1.35 : HockRoom(c, ux, uz, .62) ? 1.18 : 1, T0 = Now };
+            return true;
+        }
+
+        // udoPlan(S): the ring keeps its order round the middle, evenly spaced (its start drawn when the first has no place
+        // yet); then the turns and the one caught, the rope stopping .14 short of it
+        UdoPlan UdoPlanOf(UdoGame S)
+        {
+            int n = S.N; var J = new List<int>();
+            for (int k = 0; k < n; k++) if (k != S.Lead) J.Add(k);
+            double[] Fr(int k) => S.From != null && k < S.From.Length && S.From[k] != null && Math.Sqrt(S.From[k][0] * S.From[k][0] + S.From[k][1] * S.From[k][1]) > .05 ? S.From[k] : null;
+            double Ang(int k) { var f = Fr(k); return f != null ? Math.Atan2(f[0], f[1]) : k; }
+            J = J.OrderBy(Ang).ToList();
+            int m = J.Count; double b0 = Fr(J[0]) != null ? Ang(J[0]) : Mr() * 6.283; var beta = new double[n];
+            for (int j = 0; j < m; j++) beta[J[j]] = b0 + j * 6.283 / m;
+            int revs = 3 + (int)Math.Floor(Mr() * 4), miss = J[(int)Math.Floor(Mr() * m)];
+            double th0 = b0 + Math.PI / m, d0 = (beta[miss] - th0) % 6.283; if (d0 < 0) d0 += 6.283;
+            double phi = 6.283 * revs + d0 - .14, tau = (-UDO_W + Math.Sqrt(UDO_W * UDO_W + 2 * UDO_AC * phi)) / UDO_AC;
+            return new UdoPlan { J = J, Beta = beta, Revs = revs, Miss = miss, Th0 = th0, Phi = phi, Tau = tau, Th = UDO_T0 + tau, End = UDO_T0 + tau + 2.1 };
+        }
+
+        // udoPos(S, u): everyone's place at the round's time u, the rope's angle (th), its speed (om), whether it is held up
+        static UdoPt[] UdoPos(UdoGame S, double u, out string ph, out double th, out bool held)
+        {
+            var L = S.Plan; var res = new UdoPt[S.N];
+            ph = u < UDO_T0 ? "setup" : u < L.Th ? "spin" : u < L.Th + .5 ? "catch" : u < L.Th + 1.7 ? "swap" : "end";
+            double tau = TerraMath.Clamp(u - UDO_T0, 0, L.Tau), ang = L.Th0 + (u < UDO_T0 ? 0 : UDO_W * tau + .5 * UDO_AC * tau * tau),
+                om = u < UDO_T0 || u >= L.Th ? 0 : UDO_W + UDO_AC * tau, ks = TerraMath.SStep(0, UDO_T0, u);
+            double[] Ring(int k) => new[] { Math.Sin(L.Beta[k]) * UDO_R, Math.Cos(L.Beta[k]) * UDO_R };
+            for (int k = 0; k < S.N; k++)
+            {
+                var home = k == S.Lead ? new[] { 0.0, 0.0 } : Ring(k);
+                var f = S.From != null && k < S.From.Length && S.From[k] != null ? S.From[k] : home;
+                double p, q, dp = 0, dq = 0, hop = 0, tilt = 0;
+                if (u < UDO_T0)
+                {
+                    p = TerraMath.Lerp(f[0], home[0], ks); q = TerraMath.Lerp(f[1], home[1], ks);
+                    bool mv = ks > 0 && ks < 1 && Math.Sqrt((home[0] - f[0]) * (home[0] - f[0]) + (home[1] - f[1]) * (home[1] - f[1])) > .02;
+                    if (mv) { dp = home[0] - f[0]; dq = home[1] - f[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; }
+                    else if (k == S.Lead) { dp = Math.Sin(ang); dq = Math.Cos(ang); }
+                    else { dp = -home[0]; dq = -home[1]; }
+                }
+                else if (u < L.Th + .5)
+                {
+                    p = home[0]; q = home[1];
+                    if (k == S.Lead) { dp = Math.Sin(ang); dq = Math.Cos(ang); tilt = u < L.Th ? .28 : .1; }
+                    else
+                    {
+                        dp = -home[0]; dq = -home[1];
+                        if (u < L.Th)
+                        {
+                            double d = (L.Beta[k] - ang) % 6.283; if (d < 0) d += 6.283;
+                            double w = Math.Max(om, .1), x = Math.Min(d / w, (6.283 - d) / w);
+                            if (!(k == L.Miss && u > L.Th - .4) && x < .17 && u - UDO_T0 > .15) { hop = .07 * Math.Cos(Math.PI * x / .34); tilt = -.08; }
+                        }
+                        else if (k == L.Miss) { double e = (u - L.Th) / .5; tilt = -.3 * Math.Sin(Math.PI * Math.Min(1, e * 1.3)); hop = .02 * Math.Sin(Math.PI * e); }
+                        else { double e = (u - L.Th) / .5; hop = Math.Abs(Math.Sin(Math.PI * e * 2)) * .04; }
+                    }
+                }
+                else
+                {
+                    double e = u < L.Th + 1.7 ? TerraMath.SStep(L.Th + .5, L.Th + 1.7, u) : 1;
+                    var to = k == L.Miss ? new[] { 0.0, 0.0 } : k == S.Lead ? Ring(L.Miss) : home;
+                    p = TerraMath.Lerp(home[0], to[0], e); q = TerraMath.Lerp(home[1], to[1], e); bool mv = e > 0 && e < 1 && (k == L.Miss || k == S.Lead);
+                    if (mv) { dp = to[0] - home[0]; dq = to[1] - home[1]; hop = Math.Abs(Math.Sin(u * 11 + k)) * .025; }
+                    else if (k == L.Miss && e >= 1) { dp = Math.Sin(ang); dq = Math.Cos(ang); }
+                    else { dp = -p; dq = -q; }
+                }
+                res[k] = new UdoPt { P = p, Q = q, Dp = dp, Dq = dq, Hop = hop, Tilt = tilt };
+            }
+            th = ang; held = u >= UDO_T0 && u < L.Th + .5;
+            return res;
+        }
+
+        // udoCalc(c, t): the game worked out once a frame
+        public UdoGame UdoCalc(int c, double t)
+        {
+            if (!UDO.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_UDO && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear(); S.Rope = null; S.Bag = null; S.Ph = "wait"; S.Q = 0; S.Th = 0;
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux;
+            void W2(double p, double q, out double x, out double z) { x = S.Cx + (px * p + ux * q) * S.Sc; z = S.Cz + (pz * p + uz * q) * S.Sc; }
+            string sig = string.Join(",", P.Select(o => o.Slot));
+            if (P.Count < 4)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k]; W2(-.3 + k * .2, .1, out double x, out double z);
+                    S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(ux, uz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Sig != sig)
+            {
+                S.On = true; S.Sig = sig; S.T0 = t; S.N = P.Count; S.Lead %= S.N; S.From = null; S.Plan = UdoPlanOf(S);
+                foreach (var o in P) o.Pt = Math.Max(o.Pt, 45);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.End)
+            {
+                var E0 = UdoPos(S, S.Plan.End - .001, out _, out _, out _);
+                S.From = new double[S.N][]; for (int k = 0; k < S.N; k++) S.From[k] = new[] { E0[k].P, E0[k].Q };
+                S.Lead = S.Plan.Miss; S.Catches++; S.T0 += S.Plan.End; u = t - S.T0; S.Rd++; UdoN++; S.Plan = UdoPlanOf(S);
+            }
+            var E = UdoPos(S, u, out string ph, out double th, out bool held); var L = S.Plan;
+            for (int k = 0; k < S.N; k++)
+            {
+                if (k >= P.Count) continue;
+                var h = P[k]; var v = E[k]; W2(v.P, v.Q, out double x, out double z);
+                double wx = px * v.Dp + ux * v.Dq, wz = pz * v.Dp + uz * v.Dq, rot = Math.Abs(wx) + Math.Abs(wz) > 1e-4 ? Math.Atan2(wx, wz) : Math.Atan2(ux, uz);
+                S.K[h] = new BallPose { X = x, Z = z, Rot = rot, Tilt = v.Tilt, Hop = v.Hop };
+            }
+            {
+                double dp = Math.Sin(th), dq = Math.Cos(th);
+                W2(dp * .05, dq * .05, out double ax, out double az); W2(dp * UDO_RL, dq * UDO_RL, out double bx, out double bz);
+                double by = land.StandY(bx, bz) + .02;
+                S.Rope = new[] { ax, land.StandY(ax, az) + (held ? .1 : .012), az, bx, by, bz }; S.Bag = new[] { bx, by, bz, th };
+            }
+            int key = S.Rd * 10, sw = ph == "spin" ? (int)Math.Floor((th - L.Th0 + Math.PI) / 6.283) : -1;
+            if (sw > S.Sw) S.Sw = sw;   // a swish each turn (no sounds in the port yet)
+            if (ph == "setup") S.Sw = 0;
+            if (ph == "catch" && S.Nk < key + 1)
+            {
+                S.Nk = key + 1;
+                if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(UDO_CHRON)) Toast?.Invoke(UDO_TOAST, 3.4f); }
+            }
+            S.Ph = ph; S.Q = u; S.Th = th; S.Ct = t;
+            return S;
+        }
+
+        // udoPose: where the game puts the child; one it leaves out stands in the middle
+        void UdoPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = UdoCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateUdo266's first half: a game no one plays or goes to is dropped
+        public void DropUdo()
+        {
+            List<int> gone = null;
+            foreach (var c in UDO.Keys)
+                if (!List.Exists(o => o.Pk == PK_UDO && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) UDO.Remove(c);
+        }
+
+        // updateUdo266's second half: the first game with its rope out (the view warps it by its cell)
+        public UdoGame UdoShown(double t)
+        {
+            foreach (var c in UDO.Keys) { var S = UdoCalc(c, t); if (S != null && S.Rope != null) return S; }
             return null;
         }
 

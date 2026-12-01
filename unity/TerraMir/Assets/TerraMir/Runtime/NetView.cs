@@ -23,6 +23,8 @@
 // Step U126: updateSht260's arms (shtArm, four at most, as gusLink) and the ball (shtBall: blue with a yellow band, spun by
 // time about x and y, XYZ).
 // Step U127: updateCep263's joined hands (cepArm, eight at most, as gusLink).
+// Step U128: updateUdo266's rope (udoRope: a thin box from the leader's hand to the bag) and bag (udoBag, turned with the rope
+// and by time, at the game's size).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -33,9 +35,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall;
+        Mesh net, wings, rope, hoop, stick, top, plane, ball, cap, band, boat, sack, chalk, elastic, arm, crown, shtBall, udoRope, udoBag;
         Material mat, wingMat, planeMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N], topM = new Matrix4x4[Tops.TP_N], planeM = new Matrix4x4[Kids.PL_N], ballM = new Matrix4x4[Kids.MJ_N], capM = new Matrix4x4[Kids.TG_N], bandM = new Matrix4x4[Kids.JM_N], boatM = new Matrix4x4[PaperBoats.MAX], sackM = new Matrix4x4[Kids.SK_N], chalkM = new Matrix4x4[Kids.SK_N], elasticM = new Matrix4x4[4], armM = new Matrix4x4[Kids.KAR_LINKS], crownM = new Matrix4x4[1], rucM = new Matrix4x4[Kids.RUC_LINKS], gusM = new Matrix4x4[Kids.GUS_LINKS], telM = new Matrix4x4[Kids.TEL_LINKS], shtM = new Matrix4x4[Kids.SHT_LINKS], shtBallM = new Matrix4x4[1], cepM = new Matrix4x4[Kids.CEP_LINKS], udoRopeM = new Matrix4x4[1], udoBagM = new Matrix4x4[1];
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock();
@@ -67,8 +69,10 @@ namespace TerraMir
                 else if (b.Type == "karlink") arm = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "crown") crown = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "shtball") shtBall = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "udorope") udoRope = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "udobag") udoBag = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null || top == null || plane == null || ball == null || cap == null || band == null || boat == null || sack == null || chalk == null || elastic == null || arm == null || crown == null || shtBall == null || udoRope == null || udoBag == null) { Debug.LogError("TerraMir: netmesh.bytes lacks one of the children's toys"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -311,6 +315,17 @@ namespace TerraMir
                     cepM[chn++] = Matrix4x4.TRS(ca, cq, new Vector3(.8f, .8f, Mathf.Max(.001f, cd.magnitude)));
                 }
                 if (chn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, cepM, chn, null, ShadowCastingMode.Off, true);
+            }
+            var udo = kids.UdoShown(t);
+            if (udo != null)
+            {
+                double uox = TerraMath.Wdx(udo.Cx, udo.Cz), uoz = TerraMath.Wdz(udo.Cx, udo.Cz); var R = udo.Rope; var B = udo.Bag;
+                Vector3 ra = LandView.ToWorld(R[0] + uox, R[1], R[2] + uoz), rb = LandView.ToWorld(R[3] + uox, R[4], R[5] + uoz), rd = rb - ra;
+                var rq = rd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-rd, Vector3.up) : Quaternion.identity;
+                udoRopeM[0] = Matrix4x4.TRS(ra, rq, new Vector3(1, 1, Mathf.Max(.001f, rd.magnitude)));
+                Graphics.DrawMeshInstanced(udoRope, 0, mat, udoRopeM, 1, null, ShadowCastingMode.Off, true);
+                udoBagM[0] = Matrix4x4.TRS(LandView.ToWorld(B[0] + uox, B[1], B[2] + uoz), Quaternion.AngleAxis(-(float)((B[3] + t * 2) * Mathf.Rad2Deg), Vector3.up), Vector3.one * (float)udo.Sc);
+                Graphics.DrawMeshInstanced(udoBag, 0, mat, udoBagM, 1, null, ShadowCastingMode.On, true);
             }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
