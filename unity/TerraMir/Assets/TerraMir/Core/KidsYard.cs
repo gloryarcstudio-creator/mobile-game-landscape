@@ -6,6 +6,14 @@
 // round); the leader turns round and walks along the row looking at each in turn (3.6-7 s); now and then (by hash) one figure
 // wobbles at 5.2 s and is caught at 5.8 s, and leads the next round; 7-8 s they relax. The first game seen near the camera
 // goes into the chronicle (more1) and is told. A fifth child stands in the middle; one alone waits at the leader's place.
+// Step U121: «Резиночка» (kidRez, rezRoom, rezPlan, rezCalc, rezPose, updateRez248; the prototype's v248): one game at a
+// time, three children on a lawn cell. Two hold the elastic round their legs .36 to either side of the middle (two strands
+// .045 either way along the way to the camera), the third jumps a pattern of eight moves (.55 s each: in front, between,
+// behind, onto the near or far strand, pressing it down) at ankle, knee and hip height (.7 s while it is raised). A turn
+// ends with a miss (by hash, likelier higher up: the strand catches the foot and is dragged, it stumbles, the strand snaps
+// back) or a win after hip height (a spin); then the jumper swaps with a holder in 1.4 s, that end lying on the ground. A
+// fourth watches beside a holder. The first raise seen near the camera goes into the chronicle (rez1) and is told. The
+// strands are drawn as four pieces (rezM), two per strand through the jumper's line.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -159,6 +167,239 @@ namespace TerraMir.Core
             var S = MorCalc(c, t);
             if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
             h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        public const int PK_REZ = 1019;                  // h.pk 'rez': «Резиночка» (step U121)
+        public const string REZ_CHRON = "rez1";          // «Дети впервые прыгали в резиночку»
+        public const string REZ_TOAST = "Резиночка: прыгают через резинку на уровне щиколоток, колен и бёдер";
+        static readonly double[] REZ_H = { .03, .065, .1 };                 // the elastic's height at each level
+        static readonly string[] REZ_SEQ = { "IBIFNIMF", "NFIIBMIF", "INMIBINF", "IIBIFNMF" };
+        static double RezU(char m) => m == 'F' ? .13 : m == 'I' ? 0 : m == 'B' ? -.13 : m == 'N' ? .045 : -.045;   // REZ_U
+
+        // rezPlan: how a turn ends: the level of the miss (3 none) and the move it comes on, and how long the turn lasts
+        public sealed class RezPlan { public int Fl, Fk; public double Len; }
+
+        // REZ: the game on its cell: the middle and the way to the camera when it began, the turn's start (T0), the turn, its
+        // plan, a random offset for the hashes (Sd), the jumper's and the two holders' slots (Roles), wins, misses, levels
+        // raised, hops; worked out once a frame (Ct): each child's place (K), what the jumper does (Mode: wait, jump, raise,
+        // miss, win, swap), the turn's time (Q), the level and the elastic's height (Lv, Hy), how far each end is dropped
+        // (Drop) and each strand pressed (Press), the strand caught on the foot and where (Pull), the one snapping back (Osc),
+        // whether the elastic is up (Ends) and who jumps (Jumper)
+        public sealed class RezGame
+        {
+            public double Cx, Cz, Ux, Uz, T0, Sd, Ct = -1;
+            public int Turn, Wins, Fails, Levels, Hops, Lk = -1, Ck = -1, Fk = -1, Wk = -1;
+            public bool On, Said;
+            public RezPlan Plan;
+            public List<int> Roles = new List<int>();
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+            public string Mode = "wait";
+            public double Q, Hy, PullX, PullZ, PullY, OscA;
+            public int Lv, PullS = -1, OscS = -1, Jumper = -1;
+            public bool Ends;
+            public readonly double[] Drop = new double[2], Press = new double[2];
+        }
+
+        public readonly Dictionary<int, RezGame> REZ = new Dictionary<int, RezGame>();
+        public int RezN;                                 // rezN: wins
+        public bool PlayRez;                             // «Резиночка» is on (the view's children)
+
+        // rezRoom(c): the holders' places and the jumper's line free
+        public bool RezRoom(int c)
+        {
+            NbU(out double ux, out double uz);
+            double cx = c % land.W + .5, cz = c / land.W + .5, px = -uz, pz = ux;
+            double[][] AB = { new[] { .42, 0.0 }, new[] { -.42, 0.0 }, new[] { 0.0, .17 }, new[] { 0.0, -.17 } };
+            foreach (var q in AB) if (!ZayFree(c, cx + px * q[0] + ux * q[1], cz + pz * q[0] + uz * q[1])) return false;
+            return true;
+        }
+
+        // rezPlan(c, turn): the miss's level (.15, .35, .55 at each by hash; 3 when it wins) and move
+        public static RezPlan RezPlanOf(double c, int turn)
+        {
+            double[] pf = { .15, .35, .55 };
+            int fl = 3, fk = (int)Math.Floor(TerraMath.Hash(turn * 2.9 + .7, c * .07) * 8);
+            for (int l = 0; l < 3; l++) if (TerraMath.Hash(c * .13 + turn * 1.7, l * 3.3 + .5) < pf[l]) { fl = l; break; }
+            return new RezPlan { Fl = fl, Fk = fk, Len = fl < 3 ? fl * 5.1 + fk * .55 + 3.05 : 14.6 + 1.8 + 1.4 };
+        }
+
+        // kidRez(h): join the game with one or two on it, else start the one game on a free lawn cell
+        public bool Rez(Kid h)
+        {
+            if (!HoopOk()) return false;
+            bool Join(int x)
+            {
+                if (!REZ.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 2 && List.Exists(o => o != h && o.Pk == PK_REZ && o.Play == x);
+            }
+            if (!Go(h, Join, "play", 16) && (REZ.Count >= 1 || !Go(h, x => !REZ.ContainsKey(x) && HpCell(x, h) && RezRoom(x), "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_REZ;
+            if (!REZ.ContainsKey(c)) { NbU(out double ux, out double uz); REZ[c] = new RezGame { Cx = c % land.W + .5, Cz = c / land.W + .5, Ux = ux, Uz = uz, T0 = Now, Sd = Mr() * 50 }; }
+            return true;
+        }
+
+        // rezCalc(c, t): the game worked out once a frame
+        public RezGame RezCalc(int c, double t)
+        {
+            if (!REZ.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            var P = List.Where(o => o.Pk == PK_REZ && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            S.K.Clear();
+            double ux = S.Ux, uz = S.Uz, px = -uz, pz = ux, to = Math.Atan2(ux, uz);
+            double[] spx = { 0, S.Cx - px * .36, S.Cx + px * .36 }, spz = { 0, S.Cz - pz * .36, S.Cz + pz * .36 }, RT = { 0, Math.Atan2(px, pz), Math.Atan2(-px, -pz) };
+            S.Mode = "wait"; S.Q = 0; S.Lv = 0; S.Hy = REZ_H[0]; S.Drop[0] = S.Drop[1] = 0; S.Press[0] = S.Press[1] = 0; S.PullS = -1; S.OscS = -1; S.Ends = P.Count >= 2; S.Jumper = -1;
+            if (P.Count < 3)
+            {
+                S.On = false;
+                for (int k = 0; k < P.Count; k++)
+                {
+                    var o = P[k];
+                    S.K[o] = new BallPose { X = k < 2 ? spx[k + 1] : S.Cx + ux * .3, Z = k < 2 ? spz[k + 1] : S.Cz + uz * .3, Rot = k < 2 ? RT[k + 1] : to,
+                                            Tilt = .03 * Math.Sin(t * 2 + o.Ph), Hop = Math.Abs(Math.Sin(t * 4 + o.Ph)) * .02 };
+                }
+                S.Ct = t; return S;
+            }
+            if (!S.On || S.Roles.Exists(sl => !P.Exists(o => o.Slot == sl)))
+            {
+                S.On = true; S.T0 = t; S.Roles = P.Take(3).Select(o => o.Slot).ToList(); S.Plan = RezPlanOf(c + S.Sd, S.Turn);
+            }
+            double u = t - S.T0;
+            while (u >= S.Plan.Len)
+            {
+                int ks = 1 + S.Turn % 2, j0 = S.Roles[0]; S.Roles[0] = S.Roles[ks]; S.Roles[ks] = j0;
+                S.T0 += S.Plan.Len; S.Turn++; S.Plan = RezPlanOf(c + S.Sd, S.Turn); u = t - S.T0;
+            }
+            var pl = S.Plan;
+            var J = P.Find(o => o.Slot == S.Roles[0]);
+            var HH = new[] { null, P.Find(o => o.Slot == S.Roles[1]), P.Find(o => o.Slot == S.Roles[2]) };
+            var rest = P.FindAll(o => o != J && o != HH[1] && o != HH[2]);
+            for (int k = 0; k < rest.Count; k++)
+            {
+                var o = rest[k]; double oo = .62 + .16 * k, x = S.Cx + px * oo - ux * .08, z = S.Cz + pz * oo - uz * .08;
+                S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(S.Cx - x, S.Cz - z), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 3 + o.Ph)) * .015 };
+            }
+            double ju = .13, jhop = 0, jtilt = 0, jrot = to, hy = REZ_H[0], hh = 0;
+            int lv = 0; string mode = "jump";
+            double hs = pl.Fl < 3 ? pl.Fl * 5.1 + pl.Fk * .55 : 14.6, sw = pl.Len - 1.4;
+            string Seq(int l) => REZ_SEQ[(int)Math.Floor(TerraMath.Hash((c + S.Sd) * .31 + S.Turn * 1.3, l * 7.1) * REZ_SEQ.Length)];
+            if (u < hs)
+            {
+                lv = Math.Min(2, (int)Math.Floor(u / 5.1)); double v = u - lv * 5.1; hy = REZ_H[lv];
+                if (v < 4.4)
+                {
+                    int k = (int)Math.Floor(v / .55); double f = (v - k * .55) / .55; string sq = Seq(lv); char a = k != 0 ? sq[k - 1] : 'F', b = sq[k];
+                    ju = TerraMath.Lerp(RezU(a), RezU(b), TerraMath.SStep(0, .7, f)); jhop = f < .7 ? Math.Sin(Math.PI * f / .7) * (hy + .05) : 0;
+                    if (b == 'N' || b == 'M') { int i = b == 'N' ? 0 : 1; S.Press[i] = Math.Max(S.Press[i], TerraMath.SStep(.62, .72, f)); }
+                    if (a == 'N' || a == 'M') { int i = a == 'N' ? 0 : 1; S.Press[i] = Math.Max(S.Press[i], 1 - TerraMath.SStep(0, .12, f)); }
+                    int key = S.Turn * 100 + lv * 10 + k; if (f >= .7 && S.Lk != key) { S.Lk = key; S.Hops++; }
+                }
+                else
+                {
+                    mode = "raise"; hy = TerraMath.Lerp(REZ_H[lv], REZ_H[Math.Min(2, lv + 1)], TerraMath.SStep(4.5, 5, v)); hh = TerraMath.SStep(4.4, 4.6, v) * (1 - TerraMath.SStep(4.9, 5.1, v)) * .02;
+                    int key = S.Turn * 10 + lv;
+                    if (S.Ck != key)
+                    {
+                        S.Ck = key; S.Levels++;
+                        if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(REZ_CHRON)) Toast?.Invoke(REZ_TOAST, 3.4f); }
+                    }
+                }
+            }
+            else if (pl.Fl < 3 && u < sw)
+            {
+                mode = "miss"; lv = pl.Fl; hy = REZ_H[lv];
+                string sq = Seq(lv); char a = pl.Fk != 0 ? sq[pl.Fk - 1] : 'F', b = sq[pl.Fk];
+                double uc = TerraMath.Lerp(RezU(a), RezU(b), TerraMath.SStep(0, .7, .36)), hc = Math.Sin(Math.PI * .36 / .7) * (hy + .05), w = u - hs;
+                int si = Math.Abs(uc - .045) <= Math.Abs(uc + .045) ? 0 : 1;
+                if (w < .2) { double f = w / .55; ju = TerraMath.Lerp(RezU(a), RezU(b), TerraMath.SStep(0, .7, f)); jhop = Math.Sin(Math.PI * f / .7) * (hy + .05); }
+                else if (w < .85)
+                {
+                    ju = uc; double e = TerraMath.SStep(.2, .5, w); jhop = hc * (1 - e); jtilt = .38 * e;
+                    double x = S.Cx + ux * uc, z = S.Cz + uz * uc; S.PullS = si; S.PullX = x; S.PullZ = z; S.PullY = land.StandY(x, z) + jhop + .02;
+                    if (S.Fk != S.Turn) { S.Fk = S.Turn; S.Fails++; }
+                    hh = w > .5 ? Math.Abs(Math.Sin(t * 9)) * .025 : 0;
+                }
+                else
+                {
+                    double e = TerraMath.SStep(.85, 1.5, w); ju = TerraMath.Lerp(uc, .13, e); jtilt = .38 * (1 - e); jhop = e > 0 && e < 1 ? Math.Abs(Math.Sin(t * 10)) * .02 : 0;
+                    S.OscS = si; S.OscA = Math.Sin((w - .85) * 26) * .03 * Math.Exp(-(w - .85) * 4); hh = Math.Abs(Math.Sin(t * 9)) * .025 * (1 - e);
+                }
+            }
+            else if (u < sw)
+            {
+                mode = "win"; lv = 2; hy = REZ_H[2]; double w = u - 14.6;
+                jhop = w < 1.6 ? Math.Abs(Math.Sin(w * Math.PI / .6)) * .08 : 0; jrot = to + 6.283 * TerraMath.SStep(.1, .9, w); hh = Math.Abs(Math.Sin(t * 8)) * .03;
+                if (S.Wk != S.Turn) { S.Wk = S.Turn; S.Wins++; RezN++; }
+            }
+            else
+            {
+                mode = "swap";
+                double w = TerraMath.SStep(0, 1, (u - sw) / 1.4); int ks = 1 + S.Turn % 2;
+                double sx = spx[ks], sz = spz[ks], f0x = S.Cx + ux * .13, f0z = S.Cz + uz * .13, bb = Math.Sin(Math.PI * w) * .09;
+                var NJ = HH[ks];
+                hy = TerraMath.Lerp(pl.Fl < 3 ? REZ_H[pl.Fl] : REZ_H[2], REZ_H[0], w); S.Drop[ks - 1] = TerraMath.SStep(0, .2, w) * (1 - TerraMath.SStep(.8, 1, w));
+                double ox = TerraMath.Lerp(f0x, sx, w) + ux * bb, oz = TerraMath.Lerp(f0z, sz, w) + uz * bb, nx = TerraMath.Lerp(sx, f0x, w) - ux * bb, nz = TerraMath.Lerp(sz, f0z, w) - uz * bb;
+                double bob = Math.Abs(Math.Sin(t * 10)) * .02 * (w > 0 && w < 1 ? 1 : 0);
+                S.K[J] = new BallPose { X = ox, Z = oz, Rot = w < .9 ? Math.Atan2(sx - f0x, sz - f0z) : RT[ks], Tilt = 0, Hop = bob };
+                if (NJ != null) S.K[NJ] = new BallPose { X = nx, Z = nz, Rot = w < .9 ? Math.Atan2(f0x - sx, f0z - sz) : to, Tilt = 0, Hop = bob };
+                var oh = HH[3 - ks];
+                if (oh != null) S.K[oh] = new BallPose { X = spx[3 - ks], Z = spz[3 - ks], Rot = RT[3 - ks], Tilt = .03 * Math.Sin(t * 2 + oh.Ph), Hop = 0 };
+            }
+            if (mode != "swap")
+            {
+                S.K[J] = new BallPose { X = S.Cx + ux * ju, Z = S.Cz + uz * ju, Rot = jrot, Tilt = jtilt, Hop = jhop };
+                for (int k = 1; k <= 2; k++) if (HH[k] != null) S.K[HH[k]] = new BallPose { X = spx[k], Z = spz[k], Rot = RT[k], Tilt = .03 * Math.Sin(t * 2 + HH[k].Ph), Hop = hh };
+            }
+            S.Mode = mode; S.Q = u; S.Lv = lv; S.Hy = hy; S.Jumper = J.Slot; S.Ends = true; S.Ct = t;
+            return S;
+        }
+
+        // rezPose: where the game puts the child; one it leaves out stands in the middle
+        void RezPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = RezCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateRez248's first half: a game no one plays or goes to is dropped
+        public void DropRez()
+        {
+            List<int> gone = null;
+            foreach (var c in REZ.Keys)
+                if (!List.Exists(o => o.Pk == PK_REZ && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) REZ.Remove(c);
+        }
+
+        // updateRez248's second half: the elastic of the first game that has it up, as four pieces from (x, y, z) to (x, y, z)
+        // (six numbers each in seg, warped by the cell); how many
+        public int RezSegs(double t, double[] seg)
+        {
+            foreach (var kv in REZ)
+            {
+                int c = kv.Key; var S = RezCalc(c, t);
+                if (S == null || !S.Ends) continue;
+                double ox = TerraMath.Wdx(S.Cx, S.Cz), oz = TerraMath.Wdz(S.Cx, S.Cz), px = -S.Uz, pz = S.Ux;
+                int n = 0;
+                for (int s = 0; s < 2; s++)
+                {
+                    double su = s != 0 ? -.045 : .045, ax = S.Cx - px * .325 + S.Ux * su, az = S.Cz - pz * .325 + S.Uz * su, bx = S.Cx + px * .325 + S.Ux * su, bz = S.Cz + pz * .325 + S.Uz * su;
+                    double ay = land.StandY(ax, az) + TerraMath.Lerp(S.Hy, .004, S.Drop[0]), by = land.StandY(bx, bz) + TerraMath.Lerp(S.Hy, .004, S.Drop[1]);
+                    double mx = S.Cx + S.Ux * su, mz = S.Cz + S.Uz * su, my = (ay + by) / 2;
+                    if (S.PullS == s) { mx = S.PullX; mz = S.PullZ; my = S.PullY; }
+                    else { my = TerraMath.Lerp(my, land.StandY(mx, mz) + .006, S.Press[s]); if (S.OscS == s) my += S.OscA; }
+                    double[] A = { ax, ay, az }, M = { mx, my, mz }, B = { bx, by, bz };
+                    for (int e = 0; e < 2; e++)
+                    {
+                        var p0 = e == 0 ? A : M; var p1 = e == 0 ? M : B;
+                        seg[n++] = p0[0] + ox; seg[n++] = p0[1]; seg[n++] = p0[2] + oz; seg[n++] = p1[0] + ox; seg[n++] = p1[1]; seg[n++] = p1[2] + oz;
+                    }
+                }
+                return 4;
+            }
+            return 0;
         }
 
         // updateMore246(): a game no one plays or goes to is dropped
