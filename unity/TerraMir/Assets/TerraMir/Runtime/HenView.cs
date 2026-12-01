@@ -20,6 +20,7 @@
 // tree near the houses (Core/Woodpecker, updateWoodpecker), turned by wpD (YXZ), 1.5 times the size, its wings beating in flight.
 // Step U155: the gulls over the water (Core/Gulls, updateGulls), turned by guD (YXZ: pitch, turn, bank), wings beating (scale x).
 // Step U156: the water lilies on dug ponds (Core/Lilies, updateLilies), on the bobbing water, turning a little, no shadows.
+// Step U157: the frogs on the lilies (Core/Frogs, updateFrogs), turned about y, their throats puffing (scale) as they croak.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -33,7 +34,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh;
+        readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
         readonly Matrix4x4[] lilyM = new Matrix4x4[Lilies.N];
         readonly Matrix4x4[] guM = new Matrix4x4[Gulls.N], guWM = new Matrix4x4[Gulls.N];
         readonly Matrix4x4[] dfM = new Matrix4x4[Dragonflies.N], dfWM = new Matrix4x4[Dragonflies.N];
@@ -91,6 +93,7 @@ namespace TerraMir
                 else if (b.Type == "gull") guMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gull_wings") guWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lily") lilyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "frog") frogMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -131,6 +134,22 @@ namespace TerraMir
             Drum();
             Wheel();
             Float();
+            Leap();
+        }
+
+        // updateFrogs' drawing: each frog turned about y (z mirrored: the other way), scaled (x, y, z) as its throat puffs; no shadows
+        void Leap()
+        {
+            var frogs = View.Frogs;
+            if (frogs == null || frogMesh == null) return;
+            frogs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Waterwheel.WaterY(Time.time));
+            int n = frogs.Shown;
+            for (int i = 0; i < n; i++)
+            {
+                var A = frogs.At[i];
+                frogM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[5], (float)A[6]));
+            }
+            if (n > 0) Graphics.DrawMeshInstanced(frogMesh, 0, mat, frogM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateLilies' drawing: each pad turned about y (z mirrored: the other way), scaled by its size, on the water's height

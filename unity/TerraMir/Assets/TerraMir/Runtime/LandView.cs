@@ -41,6 +41,7 @@ namespace TerraMir
         public Woodpecker Woodpecker { get; private set; }     // step U154: the woodpecker on a tree near the houses
         public Gulls Gulls { get; private set; }               // step U155: the gulls over the water
         public Lilies Lilies { get; private set; }             // step U156: the water lilies on dug ponds
+        public Frogs Frogs { get; private set; }               // step U157: the frogs on the lilies
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -213,6 +214,7 @@ namespace TerraMir
             Woodpecker = new Woodpecker(Land, Lands, Folk, Squirrels) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamYaw = () => Tables.CamYaw, ChronOnce = Folk.ChronOnce };   // step U154
             Gulls = new Gulls(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Water = Sites.WaterAt, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U155
             Lilies = new Lilies(Land, Lands) { Water = Sites.WaterAt };   // step U156
+            Frogs = new Frogs(Land, Lilies) { Eve = () => EveningView.Eve, Splash = c => Clods.Spawn(Land, c), ChronOnce = Folk.ChronOnce };   // step U157
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
