@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -54,6 +54,11 @@ namespace TerraMir.Core
         public const string LEAP_CHRON = "leap1";        // «Дети впервые играли в чехарду»
         public const string LEAP_TOAST = "Дети играют в чехарду";
         public const double LF_D = .34;                  // LF_D: one leap along the cell's axis
+        public const int PK_HOOP = 1008;                 // h.pk 'hoop': a hoop rolled with a stick (step U109)
+        public const string HOOP_CHRON = "hoop1";        // «Дети впервые катали обруч с палочкой»
+        public const string HOOP_TOAST = "Дети катают обруч";
+        public const int HP_N = 3;                       // HP_N: hoops drawn at most
+        static readonly int[] HDX = { 1, -1, 0, 0 }, HDZ = { 0, 0, 1, -1 };   // DIRS
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
@@ -75,6 +80,7 @@ namespace TerraMir.Core
             public bool Got;                             // h.got: this swing caught the butterfly
             public double Jp = 1.2 * Math.PI;            // h.jp: where the jump rope is in its turn (step U107)
             public double Lf0 = double.NaN, LfT;         // h.lf0, h.lfT: the game it was set up for, how far it bends over (step U108)
+            public double Hx = double.NaN, Hz, Hr, Hs;   // h.hx, h.hz, h.hr, h.hs: where its hoop rolls, which way, how far it has turned (step U109)
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -110,6 +116,8 @@ namespace TerraMir.Core
         public readonly Dictionary<int, LeapGame> LF = new Dictionary<int, LeapGame>();
         public int LfN;                                  // lfN: leaps landed
         public bool Leapfrog;                            // kidTryPlay tries leapfrog (LandView sets it; tests without it keep their random sequence)
+        public int HpN;                                  // hpN: laps the hoops have rolled (step U109)
+        public bool RollHoops;                           // kidTryPlay tries the hoop (LandView sets it, as Leapfrog)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -432,6 +440,65 @@ namespace TerraMir.Core
             if (double.IsNaN(lift) && h.LfT > .5) lift = land.StandY(h.X, h.Z) - .03 * Math.Min(1, h.LfT / .85);
         }
 
+        // hoopOk(): not late in the evening nor in the rain (v540 is always summer)
+        public bool HoopOk() => EveNow() < .65 && !(Rain != null && Rain(.3));
+
+        // hpCell(x, h): a free cell of land, not a shore, hidden, nor the maypole's (not ported), with no child; its four
+        // neighbours on the map, as high, no building or water, no child
+        public bool HpCell(int x, Kid h)
+        {
+            if (Hgt(x) < 2 || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.BridgeAt[x] != 0 || land.Rock[x] != 0
+                || lands.Hidden(x) || folk.IsShore(x) || At(x, h) > 0) return false;
+            int i = x % land.W, j = x / land.W;
+            for (int q = 0; q < 4; q++)
+            {
+                int ni = i + HDX[q], nj = j + HDZ[q];
+                if (!land.Inb(ni, nj)) return false;
+                int n = land.Idx(ni, nj);
+                if (land.Bld[n] != 0 || sites.WaterAt(n) || Hgt(n) != Hgt(x) || At(n, h) > 0) return false;
+            }
+            return true;
+        }
+
+        // kidHoop(h): two at a time, each on a cell of its own 14 steps away at most
+        public bool Hoop(Kid h)
+        {
+            if (!HoopOk()) return false;
+            int n = 0;
+            foreach (var o in List) if (o != h && o.Pk == PK_HOOP && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            if (n >= KID_CAP[PK_HOOP]) return false;
+            if (!Go(h, x => HpCell(x, h), "play", 14)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_HOOP; h.Lc = 0; h.Hx = double.NaN;
+            return true;
+        }
+
+        // hpPose: round the cell's middle (.42 out, one way or the other by the cell's hash), the hoop .38 rad ahead on the same
+        // circle and turning as it rolls; each lap counted, the third told
+        void HoopPose(Kid h, double t, int i, int j, double cx, double cz, double u, out double lift, out double hop)
+        {
+            const double RAD = .42, w = 1.7;
+            double dir = TerraMath.Hash(i + 5, j + 9) < .5 ? 1 : -1, a = u * w * dir, b = a + .38 * dir;
+            h.X = cx + Math.Sin(a) * RAD; h.Z = cz + Math.Cos(a) * RAD; h.Rot = Math.Atan2(Math.Cos(a) * dir, -Math.Sin(a) * dir);
+            h.Hx = cx + Math.Sin(b) * RAD; h.Hz = cz + Math.Cos(b) * RAD; h.Hr = Math.Atan2(Math.Cos(b) * dir, -Math.Sin(b) * dir); h.Hs = u * w * RAD / .085;
+            double lap = Math.Floor(u * w / 6.283);
+            if (lap > h.Lc) { h.Lc = lap; HpN++; if (HpN >= 3 && folk.ChronOnce(HOOP_CHRON)) Toast?.Invoke(HOOP_TOAST, 3f); }
+            lift = double.NaN; hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .04;
+        }
+
+        // updateHoop129: the hoop stands on the ground where it rolls (x, y, z), the stick goes from the child's right hand
+        // (px, py, pz) to the back of the hoop (tx, y, tz)
+        public bool HoopAt(Kid h, out double x, out double y, out double z, out double px, out double py, out double pz, out double tx, out double tz)
+        {
+            x = y = z = px = py = pz = tx = tz = 0;
+            if (!(h.Pk == PK_HOOP && h.St == "play" && h.Grow > .5 && !double.IsNaN(h.Hx))) return false;
+            int c = h.Play, ci = c % land.W, cj = c / land.W;
+            double wx = TerraMath.Wdx(ci + .5, cj + .5), wz = TerraMath.Wdz(ci + .5, cj + .5), g = h.Grow, rx = Math.Cos(h.Rot), rz = -Math.Sin(h.Rot);
+            x = h.Hx + wx; y = land.StandY(h.Hx, h.Hz) + .085 * g; z = h.Hz + wz;
+            px = h.X + wx + rx * .045 * g; pz = h.Z + wz + rz * .045 * g; py = (h.Y != 0 ? h.Y : land.StandY(h.X, h.Z)) + .1 * g;
+            tx = h.Hx + wx - Math.Sin(h.Hr) * .07 * g; tz = h.Hz + wz - Math.Cos(h.Hr) * .07 * g;
+            return true;
+        }
+
         // whether a child waits at the cart on c for its cone (icFolk: the seller bends over the cart)
         public bool ConeWait(int c, double t) => List.Exists(h => h.Pk == PK_CREAM && h.St == "play" && h.Cart == c && h.Cone == 0 && t - h.T0 > 1.2);
 
@@ -447,6 +514,7 @@ namespace TerraMir.Core
             if (Nets != null && R() < .3 && Net(h)) return true;   // step U106
             if (Nets != null && R() < .3 && Rope(h)) return true;   // step U107
             if (Leapfrog && R() < .3 && Leap(h)) return true;       // step U108
+            if (RollHoops && R() < .3 && Hoop(h)) return true;      // step U109
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -546,6 +614,7 @@ namespace TerraMir.Core
                 return;
             }
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
+            if (h.Pk == PK_HOOP) { HoopPose(h, t, i, j, cx, cz, u, out lift, out hop); return; }   // step U109
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -811,6 +880,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LEAP ? LfStay(h, t)
+                            : h.Pk == PK_HOOP ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;

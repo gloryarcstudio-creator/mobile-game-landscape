@@ -2,6 +2,8 @@
 // (netM from netmesh.bytes, tipped by how far it is swung), and the butterfly it chases (nbM: two wing triangles, both
 // sides, unlit, in the colour of the order it is drawn in), its wings beating. The net's swing eases here each frame.
 // Step U107: updateJRope's jump rope too (jrM: four at most, no shadow), turning about the line through the hands.
+// Step U109: updateHoop129's hoop (hpM: three at most, standing on the ground where it rolls, turning as it rolls) and the
+// stick from the child's right hand to its back (hpStk, no shadow).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,9 +14,9 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh net, wings, rope;
+        Mesh net, wings, rope, hoop, stick;
         Material mat, wingMat;
-        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4];
+        readonly Matrix4x4[] netM = new Matrix4x4[Nets.MAX], flyM = new Matrix4x4[Nets.MAX], ropeM = new Matrix4x4[4], hoopM = new Matrix4x4[Kids.HP_N], stickM = new Matrix4x4[Kids.HP_N];
         readonly Vector4[] flyC = new Vector4[Nets.MAX];
         readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -31,8 +33,10 @@ namespace TerraMir
             {
                 if (b.Type == "net") net = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "jrope") rope = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hoop") hoop = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hstick") stick = BuildingView.ToMesh(b, gamma);
             }
-            if (net == null || rope == null) { Debug.LogError("TerraMir: netmesh.bytes lacks the net or the jump rope"); enabled = false; return; }
+            if (net == null || rope == null || hoop == null || stick == null) { Debug.LogError("TerraMir: netmesh.bytes lacks the net, the jump rope or the hoop"); enabled = false; return; }
             // nbGeo: two wing triangles (z mirrored)
             wings = new Mesh { name = "Butterfly" };
             wings.vertices = new[] { Vector3.zero, new Vector3(-.1f, 0, -.06f), new Vector3(-.09f, 0, .05f), Vector3.zero, new Vector3(.1f, 0, -.06f), new Vector3(.09f, 0, .05f) };
@@ -70,6 +74,23 @@ namespace TerraMir
                 ropeM[r++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)h.Grow);
             }
             if (r > 0) Graphics.DrawMeshInstanced(rope, 0, mat, ropeM, r, null, ShadowCastingMode.Off, true);
+            int hn = 0;
+            foreach (var h in kids.List)
+            {
+                if (hn >= Kids.HP_N) break;
+                if (!kids.HoopAt(h, out double x, out double y, out double z, out double px, out double py, out double pz, out double tx, out double tz)) continue;
+                float g = (float)h.Grow;
+                var hq = Quaternion.AngleAxis(-(float)((h.Hr - Mathf.PI / 2) * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(h.Hs * Mathf.Rad2Deg), Vector3.forward);
+                hoopM[hn] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), hq, Vector3.one * g);
+                // the stick's box runs from 0 to -1 along its own z (mirrored), so its back looks away from the hoop
+                Vector3 P = LandView.ToWorld(px, py, pz), D = LandView.ToWorld(tx, y, tz) - P;
+                stickM[hn++] = Matrix4x4.TRS(P, Quaternion.LookRotation(-D, Vector3.up), new Vector3(g, g, D.magnitude));
+            }
+            if (hn > 0)
+            {
+                Graphics.DrawMeshInstanced(hoop, 0, mat, hoopM, hn, null, ShadowCastingMode.On, true);
+                Graphics.DrawMeshInstanced(stick, 0, mat, stickM, hn, null, ShadowCastingMode.Off, true);
+            }
             if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
             if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }
