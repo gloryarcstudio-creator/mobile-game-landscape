@@ -5,7 +5,7 @@
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
 //   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
-//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube).
+//   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
 //   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
 const path = require('path');
@@ -77,6 +77,13 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     ' __pastimes(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], one=(t,g)=>{ if(!g||g.index||!g.attributes.color) throw new Error("no flat coloured mesh for "+t);' +
     '   return {t,i:-1,j:-1,ruin:false,visible:true,m:I,pos:Array.from(g.attributes.position.array),col:Array.from(g.attributes.color.array)}; };' +
     '   return [one("axe",axeM.geometry),one("axe_stuck",axeStuck.geometry),one("tube",telM.geometry)]; },' +
+    // the checkers pieces (pieceM, white and dark by its instance colours CHK_W and CHK_B, baked in) and the samovar's steam
+    // puff (teaPuffM: an icosahedron in white; its look is the material's), step U52
+    ' __tables(){ const I=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], g=pieceM.geometry, P=teaPuffM.geometry;' +
+    '   if(!g||g.index||!g.attributes.color||!P||P.index) throw new Error("no flat mesh for the pieces or the puff");' +
+    '   const tint=c=>Array.from(g.attributes.color.array).map((v,k)=>v*(k%3===0?c.r:k%3===1?c.g:c.b)), one=(t,pos,col)=>({t,i:-1,j:-1,ruin:false,visible:true,m:I,pos,col});' +
+    '   const pp=Array.from(P.attributes.position.array);' +
+    '   return [one("piece_w",Array.from(g.attributes.position.array),tint(CHK_W)),one("piece_b",Array.from(g.attributes.position.array),tint(CHK_B)),one("puff",pp,pp.map(()=>1))]; },' +
     // the lit windows and door light of the evening (step U30): WIN and DOORP as they stand after hkFill, by building key
     ' __evening(){ return {wins:Object.keys(WIN).map(k=>({k,v:[].concat(...WIN[k])})),doors:Object.keys(DOORP).map(k=>({k,x:DOORP[k][0],z:DOORP[k][1]}))}; },' +
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
@@ -126,6 +133,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   const critters = await page.evaluate(() => window.__game.__critters());
   const fire = await page.evaluate(() => window.__game.__fire());
   const pastimes = await page.evaluate(() => window.__game.__pastimes());
+  const tables = await page.evaluate(() => window.__game.__tables());
   await browser.close();
   if (errs.length) console.log('page errors:', errs.slice(0, 3));
   if (w.bridges) throw new Error('the start world has bridges; hidden() in Unity does not know them yet');
@@ -159,6 +167,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   writeTMB('decormesh.bytes', decor.meshes);  // dec_<t> for each decoration, dec_rail for the fence's rails (step U42)
   writeTMB('firemesh.bytes', fire);            // the fire pit's flames and the accordion (step U50)
   writeTMB('pastimemesh.bytes', pastimes);     // the axes and the telescope's tube (step U51)
+  writeTMB('tablemesh.bytes', tables);         // the checkers pieces and the samovar's steam puff (step U52)
   writeTMB('critters.bytes', critters);       // the farm's hens (step U45), the rooster and its wing (step U46), the turkey (U47)
   // decor.json: { kinds: [ { k, name, desc, wood, planks, stone, t, rare } ], groups: [ { name, keys } ], fresh: [ keys ] }
   fs.writeFileSync(path.join(path.dirname(out), 'decor.json'), JSON.stringify({ version: w.version, kinds: decor.kinds, groups: decor.groups, fresh: decor.fresh }));

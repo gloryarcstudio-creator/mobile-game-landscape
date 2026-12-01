@@ -13,6 +13,7 @@
 // unseat). Step U49: the hammock (lying in it while the evening has not come) and the rocking chair (rocking with it).
 // Step U50: the fire pit (four round it, sought first in the evening; FirePits lights it and picks the accordion player).
 // Step U51: the picnic table (four), the chopping block (Core/Pastimes swings the axe) and the telescope (in the evening).
+// Step U52: the checkers table and the samovar table, two facing each other at each (Core/Tables plays and pours).
 // The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
@@ -63,6 +64,8 @@ namespace TerraMir.Core
             public bool Chop, Tele;      // f.chop, f.tele: chopping wood at the block, looking through the telescope (step U51)
             public double Ct;            // f.ct: where in its swing the axe starts
             public int Hit;              // f.hit: 1 while the axe is down
+            public bool Chk, Tea;        // f.chk, f.tea: playing checkers, drinking tea at the samovar (step U52)
+            public int Chs = -1, Teas = -1; // f.chs, f.teas: which side of the table (0 or 1)
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -108,11 +111,14 @@ namespace TerraMir.Core
         public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
-        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67;
+        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,
+                         T_CHECKERS = 62, T_SAMOVAR = 72;
         public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
         public Func<double> Eve;         // eve: how far the evening has come (the hammock is not for the evening)
+        public Func<Person, double, double> ChkLean;   // chkFolk: how a checkers player leans, by its game (Core/Tables)
+        public Action<int> TeaMet;       // teaMet(c): a second one sat down to tea at the samovar on cell c (Core/Tables)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE };   // rockCells, fpCells, chopCells, telCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -799,7 +805,7 @@ namespace TerraMir.Core
         // ---------- resting (step U48) ----------
 
         public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING || k == T_HAMMOCK || k == T_ROCKER || k == T_FIREPIT
-                                             || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE;
+                                             || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -868,6 +874,7 @@ namespace TerraMir.Core
                 if (k == T_PICNIC) return PicOk() && n < 4;
                 if (k == T_CHOP) return n == 0;
                 if (k == T_TELESCOPE) return EveNow() > .4 && n == 0;
+                if (k == T_CHECKERS || k == T_SAMOVAR) return n < 2;   // the samovar is not for rain (it comes with the weather)
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
             });
             if (p == null) return false;
@@ -927,6 +934,27 @@ namespace TerraMir.Core
                 BanLocal(c, 0, -.3, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Tele = true; f.Wait = 14 + R() * 8; f.Rest = true;
                 return;
             }
+            if (k == T_CHECKERS || k == T_SAMOVAR)   // two, across the table from each other; the first one waits for the second
+            {
+                var o = People.FindAll(x => x != f && x.Rest && x.RestC == c);
+                if (o.Count >= 2) { EndRest(f); f.Wait = .3; return; }
+                bool chk = k == T_CHECKERS;
+                int sd = o.Count > 0 && (chk ? o[0].Chs : o[0].Teas) == 0 ? 1 : 0;
+                double off = chk ? .3 : .32;
+                BanLocal(c, sd == 1 ? off : -off, 0, out f.X, out f.Z);
+                f.Rot = a + (sd == 1 ? -Math.PI / 2 : Math.PI / 2); f.Rest = true;
+                if (chk)   // 26..38 s, and the other one stays for the game (22..32 s at least)
+                {
+                    f.SitY = .1; f.Chk = true; f.Chs = sd; f.Wait = 26 + R() * 12;
+                    if (o.Count > 0) o[0].Wait = Math.Max(o[0].Wait, 22 + R() * 10);
+                }
+                else   // 24..36 s, and the other one stays for the tea (20..30 s at least)
+                {
+                    f.SitY = .12; f.Tea = true; f.Teas = sd; f.Wait = 24 + R() * 12;
+                    if (o.Count > 0) { o[0].Wait = Math.Max(o[0].Wait, 20 + R() * 10); TeaMet?.Invoke(c); }
+                }
+                return;
+            }
             if (k == T_FIREPIT)   // the first free place of four round it, facing the fire (18..32 s in the evening, else 10..18 s)
             {
                 int q = 0;
@@ -965,6 +993,7 @@ namespace TerraMir.Core
             }
             f.RestC = -1; f.Rest = false; f.SitY = 0; f.Ham = false; f.Rock = false; f.RotX = 0;
             f.Fpit = false; f.Acc = false; f.Seat = -1; f.RotZ = 0; f.Chop = false; f.Tele = false;
+            f.Chk = false; f.Chs = -1; f.Tea = false; f.Teas = -1;
         }
 
         // fireFolk(f): the others at the fire sway to the accordion
@@ -1032,7 +1061,10 @@ namespace TerraMir.Core
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);
                 }
-                if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t); else if (f.Rest && f.Tele) f.RotX = .3;
+                if (f.Rest && f.Rock) RockFolk(f); else if (f.Rest && f.Fpit) FireFolk(f, t);
+                else if (f.Rest && f.Chk) f.RotX = ChkLean != null ? ChkLean(f, t) : .06;
+                else if (f.Rest && f.Tele) f.RotX = .3;
+                else if (f.Rest && f.Tea) f.RotX = Tables.TeaLean(t, f.Ph);
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
