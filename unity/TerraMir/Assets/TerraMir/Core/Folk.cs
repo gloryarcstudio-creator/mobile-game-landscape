@@ -181,7 +181,8 @@ namespace TerraMir.Core
             }
             if (f.Next == "work")
             {
-                f.State = "work"; f.Wt = f.JobKind != null && WORK_T.TryGetValue(f.JobKind, out double wt) ? wt : WORK_CLEAR;   // a site ignores wt
+                // a site ignores wt; with the tools workshop every job takes a quarter less (step U40)
+                f.State = "work"; f.Wt = (f.JobKind != null && WORK_T.TryGetValue(f.JobKind, out double wt) ? wt : WORK_CLEAR) * (Works("tools") ? .75 : 1);
                 if (f.JobC >= 0) { int tc = f.JobC; f.Rot = Math.Atan2(tc % land.W + .5 - f.X, tc / land.W + .5 - f.Z); }
             }
             else if (f.Next == "deposit") { Deposit(f); f.State = "idle"; f.Wait = .25; }
