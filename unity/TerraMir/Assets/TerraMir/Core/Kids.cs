@@ -19,6 +19,8 @@
 // Step U102: the named games begin with soap bubbles (kidBubble): on a free cell of land a child dips the wand, turns to
 // the wind and blows six bubbles (Core/Bubbles) every 4.2 s, jumping after them. The winter games before it in
 // kidTryPlay (leaves, potatoes, sleds, snowmen, snow angels) never start in v540's summer.
+// Step U103: hopscotch (kidHop): a child joins a friend's squares or chalks new ones (Core/Hops) on level land, best on a
+// path, and hops along them to the half-moon and back, then stands aside for the other.
 using System;
 using System.Collections.Generic;
 
@@ -33,9 +35,10 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
+        public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
@@ -68,6 +71,7 @@ namespace TerraMir.Core
         public RingToss RingToss;                        // the ring toss they play (step U78)
         public Bubbles Bubbles;                          // the soap bubbles they blow (step U102)
         public Wind Wind;                                // wind.a: they blow with it
+        public Hops Hops;                                // the hopscotch they chalk (step U103)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -209,6 +213,38 @@ namespace TerraMir.Core
             return true;
         }
 
+        // hopCell(x): level land with room for the squares, the cells before and behind it on its level (the may tree's
+        // cell is left out in the prototype; the may tree is not ported)
+        public bool HopCell(int x)
+        {
+            if (Hgt(x) < 2 || land.Obj[x] != 0 || land.Bld[x] != 0 || land.BridgeAt[x] != 0 || land.StairCell[x] != 0 || lands.Hidden(x)) return false;
+            int i = x % land.W, j = x / land.W;
+            if (!land.Inb(i, j - 1) || !land.Inb(i, j + 1)) return false;
+            return Hgt(land.Idx(i, j - 1)) == Hgt(x) && Hgt(land.Idx(i, j + 1)) == Hgt(x);
+        }
+
+        // kidHop(h): hopscotch, not late in the evening nor in the rain, two at a time: to a friend's squares (16 steps at
+        // most), else to a cell fit for squares on a path (12), else anywhere (8), with no one else there
+        public bool Hop(Kid h)
+        {
+            if (Hops == null || EveNow() > .6 || Rain != null && Rain(.3)) return false;
+            int n = 0;
+            foreach (var o in List) if (o != h && o.Pk == PK_HOP && (o.St == "play" || o.St == "walk" && o.Next == "play")) n++;
+            if (n >= KID_CAP[PK_HOP]) return false;
+            var mate = List.Find(o => o != h && o.Pk == PK_HOP && o.Play >= 0 && (o.St == "play" || o.St == "walk" && o.Next == "play"));
+            bool went = mate != null ? Go(h, x => x == mate.Play, "play", 16)
+                                     : Go(h, x => land.Path[x] != 0 && HopCell(x) && At(x, h) < 1, "play", 12) || Go(h, x => HopCell(x) && At(x, h) < 1, "play", 8);
+            if (!went) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_HOP;
+            return true;
+        }
+
+        // the squares' rows along the chalk, from the first (-.38) to the sixth
+        static double HopRow(int k) => -.38 + k * .152;
+
+        // whether a child hops on the chalk at c now (updateHops)
+        public bool Hopping(int c) => List.Exists(h => h.Pk == PK_HOP && h.St == "play" && h.Play == c);
+
         // kidTryPlay(h): the puddles six times in ten (the school, the maypole and the ice before them are not ported or
         // wintry), soap bubbles three times in ten (step U102; the winter games between never start), then a playground
         // decoration with room (the other named games come in the next steps)
@@ -216,6 +252,7 @@ namespace TerraMir.Core
         {
             if (Puddles != null && Puddles.List.Count > 0 && R() < .6 && Puddle(h)) return true;
             if (Bubbles != null && R() < .3 && Bubble(h)) return true;
+            if (Hops != null && R() < .3 && Hop(h)) return true;   // step U103
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -279,6 +316,29 @@ namespace TerraMir.Core
                 if (h.Lc != cyc && v >= 1.1) { h.Lc = cyc; Bubbles?.Blow(h.X + Math.Sin(h.Rot) * .13, land.StandY(h.X, h.Z) + .26, h.Z + Math.Cos(h.Rot) * .13); }
                 if (v > 2.8 && v < 3.6) hop = Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05;
                 return;
+            }
+            if (h.Pk == PK_HOP)   // step U103: hop square by square to the half-moon, turn, hop back, then wait aside
+            {
+                var D = Hops != null ? Hops.Find(c) ?? Hops.Draw(c) : null;
+                double a = D != null ? D.A : 0, v = (u + h.Slot * 6.5) % 13, s0 = -.56, lx = 0, hp = 0;
+                h.Rot = a;
+                if (v < 1.2) { s0 = -.56; hp = v > .6 && v < .8 ? .03 : 0; }
+                else if (v < 3.9)
+                {
+                    double q = (v - 1.2) / .45; int k = (int)Math.Min(5, Math.Floor(q));
+                    double e = q - k, A0 = k != 0 ? HopRow(k - 1) : -.56;
+                    s0 = A0 + (HopRow(k) - A0) * e; hp = Math.Sin(Math.PI * e) * .12;
+                }
+                else if (v < 4.5) { s0 = HopRow(5); h.Rot = a + Math.PI * Math.Min(1, (v - 3.9) / .4); }
+                else if (v < 7.2)
+                {
+                    double q = (v - 4.5) / .45; int k = (int)Math.Min(5, Math.Floor(q));
+                    double e = q - k, A0 = HopRow(5 - k), B0 = k < 5 ? HopRow(4 - k) : -.56;
+                    s0 = A0 + (B0 - A0) * e; hp = Math.Sin(Math.PI * e) * .12; h.Rot = a + Math.PI;
+                }
+                else { s0 = -.1 + (h.Slot % 2 == 1 ? .14 : -.14); lx = .3; h.Rot = a - Math.PI / 2; hp = Math.Sin(t * .9 + h.Ph) > .5 ? Math.Abs(Math.Sin(t * 6 + h.Ph)) * .05 : 0; }
+                h.X = cx + Math.Sin(a) * s0 + Math.Cos(a) * lx; h.Z = cz + Math.Cos(a) * s0 - Math.Sin(a) * lx;
+                hop = hp; return;
             }
             if (h.Pk == 33)
             {
@@ -512,7 +572,7 @@ namespace TerraMir.Core
                 {
                     h.Pt -= dt;
                     bool ok = h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7
-                            : h.Pk == PK_BUBBLE ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
                     if (!ok || h.Pt <= 0) { h.Play = -1; if (!Go(h, Near(h), "home", 40)) { h.Ok = false; continue; } }
                     else Pose(h, t, out lift, out hop);

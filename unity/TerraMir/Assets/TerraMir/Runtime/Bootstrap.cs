@@ -144,6 +144,8 @@ namespace TerraMir
             rwv.View = view;
             var bubv = view.gameObject.AddComponent<BubbleView>();        // step U102: the children's soap bubbles
             bubv.View = view;
+            var hopv = view.gameObject.AddComponent<HopView>();           // step U103: the hopscotch chalk
+            hopv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;

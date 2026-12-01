@@ -194,7 +194,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     // the leaf surface is a DataTexture (row 0 = v 0, at the bottom of a PNG), the twig atlas a canvas (flipY, top row = v 1)
     ' __tex(){ const im=bladeTexture118.image, n=im.width, c=document.createElement("canvas"); c.width=n; c.height=im.height; const x=c.getContext("2d"), id=x.createImageData(n,im.height);' +
     '   for(let y=0;y<im.height;y++) id.data.set(im.data.subarray((im.height-1-y)*n*4,(im.height-y)*n*4),y*n*4); x.putImageData(id,0,0);' +
-    '   return {twig:twigTexture118.image.toDataURL("image/png"), leaf:c.toDataURL("image/png")}; },');
+    '   return {twig:twigTexture118.image.toDataURL("image/png"), leaf:c.toDataURL("image/png"), hop:hopTex.image.toDataURL("image/png")}; },');   // hop: the chalked hopscotch (step U103)
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + body + '</body></html>';
   const threeFile = (() => { try { return require.resolve('three/build/three.min.js'); } catch (e) { return path.join(root, 'tests', 'node_modules', 'three', 'build', 'three.min.js'); } })();
   const three = fs.readFileSync(threeFile, 'utf8');
@@ -277,7 +277,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   fs.writeFileSync(path.join(path.dirname(out), 'meshes.json'), JSON.stringify({ version: w.version, meshes }));
   const texDir = path.join(path.dirname(out), 'Textures');
   fs.mkdirSync(texDir, { recursive: true });
-  for (const k of ['twig', 'leaf']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));
+  for (const k of ['twig', 'leaf', 'hop']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));
   // buildings.bytes (little-endian): "TMB1", int count; per building: int name length, UTF-8 name, int i, j, ruin, visible,
   // float[16] world matrix (column-major, prototype coordinates), int vertex count n, float[3n] positions, float[3n] colours
   // harbour.bytes: the same layout for the harbour's meshes (i = j = -1)
