@@ -6,8 +6,16 @@
 // (.35 s) when within .1; a stamp on the spot counts as a catch, and it slips away at once. The first stamp seen near the
 // camera goes into the chronicle (zay1) and is told. Kept per frame of dt, as the prototype does; ZayView draws the spot
 // (a soft warm glow on the grass) and the mirror in the holder's hand.
+// Step U133: «Вышибалы» (vybOk, vybRoom, vybAxis, kidVyb, vybCalc, vybPose, updateDodge239; the prototype's v239): up to two
+// games of one to three children on lawn cells with room along an axis (of four, free level land -1.1..1.1 along it and
+// .32 across near the middle; the one most side-on to the camera with the fewest houses and trees toward it). One child
+// bounces the ball facing the camera (.7 s); two throw it between the ends (1.6 s a throw); three play 10 s rounds: the
+// dodger in the middle, the throwers at the ends; four throws 2 s apart, the first three dodged (a step aside, a jump or a
+// duck, by a hash of the throw), the fourth hits him and the ball rolls away; then they change places for the next round.
+// No draws. NetView draws the ball (red with a white band, at the children's size).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TerraMir.Core
 {
@@ -171,6 +179,193 @@ namespace TerraMir.Core
                 S.Mrx = -.7 + .15 * Math.Sin(t * 3.1 + c); S.Mry = hold.Rot; S.Mrz = .2 * Math.Sin(t * 2.3); S.Ms = Math.Max(.6, g); S.Drawn = true;
             }
             if (gone != null) foreach (var c in gone) ZAY.Remove(c);
+        }
+
+        public const int PK_VYB = 1031;                  // h.pk 'vyb': «Вышибалы» (step U133)
+        public const string VYB_CHRON = "dodge1";        // «Дети впервые играли в вышибалы»
+        public const string VYB_TOAST = "Дети играют в вышибалы";
+        public const int VYB_N = 2;                      // games at most
+
+        public Func<double> CamPX = () => 0, CamPZ = () => 0;   // camera.position.x, .z: a lone child bounces the ball facing it
+
+        // VYB: the game on its cell: its axis (A), when the present line-up began (T0) and how many play (M, up to three), the
+        // last throw, catch and hit counted (Ek, Ck, Hk); worked out once a frame (Ct): each child's place (K), the ball (x, y
+        // above the ground, z; null none) and the smallest child's size (Gr) the ball is drawn at
+        public sealed class VybGame
+        {
+            public double A, T0, Ct = -1, Gr = 1;
+            public int M;
+            public long Ek = -1, Ck = -1, Hk = -1;
+            public double[] Ball;
+            public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
+        }
+
+        public readonly Dictionary<int, VybGame> VYB = new Dictionary<int, VybGame>();
+        public int VybN, VybHits;                        // vybN: throws; vybHits: hits
+        public int VybJL = 10;                           // vybJL: how far a child goes to join
+        public bool PlayVyb;                             // «Вышибалы» is on (the view's children)
+
+        public bool VybOk() => HoopOk();
+
+        // vybRoom(c, a): free level land along the axis a and a little across it near the middle
+        public bool VybRoom(int c, double a)
+        {
+            int i = c % land.W, j = c / land.W; double cx = i + .5, cz = j + .5, sa = Math.Sin(a), ca = Math.Cos(a); int hc = Hgt(c);
+            bool Bad(int q) => q < 0 || Hgt(q) != hc || land.Obj[q] != 0 || land.Bld[q] != 0 || sites.WaterAt(q) || land.Rock[q] != 0 || land.StairCell[q] != 0
+                || land.BridgeAt[q] != 0 || lands.Hidden(q) || folk.IsShore(q);
+            for (double s = -1.1; s <= 1.11; s += .15)
+            {
+                if (Bad(CellAt(cx + sa * s, cz + ca * s))) return false;
+                if (Math.Abs(s) < .46) foreach (var o in new[] { -.32, .32 }) if (Bad(CellAt(cx + sa * s + ca * o, cz + ca * s - sa * o))) return false;
+            }
+            return true;
+        }
+
+        // vybAxis(c): of four axes with room, the most side-on to the camera, +1 for each house and +.4 for each tree toward it
+        public double? VybAxis(int c)
+        {
+            NbU(out double ux, out double uz);
+            int i = c % land.W, j = c / land.W; double? best = null; double bk = 99;
+            for (int k = 0; k < 4; k++)
+            {
+                double a = k * Math.PI / 4, sa = Math.Sin(a), ca = Math.Cos(a), sc = Math.Abs(sa * ux + ca * uz);
+                for (double s = -1; s <= 1.01; s += .5)
+                    for (double st = .6; st <= 3.2; st += .65)
+                    {
+                        int q = CellAt(i + .5 + sa * s + ux * st, j + .5 + ca * s + uz * st);
+                        if (q >= 0 && land.Bld[q] != 0) sc += 1; else if (q >= 0 && land.Obj[q] == Flora.T_TREE) sc += .4;
+                    }
+                if (sc < bk - .01 && VybRoom(c, a)) { best = a; bk = sc; }
+            }
+            return best;
+        }
+
+        // kidVyb(h): six children at the games at most; join a game with one or two on it, else start one (two at most)
+        public bool Vyb(Kid h)
+        {
+            if (!VybOk()) return false;
+            if (List.Count(o => o != h && o.Pk == PK_VYB && (o.St == "play" || o.St == "walk" && o.Next == "play")) >= VYB_N * 3) return false;
+            bool Join(int x)
+            {
+                if (!VYB.ContainsKey(x)) return false;
+                int n = At(x, h);
+                return n >= 1 && n <= 2 && List.Exists(o => o != h && o.Pk == PK_VYB && o.Play == x);
+            }
+            if (!Go(h, Join, "play", VybJL) && (VYB.Count >= VYB_N || !Go(h, x => !VYB.ContainsKey(x) && HpCell(x, h) && VybAxis(x) != null, "play", 14))) return false;
+            int c = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z);
+            h.Play = c; h.Pk = PK_VYB;
+            if (!VYB.ContainsKey(c)) VYB[c] = new VybGame { A = VybAxis(c) ?? 0, T0 = Now };
+            return true;
+        }
+
+        // vybCalc(c, t): the game worked out once a frame
+        public VybGame VybCalc(int c, double t)
+        {
+            if (!VYB.TryGetValue(c, out var S)) return null;
+            if (S.Ct == t) return S;
+            int i = c % land.W, j = c / land.W; double cx = i + .5, cz = j + .5;
+            S.K.Clear(); S.Ball = null;
+            var P = List.Where(o => o.Pk == PK_VYB && o.St == "play" && o.Play == c).OrderBy(o => o.Slot).ToList();
+            int m = Math.Min(3, P.Count); double sa = Math.Sin(S.A), ca = Math.Cos(S.A);
+            double[] Pt(double s, double o) => new[] { cx + sa * s + ca * o, cz + ca * s - sa * o };
+            double[] E0 = Pt(-.9, 0), E1 = Pt(.9, 0), M = Pt(0, 0); double fwd = S.A, back = S.A + Math.PI;
+            double[] Hand(double[] p, double r) => new[] { p[0] + Math.Cos(r) * .045, .1, p[1] - Math.Sin(r) * .045 };   // x, y, z
+            double[] Lp(double[] p, double[] q, double k) => new[] { p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k };
+            double Dir(double[] p, double[] q) => Math.Atan2(q[0] - p[0], q[1] - p[1]);
+            double[] Arc(double[] p, double[] q, double k, double h0, double h1, double ap) => new[] { p[0] + (q[0] - p[0]) * k, h0 + (h1 - h0) * k + 4 * k * (1 - k) * ap, p[2] + (q[2] - p[2]) * k };
+            double[] Up(double[] hd) => new[] { hd[0], hd[1] + .02, hd[2] };
+            BallPose B(double[] p, double rot, double tilt, double hop) => new BallPose { X = p[0], Z = p[1], Rot = rot, Tilt = tilt, Hop = hop };
+            if (m != S.M) { S.M = m; S.T0 = t; S.Ek = S.Ck = S.Hk = -1; }
+            double u = t - S.T0;
+            if (m == 1)
+            {
+                var h = P[0]; double cr = Math.Atan2(CamPX() - M[0], CamPZ() - M[1]), q = u % .7; var hd = Hand(M, cr); double fx = Math.Sin(cr) * .07, fz = Math.Cos(cr) * .07;
+                S.K[h] = B(M, cr, .25, 0); S.Ball = new[] { hd[0] + fx, .04 + .08 * Math.Abs(Math.Cos(Math.PI * q / .7)), hd[2] + fz };
+                long n = (long)Math.Floor(u / .7); if (n != S.Ek) S.Ek = n;   // a bounce (no sounds in the port yet)
+            }
+            else if (m == 2)
+            {
+                double T = 1.6; long n = (long)Math.Floor(u / T); double q = u - n * T; var A = P[0]; var Bk = P[1];
+                bool odd = n % 2 != 0; var fr0 = odd ? E1 : E0; var to = odd ? E0 : E1; var th = odd ? Bk : A;
+                S.K[A] = B(E0, fwd, th == A && q < .3 ? -.15 * TerraMath.SStep(0, .3, q) : 0, 0); S.K[Bk] = B(E1, back, th == Bk && q < .3 ? -.15 * TerraMath.SStep(0, .3, q) : 0, 0);
+                var hf = Hand(fr0, Dir(fr0, to)); var ht = Hand(to, Dir(to, fr0));
+                S.Ball = q < .3 ? Up(hf) : q < 1.2 ? Arc(hf, ht, (q - .3) / .9, hf[1] + .02, ht[1] + .02, .18) : Up(ht);
+                if (q >= .3 && n != S.Ek) { S.Ek = n; VybN++; }
+                if (q >= 1.2 && n != S.Ck) S.Ck = n;
+            }
+            else if (m == 3)
+            {
+                double T = 10; long n = (long)Math.Floor(u / T); double q = u - n * T; var D = P[(int)(n % 3)]; var A = P[(int)((n + 1) % 3)]; var Bk = P[(int)((n + 2) % 3)];
+                double Hs(double a, double b) => TerraMath.Hash(i * 3 + n * 7 + a, j * 5 + n * 3 + b);
+                var rest = Pt(.08 + (Hs(1, 2) - .5) * .2, (Hs(3, 4) < .5 ? 1 : -1) * .25); long kq = (long)Math.Floor(q / 2); double qq = q - kq * 2;
+                var ds = new BallPose { X = M[0], Z = M[1], Rot = Dir(M, E0), Tilt = 0, Hop = 0 };
+                if (q < 8)
+                {
+                    bool odd = kq % 2 != 0; var th = odd ? Bk : A; var fr0 = odd ? E1 : E0; var to = odd ? E0 : E1; var hf = Hand(fr0, Dir(fr0, to)); var ht = Hand(to, Dir(to, fr0)); bool hit = kq == 3;
+                    S.K[A] = B(E0, fwd, th == A && qq < .4 ? -.2 * TerraMath.SStep(0, .4, qq) : th == A && qq < .6 ? .15 : 0, 0);
+                    S.K[Bk] = B(E1, back, th == Bk && qq < .4 ? -.2 * TerraMath.SStep(0, .4, qq) : th == Bk && qq < .6 ? .15 : 0, 0);
+                    ds.Rot = Dir(M, fr0); int ty = (int)Math.Floor(Hs(5 + kq, 6) * 3);
+                    if (!hit)
+                    {
+                        if (qq >= .5 && qq < 1.15)
+                        {
+                            double k = Math.Sin(Math.PI * (qq - .5) / .65);
+                            if (ty == 0) { double side = Hs(7 + kq, 8) < .5 ? 1 : -1; var p = Pt(0, side * .28 * k); ds.X = p[0]; ds.Z = p[1]; ds.Hop = k * .05; }
+                            else if (ty == 1) ds.Hop = k * .12; else ds.Tilt = .55 * k;
+                        }
+                        S.Ball = qq < .4 ? Up(hf) : qq < 1.2 ? Arc(hf, ht, (qq - .4) / .8, hf[1] + .02, ht[1] + .02, ty == 1 ? .02 : ty == 2 ? -.02 : .06) : Up(ht);
+                    }
+                    else
+                    {
+                        var hm = new[] { M[0], .13, M[1] };
+                        if (qq < .4) S.Ball = Up(hf);
+                        else if (qq < .8) S.Ball = Arc(hf, hm, (qq - .4) / .4 * .98, hf[1] + .02, .13, .03);
+                        else if (qq < 1.1) { double k = (qq - .8) / .3; S.Ball = new[] { M[0] + (rest[0] - M[0]) * k * .4, .13 * (1 - k) + .04 * k + .06 * Math.Sin(Math.PI * k), M[1] + (rest[1] - M[1]) * k * .4 }; }
+                        else { double k = TerraMath.SStep(1.1, 1.7, qq); var p = Lp(Lp(M, rest, .4), rest, k); S.Ball = new[] { p[0], .04, p[1] }; }
+                        if (qq >= .8 && qq < 1.4) { double k = Math.Sin(Math.PI * (qq - .8) / .6); ds.Tilt = -.3 * k; ds.Rot += .5 * k; ds.Hop = k * .03; }
+                        if (qq >= .8 && n != S.Hk) { S.Hk = n; VybHits++; }
+                    }
+                    if (qq >= .4 && n * 4 + kq != S.Ek)
+                    {
+                        S.Ek = n * 4 + kq; VybN++;
+                        if (VybN >= 2 && NearCam != null && NearCam(c) && folk.ChronOnce(VYB_CHRON)) Toast?.Invoke(VYB_TOAST, 3f);
+                    }
+                    S.K[D] = ds;
+                }
+                else
+                {
+                    double k = TerraMath.SStep(8, 10, q), w = q - 8; var NM = Pt(0, 0); double bob = Math.Abs(Math.Sin(w * Math.PI * 3)) * .03 * (k < .95 ? 1 : 0);
+                    S.K[A] = B(Lp(E0, NM, k), k < .9 ? Dir(E0, NM) : Dir(NM, E0), 0, bob);
+                    S.K[D] = B(Lp(M, E1, k), k < .9 ? Dir(M, E1) : back, 0, bob);
+                    double[] pb; double rb, tb = 0;
+                    if (w < .9) { pb = Lp(E1, rest, TerraMath.SStep(0, .9, w)); rb = Dir(E1, rest); S.Ball = new[] { rest[0], .04, rest[1] }; }
+                    else if (w < 1.15) { pb = rest; rb = Dir(rest, E0); tb = .5 * Math.Sin(Math.PI * (w - .9) / .25); S.Ball = new[] { rest[0], .04 + .06 * TerraMath.SStep(.9, 1.15, w), rest[1] }; }
+                    else { pb = Lp(rest, E0, TerraMath.SStep(1.15, 2, w)); rb = w < 1.9 ? Dir(rest, E0) : fwd; S.Ball = Up(Hand(pb, rb)); }
+                    S.K[Bk] = B(pb, rb, tb, 0);
+                }
+            }
+            foreach (var h in P) if (!S.K.ContainsKey(h)) S.K[h] = new BallPose { X = cx + (h.Slot % 2 != 0 ? .3 : -.3), Z = cz + .35, Rot = 0, Tilt = 0, Hop = Math.Abs(Math.Sin(t * 6 + h.Ph)) * .03 };
+            S.Gr = 1; if (P.Count > 0) { S.Gr = P[0].Grow; foreach (var h in P) S.Gr = Math.Min(S.Gr, h.Grow); }
+            S.Ct = t;
+            return S;
+        }
+
+        // vybPose: where the game puts the child; one it leaves out stands in the middle
+        void VybPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            lift = double.NaN; hop = 0;
+            var S = VybCalc(c, t);
+            if (S == null || !S.K.TryGetValue(h, out var q)) { h.X = cx; h.Z = cz; return; }
+            h.X = q.X; h.Z = q.Z; h.Rot = q.Rot; h.Tilt = q.Tilt; hop = q.Hop;
+        }
+
+        // updateDodge239's first half: a game no one plays or goes to is dropped (NetView draws the balls of the first two)
+        public void DropVyb()
+        {
+            List<int> gone = null;
+            foreach (var c in VYB.Keys)
+                if (!List.Exists(o => o.Pk == PK_VYB && o.Play == c && (o.St == "play" || o.St == "walk" && o.Next == "play"))) (gone ??= new List<int>()).Add(c);
+            if (gone != null) foreach (var c in gone) VYB.Remove(c);
         }
     }
 }
