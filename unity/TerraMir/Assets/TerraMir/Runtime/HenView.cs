@@ -25,6 +25,8 @@
 // beating (scale x); all cast shadows. Step U159: the owl in the evening (Core/Owl, updateOwl), turned by owlD (YXZ), 1.3 times
 // the size, its wings beating as it flies; its eyes unlit (Shaders/Eyes) so they shine in the dusk. Step U160: the bats over the
 // hall on summer evenings (Core/Bats, updateBats), banking, wings beating fast (scale x), sized by how far in they are; no shadows.
+// Step U161: the hedgehogs by the bushes on summer evenings (Core/Hogs, updateHogs), nodding as they sniff, 1.4 times the size,
+// an apple on the back of one from an orchard or fruit tree; both cast shadows.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -38,8 +40,9 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
+        readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
         readonly Matrix4x4[] frogM = new Matrix4x4[Frogs.N];
@@ -106,6 +109,8 @@ namespace TerraMir
                 else if (b.Type == "owl") owlMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "owl_eyes") owlEyeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bat") batMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hedgehog") hogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hedgehog_apple") hogAppleMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -152,6 +157,28 @@ namespace TerraMir
             Nest();
             Hoot();
             Flutter();
+            Trundle();
+        }
+
+        // updateHogs' drawing (dummy, XYZ): nodding about x, turned about y (z mirrored: both turn the other way), scaled; the
+        // apple on the back of a hedgehog from an orchard, at the same turn and size, .115 × size higher
+        void Trundle()
+        {
+            var hogs = View.Hogs;
+            if (hogs == null || hogMesh == null) return;
+            hogs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = hogs.Shown, na = 0;
+            if (n == 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                var A = hogs.At[i];
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up);
+                var s = Vector3.one * (float)A[5];
+                hogM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, s);
+                if (hogs.List[i].Apple) hogAM[na++] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[6], A[2]), q, s);
+            }
+            Graphics.DrawMeshInstanced(hogMesh, 0, mat, hogM, n, null, ShadowCastingMode.On, true);
+            if (na > 0 && hogAppleMesh != null) Graphics.DrawMeshInstanced(hogAppleMesh, 0, mat, hogAM, na, null, ShadowCastingMode.On, true);
         }
 
         // updateBats' drawing (dummy, XYZ with no x turn): turned about y and banked about z (z mirrored: y turns the other way,
