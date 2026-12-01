@@ -39,6 +39,8 @@ namespace TerraMir
         public Drops Drops { get; private set; }           // step U58: drops of water
         public Sweep Sweep { get; private set; }           // step U58: the well sweep
         public Archery Archery { get; private set; }       // step U59: the archery target
+        public Easel Easel { get; private set; }           // step U61: the easel
+        public Greenhouse Greenhouse { get; private set; } // step U61: the greenhouse
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -107,6 +109,8 @@ namespace TerraMir
             Drops = new Drops();                                                                             // step U58
             Sweep = new Sweep(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam, Drops = Drops };         // step U58
             Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
+            Easel = new Easel(Folk) { NearCam = Tables.NearCam };                                            // step U61
+            Greenhouse = new Greenhouse(Folk);                                                               // step U61
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)

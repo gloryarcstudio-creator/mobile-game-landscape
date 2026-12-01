@@ -1,0 +1,136 @@
+// Draws the easel and the greenhouse (step U61) with Core/Easel and Core/Greenhouse, from studiomesh.bytes: on each easel
+// with a painting begun its bands on the canvas (paintM: the meadow, the hills and the sky growing up from their lines,
+// the sun growing round, in the picture's colours), and the brush and the palette in each painter's hands (brushM, palM);
+// on each greenhouse its glass (ghGlass: see-through, glowing warm in the evening) and in each gardener's hand the
+// watering can (canM), tipping, with water running from the spout while it is well tipped (dropM). The residents' part
+// is in Easel.PaintFolk and Greenhouse.GhFolk.
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class StudioView : MonoBehaviour
+    {
+        public LandView View;
+
+        readonly Mesh[] band = new Mesh[4];
+        Mesh brush, palette, glass, can, stream;
+        Material mat, glassMat, streamMat;
+        readonly Material[] bandMat = new Material[4];
+        Vector4[][] paintCol;
+        readonly Matrix4x4[][] bandM = { new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60] };
+        readonly Vector4[][] bandC = { new Vector4[60], new Vector4[60], new Vector4[60], new Vector4[60] };
+        readonly MaterialPropertyBlock[] bandProps = { new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock() };
+        readonly Matrix4x4[] brushM = new Matrix4x4[12], palM = new Matrix4x4[12], glassM = new Matrix4x4[60], canM = new Matrix4x4[12], streamM = new Matrix4x4[12];
+        static readonly int ColorId = Shader.PropertyToID("_Color"), GlowId = Shader.PropertyToID("_Glow");
+        readonly int[] n = new int[4];
+
+        void Start()
+        {
+            var bytes = Resources.Load<TextAsset>("TerraMir/studiomesh");
+            var smooth = Shader.Find("TerraMir/Smooth"); var tinted = Shader.Find("TerraMir/Tinted"); var glassShader = Shader.Find("TerraMir/Glass"); var blob = Shader.Find("TerraMir/Blob");
+            if (bytes == null || smooth == null || tinted == null || glassShader == null || blob == null) { Debug.LogError("TerraMir: studiomesh.bytes or the Smooth/Tinted/Glass/Blob shaders are missing"); enabled = false; return; }
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            {
+                var m = BuildingView.ToMesh(b, gamma);
+                if (b.Type.StartsWith("band") && int.TryParse(b.Type.Substring(4), out int k) && k >= 0 && k < 4) band[k] = m;
+                else if (b.Type == "brush") brush = m; else if (b.Type == "palette") palette = m; else if (b.Type == "glass") glass = m;
+                else if (b.Type == "can") can = m; else if (b.Type == "stream") stream = m;
+            }
+            if (band[0] == null || band[1] == null || band[2] == null || band[3] == null || brush == null || palette == null || glass == null || can == null || stream == null)
+            { Debug.LogError("TerraMir: studiomesh.bytes lacks a part of the easel or the greenhouse"); enabled = false; return; }
+            mat = new Material(smooth) { enableInstancing = true };
+            for (int k = 0; k < 4; k++) bandMat[k] = new Material(tinted) { enableInstancing = true };
+            glassMat = new Material(glassShader) { enableInstancing = true, renderQueue = 3002 };
+            streamMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 };
+            var w = Evening.Lin(0x9fd3ef);
+            streamMat.SetVector(ColorId, new Vector4((float)w[0], (float)w[1], (float)w[2], .7f));
+            paintCol = new Vector4[Easel.PAINT_COL.Length][];
+            for (int q = 0; q < paintCol.Length; q++)
+            {
+                paintCol[q] = new Vector4[4];
+                for (int k = 0; k < 4; k++) { var l = Evening.Lin(Easel.PAINT_COL[q][k]); paintCol[q][k] = new Vector4((float)l[0], (float)l[1], (float)l[2], 1); }
+            }
+        }
+
+        static Quaternion Turn(double rot) => Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up);
+        static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
+
+        static Matrix4x4 Base(Decor decor, int c)
+        {
+            decor.Pose(c, out double x, out double y, out double z, out double rot);
+            return Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
+        }
+
+        // the canvas of the easel on cell c: m53W (the decoration) times CANV_M (up .52, leaning back .12, the picture's
+        // lower edge), the painted bands standing on it
+        public static Matrix4x4 CanvasAt(Decor decor, int c) =>
+            Base(decor, c) * Matrix4x4.Translate(new Vector3(0, .52f, -.055f)) * Matrix4x4.Rotate(AboutX(-.12)) * Matrix4x4.Translate(new Vector3(0, -.138f, -.009f));
+
+        void LateUpdate()
+        {
+            var folk = View.Folk; var ea = View.Easel; var decor = View.Decor;
+            if (folk == null || ea == null || decor == null) return;
+            double t = Time.time;
+
+            // updatePaintings
+            System.Array.Clear(n, 0, 4);
+            foreach (int c in folk.CellsOf(Folk.T_EASEL))
+            {
+                if (View.Lands.Hidden(c) || !ea.PaintS.TryGetValue(c, out var q)) continue;
+                var cv = CanvasAt(decor, c);
+                for (int k = 0; k < 4; k++)
+                {
+                    if (n[k] >= 60) continue;
+                    float v = (float)Easel.Band(q, k);
+                    if (v <= 0) continue;
+                    bandM[k][n[k]] = k == 3 ? cv * Matrix4x4.TRS(new Vector3(.1f, .215f, -.004f), Quaternion.identity, new Vector3(v, v, v))
+                                            : cv * Matrix4x4.TRS(new Vector3(0, (float)Easel.PAINT_BAND[k][0], 0), Quaternion.identity, new Vector3(1, v, 1));
+                    bandC[k][n[k]++] = paintCol[q.K][k];
+                }
+            }
+            for (int k = 0; k < 4; k++)
+                if (n[k] > 0) { bandProps[k].Clear(); bandProps[k].SetVectorArray(ColorId, bandC[k]); Graphics.DrawMeshInstanced(band[k], 0, bandMat[k], bandM[k], n[k], bandProps[k], ShadowCastingMode.Off, true); }
+
+            // the painters' brushes and palettes, the gardeners' cans and water
+            int p = 0, g = 0, s = 0;
+            foreach (var f in folk.People)
+            {
+                if (!f.Rest || f.RestC < 0) continue;
+                if (f.Paint && p < brushM.Length)
+                {
+                    var body = FolkView.Body(f);
+                    brushM[p] = body * Matrix4x4.TRS(new Vector3(.11f, .32f, -.1f), AboutX(Easel.BrushA(t, f.Ph)), Vector3.one);
+                    palM[p++] = body * Matrix4x4.Translate(new Vector3(-.13f, .26f, -.07f));
+                }
+                else if (f.Gh && g < canM.Length)
+                {
+                    double pour = Greenhouse.Pour(t, f.Ph);
+                    var cm = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.12f, .2f, -.08f), AboutX(pour), Vector3.one);
+                    canM[g++] = cm;
+                    if (pour > .45) streamM[s++] = Matrix4x4.TRS(cm.MultiplyPoint3x4(new Vector3(0, .06f, -.125f)), Quaternion.identity, new Vector3(1, (float)Greenhouse.Stream(pour), 1));
+                }
+            }
+            if (p > 0)
+            {
+                Graphics.DrawMeshInstanced(brush, 0, mat, brushM, p, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMeshInstanced(palette, 0, mat, palM, p, null, ShadowCastingMode.Off, true);
+            }
+            if (g > 0) Graphics.DrawMeshInstanced(can, 0, mat, canM, g, null, ShadowCastingMode.Off, true);
+            if (s > 0) Graphics.DrawMeshInstanced(stream, 0, streamMat, streamM, s, null, ShadowCastingMode.Off, false);
+
+            // the greenhouses' glass, glowing in the evening
+            int gl = 0;
+            foreach (int c in folk.CellsOf(Folk.T_GREENHOUSE))
+                if (!View.Lands.Hidden(c) && gl < glassM.Length) glassM[gl++] = Base(decor, c);
+            if (gl > 0)
+            {
+                Greenhouse.Glow(EveningView.Eve, out double r, out double gg, out double bb);
+                glassMat.SetVector(GlowId, new Vector4((float)r, (float)gg, (float)bb, 0));
+                Graphics.DrawMeshInstanced(glass, 0, glassMat, glassM, gl, null, ShadowCastingMode.Off, true);
+            }
+        }
+    }
+}

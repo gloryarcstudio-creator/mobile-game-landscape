@@ -90,6 +90,8 @@ namespace TerraMir
             sweep.View = view; sweep.Cam = cam;
             var archery = view.gameObject.AddComponent<ArcheryView>();  // step U59: the archery target
             archery.View = view;
+            var studio = view.gameObject.AddComponent<StudioView>();    // step U61: the easel and the greenhouse
+            studio.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
