@@ -18,6 +18,7 @@
 // Step U153: the dragonflies over the ponds (Core/Dragonflies, updateDragonflies), each in its colour, their see-through wings
 // (white at .45, no depth writes, like the prototype's MeshBasicMaterial) flickering; no shadows. Step U154: the woodpecker on a
 // tree near the houses (Core/Woodpecker, updateWoodpecker), turned by wpD (YXZ), 1.5 times the size, its wings beating in flight.
+// Step U155: the gulls over the water (Core/Gulls, updateGulls), turned by guD (YXZ: pitch, turn, bank), wings beating (scale x).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -31,7 +32,8 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh;
+        readonly Matrix4x4[] guM = new Matrix4x4[Gulls.N], guWM = new Matrix4x4[Gulls.N];
         readonly Matrix4x4[] dfM = new Matrix4x4[Dragonflies.N], dfWM = new Matrix4x4[Dragonflies.N];
         readonly Vector4[] dfC = new Vector4[Dragonflies.N];
         readonly MaterialPropertyBlock dfProps = new MaterialPropertyBlock();
@@ -84,6 +86,8 @@ namespace TerraMir
                 else if (b.Type == "dragonfly_wings") dfWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "woodpecker") wpMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "woodpecker_wings") wpWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gull") guMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gull_wings") guWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -122,6 +126,29 @@ namespace TerraMir
             Wade();
             Flit();
             Drum();
+            Wheel();
+        }
+
+        // updateGulls' drawing: guD in YXZ order (z mirrored: the turn and the pitch change sign, the bank stays), scale guK × 1.15,
+        // the wings x scaled as they beat; both cast shadows
+        void Wheel()
+        {
+            var gulls = View.Gulls;
+            if (gulls == null || guMesh == null) return;
+            gulls.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = gulls.Shown;
+            if (n == 0) return;
+            float s = (float)gulls.Size;
+            for (int i = 0; i < n; i++)
+            {
+                var A = gulls.At[i];
+                var at = LandView.ToWorld(A[0], A[1], A[2]);
+                var q = Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)A[5] * Mathf.Rad2Deg, Vector3.forward);
+                guM[i] = Matrix4x4.TRS(at, q, Vector3.one * s);
+                guWM[i] = Matrix4x4.TRS(at, q, new Vector3(s * (float)A[6], s, s));
+            }
+            Graphics.DrawMeshInstanced(guMesh, 0, mat, guM, n, null, ShadowCastingMode.On, true);
+            if (guWingMesh != null) Graphics.DrawMeshInstanced(guWingMesh, 0, mat, guWM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateWoodpecker's drawing: wpD in YXZ order (rot about y, then pitch about x), scale 1.5; the wings (x scaled as they beat)
