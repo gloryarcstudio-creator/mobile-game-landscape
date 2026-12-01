@@ -973,6 +973,7 @@ namespace TerraMir.Core
             if (PlayBrz && R() < .4 && Brz(h)) return true;   // step U138 (chizhik, before it in the prototype, is not ported yet)
             if (PlayTdp && R() < .35 && Tdp(h)) return true;   // step U139
             if (PlayCastle && R() < .35 && Castle(h)) return true;   // step U140 (kidSnf before it, a winter game, is left out)
+            if (PlaySkip && R() < .35 && Skip(h)) return true;       // step U141
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -1103,6 +1104,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_BRZ) { BrzPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U138
             if (h.Pk == PK_TDP) { TdpPose(h, t, c, cx, cz, out lift, out hop); return; }           // step U139
             if (h.Pk == PK_CASTLE) { ZcPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U140
+            if (h.Pk == PK_SKIP) { SkipPose(h, t, c, cx, cz, out lift, out hop); return; }         // step U141
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
                 var fly = h.Nb ?? (h.Nb = new Nets.Fly { St = 1, X = cx, Y = 0, Z = cz, K = 0 });
@@ -1399,6 +1401,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_BRZ ? BrzOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_TDP ? TdpOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_CASTLE ? CastleOk() && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_SKIP ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_PAPER ? EveNow() < .7 && folk.LowShore != null && folk.LowShore(h.Play) && land.Obj[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
@@ -1455,6 +1458,7 @@ namespace TerraMir.Core
             UpdateBrz(dt, t);          // updateSplash225 (step U138; NetView draws the drops)
             UpdateTdp(dt, t);          // updateTadp206 (step U139; NetView draws the jars, the tadpoles and the drops)
             UpdateCastle(dt, t);       // updateCastle141 (step U140; NetView draws the castles and the buckets)
+            UpdateStones(dt);          // updateStones (step U141; after the children in the prototype's loop; NetView draws them)
             DropBalls();               // updateBall136 drops the games no one plays (step U112)
             DropTags();                // updateTag137 (step U113)
             DropBlinds();              // updateBlind145 (step U114)

@@ -19,6 +19,10 @@
 // second while someone builds it: the mound, the keep, four towers one by one, the flag; done, it goes into the chronicle.
 // Left alone it ages (four times as fast in a hard rain), sinks after 120 s and is gone at 130; three at most, the oldest
 // going first.
+// Step U141: «Блинчики» (kidSkip, the skip pose, throwStone, updateStones; the prototype's oldest water game): not late in the
+// day nor in a hard rain, three children at most on low shore cells (several to a cell, side by side), each throwing a flat
+// stone every 3.4 s a little to either side of the water's way. A stone hops three to five times, each hop shorter, and leaves
+// a ring where it touches the water; one that lands on the shore is gone. Three hops or more go into the chronicle.
 using System;
 using System.Collections.Generic;
 
@@ -361,6 +365,68 @@ namespace TerraMir.Core
         {
             var R = ZcPart[np++];
             R[0] = kind; R[1] = x + lx * ca + lz * sa; R[2] = y + ly * sk; R[3] = z - lx * sa + lz * ca; R[4] = ry; R[5] = Math.Max(.02, sy) * sk;
+        }
+
+        public const int PK_SKIP = 1039;                 // h.pk 'skip': «Блинчики» (step U141)
+        public const string SKIP_CHRON = "skip1";        // «Дети впервые пускали блинчики по воде»
+        public const int SKIP_N = 8;
+        static readonly double[] SKIP_L = { .95, .7, .5, .36, .25 };   // the hops, each shorter
+
+        // stones: where it hopped from last, its way, which hop of how many, how far into it, the throw's height; stones skipped
+        // all told, the most hops; this frame's stones as three.js places them (x, y, z, turn)
+        public sealed class SkipStone { public double Sx, Sz, A, T, Y0; public int K, N; }
+        public readonly List<SkipStone> Stones = new List<SkipStone>();
+        public int SkipN, SkipBest, StoneN;
+        public readonly double[][] StoneAt = NewRows(SKIP_N, 4);
+        public bool PlaySkip;                            // «Блинчики» is on (the view's children)
+
+        // kidSkip(h): KID_CAP.skip 3; no kidAt rule, so several children share a cell
+        public bool Skip(Kid h)
+        {
+            if (folk.LowShore == null || EveNow() > .6 || Rain != null && Rain(.4) || Playing(h, PK_SKIP) >= 3) return false;
+            if (!Go(h, x => folk.LowShore(x) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0, "play", 16)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_SKIP;   // h.lc stays as the last game left it
+            return true;
+        }
+
+        // the skip pose: .3 toward the water, side by side by slot; looking about, then a throw every 3.4 s
+        void SkipPose(Kid h, double t, int c, double cx, double cz, out double lift, out double hop)
+        {
+            double a = folk.ShoreRot != null ? folk.ShoreRot(c) : 0, o = (h.Slot % 3 - 1) * .22, w = t - h.T0 + h.Slot * 1.1, v = w % 3.4;
+            double cyc = Math.Floor(w / 3.4);
+            h.X = cx + Math.Sin(a) * .3 + Math.Cos(a) * o; h.Z = cz + Math.Cos(a) * .3 - Math.Sin(a) * o; h.Rot = a + (v < 1.2 ? Math.Sin(t * 2 + h.Ph) * .3 : 0);
+            if (v > 1.2 && h.Lc != cyc) { h.Lc = cyc; ThrowStone(h.X, h.Z, a + (Mr() - .5) * .5); }
+            lift = double.NaN; hop = v > 1.2 && v < 1.45 ? .05 : 0;
+        }
+
+        // throwStone(x, z, a): eight at most, the oldest going
+        public void ThrowStone(double x, double z, double a)
+        {
+            if (Stones.Count >= SKIP_N) Stones.RemoveAt(0);
+            int n = 3 + (int)Math.Floor(Mr() * 3);
+            Stones.Add(new SkipStone { Sx = x, Sz = z, A = a, N = n, Y0 = land.StandY(x, z) + .32 });
+        }
+
+        // updateStones(dt): the hops, a ring at each touch, gone on the shore or after the last hop
+        public void UpdateStones(double dt)
+        {
+            int n = 0;
+            for (int q = Stones.Count - 1; q >= 0; q--)
+            {
+                var s = Stones[q];
+                double L = SKIP_L[s.K], d = .22 + L * .3;
+                s.T += dt;
+                double e = Math.Min(1, s.T / d), x = s.Sx + Math.Sin(s.A) * L * e, z = s.Sz + Math.Cos(s.A) * L * e;
+                double y = (s.K == 0 ? s.Y0 + (LandShape.WATER - s.Y0) * e : LandShape.WATER) + Math.Sin(Math.PI * e) * (s.K == 0 ? .18 : .3 * L);
+                if (e >= 1)
+                {
+                    if (!sites.WaterAt(CellAt(x, z))) { Stones.RemoveAt(q); continue; }
+                    Ripple?.Invoke(x, z); s.Sx = x; s.Sz = z; s.K++; s.T = 0;
+                    if (s.K >= s.N) { SkipN++; SkipBest = Math.Max(SkipBest, s.K); if (s.K >= 3) folk.ChronOnce(SKIP_CHRON); Stones.RemoveAt(q); continue; }
+                }
+                if (n < SKIP_N) { var M = StoneAt[n++]; M[0] = x + TerraMath.Wdx(x, z); M[1] = y; M[2] = z + TerraMath.Wdz(x, z); M[3] = s.T * 20; }
+            }
+            StoneN = n;
         }
     }
 }
