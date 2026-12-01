@@ -9,7 +9,8 @@
 // (5 s) and bring food. Felled trees grow again from a sapling (regrowT, growS), picked bushes fill again (bushT).
 // Step U13: every 12 s a new resident comes when a house has room and the store has the food (tickWorld),
 // and forests slowly spread from their edges.
-// Resting and the many pastimes come in later steps.
+// Step U48: free residents rest at a bench, a well, a fountain or a swing within 10 cells (seekRest, sit, endRest,
+// unseat). The many other pastimes come in later steps.
 using System;
 using System.Collections.Generic;
 using static TerraMir.Core.TerraMath;
@@ -48,6 +49,9 @@ namespace TerraMir.Core
             public bool Cheer;           // f.cheer: at the festival by the hall, hopping while it lasts (step U28)
             public int FindS = -1, FindI; // f.find: a piece of a collection carried home with the load (step U29)
             public string FindWho;
+            public int RestC = -1;       // f.restC: the decoration it rests at or walks to, -1 without (step U48)
+            public bool Rest;            // f.rest: sitting there
+            public double SitY;          // f.sitY: how high it sits above the ground
         }
 
         // PROC: a workshop's worker takes n of its raw stuff from the store while the store keeps at least `keep`, works
@@ -92,6 +96,10 @@ namespace TerraMir.Core
         // folkName(k)
         public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
+        public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
+        public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22;
+        public Func<int> Lifted;         // the decoration being moved (dragD.c), not counted for restN
+        int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
         public readonly Stock Stock;
         public Construction Sites;                              // building sites to work on (step U11)
@@ -135,7 +143,7 @@ namespace TerraMir.Core
 
         public void Spawn(int n)
         {
-            People.Clear(); Homes.Clear(); HwB = null; HwT = 0; HwArr = false;
+            People.Clear(); Homes.Clear(); Resting.Clear(); HwB = null; HwT = 0; HwArr = false;
             for (int k = 0; k < n; k++) { HallSpot(k * 3 + 5, out double x, out double z); Add(x, z); }
         }
 
@@ -194,6 +202,12 @@ namespace TerraMir.Core
                 var h = Sites != null ? Sites.Hall : null;
                 if (h != null) f.Rot = Math.Atan2(h.I + 1 - f.X, h.J + 1 - f.Z) + (R() - .5) * .8;
             }
+            else if (f.Next == "rest")   // at the decoration: work first, otherwise sit down (step U48)
+            {
+                f.State = "idle"; f.Next = "idle";
+                if (AssignWork(f)) { EndRest(f); return; }
+                Sit(f);
+            }
             else if (f.Next == "hw")
             {
                 f.State = "idle"; f.Next = "idle"; f.Hw = true; f.Wait = 9 + R() * 4;
@@ -217,7 +231,7 @@ namespace TerraMir.Core
             if (Sites == null || pier == null) return;
             foreach (var f in People)
             {
-                if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw) continue;
+                if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw || f.Rest) continue;
                 var path = BfsPath(CellOf(f), c => Sites.InRing(c, pier));
                 if (path == null) continue;
                 f.JobKind = "bayCargo"; Go(f, path, "bayCargo");
@@ -237,6 +251,7 @@ namespace TerraMir.Core
         // abortJob(f)
         void Abort(Person f)
         {
+            EndRest(f);
             if (f.JobC >= 0) Reserved.Remove(f.JobC);
             if (f.JobKind == "build" && f.JobB != null) f.JobB.Nb = Math.Max(0, f.JobB.Nb - 1);
             f.JobKind = null; f.JobC = -1; f.JobB = null; f.JobPr = null; f.Path = null; f.State = "idle"; f.Wait = .4;
@@ -274,7 +289,7 @@ namespace TerraMir.Core
             if (Sites == null || Sites.Hall == null) return;
             FestT = Math.Max(FestT, sec);
             foreach (var f in People)
-                if (f.Role == null && f.State == "idle" && f.CarryR == null) f.Wait = Math.Min(f.Wait, .2 + R() * 1.2);
+                if (f.Role == null && f.State == "idle" && !f.Rest && f.CarryR == null) f.Wait = Math.Min(f.Wait, .2 + R() * 1.2);
         }
 
         // seekFest(f): walk to a free cell in front of the hall (or round it), at most 26 steps away
@@ -312,7 +327,7 @@ namespace TerraMir.Core
             HwB = b; HwT = 40; HwArr = false;
             var list = new List<Person>();
             foreach (var f in People)
-                if (f.Role == null && f.State == "idle" && f.CarryR == null && f.JobKind == null && !f.Hw && Dist(f, b) < 22) list.Add(f);
+                if (f.Role == null && f.State == "idle" && f.CarryR == null && f.JobKind == null && !f.Hw && !f.Rest && Dist(f, b) < 22) list.Add(f);
             list = StableByDist(list, b);   // the nearest first; ties keep the residents' order, as JavaScript's sort does
             foreach (var f in list)
             {
@@ -753,6 +768,7 @@ namespace TerraMir.Core
         public void Wander(Person f)
         {
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
+            if (RestN() > 0 && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);
             for (int d = 0; d < 4; d++)
@@ -764,6 +780,77 @@ namespace TerraMir.Core
             f.Stuck = 0; f.Wait = .5 + R() * 2.6;
             Go(f, new List<int> { opts[(int)Math.Floor(R() * opts.Count)] });
         }
+
+        // ---------- resting (step U48) ----------
+
+        public static bool RestKind(int k) => k == T_BENCH || k == T_WELL || k == T_FOUNTAIN || k == T_SWING;
+
+        // restN: the decorations residents rest at (refreshObjects counts them; the one being moved is left out)
+        public int RestN()
+        {
+            if (restV == land.ObjVersion) return restN;
+            restV = land.ObjVersion; restN = 0;
+            int lifted = Lifted != null ? Lifted() : -1;
+            for (int c = 0; c < land.N; c++) if (c != lifted && RestKind(land.Obj[c])) restN++;
+            return restN;
+        }
+
+        // seekRest(f): by the cheapest route to the nearest one within 10 cells each way that has room (one on a bench
+        // or a swing, two at a well or a fountain); it is held for the resident at once
+        public bool SeekRest(Person f)
+        {
+            int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
+            var p = BfsPath(c0, x =>
+            {
+                int k = land.Obj[x], i = x % land.W;
+                if (Math.Abs(i - i0) > 10 || Math.Abs(x / land.W - j0) > 10 || !RestKind(k)) return false;
+                Resting.TryGetValue(x, out int n);
+                return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
+            });
+            if (p == null) return false;
+            int g = p.Count > 0 ? p[p.Count - 1] : c0;
+            Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
+            f.RestC = g; Go(f, p, "rest");
+            return true;
+        }
+
+        // sit(f): on the swing in the middle, across it (6..14 s); on the bench at one end, by the resident's phase,
+        // facing the way the bench is turned (8..17 s); by the well or the fountain on one side, the second one on the
+        // other, facing it (5..11 s). When the decoration has gone, the resident stands up at once.
+        public void Sit(Person f)
+        {
+            int c = f.RestC, k = land.Obj[c], i = c % land.W, j = c / land.W;
+            double a = Decor.QuarterTurns(i, j) * Math.PI / 2;
+            if (k == T_SWING) { f.X = i + .5; f.Z = j + .5; f.Rot = a + Math.PI / 2; f.SitY = .12; f.Wait = 6 + R() * 8; f.Rest = true; return; }
+            if (k != T_BENCH && k != T_WELL && k != T_FOUNTAIN) { EndRest(f); f.Wait = .3; return; }
+            if (k == T_BENCH)
+            {
+                double u = f.Ph > 3 ? .13 : -.13;
+                f.X = i + .5 + Math.Cos(a) * u + Math.Sin(a) * .03; f.Z = j + .5 - Math.Sin(a) * u + Math.Cos(a) * .03;
+                f.Rot = a; f.SitY = .1; f.Wait = 8 + R() * 9;
+            }
+            else
+            {
+                int sd = (Resting.TryGetValue(c, out int n) ? n : 1) > 1 ? -1 : 1;
+                f.X = i + .5 + sd * .4; f.Z = j + .5 + sd * .12;
+                f.Rot = Math.Atan2(i + .5 - f.X, j + .5 - f.Z); f.SitY = 0; f.Wait = 5 + R() * 6;
+            }
+            f.Rest = true;
+        }
+
+        // endRest(f): the place is free again
+        public void EndRest(Person f)
+        {
+            if (f.RestC >= 0)
+            {
+                int n = (Resting.TryGetValue(f.RestC, out int m) ? m : 1) - 1;
+                if (n > 0) Resting[f.RestC] = n; else Resting.Remove(f.RestC);
+            }
+            f.RestC = -1; f.Rest = false; f.SitY = 0;
+        }
+
+        // unseat(c): whoever sits at a decoration being moved or removed gets up
+        public void Unseat(int c) { foreach (var f in People) if (f.RestC == c && f.Rest) f.Wait = 0; }
 
         // updateFolk(dt,t), the parts a new game uses
         public void Update(double dt, double t)
@@ -779,7 +866,7 @@ namespace TerraMir.Core
             {
                 int c = CellOf(f);
                 if (!Walkable(c) && land.Bld[c] == 0) { Rescue(f); c = CellOf(f); }
-                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (!AssignWork(f)) Wander(f); } }
+                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (f.RestC >= 0) EndRest(f); if (!AssignWork(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
@@ -801,7 +888,7 @@ namespace TerraMir.Core
                 }
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16 : 0;
-                f.Y = land.StandY(f.X, f.Z) + hop;
+                f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
             }
         }
 

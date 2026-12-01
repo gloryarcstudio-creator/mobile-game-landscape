@@ -34,6 +34,7 @@ namespace TerraMir.Core
         // dragD (step U43): the decoration being moved (its cell, -1 when none, and its type), the cell under the finger
         // and why it may not stand there ("" when it may)
         public int Lifted = -1, LiftedT, Over = -1;
+        public Action<int> Unseat;   // unseat(c): whoever sits at it gets up (step U48)
         public string OverWhy = "";
 
         public Decor(DecorSet set, LandShape land, Lands lands, Construction sites)
@@ -137,6 +138,7 @@ namespace TerraMir.Core
         public bool Lift(int c)
         {
             if (c < 0 || c >= land.N || land.Obj[c] < 10 || lands.Hidden(c)) return false;
+            Unseat?.Invoke(c);
             Lifted = Over = c; LiftedT = land.Obj[c]; OverWhy = "";
             land.ObjVersion++;
             return true;
@@ -181,6 +183,7 @@ namespace TerraMir.Core
         {
             int k = land.Obj[c];
             if (k < 10 || !ByT.TryGetValue(k, out var d)) return false;
+            Unseat?.Invoke(c);
             land.Obj[c] = 0; land.ObjVersion++;
             Stock.Wood += d.wood; Stock.Stone += d.stone;
             Toast?.Invoke("Убрано, ресурсы вернулись", false);
