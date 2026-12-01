@@ -131,6 +131,7 @@ namespace TerraMir.Tests
                 Rand = () => seq[qi++ % seq.Length], NearBy = (x, z, r) => true, CamDist = () => 30, ChronOnce = folk.ChronOnce,
                 Wind = new Wind { A = 1, S = .5 }
             };
+            st.Cart.NoPlan = true;   // the horse's probes stop the cart from planning (crtPlan70 = function(){}); the cart has its own tests
             st.Toast += (m, secs) => toasts.Add(m);
             drawn = () => qi;
             return st;

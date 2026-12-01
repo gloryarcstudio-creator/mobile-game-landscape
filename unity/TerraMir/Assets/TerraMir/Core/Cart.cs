@@ -30,6 +30,7 @@ namespace TerraMir.Core
         // PIV70: points of the rig round its middle (sideways, along): the horse's nose, its flanks, the cart's corners
         static readonly double[][] PIV = { new[] { 0, .8 }, new[] { .15, .55 }, new[] { -.15, .55 }, new[] { .27, -.72 }, new[] { -.27, -.72 }, new[] { .3, -.4 }, new[] { -.3, -.4 } };
 
+        public bool NoPlan;   // for tests of the paddock horse alone: crtPlan70 = function(){} as in the prototype probes
         public string St = "home", Next = "", Kind = "";   // st: home, go, site, lost; next: site, home; kind: site, trip
         public double X, Z, Ax, Az, A = Math.PI / 2, Wa = Math.PI / 2, Ps, Mx, Mz, K = 1, Wait, W0, Spin, Think = 4, Idle = 25, Rvd, Hf;
         public readonly List<Step> Q = new List<Step>();
@@ -346,7 +347,7 @@ namespace TerraMir.Core
                     }
                 }
                 K = Math.Min(1, K + dt * 1.5);
-                if (!Mv && (Think -= dt) <= 0) { Think = 3; Plan(s, p); }   // it sets off only once it stands still at the barn
+                if (!Mv && (Think -= dt) <= 0) { Think = 3; if (!NoPlan) Plan(s, p); }   // it sets off only once it stands still at the barn
             }
             else if (St == "go")
             {
