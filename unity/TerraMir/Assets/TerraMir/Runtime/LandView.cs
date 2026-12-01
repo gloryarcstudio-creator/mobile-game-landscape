@@ -61,6 +61,7 @@ namespace TerraMir
         public Weather Weather { get; private set; }       // step U79: rain and fog, the wind
         public Umbrellas Umbrellas { get; private set; }   // step U80: the residents' umbrellas
         public RainBarrel RainBarrel { get; private set; } // step U81: the rain barrel and the watering can
+        public Rainbow Rainbow { get; private set; }       // step U82: the rainbow after the rain
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -122,6 +123,7 @@ namespace TerraMir
             Weather = new Weather();                                        // step U79
             Folk.Rain = Weather.Rain;                                       // step U80: the residents' doings in the rain
             Umbrellas = new Umbrellas(Folk);                                // step U80
+            Rainbow = new Rainbow();                                        // step U82
             FirePits = new FirePits(Folk, Land, Lands) { Rain = Weather.Rain };   // step U50
             Pastimes = new Pastimes(Folk, Lands);                           // step U51
             Tables = new Tables(Folk, Land, Lands, Decor);                  // step U52
