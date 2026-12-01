@@ -97,7 +97,7 @@ namespace TerraMir.Tests
             Assert.AreEqual("Журнал целей: 4 из 14", jr.Title());
 
             var rows = jr.Rows(false);
-            Assert.AreEqual(14 + 1 + 37 + 1 + 5, rows.Count);
+            Assert.AreEqual(14 + 1 + 37 + 1 + 5 + 1, rows.Count, "and the museum's row under the finds (step U88)");
             Assert.IsTrue(rows.Take(4).All(r => r.Mark == "✓" && r.Cls == "done"));
             Assert.AreEqual("→", rows[4].Mark); Assert.AreEqual("cur", rows[4].Cls); Assert.AreEqual(4, rows[4].Show);
             Assert.AreEqual("·", rows[5].Mark); Assert.AreEqual(-1, rows[5].Show);
@@ -106,6 +106,7 @@ namespace TerraMir.Tests
             Assert.AreEqual("Соберите 12 жителей · 5 из 12 · подарок: еда +10", rows[15].Text);
             Assert.AreEqual("Коллекции находок: 0 из 20, собрано 0 из 5", rows[52].Text, "shown from the fifth goal on");
             Assert.AreEqual("Старые монеты ○○○○. Их находят, когда копают землю и открывают тайники · подарок: камень +10", rows[53].Text);
+            Assert.AreEqual("Кабинет находок: Нужно 4 находки, сейчас 0. Они записаны в журнале", rows[58].Text);
         }
 
         [Test]
