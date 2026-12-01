@@ -25,6 +25,8 @@
 // it, get a cone after 2.6 s and turn about with it.
 // Step U106: butterfly nets (kidNet): two children run about a free cell of meadow after butterflies in the morning and
 // early afternoon, swinging the net every 5.2 s (Core/Nets).
+// Step U107: the jump rope (kidRope): two children side by side on a cell, the rope turning nine times in 5.6 s over
+// their heads and under their feet as they jump, then a rest; the twelfth jump goes into the chronicle.
 using System;
 using System.Collections.Generic;
 
@@ -39,12 +41,15 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 } };
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
         public const int PK_CREAM = 1004;                // h.pk 'cream': ice cream at the cart (step U105)
         public const int PK_NET = 1005;                  // h.pk 'net': butterflies with a net (step U106)
+        public const int PK_ROPE = 1006;                 // h.pk 'jrope': the jump rope (step U107)
+        public const string ROPE_CHRON = "jrope1";       // «Дети впервые прыгали через скакалку»
+        public const string ROPE_TOAST = "Дети прыгают через скакалку";
         public static readonly double[][] STB_KID = { new[] { -.13, .1 }, new[] { .13, .1 }, new[] { -.29, .27 }, new[] { .29, .27 } };
         static readonly double[][] SAND = { new[] { -.15, -.12 }, new[] { .16, .04 }, new[] { -.04, .19 } }, TREE = { new[] { -.16, .17 }, new[] { .06, .2 }, new[] { -.05, .04 } };
 
@@ -64,6 +69,7 @@ namespace TerraMir.Core
             public int Sw;                               // h.sw: 1 while it swings the net
             public double Np = -.75;                     // h.np: how the net is tipped
             public bool Got;                             // h.got: this swing caught the butterfly
+            public double Jp = 1.2 * Math.PI;            // h.jp: where the jump rope is in its turn (step U107)
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -85,6 +91,7 @@ namespace TerraMir.Core
         public Hops Hops;                                // the hopscotch they chalk (step U103)
         public IceCream IceCream;                        // the ice-cream carts they buy at (step U105)
         public Nets Nets;                                // their catches with the net (step U106)
+        public int JrN;                                  // jrN: jumps over the rope (step U107)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Random rnd;
         double kidT;
@@ -300,6 +307,24 @@ namespace TerraMir.Core
             return true;
         }
 
+        // ropeOk(): not late in the day nor in the rain (summer is v540's only season)
+        public bool RopeOk() => EveNow() < .62 && !(Rain != null && Rain(.3));
+
+        // kidRope(h): the jump rope, two at a time: to a friend's rope near (12 steps at most), else to a free cell of land
+        // (no decoration, building, stair, bridge or rock; the maypole's cell is not ported) with no other child
+        public bool Rope(Kid h)
+        {
+            if (Nets == null || !RopeOk()) return false;   // the rope is drawn with the nets, as updateNets draws it
+            var going = List.FindAll(o => o != h && o.Pk == PK_ROPE && o.Play >= 0 && (o.St == "play" || o.St == "walk" && o.Next == "play"));
+            if (going.Count >= KID_CAP[PK_ROPE]) return false;
+            var mate = going.Find(o => At(o.Play, h) < 2);
+            bool went = mate != null ? Go(h, x => x == mate.Play, "play", 12)
+                                     : Go(h, x => Hgt(x) >= 2 && land.Obj[x] == 0 && land.Bld[x] == 0 && land.StairCell[x] == 0 && land.BridgeAt[x] == 0 && land.Rock[x] == 0 && At(x, h) < 1, "play", 12);
+            if (!went) return false;
+            h.Play = mate != null ? mate.Play : h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_ROPE; h.Jp = 1.2 * Math.PI; h.Lc = -1;
+            return true;
+        }
+
         // whether a child waits at the cart on c for its cone (icFolk: the seller bends over the cart)
         public bool ConeWait(int c, double t) => List.Exists(h => h.Pk == PK_CREAM && h.St == "play" && h.Cart == c && h.Cone == 0 && t - h.T0 > 1.2);
 
@@ -313,6 +338,7 @@ namespace TerraMir.Core
             if (Hops != null && R() < .3 && Hop(h)) return true;   // step U103
             if (IceCream != null && R() < .5 && Cream(h)) return true;   // step U105
             if (Nets != null && R() < .3 && Net(h)) return true;   // step U106
+            if (Nets != null && R() < .3 && Rope(h)) return true;   // step U107
             bool any = false;
             for (int c = 0; c < land.N && !any; c++) if (Toy(land.Obj[c])) any = true;
             if (!any) return false;
@@ -399,6 +425,17 @@ namespace TerraMir.Core
                 else { s0 = -.1 + (h.Slot % 2 == 1 ? .14 : -.14); lx = .3; h.Rot = a - Math.PI / 2; hp = Math.Sin(t * .9 + h.Ph) > .5 ? Math.Abs(Math.Sin(t * 6 + h.Ph)) * .05 : 0; }
                 h.X = cx + Math.Sin(a) * s0 + Math.Cos(a) * lx; h.Z = cz + Math.Cos(a) * s0 - Math.Sin(a) * lx;
                 hop = hp; return;
+            }
+            if (h.Pk == PK_ROPE)   // step U107: side by side across the cell's own turn; the rope over and under nine times in 5.6 s, then a rest
+            {
+                double ra = TerraMath.Hash(i + 3, j + 11) * 6.283, ro = h.Slot % 2 == 1 ? .2 : -.2, rw = u + h.Slot * 1.7, rcyc = Math.Floor(rw / 7.6), rv = rw % 7.6;
+                h.X = cx + Math.Cos(ra) * ro; h.Z = cz - Math.Sin(ra) * ro; h.Rot = ra;
+                if (rv >= 5.6) { h.Jp = 1.2 * Math.PI; hop = rv > 5.6 + .6 && rv < 5.6 + 1.1 ? Math.Abs(Math.Sin((rv - 5.6) * 9)) * .025 : 0; return; }
+                double rph = 1.2 * Math.PI + rv / 5.6 * 9 * 2 * Math.PI, pass = Math.Floor((rph - Math.PI) / (2 * Math.PI)), key = rcyc * 20 + pass;
+                h.Jp = rph;
+                if (pass >= 1 && h.Lc != key) { h.Lc = key; JrN++; if (JrN >= 12 && folk.ChronOnce(ROPE_CHRON)) Toast?.Invoke(ROPE_TOAST, 3f); }
+                hop = .075 * Math.Pow(Math.Max(0, -Math.Cos(rph)), 3);
+                return;
             }
             if (h.Pk == PK_NET)   // step U106: after the butterfly in a figure of eight, then a swing of the net; every 5.2 s
             {
@@ -663,6 +700,7 @@ namespace TerraMir.Core
                     h.Pt -= dt;
                     bool ok = h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
+                            : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;

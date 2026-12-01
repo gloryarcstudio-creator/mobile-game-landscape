@@ -52,6 +52,13 @@ namespace TerraMir.Core
             x = h.X + TerraMath.Wdx(h.X, h.Z) + fz * .055; y = h.Y + .13; z = h.Z + TerraMath.Wdz(h.X, h.Z) - fx * .055;
         }
 
+        // updateJRope: the jump rope between the hands of a child jumping (step U107), turned with it and about the line
+        // through its hands by jp, as big as the child
+        public static void RopeAt(Kids.Kid h, out double x, out double y, out double z)
+        {
+            x = h.X + TerraMath.Wdx(h.X, h.Z); y = h.Y + .15 * h.Grow; z = h.Z + TerraMath.Wdz(h.X, h.Z);
+        }
+
         // the butterfly: turning slowly, its wings beating (sx), as big as it has come in; none when caught or not yet there
         public static bool FlyLook(Fly b, double t, double ph, out double x, out double y, out double z, out double ry, out double sx, out double s)
         {
