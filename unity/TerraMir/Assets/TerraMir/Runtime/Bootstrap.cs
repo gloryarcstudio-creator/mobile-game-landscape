@@ -142,6 +142,8 @@ namespace TerraMir
             nhv.View = view;
             var rwv = view.gameObject.AddComponent<RowingView>();         // step U99: the boat station's rowing boats
             rwv.View = view;
+            var bubv = view.gameObject.AddComponent<BubbleView>();        // step U102: the children's soap bubbles
+            bubv.View = view;
 
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
