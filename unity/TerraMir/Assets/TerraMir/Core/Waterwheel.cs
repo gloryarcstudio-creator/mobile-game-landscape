@@ -1,8 +1,8 @@
-// The water wheel (step U68), the prototype's wwGet and updateWaterWheels without their sound and ripples: each wheel on
+// The water wheel (step U68), the prototype's wwGet and updateWaterWheels without their sound: each wheel on
 // the low shore picks up speed toward 1.1 a second (it would stand still under the ice, which comes with the seasons),
 // and near the camera water drips from the paddles above the water while it turns; the first one turning near the
-// camera goes into the chronicle (chronOnce ww1). A resident comes now and then to watch it (one at a time, 8..14 s,
-// swaying a little); the place is in Core/Folk.
+// camera goes into the chronicle (chronOnce ww1), and there a splash ring spreads under the paddles every .9 s (step
+// U69). A resident comes now and then to watch it (one at a time, 8..14 s, swaying a little); the place is in Core/Folk.
 using System;
 using System.Collections.Generic;
 
@@ -17,6 +17,9 @@ namespace TerraMir.Core
         public int Turns;                                // wwTurns: half turns made
         public Func<int, bool> NearCam;                  // nearCam(c)
         public Func<bool> Ice;                           // iceReady() (comes with the seasons)
+        public Action<double, double> Ripple;            // ripple(x, z) (Core/FishJumps, step U69)
+        public Decor Decor;                              // decW58 for the ring under the paddles
+        double wwRip;                                    // wwRip: till the next ring
         readonly Folk folk; readonly Lands lands; readonly Random rnd;
 
         public Waterwheel(Folk folk, Lands lands, int seed = 53)
@@ -35,6 +38,7 @@ namespace TerraMir.Core
         public void Update(double dt)
         {
             bool ice = Ice != null && Ice();
+            if ((wwRip -= dt) <= 0) wwRip = .9;
             foreach (int c in folk.CellsOf(Folk.T_WATERWHEEL))
             {
                 if (lands.Hidden(c)) continue;
@@ -42,7 +46,13 @@ namespace TerraMir.Core
                 S.W += (want - S.W) * Math.Min(1, dt * .5);
                 double pa = S.Ang; S.Ang += S.W * dt;
                 if (Math.Floor(pa / Math.PI) != Math.Floor(S.Ang / Math.PI)) Turns++;
-                if (S.W > .3 && NearCam != null && NearCam(c)) folk.ChronOnce("ww1");
+                bool near = NearCam != null && NearCam(c);
+                if (near && S.W > .3 && !ice && wwRip >= .9 - dt && Ripple != null && Decor != null)
+                {
+                    Decor.Local(c, .18, 0, HUB_Z, out double x, out _, out double z);
+                    Ripple(x - TerraMath.Wdx(x, z), z - TerraMath.Wdz(x, z));
+                }
+                if (S.W > .3 && near) folk.ChronOnce("ww1");
             }
         }
 

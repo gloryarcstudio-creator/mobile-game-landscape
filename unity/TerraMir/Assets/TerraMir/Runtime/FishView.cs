@@ -1,0 +1,60 @@
+// Draws the jumping fish and the splash rings (step U69) with Core/FishJumps, from fishmesh.bytes: each fish in the air
+// along its arc, heading where it goes and tipping with it (fjMesh), and each ring on the water spreading and fading
+// (ripples: white, see-through, no depth writes). It runs the fish on each frame.
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class FishView : MonoBehaviour
+    {
+        public LandView View;
+
+        Mesh fish, ring;
+        Material mat, ringMat;
+        readonly Matrix4x4[] fishM = new Matrix4x4[FishJumps.FJ_N];
+        readonly MaterialPropertyBlock ringProps = new MaterialPropertyBlock();
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        void Start()
+        {
+            var bytes = Resources.Load<TextAsset>("TerraMir/fishmesh");
+            var smooth = Shader.Find("TerraMir/Smooth"); var blob = Shader.Find("TerraMir/Blob");
+            if (bytes == null || smooth == null || blob == null) { Debug.LogError("TerraMir: fishmesh.bytes or the Smooth/Blob shaders are missing"); enabled = false; return; }
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            {
+                if (b.Type == "fish") fish = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "ring") ring = BuildingView.ToMesh(b, gamma);
+            }
+            if (fish == null || ring == null) { Debug.LogError("TerraMir: fishmesh.bytes lacks the fish or the ring"); enabled = false; return; }
+            mat = new Material(smooth) { enableInstancing = true };
+            ringMat = new Material(blob) { renderQueue = 3002 };
+        }
+
+        static Quaternion Turn(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.up);       // three.js rotation.y
+        static Quaternion AboutX(double a) => Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);   // three.js rotation.x
+
+        void LateUpdate()
+        {
+            var fj = View.FishJumps;
+            if (fj == null) return;
+            fj.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
+            int n = 0;
+            foreach (var q in fj.FishJ)
+            {
+                if (n >= fishM.Length) break;
+                FishJumps.Pose(q, out double x, out double y, out double z, out double yaw, out double pitch);
+                fishM[n++] = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), Turn(yaw) * AboutX(pitch), Vector3.one);
+            }
+            if (n > 0) Graphics.DrawMeshInstanced(fish, 0, mat, fishM, n, null, ShadowCastingMode.Off, false);
+            foreach (var r in fj.Ripples)
+            {
+                if (r.T >= FishJumps.RING_T) continue;
+                ringProps.SetVector(ColorId, new Vector4(1, 1, 1, (float)FishJumps.RingAlpha(r)));
+                Graphics.DrawMesh(ring, Matrix4x4.TRS(LandView.ToWorld(r.X, r.Y, r.Z), Quaternion.identity, Vector3.one * (float)FishJumps.RingScale(r)), ringMat, 0, null, 0, ringProps, ShadowCastingMode.Off, false);
+            }
+        }
+    }
+}
