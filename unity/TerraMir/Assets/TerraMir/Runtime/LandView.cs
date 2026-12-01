@@ -60,6 +60,7 @@ namespace TerraMir
         public RingToss RingToss { get; private set; }     // step U78: the ring toss
         public Weather Weather { get; private set; }       // step U79: rain and fog, the wind
         public Umbrellas Umbrellas { get; private set; }   // step U80: the residents' umbrellas
+        public RainBarrel RainBarrel { get; private set; } // step U81: the rain barrel and the watering can
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -131,6 +132,7 @@ namespace TerraMir
             Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U57
             Drops = new Drops();                                                                             // step U58
             Sweep = new Sweep(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam, Drops = Drops };         // step U58
+            RainBarrel = new RainBarrel(Folk, Land, Lands, Decor) { RainK = () => Weather.IsRain ? Weather.K : 0, NearBy = Tables.NearBy, NearCam = Tables.NearCam, Drops = Drops };   // step U81
             Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
             Easel = new Easel(Folk) { NearCam = Tables.NearCam };                                            // step U61
             Greenhouse = new Greenhouse(Folk);                                                               // step U61
