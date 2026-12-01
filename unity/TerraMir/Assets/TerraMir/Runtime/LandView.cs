@@ -26,6 +26,7 @@ namespace TerraMir
         public Stairs Stairs { get; private set; }         // step U33
         public Decor Decor { get; private set; }           // step U42
         public Hens Hens { get; private set; }             // step U45: the hens by the farm
+        public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
@@ -82,6 +83,7 @@ namespace TerraMir
             if (decorJson == null) Debug.LogError("TerraMir: Resources/TerraMir/decor.json is missing");
             Decor = new Decor(decorJson != null ? JsonUtility.FromJson<DecorSet>(decorJson.text) : new DecorSet { kinds = new DecorKind[0], groups = new DecorGroup[0], fresh = new string[0] }, Land, Lands, Sites);
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
+            Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
             var save = SaveStore.Read(out bool readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))

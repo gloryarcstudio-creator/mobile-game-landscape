@@ -115,9 +115,11 @@ namespace TerraMir.Core
         }
 
         // where the hen stands: x and z wobbled like the ground, y on the ground (standY) plus the hop
-        public void Pose(Hen h, out double x, out double y, out double z)
+        public void Pose(Hen h, out double x, out double y, out double z) => PoseAt(h.X, h.Z, h.Hop, out x, out y, out z);
+
+        public void PoseAt(double hx, double hz, double hop, out double x, out double y, out double z)
         {
-            x = h.X + TerraMath.Wdx(h.X, h.Z); y = land.StandY(h.X, h.Z) + h.Hop; z = h.Z + TerraMath.Wdz(h.X, h.Z);
+            x = hx + TerraMath.Wdx(hx, hz); y = land.StandY(hx, hz) + hop; z = hz + TerraMath.Wdz(hx, hz);
         }
     }
 }
