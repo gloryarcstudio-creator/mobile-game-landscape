@@ -27,7 +27,8 @@
 // hall on summer evenings (Core/Bats, updateBats), banking, wings beating fast (scale x), sized by how far in they are; no shadows.
 // Step U161: the hedgehogs by the bushes on summer evenings (Core/Hogs, updateHogs), nodding as they sniff, 1.4 times the size,
 // an apple on the back of one from an orchard or fruit tree; both cast shadows. Step U162: the moths round the lanterns on
-// summer evenings (Core/Moths, updateMoths), dots facing the camera (Blob), fading in and out with mothK.
+// summer evenings (Core/Moths, updateMoths), dots facing the camera (Blob), fading in and out with mothK. Step U163: the fox
+// mousing on the summer meadows (Core/Fox, updateFox), turned by foxD (YXZ), a mouse in its teeth when it catches one.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -41,7 +42,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -114,6 +115,8 @@ namespace TerraMir
                 else if (b.Type == "bat") batMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hedgehog") hogMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hedgehog_apple") hogAppleMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fox") foxMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fox_mouse") foxMouseMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -163,6 +166,25 @@ namespace TerraMir
             Flutter();
             Trundle();
             Circle();
+            Pounce();
+        }
+
+        // updateFox's drawing (foxD, YXZ: pitch, turn, roll; z mirrored: x and y turn the other way, z stays), 1.35 times the
+        // size, casting a shadow; the mouse in its teeth on the fox's matrix at the snout (FOX336.mo)
+        static readonly Matrix4x4 MouseAt = Matrix4x4.TRS(LandView.ToWorld(.008, .146, .262), Quaternion.AngleAxis(-1.35f * Mathf.Rad2Deg, Vector3.up), Vector3.one);
+        void Pounce()
+        {
+            var fox = View.Fox;
+            if (fox == null || foxMesh == null) return;
+            fox.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!fox.Shown) return;
+            double x = fox.X, z = fox.Z;
+            var at = LandView.ToWorld(x + TerraMath.Wdx(x, z), View.Land.StandY(x, z) + fox.Lift, z + TerraMath.Wdz(x, z));
+            var q = Quaternion.AngleAxis(-(float)fox.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)fox.Pitch * Mathf.Rad2Deg, Vector3.right)
+                    * Quaternion.AngleAxis((float)fox.Roll * Mathf.Rad2Deg, Vector3.forward);
+            var m = Matrix4x4.TRS(at, q, Vector3.one * (float)fox.Size);
+            Graphics.DrawMesh(foxMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (fox.MouseShown && foxMouseMesh != null) Graphics.DrawMesh(foxMouseMesh, m * MouseAt, mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // a flat round dot in the XY plane, both faces: the moths' murTex point (.28 under the prototype's 32° view is .08 across,

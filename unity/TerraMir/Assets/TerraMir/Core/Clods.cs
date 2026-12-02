@@ -1,7 +1,8 @@
 // Clods and splashes (step U83), the prototype's clods with spawnClods, snowPuff and updateClods: 96 small cubes, the
 // oldest giving way, each thrown up and falling (7.5 a second each second), tumbling and shrinking at the end of its short
 // life. A splash (snowPuff) throws five pale ones low from a point: the children jumping in the puddles. Clods of earth
-// (spawnClods), or spray where the cell is under water, fly up from a cell as the ground is dug (step U84).
+// (spawnClods), or spray where the cell is under water, fly up from a cell as the ground is dug (step U84). Bits of grass fly
+// where the fox dives (step U163).
 using System;
 
 namespace TerraMir.Core
@@ -53,6 +54,21 @@ namespace TerraMir.Core
                 pt.A = 0; pt.L = .35 + R() * .2; pt.S = .3 + R() * .3; pt.Col = SPLASH_COL;
             }
             Live = Math.Max(Live, .8);
+        }
+
+        // foxGrass336(x, y, z): eight bits of grass and earth thrown up where the fox dives (step U163). The prototype leaves
+        // clodLive as it is, so its bits fly only while other clods do; here they always fly
+        public static readonly int[] GRASS_COLS = { 0x6fae3a, 0x8cc152, 0x5a8f2e, 0x7a5a3a };   // FOX_GR336
+        public void Grass(double x, double y, double z)
+        {
+            for (int q = 0; q < 8; q++)
+            {
+                var pt = Next();
+                double a = R() * 6.28, sp = .25 + R() * .45;
+                pt.X = x; pt.Y = y; pt.Z = z; pt.Vx = Math.Cos(a) * sp; pt.Vz = Math.Sin(a) * sp; pt.Vy = .7 + R() * .8;
+                pt.A = 0; pt.L = .4 + R() * .25; pt.S = .18 + R() * .2; pt.Col = GRASS_COLS[q < 6 ? q % 3 : 3];
+            }
+            Live = Math.Max(Live, .7);
         }
 
         // updateClods(dt): false when none is flying
