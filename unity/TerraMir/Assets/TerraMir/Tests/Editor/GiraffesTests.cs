@@ -348,7 +348,7 @@ namespace TerraMir.Tests
             Assert.IsTrue(gf.Shown); Assert.AreEqual(1, gf.Sites);
             foreach (var s in gf.S)
             {
-                int i = (int)System.Math.Floor(s[0] + System.Math.Cos(s[2]) * .65), j = (int)System.Math.Floor(s[1] + System.Math.Sin(s[2]) * .65);
+                int i = (int)System.Math.Floor(s[0] + System.Math.Cos(s[2]) * .7), j = (int)System.Math.Floor(s[1] + System.Math.Sin(s[2]) * .7);
                 Assert.AreEqual(Flora.T_TREE, (int)land.Obj[land.Idx(i, j)], "a tree ahead");
             }
             lands.Open[7] = false; Step(93);
