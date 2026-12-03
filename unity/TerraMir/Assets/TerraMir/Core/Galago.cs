@@ -42,8 +42,9 @@ namespace TerraMir.Core
         public readonly int[] Why = new int[5];     // GLG.why: trees, good, at an edge, pairs, far
         // drawn while Shown: the hollow at HollowAt [x, y, z, turn about y, size]; while BodyShown the body and its eyes at BodyAt [x,
         // y, z, turn about x, about y, about z, size] (Euler YZX), the eyes in EyeCol (linear, unlit); NMoth moths at MothAt [x, y, z,
-        // turn about x, about y, size] (Euler XYZ)
-        public bool Shown, BodyShown;
+        // turn about x, about y, size, 1 when YZX]: the prototype's moths share glgEu with the body, and three.js keeps an Euler's
+        // order when it is set again without one, so once the body has been drawn (YZX) the moths turn RY·RX, before that RX·RY
+        public bool Shown, BodyShown, EuYzx;
         public int NMoth;
         public readonly double[] HollowAt = new double[5], BodyAt = new double[7], EyeCol = new double[3];
         public readonly double[][] MothAt = new double[NM][];
@@ -54,7 +55,7 @@ namespace TerraMir.Core
         {
             this.land = land; this.lands = lands; this.orl = orl; this.dkb = dkb; this.leo = leo; this.pgl = pgl;
             var r = new Random(seed); Rand = r.NextDouble;
-            for (int k = 0; k < NM; k++) MothAt[k] = new double[6];
+            for (int k = 0; k < NM; k++) MothAt[k] = new double[7];
         }
 
         // glgTreeOk(c): a fish eagle's kind of tree, not its own
@@ -196,14 +197,14 @@ namespace TerraMir.Core
             HollowAt[0] = H0.X - Math.Cos(H0.A) * .005; HollowAt[1] = H0.Y + .02; HollowAt[2] = H0.Z - Math.Sin(H0.A) * .005; HollowAt[3] = -H0.A; HollowAt[4] = K * H0.Sc;
             double vv = Vis != 0 ? Vis : (St == Doing.Cling || St == Doing.Leap ? 1 : 0), vs = S * Math.Max(.01, vv);
             BodyShown = St != Doing.Sleep && vs > .01;
-            if (BodyShown) { BodyAt[0] = X; BodyAt[1] = Y; BodyAt[2] = Z; BodyAt[3] = Look * .3; BodyAt[4] = -H; BodyAt[5] = Pitch; BodyAt[6] = vs; }
+            if (BodyShown) { EuYzx = true; BodyAt[0] = X; BodyAt[1] = Y; BodyAt[2] = Z; BodyAt[3] = Look * .3; BodyAt[4] = -H; BodyAt[5] = Pitch; BodyAt[6] = vs; }
             int n = 0;
             if (dusk || St != Doing.Sleep)
                 foreach (var m in M)
                 {
                     if (m.Off > 0) continue;
                     var o = MothAt[n++];
-                    o[0] = m.X; o[1] = m.Y; o[2] = m.Z; o[3] = .6 * Math.Sin(Tt * 30 + m.Ph); o[4] = Tt * m.W; o[5] = K * 1.3;
+                    o[0] = m.X; o[1] = m.Y; o[2] = m.Z; o[3] = .6 * Math.Sin(Tt * 30 + m.Ph); o[4] = Tt * m.W; o[5] = K * 1.3; o[6] = EuYzx ? 1 : 0;
                 }
             NMoth = n;
         }

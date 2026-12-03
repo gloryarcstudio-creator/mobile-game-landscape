@@ -370,8 +370,9 @@ namespace TerraMir.Tests
             for (int q = 0; q < 1600; q++) Step(91.05 + q * .05);
             Assert.Greater(vd.Leaps, 3); Assert.AreEqual(vd.Leaps, vd.Spins); Assert.Greater(vd.Breaths, 10);
             Assert.Greater(vd.MaxY, .4, "over the water in a leap"); Assert.Greater(vd.MinDep, .3, "over the floor");
-            lands.Open[8] = false; Step(200);
-            Assert.IsFalse(vd.Init); Assert.IsFalse(vd.Shown); Assert.AreEqual(0.0, vd.K);
+            lands.Open[8] = false;   // the reef stays known, so the place does too; only the fade runs out (.045 a frame)
+            for (int q = 0; q < 30; q++) Step(200 + q * .05);
+            Assert.IsFalse(vd.Shown); Assert.AreEqual(0.0, vd.K);
         }
     }
 }

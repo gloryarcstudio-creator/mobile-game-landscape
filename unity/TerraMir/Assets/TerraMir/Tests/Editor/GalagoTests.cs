@@ -115,7 +115,7 @@ namespace TerraMir.Tests
 
         static double[] Body(double[] o) => Mul(Mul(Mul(Mul(Move(o[0], o[1], o[2]), RY(o[4])), RZ(o[5])), RX(o[3])), Size(o[6], o[6], o[6]));
         static double[] Hollow(double[] o) => Mul(Mul(Move(o[0], o[1], o[2]), RY(o[3])), Size(o[4], o[4], o[4]));
-        static double[] MothM(double[] o) => Mul(Mul(Mul(Move(o[0], o[1], o[2]), RX(o[3])), RY(o[4])), Size(o[5], o[5], o[5]));
+        static double[] MothM(double[] o) => Mul(Mul(Move(o[0], o[1], o[2]), o[6] > 0 ? Mul(RY(o[4]), RX(o[3])) : Mul(RX(o[3]), RY(o[4]))), Size(o[5], o[5], o[5]));
 
         static void Sum(double[] r, int at0, IList<double[]> ms, string what, string where)
         {

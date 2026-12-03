@@ -4459,7 +4459,8 @@ namespace TerraMir
             for (int k = 0; k < gg.NMoth; k++)
             {
                 var m = gg.MothAt[k];
-                Graphics.DrawMesh(glgMothMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)m[4] * Mathf.Rad2Deg, Vector3.up),
+                Quaternion mx = Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.right), my = Quaternion.AngleAxis(-(float)m[4] * Mathf.Rad2Deg, Vector3.up);
+                Graphics.DrawMesh(glgMothMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), m[6] > 0 ? my * mx : mx * my,
                     Vector3.one * (float)m[5]), glgMothMat != null ? glgMothMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
