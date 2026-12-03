@@ -42,7 +42,8 @@
 // (Core/Beaver, updateBeaver78). Step U175: the reeds on the banks of small ponds, swaying with the wind (Core/Reeds,
 // updateReeds82). Step U176: a pair of swans flying in to a small pond, swimming, feeding, bowing, with cygnets early in the
 // summer (Core/Swans, updateSwan85). Step U177: crows on the farm fields, kept off by a scarecrow (Core/Crows, updateCrow87).
-// Step U178: a brown bear with cubs at a forest edge (Core/Bear, updateBear84).
+// Step U178: a brown bear with cubs at a forest edge (Core/Bear, updateBear84). Step U179: a wild sow and four striped piglets
+// rooting at a forest edge, the clods they throw up and the dug patches they leave (Core/Boar, updateBoar91).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -56,7 +57,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -64,7 +65,7 @@ namespace TerraMir
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N], crowM = new Matrix4x4[Crows.N], crowWM = new Matrix4x4[Crows.N * 2];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N], crowM = new Matrix4x4[Crows.N], crowWM = new Matrix4x4[Crows.N * 2], bbDirtM = new Matrix4x4[Boar.DIRT], bbPatchM = new Matrix4x4[Boar.PATCHES];
         readonly Vector4[] fbC = new Vector4[Feeders.N];
         readonly MaterialPropertyBlock fbProps = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
@@ -162,6 +163,10 @@ namespace TerraMir
                 else if (b.Type == "crow") crowMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "crow_wing") crowWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bear") bearMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "boar_sow") bbSowMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "boar_pig") bbPigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "boar_dirt") bbDirtMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "boar_patch") bbPatchMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -228,6 +233,42 @@ namespace TerraMir
             Paddle();
             Peckers();
             Roam();
+            Snout();
+        }
+
+        // updateBoar91's drawing (z mirrored: turns about y and x go the other way): the sow and her piglets turned and sized,
+        // the head down about the neck (0, .06, .1) as they root, casting shadows; the clods (XYZ) sized as they fly and the dug
+        // patches turned and stretched, casting none
+        void Snout()
+        {
+            var bb = View.Boar;
+            if (bb == null || bbSowMesh == null || bbPigMesh == null || bbDirtMesh == null || bbPatchMesh == null) return;
+            bb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (bb.Shown)
+            {
+                Graphics.DrawMesh(bbSowMesh, Swine(bb.SowAt), mat, 0);
+                for (int i = 0; i < 4; i++) Graphics.DrawMesh(bbPigMesh, Swine(bb.PigAt[i]), mat, 0);
+            }
+            for (int i = 0; i < bb.DirtN; i++)
+            {
+                var D = bb.DirtAt[i];
+                var q = Quaternion.AngleAxis(-(float)D[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)D[4] * Mathf.Rad2Deg, Vector3.up);
+                bbDirtM[i] = Matrix4x4.TRS(LandView.ToWorld(D[0], D[1], D[2]), q, Vector3.one * (float)D[5]);
+            }
+            if (bb.DirtN > 0) Graphics.DrawMeshInstanced(bbDirtMesh, 0, mat, bbDirtM, bb.DirtN, null, ShadowCastingMode.Off, false);
+            for (int i = 0; i < bb.PatchN; i++)
+            {
+                var A = bb.PatchAt[i];
+                bbPatchM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], 1, (float)A[5]));
+            }
+            if (bb.PatchN > 0) Graphics.DrawMeshInstanced(bbPatchMesh, 0, mat, bbPatchM, bb.PatchN, null, ShadowCastingMode.Off, true);
+        }
+
+        static Matrix4x4 Swine(double[] P)
+        {
+            var m = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)P[4]);
+            if (P[5] == 0) return m;
+            return m * Matrix4x4.Translate(new Vector3(0, .06f, -.1f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)P[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.06f, .1f));
         }
 
         // updateBear84's drawing (z mirrored: turns about y and x go the other way): the bear and its cubs turned and sized,
