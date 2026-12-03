@@ -195,6 +195,7 @@ namespace TerraMir
         public Dugong Dugong { get; private set; }             // step U308: a dugong grazing seagrass in the atoll's lagoon
         public Warthogs Warthogs { get; private set; }         // step U309: a warthog sow and piglets at their burrow on the warm land's meadow
         public Weavers Weavers { get; private set; }           // step U310: weaver birds weaving hanging nests on a tree of the warm land
+        public Parrotfish Parrotfish { get; private set; }     // step U311: two parrotfish biting the corals in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -554,6 +555,7 @@ namespace TerraMir
             Warthogs = new Warthogs(Land, Lands, Elephants, Zebras, Giraffes, Meerkats, Rhino, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U309
             Chameleon.WarthogNest = () => Warthogs.Init ? Warthogs.N : null;   // the chameleon keeps 1.3 from the burrow
             Weavers = new Weavers(Land, Lands, Folk, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U310
+            Parrotfish = new Parrotfish(Land, CoralReef, ReefShark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U311
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
