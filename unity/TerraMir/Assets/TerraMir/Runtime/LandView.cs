@@ -106,6 +106,7 @@ namespace TerraMir
         public CatUpTree CatUpTree { get; private set; }       // step U219: a dog chases a cat up a tree
         public FrogTraveller FrogTraveller { get; private set; }   // step U220: ducks carry the frog traveller on a twig
         public PassingShower PassingShower { get; private set; }   // step U221: a small cloud passes with a shower
+        public Whitecaps Whitecaps { get; private set; }       // step U222: whitecaps run on the water in a strong wind
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -355,6 +356,7 @@ namespace TerraMir
             Squirrels.Skip = CatUpTree.Taken; SquirrelTag.Skip = CatUpTree.Taken;
             FrogTraveller = new FrogTraveller(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U220
             PassingShower = new PassingShower(Land, Sites) { Eve = () => EveningView.Eve, Clear = () => Weather.Cur == "clear", WindS = () => Tables.Wind.S, WindA = () => Tables.Wind.A, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U221
+            Whitecaps = new Whitecaps(Land, Lands, Sites) { WindS = () => Tables.Wind.S, WindA = () => Tables.Wind.A, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce };   // step U222
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;

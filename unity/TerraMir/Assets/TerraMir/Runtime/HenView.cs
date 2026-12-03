@@ -81,6 +81,7 @@ namespace TerraMir
         readonly MaterialPropertyBlock kpsProps = new MaterialPropertyBlock();
         Material kpsDropMat;
         Material tchRainMat, tchVeilMat, tchRingMat;   // step U221: the shower's streaks, veils and rings
+        Material brkCrestMat, brkFoamMat; Mesh brkQuad;   // step U222: the whitecaps (pozTex quads)
         readonly Matrix4x4[] tchSM = new Matrix4x4[PassingShower.N], tchRM = new Matrix4x4[PassingShower.RN], tchVM = new Matrix4x4[2];
         readonly Matrix4x4[] ktnM = new Matrix4x4[4], ktnTM = new Matrix4x4[4];   // step U208: the mother cat and her kittens, their coats
         readonly Vector4[] ktnC = new Vector4[4];
@@ -347,6 +348,16 @@ namespace TerraMir
             if (blob != null) { tlkDotMat = new Material(blob) { enableInstancing = true }; tlkGlintMat = new Material(blob) { enableInstancing = true }; tlkMesh = Dot(.5f, 8); }   // step U214
             if (blob != null) { lswDropMat = new Material(blob) { enableInstancing = true }; var dc = Lin(0xe2f4ff); lswDropMat.SetVector(ColorId, new Vector4(dc.r, dc.g, dc.b, .85f)); }   // step U206
             if (blob != null) { kpsDropMat = new Material(blob) { enableInstancing = true }; var kc = Lin(0xd8ecf8); kpsDropMat.SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, .85f)); }   // step U207
+            var drawing = Shader.Find("TerraMir/Drawing");   // step U222: the whitecaps, soft quads (pozTex) on the water
+            if (drawing != null)
+            {
+                var poz = PozTex();
+                brkCrestMat = new Material(drawing) { mainTexture = poz, renderQueue = 3004 }; brkCrestMat.SetVector(ColorId, new Vector4(1, 1, 1, .95f));
+                var fc = Lin(0xeef6fb); brkFoamMat = new Material(drawing) { mainTexture = poz, renderQueue = 3003 }; brkFoamMat.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, .5f));
+                brkQuad = new Mesh { vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f) },
+                                     uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
+                brkQuad.RecalculateBounds();
+            }
             if (blob != null)   // step U221: the shower (tchR at .6, tchVl at .08, tchG white at .5; renderOrder 4)
             {
                 var rc = Lin(0xd6e4f0); tchRainMat = new Material(blob) { enableInstancing = true, renderQueue = 3004 }; tchRainMat.SetVector(ColorId, new Vector4(rc.r, rc.g, rc.b, .6f));
@@ -451,6 +462,7 @@ namespace TerraMir
             Treed();
             Garshin();
             Drizzle();
+            Froth();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -535,6 +547,42 @@ namespace TerraMir
             var hen = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)h[5]);
             Graphics.DrawMesh(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Graphics.DrawMesh(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // pozTex: 64 × 16, white, a gradient along it (clear, .95 at .3, .8 at .65, clear), its alpha times a sine across it
+        static Texture2D PozTex()
+        {
+            var tx = new Texture2D(64, 16, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[64 * 16];
+            for (int j = 0; j < 16; j++)
+            {
+                float f = Mathf.Sin(Mathf.PI * (j + .5f) / 16);
+                for (int i = 0; i < 64; i++)
+                {
+                    float u = (i + .5f) / 64, a = u < .3f ? .95f * u / .3f : u < .65f ? .95f + (.8f - .95f) * (u - .3f) / .35f : .8f * (1 - u) / .35f;
+                    px[j * 64 + i] = new Color(1, 1, 1, a * f);
+                }
+            }
+            tx.SetPixels(px); tx.Apply();
+            return tx;
+        }
+
+        // updateBrk323's drawing (z mirrored: turns the other way): each crest and foam patch a soft quad flat on the water, turned
+        // with its cap, stretched to its length and width; the foam under the crests. No shadows, as in the prototype
+        void Froth()
+        {
+            var wc = View.Whitecaps;
+            if (wc == null || brkQuad == null || brkCrestMat == null) return;
+            wc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var list = pass == 0 ? wc.Foam : wc.Crest; int n = pass == 0 ? wc.NFoam : wc.NCrest; var m = pass == 0 ? brkFoamMat : brkCrestMat;
+                for (int k = 0; k < n; k++)
+                {
+                    var o = list[k];
+                    Graphics.DrawMesh(brkQuad, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5])), m, 0, null, 0, null, ShadowCastingMode.Off, false);
+                }
+            }
         }
 
         // updateTch332's drawing (z mirrored: turns the other way): the cloud at its warped place, turned along its path, at its size,
