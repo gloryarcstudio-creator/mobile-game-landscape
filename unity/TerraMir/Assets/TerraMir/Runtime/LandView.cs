@@ -205,6 +205,7 @@ namespace TerraMir
         public Hornbill Hornbill { get; private set; }         // step U318: a hornbill feeding his mate walled up in a tree hollow on the warm land
         public Stingrays Stingrays { get; private set; }       // step U319: two stingrays buried in the atoll lagoon's sand
         public SecretaryBird SecretaryBird { get; private set; }   // step U320: a secretary bird stamping on grasshoppers on the warm land
+        public Lionfish Lionfish { get; private set; }         // step U321: a lionfish by a coral in the atoll lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -574,6 +575,7 @@ namespace TerraMir
             Hornbill = new Hornbill(Land, Lands, Folk, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, Weavers, Scarab, Lioness, Impalas, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U318
             Stingrays = new Stingrays(Land, CoralReef, ReefShark, MorayEel, ClownFish, Parrotfish, GardenEels, GobyShrimp) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U319
             SecretaryBird = new SecretaryBird(Land, Lands, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, Weavers, Scarab, Lioness, Impalas, Hornbill, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U320
+            Lionfish = new Lionfish(Land, CoralReef, ReefShark, MorayEel, ClownFish, Dugong, Parrotfish, GardenEels, GobyShrimp) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U321
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
