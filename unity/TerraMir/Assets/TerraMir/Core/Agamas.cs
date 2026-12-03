@@ -92,7 +92,7 @@ namespace TerraMir.Core
         }
 
         // agmFar(x, z): 0 when far enough, else what is too near (5 a scene, 6 the spring, 7 the lake, 8 the brook; Why's places)
-        int Far(double x, double z)
+        public int Far(double x, double z)
         {
             var P = skt.FarPts();
             if (skt.Init) P.Add(skt.C);
