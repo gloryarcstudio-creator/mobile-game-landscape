@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] kdrCatM = new Matrix4x4[1], kdrTailM = new Matrix4x4[1];   // step U219: the cat up a tree, grey
@@ -320,6 +320,13 @@ namespace TerraMir
                 else if (b.Type == "peahen_head") pvlHenHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stick_dog") kdrDogMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stick_dog_tail") kdrDogTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_duck") lgkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_wing_r") lgkWRMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_wing_l") lgkWLMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_twig") lgkTwigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_frog") lgkFrogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_sac") lgkSacMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lgk_drop") lgkDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -430,6 +437,7 @@ namespace TerraMir
             Bask();
             Peafowl();
             Treed();
+            Garshin();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -515,6 +523,78 @@ namespace TerraMir
             Graphics.DrawMesh(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Graphics.DrawMesh(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
+
+        // updateLgk321's drawing (lgkD, rotations YXZ; z mirrored: turns and pitches the other way, offsets along z negated, rolls
+        // about z as they are): each duck at its place, pitched and turned, at its size; its wings at (±.05, .025, 0) on it turned
+        // about z; the twig between the beaks turned with the heading, stretched to their gap; the frog turned, pitched and rolled,
+        // squashed as she swims; her throat sac at (0, -.042, -.032) on her while she croaks; the splash drops. The ducks, wings,
+        // twig and frog cast shadows, the sac and the drops do not, as in the prototype. The bubble is drawn in OnGUI
+        void Garshin()
+        {
+            var lg = View.FrogTraveller;
+            if (lg == null || lgkMesh == null || lgkWRMesh == null || lgkWLMesh == null || lgkTwigMesh == null || lgkFrogMesh == null || lgkSacMesh == null || lgkDropMesh == null) return;
+            lg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (lg.DucksShown)
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    var d = lg.DuckAt[k]; float th = (float)lg.WingTh[k] * Mathf.Rad2Deg;
+                    var duck = Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.AngleAxis(-(float)d[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)d[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)d[5]);
+                    Graphics.DrawMesh(lgkMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Graphics.DrawMesh(lgkWRMesh, duck * Matrix4x4.TRS(new Vector3(.05f, .025f, 0), Quaternion.AngleAxis(th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Graphics.DrawMesh(lgkWLMesh, duck * Matrix4x4.TRS(new Vector3(-.05f, .025f, 0), Quaternion.AngleAxis(-th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                }
+                var tw = lg.TwigAt;
+                Graphics.DrawMesh(lgkTwigMesh, Matrix4x4.TRS(LandView.ToWorld(tw[0], tw[1], tw[2]), Quaternion.AngleAxis(-(float)lg.A * Mathf.Rad2Deg, Vector3.up), new Vector3((float)tw[3], (float)tw[4], (float)tw[4])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            if (lg.FrogShown)
+            {
+                var f = lg.FrogAt;
+                var q = Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)f[5] * Mathf.Rad2Deg, Vector3.forward);
+                var frog = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), q, new Vector3((float)f[6], (float)f[7], (float)f[8]));
+                Graphics.DrawMesh(lgkFrogMesh, frog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (lg.Sac > 0)
+                    Graphics.DrawMesh(lgkSacMesh, frog * Matrix4x4.TRS(new Vector3(0, -.042f, .032f), Quaternion.identity, Vector3.one * (float)(.6 + .9 * lg.Sac)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < lg.NDrops; k++)
+            {
+                var d = lg.DropAt[k];
+                Graphics.DrawMesh(lgkDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+        }
+
+        // the frog's boast (lgkBub, a sprite 1.25 × .366 times BubK anchored .137 in from its left at its foot, over everything):
+        // a light rounded card with a dark rim and the words, its tail down to the anchor, faded with BubAlpha
+        void OnGUI()
+        {
+            var lg = View != null ? View.FrogTraveller : null;
+            var cam = Camera.main;
+            if (lg == null || !lg.BubShown || cam == null) return;
+            var p = LandView.ToWorld(lg.Bub[0], lg.Bub[1], lg.Bub[2]);
+            var s0 = cam.WorldToScreenPoint(p);
+            if (s0.z <= 0) return;
+            var s1 = cam.WorldToScreenPoint(p + cam.transform.up * (float)(.366 * lg.BubK));
+            float h = Mathf.Abs(s1.y - s0.y), w = h * 1.25f / .366f;
+            if (h < 4) return;
+            float x0 = s0.x - .137f * w, y0 = Screen.height - s0.y - h, bh = h * 108 / 150f;
+            var keep = GUI.color;
+            float al = Mathf.Clamp01((float)lg.BubAlpha);
+            var rim = new Color(.184f, .29f, .149f, al); var card = new Color(1, .992f, .957f, al);
+            float lw = Mathf.Max(1, h * 6 / 150f);
+            GUI.color = rim;
+            GUI.DrawTexture(new Rect(x0 + w * 22 / 512f, y0, w * 484 / 512f, bh), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(s0.x - lw * 2, y0 + bh - lw, lw * 4, h - bh + lw), Texture2D.whiteTexture);
+            GUI.color = card;
+            GUI.DrawTexture(new Rect(x0 + w * 22 / 512f + lw, y0 + lw, w * 484 / 512f - 2 * lw, bh - 2 * lw), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(s0.x - lw, y0 + bh - lw * 2, lw * 2, (h - bh) * .7f + lw), Texture2D.whiteTexture);
+            if (bubStyle == null) bubStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+            bubStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(h * 40 / 150f));
+            bubStyle.normal.textColor = new Color(.141f, .212f, .114f, al);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(x0 + w * 22 / 512f, y0, w * 484 / 512f, bh), FrogTraveller.BOAST, bubStyle);
+            GUI.color = keep;
+        }
+        GUIStyle bubStyle;
 
         // updateKdr292's drawing (kdrD, rotations YXZ; z mirrored: turns and pitches the other way, offsets along z negated): the cat
         // (the cats' meshes, grey) at its warped place, turned and pitched, at its size; its tail at (0, .075, -.11) on it turned about
