@@ -64,6 +64,7 @@ namespace TerraMir
         public Crows Crows { get; private set; }               // step U177: the crows on the farm fields
         public Bear Bear { get; private set; }                 // step U178: the brown bear
         public Boar Boar { get; private set; }                 // step U179: the wild boars
+        public Cows Cows { get; private set; }                 // step U180: the cows at the farms
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -269,6 +270,7 @@ namespace TerraMir
             Crows = new Crows(Land, Lands, Sites, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U177
             Bear = new Bear(Land, Lands) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U178
             Boar = new Boar(Land, Folk, Bear) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, ChronOnce = Folk.ChronOnce };   // step U179
+            Cows = new Cows(Land, Lands, Sites, Flock) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U180
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
