@@ -39,7 +39,7 @@ namespace TerraMir.Core
         // BGD
         public string St = "off";
         public int I = -1, C = -1, Visits, W = 1;
-        public double Cool = 300, U, Dur = 1, Px, Pz, Ps = 1, By, A0, Ch = .3, Sc = .5;
+        public double Cool = 300, U, Dur = 1, Px, Pz, Ps = 1, By, A0, Ch, Sc;   // ch, sc: .3, .5 from the start
         public bool Said;
         // drawn: the first Shown of Drawn [x, y, z (warped), turn, pitch, phi (the turn on the bark), size (1.6 × fade)]; YXZ, then
         // turned about y by phi
