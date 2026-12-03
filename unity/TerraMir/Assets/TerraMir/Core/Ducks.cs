@@ -2,7 +2,7 @@
 // building or fog) within three cells of land. The first comes out within 9 cells of the hall and every 3..10 s paddles
 // (.4 a second) to a spot within 3.5 when the way there is all water; the others come out round her and keep following her
 // goal, a new spot within 1.8 every 1..4 s, never on another duck's spot. A duck off the water goes and comes back 1.5 s
-// later. They bob and rock on the water. The duck that waddles ashore (DTP) and the ducklings are not ported. Mood only.
+// later. They bob and rock on the water. A duck taken by the up-ending scene (DuckDabble) is skipped. Mood only.
 using System;
 using System.Collections.Generic;
 
@@ -19,6 +19,7 @@ namespace TerraMir.Core
         public const int N = 4;               // DUCK_N
         public readonly List<Duck> List = new List<Duck>();
         public Func<int, bool> Busy;          // op.cells of an earth stroke (the cells being dug)
+        public Func<int, bool> Skip;          // the duck the up-ending scene has taken (DTP, step U212)
         public Func<double> Rand;             // Math.random
         readonly LandShape land; readonly Lands lands; readonly int hallI, hallJ;
 
@@ -70,6 +71,7 @@ namespace TerraMir.Core
             for (int k = 0; k < N; k++)
             {
                 var d = List[k];
+                if (Skip != null && Skip(k)) continue;
                 if (!d.Ok || !Water(CellAt(d.X, d.Z)))
                 {
                     d.Ok = false;

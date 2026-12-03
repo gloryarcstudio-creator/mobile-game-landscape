@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] lswM = new Matrix4x4[1], lswHM = new Matrix4x4[1];   // step U206: the swimming moose, its coat
@@ -293,6 +293,8 @@ namespace TerraMir
                 else if (b.Type == "pelican_wing") plkWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pelican_fish") plkFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pelican_drop") plkDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dabble_feet") dtpFeetMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dabble_drop") dtpDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -394,6 +396,7 @@ namespace TerraMir
             Tease();
             Fawning();
             Horseshoe();
+            Dabble();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -426,6 +429,33 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
             Graphics.DrawMesh(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (iv.Fly) Graphics.DrawMesh(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // updateDtp310's drawing (z mirrored: turns and pitches the other way, offsets along z negated): the drops at their places;
+        // the taken duck at its warped place on the water (YXZ: turned, tipped, rolled; on the frame the scene ends, at its last
+        // pose, as the page leaves it), casting shadows; its feet while they show at (±.06, -.004, -.1) on it, splayed about z
+        // (as it is), paddling about x and hung .022 down. As in the prototype
+        void Dabble()
+        {
+            var dd = View.DuckDabble;
+            if (dd == null || duckMesh == null || dtpFeetMesh == null || dtpDropMesh == null) return;
+            bool was = dd.St != "off";
+            dd.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            foreach (var p in dd.DropAt)
+                Graphics.DrawMesh(dtpDropMesh, Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (!dd.Shown && !(was && dd.St == "off")) return;
+            var a = dd.DuckAt;
+            var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
+            var duck = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one);
+            Graphics.DrawMesh(duckMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (!dd.Shown || !dd.Feet) return;
+            for (int f = 0; f < 2; f++)
+            {
+                float sd = f != 0 ? 1 : -1;
+                var foot = duck * Matrix4x4.Translate(new Vector3(sd * .06f, -.004f, .1f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(sd * .75f * Mathf.Rad2Deg, Vector3.forward))
+                           * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)dd.Pad * sd * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.022f, 0));
+                Graphics.DrawMesh(dtpFeetMesh, foot, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
         }
 
         // updatePelican275's drawing (z mirrored: turns and pitches the other way, offsets along z negated): the drops at their
@@ -1860,9 +1890,11 @@ namespace TerraMir
             if (ducks == null || duckMesh == null) return;
             ducks.Update(Mathf.Min(Time.deltaTime, .1f));
             int n = 0;
-            foreach (var d in ducks.List)
+            var dab = View.DuckDabble;
+            for (int k = 0; k < ducks.List.Count; k++)
             {
-                if (!d.Ok) continue;
+                var d = ducks.List[k];
+                if (!d.Ok || dab != null && dab.Taken(k)) continue;   // the up-ending duck is drawn by Dabble
                 Ducks.Pose(d, Time.time, out double x, out double y, out double z, out double rock);
                 var q = Quaternion.AngleAxis(-(float)rock * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)d.Rot * Mathf.Rad2Deg, Vector3.up);
                 duckM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
