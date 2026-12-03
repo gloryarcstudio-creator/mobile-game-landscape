@@ -27,6 +27,7 @@ namespace TerraMir.Core
         public Func<double> Eve;              // eve
         public Func<double> CamX, CamZ;       // cam.tx, cam.tz
         public Func<string, bool> ChronOnce;
+        public Func<int, bool> Skip;          // a tree another scene holds (the cat up a tree, U219)
         public int Shown;                     // sqMesh.count
         public double SqT = 2;                // sqT: seconds to the next look
         readonly LandShape land; readonly Lands lands; readonly Folk folk;
@@ -85,7 +86,7 @@ namespace TerraMir.Core
                     var L = Trees((int)Math.Floor(CamX != null ? CamX() : 0), (int)Math.Floor(CamZ != null ? CamZ() : 0), 8).FindAll(c =>
                     {
                         var p = TrunkAt(c);
-                        return !Near(p[0], p[1], 2) && !List.Exists(o => o.On && o.C == c);
+                        return !Near(p[0], p[1], 2) && !List.Exists(o => o.On && o.C == c) && !(Skip != null && Skip(c));
                     });
                     if (q != null && L.Count > 0)
                     {

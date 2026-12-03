@@ -32,6 +32,7 @@ namespace TerraMir.Core
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public Func<double, double, double, bool> DogWithin;     // a dog about and within r of a point
         public Func<double, double, double, bool> BearWithin;    // the bear about and within r of a point
+        public Func<int, bool> Skip;                // a tree another scene holds (the cat up a tree, U219)
         public bool ReducedMotion;
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -89,7 +90,7 @@ namespace TerraMir.Core
             int bc = -1; double[] bp = null; double bby = 0, ba = 0;
             foreach (int c in sq.Trees((int)Math.Floor(CamX()), (int)Math.Floor(CamZ()), 9))
             {
-                if (sq.List.Exists(o => o.On && o.C == c)) continue;
+                if (sq.List.Exists(o => o.On && o.C == c) || Skip != null && Skip(c)) continue;
                 var p = sq.TrunkAt(c);
                 double by = land.StandY(p[0], p[1]);
                 if (!Seen(p[0] + u0 * .6, p[1] + u1 * .6, u0, u1) || folk.People.Exists(f => TerraMath.JsHypot(f.X - p[0], f.Z - p[1]) < 3)
