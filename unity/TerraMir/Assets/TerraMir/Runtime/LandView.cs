@@ -161,6 +161,7 @@ namespace TerraMir
         public Anteaters Anteaters { get; private set; }       // step U274: a giant anteater at termite mounds on the Far land
         public Ibises Ibises { get; private set; }             // step U275: scarlet ibises wading on the Far land shores
         public Toucans Toucans { get; private set; }           // step U276: toucans in the Far land trees
+        public Capuchins Capuchins { get; private set; }       // step U277: capuchins cracking nuts in the Far land trees
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -466,6 +467,8 @@ namespace TerraMir
             Armadillos.AnteatersAt = () => Anteaters.Has ? new[] { Anteaters.Cx, Anteaters.Cz } : null;   // the armadillos keep 4.5 from the anteater's place
             Ibises = new Ibises(Land, Lands, Sites, Bustards, Capybaras) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U275
             Toucans = new Toucans(Land, Lands, Folk) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U276
+            Capuchins = new Capuchins(Land, Lands, Bustards, Toucans) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U277
+            Toucans.CapuchinsAt = () => Capuchins.C; Toucans.Taken = c => Capuchins.Holds(c);   // the toucans keep 6 from the capuchins' grove and off their trees
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
