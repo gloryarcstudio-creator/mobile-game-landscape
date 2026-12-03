@@ -237,6 +237,7 @@ namespace TerraMir
         public Colobus Colobus { get; private set; }           // step U350: colobus monkeys leaping between the warm land's crowns
         public Tuna Tuna { get; private set; }                 // step U351: a tuna boil off the atoll, baitfish spraying out
         public Klipspringers Klipspringers { get; private set; }   // step U352: klipspringers hopping between tall rocks on the Smoky Hill
+        public Shearwaters Shearwaters { get; private set; }   // step U353: shearwaters skimming the waves off the atoll, rafting on the sea
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -640,6 +641,7 @@ namespace TerraMir
             Colobus = new Colobus(Land, Lands, FishEagle, Turacos) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U350
             Tuna = new Tuna(Land, CoralReef, Tropicbirds, Barracudas, SpinnerDolphins, Sunfish, Squid) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U351
             Klipspringers = new Klipspringers(Land, Lands, Agamas, Hyraxes) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U352
+            Shearwaters = new Shearwaters(Land, CoralReef, Tropicbirds, Barracudas, SpinnerDolphins, Sunfish, Tuna, Squid) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U353
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
