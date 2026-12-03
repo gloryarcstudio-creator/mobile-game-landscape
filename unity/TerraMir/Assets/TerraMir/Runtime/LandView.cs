@@ -82,6 +82,7 @@ namespace TerraMir
         public Lapwing Lapwing { get; private set; }           // step U195: the lapwing
         public Pheasant Pheasant { get; private set; }         // step U196: the pheasant
         public Striders Striders { get; private set; }         // step U197: the water striders
+        public Terns Terns { get; private set; }               // step U198: the terns
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -305,6 +306,7 @@ namespace TerraMir
             Lapwing = new Lapwing(Land, Lands, Folk, Sites) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Storm = () => Weather.Cur == "storm", CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U195
             Pheasant = new Pheasant(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Storm = () => Weather.Cur == "storm", CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U196
             Striders = new Striders(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, Wind = Tables.Wind, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U197
+            Terns = new Terns(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, SwanNear = (x, z) => Swans != null && Swans.St != "off" && (TerraMath.JsHypot(Swans.A.X - x, Swans.A.Z - z) < 3 || TerraMath.JsHypot(Swans.B.X - x, Swans.B.Z - z) < 3), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U198
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
