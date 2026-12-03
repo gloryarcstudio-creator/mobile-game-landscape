@@ -57,6 +57,7 @@ namespace TerraMir
         public Feeders Feeders { get; private set; }           // step U170: the birds at the feeders
         public Ducklings Ducklings { get; private set; }       // step U171: the ducklings
         public Murmur Murmur { get; private set; }             // step U172: the starlings' murmuration
+        public Dolphins Dolphins { get; private set; }         // step U173: the dolphins
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -126,6 +127,16 @@ namespace TerraMir
         }
 
         public static Vector3 ToWorld(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
+
+        // Vector3.project(camera) for the prototype's checks of what is on screen: x and y from -1 to 1 across the view, z 1 when
+        // the point is behind the camera or past its far plane (the prototype's z >= 1), else 0
+        public static double[] OnScreen(double x, double y, double z)
+        {
+            var cam = Camera.main;
+            if (cam == null) return new double[] { 0, 0, 0 };
+            var v = cam.WorldToViewportPoint(ToWorld(x, y, z));
+            return new double[] { v.x * 2 - 1, v.y * 2 - 1, v.z < cam.nearClipPlane || v.z > cam.farClipPlane ? 1 : 0 };
+        }
 
         void Awake()
         {
@@ -245,6 +256,7 @@ namespace TerraMir
             Feeders = new Feeders(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U170
             Ducklings = new Ducklings(Ducks) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), ChronOnce = Folk.ChronOnce };   // step U171
             Murmur = new Murmur { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U172
+            Dolphins = new Dolphins(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, Ripple = FishJumps.Ripple, Drops = Drops, ChronOnce = Folk.ChronOnce };   // step U173
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
