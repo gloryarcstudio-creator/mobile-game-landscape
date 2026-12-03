@@ -32,7 +32,8 @@
 // Step U164: the dogs at the doghouses (Core/Dogs, updateDogs), each in its coat (tinted), lying lower as they sleep, tails wagging.
 // Step U165: the grasshoppers in the summer grass near the view (Core/Grasshoppers, updateGrasshop), tilting as they jump.
 // Step U166: the snails round the houses after the rain (Core/Snails, updateSnails), their shells swaying. Step U167: the bees
-// flying from the beehives to the flowers, bushes and orchards round them by day (Core/Bees, updateBees).
+// flying from the beehives to the flowers, bushes and orchards round them by day (Core/Bees, updateBees). Step U168: the
+// mushrooms and fly agarics by the trees after heavy rain (Core/Mushrooms, updateMushes), growing in and shrinking away.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -46,13 +47,13 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N];
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
@@ -130,6 +131,8 @@ namespace TerraMir
                 else if (b.Type == "grasshopper") grsMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "snail") snailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bee") beeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "mushroom") mushMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fly_agaric") amaMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -184,6 +187,28 @@ namespace TerraMir
             Chirp();
             Creep();
             Buzz();
+            Sprout();
+        }
+
+        // updateMushes' drawing (dummy): turned about y (z mirrored: the other way), sized by how grown; they cast shadows
+        void Sprout()
+        {
+            var mush = View.Mushrooms;
+            if (mush == null || mushMesh == null || amaMesh == null) return;
+            mush.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int look = 0; look < 2; look++)
+            {
+                int n = look == 0 ? mush.Shown : mush.ShownAma;
+                if (n == 0) continue;
+                var At = look == 0 ? mush.At : mush.AmaAt;
+                var M = look == 0 ? mushM : amaM;
+                for (int i = 0; i < n; i++)
+                {
+                    var A = At[i];
+                    M[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)A[4]);
+                }
+                Graphics.DrawMeshInstanced(look == 0 ? mushMesh : amaMesh, 0, mat, M, n, null, ShadowCastingMode.On, true);
+            }
         }
 
         // updateBees' drawing (dummy): turned about y the way each flies (z mirrored: the other way), scale 1; no shadows
