@@ -343,7 +343,7 @@ namespace TerraMir.Tests
             int n = 0;
             while (!gf.Init && n < 20) Step(91 + n++ * .05);
             Assert.IsTrue(gf.Init);
-            foreach (var s in gf.S) Assert.IsTrue(gf.Far(s[0], s[1]), "far from the others when chosen");   // the zebras move on later
+            foreach (var s in gf.S) Assert.IsTrue(gf.Far(System.Math.Floor(s[0]) + .5, System.Math.Floor(s[1]) + .5), "its cell far from the others when chosen");   // the zebras move on later
             while (n < 20) Step(91 + n++ * .05);
             Assert.IsTrue(gf.Shown); Assert.AreEqual(1, gf.Sites);
             foreach (var s in gf.S)
