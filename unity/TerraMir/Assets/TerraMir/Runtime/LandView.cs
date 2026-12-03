@@ -169,6 +169,7 @@ namespace TerraMir
         public LeafcutterAnts LeafcutterAnts { get; private set; }   // step U282: leafcutter ants carrying leaves on the Far land
         public Macaws Macaws { get; private set; }             // step U283: scarlet macaws at a clay lick on the Far land bank
         public Howlers Howlers { get; private set; }           // step U284: howler monkeys roaring in the Far land trees
+        public RiverDolphins RiverDolphins { get; private set; }   // step U285: pink river dolphins in the Far land lake
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -495,6 +496,7 @@ namespace TerraMir
             Jaguar.MacawsAt = () => Macaws.C;   // the jaguar keeps 4 from the lick
             Howlers = new Howlers(Land, Lands, Toucans, Capuchins, GoldenTrees) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U284
             Capuchins.Taken = c => Howlers.Holds(c);   // the capuchins (and the toucans, above) keep off the howlers' trees
+            RiverDolphins = new RiverDolphins(Land, Lands, Capybaras, Lotuses) { WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U285
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
