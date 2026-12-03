@@ -71,7 +71,7 @@ namespace TerraMir.Core
         int CellAt(double x, double z) => Guide.CellAt(land, x, z);
 
         // cpbLake()
-        Lake FindLake()
+        public Lake FindLake()
         {
             int start = -1; double bd = 99;
             for (int j = 82; j <= 95; j++)
