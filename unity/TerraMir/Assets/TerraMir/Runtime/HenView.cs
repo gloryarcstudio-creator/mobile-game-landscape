@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] lswM = new Matrix4x4[1], lswHM = new Matrix4x4[1];   // step U206: the swimming moose, its coat
@@ -279,6 +279,8 @@ namespace TerraMir
                 else if (b.Type == "swim_dog") kpsMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "swim_dog_tail") kpsTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "swim_dog_drop") kpsDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tease_magpie_wing") mgdWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tease_bone") mgdBoneMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -377,6 +379,7 @@ namespace TerraMir
             MooseCross();
             DogBath();
             Litter();
+            Tease();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -409,6 +412,51 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
             Graphics.DrawMesh(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (iv.Fly) Graphics.DrawMesh(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // updateMgd302's drawing (rotations YXZ, z mirrored: turns and pitches the other way): the dog (the swimming dog's meshes) at
+        // its warped place turned and pitched, sized, its tail at (0, .15, .1) turned then pitched; each magpie turned and pitched,
+        // sized, its wings at (0, .012, 0) on it turned about z (as it is), the second mirrored; the bone in the dog's mouth at
+        // (0, .165, -.235), on the ground, or in the magpie's beak at (0, .024, -.118), turned a quarter and sized back. All cast
+        // shadows. As in the prototype
+        void Tease()
+        {
+            var mg = View.MagpieTease;
+            if (mg == null || kpsMesh == null || kpsTailMesh == null || mpMesh == null || mgdWingMesh == null || mgdBoneMesh == null) return;
+            mg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            var quarter = Quaternion.AngleAxis(-90f, Vector3.up);
+            Matrix4x4 dog = Matrix4x4.identity;
+            if (mg.DogShown)
+            {
+                var a = mg.DogAt;
+                dog = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)a[5]);
+                Graphics.DrawMesh(kpsMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                var tail = dog * Matrix4x4.TRS(new Vector3(0, .15f, .1f), Quaternion.AngleAxis(-(float)a[6] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
+                Graphics.DrawMesh(kpsTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            int k = 0;
+            foreach (var b in mg.MagAt)
+            {
+                var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)b[5]);
+                Graphics.DrawMesh(mpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (!double.IsNaN(b[6]))
+                {
+                    var hinge = body * Matrix4x4.Translate(new Vector3(0, .012f, 0));
+                    var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward));
+                    Graphics.DrawMesh(mgdWingMesh, hinge * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Graphics.DrawMesh(mgdWingMesh, hinge * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                }
+                if (mg.Bone == 3 && mg.BoneMag == k)
+                    Graphics.DrawMesh(mgdBoneMesh, body * Matrix4x4.TRS(new Vector3(0, .024f, -.118f), quarter, Vector3.one * (float)(1 / MagpieTease.MAG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                k++;
+            }
+            if (mg.Bone == 1 && mg.DogShown)
+                Graphics.DrawMesh(mgdBoneMesh, dog * Matrix4x4.TRS(new Vector3(0, .165f, -.235f), quarter, Vector3.one * (float)(1 / MagpieTease.DOG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            else if (mg.Bone == 2)
+            {
+                var o = mg.BoneAt;
+                Graphics.DrawMesh(mgdBoneMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
         }
 
         // updateKtn306's drawing (the cats' meshes, rotations YXZ, z mirrored: turns and pitches the other way): the mother at her
