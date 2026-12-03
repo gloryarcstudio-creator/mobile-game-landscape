@@ -29,7 +29,7 @@ namespace TerraMir.Core
         public sealed class Zebra { public double X, Z, H, Tx, Tz, T, Wph, Hd, R, Drop, Sw, Mz, By; public Doing St; }
         public sealed class Dust { public double X, Y, Z, Vx, Vz, Age; }
         static readonly double[][] NEAR4 = { new[] { .3, 0 }, new[] { -.3, 0 }, new[] { 0, .3 }, new[] { 0, -.3 } };
-        static readonly double[][] START = { new[] { 0, 0 }, new[] { .6, .3 }, new[] { -.5, .4 }, new[] { .3, -.6 }, new[] { -.45, -.45 } };
+        static readonly double[][] START = { new[] { 0.0, 0 }, new[] { .6, .3 }, new[] { -.5, .4 }, new[] { .3, -.6 }, new[] { -.45, -.45 } };
         // the legs' places on the body and which way each swings
         public static readonly double[][] LEGS = { new[] { .12, .055, 1 }, new[] { .12, -.055, -1 }, new[] { -.12, .055, -1 }, new[] { -.12, -.055, 1 } };
 
