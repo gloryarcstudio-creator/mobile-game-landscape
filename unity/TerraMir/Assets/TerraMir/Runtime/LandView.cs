@@ -48,6 +48,7 @@ namespace TerraMir
         public Hogs Hogs { get; private set; }                 // step U161: the hedgehogs by the bushes
         public Moths Moths { get; private set; }               // step U162: the moths round the lanterns
         public Fox Fox { get; private set; }                   // step U163: the fox mousing on the meadows
+        public Dogs Dogs { get; private set; }                 // step U164: the dogs at the doghouses
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -227,6 +228,7 @@ namespace TerraMir
             Hogs = new Hogs(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, ChronOnce = Folk.ChronOnce };   // step U161
             Moths = new Moths(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U162
             Fox = new Fox(Land, Folk, Hares) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U163
+            Dogs = new Dogs(Land, Lands, Folk, Kids) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Lifted = () => Decor.Lifted, ChronOnce = Folk.ChronOnce };   // step U164
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

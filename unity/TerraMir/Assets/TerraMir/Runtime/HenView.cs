@@ -29,6 +29,7 @@
 // an apple on the back of one from an orchard or fruit tree; both cast shadows. Step U162: the moths round the lanterns on
 // summer evenings (Core/Moths, updateMoths), dots facing the camera (Blob), fading in and out with mothK. Step U163: the fox
 // mousing on the summer meadows (Core/Fox, updateFox), turned by foxD (YXZ), a mouse in its teeth when it catches one.
+// Step U164: the dogs at the doghouses (Core/Dogs, updateDogs), each in its coat (tinted), lying lower as they sleep, tails wagging.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -42,10 +43,13 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
+        readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
+        readonly Vector4[] dogC = new Vector4[Dogs.N];
+        readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
@@ -117,6 +121,8 @@ namespace TerraMir
                 else if (b.Type == "hedgehog_apple") hogAppleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fox") foxMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fox_mouse") foxMouseMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dog") dogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dog_tail") dogTailMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -167,6 +173,29 @@ namespace TerraMir
             Trundle();
             Circle();
             Pounce();
+            Wag();
+        }
+
+        // updateDogs' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0), scale (g, g × (1 - .25 lie), g), the coat DOG_COL[k];
+        // tailD at (0, .19, -.13) on the body turned (x, y, 0); z mirrored: the tail's -.13 becomes +.13, both turns change sign
+        void Wag()
+        {
+            var dogs = View.Dogs;
+            if (dogs == null || dogMesh == null) return;
+            dogs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = dogs.Shown;
+            if (n == 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                var A = dogs.At[i];
+                var body = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[5], (float)A[4]));
+                dogM[i] = body;
+                dogTM[i] = body * Matrix4x4.TRS(new Vector3(0, .19f, .13f), Quaternion.AngleAxis(-(float)A[6] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)A[7] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
+                dogC[i] = Lin(Dogs.COL[dogs.Col[i]]);
+            }
+            dogProps.Clear(); dogProps.SetVectorArray(ColorId, dogC);
+            Graphics.DrawMeshInstanced(dogMesh, 0, hareMat, dogM, n, dogProps, ShadowCastingMode.On, true);
+            if (dogTailMesh != null) Graphics.DrawMeshInstanced(dogTailMesh, 0, hareMat, dogTM, n, dogProps, ShadowCastingMode.On, true);
         }
 
         // updateFox's drawing (foxD, YXZ: pitch, turn, roll; z mirrored: x and y turn the other way, z stays), 1.35 times the
