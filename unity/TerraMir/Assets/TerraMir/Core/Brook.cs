@@ -156,6 +156,7 @@ namespace TerraMir.Core
                 }
                 if (k < n - 1) ind.AddRange(new[] { k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2 });
             }
+            for (int u = 0; u < 4; u++) Rand();   // new THREE.BufferGeometry() draws four for its uuid
             Pos = pos; Uv = uv; Ind = ind.ToArray(); Len = len; Shown = true; MeshV++;
             Pts = new List<double[]>();
             for (int k = 0; k < n; k++) Pts.Add(new[] { s[k][0] + TerraMath.Wdx(s[k][0], s[k][1]), ys[k], s[k][1] + TerraMath.Wdz(s[k][0], s[k][1]) });
