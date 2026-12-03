@@ -44,7 +44,8 @@
 // summer (Core/Swans, updateSwan85). Step U177: crows on the farm fields, kept off by a scarecrow (Core/Crows, updateCrow87).
 // Step U178: a brown bear with cubs at a forest edge (Core/Bear, updateBear84). Step U179: a wild sow and four striped piglets
 // rooting at a forest edge, the clods they throw up and the dug patches they leave (Core/Boar, updateBoar91). Step U180: a cow
-// at each of the first four farms, grazing, ambling and mooing, its tail swishing (Core/Cows, updateCow106).
+// at each of the first four farms, grazing, ambling and mooing, its tail swishing (Core/Cows, updateCow106). Step U181: the
+// cuckoo calling on a tree top near the view early in the summer (Core/Cuckoo, updateCuckoo110).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -58,7 +59,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -170,6 +171,8 @@ namespace TerraMir
                 else if (b.Type == "boar_patch") bbPatchMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cow") cowMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cow_tail") cowTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cuckoo") ckMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cuckoo_wing") ckWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -238,6 +241,22 @@ namespace TerraMir
             Roam();
             Snout();
             Moo();
+            KuKu();
+        }
+
+        // updateCuckoo110's drawing (ckD, YXZ: pitch, then the turn; z mirrored: both turn the other way), stretched up as it
+        // calls; the wings while it flies, beating across. Both cast shadows
+        void KuKu()
+        {
+            var ck = View.Cuckoo;
+            if (ck == null || ckMesh == null || ckWingMesh == null) return;
+            ck.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!ck.Shown) return;
+            var pos = LandView.ToWorld(ck.X, ck.Y, ck.Z);
+            var q = Quaternion.AngleAxis(-(float)ck.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ck.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Cuckoo.SCALE;
+            Graphics.DrawMesh(ckMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)ck.Stretch, s)), mat, 0);
+            if (ck.Fly) Graphics.DrawMesh(ckWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)ck.Wing, s, s)), mat, 0);
         }
 
         // updateCow106's drawing (aniD, YXZ: the head tilt, the turn, 0; z mirrored: both turn the other way) at 1.1; the tail
