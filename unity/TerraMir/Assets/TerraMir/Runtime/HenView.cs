@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -225,6 +225,8 @@ namespace TerraMir
                 else if (b.Type == "sparrow_patch") vbPatchMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lapwing") lwMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lapwing_wing") lwWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pheasant") fzMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pheasant_wing") fzWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -308,6 +310,7 @@ namespace TerraMir
             Shag();
             Dusting();
             Peewit();
+            Copper();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -340,6 +343,27 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
             Graphics.DrawMesh(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (iv.Fly) Graphics.DrawMesh(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // updatePheasant227's drawing (fzD, YXZ: pitch, the turn; z mirrored: both the other way) at the warped place, hopY up,
+        // 2.4 × Sc, casting shadows; the wings while they beat or glide at (0, .07, .005) (z mirrored), the second mirrored in x,
+        // turned WingA about z (as it is), no shadows, as in the prototype
+        void Copper()
+        {
+            var fz = View.Pheasant;
+            if (fz == null || fzMesh == null || fzWingMesh == null) return;
+            fz.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!fz.Shown) return;
+            float s = (float)(Pheasant.SCALE * fz.Sc);
+            var pos = LandView.ToWorld(fz.X + TerraMath.Wdx(fz.X, fz.Z), fz.Y + fz.HopY, fz.Z + TerraMath.Wdz(fz.X, fz.Z));
+            var q = Quaternion.AngleAxis(-(float)fz.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)fz.Pitch * Mathf.Rad2Deg, Vector3.right);
+            var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
+            Graphics.DrawMesh(fzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (!fz.Wing) return;
+            var root = body * Matrix4x4.Translate(new Vector3(0, .07f, -.005f));
+            var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)fz.WingA * Mathf.Rad2Deg, Vector3.forward));
+            Graphics.DrawMesh(fzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(fzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateLapwing196's drawing (lwD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way) at the warped
