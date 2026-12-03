@@ -78,6 +78,7 @@ namespace TerraMir
         public Hoopoe Hoopoe { get; private set; }             // step U191: the hoopoe
         public Crabs Crabs { get; private set; }               // step U192: the crabs
         public Cormorant Cormorant { get; private set; }       // step U193: the cormorant
+        public Sparrows Sparrows { get; private set; }         // step U194: the sparrows' dust bath
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -297,6 +298,7 @@ namespace TerraMir
             Hoopoe = new Hoopoe(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Storm = () => Weather.Cur == "storm", CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U191
             Crabs = new Crabs(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, WaterRot = Decor.WaterRot, ChronOnce = Folk.ChronOnce };   // step U192
             Cormorant = new Cormorant(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U193
+            Sparrows = new Sparrows(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, DampK = () => Weather.IsRain || Weather.Cur == "storm" || Weather.Cur == "fog" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U194
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
