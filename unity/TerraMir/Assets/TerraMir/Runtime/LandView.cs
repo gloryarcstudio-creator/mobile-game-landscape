@@ -188,6 +188,7 @@ namespace TerraMir
         public Elephants Elephants { get; private set; }       // step U301: a cow elephant and her calf at the warm land's lake
         public Zebras Zebras { get; private set; }             // step U302: a herd of zebras on the warm land's meadow
         public Giraffes Giraffes { get; private set; }         // step U303: a giraffe and her young at the warm land's forest edges
+        public ClownFish ClownFish { get; private set; }       // step U304: clownfish in a sea anemone in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -538,6 +539,7 @@ namespace TerraMir
             Elephants = new Elephants(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U301
             Zebras = new Zebras(Land, Lands, Elephants, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U302
             Giraffes = new Giraffes(Land, Lands, Elephants, Zebras, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U303
+            ClownFish = new ClownFish(Land, CoralReef, ReefShark, MorayEel) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U304
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
