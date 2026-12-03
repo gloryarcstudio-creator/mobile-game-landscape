@@ -40,7 +40,8 @@
 // (Core/Murmur, updateMurmur), a flock of dots ahead of the camera. Step U173: the dolphins leaping in the sea near the view
 // (Core/Dolphins, updateDolph77). Step U174: the beaver at a dug pond, its lodge, its trips for branches and the chips
 // (Core/Beaver, updateBeaver78). Step U175: the reeds on the banks of small ponds, swaying with the wind (Core/Reeds,
-// updateReeds82).
+// updateReeds82). Step U176: a pair of swans flying in to a small pond, swimming, feeding, bowing, with cygnets early in the
+// summer (Core/Swans, updateSwan85).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -54,7 +55,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -153,6 +154,10 @@ namespace TerraMir
                 else if (b.Type == "beaver_lodge") bvLodgeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "beaver_chip") bvChMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "reed") reedMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "swan") swanMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cygnet") cygMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "swan_fly") swanFlyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "swan_wing") swanWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -216,6 +221,35 @@ namespace TerraMir
             Dive();
             Gnaw();
             Sway();
+            Paddle();
+        }
+
+        // updateSwan85's drawing (z mirrored: turns about y and x go the other way, about z they stay): on the water each swan
+        // turned and sized, its neck bent down about its foot (0, .02, .08); in the air each turned, pitched and 1.5 times the
+        // size, its two wings flapping at the shoulders. All cast shadows
+        void Paddle()
+        {
+            var sn = View.Swans;
+            if (sn == null || swanMesh == null || cygMesh == null || swanFlyMesh == null || swanWingMesh == null) return;
+            double t = Time.time;
+            sn.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
+            for (int i = 0; i < sn.SwanN; i++) Graphics.DrawMesh(swanMesh, OnWater(sn.SwanAt[i]), mat, 0);
+            for (int i = 0; i < sn.CygN; i++) Graphics.DrawMesh(cygMesh, OnWater(sn.CygAt[i]), mat, 0);
+            for (int i = 0; i < sn.FlyN; i++)
+            {
+                var P = sn.FlyAt[i];
+                var body = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)P[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * 1.5f);
+                Graphics.DrawMesh(swanFlyMesh, body, mat, 0);
+                for (int s = 0; s < 2; s++)
+                    Graphics.DrawMesh(swanWingMesh, body * Matrix4x4.Translate(new Vector3(s != 0 ? -.05f : .05f, .03f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)P[5] : (float)P[5]) * Mathf.Rad2Deg, Vector3.forward)), mat, 0);
+            }
+        }
+
+        static Matrix4x4 OnWater(double[] P)
+        {
+            var m = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)P[4]);
+            if (P[5] == 0) return m;
+            return m * Matrix4x4.Translate(new Vector3(0, .02f, -.08f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)P[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.02f, .08f));
         }
 
         // updateReeds82's drawing: each clump (XYZ: x and y turn the other way, z stays) at its size; no shadows
