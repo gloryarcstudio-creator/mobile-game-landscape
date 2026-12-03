@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] lswM = new Matrix4x4[1], lswHM = new Matrix4x4[1];   // step U206: the swimming moose, its coat
@@ -306,6 +306,11 @@ namespace TerraMir
                 else if (b.Type == "coot_wing_l") lysWLMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "coot_feet") lysFtMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "coot_drop") lysDrMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turtle") crpMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turtle_head") crpHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turtle_leg") crpLegMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turtle_log") crpLogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "turtle_drop") crpDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -413,6 +418,7 @@ namespace TerraMir
             Swarm();
             Dodge();
             Rush();
+            Bask();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -472,6 +478,39 @@ namespace TerraMir
                                * Matrix4x4.Rotate(Quaternion.AngleAxis((float)((.15 + .75 * ln.Fl) * ln.Wg) * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3((float)ln.Wg, 1, 1));
                     Graphics.DrawMesh(gagWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
+        }
+
+        // updateCrp329's drawing (z mirrored: turns and pitches the other way, offsets along z negated): the log at its warped place
+        // turned along the heading; each turtle shown (YXZ, then rolled about z as it is) at its size; its head at (0, .03, .105 +
+        // .03 × reach) on it, turned and pitched; its legs at their hips, turned, squashed when tucked; the drops at their places,
+        // sized. Log, bodies and heads cast shadows, legs and drops do not, as in the prototype
+        void Bask()
+        {
+            var crp = View.LogTurtles;
+            if (crp == null || crpMesh == null || crpHeadMesh == null || crpLegMesh == null || crpLogMesh == null || crpDropMesh == null) return;
+            crp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            foreach (var d in crp.DropAt)
+                Graphics.DrawMesh(crpDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (crp.LogShown)
+            {
+                var L = crp.LogAt;
+                Graphics.DrawMesh(crpLogMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            for (int k = 0; k < crp.Shown; k++)
+            {
+                var b = crp.Body[k];
+                var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
+                var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[6]);
+                Graphics.DrawMesh(crpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                var head = body * Matrix4x4.TRS(new Vector3(0, .03f, -(float)(.105 + .03 * b[7])), Quaternion.AngleAxis(-(float)b[8] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[9] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
+                Graphics.DrawMesh(crpHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                for (int l = 0; l < 4; l++)
+                {
+                    var H = LogTurtles.HIP[l];
+                    var leg = body * Matrix4x4.TRS(new Vector3((float)H[0], (float)H[1], -(float)H[2]), Quaternion.AngleAxis(-(float)b[10 + l] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)b[14], 1, (float)b[14]));
+                    Graphics.DrawMesh(crpLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                }
+            }
         }
 
         // updateLys326's drawing (z mirrored: turns and pitches the other way, offsets along z negated): each coot shown at its warped
