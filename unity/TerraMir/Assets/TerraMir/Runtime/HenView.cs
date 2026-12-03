@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh, pylCloudMesh, pylSpeckMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] kdrCatM = new Matrix4x4[1], kdrTailM = new Matrix4x4[1];   // step U219: the cat up a tree, grey
@@ -82,6 +82,8 @@ namespace TerraMir
         Material kpsDropMat;
         Material tchRainMat, tchVeilMat, tchRingMat;   // step U221: the shower's streaks, veils and rings
         Material brkCrestMat, brkFoamMat; Mesh brkQuad;   // step U222: the whitecaps (pozTex quads)
+        Material pylCloudMat, pylSpeckMat;   // step U223: the pollen's puffs and specks
+        readonly Matrix4x4[] pylPM = new Matrix4x4[PinePollen.P * PinePollen.NT], pylSM = new Matrix4x4[36];
         readonly Matrix4x4[] tchSM = new Matrix4x4[PassingShower.N], tchRM = new Matrix4x4[PassingShower.RN], tchVM = new Matrix4x4[2];
         readonly Matrix4x4[] ktnM = new Matrix4x4[4], ktnTM = new Matrix4x4[4];   // step U208: the mother cat and her kittens, their coats
         readonly Vector4[] ktnC = new Vector4[4];
@@ -334,6 +336,8 @@ namespace TerraMir
                 else if (b.Type == "tch_streak") tchStreakMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "tch_veil") tchVeilMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "tch_ring") tchRingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pyl_cloud") pylCloudMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pyl_speck") pylSpeckMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -348,6 +352,11 @@ namespace TerraMir
             if (blob != null) { tlkDotMat = new Material(blob) { enableInstancing = true }; tlkGlintMat = new Material(blob) { enableInstancing = true }; tlkMesh = Dot(.5f, 8); }   // step U214
             if (blob != null) { lswDropMat = new Material(blob) { enableInstancing = true }; var dc = Lin(0xe2f4ff); lswDropMat.SetVector(ColorId, new Vector4(dc.r, dc.g, dc.b, .85f)); }   // step U206
             if (blob != null) { kpsDropMat = new Material(blob) { enableInstancing = true }; var kc = Lin(0xd8ecf8); kpsDropMat.SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, .85f)); }   // step U207
+            if (blob != null)   // step U223: the pollen (pylCloud 0xead566 at .26, renderOrder 5; pylSpeck 0xe6cf4e at .85, renderOrder 4)
+            {
+                var pc = Lin(0xead566); pylCloudMat = new Material(blob) { enableInstancing = true, renderQueue = 3005 }; pylCloudMat.SetVector(ColorId, new Vector4(pc.r, pc.g, pc.b, .26f));
+                var sc = Lin(0xe6cf4e); pylSpeckMat = new Material(blob) { enableInstancing = true, renderQueue = 3004 }; pylSpeckMat.SetVector(ColorId, new Vector4(sc.r, sc.g, sc.b, .85f));
+            }
             var drawing = Shader.Find("TerraMir/Drawing");   // step U222: the whitecaps, soft quads (pozTex) on the water
             if (drawing != null)
             {
@@ -463,6 +472,7 @@ namespace TerraMir
             Garshin();
             Drizzle();
             Froth();
+            Pollen();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -547,6 +557,28 @@ namespace TerraMir
             var hen = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)h[5]);
             Graphics.DrawMesh(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Graphics.DrawMesh(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // updatePyl288's drawing (dummy, rotations XYZ here; z mirrored: tilts and turns the other way): each puff at its warped
+        // place, tilted about x and turned about y as it ages, sized (flattened to .8); each speck flat on the water, turned, sized.
+        // See-through, no shadows, as in the prototype
+        void Pollen()
+        {
+            var py = View.PinePollen;
+            if (py == null || pylCloudMesh == null || pylSpeckMesh == null || pylCloudMat == null) return;
+            py.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < py.NPuffs; k++)
+            {
+                var a = py.PuffAt[k]; float sz = (float)a[5];
+                pylPM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up), new Vector3(sz, sz * .8f, sz));
+            }
+            if (py.NPuffs > 0) Graphics.DrawMeshInstanced(pylCloudMesh, 0, pylCloudMat, pylPM, py.NPuffs, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < py.NSpecks; k++)
+            {
+                var a = py.SpeckAt[k];
+                pylSM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]);
+            }
+            if (py.NSpecks > 0) Graphics.DrawMeshInstanced(pylSpeckMesh, 0, pylSpeckMat, pylSM, py.NSpecks, null, ShadowCastingMode.Off, false);
         }
 
         // pozTex: 64 × 16, white, a gradient along it (clear, .95 at .3, .8 at .65, clear), its alpha times a sine across it
