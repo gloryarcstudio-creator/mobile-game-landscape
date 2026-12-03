@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh, pylCloudMesh, pylSpeckMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh, pylCloudMesh, pylSpeckMesh, bogCoreMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] kdrCatM = new Matrix4x4[1], kdrTailM = new Matrix4x4[1];   // step U219: the cat up a tree, grey
@@ -83,6 +83,10 @@ namespace TerraMir
         Material tchRainMat, tchVeilMat, tchRingMat;   // step U221: the shower's streaks, veils and rings
         Material brkCrestMat, brkFoamMat; Mesh brkQuad;   // step U222: the whitecaps (pozTex quads)
         Material pylCloudMat, pylSpeckMat;   // step U223: the pollen's puffs and specks
+        Material bogHaloMat, bogGlowMat, bogCoreMat; Mesh bogDisc;   // step U224: the will-o'-the-wisps
+        readonly Matrix4x4[] bogHM = new Matrix4x4[Wisps.MAX * 2], bogGM = new Matrix4x4[Wisps.MAX * 4];
+        readonly Vector4[] bogHC = new Vector4[Wisps.MAX * 2], bogGC = new Vector4[Wisps.MAX * 4];
+        readonly MaterialPropertyBlock bogHProps = new MaterialPropertyBlock(), bogGProps = new MaterialPropertyBlock(), bogKProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] pylPM = new Matrix4x4[PinePollen.P * PinePollen.NT], pylSM = new Matrix4x4[36];
         readonly Matrix4x4[] tchSM = new Matrix4x4[PassingShower.N], tchRM = new Matrix4x4[PassingShower.RN], tchVM = new Matrix4x4[2];
         readonly Matrix4x4[] ktnM = new Matrix4x4[4], ktnTM = new Matrix4x4[4];   // step U208: the mother cat and her kittens, their coats
@@ -338,6 +342,7 @@ namespace TerraMir
                 else if (b.Type == "tch_ring") tchRingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pyl_cloud") pylCloudMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pyl_speck") pylSpeckMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bog_core") bogCoreMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -356,6 +361,14 @@ namespace TerraMir
             {
                 var pc = Lin(0xead566); pylCloudMat = new Material(blob) { enableInstancing = true, renderQueue = 3005 }; pylCloudMat.SetVector(ColorId, new Vector4(pc.r, pc.g, pc.b, .26f));
                 var sc = Lin(0xe6cf4e); pylSpeckMat = new Material(blob) { enableInstancing = true, renderQueue = 3004 }; pylSpeckMat.SetVector(ColorId, new Vector4(sc.r, sc.g, sc.b, .85f));
+            }
+            var halo = Shader.Find("TerraMir/Halo"); var spark = Shader.Find("TerraMir/Spark"); var unlit = Shader.Find("TerraMir/Unlit");   // step U224
+            if (halo != null && spark != null && unlit != null)
+            {
+                bogHaloMat = new Material(halo) { enableInstancing = true, renderQueue = 3004 };
+                bogGlowMat = new Material(spark) { enableInstancing = true, renderQueue = 3005 };
+                bogCoreMat = new Material(unlit);
+                bogDisc = Radial(.5f, 20);
             }
             var drawing = Shader.Find("TerraMir/Drawing");   // step U222: the whitecaps, soft quads (pozTex) on the water
             if (drawing != null)
@@ -473,6 +486,7 @@ namespace TerraMir
             Drizzle();
             Froth();
             Pollen();
+            Wisp();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -557,6 +571,69 @@ namespace TerraMir
             var hen = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)h[5]);
             Graphics.DrawMesh(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Graphics.DrawMesh(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // bogTex as a disc in the XY plane: the radial gradient's alpha (1 at the centre, .75 at .18, .18 at .5, nothing at the rim)
+        // in the vertex colours
+        static Mesh Radial(float r, int n)
+        {
+            float[] rr = { .18f, .5f, 1 }, al = { .75f, .18f, 0 };
+            var v = new Vector3[1 + 3 * n]; var col = new Color[v.Length]; var tri = new int[n * 15];
+            v[0] = Vector3.zero; col[0] = Color.white;
+            for (int ring = 0; ring < 3; ring++)
+                for (int k = 0; k < n; k++)
+                {
+                    float a = 2 * Mathf.PI * k / n;
+                    v[1 + ring * n + k] = new Vector3(Mathf.Cos(a) * r * rr[ring], Mathf.Sin(a) * r * rr[ring], 0);
+                    col[1 + ring * n + k] = new Color(al[ring], al[ring], al[ring], 1);
+                }
+            int o = 0;
+            for (int k = 0; k < n; k++)
+            {
+                int k1 = (k + 1) % n;
+                tri[o++] = 0; tri[o++] = 1 + k1; tri[o++] = 1 + k;
+                for (int ring = 0; ring < 2; ring++)
+                {
+                    int a = 1 + ring * n + k, b = 1 + ring * n + k1, c = 1 + (ring + 1) * n + k, d = 1 + (ring + 1) * n + k1;
+                    tri[o++] = a; tri[o++] = b; tri[o++] = d;
+                    tri[o++] = a; tri[o++] = d; tri[o++] = c;
+                }
+            }
+            var m = new Mesh { name = "Wisp glow" };
+            m.vertices = v; m.colors = col; m.triangles = tri;
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // updateBog315's drawing: each wisp's halo (normal blending, its colour at .7) and core (its colour, unlit) facing the camera
+        // at its place, sized; its glow (added) facing the camera, .2 across; its pool (added) flat on the water under it, .45
+        // across. No fog on the halo, as in the prototype; no shadows
+        void Wisp()
+        {
+            var bg = View.Wisps;
+            if (bg == null || bogDisc == null || bogCoreMesh == null || bogHaloMat == null) return;
+            bg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = bg.NDrawn;
+            if (n == 0) return;
+            var face = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity;
+            var flat = Quaternion.AngleAxis(90, Vector3.right);
+            for (int k = 0; k < n; k++)
+            {
+                var a = bg.At[k]; var p = LandView.ToWorld(a[0], a[1], a[2]);
+                double[] h = bg.HaloC[k], c = bg.CoreC[k], g = bg.GlowC[k], q = bg.PoolC[k];
+                bogHM[k] = Matrix4x4.TRS(p, face, Vector3.one * (float)a[3]);
+                bogHC[k] = new Vector4((float)h[0], (float)h[1], (float)h[2], .7f);
+                bogGM[2 * k] = Matrix4x4.TRS(p, face, Vector3.one * (float)a[5]);
+                bogGC[2 * k] = new Vector4((float)g[0], (float)g[1], (float)g[2], 1);
+                bogGM[2 * k + 1] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[6], a[2]), flat, new Vector3(.45f, .45f, 1));
+                bogGC[2 * k + 1] = new Vector4((float)q[0], (float)q[1], (float)q[2], 1);
+                bogKProps.Clear(); bogKProps.SetColor(ColorId, new Color((float)c[0], (float)c[1], (float)c[2], 1));
+                Graphics.DrawMesh(bogCoreMesh, Matrix4x4.TRS(p, face, Vector3.one * (float)a[4]), bogCoreMat, 0, null, 0, bogKProps, ShadowCastingMode.Off, false);
+            }
+            bogHProps.Clear(); bogHProps.SetVectorArray(ColorId, bogHC);
+            Graphics.DrawMeshInstanced(bogDisc, 0, bogHaloMat, bogHM, n, bogHProps, ShadowCastingMode.Off, false);
+            bogGProps.Clear(); bogGProps.SetVectorArray(ColorId, bogGC);
+            Graphics.DrawMeshInstanced(bogDisc, 0, bogGlowMat, bogGM, 2 * n, bogGProps, ShadowCastingMode.Off, false);
         }
 
         // updatePyl288's drawing (dummy, rotations XYZ here; z mirrored: tilts and turns the other way): each puff at its warped
