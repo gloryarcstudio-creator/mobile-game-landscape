@@ -66,8 +66,8 @@ namespace TerraMir.Core
         // ppzOk()
         bool Ok() => MeadowLook() && (Eve != null ? Eve() : 0) < .6 && !Storm() && !((RainK != null ? RainK() : 0) > .3) && CamDist() < 34;
 
-        // ppzTree(c)
-        bool TreeOk(int c) => land.Obj[c] == Flora.T_TREE && Grown(c) > .9 && !lands.Hidden(c) && !(wp.On && wp.C == c) && c != owl.C
+        // ppzTree(c): a grown tree out of the fog, not the woodpecker's, the owl's, a squirrel's or another scene's
+        public bool TreeOk(int c) => land.Obj[c] == Flora.T_TREE && Grown(c) > .9 && !lands.Hidden(c) && !(wp.On && wp.C == c) && c != owl.C
             && !sqs.List.Exists(o => o.On && o.C == c) && !(Skip != null && Skip(c));
 
         // ppzR(h): the trunk's radius at height h
