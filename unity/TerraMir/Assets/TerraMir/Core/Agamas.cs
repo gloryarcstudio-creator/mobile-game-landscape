@@ -113,8 +113,8 @@ namespace TerraMir.Core
             return 0;
         }
 
-        // agmLvl(x, z, lv, rr): open, on step lv and flat within .04 at four points rr out
-        bool Lvl(double x, double z, int lv, double rr = .14)
+        // agmLvl(x, z, lv, rr): open, on step lv and flat within .04 at four points rr out (the hyraxes' too)
+        public bool Lvl(double x, double z, int lv, double rr = .14)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!Good(x, z) || land.Heights[land.Idx(i, j)] != lv) return false;
