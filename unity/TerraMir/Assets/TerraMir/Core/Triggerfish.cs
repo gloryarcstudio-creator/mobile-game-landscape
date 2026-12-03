@@ -28,7 +28,7 @@ namespace TerraMir.Core
 
         public enum Doing { Patrol, Go, Blow, Roll, Bite }
         public sealed class Urchin { public bool On = true; public double G = 1, Flip, Rock, Eat, Back; }
-        public sealed class Puff { public double X, Y, Z, Vx, Vy, Vz, L; }
+        public sealed class Puff { public double X, Y, Z, Vx, Vy, Vz, L = 1.4; }
 
         // SPN
         public double K, X, Z, Dep, T = 18, A, Fx, Fy, Fz, H, Bt, Tt, MinY = 9, MaxY = -9;
