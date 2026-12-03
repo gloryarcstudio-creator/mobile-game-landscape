@@ -196,7 +196,7 @@ namespace TerraMir
             Creep();
             Buzz();
             Sprout();
-            Wheel();
+            Soar();
             Peck();
             Trail();
         }
@@ -240,7 +240,7 @@ namespace TerraMir
 
         // updateBirds' drawing (dummy, XYZ with no x turn): turned about y and rolled about z (z mirrored: y turns the other way,
         // z stays), the wings' span beating; none drawn once the rain has hidden them; no shadows (they are high up)
-        void Wheel()
+        void Soar()
         {
             var birds = View.SkyBirds;
             if (birds == null || skyMesh == null) return;
