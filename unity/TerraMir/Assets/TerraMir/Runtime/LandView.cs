@@ -165,6 +165,7 @@ namespace TerraMir
         public Tapirs Tapirs { get; private set; }             // step U278: a tapir and her calf bathing on the Far land sea shore
         public Coatis Coatis { get; private set; }             // step U279: coatis walking the Far land meadow in single file
         public GoldenTrees GoldenTrees { get; private set; }   // step U280: golden ipe trees blooming on the Far land
+        public Jaguar Jaguar { get; private set; }             // step U281: a jaguar fishing in the Far land shallows
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -480,6 +481,8 @@ namespace TerraMir
             Coatis.AnteaterAt = () => Anteaters.Has ? new[] { Anteaters.Cx, Anteaters.Cz } : null; Coatis.MoundNear = (x, z, r) => Anteaters.M.Exists(o => TerraMath.JsHypot(x - o.X, z - o.Z) < r);
             Coatis.ArmadillosAt = () => Armadillos.Has ? new[] { Armadillos.Cx, Armadillos.Cz } : null; Coatis.TapirsAt = () => Tapirs.E != null ? new[] { Tapirs.E, Tapirs.F } : null;
             GoldenTrees = new GoldenTrees(Land, Lands, Toucans) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce };   // step U280
+            Jaguar = new Jaguar(Land, Lands, Sites, Bustards, Capybaras) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U281
+            Jaguar.IbisPatchAt = () => Ibises.P != null ? new[] { Ibises.P.X, Ibises.P.Z } : null; Jaguar.TapirsAt = () => Tapirs.E; Jaguar.CoatisAt = () => Coatis.R;   // its walk keeps clear of the others
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
