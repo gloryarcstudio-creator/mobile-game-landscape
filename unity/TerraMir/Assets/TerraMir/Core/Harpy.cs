@@ -239,7 +239,8 @@ namespace TerraMir.Core
                 int wn = 0;
                 if (flaps)
                 {
-                    double cr = Math.Cos(ry), sr = Math.Sin(ry); var wp = On(x, y, z, ry, rx, ps, .21, -.01);
+                    // the prototype reads put68's shared matrix, which by now holds the head's pose
+                    double cr = Math.Cos(ry), sr = Math.Sin(ry); var wp = On(HeadAt[0], HeadAt[1], HeadAt[2], ry, HeadAt[4], ps, .21, -.01);
                     for (int sd = 1; sd >= -1; sd -= 2)
                     {
                         var o = WingAt[wn++]; o[0] = wp[0] + cr * .07 * ps * sd; o[1] = wp[1]; o[2] = wp[2] - sr * .07 * ps * sd; o[3] = sd > 0 ? ry : ry + Math.PI; o[4] = 0; o[5] = flap; o[6] = ps;
