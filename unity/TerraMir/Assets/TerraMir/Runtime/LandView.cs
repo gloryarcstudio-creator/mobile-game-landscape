@@ -53,6 +53,7 @@ namespace TerraMir
         public Snails Snails { get; private set; }             // step U166: the snails after the rain
         public Bees Bees { get; private set; }                 // step U167: the bees at the beehives
         public Mushrooms Mushrooms { get; private set; }       // step U168: the mushrooms after the rain
+        public SkyBirds SkyBirds { get; private set; }         // step U169: the birds over the village
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -237,6 +238,7 @@ namespace TerraMir
             Snails = new Snails(Land, Lands, Sites) { Raining = () => Weather.IsRain, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U166
             Bees = new Bees(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U167
             Mushrooms = new Mushrooms(Land, Lands, Sites) { RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U168
+            SkyBirds = new SkyBirds { RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U169
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

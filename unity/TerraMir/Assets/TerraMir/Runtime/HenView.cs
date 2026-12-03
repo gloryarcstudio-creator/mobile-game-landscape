@@ -34,6 +34,7 @@
 // Step U166: the snails round the houses after the rain (Core/Snails, updateSnails), their shells swaying. Step U167: the bees
 // flying from the beehives to the flowers, bushes and orchards round them by day (Core/Bees, updateBees). Step U168: the
 // mushrooms and fly agarics by the trees after heavy rain (Core/Mushrooms, updateMushes), growing in and shrinking away.
+// Step U169: the five birds wheeling high over the village (Core/SkyBirds, updateBirds), gone in the rain.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -47,13 +48,13 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N];
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
@@ -133,6 +134,7 @@ namespace TerraMir
                 else if (b.Type == "bee") beeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "mushroom") mushMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fly_agaric") amaMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sky_bird") skyMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -188,6 +190,24 @@ namespace TerraMir
             Creep();
             Buzz();
             Sprout();
+            Wheel();
+        }
+
+        // updateBirds' drawing (dummy, XYZ with no x turn): turned about y and rolled about z (z mirrored: y turns the other way,
+        // z stays), the wings' span beating; none drawn once the rain has hidden them; no shadows (they are high up)
+        void Wheel()
+        {
+            var birds = View.SkyBirds;
+            if (birds == null || skyMesh == null) return;
+            birds.Update(Time.time);
+            if (birds.Hide >= 1) return;
+            for (int i = 0; i < SkyBirds.N; i++)
+            {
+                var A = birds.At[i];
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
+                skyM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3((float)A[5], (float)A[6], (float)A[7]));
+            }
+            Graphics.DrawMeshInstanced(skyMesh, 0, mat, skyM, SkyBirds.N, null, ShadowCastingMode.Off, true);
         }
 
         // updateMushes' drawing (dummy): turned about y (z mirrored: the other way), sized by how grown; they cast shadows
