@@ -30,6 +30,7 @@
 // summer evenings (Core/Moths, updateMoths), dots facing the camera (Blob), fading in and out with mothK. Step U163: the fox
 // mousing on the summer meadows (Core/Fox, updateFox), turned by foxD (YXZ), a mouse in its teeth when it catches one.
 // Step U164: the dogs at the doghouses (Core/Dogs, updateDogs), each in its coat (tinted), lying lower as they sleep, tails wagging.
+// Step U165: the grasshoppers in the summer grass near the view (Core/Grasshoppers, updateGrasshop), tilting as they jump.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,12 +44,13 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N];
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
@@ -123,6 +125,7 @@ namespace TerraMir
                 else if (b.Type == "fox_mouse") foxMouseMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dog") dogMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dog_tail") dogTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grasshopper") grsMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -174,6 +177,25 @@ namespace TerraMir
             Circle();
             Pounce();
             Wag();
+            Chirp();
+        }
+
+        // updateGrasshop's drawing (dummy, XYZ with no x turn): turned about y and tilted about z as it jumps (z mirrored: y turns
+        // the other way, z stays), sized by grsK; no shadows
+        void Chirp()
+        {
+            var grs = View.Grasshoppers;
+            if (grs == null || grsMesh == null) return;
+            grs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int n = grs.Shown;
+            if (n == 0) return;
+            for (int i = 0; i < n; i++)
+            {
+                var A = grs.At[i];
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
+                grsM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)A[5]);
+            }
+            Graphics.DrawMeshInstanced(grsMesh, 0, mat, grsM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateDogs' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0), scale (g, g × (1 - .25 lie), g), the coat DOG_COL[k];
