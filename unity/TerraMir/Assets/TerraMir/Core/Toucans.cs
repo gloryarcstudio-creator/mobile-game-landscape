@@ -61,7 +61,7 @@ namespace TerraMir.Core
 
         public bool Ok() => lands.LandOpen(5) && Eve() < .9 && !(WetK() > .3) && CamDist() < 34;   // tcnOk
 
-        double Grown(int c) => folk != null && folk.GrowS != null && folk.GrowS[c] != 0 ? folk.GrowS[c] : 1;   // growS[c] || 1
+        public double Grown(int c) => folk != null && folk.GrowS != null && folk.GrowS[c] != 0 ? folk.GrowS[c] : 1;   // growS[c] || 1
 
         // tcnTrees(cx, cz, R): the grown trees of the Far land within R
         public List<int> Trees(double cx, double cz, double R)
