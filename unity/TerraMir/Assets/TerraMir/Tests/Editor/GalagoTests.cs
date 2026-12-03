@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    public class LeopardTests
+    public class GalagoTests
     {
         LandShape land; Lands lands; Folk folk; Hippo hp; Elephants el; WarmSpring ws; Zebras zb; Giraffes gf; Meerkats mk; Rhino rh; Warthogs wt; Weavers wv; Scarab sc; Lioness ln; Impalas im; Hornbill hb; SecretaryBird sk; BeeEaters be; Baboons bb; FieryBrook fb; Agamas ag; Sunbirds su; FishEagle fe; Porcupine dk; Pangolin pg; Leopard lp; Galago gg;
         long seed; double camX, eve;

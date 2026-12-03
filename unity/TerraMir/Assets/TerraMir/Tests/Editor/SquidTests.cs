@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    public class SeaKraitTests
+    public class SquidTests
     {
         LandShape land; Lands lands; Folk folk; CoralReef kr; ReefShark ak; CoconutCrab kc; FlyingFoxes ff; FiddlerCrabs fc; Tropicbirds ft; Barracudas br; HermitCrabs hc; SeaKrait kt; Seahorses kn; GiantClam gc; Squid sq;
         long seed; double camX;
