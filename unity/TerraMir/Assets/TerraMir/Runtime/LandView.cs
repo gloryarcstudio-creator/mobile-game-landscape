@@ -69,6 +69,7 @@ namespace TerraMir
         public Lark Lark { get; private set; }                 // step U182: the skylark
         public Magpie Magpie { get; private set; }             // step U183: the magpie and the coin
         public Nightingale Nightingale { get; private set; }   // step U184: the nightingale
+        public Otter Otter { get; private set; }               // step U185: the otter
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -279,6 +280,7 @@ namespace TerraMir
             Lark = new Lark(Land, Lands, Folk) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U182
             Magpie = new Magpie(Land, Lands, Folk, Owl) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U183
             Nightingale = new Nightingale(Land, Lands, Folk) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U184
+            Otter = new Otter(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U185
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
