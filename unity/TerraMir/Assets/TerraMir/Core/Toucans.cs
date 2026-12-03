@@ -125,7 +125,8 @@ namespace TerraMir.Core
         }
 
         // tcnFree(c)
-        bool Free(int c) => land.Obj[c] == Flora.T_TREE && !lands.Hidden(c) && !(Taken != null && Taken(c)) && !A.Exists(q => q.Tree == c || q.Tc == c);
+        public bool Free(int c) => land.Obj[c] == Flora.T_TREE && !lands.Hidden(c) && !(Taken != null && Taken(c)) && !A.Exists(q => q.Tree == c || q.Tc == c);
+        public bool Holds(int c) => A.Exists(q => q.Tree == c || q.Tc == c);   // TCN.a.some(q => q.c === c || q.tc === c)
 
         // tcnFly(n): bird n hops over to another tree
         public bool Fly(int n)
