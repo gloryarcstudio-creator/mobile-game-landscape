@@ -171,6 +171,7 @@ namespace TerraMir
         public Howlers Howlers { get; private set; }           // step U284: howler monkeys roaring in the Far land trees
         public RiverDolphins RiverDolphins { get; private set; }   // step U285: pink river dolphins in the Far land lake
         public Sloth Sloth { get; private set; }               // step U286: a sloth climbing down a Far land tree
+        public BurrowingOwls BurrowingOwls { get; private set; }   // step U287: burrowing owls at their burrows on the Far land meadow
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -499,6 +500,11 @@ namespace TerraMir
             Capuchins.Taken = c => Howlers.Holds(c) || Sloth != null && Sloth.Holds(c);   // the capuchins (and the toucans, above) keep off the howlers' trees
             RiverDolphins = new RiverDolphins(Land, Lands, Capybaras, Lotuses) { WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U285
             Sloth = new Sloth(Land, Lands, Toucans, Capuchins, GoldenTrees, Howlers) { StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, ChronOnce = Folk.ChronOnce };   // step U286
+            BurrowingOwls = new BurrowingOwls(Land, Lands, Coatis) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U287
+            BurrowingOwls.PlacesAt = () => new[] { LeafcutterAnts.C, Rheas.Has ? new[] { Rheas.Cx, Rheas.Cz } : null, Tortoise.C, Bustards.Has ? new[] { Bustards.Cx, Bustards.Cz } : null, FeatherGrass.C };
+            BurrowingOwls.DiggersAt = () => new[] { Anteaters.Has ? new[] { Anteaters.Cx, Anteaters.Cz } : null, Armadillos.Has ? new[] { Armadillos.Cx, Armadillos.Cz } : null };
+            BurrowingOwls.CapyRestAt = () => Capybaras.Site != null ? new[] { Capybaras.Site.Rx, Capybaras.Site.Rz } : null; BurrowingOwls.SlothAt = () => Sloth.Tree >= 0 ? new[] { Sloth.X, Sloth.Z } : null;
+            Coatis.SycAt = () => BurrowingOwls.C;   // the coatis keep 2.5 from the owls
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;

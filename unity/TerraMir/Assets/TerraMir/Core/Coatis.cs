@@ -85,7 +85,7 @@ namespace TerraMir.Core
         static bool Near(double[] p, double x, double z, double r) => p != null && TerraMath.JsHypot(x - p[0], z - p[1]) < r;
 
         // nshClear(x, z): away from the other animals' places
-        bool Clear(double x, double z)
+        public bool Clear(double x, double z)
         {
             if (Near(SycAt?.Invoke(), x, z, 2.5)) return false;
             if (Near(IbisPatchAt?.Invoke(), x, z, 3)) return false;
