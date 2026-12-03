@@ -61,9 +61,7 @@ namespace TerraMir.Core
             for (int k = 0; k < PATCHES; k++) PatchAt[k] = new double[6];
         }
 
-        static double Sq(double v) => v * v;
-
-        bool NearCam(int c) => Math.Sqrt(Sq(c % land.W + .5 - bear.CamX()) + Sq(c / land.W + .5 - bear.CamZ())) < 12 && bear.CamDist() < 40;
+        bool NearCam(int c) => TerraMath.JsHypot(c % land.W + .5 - bear.CamX(), c / land.W + .5 - bear.CamZ()) < 12 && bear.CamDist() < 40;
 
         // bbOk(): late summer by day
         bool Ok() { double s = 1 + (Phase != null ? Phase() : 0); return s >= 1.5 && s < 3.05 && (Eve != null ? Eve() : 0) < .5; }
@@ -75,7 +73,7 @@ namespace TerraMir.Core
         {
             int ci = Cur % land.W, cj = Cur / land.W;
             var a = new List<int>();
-            foreach (int c in SetList) if (c != Cur && Math.Sqrt(Sq(c % land.W - ci) + Sq(c / land.W - cj)) <= 3.2) a.Add(c);
+            foreach (int c in SetList) if (c != Cur && TerraMath.JsHypot(c % land.W - ci, c / land.W - cj) <= 3.2) a.Add(c);
             var pool = a.Count > 0 ? a : SetList;
             Go(pool[(int)Math.Floor(Rand() * pool.Count)]);
         }
@@ -83,7 +81,7 @@ namespace TerraMir.Core
         void Trail()
         {
             var L = Tr.Count > 0 ? Tr[Tr.Count - 1] : null;
-            if (L == null || Math.Sqrt(Sq(X - L[0]) + Sq(Z - L[1])) > .03) { Tr.Add(new[] { X, Z }); if (Tr.Count > 60) Tr.RemoveAt(0); }
+            if (L == null || TerraMath.JsHypot(X - L[0], Z - L[1]) > .03) { Tr.Add(new[] { X, Z }); if (Tr.Count > 60) Tr.RemoveAt(0); }
         }
 
         // bbStep(dt, sp): true when the way is done
@@ -91,7 +89,7 @@ namespace TerraMir.Core
         {
             if (Path == null || Path.Count == 0) return true;
             int c = Path[0], i = c % land.W, j = c / land.W;
-            double tx = i + .5 + (TerraMath.Hash(i + 7, j) - .5) * .4, tz = j + .5 + (TerraMath.Hash(j + 5, i + 2) - .5) * .4, dx = tx - X, dz = tz - Z, d = Math.Sqrt(dx * dx + dz * dz);
+            double tx = i + .5 + (TerraMath.Hash(i + 7, j) - .5) * .4, tz = j + .5 + (TerraMath.Hash(j + 5, i + 2) - .5) * .4, dx = tx - X, dz = tz - Z, d = TerraMath.JsHypot(dx, dz);
             if (d < .05) { Cur = c; Path.RemoveAt(0); return Path.Count == 0; }
             double st = Math.Min(d, sp * dt); X += dx / d * st; Z += dz / d * st;
             double da = Math.Atan2(dx, dz) - Ry; da = Math.Atan2(Math.Sin(da), Math.Cos(da)); Ry += da * Math.Min(1, dt * 5);
@@ -103,7 +101,7 @@ namespace TerraMir.Core
         void Startle(double fx, double fz)
         {
             int best = Cur; double bd = -1;
-            foreach (int c in SetList) { double d = Math.Sqrt(Sq(c % land.W + .5 - fx) + Sq(c / land.W + .5 - fz)); if (d > bd) { bd = d; best = c; } }
+            foreach (int c in SetList) { double d = TerraMath.JsHypot(c % land.W + .5 - fx, c / land.W + .5 - fz); if (d > bd) { bd = d; best = c; } }
             Go(best); St = "run"; T = 8; Scares++;
             if (ChronOnce != null && ChronOnce(STARTLED)) Toast?.Invoke(STARTLED_T, 3f);
         }
@@ -168,7 +166,7 @@ namespace TerraMir.Core
                 if (Ok() && (T -= dt) <= 0)
                 {
                     int c = bear.Spot(Rand, out var region);
-                    if (c < 0 || bear.St != "off" && Math.Sqrt(Sq(bear.X - (c % land.W + .5)) + Sq(bear.Z - (c / land.W + .5))) < 8) T = 15;
+                    if (c < 0 || bear.St != "off" && TerraMath.JsHypot(bear.X - (c % land.W + .5), bear.Z - (c / land.W + .5)) < 8) T = 15;
                     else
                     {
                         SetList = region; Set = new HashSet<int>(region); Cur = c; X = c % land.W + .5; Z = c / land.W + .5; Ry = Rand() * 6.28; Tr.Clear();
@@ -184,7 +182,7 @@ namespace TerraMir.Core
                 if (St != "run" && St != "leave" && (Chk -= dt) <= 0)
                 {
                     Chk = .4;
-                    var f = folk.People.Find(o => o.State == "walk" && Math.Sqrt(Sq(o.X - X) + Sq(o.Z - Z)) < 2.2);
+                    var f = folk.People.Find(o => o.State == "walk" && TerraMath.JsHypot(o.X - X, o.Z - Z) < 2.2);
                     if (f != null) Startle(f.X, f.Z);
                 }
                 if (St == "walk")
@@ -227,7 +225,7 @@ namespace TerraMir.Core
                 int q = Math.Max(0, Tr.Count - 1 - k * (fast ? 5 : 7)), q2 = Math.Min(Tr.Count - 1, q + 2);
                 var p = q < Tr.Count ? Tr[q] : new[] { X - Math.Sin(Ry) * .3 * k, Z - Math.Cos(Ry) * .3 * k };
                 var p2 = q2 >= 0 ? Tr[q2] : new[] { X, Z };
-                double ry = Math.Sqrt(Sq(p2[0] - p[0]) + Sq(p2[1] - p[1])) > .01 ? Math.Atan2(p2[0] - p[0], p2[1] - p[1]) : Ry, side = (k % 2 != 0 ? 1 : -1) * .07;
+                double ry = TerraMath.JsHypot(p2[0] - p[0], p2[1] - p[1]) > .01 ? Math.Atan2(p2[0] - p[0], p2[1] - p[1]) : Ry, side = (k % 2 != 0 ? 1 : -1) * .07;
                 double px = p[0] + Math.Cos(ry) * side, pz = p[1] - Math.Sin(ry) * side;
                 double pp = dig && rm ? .3 + Math.Sin(t * 11 + k * 1.7) * .12 : 0, b = rm && !dig && moving ? Math.Abs(Math.Sin(t * (fast ? 18 : 13) + k)) * (fast ? .03 : .012) : 0;
                 Put(PigAt[k - 1], px, land.StandY(px, pz) + b, pz, ry + (dig && rm ? Math.Sin(t * 1.3 + k) * .4 : 0), .8 * Math.Max(.01, Vis), pp);

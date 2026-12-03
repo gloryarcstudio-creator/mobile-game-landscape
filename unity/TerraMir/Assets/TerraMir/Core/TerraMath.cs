@@ -11,6 +11,20 @@ namespace TerraMir.Core
         public static int Clamp(int v, int a, int b) => v < a ? a : (v > b ? b : v);
         public static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
+        // Math.hypot(a, b) to the last bit as V8 computes it (scaled by the larger, Kahan-summed squares): sqrt(a² + b²) can
+        // differ in its last bit, and that flips a test like the boars' trail step (two steps of .015 against .03)
+        public static double JsHypot(double a, double b)
+        {
+            double x = Math.Abs(a), y = Math.Abs(b), max = x > y ? x : y;
+            if (double.IsInfinity(max)) return double.PositiveInfinity;
+            if (double.IsNaN(x) || double.IsNaN(y)) return double.NaN;
+            if (max == 0) return 0;
+            double sum = 0, comp = 0;
+            double n = x / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p;
+            n = y / max; s = n * n - comp; p = sum + s; sum = p;
+            return Math.Sqrt(sum) * max;
+        }
+
         // const sstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
         public static double SStep(double a, double b, double x)
         {
