@@ -215,6 +215,7 @@ namespace TerraMir
         public Jacanas Jacanas { get; private set; }           // step U328: jacanas on lily pads in the warm land's lake
         public Triggerfish Triggerfish { get; private set; }   // step U329: a triggerfish blowing over sea urchins in the atoll's lagoon
         public Agamas Agamas { get; private set; }             // step U330: agamas on boulders at the foot of the smoking hill
+        public Tropicbirds Tropicbirds { get; private set; }   // step U331: tropicbirds diving for fish over the coral atoll
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -595,6 +596,7 @@ namespace TerraMir
             Jacanas = new Jacanas(Land, Lands, Elephants, Hippo, FishEagle) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U328
             Hippo.Block = Jacanas.Block; FishEagle.NearJacanas = (x, z) => Jacanas.Near(x, z, 1);   // jcnBlock; the eagle fishes 1 from the pads
             Agamas = new Agamas(Land, Lands, SecretaryBird, BeeEaters, Baboons, WarmSpring, FieryBrook) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U330
+            Tropicbirds = new Tropicbirds(Land, Lands, CoralReef, ReefShark, CoconutCrab, FiddlerCrabs, FlyingFoxes) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U331
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
