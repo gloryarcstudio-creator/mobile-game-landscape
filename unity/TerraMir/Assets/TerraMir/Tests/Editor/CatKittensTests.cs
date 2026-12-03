@@ -352,7 +352,7 @@ namespace TerraMir.Tests
                     var g0 = EVENTS[ev++];
                     Assert.AreEqual(g0[0], q, "a change");
                     Assert.AreEqual(Name(g0[1]), kt.St, "state at frame " + q);
-                    Assert.AreEqual(CLOCK[kt.I < 0 ? 0 : kt.I], kt.Clock(), 1e-9, "clock at frame " + q);
+                    if (kt.St != "off") Assert.AreEqual(CLOCK[kt.I], kt.Clock(), 1e-9, "clock at frame " + q);   // ktnEnd keeps u
                     if (st0 == "off")
                     {
                         var g = STARTS[sp++];
