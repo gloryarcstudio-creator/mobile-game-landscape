@@ -60,6 +60,14 @@ namespace TerraMir.Core
         // sktFar(x, z)
         public bool Far(double x, double z)
         {
+            foreach (var p in FarPts()) if (TerraMath.JsHypot(x - p[0], z - p[1]) < 3) return false;
+            double tx = spring.C != null ? spring.C[0] : 36.5, tz = spring.C != null ? spring.C[1] : 115.5;
+            return TerraMath.JsHypot(x - tx, z - tz) > 2.5 && TerraMath.JsHypot(x - SmokingHill.X, z - SmokingHill.Z) > 6 && TerraMath.JsHypot(x - Elephants.LX, z - Elephants.LZ) > 5;
+        }
+
+        // sktFar's list of the other warm-land scenes' spots (the agamas' agmFar adds to it)
+        public List<double[]> FarPts()
+        {
             var P = new List<double[]>();
             if (zbr.Init) { P.Add(zbr.A); P.Add(zbr.B); }
             if (ele.Init) { P.Add(ele.Hp); P.Add(ele.Sp); }
@@ -72,9 +80,7 @@ namespace TerraMir.Core
             if (wvr.Init) P.Add(new[] { wvr.Tx, wvr.Tz });
             if (imp.Init) P.AddRange(imp.G);
             if (klo.Init) { var t = klo.TrunkAt(klo.C); P.Add(new[] { t[0], t[1] }); }
-            foreach (var p in P) if (TerraMath.JsHypot(x - p[0], z - p[1]) < 3) return false;
-            double tx = spring.C != null ? spring.C[0] : 36.5, tz = spring.C != null ? spring.C[1] : 115.5;
-            return TerraMath.JsHypot(x - tx, z - tz) > 2.5 && TerraMath.JsHypot(x - SmokingHill.X, z - SmokingHill.Z) > 6 && TerraMath.JsHypot(x - Elephants.LX, z - Elephants.LZ) > 5;
+            return P;
         }
 
         // impOpen(x, z): open points in the 5×5 round it
