@@ -487,6 +487,7 @@ namespace TerraMir
             Froth();
             Pollen();
             Wisp();
+            Prick();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -603,6 +604,32 @@ namespace TerraMir
             m.vertices = v; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
             return m;
+        }
+
+        // updateEzh295's drawing (ezhD, rotations YXZ; z mirrored: turns and pitches the other way, rolls stay, offsets along z
+        // negated): the hedgehog (the hedgehogs' mesh) at its warped place, pitched as it curls, turned, squashed into a ball; the dog
+        // (the stick dog's meshes) at its place, turned, pitched and rolled, sized; its tail at (0, .15, -.1) on it wagged about y,
+        // then raised about x. All cast shadows, as in the prototype
+        void Prick()
+        {
+            var ez = View.DogHedgehog;
+            if (ez == null || hogMesh == null || kdrDogMesh == null || kdrDogTailMesh == null) return;
+            ez.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (ez.HogShown)
+            {
+                var h = ez.HogAt;
+                var q = Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right);
+                Graphics.DrawMesh(hogMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), q, new Vector3((float)h[5], (float)h[6], (float)h[7])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            if (ez.DogShown)
+            {
+                var g = ez.DogAt;
+                var q = Quaternion.AngleAxis(-(float)g[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)g[5] * Mathf.Rad2Deg, Vector3.forward);
+                var dog = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), q, Vector3.one * (float)g[6]);
+                Graphics.DrawMesh(kdrDogMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                var tail = dog * Matrix4x4.TRS(new Vector3(0, .15f, .1f), Quaternion.AngleAxis(-(float)ez.DogTail * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ez.TailUp * Mathf.Rad2Deg, Vector3.right), Vector3.one);
+                Graphics.DrawMesh(kdrDogTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
         }
 
         // updateBog315's drawing: each wisp's halo (normal blending, its colour at .7) and core (its colour, unlit) facing the camera
