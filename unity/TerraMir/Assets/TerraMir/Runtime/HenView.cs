@@ -406,6 +406,7 @@ namespace TerraMir
             Dabble();
             Wail();
             Swarm();
+            Dodge();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -465,6 +466,21 @@ namespace TerraMir
                                * Matrix4x4.Rotate(Quaternion.AngleAxis((float)((.15 + .75 * ln.Fl) * ln.Wg) * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3((float)ln.Wg, 1, 1));
                     Graphics.DrawMesh(gagWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
+        }
+
+        // updateBgd307's drawing (z mirrored: turns and pitches the other way): each squirrel shown at its warped place, YXZ (turned,
+        // pitched), then turned about y on the bark by phi, the trees' squirrel mesh at its size; they cast shadows, as in the prototype
+        void Dodge()
+        {
+            var bg = View.SquirrelTag;
+            if (bg == null || sqMesh == null) return;
+            bg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < bg.Shown; k++)
+            {
+                var d = bg.Drawn[k];
+                var q = Quaternion.AngleAxis(-(float)d[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)d[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)d[5] * Mathf.Rad2Deg, Vector3.up);
+                Graphics.DrawMesh(sqMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), q, Vector3.one * (float)d[6]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
         }
 
         // updateTlk296's drawing: every midge at its place (z mirrored) twice, a dark speck 0x2c2822 and a golden glint 0xffdc96 over it,
