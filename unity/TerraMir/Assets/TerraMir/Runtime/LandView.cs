@@ -245,6 +245,7 @@ namespace TerraMir
         public Aardvark Aardvark { get; private set; }         // step U358: an aardvark digging for ants at dusk
         public GlowingSurf GlowingSurf { get; private set; }   // step U359: the atoll's surf glowing blue at dusk
         public Serval Serval { get; private set; }             // step U360: a serval pouncing in tall grass
+        public YellowTangs YellowTangs { get; private set; }   // step U361: yellow tangs grazing on the atoll's outer reef
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -656,6 +657,7 @@ namespace TerraMir
             Aardvark = new Aardvark(Land, Lands, Sunbirds, Mongooses) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U358
             GlowingSurf = new GlowingSurf(Land, Lands, Hatchlings, GhostCrabs, SeaKrait, Tropicbirds, CoconutCrab, FiddlerCrabs, FlyingFoxes) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U359
             Serval = new Serval(Land, Lands, Sunbirds, Mongooses, Aardvark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U360
+            YellowTangs = new YellowTangs(Land, CoralReef, ReefShark, Barracudas, SeaKrait, Hatchlings, GhostCrabs, GlowingSurf, Squid, Tropicbirds, SpinnerDolphins, Sunfish, Tuna, Shearwaters, Sailfish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U361
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
