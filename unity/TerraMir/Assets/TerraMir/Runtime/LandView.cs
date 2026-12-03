@@ -151,6 +151,7 @@ namespace TerraMir
         public Tortoise Tortoise { get; private set; }         // step U264: a tortoise on a meadow of the Far land
         public Iguanas Iguanas { get; private set; }           // step U265: marine iguanas on the Bird Island beach
         public Penguins Penguins { get; private set; }         // step U266: penguins on the Bird Island going bathing in single file
+        public Cicada Cicada { get; private set; }             // step U267: a cicada leaving its skin on a tree of the Far land
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -445,6 +446,7 @@ namespace TerraMir
             Tortoise = new Tortoise(Land, Lands, Bustards) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U264
             Iguanas = new Iguanas(Land, Lands) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce };   // step U265
             Penguins = new Penguins(Land, Lands, Iguanas) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U266
+            Cicada = new Cicada(Land, Lands, Folk) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U267
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
