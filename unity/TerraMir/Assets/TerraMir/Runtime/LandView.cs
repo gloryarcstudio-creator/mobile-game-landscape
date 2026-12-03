@@ -66,6 +66,7 @@ namespace TerraMir
         public Boar Boar { get; private set; }                 // step U179: the wild boars
         public Cows Cows { get; private set; }                 // step U180: the cows at the farms
         public Cuckoo Cuckoo { get; private set; }             // step U181: the cuckoo
+        public Lark Lark { get; private set; }                 // step U182: the skylark
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -273,6 +274,7 @@ namespace TerraMir
             Boar = new Boar(Land, Folk, Bear) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, ChronOnce = Folk.ChronOnce };   // step U179
             Cows = new Cows(Land, Lands, Sites, Flock) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U180
             Cuckoo = new Cuckoo(Land, Lands, Folk, Sites, Squirrels, Owl, Woodpecker) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, ChronOnce = Folk.ChronOnce };   // step U181
+            Lark = new Lark(Land, Lands, Folk) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U182
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
