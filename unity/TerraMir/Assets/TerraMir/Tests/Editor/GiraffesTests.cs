@@ -340,11 +340,14 @@ namespace TerraMir.Tests
             for (int q = 0; q < 20; q++) Step(90 + q * .05);
             Assert.IsFalse(gf.Init); Assert.IsFalse(gf.Shown); Assert.IsFalse(gf.Go());
             lands.Open[7] = true;
-            for (int q = 0; q < 20; q++) Step(91 + q * .05);
-            Assert.IsTrue(gf.Init); Assert.IsTrue(gf.Shown); Assert.AreEqual(1, gf.Sites);
+            int n = 0;
+            while (!gf.Init && n < 20) Step(91 + n++ * .05);
+            Assert.IsTrue(gf.Init);
+            foreach (var s in gf.S) Assert.IsTrue(gf.Far(s[0], s[1]), "far from the others when chosen");   // the zebras move on later
+            while (n < 20) Step(91 + n++ * .05);
+            Assert.IsTrue(gf.Shown); Assert.AreEqual(1, gf.Sites);
             foreach (var s in gf.S)
             {
-                Assert.IsTrue(gf.Far(s[0], s[1]), "far from the others");
                 int i = (int)System.Math.Floor(s[0] + System.Math.Cos(s[2]) * .65), j = (int)System.Math.Floor(s[1] + System.Math.Sin(s[2]) * .65);
                 Assert.AreEqual(Flora.T_TREE, (int)land.Obj[land.Idx(i, j)], "a tree ahead");
             }

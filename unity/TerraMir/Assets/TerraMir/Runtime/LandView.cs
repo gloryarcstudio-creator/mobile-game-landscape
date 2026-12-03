@@ -190,6 +190,7 @@ namespace TerraMir
         public Giraffes Giraffes { get; private set; }         // step U303: a giraffe and her young at the warm land's forest edges
         public ClownFish ClownFish { get; private set; }       // step U304: clownfish in a sea anemone in the atoll's lagoon
         public Meerkats Meerkats { get; private set; }         // step U305: meerkats at their burrows on the warm land's meadow
+        public Cuttlefish Cuttlefish { get; private set; }     // step U306: a cuttlefish in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -542,6 +543,7 @@ namespace TerraMir
             Giraffes = new Giraffes(Land, Lands, Elephants, Zebras, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U303
             ClownFish = new ClownFish(Land, CoralReef, ReefShark, MorayEel) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U304
             Meerkats = new Meerkats(Land, Lands, Elephants, Zebras, Giraffes, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U305
+            Cuttlefish = new Cuttlefish(Land, CoralReef, ReefShark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U306
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
