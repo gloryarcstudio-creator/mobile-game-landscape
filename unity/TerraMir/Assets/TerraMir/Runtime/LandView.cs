@@ -167,6 +167,7 @@ namespace TerraMir
         public GoldenTrees GoldenTrees { get; private set; }   // step U280: golden ipe trees blooming on the Far land
         public Jaguar Jaguar { get; private set; }             // step U281: a jaguar fishing in the Far land shallows
         public LeafcutterAnts LeafcutterAnts { get; private set; }   // step U282: leafcutter ants carrying leaves on the Far land
+        public Macaws Macaws { get; private set; }             // step U283: scarlet macaws at a clay lick on the Far land bank
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -488,6 +489,9 @@ namespace TerraMir
             LeafcutterAnts.AnteaterAt = () => Anteaters.Has ? new[] { Anteaters.Cx, Anteaters.Cz } : null; LeafcutterAnts.MoundNear = (x, z, r) => Anteaters.M.Exists(o => TerraMath.JsHypot(x - o.X, z - o.Z) < r);
             LeafcutterAnts.AnvilAt = () => Capuchins.Anv; LeafcutterAnts.ArmadillosAt = () => Armadillos.Has ? new[] { Armadillos.Cx, Armadillos.Cz } : null;
             LeafcutterAnts.CoatisAt = () => Coatis.R; LeafcutterAnts.TapirsAt = () => Tapirs.E != null ? new[] { Tapirs.E, Tapirs.F } : null;   // the trail keeps clear of the others
+            Macaws = new Macaws(Land, Lands, Sites, Bustards, Capybaras, Toucans) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce };   // step U283
+            Macaws.IbisPatchAt = () => Ibises.P != null ? new[] { Ibises.P.X, Ibises.P.Z } : null; Macaws.TapirsAt = () => Tapirs.E; Macaws.JaguarAt = () => Jaguar.C; Macaws.JaguarWalk = () => Jaguar.P;
+            Jaguar.MacawsAt = () => Macaws.C;   // the jaguar keeps 4 from the lick
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
