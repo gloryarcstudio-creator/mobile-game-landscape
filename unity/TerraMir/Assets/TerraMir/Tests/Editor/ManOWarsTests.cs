@@ -245,9 +245,8 @@ namespace TerraMir.Tests
                     for (int k = 0; k < fz.NFloat; k++) { bs.Add(FloatM(fz.FloatAt[k])); ts.Add(FloatM(fz.TentAt[k])); }
                     for (int k = 0; k < fz.NRing; k++) gs.Add(RingM(fz.RingAt[k]));
                 }
-                Assert.AreEqual((int)r[40], bs.Count, "the floats" + where); Sum(r, 41, bs, "the floats", where);
-                Assert.AreEqual((int)r[53], ts.Count, "the tentacles" + where); Sum(r, 54, ts, "the tentacles", where);
-                Assert.AreEqual((int)r[66], gs.Count, "the rings" + where); Sum(r, 67, gs, "the rings", where);
+                Assert.AreEqual((int)r[40], bs.Count, "the floats" + where); Assert.AreEqual((int)r[41], ts.Count, "the tentacles" + where); Assert.AreEqual((int)r[42], gs.Count, "the rings" + where);
+                Sum(r, 43, bs, "the floats", where); Sum(r, 55, ts, "the tentacles", where); Sum(r, 67, gs, "the rings", where);
             }
             Assert.AreEqual(TRACE.Length, e);
             CollectionAssert.AreEqual(WHY, fz.Why, "why");
