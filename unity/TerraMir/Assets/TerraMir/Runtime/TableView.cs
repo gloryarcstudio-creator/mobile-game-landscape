@@ -39,7 +39,7 @@ namespace TerraMir
         {
             var folk = View.Folk; var tb = View.Tables;
             if (folk == null || tb == null) return;
-            if (Rig != null) { tb.CamX = Rig.tx; tb.CamZ = Rig.tz; tb.CamDist = Rig.dist; tb.CamYaw = Rig.yaw; }
+            if (Rig != null) { tb.CamX = Rig.tx; tb.CamZ = Rig.tz; tb.CamDist = Rig.dist; tb.CamYaw = Rig.yaw; tb.CamPitch = Rig.pitch; }
             double dt = Mathf.Min(Time.deltaTime, .05f);
             tb.UpdateCheckers(dt);
             tb.UpdateTea(dt);

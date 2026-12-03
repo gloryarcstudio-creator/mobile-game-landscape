@@ -141,6 +141,7 @@ namespace TerraMir
         public FlyingFish FlyingFish { get; private set; }     // step U254: flying fish gliding off the southern shores
         public Starfish Starfish { get; private set; }         // step U255: starfish, anemones and a crab in the southern shallows
         public Lotuses Lotuses { get; private set; }           // step U256: lotuses on the Far land lake
+        public Capybaras Capybaras { get; private set; }       // step U257: a capybara family swimming in the Far land lake
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -425,6 +426,7 @@ namespace TerraMir
             FlyingFish = new FlyingFish(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U254
             Starfish = new Starfish(Land, Lands, Sites) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U255
             Lotuses = new Lotuses(Land, Lands, Sites) { Eve = () => EveningView.Eve, WindS = () => Tables.Wind.S, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U256
+            Capybaras = new Capybaras(Land, Lands, Sites) { WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U257
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;

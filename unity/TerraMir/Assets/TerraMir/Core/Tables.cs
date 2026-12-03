@@ -28,6 +28,7 @@ namespace TerraMir.Core
         public Wind Wind = new Wind();                   // wind.a, wind.s (Core/Wind, step U53)
         public double CamX, CamZ, CamDist = 99;          // cam.tx, cam.tz, cam.dist, set each frame by the view
         public double CamYaw;                            // cam.yaw (step U120)
+        public double CamPitch = .72;                    // cam.pitch (step U257)
         public event Action<string, float> Toast;        // the message and how long it shows
 
         readonly Folk folk; readonly LandShape land; readonly Lands lands; readonly Decor decor; readonly Random rnd;
