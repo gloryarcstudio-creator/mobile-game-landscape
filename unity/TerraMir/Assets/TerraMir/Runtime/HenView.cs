@@ -51,7 +51,7 @@
 // U184: the nightingale singing on a bush on early summer evenings (Core/Nightingale, updateNight117). U185: the otter at a low
 // bank (Core/Otter, updateOtter118): floating on its back, diving, eating a fish on the bank. U186: the kestrel hovering over
 // the meadow and diving for a vole (Core/Kestrel, updateKestrel148). U187: the blackbird pulling a worm out of the lawn
-// (Core/Blackbird, updateBlackbird149).
+// (Core/Blackbird, updateBlackbird149). U188: the kingfisher on its twig over the water (Core/Kingfisher, updateKingfisher130).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -65,7 +65,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -198,6 +198,10 @@ namespace TerraMir
                 else if (b.Type == "blackbird") drMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "blackbird_wing") drWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "blackbird_worm") drWormMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kingfisher") kgMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kingfisher_wing") kgWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kingfisher_fish") kgFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kingfisher_twig") kgTwigMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -273,6 +277,7 @@ namespace TerraMir
             Holt();
             Hovering();
             Thrush();
+            Halcyon();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -290,6 +295,30 @@ namespace TerraMir
             Graphics.DrawMesh(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Throat > 0) Graphics.DrawMesh(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Fly) Graphics.DrawMesh(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateKingfisher130's drawing (kgD, YXZ: pitch, yaw; z mirrored: both the other way) at the warped place, 1.5, casting
+        // shadows; the fish on the same matrix; the wings while it flies, flicking; the twig, casting shadows, from its base to
+        // its tip (a unit box along z stretched and turned to look at the tip; mirrored: Unity's forward points back from the tip)
+        void Halcyon()
+        {
+            var kg = View.Kingfisher;
+            if (kg == null || kgMesh == null || kgWingMesh == null || kgFishMesh == null || kgTwigMesh == null) return;
+            float t = Time.time;
+            kg.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
+            if (kg.TwigShown)
+            {
+                Vector3 from = LandView.ToWorld(kg.TwigB[0], kg.TwigB[1], kg.TwigB[2]), to = LandView.ToWorld(kg.TwigT[0], kg.TwigT[1], kg.TwigT[2]);
+                Graphics.DrawMesh(kgTwigMesh, Matrix4x4.TRS(from, Quaternion.LookRotation(from - to, Vector3.up), new Vector3(1, 1, (float)kg.TwigLen)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            if (!kg.Shown) return;
+            float s = (float)Kingfisher.SCALE;
+            var pos = LandView.ToWorld(kg.X + TerraMath.Wdx(kg.X, kg.Z), kg.Y, kg.Z + TerraMath.Wdz(kg.X, kg.Z));
+            var q = Quaternion.AngleAxis(-(float)kg.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)kg.P * Mathf.Rad2Deg, Vector3.right);
+            var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
+            Graphics.DrawMesh(kgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kg.FishShown) Graphics.DrawMesh(kgFishMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kg.Flap) Graphics.DrawMesh(kgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)kg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateBlackbird149's drawing (drD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way) at the warped
