@@ -88,6 +88,8 @@ namespace TerraMir
         Mesh mothMesh; Material mothMat;
         Mesh murMesh; Material murMat;
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
+        Mesh tlkMesh; Material tlkDotMat, tlkGlintMat;   // step U214: the midges' specks and glints
+        readonly Matrix4x4[] tlkM = new Matrix4x4[Midges.N], tlkGM = new Matrix4x4[Midges.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
         readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N], crowM = new Matrix4x4[Crows.N], crowWM = new Matrix4x4[Crows.N * 2], bbDirtM = new Matrix4x4[Boar.DIRT], bbPatchM = new Matrix4x4[Boar.PATCHES], cowM = new Matrix4x4[Cows.N], cowTM = new Matrix4x4[Cows.N];
@@ -310,6 +312,7 @@ namespace TerraMir
             if (blob != null) { dfWingMat = new Material(blob) { enableInstancing = true }; dfWingMat.SetVector(ColorId, new Vector4(1, 1, 1, .45f)); }
             if (blob != null) { mothMat = new Material(blob) { enableInstancing = true }; mothMesh = Dot(.0351f, 10); }   // step U162: the moths
             if (blob != null) { murMat = new Material(blob) { enableInstancing = true }; murMesh = Dot(.5f, 8); }   // step U172: the starlings
+            if (blob != null) { tlkDotMat = new Material(blob) { enableInstancing = true }; tlkGlintMat = new Material(blob) { enableInstancing = true }; tlkMesh = Dot(.5f, 8); }   // step U214
             if (blob != null) { lswDropMat = new Material(blob) { enableInstancing = true }; var dc = Lin(0xe2f4ff); lswDropMat.SetVector(ColorId, new Vector4(dc.r, dc.g, dc.b, .85f)); }   // step U206
             if (blob != null) { kpsDropMat = new Material(blob) { enableInstancing = true }; var kc = Lin(0xd8ecf8); kpsDropMat.SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, .85f)); }   // step U207
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
@@ -402,6 +405,7 @@ namespace TerraMir
             Horseshoe();
             Dabble();
             Wail();
+            Swarm();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -461,6 +465,35 @@ namespace TerraMir
                                * Matrix4x4.Rotate(Quaternion.AngleAxis((float)((.15 + .75 * ln.Fl) * ln.Wg) * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3((float)ln.Wg, 1, 1));
                     Graphics.DrawMesh(gagWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
+        }
+
+        // updateTlk296's drawing: every midge at its place (z mirrored) twice, a dark speck 0x2c2822 and a golden glint 0xffdc96 over it,
+        // each a dot facing the camera so many pixels across whatever the distance (sizeAttenuation false), at the scene's opacities;
+        // the page adds the glints' light (additive blending), here they are laid over. No shadows, as in the prototype
+        void Swarm()
+        {
+            var mg = View.Midges;
+            if (mg == null || tlkMesh == null || tlkDotMat == null || tlkGlintMat == null) return;
+            mg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            var cam = Camera.main;
+            if (mg.St == "off" || !mg.Visible || cam == null) return;
+            var tr = cam.transform;
+            Vector3 cp = tr.position, fw = tr.forward;
+            float k = 2f * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float px = (float)(pass == 0 ? mg.DotSize : mg.GlintSize) * k;
+                var ms = pass == 0 ? tlkM : tlkGM;
+                for (int i = 0; i < Midges.N; i++)
+                {
+                    var p = LandView.ToWorld(mg.Pos[i * 3], mg.Pos[i * 3 + 1], mg.Pos[i * 3 + 2]);
+                    ms[i] = Matrix4x4.TRS(p, tr.rotation, Vector3.one * (px * Mathf.Max(.05f, Vector3.Dot(p - cp, fw))));
+                }
+                var c = Lin(pass == 0 ? 0x2c2822 : 0xffdc96);
+                var m = pass == 0 ? tlkDotMat : tlkGlintMat;
+                m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)(pass == 0 ? mg.DotOpacity : mg.GlintOpacity)));
+                Graphics.DrawMeshInstanced(tlkMesh, 0, m, ms, Midges.N, null, ShadowCastingMode.Off, false);
+            }
         }
 
         // updateDtp310's drawing (z mirrored: turns and pitches the other way, offsets along z negated): the drops at their places;

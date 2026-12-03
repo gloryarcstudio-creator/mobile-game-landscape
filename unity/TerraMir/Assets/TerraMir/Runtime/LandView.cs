@@ -98,6 +98,7 @@ namespace TerraMir
         public Pelicans Pelicans { get; private set; }         // step U211: the pelicans fish in a horseshoe
         public DuckDabble DuckDabble { get; private set; }     // step U212: a duck up-ends to feed
         public Loon Loon { get; private set; }                 // step U213: the loon calls on the evening water
+        public Midges Midges { get; private set; }             // step U214: midge columns over the grass
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -338,6 +339,7 @@ namespace TerraMir
             DuckDabble = new DuckDabble(Ducks, Land) { Eve = () => EveningView.Eve, RainK = () => Weather.Cur == "rain" ? Weather.K : 0, Storm = () => Weather.Cur == "storm", CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U212
             Ducks.Skip = DuckDabble.Taken;
             Loon = new Loon(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Busy = (x, z) => Swans != null && Swans.St != "off" && (TerraMath.JsHypot(Swans.A.X - x, Swans.A.Z - z) < 2.4 || TerraMath.JsHypot(Swans.B.X - x, Swans.B.Z - z) < 2.4) || Grebes != null && Grebes.St != "off" && TerraMath.JsHypot(Grebes.Cx - x, Grebes.Cz - z) < 3, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U213
+            Midges = new Midges(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 30, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U214
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
