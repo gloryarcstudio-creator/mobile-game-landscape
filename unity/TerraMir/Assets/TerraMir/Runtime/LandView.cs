@@ -183,6 +183,7 @@ namespace TerraMir
         public HillLightning HillLightning { get; private set; }   // step U296: little lightnings in the smoking hill's smoke
         public GlowMushrooms GlowMushrooms { get; private set; }   // step U297: glowing mushrooms in the warm land's forest
         public Pufferfish Pufferfish { get; private set; }     // step U298: a pufferfish in the atoll's lagoon
+        public Hippo Hippo { get; private set; }               // step U299: a hippo in the warm land's lake
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -528,6 +529,7 @@ namespace TerraMir
             HillLightning = new HillLightning(Land, Lands, SmokingHill) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 30, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U296
             GlowMushrooms = new GlowMushrooms(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U297
             Pufferfish = new Pufferfish(Land, CoralReef, ReefShark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U298
+            Hippo = new Hippo(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U299
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
