@@ -78,6 +78,9 @@ namespace TerraMir
         readonly Vector4[] kpsC = new Vector4[1];
         readonly MaterialPropertyBlock kpsProps = new MaterialPropertyBlock();
         Material kpsDropMat;
+        readonly Matrix4x4[] ktnM = new Matrix4x4[4], ktnTM = new Matrix4x4[4];   // step U208: the mother cat and her kittens, their coats
+        readonly Vector4[] ktnC = new Vector4[4];
+        readonly MaterialPropertyBlock ktnProps = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock kvrProps = new MaterialPropertyBlock();
         readonly Mesh[] pdWingMesh = new Mesh[Puddling.COUNT];   // step U200: one wing per butterfly's colour
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
@@ -373,6 +376,7 @@ namespace TerraMir
             Courtship();
             MooseCross();
             DogBath();
+            Litter();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -405,6 +409,40 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
             Graphics.DrawMesh(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (iv.Fly) Graphics.DrawMesh(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        }
+
+        // updateKtn306's drawing (the cats' meshes, rotations YXZ, z mirrored: turns and pitches the other way): the mother at her
+        // warped place turned, pitched and rolled, sized, and each shown kitten turned and pitched, sized, in their coats; their
+        // tails at (0, .075, .11) on them turned then pitched; all cast shadows. As in the prototype
+        void Litter()
+        {
+            var kt = View.CatKittens;
+            if (kt == null || catMesh == null || catTailMesh == null) return;
+            float t = Time.time;
+            kt.Update(Mathf.Min(Time.deltaTime, .1f), t);
+            int n = 0;
+            if (kt.MumShown)
+            {
+                var a = kt.MumAt;
+                var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
+                ktnM[n] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]);
+                ktnTM[n] = ktnM[n] * Matrix4x4.TRS(new Vector3(0, .075f, .11f), Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[8] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
+                ktnC[n] = Lin(Cats.COL[kt.Col]);
+                n++;
+            }
+            foreach (var b in kt.KitAt)
+            {
+                if (n >= ktnM.Length) break;
+                var q = Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right);
+                ktnM[n] = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[5]);
+                ktnTM[n] = ktnM[n] * Matrix4x4.TRS(new Vector3(0, .075f, .11f), Quaternion.AngleAxis(-(float)b[6] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[7] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
+                ktnC[n] = Lin(Cats.COL[(int)b[8]]);
+                n++;
+            }
+            if (n == 0) return;
+            ktnProps.Clear(); ktnProps.SetVectorArray(ColorId, ktnC);
+            Graphics.DrawMeshInstanced(catMesh, 0, hareMat, ktnM, n, ktnProps, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, ktnTM, n, ktnProps, ShadowCastingMode.On, true);
         }
 
         // updateKps293's drawing (rotations YXZ, z mirrored: turns and pitches the other way): the dog at its warped place turned,
