@@ -222,6 +222,7 @@ namespace TerraMir
         public Seahorses Seahorses { get; private set; }       // step U335: seahorses dancing in a seagrass tuft in the atoll's lagoon
         public Pangolin Pangolin { get; private set; }         // step U336: a pangolin at a termite mound that a honey badger cannot open
         public GiantClam GiantClam { get; private set; }       // step U337: a giant clam snapping shut in the atoll's lagoon
+        public Leopard Leopard { get; private set; }           // step U338: a leopard on an acacia limb in the warm land's forest
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -609,6 +610,7 @@ namespace TerraMir
             Seahorses = new Seahorses(Land, CoralReef, ReefShark, Dugong, Parrotfish, CleanerStation) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U335
             Pangolin = new Pangolin(Land, Lands, Agamas, Sunbirds, Porcupine) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U336
             GiantClam = new GiantClam(Land, CoralReef, ReefShark, Parrotfish, CleanerStation, Seahorses) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U337
+            Leopard = new Leopard(Land, Lands, Agamas, Sunbirds, Pangolin) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U338
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
