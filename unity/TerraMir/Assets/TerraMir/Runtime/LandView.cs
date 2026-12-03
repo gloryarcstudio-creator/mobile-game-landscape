@@ -148,6 +148,7 @@ namespace TerraMir
         public Brook Brook { get; private set; }               // step U261: the mountain brook of the Far land
         public Geyser Geyser { get; private set; }             // step U262: a geyser on the rocks of the Far land
         public FeatherGrass FeatherGrass { get; private set; } // step U263: feather grass on a meadow of the Far land
+        public Tortoise Tortoise { get; private set; }         // step U264: a tortoise on a meadow of the Far land
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -439,6 +440,7 @@ namespace TerraMir
             Brook = new Brook(Land, Lands) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Busy = () => Surface.Moving, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U261
             Geyser = new Geyser(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, BrookCells = () => Brook.Cells, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U262
             FeatherGrass = new FeatherGrass(Land, Lands, Bustards) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U263
+            Tortoise = new Tortoise(Land, Lands, Bustards) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U264
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
