@@ -607,7 +607,7 @@ namespace TerraMir
             if (blob != null) { sdpFoamMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; sdpFoamMat.SetVector(ColorId, new Vector4(1, 1, 1, .6f)); }   // step U235
             if (blob != null) { kasSpoutMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; var spc = Lin(0xf6f9fb); kasSpoutMat.SetVector(ColorId, new Vector4(spc.r, spc.g, spc.b, .75f)); }   // step U268: the orcas' spouts
             if (blob != null) { cndShadowMat = new Material(blob) { enableInstancing = true }; cndShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, .16f)); }   // step U271: the condors' shadows
-            if (blob != null) { hmbWingMat = new Material(blob) { enableInstancing = true }; var hc = Lin(0xdde8e4); hmbWingMat.SetVector(ColorId, new Vector4(hc.r, hc.g, hc.b, .38f)); hmbWingMesh = Dot(1, 12); }   // step U272: the hummingbirds' wing blurs
+            if (blob != null) { hmbWingMat = new Material(blob) { enableInstancing = true }; var hwc = Lin(0xdde8e4); hmbWingMat.SetVector(ColorId, new Vector4(hwc.r, hwc.g, hwc.b, .38f)); hmbWingMesh = Dot(1, 12); }   // step U272: the hummingbirds' wing blurs
             if (blob != null) { zhWingMat = new Material(blob) { enableInstancing = true }; var zc = Lin(0xe6e2ee); zhWingMat.SetVector(ColorId, new Vector4(zc.r, zc.g, zc.b, .5f)); }   // step U241
             if (blob != null) vypRingMat = new Material(blob) { renderQueue = 3002 };   // step U243
             if (blob != null) { var gc = Lin(0xfbfaf4); gfDownMat = new Material(blob) { enableInstancing = true }; gfDownMat.SetVector(ColorId, new Vector4(gc.r, gc.g, gc.b, 1)); }   // step U246
