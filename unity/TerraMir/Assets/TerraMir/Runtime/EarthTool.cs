@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U311";
+        public const string Cycle = "U312";
 
         public LandView View;
         public CameraRig Rig;
@@ -247,6 +247,7 @@ namespace TerraMir
             View.Warthogs.Toast += (msg, secs) => Toast(msg, false, secs); // step U309: the warthogs
             View.Weavers.Toast += (msg, secs) => Toast(msg, false, secs);  // step U310: the weaver birds
             View.Parrotfish.Toast += (msg, secs) => Toast(msg, false, secs); // step U311: the parrotfish
+            View.Scarab.Toast += (msg, secs) => Toast(msg, false, secs);   // step U312: the dung beetle
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>

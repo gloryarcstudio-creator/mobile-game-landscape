@@ -48,7 +48,7 @@ namespace TerraMir.Core
         // birds (not the female in her nest) at BirdAt [x, y, z, turn about y, about x, about z, size] (Euler YXZ), BirdOf the bird
         // drawn (3 is the dull female); on each two wings moved (0, .02, ±.02), turned WingA about x (and the left one half round
         // about y); on the bird GrassOf (-1 when none) the grass strip moved (.08, .014, 0) and turned GrassA about y; NFibre fibres at
-        // FibreAt [x, y, z, r] turned (r, .7r, .3r) about x, y and z in that order, sized FibreS
+        // FibreAt [x, y, z, r] turned (r, .7r, .3r) about x, y and z in the order YXZ (the prototype's Euler keeps its last order), sized FibreS
         public bool Shown;
         public int NNest, NBird, GrassOf = -1, NFibre;
         public double GrassA, FibreS;

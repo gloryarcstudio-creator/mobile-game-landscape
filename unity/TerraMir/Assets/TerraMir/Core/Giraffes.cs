@@ -106,7 +106,7 @@ namespace TerraMir.Core
         }
 
         // grfPath(x0, z0, x1, z1): a clear walk in steps of .12
-        bool Path(double x0, double z0, double x1, double z1)
+        public bool Path(double x0, double z0, double x1, double z1)
         {
             double d = TerraMath.JsHypot(x1 - x0, z1 - z0); int n = (int)Math.Ceiling(d / .12), pc = Guide.CellAt(land, x0, z0);
             for (int q = 1; q <= n; q++)

@@ -92,7 +92,7 @@ namespace TerraMir.Tests
             return sd < 0 ? Mul(m, RY(System.Math.PI)) : m;
         }
         static double[] Nest(double[] o) => Mul(Turned(o), Size(o[6], o[7], o[8]));
-        static double[] Fibre(double[] o, double s) => Mul(Mul(Mul(Mul(Move(o[0], o[1], o[2]), RX(o[3])), RY(o[3] * .7)), RZ(o[3] * .3)), Size(s, s, s));
+        static double[] Fibre(double[] o, double s) => Mul(Mul(Mul(Mul(Move(o[0], o[1], o[2]), RY(o[3] * .7)), RX(o[3])), RZ(o[3] * .3)), Size(s, s, s));
 
         static void Sum(double[] r, int at0, int n, System.Func<int, double[]> m, string what, string where)
         {
