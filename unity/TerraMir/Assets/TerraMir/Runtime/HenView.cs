@@ -71,6 +71,7 @@ namespace TerraMir
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] kdrCatM = new Matrix4x4[1], kdrTailM = new Matrix4x4[1];   // step U219: the cat up a tree, grey
+        readonly Matrix4x4[] bsgM = new Matrix4x4[3];   // step U226: the squirrel's mushrooms
         readonly Vector4[] kdrCatC = new Vector4[1];
         readonly Matrix4x4[] lswM = new Matrix4x4[1], lswHM = new Matrix4x4[1];   // step U206: the swimming moose, its coat
         readonly Vector4[] lswC = { new Vector4((float)MooseSwim.TINT[0], (float)MooseSwim.TINT[1], (float)MooseSwim.TINT[2], 1) };
@@ -488,6 +489,7 @@ namespace TerraMir
             Pollen();
             Wisp();
             Prick();
+            Shroom();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -604,6 +606,29 @@ namespace TerraMir
             m.vertices = v; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
             return m;
+        }
+
+        // updateBsg290's drawing (bsgD, bsgE, rotations YXZ; z mirrored: turns and pitches the other way): the squirrel (the trees'
+        // squirrel mesh) at its warped place, turned and pitched, at its size, casting a shadow; the mushrooms (the mushroom mesh) at
+        // their places, turned and tilted, sized, without shadows, as in the prototype
+        void Shroom()
+        {
+            var bs = View.SquirrelMushrooms;
+            if (bs == null || sqMesh == null || mushMesh == null) return;
+            bs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (bs.SqShown)
+            {
+                var a = bs.SqAt;
+                var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right);
+                Graphics.DrawMesh(sqMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            for (int k = 0; k < bs.NMush; k++)
+            {
+                var o = bs.MushAt[k];
+                var q = Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right);
+                bsgM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, Vector3.one * (float)o[5]);
+            }
+            if (bs.NMush > 0) Graphics.DrawMeshInstanced(mushMesh, 0, mat, bsgM, bs.NMush, null, ShadowCastingMode.Off, true);
         }
 
         // updateEzh295's drawing (ezhD, rotations YXZ; z mirrored: turns and pitches the other way, rolls stay, offsets along z
