@@ -80,23 +80,14 @@ namespace TerraMir.Core
             }
         }
 
-        // arr.sort(()=>Math.random()-.5) as V8 sorts (TimSort; under 64 items one run: CountAndMakeRun, then BinaryInsertionSort),
-        // each comparison one draw of coin (step U246). A list of 64 or more is not needed yet and throws
+        // arr.sort(()=>Math.random()-.5) as the prototype's browser sorts a short list (Chromium 157, where the golden answers come
+        // from: a binary insertion from the second item on, each comparison one draw of coin; node 22's V8 looks for a first run
+        // instead and differs). Checked against Chromium up to 12 items; a longer list throws (step U246)
         public static void CoinSort<T>(System.Collections.Generic.IList<T> a, Func<double> coin)
         {
             int n = a.Count;
-            if (n < 2) return;
-            if (n >= 64) throw new NotSupportedException("CoinSort: 64 or more items");
-            int run = 2;   // CountAndMakeRun(0, n)
-            bool desc = coin() - .5 < 0;
-            for (int i = 2; i < n; i++)
-            {
-                double o = coin() - .5;
-                if (desc ? o >= 0 : o < 0) break;
-                run++;
-            }
-            if (desc) for (int lo = 0, hi = run - 1; lo < hi; lo++, hi--) { var x = a[lo]; a[lo] = a[hi]; a[hi] = x; }
-            for (int start = run; start < n; start++)   // BinaryInsertionSort(0, run, n)
+            if (n > 12) throw new NotSupportedException("CoinSort: more than 12 items");
+            for (int start = 1; start < n; start++)
             {
                 int left = 0, right = start;
                 var pivot = a[start];

@@ -3,7 +3,7 @@
 // the scene alone; frames of .05 from t = 30): the thistle grows 5 s in, the flock comes 25 s in and leaves when its time is up; its
 // next visit is called 5 s after (the page would wait 150 to 250 s), and 25 s into it the evening (.7) sends it off; 3 s after that
 // the season turns (the summer phase under .5) and the thistle withers. The clump (cell, plants, heads), each visit's birds (heads
-// as V8 shuffles them, arcs), every bird's change of state and head, the scene's state, counts, the bits of down, the chronicle and
+// as the browser shuffles them, arcs), every bird's change of state and head, the scene's state, counts, the bits of down, the chronicle and
 // the message, and the instance matrices of the plants, heads, seed heads, birds, wings and down.
 using System.Collections.Generic;
 using NUnit.Framework;
@@ -518,10 +518,10 @@ namespace TerraMir.Tests
         }
 
         [Test]
-        public void TheCoinSortsAsV8()
+        public void TheCoinSortsAsChromium()
         {
-            // [0..8].sort(()=>Math.random()-.5) in the prototype's V8 with Math.random a Lehmer generator from 5, 77 and 2024
-            foreach (var c in new[] { new long[] { 5, 7, 4, 1, 5, 3, 8, 0, 2, 6, 82658645 }, new long[] { 77, 5, 4, 3, 2, 6, 1, 0, 8, 7, 250280411 }, new long[] { 2024, 8, 7, 6, 5, 4, 3, 2, 1, 0, 47646094 } })
+            // [0..8].sort(()=>Math.random()-.5) in Chromium 157 (the probe's browser) with Math.random a Lehmer generator from 5, 77 and 2024
+            foreach (var c in new[] { new long[] { 5, 5, 1, 0, 8, 3, 7, 4, 2, 6, 763960694 }, new long[] { 77, 3, 5, 2, 1, 0, 4, 7, 6, 8, 1272943133 }, new long[] { 2024, 4, 6, 3, 8, 2, 7, 1, 0, 5, 71462088 } })
             {
                 seed = c[0];
                 var a = new List<int> { 0, 1, 2, 3, 4, 5, 6, 7, 8 };

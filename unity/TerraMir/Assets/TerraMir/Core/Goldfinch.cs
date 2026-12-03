@@ -5,7 +5,7 @@
 // stands toward the camera, +9 if a child plays there, and a random share. It stays while the season lasts and the cell stays free,
 // else it withers (.5 a second) and goes once the flock is off. The flock may come by day (eve under .6), with no rain or storm
 // over .3 and the camera within 40, every 150 to 250 s (40 s in; 12 after a failed try): 4 to 6 birds fly in (2 to 2.8 s arcs from
-// 4 away, 1.5 up), each to its own head (the heads shuffled as V8 sorts with a coin), peck (a bob every .5 to 1 s; half the pecks
+// 4 away, 1.5 up), each to its own head (the heads shuffled as the browser sorts with a coin), peck (a bob every .5 to 1 s; half the pecks
 // loose one or two bits of down that drift with the wind for 4 s), flutter to a free head every 4 to 8 s and twitter; after 40 to 60
 // s, or when the weather or the hour turns, they fly off away from the view. Near the view: the chronicle and a message the first
 // time they sit. Nothing is saved.
