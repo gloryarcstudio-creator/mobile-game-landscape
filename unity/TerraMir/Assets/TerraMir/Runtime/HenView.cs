@@ -224,13 +224,13 @@ namespace TerraMir
             Gnaw();
             Sway();
             Paddle();
-            Flock();
+            Peckers();
         }
 
         // updateCrow87's drawing (z mirrored: turns about y and x go the other way, about z they stay): each crow turned,
         // pitched while it pecks and 1.6 times the size, casting a shadow; in the air its two wings flap at the shoulders
         // (.03 out, .075 up), without shadows
-        void Flock()
+        void Peckers()
         {
             var cw = View.Crows;
             if (cw == null || crowMesh == null || crowWingMesh == null) return;
