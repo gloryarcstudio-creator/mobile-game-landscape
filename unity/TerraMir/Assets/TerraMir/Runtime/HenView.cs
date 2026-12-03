@@ -83,6 +83,7 @@ namespace TerraMir
         Material dewBeadMat, dewGlintMat;   // step U247: the dew's beads (0xe6f6ff at .9) and glints (white at .95), unlit
         readonly Matrix4x4[] dewBM = new Matrix4x4[Dew.N], dewGM = new Matrix4x4[Dew.N / 2];
         Material grdMat;   // step U248: the sun shower's streaks, warm white at .78, unlit
+        Material[] cshMats; Mesh cshQuad;   // step U249: the cloud shadows (TerraMir/Shade, one alpha map each), a flat unit quad
         readonly Matrix4x4[] grdM = new Matrix4x4[SunShower.N];
         readonly MaterialPropertyBlock vypProps = new MaterialPropertyBlock();
         readonly Vector4[] kdrCatC = new Vector4[1];
@@ -493,6 +494,16 @@ namespace TerraMir
                 dewGlintMat = new Material(blob) { enableInstancing = true, renderQueue = 3001 }; dewGlintMat.SetVector(ColorId, new Vector4(1, 1, 1, .95f));
             }
             if (blob != null) { var sc = Lin(0xfff3cf); grdMat = new Material(blob) { enableInstancing = true, renderQueue = 3002 }; grdMat.SetVector(ColorId, new Vector4(sc.r, sc.g, sc.b, .78f)); }   // step U248
+            var shade = Shader.Find("TerraMir/Shade");   // step U249
+            if (shade != null)
+            {
+                var cc = Lin(CloudShadows.COLOR);
+                cshMats = new Material[CloudShadows.N];
+                for (int k = 0; k < CloudShadows.N; k++) { cshMats[k] = new Material(shade) { mainTexture = CshTex(k), renderQueue = 3006 }; cshMats[k].SetVector(ColorId, new Vector4(cc.r, cc.g, cc.b, 0)); }
+                cshQuad = new Mesh { vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f) },
+                                     uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
+                cshQuad.RecalculateBounds();
+            }
             if (blob != null) { var mc = Lin(0xe8e0c8); kzMothMat = new Material(blob) { enableInstancing = true }; kzMothMat.SetVector(ColorId, new Vector4(mc.r, mc.g, mc.b, 1)); }   // step U231
             if (blob != null)   // step U229: the poplar fluff, white at .85 in the air, 0xf4f4ec at .92 on the ground, unlit
             {
@@ -630,6 +641,7 @@ namespace TerraMir
             Thistles();
             Dewdrops();
             SunDrops();
+            Overcast();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -1453,6 +1465,37 @@ namespace TerraMir
                 pylSM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]);
             }
             if (py.NSpecks > 0) Graphics.DrawMeshInstanced(pylSpeckMesh, 0, pylSpeckMat, pylSM, py.NSpecks, null, ShadowCastingMode.Off, false);
+        }
+
+        // cshTex[v]: the canvas's alpha (CloudShadows.Alpha), its top row at v = 1 as three.js flips a canvas
+        static Texture2D CshTex(int v)
+        {
+            int n = CloudShadows.TEX;
+            var a = CloudShadows.Alpha(v);
+            var tx = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) px[(n - 1 - y) * n + x] = new Color(1, 1, 1, a[y * n + x]);
+            tx.SetPixels(px); tx.Apply();
+            return tx;
+        }
+
+        // updateCloudSh245's drawing (z mirrored: turns the other way; the quad's v runs with Unity's z, so the map lies mirrored as
+        // the world does): each shadow a flat quad turned and stretched (length along x, width along z), dark, over everything
+        void Overcast()
+        {
+            var cs = View.CloudShadows;
+            if (cs == null || cshMats == null || cshQuad == null) return;
+            cs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            var cc = Lin(CloudShadows.COLOR);
+            for (int k = 0; k < CloudShadows.N; k++)
+            {
+                if (!cs.Shown[k]) continue;
+                var o = cs.At[k];
+                cshMats[k].SetVector(ColorId, new Vector4(cc.r, cc.g, cc.b, (float)o[6]));
+                var m = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5]));
+                Graphics.DrawMesh(cshQuad, m, cshMats[k], 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
         }
 
         // pozTex: 64 × 16, white, a gradient along it (clear, .95 at .3, .8 at .65, clear), its alpha times a sine across it
