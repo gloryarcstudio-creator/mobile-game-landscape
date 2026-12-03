@@ -74,6 +74,7 @@ namespace TerraMir
         public Blackbird Blackbird { get; private set; }       // step U187: the blackbird
         public Kingfisher Kingfisher { get; private set; }     // step U188: the kingfisher
         public Wagtail Wagtail { get; private set; }           // step U189: the wagtail
+        public Oriole Oriole { get; private set; }             // step U190: the golden oriole
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -289,6 +290,7 @@ namespace TerraMir
             Blackbird = new Blackbird(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Storm = () => Weather.Cur == "storm", CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U187
             Kingfisher = new Kingfisher(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U188
             Wagtail = new Wagtail(Land, Lands, Folk) { Eve = () => EveningView.Eve, WetK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U189
+            Oriole = new Oriole(Land, Lands, Folk, Squirrels, Owl, Woodpecker, Cuckoo) { Eve = () => EveningView.Eve, WetK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, ChronOnce = Folk.ChronOnce };   // step U190
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
