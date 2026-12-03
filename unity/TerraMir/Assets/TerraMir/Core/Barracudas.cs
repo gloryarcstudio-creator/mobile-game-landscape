@@ -57,8 +57,8 @@ namespace TerraMir.Core
             for (int k = 0; k < NS; k++) SardAt[k] = new double[5];
         }
 
-        // brcLand(): the atoll's cells whose ground is over the water, within 11 of the lagoon's middle
-        List<double[]> LandPts()
+        // brcLand(): the atoll's cells whose ground is over the water, within 11 of the lagoon's middle (the squid's too)
+        public List<double[]> LandPts()
         {
             var c0 = krl.Lc; var L = new List<double[]>();
             for (int j = (int)Math.Floor(c0[1] - 11); j <= c0[1] + 11; j++)
