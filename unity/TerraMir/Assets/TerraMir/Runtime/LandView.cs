@@ -229,6 +229,7 @@ namespace TerraMir
         public Galago Galago { get; private set; }             // step U342: a galago leaping between two trees of the warm land's forest at dusk
         public Squid Squid { get; private set; }               // step U343: reef squid off the atoll inking and jetting away from a jack
         public Hyraxes Hyraxes { get; private set; }           // step U344: rock hyraxes on the Smoky Hill hiding from a black eagle
+        public SpinnerDolphins SpinnerDolphins { get; private set; }   // step U345: spinner dolphins off the atoll leaping and spinning
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -624,6 +625,7 @@ namespace TerraMir
             Galago = new Galago(Land, Lands, FishEagle, Porcupine, Leopard, Pangolin) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U342
             Squid = new Squid(Land, CoralReef, Tropicbirds, Barracudas, Seahorses, GiantClam, SeaKrait) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U343
             Hyraxes = new Hyraxes(Land, Lands, Agamas, Pangolin, Porcupine, Sunbirds, Leopard) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U344
+            SpinnerDolphins = new SpinnerDolphins(Land, Lands, CoralReef, Tropicbirds, Barracudas, Squid, Seahorses, GiantClam, SeaKrait) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U345
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
