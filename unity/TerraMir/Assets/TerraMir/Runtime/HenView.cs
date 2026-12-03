@@ -41,7 +41,7 @@
 // (Core/Dolphins, updateDolph77). Step U174: the beaver at a dug pond, its lodge, its trips for branches and the chips
 // (Core/Beaver, updateBeaver78). Step U175: the reeds on the banks of small ponds, swaying with the wind (Core/Reeds,
 // updateReeds82). Step U176: a pair of swans flying in to a small pond, swimming, feeding, bowing, with cygnets early in the
-// summer (Core/Swans, updateSwan85).
+// summer (Core/Swans, updateSwan85). Step U177: crows on the farm fields, kept off by a scarecrow (Core/Crows, updateCrow87).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -55,7 +55,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -63,7 +63,7 @@ namespace TerraMir
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N], crowM = new Matrix4x4[Crows.N], crowWM = new Matrix4x4[Crows.N * 2];
         readonly Vector4[] fbC = new Vector4[Feeders.N];
         readonly MaterialPropertyBlock fbProps = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
@@ -158,6 +158,8 @@ namespace TerraMir
                 else if (b.Type == "cygnet") cygMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "swan_fly") swanFlyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "swan_wing") swanWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "crow") crowMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "crow_wing") crowWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -222,6 +224,28 @@ namespace TerraMir
             Gnaw();
             Sway();
             Paddle();
+            Flock();
+        }
+
+        // updateCrow87's drawing (z mirrored: turns about y and x go the other way, about z they stay): each crow turned,
+        // pitched while it pecks and 1.6 times the size, casting a shadow; in the air its two wings flap at the shoulders
+        // (.03 out, .075 up), without shadows
+        void Flock()
+        {
+            var cw = View.Crows;
+            if (cw == null || crowMesh == null || crowWingMesh == null) return;
+            cw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            int nw = 0;
+            for (int i = 0; i < cw.Shown; i++)
+            {
+                var A = cw.At[i];
+                crowM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * 1.6f);
+                if (A[5] == 0) continue;
+                for (int s = 0; s < 2; s++)
+                    crowWM[nw++] = crowM[i] * Matrix4x4.Translate(new Vector3(s != 0 ? -.03f : .03f, .075f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)A[6] : (float)A[6]) * Mathf.Rad2Deg, Vector3.forward));
+            }
+            if (cw.Shown > 0) Graphics.DrawMeshInstanced(crowMesh, 0, mat, crowM, cw.Shown, null, ShadowCastingMode.On, true);
+            if (nw > 0) Graphics.DrawMeshInstanced(crowWingMesh, 0, mat, crowWM, nw, null, ShadowCastingMode.Off, false);
         }
 
         // updateSwan85's drawing (z mirrored: turns about y and x go the other way, about z they stay): on the water each swan
