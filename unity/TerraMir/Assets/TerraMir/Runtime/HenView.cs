@@ -49,7 +49,8 @@
 // from the meadow in a spiral, hanging high and singing, dropping into the grass (Core/Lark, updateLark113). Step U183: the
 // magpie that hops about near the view and carries off a glinting coin to a tree top (Core/Magpie, updateMagpie120). Step
 // U184: the nightingale singing on a bush on early summer evenings (Core/Nightingale, updateNight117). U185: the otter at a low
-// bank (Core/Otter, updateOtter118): floating on its back, diving, eating a fish on the bank.
+// bank (Core/Otter, updateOtter118): floating on its back, diving, eating a fish on the bank. U186: the kestrel hovering over
+// the meadow and diving for a vole (Core/Kestrel, updateKestrel148).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -63,7 +64,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -188,6 +189,11 @@ namespace TerraMir
                 else if (b.Type == "nightingale_wing") ngWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "otter") otMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "otter_fish") otFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kestrel") ksMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kestrel_tail") ksTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kestrel_wing_l") ksWingLMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kestrel_wing_r") ksWingRMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kestrel_vole") ksVoleMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -261,6 +267,7 @@ namespace TerraMir
             Shiny();
             Warble();
             Holt();
+            Hovering();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -278,6 +285,30 @@ namespace TerraMir
             Graphics.DrawMesh(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Throat > 0) Graphics.DrawMesh(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Fly) Graphics.DrawMesh(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateKestrel148's drawing (T·Ry·Rx·S at 1.7; z mirrored: both turn the other way); the wings on it at (±.018, .016, .008),
+        // turned ±wa about z (unchanged by the mirror), wsx wide; the tail at (0, .004, -.06), tipped tp, tsx wide; the vole beside
+        // it on the ground or .062 down in its claws. No shadows, as in the prototype
+        void Hovering()
+        {
+            var ks = View.Kestrel;
+            if (ks == null || ksMesh == null || ksTailMesh == null || ksWingLMesh == null || ksWingRMesh == null || ksVoleMesh == null) return;
+            ks.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!ks.Shown) return;
+            float s = (float)Kestrel.SCALE, rot = (float)ks.Rot;
+            var body = Matrix4x4.TRS(LandView.ToWorld(ks.X, ks.Y, ks.Z), Quaternion.AngleAxis(-rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ks.Pitch * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
+            Graphics.DrawMesh(ksMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            var wide = new Vector3((float)ks.Wsx, 1, 1);
+            Graphics.DrawMesh(ksWingLMesh, body * Matrix4x4.TRS(new Vector3(-.018f, .016f, -.008f), Quaternion.AngleAxis(-(float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(ksWingRMesh, body * Matrix4x4.TRS(new Vector3(.018f, .016f, -.008f), Quaternion.AngleAxis((float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(ksTailMesh, body * Matrix4x4.TRS(new Vector3(0, .004f, .06f), Quaternion.AngleAxis(-(float)ks.Tp * Mathf.Rad2Deg, Vector3.right), new Vector3((float)ks.Tsx, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ks.Vole == 1)
+            {
+                double sn = System.Math.Sin(ks.Rot), cs = System.Math.Cos(ks.Rot);
+                Graphics.DrawMesh(ksVoleMesh, Matrix4x4.TRS(LandView.ToWorld(ks.Gx + sn * .13 + cs * .04, ks.Gy + .004, ks.Gz + cs * .13 - sn * .04), Quaternion.AngleAxis(-(rot + 2.2f) * Mathf.Rad2Deg, Vector3.up), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            else if (ks.Vole == 2) Graphics.DrawMesh(ksVoleMesh, body * Matrix4x4.Translate(new Vector3(0, -.062f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateOtter118's drawing (otD, YXZ: pitch, yaw, then the roll; z mirrored: pitch and yaw turn the other way) at 1.6; the
