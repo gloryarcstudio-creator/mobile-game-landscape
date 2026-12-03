@@ -80,7 +80,7 @@ namespace TerraMir.Core
         public bool TreeOk(int c) => land.Obj[c] == Flora.T_TREE && !lands.Hidden(c) && Grown(c) > .9 && !(wvr.Init && wvr.C == c) && !(lns.Init && Guide.CellAt(land, lns.Tree[0], lns.Tree[1]) == c);
 
         // trunkAt(c): the trunk's foot [x, z, size]
-        double[] TrunkAt(int c)
+        public double[] TrunkAt(int c)
         {
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
