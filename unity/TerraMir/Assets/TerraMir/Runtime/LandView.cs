@@ -134,6 +134,7 @@ namespace TerraMir
         public Dew Dew { get; private set; }                   // step U247: dew on the morning grass
         public SunShower SunShower { get; private set; }       // step U248: a sun shower on a clear day
         public CloudShadows CloudShadows { get; private set; } // step U249: cloud shadows on a windy clear day
+        public Monarchs Monarchs { get; private set; }         // step U250: monarch butterflies streaming over the Far land
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -411,6 +412,7 @@ namespace TerraMir
             Dew = new Dew(Land, Lands, Folk, Sites) { Season = () => Weather.On, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U247
             SunShower = new SunShower(Land, Sites) { Season = () => Weather.On, Clear = () => Weather.Cur == "clear" && Weather.Kind == "clear", Eve = () => EveningView.Eve, WaterY = () => Waterwheel.WaterY(Time.time), WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, Rainbow = Rainbow, ChronOnce = Folk.ChronOnce };   // step U248
             CloudShadows = new CloudShadows(Land) { Eve = () => EveningView.Eve, Murk = () => Weather.Cur != "clear" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U249
+            Monarchs = new Monarchs(Land, Lands) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time), WindA = () => Tables.Wind.A, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U250
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
