@@ -87,6 +87,7 @@ namespace TerraMir
         public Puddling Puddling { get; private set; }         // step U200: butterflies drinking at the water
         public Raccoon Raccoon { get; private set; }           // step U201: the raccoon washing its food
         public Mobbing Mobbing { get; private set; }           // step U202: crows mobbing a kite
+        public Sousliks Sousliks { get; private set; }         // step U203: ground squirrels
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -315,6 +316,7 @@ namespace TerraMir
             Puddling = new Puddling(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ReedNear = (x, z) => Reeds != null && Reeds.List.Exists(r => TerraMath.JsHypot(r.X - x, r.Z - z) < 1.1), ChronOnce = Folk.ChronOnce };   // step U200
             Raccoon = new Raccoon(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U201
             Mobbing = new Mobbing(Land) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U202
+            Sousliks = new Sousliks(Land, Lands, Folk, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, BearWithin = (x, z, r) => Bear != null && Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r, ChronOnce = Folk.ChronOnce };   // step U203
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
