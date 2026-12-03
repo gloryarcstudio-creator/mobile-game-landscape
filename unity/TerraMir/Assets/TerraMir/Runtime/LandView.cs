@@ -173,6 +173,7 @@ namespace TerraMir
         public Sloth Sloth { get; private set; }               // step U286: a sloth climbing down a Far land tree
         public BurrowingOwls BurrowingOwls { get; private set; }   // step U287: burrowing owls at their burrows on the Far land meadow
         public Harpy Harpy { get; private set; }               // step U288: a harpy eagle feeding its chick in a Far land tree
+        public SmokingHill SmokingHill { get; private set; }   // step U289: the smoking hill of the warm land
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -508,6 +509,7 @@ namespace TerraMir
             Coatis.SycAt = () => BurrowingOwls.C;   // the coatis keep 2.5 from the owls
             Harpy = new Harpy(Land, Lands, Toucans, Capuchins, GoldenTrees, Howlers) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U288
             Harpy.SlothAt = () => Sloth.Tree >= 0 ? new[] { Sloth.X, Sloth.Z } : null;   // the nest keeps 3 from the sloth's tree
+            SmokingHill = new SmokingHill(Land, Lands) { Eve = () => EveningView.Eve, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U289
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
