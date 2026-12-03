@@ -76,12 +76,12 @@ namespace TerraMir.Core
         // drfOk()
         bool Ok() => lands.LandOpen(5) && (Eve != null ? Eve() : 0) < .75 && !((WetK != null ? WetK() : 0) > .3) && CamDist() < 38;
 
-        // a meadow place within 12 of the view (drfSite's and rhaSite's search): the best by distance, on the screen, the meadow round
+        // a meadow place within 12 of the view (cx, cz) (drfSite's and rhaSite's search): the best by distance, on the screen, the meadow round
         // and a fixed hash; none nearer than away to (ax, az) when given; at least need of the 5 × 5 round it at its height
-        public bool Search(int need, int salt, bool avoid, double ax, double az, out double bx, out double bz, out int bh)
+        public bool Search(double cx, double cz, Func<double, double, double, double[]> project, int need, int salt, bool avoid, double ax, double az, out double bx, out double bz, out int bh)
         {
             bx = bz = 0; bh = 0;
-            bool found = false; double bs = -1e9, cx = CamX(), cz = CamZ();
+            bool found = false; double bs = -1e9;
             int ci = (int)Math.Floor(cx), cj = (int)Math.Floor(cz);
             for (int j = cj - 12; j <= cj + 12; j++)
                 for (int i = ci - 12; i <= ci + 12; i++)
@@ -98,9 +98,9 @@ namespace TerraMir.Core
                             if (Cell(a, b, land.Heights[c])) o++;
                     if (o < need) continue;
                     bool onScr = false;
-                    if (Project != null)
+                    if (project != null)
                     {
-                        var v = Project(i + .5, land.SampleY(i + .5, j + .5), j + .5);
+                        var v = project(i + .5, land.SampleY(i + .5, j + .5), j + .5);
                         onScr = v[2] < 1 && Math.Abs(v[0]) < .8 && Math.Abs(v[1]) < .75;
                     }
                     double sc = -d + (onScr ? 8 : 0) + o * .3 + TerraMath.Hash(i + salt, j) * .3;
@@ -114,7 +114,7 @@ namespace TerraMir.Core
         {
             Why = "";
             if (!lands.LandOpen(5)) { Why = "closed"; return false; }
-            if (!Search(12, 378, false, 0, 0, out double bx, out double bz, out int bh)) { Why = "nomeadow"; return false; }
+            if (!Search(CamX(), CamZ(), Project, 12, 378, false, 0, 0, out double bx, out double bz, out int bh)) { Why = "nomeadow"; return false; }
             if (!Has || TerraMath.JsHypot(bx - Cx, bz - Cz) > .01)
             {
                 Has = true; Cx = bx; Cz = bz; Ch = bh; K = 0; Sites++;
