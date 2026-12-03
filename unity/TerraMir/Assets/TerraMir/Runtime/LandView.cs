@@ -50,6 +50,7 @@ namespace TerraMir
         public Fox Fox { get; private set; }                   // step U163: the fox mousing on the meadows
         public Dogs Dogs { get; private set; }                 // step U164: the dogs at the doghouses
         public Grasshoppers Grasshoppers { get; private set; } // step U165: the grasshoppers in the summer grass
+        public Snails Snails { get; private set; }             // step U166: the snails after the rain
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -231,6 +232,7 @@ namespace TerraMir
             Fox = new Fox(Land, Folk, Hares) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U163
             Dogs = new Dogs(Land, Lands, Folk, Kids) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Lifted = () => Decor.Lifted, ChronOnce = Folk.ChronOnce };   // step U164
             Grasshoppers = new Grasshoppers(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U165
+            Snails = new Snails(Land, Lands, Sites) { Raining = () => Weather.IsRain, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U166
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
