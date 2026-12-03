@@ -42,6 +42,7 @@
 // (Core/Beaver, updateBeaver78). Step U175: the reeds on the banks of small ponds, swaying with the wind (Core/Reeds,
 // updateReeds82). Step U176: a pair of swans flying in to a small pond, swimming, feeding, bowing, with cygnets early in the
 // summer (Core/Swans, updateSwan85). Step U177: crows on the farm fields, kept off by a scarecrow (Core/Crows, updateCrow87).
+// Step U178: a brown bear with cubs at a forest edge (Core/Bear, updateBear84).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -55,7 +56,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -160,6 +161,7 @@ namespace TerraMir
                 else if (b.Type == "swan_wing") swanWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "crow") crowMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "crow_wing") crowWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bear") bearMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -225,6 +227,24 @@ namespace TerraMir
             Sway();
             Paddle();
             Peckers();
+            Roam();
+        }
+
+        // updateBear84's drawing (z mirrored: turns about y and x go the other way): the bear and its cubs turned and sized,
+        // the bear reared about its hind feet (0, 0, -.11) or its head down about its neck (0, .1, .11); all cast shadows
+        void Roam()
+        {
+            var br = View.Bear;
+            if (br == null || bearMesh == null) return;
+            br.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int i = 0; i < br.Shown; i++)
+            {
+                var P = br.At[i];
+                var m = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)P[4]);
+                if (P[5] > .001) m = m * Matrix4x4.Translate(new Vector3(0, 0, .11f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)P[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, 0, -.11f));
+                else if (P[6] != 0) m = m * Matrix4x4.Translate(new Vector3(0, .1f, -.11f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)P[6] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.1f, .11f));
+                Graphics.DrawMesh(bearMesh, m, mat, 0);
+            }
         }
 
         // updateCrow87's drawing (z mirrored: turns about y and x go the other way, about z they stay): each crow turned,
