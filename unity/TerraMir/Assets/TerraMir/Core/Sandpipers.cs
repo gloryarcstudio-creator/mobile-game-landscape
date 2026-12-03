@@ -76,7 +76,8 @@ namespace TerraMir.Core
         int CellAt(double x, double z) => land.Idx((int)TerraMath.Clamp(Math.Floor(x), 0, land.W - 1), (int)TerraMath.Clamp(Math.Floor(z), 0, land.H - 1));
 
         // lowShore(c): a level-2 cell with no bridge by open water that is not hidden
-        bool LowShore(int c)
+        bool LowShore(int c) => LowShore(land, lands, sites, c);
+        internal static bool LowShore(LandShape land, Lands lands, Construction sites, int c)
         {
             if (c < 0 || land.Heights[c] != 2 || land.BridgeAt[c] != 0) return false;
             int i = c % land.W, j = c / land.W;
@@ -98,7 +99,8 @@ namespace TerraMir.Core
         }
 
         // waterRot(c): toward the first water below, right, above or left of it; else a quarter turn from the cell's hash
-        double WaterRot(int c)
+        double WaterRot(int c) => WaterRot(land, sites, c);
+        internal static double WaterRot(LandShape land, Construction sites, int c)
         {
             int i = c % land.W, j = c / land.W;
             int[] di = { 0, 1, 0, -1 }, dj = { 1, 0, -1, 0 };
