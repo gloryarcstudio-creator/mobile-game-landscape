@@ -91,13 +91,20 @@ namespace TerraMir.Core
             return Life(land.Idx(i, j));
         }
 
-        // agmFar(x, z): 0 when far enough, else what is too near (5 a scene, 6 the spring, 7 the lake, 8 the brook; Why's places)
-        public int Far(double x, double z)
+        // agmFar's list of the other warm-land scenes' spots (the porcupine's dkbFar adds to it)
+        public List<double[]> Pts()
         {
             var P = skt.FarPts();
             if (skt.Init) P.Add(skt.C);
             if (shk.Init) P.Add(new[] { shk.X, shk.Z });
             if (bbn.Init) P.Add(new[] { bbn.X, bbn.Z });
+            return P;
+        }
+
+        // agmFar(x, z): 0 when far enough, else what is too near (5 a scene, 6 the spring, 7 the lake, 8 the brook; Why's places)
+        public int Far(double x, double z)
+        {
+            var P = Pts();
             foreach (var p in P) if (TerraMath.JsHypot(x - p[0], z - p[1]) < 3) return 5;
             double tx = spring.C != null ? spring.C[0] : 36.5, tz = spring.C != null ? spring.C[1] : 115.5;
             if (TerraMath.JsHypot(x - tx, z - tz) < 2.5) return 6;

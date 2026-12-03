@@ -87,7 +87,7 @@ namespace TerraMir.Core
         }
 
         // nktTree(x, z, R): the trees within R [cell, distance]
-        List<double[]> Trees(double x, double z, double R)
+        public List<double[]> Trees(double x, double z, double R)
         {
             var o = new List<double[]>(); int n = (int)Math.Ceiling(R);
             for (int b = -n; b <= n; b++)
