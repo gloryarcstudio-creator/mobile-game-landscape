@@ -46,7 +46,8 @@
 // rooting at a forest edge, the clods they throw up and the dug patches they leave (Core/Boar, updateBoar91). Step U180: a cow
 // at each of the first four farms, grazing, ambling and mooing, its tail swishing (Core/Cows, updateCow106). Step U181: the
 // cuckoo calling on a tree top near the view early in the summer (Core/Cuckoo, updateCuckoo110). Step U182: the skylark rising
-// from the meadow in a spiral, hanging high and singing, dropping into the grass (Core/Lark, updateLark113).
+// from the meadow in a spiral, hanging high and singing, dropping into the grass (Core/Lark, updateLark113). Step U183: the
+// magpie that hops about near the view and carries off a glinting coin to a tree top (Core/Magpie, updateMagpie120).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -60,7 +61,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -176,6 +177,10 @@ namespace TerraMir
                 else if (b.Type == "cuckoo_wing") ckWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lark") lkMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lark_wing") lkWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "magpie") mpMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "magpie_wing") mpWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "magpie_coin") mpCoinMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "magpie_spark") mpSparkMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -246,6 +251,29 @@ namespace TerraMir
             Moo();
             KuKu();
             Trill();
+            Shiny();
+        }
+
+        // updateMagpie120's drawing (mpD, YXZ: pitch, then yaw; z mirrored: both turn the other way) at 1.4, the wings while it
+        // flies; the coin in its beak (.027, .108 along the head at 1.4, turned flat) or lying in the grass at 1.3; the glint, unlit,
+        // facing the camera and turning. No shadows, as in the prototype
+        void Shiny()
+        {
+            var mg = View.Magpie;
+            if (mg == null || mpMesh == null || mpWingMesh == null || mpCoinMesh == null || mpSparkMesh == null) return;
+            mg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!mg.Shown) return;
+            var pos = LandView.ToWorld(mg.X, mg.Y, mg.Z);
+            var q = Quaternion.AngleAxis(-(float)mg.Yaw * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)mg.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Magpie.SCALE;
+            Graphics.DrawMesh(mpMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (mg.Fly) Graphics.DrawMesh(mpWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)mg.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (mg.Coin == 2)
+                Graphics.DrawMesh(mpCoinMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.Translate(new Vector3(0, .027f * s, -.108f * s)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.right)) * Matrix4x4.Scale(Vector3.one * 1.1f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            else if (mg.Coin == 1)
+                Graphics.DrawMesh(mpCoinMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.CoinY, mg.Cz), Quaternion.identity, Vector3.one * 1.3f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (mg.Spark && Camera.main != null)
+                Graphics.DrawMesh(mpSparkMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.SparkY, mg.Cz), Camera.main.transform.rotation * Quaternion.AngleAxis((float)mg.SparkRz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)mg.SparkS), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateLark113's drawing (lkD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2.1; the wings while
