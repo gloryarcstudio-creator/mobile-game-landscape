@@ -738,11 +738,16 @@ namespace TerraMir.Tests
         static double[] RY(double a) { double c = System.Math.Cos(a), s = System.Math.Sin(a); return new double[] { c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1 }; }
         static double[] RZ(double a) { double c = System.Math.Cos(a), s = System.Math.Sin(a); return new double[] { c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }; }
 
-        // Object3D.lookAt for a mesh: its z toward the target, x = up × z, y = z × x
+        // Object3D.lookAt for a mesh: its z toward the target, x = up × z, y = z × x (Matrix4.lookAt's nudge when z is straight up)
         static double[] Look(double[] from, double[] to)
         {
             double zx = to[0] - from[0], zy = to[1] - from[1], zz = to[2] - from[2], zl = System.Math.Sqrt(zx * zx + zy * zy + zz * zz);
             zx /= zl; zy /= zl; zz /= zl;
+            if (zz * zz + zx * zx == 0)
+            {
+                zz += .0001; zl = System.Math.Sqrt(zx * zx + zy * zy + zz * zz);   // straight up: three.js nudges z
+                zx /= zl; zy /= zl; zz /= zl;
+            }
             double xx = zz, xy = 0, xz = -zx, xl = System.Math.Sqrt(xx * xx + xz * xz);
             xx /= xl; xz /= xl;
             double yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
