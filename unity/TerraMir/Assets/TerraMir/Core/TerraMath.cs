@@ -25,6 +25,18 @@ namespace TerraMir.Core
             return Math.Sqrt(sum) * max;
         }
 
+        // Math.hypot(a, b, c), as V8 computes it (Kahan sum of the squares scaled by the largest)
+        public static double JsHypot(double a, double b, double c)
+        {
+            double x = Math.Abs(a), y = Math.Abs(b), z = Math.Abs(c), max = Math.Max(x, Math.Max(y, z));
+            if (double.IsInfinity(max)) return double.PositiveInfinity;
+            if (double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z)) return double.NaN;
+            if (max == 0) return 0;
+            double sum = 0, comp = 0;
+            foreach (double v in new[] { x, y, z }) { double n = v / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p; }
+            return Math.Sqrt(sum) * max;
+        }
+
         // const sstep = (a,b,x) => { const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
         public static double SStep(double a, double b, double x)
         {
