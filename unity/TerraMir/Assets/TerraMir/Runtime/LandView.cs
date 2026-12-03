@@ -244,6 +244,7 @@ namespace TerraMir
         public GhostCrabs GhostCrabs { get; private set; }     // step U357: ghost crabs dashing about the atoll's beach
         public Aardvark Aardvark { get; private set; }         // step U358: an aardvark digging for ants at dusk
         public GlowingSurf GlowingSurf { get; private set; }   // step U359: the atoll's surf glowing blue at dusk
+        public Serval Serval { get; private set; }             // step U360: a serval pouncing in tall grass
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -654,6 +655,7 @@ namespace TerraMir
             GhostCrabs = new GhostCrabs(Land, Lands, Hatchlings, SeaKrait, Tropicbirds, CoconutCrab, FiddlerCrabs, FlyingFoxes) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U357
             Aardvark = new Aardvark(Land, Lands, Sunbirds, Mongooses) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U358
             GlowingSurf = new GlowingSurf(Land, Lands, Hatchlings, GhostCrabs, SeaKrait, Tropicbirds, CoconutCrab, FiddlerCrabs, FlyingFoxes) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U359
+            Serval = new Serval(Land, Lands, Sunbirds, Mongooses, Aardvark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U360
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
