@@ -34,7 +34,7 @@ namespace TerraMir.Core
         public bool On, Said;
         public string St = "off";                   // off, fly, dry, fold, enter, swim, dive, under, up, gulp, climb
         public string Next = "";                    // where a flight ends: land, gone
-        public int S = -1, Qx, Qz = 1, Nw = 3, Dives, Fishes, Goal = 2, N;
+        public int S = -1, Qx, Qz = 1, Nw = 3, Dives, Fishes, Goal = 2, N;   // q: turned to doubles before it is negated (the page's -0)
         public double Cool = 40, U, Dur = 1, Gy, X, Y, Z, Sx, Sy, Sz, Tx, Ty, Tz, Rot, Flap, Fish, Life, Max = 70, Rip, WingK;
         public double[] Pe = new double[2];
         // drawn: bkD (YXZ: pitch, the turn) at its place (warped on the bank), 1.7; the wings at (0, .095, 0), the second
@@ -132,7 +132,7 @@ namespace TerraMir.Core
             Qx = DIRS[(int)b[2]][0]; Qz = DIRS[(int)b[2]][1];
             double pex = si + .5 + Qx * .32, pez = sj + .5 + Qz * .32, gy = land.StandY(pex, pez), side = Rand() < .5 ? 1 : -1;
             On = true; S = s; Nw = (int)b[3]; Pe = new[] { pex, pez }; Gy = gy; Dives = 0; Fishes = 0; Goal = 2 + (int)Math.Floor(Rand() * 2); Life = 0;
-            Max = 60 + Rand() * 25; Said = false; Fish = 0; WingK = 0; Rot = Math.Atan2(-Qx, -Qz);
+            Max = 60 + Rand() * 25; Said = false; Fish = 0; WingK = 0; Rot = Math.Atan2(-(double)Qx, -(double)Qz);
             X = pex + Qx * 6 + Qz * side * 2; Z = pez + Qz * 6 + Qx * side * 2; Y = wy + .7;
             Fly(pex, gy, pez, 2.8, "land");
             N++;
@@ -177,7 +177,7 @@ namespace TerraMir.Core
                 {
                     if (Next == "land")
                     {
-                        Y = Gy; St = "dry"; U = 0; Dur = 7 + Rand() * 3; Rot = Math.Atan2(-Qx, -Qz) + (Rand() - .5) * .8;
+                        Y = Gy; St = "dry"; U = 0; Dur = 7 + Rand() * 3; Rot = Math.Atan2(-(double)Qx, -(double)Qz) + (Rand() - .5) * .8;
                         if (near && !Said)
                         {
                             Said = true;
@@ -273,7 +273,7 @@ namespace TerraMir.Core
             {
                 double k = Sm(e);
                 X = Sx + (Pe[0] - Sx) * k; Z = Sz + (Pe[1] - Sz) * k; Y = Sy + (Gy - Sy) * k + Math.Sin(Math.PI * e) * .1; pitch = -.6 * Math.Sin(Math.PI * e); wing = e < .7 ? 1 : 0;
-                if (e >= 1) { St = "dry"; U = 0; Dur = 5 + Rand() * 3; Dives = 0; Goal = 2 + (int)Math.Floor(Rand() * 2); Rot = Math.Atan2(-Qx, -Qz) + (Rand() - .5) * .8; }
+                if (e >= 1) { St = "dry"; U = 0; Dur = 5 + Rand() * 3; Dives = 0; Goal = 2 + (int)Math.Floor(Rand() * 2); Rot = Math.Atan2(-(double)Qx, -(double)Qz) + (Rand() - .5) * .8; }
             }
             if (St == "fly" || St == "swim" || St == "enter")
             {
