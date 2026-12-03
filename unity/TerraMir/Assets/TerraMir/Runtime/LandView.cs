@@ -59,6 +59,7 @@ namespace TerraMir
         public Murmur Murmur { get; private set; }             // step U172: the starlings' murmuration
         public Dolphins Dolphins { get; private set; }         // step U173: the dolphins
         public Beaver Beaver { get; private set; }             // step U174: the beaver at a dug pond
+        public Reeds Reeds { get; private set; }               // step U175: the reeds at small ponds
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -259,6 +260,7 @@ namespace TerraMir
             Murmur = new Murmur { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U172
             Dolphins = new Dolphins(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, Ripple = FishJumps.Ripple, Drops = Drops, ChronOnce = Folk.ChronOnce };   // step U173
             Beaver = new Beaver(Land, Lands, Sites, Decor, Lilies) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Ripple = FishJumps.Ripple, Splash = (x, z) => Dolphins.Splash(x, z, Waterwheel.WaterY(Time.time)), ChronOnce = Folk.ChronOnce };   // step U174
+            Reeds = new Reeds(Land, Lands) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U175
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89

@@ -39,7 +39,8 @@
 // first duck in early summer (Core/Ducklings, updateDucklings). Step U172: the starlings' murmuration on late summer evenings
 // (Core/Murmur, updateMurmur), a flock of dots ahead of the camera. Step U173: the dolphins leaping in the sea near the view
 // (Core/Dolphins, updateDolph77). Step U174: the beaver at a dug pond, its lodge, its trips for branches and the chips
-// (Core/Beaver, updateBeaver78).
+// (Core/Beaver, updateBeaver78). Step U175: the reeds on the banks of small ponds, swaying with the wind (Core/Reeds,
+// updateReeds82).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -53,7 +54,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -61,7 +62,7 @@ namespace TerraMir
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N];
         readonly Vector4[] fbC = new Vector4[Feeders.N];
         readonly MaterialPropertyBlock fbProps = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
@@ -151,6 +152,7 @@ namespace TerraMir
                 else if (b.Type == "beaver_branch") bvBrMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "beaver_lodge") bvLodgeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "beaver_chip") bvChMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "reed") reedMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -213,6 +215,22 @@ namespace TerraMir
             Swirl();
             Dive();
             Gnaw();
+            Sway();
+        }
+
+        // updateReeds82's drawing: each clump (XYZ: x and y turn the other way, z stays) at its size; no shadows
+        void Sway()
+        {
+            var rd = View.Reeds;
+            if (rd == null || reedMesh == null) return;
+            rd.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int i = 0; i < rd.Shown; i++)
+            {
+                var P = rd.At[i];
+                var q = Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)P[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)P[5] * Mathf.Rad2Deg, Vector3.forward);
+                reedM[i] = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), q, new Vector3((float)P[6], (float)P[7], (float)P[8]));
+            }
+            if (rd.Shown > 0) Graphics.DrawMeshInstanced(reedMesh, 0, mat, reedM, rd.Shown, null, ShadowCastingMode.Off, false);
         }
 
         // updateBeaver78's drawing: the lodge turned about y (z mirrored: the other way); the beaver (dummy, YXZ: pitch, turn, 0;
