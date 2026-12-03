@@ -179,6 +179,7 @@ namespace TerraMir
         public HermitCrabs HermitCrabs { get; private set; }   // step U292: hermit crabs on the atoll's shore
         public FieryBrook FieryBrook { get; private set; }     // step U293: the fiery brook on the smoking hill
         public Chameleon Chameleon { get; private set; }       // step U294: a chameleon at the warm land's forest edge
+        public ReefShark ReefShark { get; private set; }       // step U295: a reef shark in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -520,6 +521,7 @@ namespace TerraMir
             HermitCrabs = new HermitCrabs(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U292
             FieryBrook = new FieryBrook(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U293
             Chameleon = new Chameleon(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U294 (no rhino or warthogs yet)
+            ReefShark = new ReefShark(Land, CoralReef) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U295
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;

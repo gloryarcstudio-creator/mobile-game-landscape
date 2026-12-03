@@ -100,7 +100,7 @@ namespace TerraMir.Core
         }
 
         // krlPick(): a random lagoon cell, or -1
-        int Pick() => Cells.Count > 0 ? Cells[(int)Math.Floor(Rand() * Cells.Count)] : -1;
+        public int Pick() => Cells.Count > 0 ? Cells[(int)Math.Floor(Rand() * Cells.Count)] : -1;
 
         // krlSchools()
         public void Schools()
