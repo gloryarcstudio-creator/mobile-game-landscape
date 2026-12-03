@@ -219,6 +219,7 @@ namespace TerraMir
         public Sunbirds Sunbirds { get; private set; }         // step U332: sunbirds at a lion's-ear shrub on the warm land
         public CleanerStation CleanerStation { get; private set; }   // step U333: a grouper at the wrasses' cleaner station in the atoll's lagoon
         public Porcupine Porcupine { get; private set; }       // step U334: a porcupine chasing off a jackal in a warm-land clearing
+        public Seahorses Seahorses { get; private set; }       // step U335: seahorses dancing in a seagrass tuft in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -603,6 +604,7 @@ namespace TerraMir
             Sunbirds = new Sunbirds(Land, Lands, Folk, Meerkats, Agamas) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U332
             CleanerStation = new CleanerStation(Land, CoralReef, ReefShark, MorayEel, ClownFish, Dugong, Parrotfish, GardenEels, GobyShrimp, Lionfish, MantisShrimp, Triggerfish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U333
             Porcupine = new Porcupine(Land, Lands, Agamas, Sunbirds, FishEagle, WarmSpring, FieryBrook) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U334
+            Seahorses = new Seahorses(Land, CoralReef, ReefShark, Dugong, Parrotfish, CleanerStation) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U335
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
