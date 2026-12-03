@@ -47,7 +47,8 @@
 // at each of the first four farms, grazing, ambling and mooing, its tail swishing (Core/Cows, updateCow106). Step U181: the
 // cuckoo calling on a tree top near the view early in the summer (Core/Cuckoo, updateCuckoo110). Step U182: the skylark rising
 // from the meadow in a spiral, hanging high and singing, dropping into the grass (Core/Lark, updateLark113). Step U183: the
-// magpie that hops about near the view and carries off a glinting coin to a tree top (Core/Magpie, updateMagpie120).
+// magpie that hops about near the view and carries off a glinting coin to a tree top (Core/Magpie, updateMagpie120). Step
+// U184: the nightingale singing on a bush on early summer evenings (Core/Nightingale, updateNight117).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -61,7 +62,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -181,6 +182,9 @@ namespace TerraMir
                 else if (b.Type == "magpie_wing") mpWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "magpie_coin") mpCoinMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "magpie_spark") mpSparkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "nightingale") ngMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "nightingale_throat") ngThroatMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "nightingale_wing") ngWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -252,6 +256,24 @@ namespace TerraMir
             KuKu();
             Trill();
             Shiny();
+            Warble();
+        }
+
+        // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
+        // out .024 up and .08 ahead; the wings, turned only, while it flies. No shadows, as in the prototype
+        void Warble()
+        {
+            var ng = View.Nightingale;
+            if (ng == null || ngMesh == null || ngThroatMesh == null || ngWingMesh == null) return;
+            ng.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!ng.Shown) return;
+            var pos = LandView.ToWorld(ng.X, ng.Y, ng.Z);
+            var turn = Quaternion.AngleAxis(-(float)ng.Rot * Mathf.Rad2Deg, Vector3.up);
+            var q = turn * Quaternion.AngleAxis(-(float)ng.Pitch * Mathf.Rad2Deg, Vector3.right);
+            float s = (float)Nightingale.SCALE;
+            Graphics.DrawMesh(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ng.Throat > 0) Graphics.DrawMesh(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ng.Fly) Graphics.DrawMesh(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateMagpie120's drawing (mpD, YXZ: pitch, then yaw; z mirrored: both turn the other way) at 1.4, the wings while it
