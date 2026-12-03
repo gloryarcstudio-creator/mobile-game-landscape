@@ -246,6 +246,7 @@ namespace TerraMir
         public GlowingSurf GlowingSurf { get; private set; }   // step U359: the atoll's surf glowing blue at dusk
         public Serval Serval { get; private set; }             // step U360: a serval pouncing in tall grass
         public YellowTangs YellowTangs { get; private set; }   // step U361: yellow tangs grazing on the atoll's outer reef
+        public ManOWars ManOWars { get; private set; }         // step U365: a fleet of Portuguese man o' war drifting off the atoll
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
         public Gazelles Gazelles { get; private set; }         // step U364: Thomson's gazelles grazing and stotting on the Smoky Hill
@@ -661,6 +662,7 @@ namespace TerraMir
             GlowingSurf = new GlowingSurf(Land, Lands, Hatchlings, GhostCrabs, SeaKrait, Tropicbirds, CoconutCrab, FiddlerCrabs, FlyingFoxes) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U359
             Serval = new Serval(Land, Lands, Sunbirds, Mongooses, Aardvark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U360
             YellowTangs = new YellowTangs(Land, CoralReef, ReefShark, Barracudas, SeaKrait, Hatchlings, GhostCrabs, GlowingSurf, Squid, Tropicbirds, SpinnerDolphins, Sunfish, Tuna, Shearwaters, Sailfish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U361
+            ManOWars = new ManOWars(Land, CoralReef, Tropicbirds, Barracudas, SpinnerDolphins, Sunfish, Tuna, Shearwaters, Sailfish, Squid, YellowTangs) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U365
             Cheetahs = new Cheetahs(Land, Lands, Agamas, Hyraxes, Klipspringers) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U362
             CoralSpawning = new CoralSpawning(Land, CoralReef, ReefShark, GiantClam, ClownFish, CleanerStation, Seahorses, GardenEels) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U363
             Gazelles = new Gazelles(Land, Lands, Agamas, Hyraxes, Klipspringers, Cheetahs) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U364
