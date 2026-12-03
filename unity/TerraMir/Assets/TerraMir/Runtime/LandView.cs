@@ -213,6 +213,7 @@ namespace TerraMir
         public FishEagle FishEagle { get; private set; }       // step U326: an African fish eagle by the warm land's lake
         public FiddlerCrabs FiddlerCrabs { get; private set; } // step U327: fiddler crabs waving at their burrows on the atoll's beach
         public Jacanas Jacanas { get; private set; }           // step U328: jacanas on lily pads in the warm land's lake
+        public Triggerfish Triggerfish { get; private set; }   // step U329: a triggerfish blowing over sea urchins in the atoll's lagoon
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -585,6 +586,7 @@ namespace TerraMir
             Lionfish = new Lionfish(Land, CoralReef, ReefShark, MorayEel, ClownFish, Dugong, Parrotfish, GardenEels, GobyShrimp) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U321
             BeeEaters = new BeeEaters(Land, Lands, Meerkats, SecretaryBird) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U322
             MantisShrimp = new MantisShrimp(Land, CoralReef, ReefShark, MorayEel, ClownFish, Dugong, Parrotfish, GardenEels, GobyShrimp, Lionfish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U323
+            Triggerfish = new Triggerfish(Land, CoralReef, ReefShark, MorayEel, ClownFish, Dugong, Parrotfish, GardenEels, GobyShrimp, Lionfish, MantisShrimp) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U329
             Baboons = new Baboons(Land, Lands, Meerkats, BeeEaters) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U324
             FlyingFoxes = new FlyingFoxes(Land, Lands, CoconutCrab) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U325
             FishEagle = new FishEagle(Land, Lands, Folk, Elephants, Hippo, Weavers, Lioness, Hornbill, BeeEaters) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U326
