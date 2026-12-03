@@ -145,6 +145,7 @@ namespace TerraMir
         public Bustards Bustards { get; private set; }         // step U258: great bustards displaying on a Far land meadow
         public Rheas Rheas { get; private set; }               // step U259: a rhea father running with his chicks on a Far land meadow
         public Octopus Octopus { get; private set; }           // step U260: an octopus that inks and jets in the southern shallows
+        public Brook Brook { get; private set; }               // step U261: the mountain brook of the Far land
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -433,6 +434,7 @@ namespace TerraMir
             Bustards = new Bustards(Land, Lands) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U258
             Rheas = new Rheas(Land, Lands, Bustards) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U259
             Octopus = new Octopus(Land, Lands, Sites, Starfish) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U260
+            Brook = new Brook(Land, Lands) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Busy = () => Surface.Moving, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U261
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
