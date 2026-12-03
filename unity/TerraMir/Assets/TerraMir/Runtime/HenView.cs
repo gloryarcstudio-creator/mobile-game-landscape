@@ -52,6 +52,7 @@
 // bank (Core/Otter, updateOtter118): floating on its back, diving, eating a fish on the bank. U186: the kestrel hovering over
 // the meadow and diving for a vole (Core/Kestrel, updateKestrel148). U187: the blackbird pulling a worm out of the lawn
 // (Core/Blackbird, updateBlackbird149). U188: the kingfisher on its twig over the water (Core/Kingfisher, updateKingfisher130).
+// U189: the wagtail running on the shore and snapping midges (Core/Wagtail, updateWagtail181).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -65,7 +66,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -202,6 +203,10 @@ namespace TerraMir
                 else if (b.Type == "kingfisher_wing") kgWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kingfisher_fish") kgFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kingfisher_twig") kgTwigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wagtail") wgMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wagtail_tail") wgTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wagtail_wing") wgWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wagtail_midge") wgMidgeMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -278,6 +283,7 @@ namespace TerraMir
             Hovering();
             Thrush();
             Halcyon();
+            Wagging();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -295,6 +301,25 @@ namespace TerraMir
             Graphics.DrawMesh(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Throat > 0) Graphics.DrawMesh(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Fly) Graphics.DrawMesh(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateWagtail181's drawing (wgD, YXZ: pitch, the turn; z mirrored: both the other way) at the warped place, 1.5; the tail
+        // on it at (0, .062, -.05) (z mirrored) tipped by wag; the wings while it flies or snaps, flicking; the midge, unlit. No
+        // shadows, as in the prototype
+        void Wagging()
+        {
+            var wg = View.Wagtail;
+            if (wg == null || wgMesh == null || wgTailMesh == null || wgWingMesh == null || wgMidgeMesh == null) return;
+            wg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!wg.Shown) return;
+            float s = (float)Wagtail.SCALE;
+            var pos = LandView.ToWorld(wg.X + TerraMath.Wdx(wg.X, wg.Z), wg.Y, wg.Z + TerraMath.Wdz(wg.X, wg.Z));
+            var q = Quaternion.AngleAxis(-(float)wg.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)wg.Pitch * Mathf.Rad2Deg, Vector3.right);
+            var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
+            Graphics.DrawMesh(wgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(wgTailMesh, body * Matrix4x4.TRS(new Vector3(0, .062f, .05f), Quaternion.AngleAxis(-(float)wg.Wag * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (wg.Flap) Graphics.DrawMesh(wgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)wg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (wg.Mid) Graphics.DrawMesh(wgMidgeMesh, Matrix4x4.Translate(LandView.ToWorld(wg.Midge[0], wg.Midge[1], wg.Midge[2])), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateKingfisher130's drawing (kgD, YXZ: pitch, yaw; z mirrored: both the other way) at the warped place, 1.5, casting
