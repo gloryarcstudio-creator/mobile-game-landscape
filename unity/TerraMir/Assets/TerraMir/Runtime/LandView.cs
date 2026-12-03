@@ -130,6 +130,7 @@ namespace TerraMir
         public Bittern Bittern { get; private set; }           // step U243: a bittern booms in the reeds
         public Badger Badger { get; private set; }             // step U244: a badger comes out of its sett at dusk
         public Lynx Lynx { get; private set; }                 // step U245: a lynx at the forest edge at dusk
+        public Goldfinch Goldfinch { get; private set; }       // step U246: goldfinches on a thistle in late summer
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -403,6 +404,7 @@ namespace TerraMir
             Bittern = new Bittern(Land, Lands, Folk, Sites, Reeds) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) < .3, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindS = () => Tables.Wind.S, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U243
             Badger = new Badger(Land, Folk, Bear, Boar) { Season = () => true, Eve = () => EveningView.Eve, RainK = () => Weather.Cur == "rain" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U244
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
+            Goldfinch = new Goldfinch(Land, Lands, Folk, Sites) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .5, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, KidPlays = c => Kids.List.Exists(h => h.Play == c), ChronOnce = Folk.ChronOnce };   // step U246
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
