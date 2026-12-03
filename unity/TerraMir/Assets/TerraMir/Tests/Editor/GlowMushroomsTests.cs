@@ -226,8 +226,11 @@ namespace TerraMir.Tests
             distV = 40;
             for (int q = 0; q < 40; q++) gm.Update(.05, 92 + q * .05);
             Assert.AreEqual(0, gm.K); Assert.AreEqual(0, gm.NMush); Assert.AreEqual(-99, gm.Cx);
-            lands.Open[7] = false; gm.Update(.05, 95);
-            Assert.AreEqual(0, gm.Cells.Count);
+            distV = 20;
+            for (int q = 0; q < 10; q++) gm.Update(.05, 95 + q * .05);
+            Assert.Greater(gm.NMush, 0); Assert.AreEqual(2, gm.Scans);
+            lands.Open[7] = false; gm.Update(.05, 96);
+            Assert.AreEqual(0, gm.Cells.Count); Assert.AreEqual(0, gm.NMush); Assert.AreEqual(0, gm.K);
         }
     }
 }
