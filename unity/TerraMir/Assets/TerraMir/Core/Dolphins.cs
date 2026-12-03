@@ -105,7 +105,7 @@ namespace TerraMir.Core
         }
 
         // dlpSplash(x, z): two ripples and eight drops thrown up and out
-        void Splash(double x, double z, double wl)
+        public void Splash(double x, double z, double wl)
         {
             Ripple?.Invoke(x, z); Ripple?.Invoke(x + .1, z - .07);
             if (ReducedMotion) return;

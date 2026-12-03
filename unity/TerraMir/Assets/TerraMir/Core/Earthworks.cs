@@ -41,6 +41,7 @@ namespace TerraMir.Core
         public Func<List<int>, string> GateLast;   // gateLast70 from Construction (step U92): the inn's last gate stays free
         public EarthMode Mode = EarthMode.Extend;
         public int Brush = 1;           // 1 or 3
+        public int Version;             // goes up each time new levels are made real (part of the prototype's wv)
         public EarthOp Op { get; private set; }
         public event Action<string, bool> Toast;  // message, bad
         public event Action<int, string> Dug;     // confirmOp('earth'): cells lowered, the cache's gift or ""
@@ -285,7 +286,7 @@ namespace TerraMir.Core
                 thumps.Add(new Thump { C = c, T = (k++) * .035 });
             }
             if (loot.Length > 0) Toast?.Invoke("Под землёй нашёлся старый тайник: " + loot, false);
-            ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null;
+            ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null; Version++;
             Dug?.Invoke(dug, loot);
             return true;
         }

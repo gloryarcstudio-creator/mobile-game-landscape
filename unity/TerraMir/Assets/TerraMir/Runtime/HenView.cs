@@ -38,7 +38,8 @@
 // sparrows coming to the bird feeders by day (Core/Feeders, updateFeeders), tinted brown. Step U171: the ducklings behind the
 // first duck in early summer (Core/Ducklings, updateDucklings). Step U172: the starlings' murmuration on late summer evenings
 // (Core/Murmur, updateMurmur), a flock of dots ahead of the camera. Step U173: the dolphins leaping in the sea near the view
-// (Core/Dolphins, updateDolph77).
+// (Core/Dolphins, updateDolph77). Step U174: the beaver at a dug pond, its lodge, its trips for branches and the chips
+// (Core/Beaver, updateBeaver78).
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -52,7 +53,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh;
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
@@ -60,7 +61,7 @@ namespace TerraMir
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
-        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N];
+        readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS];
         readonly Vector4[] fbC = new Vector4[Feeders.N];
         readonly MaterialPropertyBlock fbProps = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
@@ -146,6 +147,10 @@ namespace TerraMir
                 else if (b.Type == "feeder_bird") fbMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "duckling") dlMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dolphin") dlpMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "beaver") bvMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "beaver_branch") bvBrMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "beaver_lodge") bvLodgeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "beaver_chip") bvChMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -207,6 +212,35 @@ namespace TerraMir
             Trail();
             Swirl();
             Dive();
+            Gnaw();
+        }
+
+        // updateBeaver78's drawing: the lodge turned about y (z mirrored: the other way); the beaver (dummy, YXZ: pitch, turn, 0;
+        // x and y turn the other way) 1.5 times the size, the branch on the same matrix while it carries it; all three cast
+        // shadows. The chips (XYZ: x and y turn the other way, z stays), sized as they fly, cast none
+        void Gnaw()
+        {
+            var bv = View.Beaver;
+            if (bv == null || bvMesh == null || bvLodgeMesh == null) return;
+            double t = Time.time;
+            bv.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
+            if (!bv.LodgeShown) return;
+            var L = bv.LodgeAt;
+            Graphics.DrawMesh(bvLodgeMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0);
+            if (!bv.Shown) return;
+            var A = bv.At;
+            var q = Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right);
+            var body = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)Beaver.SCALE);
+            Graphics.DrawMesh(bvMesh, body, mat, 0);
+            if (bv.Carry && bvBrMesh != null) Graphics.DrawMesh(bvBrMesh, body, mat, 0);
+            if (bv.Chips == 0 || bvChMesh == null) return;
+            for (int i = 0; i < bv.Chips; i++)
+            {
+                var C = bv.ChipAt[i];
+                var cq = Quaternion.AngleAxis(-(float)C[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)C[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)C[5] * Mathf.Rad2Deg, Vector3.forward);
+                bvChM[i] = Matrix4x4.TRS(LandView.ToWorld(C[0], C[1], C[2]), cq, Vector3.one * (float)C[6]);
+            }
+            Graphics.DrawMeshInstanced(bvChMesh, 0, mat, bvChM, bv.Chips, null, ShadowCastingMode.Off, false);
         }
 
         // updateDolph77's drawing (dummy, YXZ: pitch, turn, 0; z mirrored: x and y turn the other way), 1.35 times the size,
