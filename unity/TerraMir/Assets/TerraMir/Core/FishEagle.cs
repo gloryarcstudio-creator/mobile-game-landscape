@@ -67,7 +67,7 @@ namespace TerraMir.Core
         }
 
         // treeTop(c): the top of the crown, swayed by the wind
-        double[] TreeTop(int c)
+        public double[] TreeTop(int c)
         {
             var tr = TrunkAt(c); double x = tr[0], z = tr[1];
             return new[] { x + TerraMath.Wdx(x, z), land.CurY[c] + 1.31 * tr[2], z + TerraMath.Wdz(x, z) };
