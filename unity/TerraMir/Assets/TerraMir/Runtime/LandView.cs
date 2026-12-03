@@ -124,6 +124,7 @@ namespace TerraMir
         public Puffins Puffins { get; private set; }           // step U237: puffins on a sea bank fly out for fish
         public Glider Glider { get; private set; }             // step U238: a flying squirrel glides from tree to tree at dusk
         public Swifts Swifts { get; private set; }             // step U239: swifts race screaming over the roofs at dusk
+        public Woodcock Woodcock { get; private set; }         // step U240: a woodcock rodes over the trees at dusk
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -391,6 +392,7 @@ namespace TerraMir
             Puffins = new Puffins(Land, Lands, Folk, Sites) { Season = () => true, Eve = () => EveningView.Eve, Storm = () => Weather.Cur == "storm", RainK = () => Weather.Cur == "rain" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U237
             Glider = new Glider(Land, Lands, Folk, Squirrels, Nuthatch) { Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U238
             Swifts = new Swifts(Land, Lands, Sites) { Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" || Weather.Cur == "fog" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U239
+            Woodcock = new Woodcock(Land, Squirrels) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) < .25, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U240
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
