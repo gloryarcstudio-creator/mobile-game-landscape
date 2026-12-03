@@ -67,7 +67,7 @@ namespace TerraMir
 
         Mesh mesh, roMesh, wingMesh, tkMesh, tkFanMesh, tkWingMesh, hareMesh, deerMesh, antlerMesh;
         readonly Matrix4x4[] deerM = new Matrix4x4[DeerHerd.N], antlerM = new Matrix4x4[1];
-        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh, pylCloudMesh, pylSpeckMesh, bogCoreMesh, vsmSegMesh, vsmStreakMesh, vsmCloudMesh, vsmSprayMesh, vsmRingMesh, mdzBellMesh, mdzArmMesh, tphAirMesh, tphGroundMesh, ppzMesh, ppzWingMesh, ppzSeedMesh, ppzFlakeMesh, kzMesh, kzThroatMesh, kzWingMesh, kzMothMesh, brdMesh, brdHeadMesh, brdCheekMesh, brdTailMesh, brdSeedMesh, brdStumpMesh, brdHoleMesh, sovMesh, sovHeadMesh, sovBranchMesh, sovWingMesh, sovPreyMesh, bgvHoleMesh, bgvMesh, bgvWingMesh, bgvWingLMesh, sdpMesh, sdpWingMesh, sdpFoamMesh, gglMesh, gglWingMesh, gglDuckMesh, gglHoleMesh, pfnMesh, pfnWingMesh, pfnFishMesh, pfnHoleMesh, ltgMesh, ltgWingMesh, ltgHoleMesh, sfMesh, vdkMesh, vdkWLMesh, vdkWRMesh, zhMesh, zhWingMesh, uzBeadMesh, uzHeadMesh, uzTongueMesh, vypLegsMesh, vypBodyMesh, vypNeckMesh, vypWingMesh, vypRingMesh, bdgMesh, bdgSettMesh, lxMesh, lxLegMesh, thPlantMesh, thHeadMesh, thSeedMesh, gfMesh, gfWLMesh, gfWRMesh, gfDownMesh, dewBeadMesh, dewGlintMesh, grdMesh, mnrMesh, mnrWRMesh, mnrWLMesh, albMesh, albWingMesh, prbDropMesh, prbFoamMesh, mntMesh, mntFinMesh, mntDropMesh, lrbMesh, lrbFinMesh, lrbDropMesh, mzvStarMesh, mzvAnMesh;
+        Mesh catMesh, catTailMesh, sheepMesh, duckMesh, doveMesh, sqMesh, swMesh, heronMesh, heronWingMesh, dfMesh, dfWingMesh, wpMesh, wpWingMesh, guMesh, guWingMesh, lilyMesh, frogMesh, storkMesh, storkFlyMesh, owlMesh, owlEyeMesh, batMesh, hogMesh, hogAppleMesh, foxMesh, foxMouseMesh, dogMesh, dogTailMesh, grsMesh, snailMesh, beeMesh, mushMesh, amaMesh, skyMesh, fbMesh, dlMesh, dlpMesh, bvMesh, bvBrMesh, bvLodgeMesh, bvChMesh, reedMesh, swanMesh, cygMesh, swanFlyMesh, swanWingMesh, crowMesh, crowWingMesh, bearMesh, bbSowMesh, bbPigMesh, bbDirtMesh, bbPatchMesh, cowMesh, cowTailMesh, ckMesh, ckWingMesh, lkMesh, lkWingMesh, mpMesh, mpWingMesh, mpCoinMesh, mpSparkMesh, ngMesh, ngThroatMesh, ngWingMesh, otMesh, otFishMesh, ksMesh, ksTailMesh, ksWingLMesh, ksWingRMesh, ksVoleMesh, drMesh, drWingMesh, drWormMesh, kgMesh, kgWingMesh, kgFishMesh, kgTwigMesh, wgMesh, wgTailMesh, wgWingMesh, wgMidgeMesh, ivMesh, ivWingMesh, udMesh, udCrestMesh, udWingMesh, udGrubMesh, krMesh, krClawMesh, bkMesh, bkWingMesh, bkFishMesh, vbMesh, vbWingMesh, vbPuffMesh, vbPatchMesh, lwMesh, lwWingMesh, fzMesh, fzWingMesh, vdMesh, trnMesh, trnWingMesh, trnFishMesh, trnDropMesh, ospMesh, ospWingMesh, ospFeetMesh, ospFishMesh, ospDropMesh, pdMesh, entMesh, entHeadMesh, entTailMesh, entLegMesh, entFoodMesh, entDropMesh, vrkMesh, vrkWingMesh, vrkCrowMesh, vrkCrowWingMesh, susMesh, susMoundMesh, kvrMesh, kvrWingMesh, chgMesh, chgHeadMesh, chgWeedMesh, chgDropMesh, lswMesh, lswHeadMesh, lswAntMesh, lswDropMesh, kpsMesh, kpsTailMesh, kpsDropMesh, mgdWingMesh, mgdBoneMesh, roeDoeMesh, roeFawnMesh, roeRumpMesh, roeNeckMesh, roeHeadMesh, roeLegMesh, plkMesh, plkHeadMesh, plkPouchMesh, plkWingMesh, plkFishMesh, plkDropMesh, dtpFeetMesh, dtpDropMesh, gagMesh, gagHeadMesh, gagWingMesh, gagDropMesh, lysMesh, lysWRMesh, lysWLMesh, lysFtMesh, lysDrMesh, crpMesh, crpHeadMesh, crpLegMesh, crpLogMesh, crpDropMesh, pvlMesh, pvlFeatherMesh, pvlHenMesh, pvlHenHeadMesh, kdrDogMesh, kdrDogTailMesh, lgkMesh, lgkWRMesh, lgkWLMesh, lgkTwigMesh, lgkFrogMesh, lgkSacMesh, lgkDropMesh, tchCloudMesh, tchStreakMesh, tchVeilMesh, tchRingMesh, pylCloudMesh, pylSpeckMesh, bogCoreMesh, vsmSegMesh, vsmStreakMesh, vsmCloudMesh, vsmSprayMesh, vsmRingMesh, mdzBellMesh, mdzArmMesh, tphAirMesh, tphGroundMesh, ppzMesh, ppzWingMesh, ppzSeedMesh, ppzFlakeMesh, kzMesh, kzThroatMesh, kzWingMesh, kzMothMesh, brdMesh, brdHeadMesh, brdCheekMesh, brdTailMesh, brdSeedMesh, brdStumpMesh, brdHoleMesh, sovMesh, sovHeadMesh, sovBranchMesh, sovWingMesh, sovPreyMesh, bgvHoleMesh, bgvMesh, bgvWingMesh, bgvWingLMesh, sdpMesh, sdpWingMesh, sdpFoamMesh, gglMesh, gglWingMesh, gglDuckMesh, gglHoleMesh, pfnMesh, pfnWingMesh, pfnFishMesh, pfnHoleMesh, ltgMesh, ltgWingMesh, ltgHoleMesh, sfMesh, vdkMesh, vdkWLMesh, vdkWRMesh, zhMesh, zhWingMesh, uzBeadMesh, uzHeadMesh, uzTongueMesh, vypLegsMesh, vypBodyMesh, vypNeckMesh, vypWingMesh, vypRingMesh, bdgMesh, bdgSettMesh, lxMesh, lxLegMesh, thPlantMesh, thHeadMesh, thSeedMesh, gfMesh, gfWLMesh, gfWRMesh, gfDownMesh, dewBeadMesh, dewGlintMesh, grdMesh, mnrMesh, mnrWRMesh, mnrWLMesh, albMesh, albWingMesh, prbDropMesh, prbFoamMesh, mntMesh, mntFinMesh, mntDropMesh, lrbMesh, lrbFinMesh, lrbDropMesh, mzvStarMesh, mzvAnMesh, ltsPadMesh, ltsCupMesh, ltsStkMesh, ltsPetMesh, ltsRecMesh, ltsDropMesh;
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
         readonly Vector4[] kvrCatC = new Vector4[1];
         readonly Matrix4x4[] kdrCatM = new Matrix4x4[1], kdrTailM = new Matrix4x4[1];   // step U219: the cat up a tree, grey
@@ -92,6 +92,8 @@ namespace TerraMir
         Material mzvMat;   // step U255: the starfish and the anemones, each in its own colour (SmoothTint on flat normals)
         readonly Matrix4x4[] mzvSM = new Matrix4x4[Starfish.NS], mzvAM = new Matrix4x4[Starfish.NA];
         readonly Vector4[] mzvSC = new Vector4[Starfish.NS], mzvAC = new Vector4[Starfish.NA];
+        Material ltsDropMat;   // step U256: the drop rolling on a lotus leaf, pale blue, unlit
+        readonly Matrix4x4[] ltsPM = new Matrix4x4[Lotuses.C * 2], ltsCM = new Matrix4x4[Lotuses.C * 2], ltsSM = new Matrix4x4[Lotuses.C * 2 + Lotuses.H], ltsTM = new Matrix4x4[Lotuses.H * Lotuses.PET], ltsRM = new Matrix4x4[Lotuses.H];
         readonly MaterialPropertyBlock mzvSProps = new MaterialPropertyBlock(), mzvAProps = new MaterialPropertyBlock();
         readonly Matrix4x4[] prbDM = new Matrix4x4[Surf.MAX_DROPS], prbFM = new Matrix4x4[Surf.MAX_WAVES * Surf.PUFFS];   // step U252
         readonly Matrix4x4[] mnrBM = new Matrix4x4[Monarchs.N], mnrWM = new Matrix4x4[Monarchs.N], mnrLM = new Matrix4x4[Monarchs.N];   // step U250
@@ -460,6 +462,12 @@ namespace TerraMir
                 else if (b.Type == "flying_fish_drop") lrbDropMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "starfish") mzvStarMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "anemone") mzvAnMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_pad") ltsPadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_cup") ltsCupMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_stalk") ltsStkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_petal") ltsPetMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_pod") ltsRecMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lotus_drop") ltsDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -522,6 +530,7 @@ namespace TerraMir
                 var dc = Lin(0xe6f6ff); dewBeadMat = new Material(blob) { enableInstancing = true, renderQueue = 3001 }; dewBeadMat.SetVector(ColorId, new Vector4(dc.r, dc.g, dc.b, .9f));
                 dewGlintMat = new Material(blob) { enableInstancing = true, renderQueue = 3001 }; dewGlintMat.SetVector(ColorId, new Vector4(1, 1, 1, .95f));
             }
+            if (blob != null) { var lc = Lin(0xe8f6ff); ltsDropMat = new Material(blob) { enableInstancing = true }; ltsDropMat.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, 1)); }   // step U256
             if (blob != null) { var mc = Lin(0xf2fbff); mntDropMat = new Material(blob) { enableInstancing = true }; mntDropMat.SetVector(ColorId, new Vector4(mc.r, mc.g, mc.b, 1)); }   // step U253
             if (blob != null) { var pc = Lin(0xf4fbff); prbDropMat = new Material(blob) { enableInstancing = true }; prbDropMat.SetVector(ColorId, new Vector4(pc.r, pc.g, pc.b, 1)); }   // step U252
             if (blob != null) { var sc = Lin(0xfff3cf); grdMat = new Material(blob) { enableInstancing = true, renderQueue = 3002 }; grdMat.SetVector(ColorId, new Vector4(sc.r, sc.g, sc.b, .78f)); }   // step U248
@@ -679,6 +688,7 @@ namespace TerraMir
             MantaLeaps();
             FishGlide();
             Shallows();
+            LotusLake();
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -1671,6 +1681,47 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(mzvAnMesh, 0, mzvMat, mzvAM, Starfish.NA, mzvAProps, ShadowCastingMode.Off, true);
             var c = sf.CrabAt;
             Graphics.DrawMesh(krMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateLts388's drawing (z mirrored: turns about y and x go the other way, about z the same): floating leaves, raised cups on
+        // stalks, the flower heads' stalks (a unit box stood on its foot, stretched), petals and seed pods; the drop unlit
+        void LotusLake()
+        {
+            var lt = View.Lotuses;
+            if (lt == null || ltsPadMesh == null || ltsCupMesh == null || ltsStkMesh == null || ltsPetMesh == null || ltsRecMesh == null) return;
+            lt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < lt.NPad; k++)
+            {
+                var o = lt.PadAt[k];
+                ltsPM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
+            }
+            if (lt.NPad > 0) Graphics.DrawMeshInstanced(ltsPadMesh, 0, mat, ltsPM, lt.NPad, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lt.NCup; k++)
+            {
+                var o = lt.CupAt[k];
+                ltsCM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
+            }
+            if (lt.NCup > 0) Graphics.DrawMeshInstanced(ltsCupMesh, 0, mat, ltsCM, lt.NCup, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lt.NStk; k++)
+            {
+                var o = lt.StkAt[k];
+                ltsSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3(1, (float)o[5], 1));
+            }
+            if (lt.NStk > 0) Graphics.DrawMeshInstanced(ltsStkMesh, 0, mat, ltsSM, lt.NStk, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lt.NPet; k++)
+            {
+                var o = lt.PetAt[k];
+                ltsTM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
+            }
+            if (lt.NPet > 0) Graphics.DrawMeshInstanced(ltsPetMesh, 0, mat, ltsTM, lt.NPet, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lt.NRec; k++)
+            {
+                var o = lt.RecAt[k];
+                ltsRM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
+            }
+            if (lt.NRec > 0) Graphics.DrawMeshInstanced(ltsRecMesh, 0, mat, ltsRM, lt.NRec, null, ShadowCastingMode.Off, true);
+            if (lt.DropShown && ltsDropMesh != null && ltsDropMat != null)
+                Graphics.DrawMesh(ltsDropMesh, Matrix4x4.TRS(LandView.ToWorld(lt.DropAt[0], lt.DropAt[1], lt.DropAt[2]), Quaternion.identity, Vector3.one), ltsDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateCloudSh245's drawing (z mirrored: turns the other way; the quad's v runs with Unity's z, so the map lies mirrored as
