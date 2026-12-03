@@ -36,7 +36,8 @@
 // mushrooms and fly agarics by the trees after heavy rain (Core/Mushrooms, updateMushes), growing in and shrinking away.
 // Step U169: the five birds wheeling high over the village (Core/SkyBirds, updateBirds), gone in the rain. Step U170: the
 // sparrows coming to the bird feeders by day (Core/Feeders, updateFeeders), tinted brown. Step U171: the ducklings behind the
-// first duck in early summer (Core/Ducklings, updateDucklings).
+// first duck in early summer (Core/Ducklings, updateDucklings). Step U172: the starlings' murmuration on late summer evenings
+// (Core/Murmur, updateMurmur), a flock of dots ahead of the camera.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -54,6 +55,8 @@ namespace TerraMir
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
         Mesh mothMesh; Material mothMat;
+        Mesh murMesh; Material murMat;
+        readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         readonly Matrix4x4[] dogM = new Matrix4x4[Dogs.N], dogTM = new Matrix4x4[Dogs.N];
         readonly Vector4[] dogC = new Vector4[Dogs.N];
         readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N];
@@ -151,6 +154,7 @@ namespace TerraMir
             eyeMat = new Material(eyes != null ? eyes : shader);
             if (blob != null) { dfWingMat = new Material(blob) { enableInstancing = true }; dfWingMat.SetVector(ColorId, new Vector4(1, 1, 1, .45f)); }
             if (blob != null) { mothMat = new Material(blob) { enableInstancing = true }; mothMesh = Dot(.0351f, 10); }   // step U162: the moths
+            if (blob != null) { murMat = new Material(blob) { enableInstancing = true }; murMesh = Dot(.5f, 8); }   // step U172: the starlings
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
 
@@ -199,6 +203,31 @@ namespace TerraMir
             Soar();
             Peck();
             Trail();
+            Swirl();
+        }
+
+        // updateMurmur's drawing: the flock ahead of the camera, its centre D along the way through the screen point (murV, from
+        // ScreenX, .42), each bird at centre + right * x + up * y + murV * z; each a dot facing the camera, 2.6 pixels across
+        // whatever the distance (sizeAttenuation false), 0x22242a at .9 × murK's opacity, no shadows
+        void Swirl()
+        {
+            var mur = View.Murmur;
+            if (mur == null || murMat == null) return;
+            mur.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            var cam = Camera.main;
+            if (!mur.Shown || cam == null) return;
+            var tr = cam.transform;
+            Vector3 v = cam.ViewportPointToRay(new Vector3((float)(mur.ScreenX + 1) * .5f, (float)(Murmur.SCREEN_Y + 1) * .5f, 0)).direction, r = tr.right, u = tr.up;
+            var c0 = tr.position + v * (float)mur.D;
+            float px = 2.6f * 2f * (float)mur.D * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height);
+            for (int k = 0; k < Murmur.N; k++)
+            {
+                var L = mur.Local[k];
+                murM[k] = Matrix4x4.TRS(c0 + r * (float)L[0] + u * (float)L[1] + v * (float)L[2], tr.rotation, Vector3.one * px);
+            }
+            var c = Lin(0x22242a);
+            murMat.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)(.9 * mur.K)));
+            Graphics.DrawMeshInstanced(murMesh, 0, murMat, murM, Murmur.N, null, ShadowCastingMode.Off, false);
         }
 
         // updateDucklings' drawing (dummy): turned about y (z mirrored: the other way), sized by dlK; they cast shadows

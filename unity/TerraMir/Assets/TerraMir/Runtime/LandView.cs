@@ -56,6 +56,7 @@ namespace TerraMir
         public SkyBirds SkyBirds { get; private set; }         // step U169: the birds over the village
         public Feeders Feeders { get; private set; }           // step U170: the birds at the feeders
         public Ducklings Ducklings { get; private set; }       // step U171: the ducklings
+        public Murmur Murmur { get; private set; }             // step U172: the starlings' murmuration
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -243,6 +244,7 @@ namespace TerraMir
             SkyBirds = new SkyBirds { RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U169
             Feeders = new Feeders(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0 };   // step U170
             Ducklings = new Ducklings(Ducks) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), ChronOnce = Folk.ChronOnce };   // step U171
+            Murmur = new Murmur { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U172
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
