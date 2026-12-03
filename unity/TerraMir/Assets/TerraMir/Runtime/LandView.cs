@@ -170,6 +170,7 @@ namespace TerraMir
         public Macaws Macaws { get; private set; }             // step U283: scarlet macaws at a clay lick on the Far land bank
         public Howlers Howlers { get; private set; }           // step U284: howler monkeys roaring in the Far land trees
         public RiverDolphins RiverDolphins { get; private set; }   // step U285: pink river dolphins in the Far land lake
+        public Sloth Sloth { get; private set; }               // step U286: a sloth climbing down a Far land tree
         public FirePits FirePits { get; private set; }     // step U50: the fire pits in the evening
         public Pastimes Pastimes { get; private set; }     // step U51: the axes and the telescopes
         public Tables Tables { get; private set; }         // step U52: the checkers and the samovar
@@ -476,7 +477,7 @@ namespace TerraMir
             Ibises = new Ibises(Land, Lands, Sites, Bustards, Capybaras) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U275
             Toucans = new Toucans(Land, Lands, Folk) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U276
             Capuchins = new Capuchins(Land, Lands, Bustards, Toucans) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U277
-            Toucans.CapuchinsAt = () => Capuchins.C; Toucans.Taken = c => Capuchins.Holds(c) || Howlers != null && Howlers.Holds(c);   // the toucans keep 6 from the capuchins' grove and off their trees
+            Toucans.CapuchinsAt = () => Capuchins.C; Toucans.Taken = c => Capuchins.Holds(c) || Howlers != null && Howlers.Holds(c) || Sloth != null && Sloth.Holds(c);   // the toucans keep 6 from the capuchins' grove and off their trees
             Tapirs = new Tapirs(Land, Lands, Sites, Bustards, Capybaras) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U278
             Tapirs.IbisPatchAt = () => Ibises.L && Ibises.P != null ? new[] { Ibises.P.X, Ibises.P.Z } : null; Tapirs.AnvilAt = () => Capuchins.Anv;
             Ibises.TapirsAt = () => Tapirs.E;   // the ibises keep 4 from the tapirs' shore
@@ -495,8 +496,9 @@ namespace TerraMir
             Macaws.IbisPatchAt = () => Ibises.P != null ? new[] { Ibises.P.X, Ibises.P.Z } : null; Macaws.TapirsAt = () => Tapirs.E; Macaws.JaguarAt = () => Jaguar.C; Macaws.JaguarWalk = () => Jaguar.P;
             Jaguar.MacawsAt = () => Macaws.C;   // the jaguar keeps 4 from the lick
             Howlers = new Howlers(Land, Lands, Toucans, Capuchins, GoldenTrees) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U284
-            Capuchins.Taken = c => Howlers.Holds(c);   // the capuchins (and the toucans, above) keep off the howlers' trees
+            Capuchins.Taken = c => Howlers.Holds(c) || Sloth != null && Sloth.Holds(c);   // the capuchins (and the toucans, above) keep off the howlers' trees
             RiverDolphins = new RiverDolphins(Land, Lands, Capybaras, Lotuses) { WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U285
+            Sloth = new Sloth(Land, Lands, Toucans, Capuchins, GoldenTrees, Howlers) { StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, ChronOnce = Folk.ChronOnce };   // step U286
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
