@@ -124,6 +124,8 @@ namespace TerraMir
         Mesh drkRingMesh; Material drkRingMat;   // step U424: the rings at the drinking deer's muzzles (0xf4fbff at .55, see-through)
         Mesh rdnWoodMesh, rdnStoneMesh, rdnBubMesh, rdnPoolMesh; Material rdnPoolMat, rdnBubMat;   // step U425: the spring (its pool streaked like the brook at .92; rings 0xf4fbff at .6)
         readonly Matrix4x4[] rdnSM = new Matrix4x4[BrookSpring.STONES], rdnWM = new Matrix4x4[1];
+        Mesh gslMesh; readonly Matrix4x4[] gslM = new Matrix4x4[GreySeals.N]; readonly Vector4[] gslC = new Vector4[GreySeals.N];   // step U426: the grey seals
+        readonly MaterialPropertyBlock gslProps = new MaterialPropertyBlock();   // step U426: each seal's tint by its place
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1319,6 +1321,7 @@ namespace TerraMir
                 else if (b.Type == "rdn_wood") rdnWoodMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rdn_stone") rdnStoneMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rdn_bub") rdnBubMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gsl_seal") gslMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1332,6 +1335,8 @@ namespace TerraMir
             bclProps.SetVectorArray(ColorId, bclC);
             for (int kd = 0; kd < RedDeer.N; kd++) derC[kd] = new Vector4((float)RedDeer.COL[kd][0], (float)RedDeer.COL[kd][1], (float)RedDeer.COL[kd][2], 1);   // step U419: linear
             derProps.SetVectorArray(ColorId, derC); derAProps.SetVectorArray(ColorId, derAC);
+            for (int kg = 0; kg < GreySeals.N; kg++) gslC[kg] = new Vector4((float)GreySeals.COL[kg][0], (float)GreySeals.COL[kg][1], (float)GreySeals.COL[kg][2], 1);   // step U426: linear
+            gslProps.SetVectorArray(ColorId, gslC);
             var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
             var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
             eyeMat = new Material(eyes != null ? eyes : shader);
@@ -1781,6 +1786,7 @@ namespace TerraMir
             TroutLeap();   // step U423
             DeerAtBrook();   // step U424
             SpringPool();   // step U425
+            SealsLie();   // step U426
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5850,6 +5856,18 @@ namespace TerraMir
             for (int k = 0; k < sp.NStone; k++) rdnSM[k] = ThreeM(sp.StoneM[k]);
             if (sp.NStone > 0) Graphics.DrawMeshInstanced(rdnStoneMesh, 0, mat, rdnSM, sp.NStone, null, ShadowCastingMode.On, true);
             for (int k = 0; k < sp.NB; k++) Graphics.DrawMesh(rdnBubMesh, ThreeM(sp.BubM[k]), rdnBubMat != null ? rdnBubMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // updateGsl358's drawing (step U426): the seals (the v65 seal mesh) at their three.js matrices (z mirrored), each tinted by its
+        // place in the group (linear, SmoothTint); they cast shadows, as in the prototype
+        void SealsLie()
+        {
+            var gs = View.GreySeals;
+            if (gs == null || gslMesh == null || mzvMat == null) return;
+            gs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!gs.Shown) return;
+            for (int k = 0; k < gs.NB; k++) gslM[k] = ThreeM(gs.SealM[k]);
+            Graphics.DrawMeshInstanced(gslMesh, 0, mzvMat, gslM, gs.NB, gslProps, ShadowCastingMode.On, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
