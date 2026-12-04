@@ -92,6 +92,8 @@ namespace TerraMir
         Mesh trbBodyMesh, trbTailMesh, trbFishMesh;   // step U409: the trumpetfish
         Mesh sngBodyMesh, sngSnoutMesh, sngTrailMesh, sngLeafMesh;   // step U410: the sengis
         Mesh gltBodyMesh, gltFishMesh, gltCastMesh;   // step U411: the sea cucumber
+        Mesh qlaBodyMesh, qlaWingMesh;   // step U412: the queleas
+        readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1237,6 +1239,8 @@ namespace TerraMir
                 else if (b.Type == "glt_body") gltBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "glt_fish") gltFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "glt_cast") gltCastMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "qla_body") qlaBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "qla_wing") qlaWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1674,6 +1678,7 @@ namespace TerraMir
             TrumpetfishRides();   // step U409
             SengisSweep();   // step U410
             SeaCucumberCrawls();   // step U411
+            QueleasRoll();   // step U412
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5500,6 +5505,20 @@ namespace TerraMir
             Graphics.DrawMesh(gltBodyMesh, ThreeM(cu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (cu.FishShown) Graphics.DrawMesh(gltFishMesh, ThreeM(cu.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < cu.NCast; k++) Graphics.DrawMesh(gltCastMesh, ThreeM(cu.CastM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateQla536's drawing (step U412): the queleas and their wings (two each, the second mirrored) at their three.js matrices
+        // (z mirrored on both sides); no shadows cast, as in the prototype
+        void QueleasRoll()
+        {
+            var qa = View.Queleas;
+            if (qa == null || qlaBodyMesh == null || qlaWingMesh == null) return;
+            qa.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!qa.Shown) return;
+            for (int k = 0; k < qa.NBody; k++) qlaBM[k] = ThreeM(qa.BodyM[k]);
+            for (int k = 0; k < qa.NWing; k++) qlaWM[k] = ThreeM(qa.WingM[k]);
+            if (qa.NBody > 0) Graphics.DrawMeshInstanced(qlaBodyMesh, 0, mat, qlaBM, qa.NBody, null, ShadowCastingMode.Off, true);
+            if (qa.NWing > 0) Graphics.DrawMeshInstanced(qlaWingMesh, 0, mat, qlaWM, qa.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
