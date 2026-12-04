@@ -131,6 +131,7 @@ namespace TerraMir
         Mesh gntBodyMesh, gntWingMesh, gntSplashMesh; Material gntSplMat; readonly Matrix4x4[] gntBM = new Matrix4x4[Gannets.N], gntWM = new Matrix4x4[Gannets.N * 2];   // step U428: the gannets and their splash columns (0xf3f8fa at .85)
         Mesh eidDuckMesh, eidDrakeMesh, eidKidMesh; readonly Matrix4x4[] eidFM = new Matrix4x4[Eiders.NF], eidDM = new Matrix4x4[Eiders.ND], eidKM = new Matrix4x4[Eiders.NK];   // step U429: the eiders (ducks, drakes, ducklings)
         Mesh krnFatherMesh, krnChickMesh, krnWingMesh; readonly Matrix4x4[] krnWM = new Matrix4x4[2];   // step U430: the guillemot chick, its wings and its father
+        Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1339,6 +1340,7 @@ namespace TerraMir
                 else if (b.Type == "krn_father") krnFatherMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "krn_chick") krnChickMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "krn_wing") krnWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "spr_mist") sprMistMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1452,6 +1454,8 @@ namespace TerraMir
             var glgUnlit = Shader.Find("TerraMir/Unlit");   // step U342: the galago's eyes (MeshBasicMaterial, its colour per frame) and moths (0xf0ecd8 by 0xf4f0e0)
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
             if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425 (renderOrder 3: over the pool)
+            if (blob != null) { var smc = Lin(SprayRainbow.MIST_COL); sprMistMat = new Material(blob) { enableInstancing = true }; sprMistMat.SetVector(ColorId, new Vector4(smc.r, smc.g, smc.b, .28f)); }   // step U431
+            { var rbs = Shader.Find("TerraMir/Rainbow"); if (rbs != null) { sprRingMat = new Material(rbs) { renderQueue = 3004 }; sprRingMesh = SprRing(); } }   // step U431 (sprRb.renderOrder 4)
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var gsc = Lin(Gannets.SPLASH_COL); gntSplMat = new Material(blob) { enableInstancing = true }; gntSplMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U428
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
@@ -1813,6 +1817,7 @@ namespace TerraMir
             GannetsDive();   // step U428
             EidersSwim();   // step U429
             ChickJumps();   // step U430
+            RainbowInSpray();   // step U431
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5950,6 +5955,51 @@ namespace TerraMir
             int c = 0;
             for (int k = 0; k < n; k++) if (up[k]) to[c++] = ThreeM(m[k]);
             if (c > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, to, c, null, ShadowCastingMode.Off, true);
+        }
+
+        // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
+        static Mesh SprRing()
+        {
+            int n = (SprayRainbow.SEG + 1) * (SprayRainbow.RINGS + 1);
+            var v = new Vector3[n]; var col = new Color[n]; var tri = new int[SprayRainbow.SEG * SprayRainbow.RINGS * 6];
+            int k = 0;
+            for (int j = 0; j <= SprayRainbow.RINGS; j++)
+            {
+                double r = SprayRainbow.R0 + j * (SprayRainbow.R1 - SprayRainbow.R0) / SprayRainbow.RINGS;
+                for (int i = 0; i <= SprayRainbow.SEG; i++, k++)
+                {
+                    double a = (double)i / SprayRainbow.SEG * System.Math.PI;
+                    float x = (float)(r * System.Math.Cos(a)), y = (float)(r * System.Math.Sin(a));
+                    v[k] = new Vector3(x, y, 0);
+                    var c = SprayRainbow.Color(x, y);   // from the float position, as sprGeo's attribute holds it
+                    col[k] = new Color((float)c[0], (float)c[1], (float)c[2], (float)c[3]);   // linear: the Rainbow shader takes it as it is
+                }
+            }
+            int t = 0;
+            for (int j = 0; j < SprayRainbow.RINGS; j++)
+                for (int i = 0; i < SprayRainbow.SEG; i++)
+                {
+                    int s = i + j * (SprayRainbow.SEG + 1), b = s + SprayRainbow.SEG + 1, c2 = s + SprayRainbow.SEG + 2, d = s + 1;
+                    tri[t++] = s; tri[t++] = b; tri[t++] = d; tri[t++] = b; tri[t++] = c2; tri[t++] = d;
+                }
+            var m = new Mesh { name = "spr_ring" };
+            m.vertices = v; m.colors = col; m.triangles = tri;
+            m.bounds = new Bounds(Vector3.zero, new Vector3(4, 4, 4));
+            return m;
+        }
+
+        // updateSpr364's drawing (step U431): the puffs of mist at their three.js matrices (z mirrored; 0xf4fbff at .28, see-through, no
+        // shadows) and the rainbow's half ring at its matrix (both faces, no fog, at its opacity, over the water's see-through things).
+        // The brook and the trout update first
+        void RainbowInSpray()
+        {
+            var sr = View.SprayRainbow;
+            if (sr == null || sprMistMesh == null) return;
+            sr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < sr.NMist; k++) Graphics.DrawMesh(sprMistMesh, ThreeM(sr.MistM[k]), sprMistMat != null ? sprMistMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (!sr.RingOn || sprRingMesh == null || sprRingMat == null) return;
+            sprRingMat.SetFloat(SprOpacityId, (float)sr.Opacity);
+            Graphics.DrawMesh(sprRingMesh, ThreeM(sr.RingM), sprRingMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateKrn363's drawing (step U430): the father, the chick and its two wings at their three.js matrices (z mirrored). None casts
