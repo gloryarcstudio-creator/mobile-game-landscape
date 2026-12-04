@@ -1,0 +1,8 @@
+# Made by the GitHub build (npm install, prepare.js, npx cap add android); not kept in the repository.
+node_modules/
+www/
+android/
+package-lock.json
+*.apk
+*.jks
+*.keystore
