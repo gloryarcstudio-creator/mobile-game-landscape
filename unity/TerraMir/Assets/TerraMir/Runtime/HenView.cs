@@ -86,6 +86,7 @@ namespace TerraMir
         Mesh mnsBodyMesh, mnsFinMesh, mnsSandMesh;   // step U403: the monk seal and the sand it flicks
         Mesh rksBodyMesh, rksTailMesh, rksWingMesh;   // step U404: the lilac-breasted roller
         Mesh lngBodyMesh, lngAntMesh;   // step U405: the spiny lobsters
+        Mesh xrsBodyMesh, xrsTailMesh, xrsTail2Mesh, xrsMoundMesh, xrsHoleMesh, xrsSandMesh;   // step U406: the ground squirrels
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1208,6 +1209,12 @@ namespace TerraMir
                 else if (b.Type == "rks_wing") rksWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lng_body") lngBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lng_ant") lngAntMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_body") xrsBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_tail") xrsTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_tail2") xrsTail2Mesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_mound") xrsMoundMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_hole") xrsHoleMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "xrs_sand") xrsSandMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1639,6 +1646,7 @@ namespace TerraMir
             SealFlick();   // step U403
             RollerTumble();   // step U404
             LobstersMarch();   // step U405
+            SquirrelsShade();   // step U406
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5373,6 +5381,28 @@ namespace TerraMir
             if (!lg.Shown) return;
             for (int k = 0; k < lg.NBody; k++) Graphics.DrawMesh(lngBodyMesh, ThreeM(lg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lg.NAnt; k++) Graphics.DrawMesh(lngAntMesh, ThreeM(lg.AntM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateXrs530's drawing (step U406): the squirrels (body, tail and tail tip), the two burrows' mounds and holes and the sand
+        // puffs at their three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void SquirrelsShade()
+        {
+            var xr = View.GroundSquirrels;
+            if (xr == null || xrsBodyMesh == null || xrsTailMesh == null || xrsTail2Mesh == null || xrsMoundMesh == null || xrsHoleMesh == null || xrsSandMesh == null) return;
+            xr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!xr.Shown) return;
+            for (int k = 0; k < xr.NBody; k++)
+            {
+                Graphics.DrawMesh(xrsBodyMesh, ThreeM(xr.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(xrsTailMesh, ThreeM(xr.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(xrsTail2Mesh, ThreeM(xr.Tail2M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < xr.NHole; k++)
+            {
+                Graphics.DrawMesh(xrsMoundMesh, ThreeM(xr.MoundM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(xrsHoleMesh, ThreeM(xr.HoleM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < xr.NSand; k++) Graphics.DrawMesh(xrsSandMesh, ThreeM(xr.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
