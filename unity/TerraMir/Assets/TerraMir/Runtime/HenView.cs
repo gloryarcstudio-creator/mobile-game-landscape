@@ -129,6 +129,7 @@ namespace TerraMir
         Mesh skuBodyMesh, skuWingMesh, skuFishMesh; readonly Matrix4x4[] skuBM = new Matrix4x4[2], skuWM = new Matrix4x4[4], skuFM = new Matrix4x4[1];   // step U427: the skua and the gull
         readonly MaterialPropertyBlock skuBProps = new MaterialPropertyBlock(), skuB1Props = new MaterialPropertyBlock(), skuWProps = new MaterialPropertyBlock(), skuW1Props = new MaterialPropertyBlock();   // step U427: both birds, or the skua alone
         Mesh gntBodyMesh, gntWingMesh, gntSplashMesh; Material gntSplMat; readonly Matrix4x4[] gntBM = new Matrix4x4[Gannets.N], gntWM = new Matrix4x4[Gannets.N * 2];   // step U428: the gannets and their splash columns (0xf3f8fa at .85)
+        Mesh eidDuckMesh, eidDrakeMesh, eidKidMesh; readonly Matrix4x4[] eidFM = new Matrix4x4[Eiders.NF], eidDM = new Matrix4x4[Eiders.ND], eidKM = new Matrix4x4[Eiders.NK];   // step U429: the eiders (ducks, drakes, ducklings)
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1331,6 +1332,9 @@ namespace TerraMir
                 else if (b.Type == "gnt_body") gntBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gnt_wing") gntWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gnt_splash") gntSplashMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "eid_duck") eidDuckMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "eid_drake") eidDrakeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "eid_duckling") eidKidMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1803,6 +1807,7 @@ namespace TerraMir
             SealsLie();   // step U426
             SkuaRobs();   // step U427
             GannetsDive();   // step U428
+            EidersSwim();   // step U429
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5921,6 +5926,25 @@ namespace TerraMir
             if (nb == 0) return;
             Graphics.DrawMeshInstanced(gntBodyMesh, 0, mat, gntBM, nb, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(gntWingMesh, 0, mat, gntWM, nw, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateEid362's drawing (step U429): the ducks, drakes and ducklings at their three.js matrices (z mirrored), a duckling under
+        // water left out (scaled to nothing in the prototype). None casts a shadow, as in the prototype
+        void EidersSwim()
+        {
+            var ei = View.Eiders;
+            if (ei == null || eidDuckMesh == null || eidDrakeMesh == null || eidKidMesh == null) return;
+            ei.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            EidersDraw(eidDuckMesh, ei.FM, ei.FUp, ei.NFd, eidFM);
+            EidersDraw(eidDrakeMesh, ei.DM, ei.DUp, ei.NDd, eidDM);
+            EidersDraw(eidKidMesh, ei.KM, ei.KUp, ei.NKd, eidKM);
+        }
+
+        void EidersDraw(Mesh mesh, double[][] m, bool[] up, int n, Matrix4x4[] to)
+        {
+            int c = 0;
+            for (int k = 0; k < n; k++) if (up[k]) to[c++] = ThreeM(m[k]);
+            if (c > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, to, c, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
