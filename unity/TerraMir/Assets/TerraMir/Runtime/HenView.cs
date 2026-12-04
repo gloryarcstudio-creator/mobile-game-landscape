@@ -85,6 +85,7 @@ namespace TerraMir
         Mesh rbkBodyMesh, rbkBandMesh, rbkHeadMesh, rbkWingMesh;   // step U402: the sandgrouse
         Mesh mnsBodyMesh, mnsFinMesh, mnsSandMesh;   // step U403: the monk seal and the sand it flicks
         Mesh rksBodyMesh, rksTailMesh, rksWingMesh;   // step U404: the lilac-breasted roller
+        Mesh lngBodyMesh, lngAntMesh;   // step U405: the spiny lobsters
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1205,6 +1206,8 @@ namespace TerraMir
                 else if (b.Type == "rks_body") rksBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rks_tail") rksTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rks_wing") rksWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lng_body") lngBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lng_ant") lngAntMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1635,6 +1638,7 @@ namespace TerraMir
             SandgrouseDrink();   // step U402
             SealFlick();   // step U403
             RollerTumble();   // step U404
+            LobstersMarch();   // step U405
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5357,6 +5361,18 @@ namespace TerraMir
             Graphics.DrawMesh(rksBodyMesh, ThreeM(rk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Graphics.DrawMesh(rksTailMesh, ThreeM(rk.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < rk.NWing; k++) Graphics.DrawMesh(rksWingMesh, ThreeM(rk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateLng529's drawing (step U405): the five lobsters' bodies and their two antennae each at their three.js matrices (z
+        // mirrored on both sides); no shadows cast, as in the prototype
+        void LobstersMarch()
+        {
+            var lg = View.SpinyLobsters;
+            if (lg == null || lngBodyMesh == null || lngAntMesh == null) return;
+            lg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!lg.Shown) return;
+            for (int k = 0; k < lg.NBody; k++) Graphics.DrawMesh(lngBodyMesh, ThreeM(lg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lg.NAnt; k++) Graphics.DrawMesh(lngAntMesh, ThreeM(lg.AntM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them

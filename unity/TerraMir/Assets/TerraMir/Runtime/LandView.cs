@@ -285,6 +285,7 @@ namespace TerraMir
         public Sandgrouse Sandgrouse { get; private set; }   // step U402: sandgrouse drinking at the warm spring, a male soaking his breast
         public MonkSeal MonkSeal { get; private set; }   // step U403: a monk seal sleeping on the hatchlings' beach and swimming now and then
         public Roller Roller { get; private set; }   // step U404: a lilac-breasted roller hunting from a warm-land bush and tumbling in display
+        public SpinyLobsters SpinyLobsters { get; private set; }   // step U405: spiny lobsters marching in a queue between two lagoon corals
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -756,6 +757,8 @@ namespace TerraMir
                 HermitCrabs) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U403
             Roller = new Roller(Land, Lands, Meerkats, Pangolin, Mongooses, Aardvark, Lioness, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Hyenas, Caracal, Mousebirds) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U404
+            SpinyLobsters = new SpinyLobsters(Land, CoralReef, ReefShark, Parrotfish, Cassiopea, GardenEels, GobyShrimp, Lionfish, MorayEel, ClownFish, MantisShrimp,
+                Triggerfish, CleanerStation, Seahorses, GiantClam, CoralSpawning, Dugong, Boxfish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U405
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
