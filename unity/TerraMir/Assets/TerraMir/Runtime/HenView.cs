@@ -1825,6 +1825,7 @@ namespace TerraMir
             ChickJumps();   // step U430
             RainbowInSpray();   // step U431
             OwlOnTheRock();   // step U432
+            BearAtTheFall();   // step U434
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5980,6 +5981,19 @@ namespace TerraMir
             if (!fo.Wings) return;
             filWM[0] = ThreeM(fo.WM[0]); filWM[1] = ThreeM(fo.WM[1]);
             Graphics.DrawMeshInstanced(filWingMesh, 0, mat, filWM, 2, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateBrf368's drawing (step U434): the bear of step U84 (1.5 times as big, its head pitched about its neck) and, while it
+        // eats, the trout across its jaws, at their three.js matrices (z mirrored). Neither casts a shadow, as in the prototype (new
+        // instanced meshes). The brook and the trout update first
+        void BearAtTheFall()
+        {
+            var bf = View.BrookBear;
+            if (bf == null || bearMesh == null || frtFishMesh == null) return;
+            bf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bf.Shown) return;
+            Graphics.DrawMesh(bearMesh, ThreeM(bf.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (bf.FishShown) Graphics.DrawMesh(frtFishMesh, ThreeM(bf.FM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color

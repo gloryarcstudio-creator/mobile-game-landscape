@@ -313,6 +313,7 @@ namespace TerraMir
         public Eiders Eiders { get; private set; }             // step U429: eiders with their ducklings along the Bird Island's shore
         public GuillemotChick GuillemotChick { get; private set; }   // step U430: a guillemot chick jumping off the cliff to its father
         public EagleOwl EagleOwl { get; private set; }         // step U432: an eagle owl hooting on the Far land's highest rock near the view at dusk
+        public BrookBear BrookBear { get; private set; }       // step U434: a brown bear catching the leaping trout at a fall of the mountain brook
         public SprayRainbow SprayRainbow { get; private set; }   // step U431: a small rainbow in the spray of the brook's biggest fall near the view
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
@@ -845,6 +846,8 @@ namespace TerraMir
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, ChronOnce = Folk.ChronOnce };   // step U431
             EagleOwl = new EagleOwl(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WaterY = () => Waterwheel.WaterY(Time.time),
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, SpringC = () => BrookSpring.C, ChronOnce = Folk.ChronOnce };   // step U432
+            BrookBear = new BrookBear(Land, Lands, Brook, Trout) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX,
+                CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, ChronOnce = Folk.ChronOnce };   // step U434
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
