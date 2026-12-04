@@ -82,6 +82,7 @@ namespace TerraMir
         Mesh cspBellMesh, cspArmsMesh;   // step U399: the upside-down jellyfish
         Mesh msbBodyMesh, msbTailMesh, msbWingMesh;   // step U400: the mousebirds
         Mesh kzvBodyMesh, kzvTailMesh, kzvFinMesh, kzvPuffMesh;   // step U401: the boxfish and their sand puffs
+        Mesh rbkBodyMesh, rbkBandMesh, rbkHeadMesh, rbkWingMesh;   // step U402: the sandgrouse
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1192,6 +1193,10 @@ namespace TerraMir
                 else if (b.Type == "kzv_tail") kzvTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kzv_fin") kzvFinMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kzv_puff") kzvPuffMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rbk_body") rbkBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rbk_band") rbkBandMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rbk_head") rbkHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rbk_wing") rbkWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1619,6 +1624,7 @@ namespace TerraMir
             JelliesPulse();   // step U399
             MousebirdsHop();   // step U400
             BoxfishBlow();   // step U401
+            SandgrouseDrink();   // step U402
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5298,6 +5304,23 @@ namespace TerraMir
             }
             for (int k = 0; k < bx.NFin; k++) Graphics.DrawMesh(kzvFinMesh, ThreeM(bx.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bx.NPuff; k++) Graphics.DrawMesh(kzvPuffMesh, ThreeM(bx.PuffM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateRbk526's drawing (step U402): each bird's body and head, the males' breast bands and the flying birds' wings at their
+        // three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void SandgrouseDrink()
+        {
+            var sg = View.Sandgrouse;
+            if (sg == null || rbkBodyMesh == null || rbkBandMesh == null || rbkHeadMesh == null || rbkWingMesh == null) return;
+            sg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!sg.Shown) return;
+            for (int k = 0; k < sg.NBird; k++)
+            {
+                Graphics.DrawMesh(rbkBodyMesh, ThreeM(sg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(rbkHeadMesh, ThreeM(sg.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < sg.NBand; k++) Graphics.DrawMesh(rbkBandMesh, ThreeM(sg.BandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sg.NWing; k++) Graphics.DrawMesh(rbkWingMesh, ThreeM(sg.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
