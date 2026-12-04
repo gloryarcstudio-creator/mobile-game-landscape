@@ -77,6 +77,7 @@ namespace TerraMir
         Mesh trmBodyMesh, trmWingMesh; Material trmWingMat;   // step U394: the termite flight (the wings 0xf6f8ff at .85, unlit)
         Mesh npgBodyMesh, npgHeadMesh, npgWingMesh;   // step U395: the Nicobar pigeons
         Mesh srpBodyMesh, srpTailMesh, srpWingMesh, srpPreyMesh, srpThornMesh;   // step U396: the fiscal shrike and its larder
+        Mesh trtBodyMesh, trtFrontMesh, trtRearMesh, trtEggMesh, trtTrackMesh, trtSandMesh, trtPatchMesh;   // step U397: the sea turtle and her nest
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1166,6 +1167,13 @@ namespace TerraMir
                 else if (b.Type == "srp_wing") srpWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "srp_prey") srpPreyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "srp_thorn") srpThornMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_body") trtBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_front") trtFrontMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_rear") trtRearMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_egg") trtEggMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_track") trtTrackMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_sand") trtSandMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trt_patch") trtPatchMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1588,6 +1596,7 @@ namespace TerraMir
             TermitesSwarm();   // step U394
             PigeonsPeck();   // step U395
             ShrikeImpales();   // step U396
+            TurtleNests();   // step U397
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5181,6 +5190,29 @@ namespace TerraMir
             for (int k = 0; k < sr.NWing; k++) Graphics.DrawMesh(srpWingMesh, ThreeM(sr.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < sr.NPrey; k++) Graphics.DrawMesh(srpPreyMesh, ThreeM(sr.PreyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 3; k++) Graphics.DrawMesh(srpThornMesh, ThreeM(sr.ThornM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateTrt521's drawing (step U397): the turtle's body and flippers (one side mirrored), her eggs, the flipper tracks, the
+        // flying sand and the smoothed patch at their three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void TurtleNests()
+        {
+            var tu = View.SeaTurtle;
+            if (tu == null || trtBodyMesh == null || trtFrontMesh == null || trtRearMesh == null || trtEggMesh == null || trtTrackMesh == null || trtSandMesh == null || trtPatchMesh == null) return;
+            tu.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!tu.Shown) return;
+            if (tu.BodyShown)
+            {
+                Graphics.DrawMesh(trtBodyMesh, ThreeM(tu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                for (int k = 0; k < 2; k++)
+                {
+                    Graphics.DrawMesh(trtFrontMesh, ThreeM(tu.FrontM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Graphics.DrawMesh(trtRearMesh, ThreeM(tu.RearM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                }
+            }
+            for (int k = 0; k < tu.NEgg; k++) Graphics.DrawMesh(trtEggMesh, ThreeM(tu.EggM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tu.NTrack; k++) Graphics.DrawMesh(trtTrackMesh, ThreeM(tu.TrackM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tu.NSand; k++) Graphics.DrawMesh(trtSandMesh, ThreeM(tu.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (tu.PatchShown) Graphics.DrawMesh(trtPatchMesh, ThreeM(tu.PatchM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
