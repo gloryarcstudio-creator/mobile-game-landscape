@@ -74,6 +74,7 @@ namespace TerraMir
         Mesh lrkBodyMesh, lrkWingMesh;   // step U391: the rainbow lorikeets
         Mesh dkdBodyMesh, dkdHeadMesh, dkdHornsMesh, dkdLegMesh;   // step U392: the dik-diks
         Mesh frbBodyMesh, frbWingRMesh, frbWingLMesh, frbFishMesh;   // step U393: the frigate robbing the tropicbirds
+        Mesh trmBodyMesh, trmWingMesh; Material trmWingMat;   // step U394: the termite flight (the wings 0xf6f8ff at .85, unlit)
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1153,6 +1154,8 @@ namespace TerraMir
                 else if (b.Type == "frb_wr") frbWingRMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frb_wl") frbWingLMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frb_fish") frbFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trm_body") trmBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trm_wing") trmWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1260,6 +1263,7 @@ namespace TerraMir
             if (blob != null) { var pwc = Lin(Sanderlings.WATER_C); pskWaterMat = new Material(blob) { enableInstancing = true }; pskWaterMat.SetVector(ColorId, new Vector4(pwc.r, pwc.g, pwc.b, Sanderlings.WATER_A)); }   // step U387
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
+            if (blob != null) { var twc = Lin(Termites.WING); trmWingMat = new Material(blob) { enableInstancing = true }; trmWingMat.SetVector(ColorId, new Vector4(twc.r, twc.g, twc.b, .85f)); }   // step U394
             if (glgUnlit != null) { var vdc = Lin(SpinnerDolphins.SPRAY); vrtDropMat = new Material(glgUnlit); vrtDropMat.SetVector(ColorId, new Vector4(vdc.r, vdc.g, vdc.b, 1)); }
             if (blob != null) { var tnc = Lin(Tuna.SPRAY); tunRingMat = new Material(blob) { enableInstancing = true }; tunRingMat.SetVector(ColorId, new Vector4(tnc.r, tnc.g, tnc.b, .75f)); }   // step U351
             if (glgUnlit != null) { var tdc = Lin(Tuna.SPRAY); tunDropMat = new Material(glgUnlit); tunDropMat.SetVector(ColorId, new Vector4(tdc.r, tdc.g, tdc.b, 1)); }
@@ -1571,6 +1575,7 @@ namespace TerraMir
             LorikeetsWhirl();   // step U391
             DikDiksBrowse();   // step U392
             FrigateRobs();   // step U393
+            TermitesSwarm();   // step U394
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5099,11 +5104,38 @@ namespace TerraMir
             if (!mg.Shown) return;
             var md = mg.MoundAt;
             Graphics.DrawMesh(mngMoundMesh, Matrix4x4.TRS(LandView.ToWorld(md[0], md[1], md[2]), Quaternion.AngleAxis(-(float)md[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)md[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (!TermitesOn) MongooseBodies(mg, null);   // else after the termites (step U394)
+        }
+
+        // the mongooses' bodies at the poses updateMng479 gave them; while the termites fly (step U394), a mongoose rearing up for a
+        // termite at its hop pose (HopM) in place of its own, as updateTrm517 overwrites mngB's matrices in the prototype
+        void MongooseBodies(Mongooses mg, Termites tm)
+        {
             for (int k = 0; k < mg.NBody; k++)
             {
+                if (tm != null && tm.Shown && tm.Hopping[k]) { Graphics.DrawMesh(mngBodyMesh, ThreeM(tm.HopM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); continue; }
                 var o = mg.BodyAt[k];
                 Graphics.DrawMesh(mngBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+        }
+
+        bool TermitesOn => View.Termites != null && trmBodyMesh != null && trmWingMesh != null;   // step U394
+
+        // updateTrm517 (step U394), in the prototype's place after the frigate: after the Nile monitor, whose alarm can send the
+        // mongooses home this frame. Then the mongooses' bodies (MongoosesForage leaves them to it), and the termites at their three.js
+        // matrices (z mirrored on both sides); no shadows, as in the prototype
+        void TermitesSwarm()
+        {
+            var mg = View.Mongooses; var tm = View.Termites;
+            if (!TermitesOn || mg == null || mngMoundMesh == null || mngBodyMesh == null) return;
+            tm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (mg.Shown) MongooseBodies(mg, tm);
+            if (!tm.Shown) return;
+            for (int k = 0; k < tm.NT; k++)
+            {
+                Graphics.DrawMesh(trmBodyMesh, ThreeM(tm.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(trmWingMesh, ThreeM(tm.WingM[k]), trmWingMat != null ? trmWingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
