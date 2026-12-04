@@ -114,6 +114,7 @@ namespace TerraMir
         readonly Matrix4x4[] derBM = new Matrix4x4[RedDeer.N], derHM = new Matrix4x4[RedDeer.N], derAM = new Matrix4x4[1];
         readonly Vector4[] derC = new Vector4[RedDeer.N], derAC = { new Vector4(1, 1, 1, 1) };
         readonly MaterialPropertyBlock derProps = new MaterialPropertyBlock(), derAProps = new MaterialPropertyBlock();   // step U419: each deer's tint; the antlers white
+        Mesh apbMesh; readonly Matrix4x4[] apbM = new Matrix4x4[ApiaryBees.N];   // step U420: the apiary's bees
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1289,6 +1290,7 @@ namespace TerraMir
                 else if (b.Type == "der_body") derBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "der_head") derHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "der_ant") derAntMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apb_bee") apbMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1740,6 +1742,7 @@ namespace TerraMir
             WildDogsRun();   // step U416
             ColonyFly();   // step U418
             RedDeerGraze();   // step U419
+            ApiaryBeesFly();   // step U420
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5698,6 +5701,18 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(derBodyMesh, 0, mzvMat, derBM, dr.NB, derProps, ShadowCastingMode.On, true);
             Graphics.DrawMeshInstanced(derHeadMesh, 0, mzvMat, derHM, dr.NB, derProps, ShadowCastingMode.On, true);
             Graphics.DrawMeshInstanced(derAntMesh, 0, mzvMat, derAM, 1, derAProps, ShadowCastingMode.On, true);
+        }
+
+        // updateApb348's drawing (step U420): the bees at their three.js matrices (z mirrored on both sides); no shadows, as in
+        // the prototype
+        void ApiaryBeesFly()
+        {
+            var ab = View.ApiaryBees;
+            if (ab == null || apbMesh == null) return;
+            ab.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!ab.Shown) return;
+            for (int k = 0; k < ab.NB; k++) apbM[k] = ThreeM(ab.BeeM[k]);
+            Graphics.DrawMeshInstanced(apbMesh, 0, mat, apbM, ab.NB, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
