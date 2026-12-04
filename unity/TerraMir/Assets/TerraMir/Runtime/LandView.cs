@@ -321,6 +321,7 @@ namespace TerraMir
         public Dipper Dipper { get; private set; }             // step U439: a dipper diving in the mountain brook of the Far land
         public Lambs Lambs { get; private set; }               // step U440: lambs following the ewes at the weaver's or a farm
         public Brood Brood { get; private set; }               // step U441: a brood hen leading her chicks at the farm nearest the view
+        public Anthills Anthills { get; private set; }         // step U442: anthills at the forest edges near the view
         public SprayRainbow SprayRainbow { get; private set; }   // step U431: a small rainbow in the spray of the brook's biggest fall near the view
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
@@ -869,6 +870,8 @@ namespace TerraMir
             Brood = new Brood(Land, Lands, Sites, Hens, Folk) { Eve = () => EveningView.Eve, Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0),
                 Rain = () => (Weather.IsRain || Weather.Cur == "storm") && Weather.K > .25, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
                 ChronOnce = Folk.ChronOnce };   // step U441
+            Anthills = new Anthills(Land, Lands, Sites, Folk, Bear) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Sett = () => Badger.C, ChronOnce = Folk.ChronOnce };   // step U442
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86

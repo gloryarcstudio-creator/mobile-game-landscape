@@ -141,6 +141,7 @@ namespace TerraMir
         readonly Matrix4x4[] odpSM = new Matrix4x4[Dipper.STONES];
         Mesh ygBodyMesh, ygTailMesh; readonly Matrix4x4[] ygBM = new Matrix4x4[Lambs.MAX], ygTM = new Matrix4x4[Lambs.MAX];   // step U440: the lambs and their tails
         Mesh nhHenMesh, nhChickMesh; readonly Matrix4x4[] nhCM = new Matrix4x4[Brood.N];   // step U441: the brood hen and her chicks
+        Mesh ahMoundMesh, ahAntMesh, ahNeedleMesh; readonly Matrix4x4[] ahMM = new Matrix4x4[Anthills.MAX], ahAM = new Matrix4x4[Anthills.ANTS], ahNM = new Matrix4x4[Anthills.ANTS];   // step U442: the anthills, ants and needles
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1379,6 +1380,9 @@ namespace TerraMir
                 else if (b.Type == "yg_tail") ygTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "nh_hen") nhHenMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "nh_chick") nhChickMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "ah_mound") ahMoundMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "ah_ant") ahAntMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "ah_needle") ahNeedleMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1867,6 +1871,7 @@ namespace TerraMir
             DipperDives();   // step U439
             LambsFrolic();   // step U440: after the sheep, as in the prototype
             BroodWalks();   // step U441
+            AntsRun();   // step U442
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6141,6 +6146,21 @@ namespace TerraMir
             Graphics.DrawMesh(nhHenMesh, ThreeM(br.HenM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < br.NC; k++) nhCM[k] = ThreeM(br.ChickM[k]);
             if (br.NC > 0) Graphics.DrawMeshInstanced(nhChickMesh, 0, mat, nhCM, br.NC, null, ShadowCastingMode.On, true);
+        }
+
+        // updateAnthill163's drawing (step U442): the mounds (casting shadows), the ants and their needles (casting none) at
+        // their three.js matrices (z mirrored), as in the prototype
+        void AntsRun()
+        {
+            var ah = View.Anthills;
+            if (ah == null || ahMoundMesh == null || ahAntMesh == null || ahNeedleMesh == null) return;
+            ah.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < ah.NM; k++) ahMM[k] = ThreeM(ah.MoundM[k]);
+            if (ah.NM > 0) Graphics.DrawMeshInstanced(ahMoundMesh, 0, mat, ahMM, ah.NM, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < ah.NA; k++) ahAM[k] = ThreeM(ah.AntM[k]);
+            if (ah.NA > 0) Graphics.DrawMeshInstanced(ahAntMesh, 0, mat, ahAM, ah.NA, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < ah.NN; k++) ahNM[k] = ThreeM(ah.NeedleM[k]);
+            if (ah.NN > 0) Graphics.DrawMeshInstanced(ahNeedleMesh, 0, mat, ahNM, ah.NN, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
