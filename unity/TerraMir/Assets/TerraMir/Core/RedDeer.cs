@@ -7,8 +7,9 @@
 // waits for the hinds. The view coming within 2.2 of the stag (closer than 15, at most every 20 s) or a fright every 70 to 140 s
 // sends the herd running 1.35 a second, 3.6 to 5.4 away (a bark when near), for up to 7 s; then each listens 2 to 5 s. The
 // chronicle notes the herd. Looks and sound only: nothing is saved. Drinking at the brook (v356, step U424) comes through
-// CanDrink and LeadToDrink (DeerDrink sets them); without them that turn never comes, as in the page with DRK.cool far off. Not
-// yet ported: the fawn's play (v366, FWN); while it is missing its turn never comes, as in the page with FWN.cool far off.
+// CanDrink and LeadToDrink (DeerDrink sets them); without them that turn never comes, as in the page with DRK.cool far off. The
+// fawn's play (v366, step U433) comes through Fawn (FawnPlay); without it that turn never comes, as in the page with FWN.cool far
+// off.
 // Drawn: the bodies and heads as three.js matrices, the antlers on the stag's head.
 using System;
 using System.Collections.Generic;
@@ -32,9 +33,12 @@ namespace TerraMir.Core
         // step U424: DRK.cool <= 0 and the brook shown; derDrink(), the number of deer sent to drink (0: none)
         public Func<bool> CanDrink;
         public Func<int> LeadToDrink;
+        // step U433: the fawn's play (FWN), or null: its clock runs and its try comes only when it is set
+        public FawnPlay Fawn;
 
         // br: 0 walking or standing, 2 grazing, 3 listening, 4 drinking (v356); Drink: the brook point it goes to drink at (m.drink)
-        public sealed class Animal { public double X, Z, A, Tx, Tz, Hd = .3, T, Ph, Sc, Hop, Pitch; public int Br; public bool Run; public DrinkAt Drink; }
+        // Play: the fawn's game round its mother (m.play, step U433), or null
+        public sealed class Animal { public double X, Z, A, Tx, Tz, Hd = .3, T, Ph, Sc, Hop, Pitch; public int Br; public bool Run; public DrinkAt Drink; public FawnPlay.Game Play; }
         // m.drink: the point on the brook (grid coordinates) and its sample
         public sealed class DrinkAt { public double X, Z; public int Q; }
 
@@ -61,7 +65,7 @@ namespace TerraMir.Core
         int CellAt(double x, double z) => Guide.CellAt(land, x, z);
 
         // lifeGround68(c, 5, tr)
-        bool Life(int c, bool tr)
+        public bool Life(int c, bool tr)
         {
             int o = land.Obj[c];
             return land.Region[c] == LAND && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
@@ -116,6 +120,7 @@ namespace TerraMir.Core
         public bool Scare(double x, double z)
         {
             if (D.Count < N || RunT > 0) return false;
+            if (D[3].Play != null) { D[3].Play = null; D[3].T = 1; if (D[1].T > 50) D[1].T = 1; }
             var s = D[0]; double ux = s.X - x, uz = s.Z - z, L = TerraMath.JsHypot(ux, uz);
             if (L < .05) { double a = Rand() * 6.283; ux = Math.Sin(a); uz = Math.Cos(a); L = 1; }
             ux /= L; uz /= L;
@@ -219,7 +224,7 @@ namespace TerraMir.Core
                 if (Cool <= 0 && CamDist() < 15 && TerraMath.JsHypot(CamX() - s.X, CamZ() - s.Z) < 2.2) { Cool = 20; if (Scare(CamX(), CamZ())) CamScares++; }
                 else if ((Sc -= dt) <= 0) { Sc = 70 + Rand() * 70; double a = Rand() * 6.283; Scare(s.X + Math.Sin(a) * 2, s.Z + Math.Cos(a) * 2); }
             }
-            // (the fawn's play, v366, ticks here)
+            if (D.Count == N && Fawn != null) { Fawn.Cool -= dt; if (D[3].Play != null) Fawn.Tick(D[3], D[1], dt); }   // step U433
             int n = 0;
             for (int k = 0; k < D.Count; k++)
             {
@@ -254,7 +259,8 @@ namespace TerraMir.Core
                     if ((m.T -= dt) <= 0)
                     {
                         m.T = 3 + Rand() * 6; var mom = D[1];
-                        if (k == 3 && TerraMath.JsHypot(mom.X - m.X, mom.Z - m.Z) > .9)
+                        if (k == 3 && m.Play != null) { m.T = 99; }
+                        else if (k == 3 && TerraMath.JsHypot(mom.X - m.X, mom.Z - m.Z) > .9)
                         {
                             double x = mom.X - Math.Sin(mom.A) * .45, z = mom.Z - Math.Cos(mom.A) * .45;
                             if (Walk(m.X, m.Z, x, z)) { m.Tx = x; m.Tz = z; }
@@ -272,7 +278,7 @@ namespace TerraMir.Core
                         }
                         else if (k == 0 && (TerraMath.JsHypot(D[1].X - m.X, D[1].Z - m.Z) > 2.8 || TerraMath.JsHypot(D[2].X - m.X, D[2].Z - m.Z) > 2.8)) { m.Br = 2; m.T = 2; }
                         else if (k == 0 && CanDrink != null && CanDrink() && Rand() < .5 && LeadToDrink() != 0) { }
-                        // (the fawn's play, v366, is tried here)
+                        else if (k == 3 && Fawn != null && Fawn.Cool <= 0 && Rand() < .4 && Fawn.Try(m, mom)) { }   // step U433
                         else if (Rand() < .5) { m.Br = 2; m.T = 4 + Rand() * 7; }
                         else if (Rand() < .35) m.Br = 3;
                         else

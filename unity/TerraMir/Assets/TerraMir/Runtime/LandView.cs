@@ -305,6 +305,7 @@ namespace TerraMir
         public BirdWatcher BirdWatcher { get; private set; }   // step U422: the watcher at the restored bird station, following the colony's birds
         public Trout Trout { get; private set; }               // step U423: the trout leaping up the falls of the mountain brook
         public DeerDrink DeerDrink { get; private set; }       // step U424: the red deer led to drink at the mountain brook
+        public FawnPlay FawnPlay { get; private set; }         // step U433: the red deer's fawn running laps round its mother, then suckling
         public BrookSpring BrookSpring { get; private set; }   // step U425: the spring at the source of the mountain brook
         public GreySeals GreySeals { get; private set; }       // step U426: grey seals lying, diving and calling on the Bird Island's shore
         public Skua Skua { get; private set; }                 // step U427: a skua robbing a gull of its fish over the Bird Island
@@ -827,6 +828,8 @@ namespace TerraMir
             Trout = new Trout(Lands, Brook) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U423
             DeerDrink = new DeerDrink(RedDeer, Brook) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U424
+            FawnPlay = new FawnPlay(Land, RedDeer) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U433
+            RedDeer.Fawn = FawnPlay;
             BrookSpring = new BrookSpring(Brook) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U425
             GreySeals = new GreySeals(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, WaterY = () => Waterwheel.WaterY(Time.time),
                 WaterRot = Decor.WaterRot, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U426
