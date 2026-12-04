@@ -310,6 +310,7 @@ namespace TerraMir
         public Skua Skua { get; private set; }                 // step U427: a skua robbing a gull of its fish over the Bird Island
         public Gannets Gannets { get; private set; }           // step U428: gannets diving for fish off the Bird Island
         public Eiders Eiders { get; private set; }             // step U429: eiders with their ducklings along the Bird Island's shore
+        public GuillemotChick GuillemotChick { get; private set; }   // step U430: a guillemot chick jumping off the cliff to its father
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -833,6 +834,8 @@ namespace TerraMir
                 CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U428
             Eiders = new Eiders(Land, Lands, Sites) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw,
                 WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U429
+            GuillemotChick = new GuillemotChick(Land, Lands, Sites, SeabirdColony) { Eve = () => EveningView.Eve, WetK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, WaterY = () => Waterwheel.WaterY(Time.time), Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U430
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
