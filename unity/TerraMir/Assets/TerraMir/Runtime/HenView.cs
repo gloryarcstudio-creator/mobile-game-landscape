@@ -76,6 +76,7 @@ namespace TerraMir
         Mesh frbBodyMesh, frbWingRMesh, frbWingLMesh, frbFishMesh;   // step U393: the frigate robbing the tropicbirds
         Mesh trmBodyMesh, trmWingMesh; Material trmWingMat;   // step U394: the termite flight (the wings 0xf6f8ff at .85, unlit)
         Mesh npgBodyMesh, npgHeadMesh, npgWingMesh;   // step U395: the Nicobar pigeons
+        Mesh srpBodyMesh, srpTailMesh, srpWingMesh, srpPreyMesh, srpThornMesh;   // step U396: the fiscal shrike and its larder
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1160,6 +1161,11 @@ namespace TerraMir
                 else if (b.Type == "npg_body") npgBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "npg_head") npgHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "npg_wing") npgWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srp_body") srpBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srp_tail") srpTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srp_wing") srpWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srp_prey") srpPreyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srp_thorn") srpThornMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1581,6 +1587,7 @@ namespace TerraMir
             FrigateRobs();   // step U393
             TermitesSwarm();   // step U394
             PigeonsPeck();   // step U395
+            ShrikeImpales();   // step U396
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5158,6 +5165,22 @@ namespace TerraMir
                 Graphics.DrawMesh(npgHeadMesh, ThreeM(np.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < np.NWing; k++) Graphics.DrawMesh(npgWingMesh, ThreeM(np.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateSrp519's drawing (step U396): the shrike's body, tail and, in flight, wings, the three thorns on its bush and the
+        // grasshoppers (on the thorns, then in the bill) at their three.js matrices (z mirrored on both sides); no shadows cast, as in
+        // the prototype
+        void ShrikeImpales()
+        {
+            var sr = View.FiscalShrike;
+            if (sr == null || srpBodyMesh == null || srpTailMesh == null || srpWingMesh == null || srpPreyMesh == null || srpThornMesh == null) return;
+            sr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!sr.Shown) return;
+            Graphics.DrawMesh(srpBodyMesh, ThreeM(sr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(srpTailMesh, ThreeM(sr.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sr.NWing; k++) Graphics.DrawMesh(srpWingMesh, ThreeM(sr.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sr.NPrey; k++) Graphics.DrawMesh(srpPreyMesh, ThreeM(sr.PreyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 3; k++) Graphics.DrawMesh(srpThornMesh, ThreeM(sr.ThornM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
