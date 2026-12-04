@@ -140,7 +140,7 @@ namespace TerraMir
         Mesh odpStoneMesh, olpBodyMesh, olpLegsMesh, olpWingMesh, olpLarvaMesh, olpDropMesh, olpRingMesh; Material olpRingMat;   // step U439: the dipper, its stones, drops and rings (0xf4fbff at .6)
         readonly Matrix4x4[] odpSM = new Matrix4x4[Dipper.STONES];
         Mesh ygBodyMesh, ygTailMesh; readonly Matrix4x4[] ygBM = new Matrix4x4[Lambs.MAX], ygTM = new Matrix4x4[Lambs.MAX];   // step U440: the lambs and their tails
-        Mesh nhHenMesh, nhChickMesh; readonly Matrix4x4[] nhCM = new Matrix4x4[Brood.N];   // step U441: the brood hen and her chicks
+        Mesh nhHenMesh, nhChickMesh; readonly Matrix4x4[] nhCM = new Matrix4x4[TerraMir.Core.Brood.N];   // step U441: the brood hen and her chicks (Core.Brood: HenView has a Brood() of its own, the owlets)
         Mesh ahMoundMesh, ahAntMesh, ahNeedleMesh; readonly Matrix4x4[] ahMM = new Matrix4x4[Anthills.MAX], ahAM = new Matrix4x4[Anthills.ANTS], ahNM = new Matrix4x4[Anthills.ANTS];   // step U442: the anthills, ants and needles
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];

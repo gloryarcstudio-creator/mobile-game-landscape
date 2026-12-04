@@ -200,7 +200,11 @@ namespace TerraMir.Core
                     foreach (var c in Chicks) Slot(c);
                 }
             }
-            if (near && !ReducedMotion && Rand() < dt * .6 && St == Doing.Walk) Tone?.Invoke(2500 + Rand() * 500, .05, .003, "sine", 3100, 0);
+            if (near && !ReducedMotion && Rand() < dt * .6 && St == Doing.Walk)
+            {
+                double f = 2500 + Rand() * 500;   // drawn whether or not a sound is wired
+                Tone?.Invoke(f, .05, .003, "sine", 3100, 0);
+            }
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f);
             double s = Sit;
             Compose(HenM, X + TerraMath.Wdx(X, Z), land.StandY(X, Z) + hop - .05 * s, Z + TerraMath.Wdz(X, Z), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);

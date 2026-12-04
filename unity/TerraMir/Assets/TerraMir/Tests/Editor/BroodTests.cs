@@ -390,22 +390,41 @@ namespace TerraMir.Tests
 
         static readonly int[] E = { 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14 };
 
+        // the scripted changes before frame q's update
+        void Script()
+        {
+            if (q == FAKE_Q) folk.People.Add(new Folk.Person { X = FAKE_X, Z = FAKE_Z });
+            if (q == FAKE2_Q) folk.People.Clear();
+            if (q == RAIN_Q) rain = true;
+            if (q == RAIN2_Q) rain = false;
+            if (q == EVE_Q) eve = .7;
+            if (q == EVE2_Q) eve = 0;
+            if (q == AWAY_Q) camx = 17.45 + 30;
+            if (q == BACK_Q) camx = 17.45;
+            if (q == GONE_Q) { sites.List.Remove(fa); sites.IndexBuildings(); }
+        }
+
+        // as in the game, no sound wired: the peeps' pitches are drawn all the same, so the generator keeps the prototype's pace
+        [Test]
+        public void UnheardPeepsDrawToo()
+        {
+            br.Tone = null; double t = 30; int e = 0;
+            for (q = 0; q < N; q++)
+            {
+                t += .05; Script(); br.Update(.05, t);
+                if (q % 40 != 39 && q != 0) continue;
+                Assert.AreEqual((long)TRACE[e++][2], seed, "generator at frame " + q);
+            }
+            Assert.AreEqual(TRACE.Length, e);
+        }
+
         [Test]
         public void TheHenLeadsHerChicks()
         {
             double t = 30; int e = 0, ev = 0, mi = 0;
             for (q = 0; q < N; q++)
             {
-                t += .05;
-                if (q == FAKE_Q) folk.People.Add(new Folk.Person { X = FAKE_X, Z = FAKE_Z });
-                if (q == FAKE2_Q) folk.People.Clear();
-                if (q == RAIN_Q) rain = true;
-                if (q == RAIN2_Q) rain = false;
-                if (q == EVE_Q) eve = .7;
-                if (q == EVE2_Q) eve = 0;
-                if (q == AWAY_Q) camx = 17.45 + 30;
-                if (q == BACK_Q) camx = 17.45;
-                if (q == GONE_Q) { sites.List.Remove(fa); sites.IndexBuildings(); }
+                t += .05; Script();
                 string s0 = (br.On ? 1 : 0) + "" + br.St;
                 br.Update(.05, t);
                 string at = " at frame " + q;
@@ -461,8 +480,8 @@ namespace TerraMir.Tests
             CollectionAssert.AreEqual(new[] { Brood.SEEN_T + " " + 3.2f }, toasts);
         }
 
-        // asked for (broodNow) it comes to the nearest farm whatever the hour and stays; asked to sit (broodSit) she sits at the
-        // next frame; no farm near: none; the new world's reset sends it away
+        // asked for (broodNow) it comes to the nearest farm whatever the hour and stays there whatever the hour or the view; asked
+        // to sit (broodSit) she sits at the next frame; no farm near: none; the new world's reset sends it away
         [Test]
         public void WhenTheBroodComes()
         {
@@ -470,8 +489,9 @@ namespace TerraMir.Tests
             camx = 60; Assert.AreEqual("nofarm", br.Now()); Assert.IsFalse(br.On); camx = 17.45;
             eve = .8; Assert.IsFalse(br.Want());
             Assert.AreEqual("1", br.Now()); Assert.IsTrue(br.On); Assert.AreSame(fa, br.B); Assert.AreEqual(Brood.Doing.Walk, br.St);
-            br.Update(.05, 30.05);
-            Assert.IsTrue(br.On, "forced: the hour does not send it away"); Assert.AreEqual(0, br.Sits);
+            br.Chk = 0; camx = 40; br.Update(.05, 30.05);   // the check runs: past the hour and 24 from the view, yet forced
+            Assert.IsTrue(br.On, "forced: the hour does not send it away"); Assert.AreSame(fa, br.B, "forced: nor the view"); Assert.AreEqual("", br.Why);
+            Assert.AreEqual(0, br.Sits); camx = 17.45;
             Assert.IsTrue(br.SitNow()); br.Update(.05, 30.1);
             Assert.AreEqual(Brood.Doing.Sit, br.St); Assert.AreEqual(1, br.Sits);
             br.Reset(); Assert.IsFalse(br.On); Assert.IsFalse(br.Force); Assert.IsNull(br.B);
