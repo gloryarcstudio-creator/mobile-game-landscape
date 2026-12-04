@@ -275,6 +275,7 @@ namespace TerraMir
         public DikDiks DikDiks { get; private set; }   // step U392: dik-diks at the giraffes' forest edge
         public FrigateRobber FrigateRobber { get; private set; }   // step U393: a frigatebird robbing the tropicbirds over the atoll
         public Termites Termites { get; private set; }   // step U394: a termite flight from the mongooses' mound
+        public NicobarPigeons NicobarPigeons { get; private set; }   // step U395: Nicobar pigeons feeding under an atoll tree
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -727,6 +728,8 @@ namespace TerraMir
             DikDiks = new DikDiks(Land, Lands, Giraffes) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U392
             FrigateRobber = new FrigateRobber(Land, Tropicbirds) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U393
             Termites = new Termites(Land, Mongooses) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U394
+            NicobarPigeons = new NicobarPigeons(Land, Lands, WhiteTerns, Lorikeets, CoconutCrab, FlyingFoxes, Tropicbirds, GhostCrabs, Hatchlings, Mudskippers, Turnstones,
+                FiddlerCrabs) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U395
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86

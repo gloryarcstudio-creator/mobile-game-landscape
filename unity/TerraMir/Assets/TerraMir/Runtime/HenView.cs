@@ -75,6 +75,7 @@ namespace TerraMir
         Mesh dkdBodyMesh, dkdHeadMesh, dkdHornsMesh, dkdLegMesh;   // step U392: the dik-diks
         Mesh frbBodyMesh, frbWingRMesh, frbWingLMesh, frbFishMesh;   // step U393: the frigate robbing the tropicbirds
         Mesh trmBodyMesh, trmWingMesh; Material trmWingMat;   // step U394: the termite flight (the wings 0xf6f8ff at .85, unlit)
+        Mesh npgBodyMesh, npgHeadMesh, npgWingMesh;   // step U395: the Nicobar pigeons
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1156,6 +1157,9 @@ namespace TerraMir
                 else if (b.Type == "frb_fish") frbFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "trm_body") trmBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "trm_wing") trmWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "npg_body") npgBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "npg_head") npgHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "npg_wing") npgWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1576,6 +1580,7 @@ namespace TerraMir
             DikDiksBrowse();   // step U392
             FrigateRobs();   // step U393
             TermitesSwarm();   // step U394
+            PigeonsPeck();   // step U395
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5137,6 +5142,22 @@ namespace TerraMir
                 Graphics.DrawMesh(trmBodyMesh, ThreeM(tm.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Graphics.DrawMesh(trmWingMesh, ThreeM(tm.WingM[k]), trmWingMat != null ? trmWingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
+        }
+
+        // updateNpg518's drawing (step U395): the pigeons' bodies, heads and, in flight, wings at their three.js matrices (z mirrored on
+        // both sides); no shadows cast, as in the prototype
+        void PigeonsPeck()
+        {
+            var np = View.NicobarPigeons;
+            if (np == null || npgBodyMesh == null || npgHeadMesh == null || npgWingMesh == null) return;
+            np.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!np.Shown) return;
+            for (int k = 0; k < np.NBird; k++)
+            {
+                Graphics.DrawMesh(npgBodyMesh, ThreeM(np.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(npgHeadMesh, ThreeM(np.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < np.NWing; k++) Graphics.DrawMesh(npgWingMesh, ThreeM(np.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
