@@ -95,6 +95,9 @@ namespace TerraMir
         Mesh qlaBodyMesh, qlaWingMesh;   // step U412: the queleas
         Mesh srgBodyMesh, srgRingMesh, srgDropMesh;   // step U413: the needlefish, their splash rings and droplets
         Material srgRingMat;   // step U413: the rings (0xf2fbff at .75, see-through Lambert)
+        Mesh kduBodyMesh, kduHeadMesh, kduTailMesh, kduLegMesh, kduShrubMesh, kduHornMesh;   // step U414: the kudu and their shrubs
+        readonly Matrix4x4[] kduBM = new Matrix4x4[Kudu.NA], kduHM = new Matrix4x4[Kudu.NA], kduTM = new Matrix4x4[Kudu.NA], kduLM = new Matrix4x4[Kudu.NA * 4],
+            kduFM = new Matrix4x4[Kudu.NA], kduHrM = new Matrix4x4[1];   // step U414
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1247,6 +1250,12 @@ namespace TerraMir
                 else if (b.Type == "srg_body") srgBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "srg_ring") srgRingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "srg_drop") srgDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_body") kduBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_head") kduHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_tail") kduTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_leg") kduLegMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_shrub") kduShrubMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kdu_horn") kduHornMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1687,6 +1696,7 @@ namespace TerraMir
             SeaCucumberCrawls();   // step U411
             QueleasRoll();   // step U412
             NeedlefishSkip();   // step U413
+            KuduBound();   // step U414
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5543,6 +5553,28 @@ namespace TerraMir
             if (sg.NBody > 0) Graphics.DrawMeshInstanced(srgBodyMesh, 0, mat, srgBM, sg.NBody, null, ShadowCastingMode.Off, true);
             if (sg.NRing > 0) Graphics.DrawMeshInstanced(srgRingMesh, 0, srgRingMat != null ? srgRingMat : mat, srgRM, sg.NRing, null, ShadowCastingMode.Off, false);
             if (sg.NDrop > 0) Graphics.DrawMeshInstanced(srgDropMesh, 0, mat, srgDM, sg.NDrop, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateKdu538's drawing (step U414): the kudu (bodies, heads with necks, tails, four legs each, the bull's horns) and their
+        // leafy shrubs at their three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void KuduBound()
+        {
+            var ku = View.Kudu;
+            if (ku == null || kduBodyMesh == null || kduHeadMesh == null || kduTailMesh == null || kduLegMesh == null || kduShrubMesh == null || kduHornMesh == null) return;
+            ku.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!ku.Shown) return;
+            for (int k = 0; k < ku.NBody; k++) { kduBM[k] = ThreeM(ku.BodyM[k]); kduHM[k] = ThreeM(ku.HeadM[k]); kduTM[k] = ThreeM(ku.TailM[k]); }
+            for (int k = 0; k < ku.NLeg; k++) kduLM[k] = ThreeM(ku.LegM[k]);
+            for (int k = 0; k < ku.NShrub; k++) kduFM[k] = ThreeM(ku.ShrubM[k]);
+            if (ku.NBody > 0)
+            {
+                Graphics.DrawMeshInstanced(kduBodyMesh, 0, mat, kduBM, ku.NBody, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMeshInstanced(kduHeadMesh, 0, mat, kduHM, ku.NBody, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMeshInstanced(kduTailMesh, 0, mat, kduTM, ku.NBody, null, ShadowCastingMode.Off, true);
+            }
+            if (ku.NLeg > 0) Graphics.DrawMeshInstanced(kduLegMesh, 0, mat, kduLM, ku.NLeg, null, ShadowCastingMode.Off, true);
+            if (ku.NShrub > 0) Graphics.DrawMeshInstanced(kduShrubMesh, 0, mat, kduFM, ku.NShrub, null, ShadowCastingMode.Off, true);
+            if (ku.HornShown) { kduHrM[0] = ThreeM(ku.HornM); Graphics.DrawMeshInstanced(kduHornMesh, 0, mat, kduHrM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
