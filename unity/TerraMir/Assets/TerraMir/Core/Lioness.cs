@@ -34,6 +34,7 @@ namespace TerraMir.Core
         public bool Init, Said;
         public Phase Ph = Phase.Nap;
         public double[] Tree = { 0, 0 }, C = { 0, 0 };   // the tree, the play place
+        public double[] Lk;                         // LNS.lk: where the hyenas are while they come near (step U390), or null
         public readonly Cub[] Cubs = { new Cub(), new Cub() };
         // drawn while Shown: the lioness at BodyAt [x, y, z, turn about y, 0, 0, size] (Euler YXZ); her head moved (.36, .26, 0), turned
         // HeadY about y and HeadZ about z; the jaw on it moved (.12, -.03, 0) and turned JawZ about z; the tail moved (-.38, .06, 0),
@@ -258,9 +259,10 @@ namespace TerraMir.Core
                 Lick = Math.Max(0, Lick - dd);
                 foreach (var c in Cubs) if (c.St != Doing.Leap) c.Y = Math.Max(0, c.Y - dd);
             }
-            // the head looks at the cub that plays, or the one she licks
+            // the head looks at the hyenas while they come near (Lk, step U390), else at the cub that plays, or the one she licks
             var tg = Lick > 0 ? Cubs[0] : Cubs[Who];
-            double hy = Wrap(Math.Atan2(tg.Z - Z, tg.X - X) - H); hy = Math.Max(-1.1, Math.Min(1.1, hy)); Hy += (hy - Hy) * Math.Min(1, d * 2);
+            double tgx = Lk != null ? Lk[0] : tg.X, tgz = Lk != null ? Lk[1] : tg.Z;
+            double hy = Wrap(Math.Atan2(tgz - Z, tgx - X) - H); hy = Math.Max(-1.1, Math.Min(1.1, hy)); Hy += (hy - Hy) * Math.Min(1, d * 2);
             Shown = true;
             BodyAt[0] = X; BodyAt[1] = land.StandY(X, Z); BodyAt[2] = Z; BodyAt[3] = -H; BodyAt[4] = 0; BodyAt[5] = 0; BodyAt[6] = S;
             HeadY = -Hy; HeadZ = Lick > 0 ? -.45 : .05 + .25 * Jaw;
