@@ -266,6 +266,7 @@ namespace TerraMir
         public BrownNoddies BrownNoddies { get; private set; }   // step U383: brown noddies fishing over the tuna boil
         public PiedKingfisher PiedKingfisher { get; private set; }   // step U384: a pied kingfisher hovering and plunging at the warm land's lake
         public Remoras Remoras { get; private set; }   // step U385: remoras riding the hammerheads
+        public NileMonitor NileMonitor { get; private set; }   // step U386: a Nile monitor raiding the mongooses' mound
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -705,6 +706,7 @@ namespace TerraMir
             BrownNoddies = new BrownNoddies(Tuna, Tropicbirds) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U383
             PiedKingfisher = new PiedKingfisher(Land, Lands, Elephants, Hippo, Jacanas, BlackHeron, FishEagle) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U384
             Remoras = new Remoras(HammerheadSharks) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U385
+            NileMonitor = new NileMonitor(Land, Lands, Mongooses) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U386
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
