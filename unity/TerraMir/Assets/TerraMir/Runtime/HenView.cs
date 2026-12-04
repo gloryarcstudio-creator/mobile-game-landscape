@@ -102,6 +102,9 @@ namespace TerraMir
         Material aplInkMat;   // step U415: the ink (0x7a2aa8 at .6, see-through Lambert)
         readonly Matrix4x4[] aplBM = new Matrix4x4[1], aplWM = new Matrix4x4[2], aplGM = new Matrix4x4[SeaHare.NG], aplFM = new Matrix4x4[1],
             aplIM = new Matrix4x4[SeaHare.NI];   // step U415
+        Mesh lcnBodyMesh, lcnHeadMesh, lcnTailMesh, lcnLegMesh;   // step U416: the wild dogs
+        readonly Matrix4x4[] lcnBM = new Matrix4x4[WildDogs.ND], lcnHM = new Matrix4x4[WildDogs.ND], lcnTM = new Matrix4x4[WildDogs.ND],
+            lcnLM = new Matrix4x4[WildDogs.ND * 4];   // step U416
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1265,6 +1268,10 @@ namespace TerraMir
                 else if (b.Type == "apl_alga") aplAlgaMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "apl_fish") aplFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "apl_ink") aplInkMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lcn_body") lcnBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lcn_head") lcnHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lcn_tail") lcnTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lcn_leg") lcnLegMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1708,6 +1715,7 @@ namespace TerraMir
             NeedlefishSkip();   // step U413
             KuduBound();   // step U414
             SeaHareInk();   // step U415
+            WildDogsRun();   // step U416
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5605,6 +5613,25 @@ namespace TerraMir
             if (sh.NAlga > 0) Graphics.DrawMeshInstanced(aplAlgaMesh, 0, mat, aplGM, sh.NAlga, null, ShadowCastingMode.Off, true);
             if (sh.FishShown) { aplFM[0] = ThreeM(sh.FishM); Graphics.DrawMeshInstanced(aplFishMesh, 0, mat, aplFM, 1, null, ShadowCastingMode.Off, true); }
             if (sh.NInk > 0) Graphics.DrawMeshInstanced(aplInkMesh, 0, aplInkMat != null ? aplInkMat : mat, aplIM, sh.NInk, null, ShadowCastingMode.Off, false);
+        }
+
+        // updateLcn540's drawing (step U416): the wild dogs (bodies, heads, tails, four legs each) at their three.js matrices (z
+        // mirrored on both sides); no shadows cast, as in the prototype
+        void WildDogsRun()
+        {
+            var wd = View.WildDogs;
+            if (wd == null || lcnBodyMesh == null || lcnHeadMesh == null || lcnTailMesh == null || lcnLegMesh == null) return;
+            wd.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!wd.Shown) return;
+            for (int k = 0; k < wd.NBody; k++) { lcnBM[k] = ThreeM(wd.BodyM[k]); lcnHM[k] = ThreeM(wd.HeadM[k]); lcnTM[k] = ThreeM(wd.TailM[k]); }
+            for (int k = 0; k < wd.NLeg; k++) lcnLM[k] = ThreeM(wd.LegM[k]);
+            if (wd.NBody > 0)
+            {
+                Graphics.DrawMeshInstanced(lcnBodyMesh, 0, mat, lcnBM, wd.NBody, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMeshInstanced(lcnHeadMesh, 0, mat, lcnHM, wd.NBody, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMeshInstanced(lcnTailMesh, 0, mat, lcnTM, wd.NBody, null, ShadowCastingMode.Off, true);
+            }
+            if (wd.NLeg > 0) Graphics.DrawMeshInstanced(lcnLegMesh, 0, mat, lcnLM, wd.NLeg, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
