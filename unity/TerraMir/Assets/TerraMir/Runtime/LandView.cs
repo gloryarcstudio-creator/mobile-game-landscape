@@ -295,6 +295,7 @@ namespace TerraMir
         public Queleas Queleas { get; private set; }   // step U412: a quelea flock rolling along a warm-land meadow
         public Needlefish Needlefish { get; private set; }   // step U413: needlefish cruising the atoll lagoon's surface and skipping across it
         public Kudu Kudu { get; private set; }   // step U414: greater kudu browsing at a warm-land forest edge and bounding to the trees
+        public SeaHare SeaHare { get; private set; }   // step U415: a sea hare grazing on the atoll lagoon's floor, inking when a wrasse nips it
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -788,6 +789,8 @@ namespace TerraMir
             Kudu = new Kudu(Land, Lands, Meerkats, Agamas, Elephants, FishEagle, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Roller, GroundSquirrels, Lioness, Hyenas, Caracal, Sengis, Hamerkop, Queleas) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U414
+            SeaHare = new SeaHare(Land, CoralReef, ReefShark, Parrotfish, Cassiopea, SpinyLobsters, EagleRay, SeaCucumber) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
+                CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U415
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86

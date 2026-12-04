@@ -98,6 +98,10 @@ namespace TerraMir
         Mesh kduBodyMesh, kduHeadMesh, kduTailMesh, kduLegMesh, kduShrubMesh, kduHornMesh;   // step U414: the kudu and their shrubs
         readonly Matrix4x4[] kduBM = new Matrix4x4[Kudu.NA], kduHM = new Matrix4x4[Kudu.NA], kduTM = new Matrix4x4[Kudu.NA], kduLM = new Matrix4x4[Kudu.NA * 4],
             kduFM = new Matrix4x4[Kudu.NA], kduHrM = new Matrix4x4[1];   // step U414
+        Mesh aplBodyMesh, aplWingMesh, aplAlgaMesh, aplFishMesh, aplInkMesh;   // step U415: the sea hare, its flaps, the algae tufts, the wrasse and the ink
+        Material aplInkMat;   // step U415: the ink (0x7a2aa8 at .6, see-through Lambert)
+        readonly Matrix4x4[] aplBM = new Matrix4x4[1], aplWM = new Matrix4x4[2], aplGM = new Matrix4x4[SeaHare.NG], aplFM = new Matrix4x4[1],
+            aplIM = new Matrix4x4[SeaHare.NI];   // step U415
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1256,6 +1260,11 @@ namespace TerraMir
                 else if (b.Type == "kdu_leg") kduLegMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kdu_shrub") kduShrubMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kdu_horn") kduHornMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apl_body") aplBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apl_wing") aplWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apl_alga") aplAlgaMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apl_fish") aplFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "apl_ink") aplInkMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1364,6 +1373,7 @@ namespace TerraMir
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
             if (seeThrough != null) { var sgc = Lin(Needlefish.RING); srgRingMat = new Material(seeThrough) { enableInstancing = true }; srgRingMat.SetVector(ColorId, new Vector4(sgc.r, sgc.g, sgc.b, .75f)); }   // step U413
+            if (seeThrough != null) { var apc = Lin(SeaHare.INK); aplInkMat = new Material(seeThrough) { enableInstancing = true }; aplInkMat.SetVector(ColorId, new Vector4(apc.r, apc.g, apc.b, .6f)); }   // step U415
             if (blob != null) { var twc = Lin(Termites.WING); trmWingMat = new Material(blob) { enableInstancing = true }; trmWingMat.SetVector(ColorId, new Vector4(twc.r, twc.g, twc.b, .85f)); }   // step U394
             if (glgUnlit != null) { var vdc = Lin(SpinnerDolphins.SPRAY); vrtDropMat = new Material(glgUnlit); vrtDropMat.SetVector(ColorId, new Vector4(vdc.r, vdc.g, vdc.b, 1)); }
             if (blob != null) { var tnc = Lin(Tuna.SPRAY); tunRingMat = new Material(blob) { enableInstancing = true }; tunRingMat.SetVector(ColorId, new Vector4(tnc.r, tnc.g, tnc.b, .75f)); }   // step U351
@@ -1697,6 +1707,7 @@ namespace TerraMir
             QueleasRoll();   // step U412
             NeedlefishSkip();   // step U413
             KuduBound();   // step U414
+            SeaHareInk();   // step U415
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5575,6 +5586,25 @@ namespace TerraMir
             if (ku.NLeg > 0) Graphics.DrawMeshInstanced(kduLegMesh, 0, mat, kduLM, ku.NLeg, null, ShadowCastingMode.Off, true);
             if (ku.NShrub > 0) Graphics.DrawMeshInstanced(kduShrubMesh, 0, mat, kduFM, ku.NShrub, null, ShadowCastingMode.Off, true);
             if (ku.HornShown) { kduHrM[0] = ThreeM(ku.HornM); Graphics.DrawMeshInstanced(kduHornMesh, 0, mat, kduHrM, 1, null, ShadowCastingMode.Off, true); }
+        }
+
+        // updateApl539's drawing (step U415): the sea hare and its two flaps, the algae tufts, the wrasse and the ink puffs
+        // (see-through) at their three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void SeaHareInk()
+        {
+            var sh = View.SeaHare;
+            if (sh == null || aplBodyMesh == null || aplWingMesh == null || aplAlgaMesh == null || aplFishMesh == null || aplInkMesh == null) return;
+            sh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!sh.Shown) return;
+            aplBM[0] = ThreeM(sh.BodyM);
+            for (int k = 0; k < sh.NWing; k++) aplWM[k] = ThreeM(sh.WingM[k]);
+            for (int k = 0; k < sh.NAlga; k++) aplGM[k] = ThreeM(sh.AlgaM[k]);
+            for (int k = 0; k < sh.NInk; k++) aplIM[k] = ThreeM(sh.InkM[k]);
+            Graphics.DrawMeshInstanced(aplBodyMesh, 0, mat, aplBM, 1, null, ShadowCastingMode.Off, true);
+            if (sh.NWing > 0) Graphics.DrawMeshInstanced(aplWingMesh, 0, mat, aplWM, sh.NWing, null, ShadowCastingMode.Off, true);
+            if (sh.NAlga > 0) Graphics.DrawMeshInstanced(aplAlgaMesh, 0, mat, aplGM, sh.NAlga, null, ShadowCastingMode.Off, true);
+            if (sh.FishShown) { aplFM[0] = ThreeM(sh.FishM); Graphics.DrawMeshInstanced(aplFishMesh, 0, mat, aplFM, 1, null, ShadowCastingMode.Off, true); }
+            if (sh.NInk > 0) Graphics.DrawMeshInstanced(aplInkMesh, 0, aplInkMat != null ? aplInkMat : mat, aplIM, sh.NInk, null, ShadowCastingMode.Off, false);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
