@@ -105,6 +105,8 @@ namespace TerraMir
         Mesh lcnBodyMesh, lcnHeadMesh, lcnTailMesh, lcnLegMesh;   // step U416: the wild dogs
         readonly Matrix4x4[] lcnBM = new Matrix4x4[WildDogs.ND], lcnHM = new Matrix4x4[WildDogs.ND], lcnTM = new Matrix4x4[WildDogs.ND],
             lcnLM = new Matrix4x4[WildDogs.ND * 4];   // step U416
+        Mesh clfBodyMesh, clfTailMesh;   // step U417: the calf
+        readonly Matrix4x4[] clfBM = new Matrix4x4[1], clfTM = new Matrix4x4[1];   // step U417
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1272,6 +1274,8 @@ namespace TerraMir
                 else if (b.Type == "lcn_head") lcnHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lcn_tail") lcnTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lcn_leg") lcnLegMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "clf_body") clfBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "clf_tail") clfTailMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1480,6 +1484,7 @@ namespace TerraMir
             Roam();
             Snout();
             Moo();
+            CalfFollow();   // step U417: after the cows, as in the prototype
             KuKu();
             Trill();
             Shiny();
@@ -5632,6 +5637,19 @@ namespace TerraMir
                 Graphics.DrawMeshInstanced(lcnTailMesh, 0, mat, lcnTM, wd.NBody, null, ShadowCastingMode.Off, true);
             }
             if (wd.NLeg > 0) Graphics.DrawMeshInstanced(lcnLegMesh, 0, mat, lcnLM, wd.NLeg, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateCalf219's drawing (step U417): the calf and its tail at their three.js matrices (z mirrored on both sides); no
+        // shadows cast, as in the prototype
+        void CalfFollow()
+        {
+            var cf = View.Calf;
+            if (cf == null || clfBodyMesh == null || clfTailMesh == null) return;
+            cf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!cf.Shown) return;
+            clfBM[0] = ThreeM(cf.BodyM); clfTM[0] = ThreeM(cf.TailM);
+            Graphics.DrawMeshInstanced(clfBodyMesh, 0, mat, clfBM, 1, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(clfTailMesh, 0, mat, clfTM, 1, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them

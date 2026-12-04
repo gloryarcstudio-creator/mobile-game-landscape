@@ -297,6 +297,7 @@ namespace TerraMir
         public Kudu Kudu { get; private set; }   // step U414: greater kudu browsing at a warm-land forest edge and bounding to the trees
         public SeaHare SeaHare { get; private set; }   // step U415: a sea hare grazing on the atoll lagoon's floor, inking when a wrasse nips it
         public WildDogs WildDogs { get; private set; }   // step U416: a pack of wild dogs resting on a warm-land meadow and running a lap of it
+        public Calf Calf { get; private set; }   // step U417: a calf following a farm's cow, bucking and suckling
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -795,6 +796,9 @@ namespace TerraMir
             WildDogs = new WildDogs(Land, Lands, Meerkats, Agamas, Elephants, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Roller, GroundSquirrels, Lioness, Hyenas, Caracal, Sengis, Hamerkop, Queleas, Kudu) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U416
+            Calf = new Calf(Land, Lands, Cows, Flock) { Eve = () => EveningView.Eve, Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0),
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX,
+                CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U417
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
