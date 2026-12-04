@@ -119,6 +119,8 @@ namespace TerraMir
         readonly Matrix4x4[] bkRM = new Matrix4x4[6], bkPM = new Matrix4x4[Beekeeper.PN], bkFM = new Matrix4x4[1], bkAM = new Matrix4x4[2], bkGM = new Matrix4x4[2],
             bkSM = new Matrix4x4[1], bkFrM = new Matrix4x4[1];
         Material bkPuffMat;   // step U421: the smoke (0xe4e4de at .6, see-through Lambert)
+        Mesh orTelMesh, orFigMesh, orArmMesh, orHandMesh;   // step U422: the bird watcher
+        readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1302,6 +1304,10 @@ namespace TerraMir
                 else if (b.Type == "bk_smoker") bkSmokerMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bk_frame") bkFrameMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bk_puff") bkPuffMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "or_tel") orTelMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "or_fig") orFigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "or_arm") orArmMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "or_hand") orHandMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1756,6 +1762,7 @@ namespace TerraMir
             RedDeerGraze();   // step U419
             ApiaryBeesFly();   // step U420
             BeekeeperWork();   // step U421
+            BirdWatcherLook();   // step U422
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5747,6 +5754,23 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(bkGloveMesh, 0, mat, bkGM, 2, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(bkSmokerMesh, 0, mat, bkSM, 1, null, ShadowCastingMode.Off, true);
             if (bk.FrameShown) { bkFrM[0] = ThreeM(bk.FrameM); Graphics.DrawMeshInstanced(bkFrameMesh, 0, mat, bkFrM, 1, null, ShadowCastingMode.Off, true); }
+        }
+
+        // updateOr351's drawing (step U422): the telescope and, while he is out, the bird watcher, his arms and hands, at their
+        // three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype. The colony updates first
+        void BirdWatcherLook()
+        {
+            var bw = View.BirdWatcher;
+            if (bw == null || orTelMesh == null || orFigMesh == null || orArmMesh == null || orHandMesh == null) return;
+            bw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bw.TelShown) return;
+            orTM[0] = ThreeM(bw.TelM);
+            Graphics.DrawMeshInstanced(orTelMesh, 0, mat, orTM, 1, null, ShadowCastingMode.Off, true);
+            if (!bw.FigShown) return;
+            orFM[0] = ThreeM(bw.FigM); orAM[0] = ThreeM(bw.ArmM[0]); orAM[1] = ThreeM(bw.ArmM[1]); orHM[0] = ThreeM(bw.HandM[0]); orHM[1] = ThreeM(bw.HandM[1]);
+            Graphics.DrawMeshInstanced(orFigMesh, 0, mat, orFM, 1, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(orArmMesh, 0, mat, orAM, 2, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(orHandMesh, 0, mat, orHM, 2, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them

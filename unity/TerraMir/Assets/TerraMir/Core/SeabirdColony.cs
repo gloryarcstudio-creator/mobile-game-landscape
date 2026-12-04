@@ -31,6 +31,7 @@ namespace TerraMir.Core
             public bool Fly;                        // st 'fly', else 'sit'
             public int Sp, Laps = 1;
             public double T, U, Dur = 20, Dir = 1, R = 1, Yc = 3, F0x, F0z, F0y, Ph, Bob, Ry, Px, Pz, Py;
+            public bool HasPy;                      // b.py has been set (by a flight): the bird watcher (step U422) follows only such birds
         }
 
         // BCL
@@ -185,7 +186,7 @@ namespace TerraMir.Core
                     x = cx + Math.Cos(a) * r; z = cz + Math.Sin(a) * r; y = TerraMath.Lerp(TerraMath.Lerp(b.F0y, sp.Y, w), b.Yc + Math.Sin(t * .6 + b.Ph) * .35, s2);
                     double mx = x - b.Px, mz = z - b.Pz;
                     if (mx * mx + mz * mz > 1e-8) b.Ry += Ang(b.Ry, Math.Atan2(mx, mz)) * Math.Min(1, dt * 6);
-                    b.Px = x; b.Pz = z; b.Py = y;
+                    b.Px = x; b.Pz = z; b.Py = y; b.HasPy = true;
                     rz = -b.Dir * .35 * TerraMath.SStep(.1, .3, u) * (1 - TerraMath.SStep(.7, .9, u));
                     rx = u < .2 ? -.25 * (1 - u / .2) : u > .8 ? .2 * (u - .8) / .2 : 0; fold = 0; droop = 0;
                     double amp = (u < .17 || u > .83) ? .7 : Math.Sin(t * .7 + b.Ph) > .3 ? .5 : .06;
