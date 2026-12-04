@@ -22,5 +22,9 @@
 *.keystore
 *.jks
 
+# Made by TerraMirSetup on every open and build (one GPU-instanced material per shader), not kept in GitHub.
+/Assets/TerraMir/Resources/TerraMir/Instancing/
+/Assets/TerraMir/Resources/TerraMir/Instancing.meta
+
 # The root .gitignore drops *.png (test screenshots); textures of the game are kept.
 !Assets/**/*.png
