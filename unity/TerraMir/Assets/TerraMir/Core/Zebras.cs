@@ -19,7 +19,7 @@ namespace TerraMir.Core
         public const int NZ = 5, ND = 24, PH3 = 100;   // the herd, zbrD's count; the warm lands' first row
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
-        public Func<double, double, bool> Busy = (x, z) => false;   // the ostriches (not yet ported) standing or heading within .55
+        public Func<double, double, bool> Busy = (x, z) => false;   // the ostriches (Ostriches.Busy) standing or heading within .55
         public bool ReducedMotion, Hold;            // Hold: frozen (G.zbrHold)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -67,7 +67,7 @@ namespace TerraMir.Core
         }
 
         // walk68(7, x0, z0, x1, z1)
-        bool Walk(double x0, double z0, double x1, double z1)
+        public bool Walk(double x0, double z0, double x1, double z1)
         {
             double d = TerraMath.JsHypot(x1 - x0, z1 - z0); int n = (int)Math.Ceiling(d * 2), pc = Guide.CellAt(land, x0, z0);
             if (!land.Inb((int)Math.Floor(x1), (int)Math.Floor(z1))) return false;
