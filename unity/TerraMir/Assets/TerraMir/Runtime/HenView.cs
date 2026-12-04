@@ -131,6 +131,7 @@ namespace TerraMir
         Mesh gntBodyMesh, gntWingMesh, gntSplashMesh; Material gntSplMat; readonly Matrix4x4[] gntBM = new Matrix4x4[Gannets.N], gntWM = new Matrix4x4[Gannets.N * 2];   // step U428: the gannets and their splash columns (0xf3f8fa at .85)
         Mesh eidDuckMesh, eidDrakeMesh, eidKidMesh; readonly Matrix4x4[] eidFM = new Matrix4x4[Eiders.NF], eidDM = new Matrix4x4[Eiders.ND], eidKM = new Matrix4x4[Eiders.NK];   // step U429: the eiders (ducks, drakes, ducklings)
         Mesh krnFatherMesh, krnChickMesh, krnWingMesh; readonly Matrix4x4[] krnWM = new Matrix4x4[2];   // step U430: the guillemot chick, its wings and its father
+        Mesh filBodyMesh, filHeadMesh, filEyesMesh, filThroatMesh, filWingMesh; readonly Matrix4x4[] filWM = new Matrix4x4[2];   // step U432: the eagle owl (its eyes unlit)
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1341,6 +1342,11 @@ namespace TerraMir
                 else if (b.Type == "krn_chick") krnChickMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "krn_wing") krnWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "spr_mist") sprMistMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fil_body") filBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fil_head") filHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fil_eyes") filEyesMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fil_throat") filThroatMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "fil_wing") filWingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1818,6 +1824,7 @@ namespace TerraMir
             EidersSwim();   // step U429
             ChickJumps();   // step U430
             RainbowInSpray();   // step U431
+            OwlOnTheRock();   // step U432
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5955,6 +5962,24 @@ namespace TerraMir
             int c = 0;
             for (int k = 0; k < n; k++) if (up[k]) to[c++] = ThreeM(m[k]);
             if (c > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, to, c, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateFil365's drawing (step U432): the body, the head with its eyes (unlit, as the owl's of step U159), the throat and, while
+        // it flies, the two wings at their three.js matrices (z mirrored). None casts a shadow, as in the prototype
+        void OwlOnTheRock()
+        {
+            var fo = View.EagleOwl;
+            if (fo == null || filBodyMesh == null || filHeadMesh == null || filEyesMesh == null || filThroatMesh == null || filWingMesh == null) return;
+            fo.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!fo.Shown) return;
+            Graphics.DrawMesh(filBodyMesh, ThreeM(fo.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            var hm = ThreeM(fo.HM);
+            Graphics.DrawMesh(filHeadMesh, hm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(filEyesMesh, hm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Graphics.DrawMesh(filThroatMesh, ThreeM(fo.TM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (!fo.Wings) return;
+            filWM[0] = ThreeM(fo.WM[0]); filWM[1] = ThreeM(fo.WM[1]);
+            Graphics.DrawMeshInstanced(filWingMesh, 0, mat, filWM, 2, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
