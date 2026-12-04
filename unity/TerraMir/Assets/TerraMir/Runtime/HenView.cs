@@ -115,6 +115,10 @@ namespace TerraMir
         readonly Vector4[] derC = new Vector4[RedDeer.N], derAC = { new Vector4(1, 1, 1, 1) };
         readonly MaterialPropertyBlock derProps = new MaterialPropertyBlock(), derAProps = new MaterialPropertyBlock();   // step U419: each deer's tint; the antlers white
         Mesh apbMesh; readonly Matrix4x4[] apbM = new Matrix4x4[ApiaryBees.N];   // step U420: the apiary's bees
+        Mesh bkRoofMesh, bkFigMesh, bkArmMesh, bkGloveMesh, bkSmokerMesh, bkFrameMesh, bkPuffMesh;   // step U421: the beekeeper
+        readonly Matrix4x4[] bkRM = new Matrix4x4[6], bkPM = new Matrix4x4[Beekeeper.PN], bkFM = new Matrix4x4[1], bkAM = new Matrix4x4[2], bkGM = new Matrix4x4[2],
+            bkSM = new Matrix4x4[1], bkFrM = new Matrix4x4[1];
+        Material bkPuffMat;   // step U421: the smoke (0xe4e4de at .6, see-through Lambert)
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1291,6 +1295,13 @@ namespace TerraMir
                 else if (b.Type == "der_head") derHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "der_ant") derAntMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "apb_bee") apbMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_roof") bkRoofMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_fig") bkFigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_arm") bkArmMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_glove") bkGloveMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_smoker") bkSmokerMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_frame") bkFrameMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bk_puff") bkPuffMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1404,6 +1415,7 @@ namespace TerraMir
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
             if (seeThrough != null) { var sgc = Lin(Needlefish.RING); srgRingMat = new Material(seeThrough) { enableInstancing = true }; srgRingMat.SetVector(ColorId, new Vector4(sgc.r, sgc.g, sgc.b, .75f)); }   // step U413
             if (seeThrough != null) { var apc = Lin(SeaHare.INK); aplInkMat = new Material(seeThrough) { enableInstancing = true }; aplInkMat.SetVector(ColorId, new Vector4(apc.r, apc.g, apc.b, .6f)); }   // step U415
+            if (seeThrough != null) { var bpc = Lin(Beekeeper.PUFF_COL); bkPuffMat = new Material(seeThrough) { enableInstancing = true }; bkPuffMat.SetVector(ColorId, new Vector4(bpc.r, bpc.g, bpc.b, .6f)); }   // step U421
             if (blob != null) { var twc = Lin(Termites.WING); trmWingMat = new Material(blob) { enableInstancing = true }; trmWingMat.SetVector(ColorId, new Vector4(twc.r, twc.g, twc.b, .85f)); }   // step U394
             if (glgUnlit != null) { var vdc = Lin(SpinnerDolphins.SPRAY); vrtDropMat = new Material(glgUnlit); vrtDropMat.SetVector(ColorId, new Vector4(vdc.r, vdc.g, vdc.b, 1)); }
             if (blob != null) { var tnc = Lin(Tuna.SPRAY); tunRingMat = new Material(blob) { enableInstancing = true }; tunRingMat.SetVector(ColorId, new Vector4(tnc.r, tnc.g, tnc.b, .75f)); }   // step U351
@@ -1743,6 +1755,7 @@ namespace TerraMir
             ColonyFly();   // step U418
             RedDeerGraze();   // step U419
             ApiaryBeesFly();   // step U420
+            BeekeeperWork();   // step U421
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5713,6 +5726,27 @@ namespace TerraMir
             if (!ab.Shown) return;
             for (int k = 0; k < ab.NB; k++) apbM[k] = ThreeM(ab.BeeM[k]);
             Graphics.DrawMeshInstanced(apbMesh, 0, mat, apbM, ab.NB, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateBk349's drawing (step U421): the hive roofs, the smoke puffs (see-through) and, while he is out, the beekeeper,
+        // his arms, gloves and smoker and the honey frame, at their three.js matrices (z mirrored on both sides); no shadows cast,
+        // the roofs take them, as in the prototype
+        void BeekeeperWork()
+        {
+            var bk = View.Beekeeper;
+            if (bk == null || bkRoofMesh == null || bkFigMesh == null || bkArmMesh == null || bkGloveMesh == null || bkSmokerMesh == null || bkFrameMesh == null || bkPuffMesh == null) return;
+            bk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < bk.NRoof; k++) bkRM[k] = ThreeM(bk.RoofM[k]);
+            if (bk.NRoof > 0) Graphics.DrawMeshInstanced(bkRoofMesh, 0, mat, bkRM, bk.NRoof, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bk.NPuff; k++) bkPM[k] = ThreeM(bk.PuffM[k]);
+            if (bk.NPuff > 0) Graphics.DrawMeshInstanced(bkPuffMesh, 0, bkPuffMat != null ? bkPuffMat : mat, bkPM, bk.NPuff, null, ShadowCastingMode.Off, false);
+            if (!bk.FigShown) return;
+            bkFM[0] = ThreeM(bk.FigM); bkAM[0] = ThreeM(bk.ArmM[0]); bkAM[1] = ThreeM(bk.ArmM[1]); bkGM[0] = ThreeM(bk.GloveM[0]); bkGM[1] = ThreeM(bk.GloveM[1]); bkSM[0] = ThreeM(bk.SmokerM);
+            Graphics.DrawMeshInstanced(bkFigMesh, 0, mat, bkFM, 1, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(bkArmMesh, 0, mat, bkAM, 2, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(bkGloveMesh, 0, mat, bkGM, 2, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(bkSmokerMesh, 0, mat, bkSM, 1, null, ShadowCastingMode.Off, true);
+            if (bk.FrameShown) { bkFrM[0] = ThreeM(bk.FrameM); Graphics.DrawMeshInstanced(bkFrameMesh, 0, mat, bkFrM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them

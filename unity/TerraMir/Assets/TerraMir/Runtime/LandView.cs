@@ -301,6 +301,7 @@ namespace TerraMir
         public SeabirdColony SeabirdColony { get; private set; }   // step U418: gulls and guillemots on the Bird Island's ledges, flying round it
         public RedDeer RedDeer { get; private set; }   // step U419: a stag, two hinds and a fawn grazing on the Far land, running from the view
         public ApiaryBees ApiaryBees { get; private set; }   // step U420: bees flying from the restored apiary's hives to the flowers
+        public Beekeeper Beekeeper { get; private set; }   // step U421: the beekeeper working the restored apiary's hives
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -808,6 +809,8 @@ namespace TerraMir
                 ChronOnce = Folk.ChronOnce };   // step U419
             ApiaryBees = new ApiaryBees(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX,
                 CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist };   // step U420
+            Beekeeper = new Beekeeper(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX,
+                CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U421
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
