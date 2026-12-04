@@ -520,7 +520,8 @@
     "life537": "node shot.js \"\" life537.js",
     "life538": "node shot.js \"\" life538.js",
     "life539": "node shot.js \"\" life539.js",
-    "life540": "node shot.js \"\" life540.js"
+    "life540": "node shot.js \"\" life540.js",
+    "terramir511": "node shot.js \"\" life541.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0",

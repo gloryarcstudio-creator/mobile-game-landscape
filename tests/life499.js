@@ -1,4 +1,5 @@
 // v499: a leopard tortoise plods and nibbles by the zebras, pulls into its shell when the herd gallops past, then peeps out
+// v541: on the merged map the zebras can graze within .9 of it, so a walk often ends in hiding instead of grazing
 const SP = require('path').join(__dirname,'shots') + '/';
 module.exports = async (run) => {
   const pg = await run('life499', 1280, 800, async (page) => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForTimeout(9000); });
@@ -24,7 +25,7 @@ module.exports = async (run) => {
   const chron = await g(() => window.__game.chronKeys.includes('ltr499'));
   ok(sp && F.st === 'eat' && F.hid === 0 && F.peeks >= 1 && chron, 'then it peeps out and goes back to grazing', { sp, st: F.st, hid: F.hid, peeks: F.peeks, chron });
   await g(() => window.__game.ltrSim(150)); F = await R();
-  ok(F.walks >= 6 && F.eats >= 4 && F.hides >= 2 && F.peeks >= 2 && F.off === 0 && F.maxOff <= .55, 'it keeps grazing and hiding as the herd comes and goes', { walks: F.walks, eats: F.eats, hides: F.hides, peeks: F.peeks, off: F.off, maxOff: F.maxOff, zbrMin: F.zbrMin, zbrRuns: F.zbrRuns });
+  ok(F.walks >= 5 && F.eats >= 1 && F.walks <= F.eats + F.hides + 1 && F.hides >= 2 && F.peeks >= 2 && F.off === 0 && F.maxOff <= .55, 'it keeps grazing and hiding as the herd comes and goes', { walks: F.walks, eats: F.eats, hides: F.hides, peeks: F.peeks, off: F.off, maxOff: F.maxOff, zbrMin: F.zbrMin, zbrRuns: F.zbrRuns });
   await cam([20, 16, 24, .8, 0]); await g(() => window.__game.ltrSim(3)); F = await R();
   ok(F.drawn.body === 0 && F.k === 0, 'gone when the view is in the north', { drawn: F.drawn, k: F.k });
   console.log('help count', await g(() => document.body.innerHTML.includes('542 записей')) ? 'OK' : 'FAIL', await g(() => window.__game.obs.total));

@@ -1,4 +1,5 @@
 // v513: two spotted hyenas lie near the lioness, slink toward her cubs, she snarls, and they run back
+// v541: on the merged map the hyenas may lie 2.8–4.8 from the lioness when the grass near her is cut up
 const SP = require('path').join(__dirname,'shots') + '/';
 module.exports = async (run) => {
   const pg = await run('life513', 1280, 800, async (page) => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForTimeout(9000); });
@@ -13,7 +14,7 @@ module.exports = async (run) => {
   await g(() => { const G = window.__game; G.revealLand(7, true); G.lift345(); G.setEve(0); }); await pg.waitForTimeout(1500);
   await sim(1); F = await R(); if (F.init) await cam([F.L[0], F.L[1], 12, .8, .3]); await sim(1.5); F = await R();
   const dL = Math.hypot(F.L[0] - F.lion[0], F.L[1] - F.lion[1]);
-  ok(F.init && F.k > .9 && F.drawn.body === 2 && F.drawn.legs === 8 && F.A.every(A => A.st === 'lie') && dL >= 3.5 && dL <= 4.5 && F.off === 0, 'two hyenas lie in the grass near the lioness', F);
+  ok(F.init && F.k > .9 && F.drawn.body === 2 && F.drawn.legs === 8 && F.A.every(A => A.st === 'lie') && dL >= 2.7 && dL <= 4.9 && F.off === 0, 'two hyenas lie in the grass near the lioness', F);
   await hold('lie');
   const rc = await g(() => window.__game.hynCome()); let sw = false, sf = false, sb = false;
   for (let q = 0; q < 300 && !(sf && sb); q++) { await sim(.05); F = await R();
