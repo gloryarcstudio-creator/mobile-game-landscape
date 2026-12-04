@@ -133,6 +133,8 @@ namespace TerraMir
         Mesh krnFatherMesh, krnChickMesh, krnWingMesh; readonly Matrix4x4[] krnWM = new Matrix4x4[2];   // step U430: the guillemot chick, its wings and its father
         Mesh filBodyMesh, filHeadMesh, filEyesMesh, filThroatMesh, filWingMesh; readonly Matrix4x4[] filWM = new Matrix4x4[2];   // step U432: the eagle owl (its eyes unlit)
         Mesh klnBodyMesh, klnStoneMesh; readonly Matrix4x4[] klnBM = new Matrix4x4[SeaOtters.N];   // step U435: the sea otters and the stone with its shell
+        Mesh mflBodyMesh, mflHeadMesh, mflHornMesh, mflDustMesh; Material mflDustMat;   // step U436: the mouflons and the dust of their clash (0xd9cbab at .55)
+        readonly Matrix4x4[] mflBM = new Matrix4x4[Mouflons.N], mflHM = new Matrix4x4[Mouflons.N], mflRM = new Matrix4x4[2], mflDM = new Matrix4x4[Mouflons.DUST];
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1350,6 +1352,10 @@ namespace TerraMir
                 else if (b.Type == "fil_wing") filWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kln_body") klnBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kln_stone") klnStoneMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "mfl_body") mflBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "mfl_head") mflHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "mfl_horn") mflHornMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "mfl_dust") mflDustMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1464,6 +1470,7 @@ namespace TerraMir
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
             if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425 (renderOrder 3: over the pool)
             if (blob != null) { var smc = Lin(SprayRainbow.MIST_COL); sprMistMat = new Material(blob) { enableInstancing = true }; sprMistMat.SetVector(ColorId, new Vector4(smc.r, smc.g, smc.b, .28f)); }   // step U431
+            if (blob != null) { var mdc = Lin(Mouflons.DUST_COL); mflDustMat = new Material(blob) { enableInstancing = true }; mflDustMat.SetVector(ColorId, new Vector4(mdc.r, mdc.g, mdc.b, .55f)); }   // step U436
             { var rbs = Shader.Find("TerraMir/Rainbow"); if (rbs != null) { sprRingMat = new Material(rbs) { renderQueue = 3004 }; sprRingMesh = SprRing(); } }   // step U431 (sprRb.renderOrder 4)
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var gsc = Lin(Gannets.SPLASH_COL); gntSplMat = new Material(blob) { enableInstancing = true }; gntSplMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U428
@@ -1830,6 +1837,7 @@ namespace TerraMir
             OwlOnTheRock();   // step U432
             BearAtTheFall();   // step U434
             OttersFloat();   // step U435
+            MouflonsDuel();   // step U436
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6010,6 +6018,26 @@ namespace TerraMir
             for (int k = 0; k < ko.NB; k++) klnBM[k] = ThreeM(ko.BM[k]);
             if (ko.NB > 0) Graphics.DrawMeshInstanced(klnBodyMesh, 0, mat, klnBM, ko.NB, null, ShadowCastingMode.Off, true);
             if (ko.NS > 0) Graphics.DrawMesh(klnStoneMesh, ThreeM(ko.SM[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateMfl370's drawing (step U436): the bodies and heads (put68, kid68), the rams' horns at their heads, all casting shadows,
+        // and the dust of a clash (see-through, no shadows), at their three.js matrices (z mirrored)
+        void MouflonsDuel()
+        {
+            var mf = View.Mouflons;
+            if (mf == null || mflBodyMesh == null || mflHeadMesh == null || mflHornMesh == null || mflDustMesh == null) return;
+            mf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (mf.NB > 0)
+            {
+                for (int k = 0; k < mf.NB; k++) { mflBM[k] = ThreeM(mf.BodyM[k]); mflHM[k] = ThreeM(mf.HeadM[k]); }
+                int nr = Mathf.Min(2, mf.NB);
+                for (int k = 0; k < nr; k++) mflRM[k] = mflHM[k];
+                Graphics.DrawMeshInstanced(mflBodyMesh, 0, mat, mflBM, mf.NB, null, ShadowCastingMode.On, true);
+                Graphics.DrawMeshInstanced(mflHeadMesh, 0, mat, mflHM, mf.NB, null, ShadowCastingMode.On, true);
+                Graphics.DrawMeshInstanced(mflHornMesh, 0, mat, mflRM, nr, null, ShadowCastingMode.On, true);
+            }
+            for (int k = 0; k < mf.ND; k++) mflDM[k] = ThreeM(mf.DustM[k]);
+            if (mf.ND > 0) Graphics.DrawMeshInstanced(mflDustMesh, 0, mflDustMat != null ? mflDustMat : mat, mflDM, mf.ND, null, ShadowCastingMode.Off, false);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
