@@ -135,6 +135,7 @@ namespace TerraMir
         Mesh klnBodyMesh, klnStoneMesh; readonly Matrix4x4[] klnBM = new Matrix4x4[SeaOtters.N];   // step U435: the sea otters and the stone with its shell
         Mesh mflBodyMesh, mflHeadMesh, mflHornMesh, mflDustMesh; Material mflDustMat;   // step U436: the mouflons and the dust of their clash (0xd9cbab at .55)
         readonly Matrix4x4[] mflBM = new Matrix4x4[Mouflons.N], mflHM = new Matrix4x4[Mouflons.N], mflRM = new Matrix4x4[2], mflDM = new Matrix4x4[Mouflons.DUST];
+        Mesh prgBodyMesh, prgWingMesh, prgPreyMesh; readonly Matrix4x4[] prgBM = new Matrix4x4[2], prgWM = new Matrix4x4[4];   // step U437: the peregrines and their prey
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1356,6 +1357,9 @@ namespace TerraMir
                 else if (b.Type == "mfl_head") mflHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "mfl_horn") mflHornMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "mfl_dust") mflDustMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "prg_body") prgBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "prg_wing") prgWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "prg_prey") prgPreyMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1838,6 +1842,7 @@ namespace TerraMir
             BearAtTheFall();   // step U434
             OttersFloat();   // step U435
             MouflonsDuel();   // step U436
+            PeregrinesPass();   // step U437
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6038,6 +6043,21 @@ namespace TerraMir
             }
             for (int k = 0; k < mf.ND; k++) mflDM[k] = ThreeM(mf.DustM[k]);
             if (mf.ND > 0) Graphics.DrawMeshInstanced(mflDustMesh, 0, mflDustMat != null ? mflDustMat : mat, mflDM, mf.ND, null, ShadowCastingMode.Off, false);
+        }
+
+        // updatePrg372's drawing (step U437): the male and the female (the male scaled to nothing once he has flown off), their four
+        // wings and the prey, at their three.js matrices (z mirrored). None casts a shadow, as in the prototype
+        void PeregrinesPass()
+        {
+            var pg = View.Peregrines;
+            if (pg == null || prgBodyMesh == null || prgWingMesh == null || prgPreyMesh == null) return;
+            pg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (pg.NB == 0) return;
+            for (int k = 0; k < pg.NB; k++) prgBM[k] = ThreeM(pg.BodyM[k]);
+            for (int k = 0; k < pg.NW; k++) prgWM[k] = ThreeM(pg.WingM[k]);
+            Graphics.DrawMeshInstanced(prgBodyMesh, 0, mat, prgBM, pg.NB, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(prgWingMesh, 0, mat, prgWM, pg.NW, null, ShadowCastingMode.Off, true);
+            if (pg.NPrey > 0) Graphics.DrawMesh(prgPreyMesh, ThreeM(pg.PreyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
