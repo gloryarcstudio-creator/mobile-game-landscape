@@ -152,8 +152,8 @@ namespace TerraMir.Core
             return true;
         }
 
-        // ftnFly(B, tx, ty, tz, sp, d): true when there
-        static bool Fly(Bird b, double tx, double ty, double tz, double sp, double d)
+        // ftnFly(B, tx, ty, tz, sp, d): true when there (the frigate of step U393 flies with it too)
+        public static bool Fly(Bird b, double tx, double ty, double tz, double sp, double d)
         {
             double dx = tx - b.X, dy = ty - b.Y, dz = tz - b.Z, L = TerraMath.JsHypot(dx, dy, dz);
             if (L < .02) return true;
