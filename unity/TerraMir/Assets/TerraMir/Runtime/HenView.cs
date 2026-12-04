@@ -132,6 +132,7 @@ namespace TerraMir
         Mesh eidDuckMesh, eidDrakeMesh, eidKidMesh; readonly Matrix4x4[] eidFM = new Matrix4x4[Eiders.NF], eidDM = new Matrix4x4[Eiders.ND], eidKM = new Matrix4x4[Eiders.NK];   // step U429: the eiders (ducks, drakes, ducklings)
         Mesh krnFatherMesh, krnChickMesh, krnWingMesh; readonly Matrix4x4[] krnWM = new Matrix4x4[2];   // step U430: the guillemot chick, its wings and its father
         Mesh filBodyMesh, filHeadMesh, filEyesMesh, filThroatMesh, filWingMesh; readonly Matrix4x4[] filWM = new Matrix4x4[2];   // step U432: the eagle owl (its eyes unlit)
+        Mesh klnBodyMesh, klnStoneMesh; readonly Matrix4x4[] klnBM = new Matrix4x4[SeaOtters.N];   // step U435: the sea otters and the stone with its shell
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1347,6 +1348,8 @@ namespace TerraMir
                 else if (b.Type == "fil_eyes") filEyesMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fil_throat") filThroatMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fil_wing") filWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kln_body") klnBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kln_stone") klnStoneMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1826,6 +1829,7 @@ namespace TerraMir
             RainbowInSpray();   // step U431
             OwlOnTheRock();   // step U432
             BearAtTheFall();   // step U434
+            OttersFloat();   // step U435
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5994,6 +5998,18 @@ namespace TerraMir
             if (!bf.Shown) return;
             Graphics.DrawMesh(bearMesh, ThreeM(bf.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (bf.FishShown) Graphics.DrawMesh(frtFishMesh, ThreeM(bf.FM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateKln369's drawing (step U435): the otters (the pup after its mother) and, while the diver comes up and cracks its shell,
+        // the stone on its chest, at their three.js matrices (z mirrored). None casts a shadow, as in the prototype
+        void OttersFloat()
+        {
+            var ko = View.SeaOtters;
+            if (ko == null || klnBodyMesh == null || klnStoneMesh == null) return;
+            ko.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < ko.NB; k++) klnBM[k] = ThreeM(ko.BM[k]);
+            if (ko.NB > 0) Graphics.DrawMeshInstanced(klnBodyMesh, 0, mat, klnBM, ko.NB, null, ShadowCastingMode.Off, true);
+            if (ko.NS > 0) Graphics.DrawMesh(klnStoneMesh, ThreeM(ko.SM[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
