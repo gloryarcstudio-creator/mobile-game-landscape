@@ -110,6 +110,10 @@ namespace TerraMir
         Mesh bclBodyMesh, bclWingLMesh, bclWingRMesh;   // step U418: the seabird colony
         readonly Matrix4x4[] bclBM = new Matrix4x4[SeabirdColony.N], bclLM = new Matrix4x4[SeabirdColony.N], bclRM = new Matrix4x4[SeabirdColony.N];
         readonly Vector4[] bclC = new Vector4[SeabirdColony.N]; readonly MaterialPropertyBlock bclProps = new MaterialPropertyBlock();   // step U418: white or dark
+        Mesh derBodyMesh, derHeadMesh, derAntMesh;   // step U419: the red deer
+        readonly Matrix4x4[] derBM = new Matrix4x4[RedDeer.N], derHM = new Matrix4x4[RedDeer.N], derAM = new Matrix4x4[1];
+        readonly Vector4[] derC = new Vector4[RedDeer.N], derAC = { new Vector4(1, 1, 1, 1) };
+        readonly MaterialPropertyBlock derProps = new MaterialPropertyBlock(), derAProps = new MaterialPropertyBlock();   // step U419: each deer's tint; the antlers white
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1282,6 +1286,9 @@ namespace TerraMir
                 else if (b.Type == "bcl_body") bclBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bcl_wing_l") bclWingLMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bcl_wing_r") bclWingRMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "der_body") derBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "der_head") derHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "der_ant") derAntMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1293,6 +1300,8 @@ namespace TerraMir
             mzvSProps.SetVectorArray(ColorId, mzvSC); mzvAProps.SetVectorArray(ColorId, mzvAC);
             for (int kb = 0; kb < SeabirdColony.N; kb++) bclC[kb] = SeabirdColony.Dark(kb) ? new Vector4(.3f, .3f, .34f, 1) : new Vector4(1, 1, 1, 1);   // step U418: linear, as three.js keeps them
             bclProps.SetVectorArray(ColorId, bclC);
+            for (int kd = 0; kd < RedDeer.N; kd++) derC[kd] = new Vector4((float)RedDeer.COL[kd][0], (float)RedDeer.COL[kd][1], (float)RedDeer.COL[kd][2], 1);   // step U419: linear
+            derProps.SetVectorArray(ColorId, derC); derAProps.SetVectorArray(ColorId, derAC);
             var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
             var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
             eyeMat = new Material(eyes != null ? eyes : shader);
@@ -1730,6 +1739,7 @@ namespace TerraMir
             SeaHareInk();   // step U415
             WildDogsRun();   // step U416
             ColonyFly();   // step U418
+            RedDeerGraze();   // step U419
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5673,6 +5683,21 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(bclBodyMesh, 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(bclWingLMesh, 0, mzvMat, bclLM, bc.NB, bclProps, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(bclWingRMesh, 0, mzvMat, bclRM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+        }
+
+        // updateDeer347's drawing (step U419): the deer's bodies and heads at their three.js matrices (z mirrored on both sides),
+        // each tinted as the prototype's instance colours, the antlers on the stag's head; they cast shadows, as in the prototype
+        void RedDeerGraze()
+        {
+            var dr = View.RedDeer;
+            if (dr == null || derBodyMesh == null || derHeadMesh == null || derAntMesh == null || mzvMat == null) return;
+            dr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!dr.Shown) return;
+            for (int k = 0; k < dr.NB; k++) { derBM[k] = ThreeM(dr.BodyM[k]); derHM[k] = ThreeM(dr.HeadM[k]); }
+            derAM[0] = ThreeM(dr.AntM);
+            Graphics.DrawMeshInstanced(derBodyMesh, 0, mzvMat, derBM, dr.NB, derProps, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(derHeadMesh, 0, mzvMat, derHM, dr.NB, derProps, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(derAntMesh, 0, mzvMat, derAM, 1, derAProps, ShadowCastingMode.On, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
