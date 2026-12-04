@@ -139,6 +139,7 @@ namespace TerraMir
         Mesh pkaBodyMesh, pkaTuftMesh, pkaHayMesh; readonly Matrix4x4[] pkaBM = new Matrix4x4[Pikas.N], pkaTM = new Matrix4x4[Pikas.N];   // step U438: the pikas, their tufts and the hay
         Mesh odpStoneMesh, olpBodyMesh, olpLegsMesh, olpWingMesh, olpLarvaMesh, olpDropMesh, olpRingMesh; Material olpRingMat;   // step U439: the dipper, its stones, drops and rings (0xf4fbff at .6)
         readonly Matrix4x4[] odpSM = new Matrix4x4[Dipper.STONES];
+        Mesh ygBodyMesh, ygTailMesh; readonly Matrix4x4[] ygBM = new Matrix4x4[Lambs.MAX], ygTM = new Matrix4x4[Lambs.MAX];   // step U440: the lambs and their tails
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1373,6 +1374,8 @@ namespace TerraMir
                 else if (b.Type == "olp_larva") olpLarvaMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "olp_drop") olpDropMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "olp_ring") olpRingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "yg_body") ygBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "yg_tail") ygTailMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1859,6 +1862,7 @@ namespace TerraMir
             PeregrinesPass();   // step U437
             PikasHay();   // step U438
             DipperDives();   // step U439
+            LambsFrolic();   // step U440: after the sheep, as in the prototype
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6107,6 +6111,19 @@ namespace TerraMir
             if (dp.NLarva > 0) Graphics.DrawMesh(olpLarvaMesh, ThreeM(dp.LarvaM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dp.NDrop; k++) Graphics.DrawMesh(olpDropMesh, ThreeM(dp.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < dp.NRing; k++) Graphics.DrawMesh(olpRingMesh, ThreeM(dp.RingM[k]), olpRingMat != null ? olpRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // updateLamb184's drawing (step U440): the lambs (casting shadows) and their tails (casting none) at their three.js
+        // matrices (z mirrored), as in the prototype
+        void LambsFrolic()
+        {
+            var lm = View.Lambs;
+            if (lm == null || ygBodyMesh == null || ygTailMesh == null) return;
+            lm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (lm.NB == 0) return;
+            for (int k = 0; k < lm.NB; k++) { ygBM[k] = ThreeM(lm.BodyM[k]); ygTM[k] = ThreeM(lm.TailM[k]); }
+            Graphics.DrawMeshInstanced(ygBodyMesh, 0, mat, ygBM, lm.NB, null, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(ygTailMesh, 0, mat, ygTM, lm.NB, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
