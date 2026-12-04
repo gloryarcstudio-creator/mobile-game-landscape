@@ -126,6 +126,8 @@ namespace TerraMir
         readonly Matrix4x4[] rdnSM = new Matrix4x4[BrookSpring.STONES], rdnWM = new Matrix4x4[1];
         Mesh gslMesh; readonly Matrix4x4[] gslM = new Matrix4x4[GreySeals.N]; readonly Vector4[] gslC = new Vector4[GreySeals.N];   // step U426: the grey seals
         readonly MaterialPropertyBlock gslProps = new MaterialPropertyBlock();   // step U426: each seal's tint by its place
+        Mesh skuBodyMesh, skuWingMesh, skuFishMesh; readonly Matrix4x4[] skuBM = new Matrix4x4[2], skuWM = new Matrix4x4[4], skuFM = new Matrix4x4[1];   // step U427: the skua and the gull
+        readonly MaterialPropertyBlock skuBProps = new MaterialPropertyBlock(), skuB1Props = new MaterialPropertyBlock(), skuWProps = new MaterialPropertyBlock(), skuW1Props = new MaterialPropertyBlock();   // step U427: both birds, or the skua alone
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1322,6 +1324,9 @@ namespace TerraMir
                 else if (b.Type == "rdn_stone") rdnStoneMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rdn_bub") rdnBubMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gsl_seal") gslMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sku_body") skuBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sku_wing") skuWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sku_fish") skuFishMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1337,6 +1342,10 @@ namespace TerraMir
             derProps.SetVectorArray(ColorId, derC); derAProps.SetVectorArray(ColorId, derAC);
             for (int kg = 0; kg < GreySeals.N; kg++) gslC[kg] = new Vector4((float)GreySeals.COL[kg][0], (float)GreySeals.COL[kg][1], (float)GreySeals.COL[kg][2], 1);   // step U426: linear
             gslProps.SetVectorArray(ColorId, gslC);
+            var skuC = new Vector4((float)Skua.SKUA_COL[0], (float)Skua.SKUA_COL[1], (float)Skua.SKUA_COL[2], 1);   // step U427: linear
+            var skuWC = new Vector4((float)Skua.SKUA_WING[0], (float)Skua.SKUA_WING[1], (float)Skua.SKUA_WING[2], 1);
+            skuBProps.SetVectorArray(ColorId, new[] { Vector4.one, skuC }); skuB1Props.SetVectorArray(ColorId, new[] { skuC });
+            skuWProps.SetVectorArray(ColorId, new[] { Vector4.one, Vector4.one, skuWC, skuWC }); skuW1Props.SetVectorArray(ColorId, new[] { skuWC, skuWC });
             var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
             var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
             eyeMat = new Material(eyes != null ? eyes : shader);
@@ -1787,6 +1796,7 @@ namespace TerraMir
             DeerAtBrook();   // step U424
             SpringPool();   // step U425
             SealsLie();   // step U426
+            SkuaRobs();   // step U427
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5868,6 +5878,23 @@ namespace TerraMir
             if (!gs.Shown) return;
             for (int k = 0; k < gs.NB; k++) gslM[k] = ThreeM(gs.SealM[k]);
             Graphics.DrawMeshInstanced(gslMesh, 0, mzvMat, gslM, gs.NB, gslProps, ShadowCastingMode.On, true);
+        }
+
+        // updateSku359's drawing (step U427): the gull (white) and the skua (dark) at their three.js matrices (z mirrored), tinted
+        // by instance (linear, SmoothTint); the bodies cast shadows, the wings not; the gull and its wings are left out once it has
+        // faded (scaled to nothing in the prototype); the fish while it is shown
+        void SkuaRobs()
+        {
+            var sk = View.Skua;
+            if (sk == null || skuBodyMesh == null || skuWingMesh == null || skuFishMesh == null || mzvMat == null) return;
+            sk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (sk.NB == 0) return;
+            int g = sk.GullShown ? 0 : 1;
+            for (int k = g; k < 2; k++) skuBM[k - g] = ThreeM(sk.BodyM[k]);
+            for (int k = 2 * g; k < 4; k++) skuWM[k - 2 * g] = ThreeM(sk.WingM[k]);
+            Graphics.DrawMeshInstanced(skuBodyMesh, 0, mzvMat, skuBM, 2 - g, g == 0 ? skuBProps : skuB1Props, ShadowCastingMode.On, true);
+            Graphics.DrawMeshInstanced(skuWingMesh, 0, mzvMat, skuWM, 4 - 2 * g, g == 0 ? skuWProps : skuW1Props, ShadowCastingMode.Off, true);
+            if (sk.NFish > 0) { skuFM[0] = ThreeM(sk.FishM); Graphics.DrawMeshInstanced(skuFishMesh, 0, mat, skuFM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
