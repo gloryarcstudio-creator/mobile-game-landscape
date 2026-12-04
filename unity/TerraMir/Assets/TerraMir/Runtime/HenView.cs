@@ -79,6 +79,7 @@ namespace TerraMir
         Mesh srpBodyMesh, srpTailMesh, srpWingMesh, srpPreyMesh, srpThornMesh;   // step U396: the fiscal shrike and its larder
         Mesh trtBodyMesh, trtFrontMesh, trtRearMesh, trtEggMesh, trtTrackMesh, trtSandMesh, trtPatchMesh;   // step U397: the sea turtle and her nest
         Mesh baoTreeMesh, baoFlowerMesh, baoBudMesh, baoBatMesh, baoWingMesh;   // step U398: the baobab and its fruit bats
+        Mesh cspBellMesh, cspArmsMesh;   // step U399: the upside-down jellyfish
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1180,6 +1181,8 @@ namespace TerraMir
                 else if (b.Type == "bao_bud") baoBudMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bao_bat") baoBatMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bao_wing") baoWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "csp_bell") cspBellMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "csp_arms") cspArmsMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1604,6 +1607,7 @@ namespace TerraMir
             ShrikeImpales();   // step U396
             TurtleNests();   // step U397
             BaobabBloom();   // step U398
+            JelliesPulse();   // step U399
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5235,6 +5239,21 @@ namespace TerraMir
             for (int k = 0; k < bo.NBud; k++) Graphics.DrawMesh(baoBudMesh, ThreeM(bo.BudM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bo.NBat; k++) Graphics.DrawMesh(baoBatMesh, ThreeM(bo.BatM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bo.NWing; k++) Graphics.DrawMesh(baoWingMesh, ThreeM(bo.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateCsp523's drawing (step U399): each jelly's bell and arms at their three.js matrices (z mirrored on both sides); no
+        // shadows cast, as in the prototype
+        void JelliesPulse()
+        {
+            var cp = View.Cassiopea;
+            if (cp == null || cspBellMesh == null || cspArmsMesh == null) return;
+            cp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!cp.Shown) return;
+            for (int k = 0; k < cp.NJelly; k++)
+            {
+                Graphics.DrawMesh(cspBellMesh, ThreeM(cp.BellM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(cspArmsMesh, ThreeM(cp.ArmM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
