@@ -107,6 +107,9 @@ namespace TerraMir
             lcnLM = new Matrix4x4[WildDogs.ND * 4];   // step U416
         Mesh clfBodyMesh, clfTailMesh;   // step U417: the calf
         readonly Matrix4x4[] clfBM = new Matrix4x4[1], clfTM = new Matrix4x4[1];   // step U417
+        Mesh bclBodyMesh, bclWingLMesh, bclWingRMesh;   // step U418: the seabird colony
+        readonly Matrix4x4[] bclBM = new Matrix4x4[SeabirdColony.N], bclLM = new Matrix4x4[SeabirdColony.N], bclRM = new Matrix4x4[SeabirdColony.N];
+        readonly Vector4[] bclC = new Vector4[SeabirdColony.N]; readonly MaterialPropertyBlock bclProps = new MaterialPropertyBlock();   // step U418: white or dark
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
@@ -1276,6 +1279,9 @@ namespace TerraMir
                 else if (b.Type == "lcn_leg") lcnLegMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "clf_body") clfBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "clf_tail") clfTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bcl_body") bclBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bcl_wing_l") bclWingLMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bcl_wing_r") bclWingRMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1285,6 +1291,8 @@ namespace TerraMir
             for (int ks = 0; ks < Starfish.NS; ks++) mzvSC[ks] = Lin(Starfish.COLORS[ks]);
             for (int ka = 0; ka < Starfish.NA; ka++) mzvAC[ka] = Lin(Starfish.ACOLORS[ka]);
             mzvSProps.SetVectorArray(ColorId, mzvSC); mzvAProps.SetVectorArray(ColorId, mzvAC);
+            for (int kb = 0; kb < SeabirdColony.N; kb++) bclC[kb] = SeabirdColony.Dark(kb) ? new Vector4(.3f, .3f, .34f, 1) : new Vector4(1, 1, 1, 1);   // step U418: linear, as three.js keeps them
+            bclProps.SetVectorArray(ColorId, bclC);
             var blob = Shader.Find("TerraMir/Blob");   // step U153: the dragonflies' wings, white at .45
             var eyes = Shader.Find("TerraMir/Eyes");   // step U159: the owl's eyes, unlit
             eyeMat = new Material(eyes != null ? eyes : shader);
@@ -1721,6 +1729,7 @@ namespace TerraMir
             KuduBound();   // step U414
             SeaHareInk();   // step U415
             WildDogsRun();   // step U416
+            ColonyFly();   // step U418
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5650,6 +5659,20 @@ namespace TerraMir
             clfBM[0] = ThreeM(cf.BodyM); clfTM[0] = ThreeM(cf.TailM);
             Graphics.DrawMeshInstanced(clfBodyMesh, 0, mat, clfBM, 1, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(clfTailMesh, 0, mat, clfTM, 1, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateBcl346's drawing (step U418): the seabirds and their wings at their three.js matrices (z mirrored on both sides),
+        // each tinted white or dark as the prototype's instance colours; no shadows cast, as in the prototype
+        void ColonyFly()
+        {
+            var bc = View.SeabirdColony;
+            if (bc == null || bclBodyMesh == null || bclWingLMesh == null || bclWingRMesh == null || mzvMat == null) return;
+            bc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bc.Shown) return;
+            for (int k = 0; k < bc.NB; k++) { bclBM[k] = ThreeM(bc.BodyM[k]); bclLM[k] = ThreeM(bc.WingLM[k]); bclRM[k] = ThreeM(bc.WingRM[k]); }
+            Graphics.DrawMeshInstanced(bclBodyMesh, 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(bclWingLMesh, 0, mzvMat, bclLM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(bclWingRMesh, 0, mzvMat, bclRM, bc.NB, bclProps, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
