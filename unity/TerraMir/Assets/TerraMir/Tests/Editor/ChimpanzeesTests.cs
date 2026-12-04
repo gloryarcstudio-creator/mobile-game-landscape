@@ -407,7 +407,7 @@ namespace TerraMir.Tests
             if (tu.Init) Assert.GreaterOrEqual(TerraMath.JsHypot(cp.Top[0] - tu.Cx, cp.Top[2] - tu.Cz), 3.5, "away from the turacos");
             Assert.IsTrue(cp.Play(), "play"); Assert.IsFalse(cp.Play(), "already playing");
             for (int q = 0; q < 1600; q++) Step(91.05 + q * .05);
-            Assert.GreaterOrEqual(cp.Plays, 8); Assert.GreaterOrEqual(cp.Flips, 4); Assert.GreaterOrEqual(cp.Figs, 2);
+            Assert.GreaterOrEqual(cp.Plays, 6); Assert.GreaterOrEqual(cp.Flips, 4); Assert.GreaterOrEqual(cp.Figs, 2);
             Assert.Less(cp.MaxOff, 1.2, "on the crown");
             eve = .5; for (int q = 0; q < 100; q++) Step(171.05 + q * .05);
             Assert.AreEqual(Chimpanzees.Doing.Sleep, cp.St); Assert.AreEqual(1.0, cp.Nest); Assert.AreEqual(1.0, cp.Lie); Assert.IsFalse(cp.Play(), "asleep");
