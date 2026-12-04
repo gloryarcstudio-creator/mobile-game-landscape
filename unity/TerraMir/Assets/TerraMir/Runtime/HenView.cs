@@ -122,6 +122,8 @@ namespace TerraMir
         Mesh orTelMesh, orFigMesh, orArmMesh, orHandMesh;   // step U422: the bird watcher
         Mesh frtFishMesh, frtDropMesh; Material frtDropMat;   // step U423: the trout and their splash drops (unlit 0xf2fbff)
         Mesh drkRingMesh; Material drkRingMat;   // step U424: the rings at the drinking deer's muzzles (0xf4fbff at .55, see-through)
+        Mesh rdnWoodMesh, rdnStoneMesh, rdnBubMesh, rdnPoolMesh; Material rdnPoolMat, rdnBubMat;   // step U425: the spring (its pool streaked like the brook at .92; rings 0xf4fbff at .6)
+        readonly Matrix4x4[] rdnSM = new Matrix4x4[BrookSpring.STONES], rdnWM = new Matrix4x4[1];
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1314,6 +1316,9 @@ namespace TerraMir
                 else if (b.Type == "frt_fish") frtFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frt_drop") frtDropMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "drk_ring") drkRingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rdn_wood") rdnWoodMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rdn_stone") rdnStoneMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "rdn_bub") rdnBubMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1373,6 +1378,7 @@ namespace TerraMir
             }
             var brookShader = Shader.Find("TerraMir/Brook");   // step U261: the brook, streaked, .9; its foam see-through, .8
             if (brookShader != null) { brookMat = new Material(brookShader) { mainTexture = BrookStreaks(), renderQueue = 3002 }; brookMat.SetVector(ColorId, new Vector4(1, 1, 1, .9f)); }
+            if (brookShader != null) { rdnPoolMat = new Material(brookShader) { mainTexture = brookMat.mainTexture, renderQueue = 3002 }; rdnPoolMat.SetVector(ColorId, new Vector4(1, 1, 1, .92f)); rdnPoolMesh = SpringDisc(); }   // step U425
             if (seeThrough != null) { brookFoamMat = new Material(seeThrough) { enableInstancing = true, renderQueue = 3003 }; brookFoamMat.SetVector(ColorId, new Vector4(1, 1, 1, .8f)); }
             if (blob != null) { sdpFoamMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; sdpFoamMat.SetVector(ColorId, new Vector4(1, 1, 1, .6f)); }   // step U235
             if (blob != null) { kasSpoutMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; var spc = Lin(0xf6f9fb); kasSpoutMat.SetVector(ColorId, new Vector4(spc.r, spc.g, spc.b, .75f)); }   // step U268: the orcas' spouts
@@ -1419,6 +1425,7 @@ namespace TerraMir
             if (blob != null) { var sic = Lin(Squid.INK); sqdInkMat = new Material(blob) { enableInstancing = true }; sqdInkMat.SetVector(ColorId, new Vector4(sic.r, sic.g, sic.b, .72f)); }   // step U343
             var glgUnlit = Shader.Find("TerraMir/Unlit");   // step U342: the galago's eyes (MeshBasicMaterial, its colour per frame) and moths (0xf0ecd8 by 0xf4f0e0)
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
+            if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
@@ -1773,6 +1780,7 @@ namespace TerraMir
             BirdWatcherLook();   // step U422
             TroutLeap();   // step U423
             DeerAtBrook();   // step U424
+            SpringPool();   // step U425
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5803,6 +5811,45 @@ namespace TerraMir
             if (dk == null || drkRingMesh == null) return;
             dk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < dk.NR; k++) Graphics.DrawMesh(drkRingMesh, ThreeM(dk.RingM[k]), drkRingMat != null ? drkRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // rdnPool: CircleGeometry(.24, 22) laid flat (rotateX(-π/2)), its texture coordinates across the disc, z mirrored like the
+        // brook's ribbon (and its triangles turned)
+        static Mesh SpringDisc()
+        {
+            const int S = 22; double r = BrookSpring.POOL_R;
+            var v = new Vector3[S + 2]; var uv = new Vector2[S + 2]; var tri = new int[S * 3];
+            v[0] = LandView.ToWorld(0, 0, 0); uv[0] = new Vector2(.5f, .5f);
+            for (int s = 0; s <= S; s++)
+            {
+                double a = (double)s / S * System.Math.PI * 2, x = r * System.Math.Cos(a), y = r * System.Math.Sin(a);
+                v[s + 1] = LandView.ToWorld(x, 0, -y); uv[s + 1] = new Vector2((float)((x / r + 1) / 2), (float)((y / r + 1) / 2));
+            }
+            for (int i = 1; i <= S; i++) { int o = (i - 1) * 3; tri[o] = i; tri[o + 1] = 0; tri[o + 2] = i + 1; }
+            var m = new Mesh { name = "rdn_pool", vertices = v, uv = uv, triangles = tri };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        // updateRdn357's drawing (step U425): the pool at the source, streaked and scrolling with the brook (.92, see-through), the
+        // trough and the stones at their three.js matrices (z mirrored; they cast shadows), and the rings widening on the pool
+        // (0xf4fbff at .6, see-through). The brook updates first
+        void SpringPool()
+        {
+            var sp = View.BrookSpring; var br = View.Brook;
+            if (sp == null || br == null || rdnWoodMesh == null || rdnStoneMesh == null || rdnBubMesh == null) return;
+            sp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (sp.C == null) return;
+            if (rdnPoolMesh != null && rdnPoolMat != null)
+            {
+                rdnPoolMat.mainTextureOffset = new Vector2(0, (float)br.TexV);
+                Graphics.DrawMesh(rdnPoolMesh, Matrix4x4.Translate(LandView.ToWorld(sp.C[0], sp.Y + .03, sp.C[1])), rdnPoolMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+            rdnWM[0] = ThreeM(sp.WoodM);
+            Graphics.DrawMeshInstanced(rdnWoodMesh, 0, mat, rdnWM, 1, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < sp.NStone; k++) rdnSM[k] = ThreeM(sp.StoneM[k]);
+            if (sp.NStone > 0) Graphics.DrawMeshInstanced(rdnStoneMesh, 0, mat, rdnSM, sp.NStone, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < sp.NB; k++) Graphics.DrawMesh(rdnBubMesh, ThreeM(sp.BubM[k]), rdnBubMat != null ? rdnBubMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
