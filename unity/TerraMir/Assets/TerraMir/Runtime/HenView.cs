@@ -81,6 +81,7 @@ namespace TerraMir
         Mesh baoTreeMesh, baoFlowerMesh, baoBudMesh, baoBatMesh, baoWingMesh;   // step U398: the baobab and its fruit bats
         Mesh cspBellMesh, cspArmsMesh;   // step U399: the upside-down jellyfish
         Mesh msbBodyMesh, msbTailMesh, msbWingMesh;   // step U400: the mousebirds
+        Mesh kzvBodyMesh, kzvTailMesh, kzvFinMesh, kzvPuffMesh;   // step U401: the boxfish and their sand puffs
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1187,6 +1188,10 @@ namespace TerraMir
                 else if (b.Type == "msb_body") msbBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "msb_tail") msbTailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "msb_wing") msbWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kzv_body") kzvBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kzv_tail") kzvTailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kzv_fin") kzvFinMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kzv_puff") kzvPuffMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1613,6 +1618,7 @@ namespace TerraMir
             BaobabBloom();   // step U398
             JelliesPulse();   // step U399
             MousebirdsHop();   // step U400
+            BoxfishBlow();   // step U401
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5275,6 +5281,23 @@ namespace TerraMir
                 Graphics.DrawMesh(msbTailMesh, ThreeM(mb.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < mb.NWing; k++) Graphics.DrawMesh(msbWingMesh, ThreeM(mb.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateKzv525's drawing (step U401): each boxfish's body, tail and two fins and the sand puffs at their three.js matrices (z
+        // mirrored on both sides); no shadows cast, as in the prototype
+        void BoxfishBlow()
+        {
+            var bx = View.Boxfish;
+            if (bx == null || kzvBodyMesh == null || kzvTailMesh == null || kzvFinMesh == null || kzvPuffMesh == null) return;
+            bx.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bx.Shown) return;
+            for (int k = 0; k < bx.NFish; k++)
+            {
+                Graphics.DrawMesh(kzvBodyMesh, ThreeM(bx.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(kzvTailMesh, ThreeM(bx.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < bx.NFin; k++) Graphics.DrawMesh(kzvFinMesh, ThreeM(bx.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bx.NPuff; k++) Graphics.DrawMesh(kzvPuffMesh, ThreeM(bx.PuffM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
