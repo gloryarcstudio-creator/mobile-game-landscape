@@ -248,6 +248,7 @@ namespace TerraMir
         public YellowTangs YellowTangs { get; private set; }   // step U361: yellow tangs grazing on the atoll's outer reef
         public ManOWars ManOWars { get; private set; }         // step U365: a fleet of Portuguese man o' war drifting off the atoll
         public HumpheadWrasse HumpheadWrasse { get; private set; }   // step U367: a humphead wrasse swimming the atoll's outer reef, crunching urchins
+        public Guineafowl Guineafowl { get; private set; }   // step U368: guineafowl pecking on the Smoky Hill's slope, dashing off in a race
         public Lovebirds Lovebirds { get; private set; }       // step U366: lovebirds preening in pairs on a warm-land crown, whirling round it
         public Cheetahs Cheetahs { get; private set; }         // step U362: a cheetah mother on a boulder, her cubs playing round it
         public CoralSpawning CoralSpawning { get; private set; }   // step U363: the lagoon's corals spawning at dusk
@@ -670,6 +671,7 @@ namespace TerraMir
             CoralSpawning = new CoralSpawning(Land, CoralReef, ReefShark, GiantClam, ClownFish, CleanerStation, Seahorses, GardenEels) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U363
             Gazelles = new Gazelles(Land, Lands, Agamas, Hyraxes, Klipspringers, Cheetahs) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U364
             Lovebirds = new Lovebirds(Land, Lands, FishEagle, Turacos, Colobus, Vultures) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U366
+            Guineafowl = new Guineafowl(Land, Lands, Agamas, Hyraxes, Klipspringers, Cheetahs, Gazelles) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U368
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
