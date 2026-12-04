@@ -93,6 +93,9 @@ namespace TerraMir
         Mesh sngBodyMesh, sngSnoutMesh, sngTrailMesh, sngLeafMesh;   // step U410: the sengis
         Mesh gltBodyMesh, gltFishMesh, gltCastMesh;   // step U411: the sea cucumber
         Mesh qlaBodyMesh, qlaWingMesh;   // step U412: the queleas
+        Mesh srgBodyMesh, srgRingMesh, srgDropMesh;   // step U413: the needlefish, their splash rings and droplets
+        Material srgRingMat;   // step U413: the rings (0xf2fbff at .75, see-through Lambert)
+        readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
@@ -1241,6 +1244,9 @@ namespace TerraMir
                 else if (b.Type == "glt_cast") gltCastMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "qla_body") qlaBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "qla_wing") qlaWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srg_body") srgBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srg_ring") srgRingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "srg_drop") srgDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1348,6 +1354,7 @@ namespace TerraMir
             if (blob != null) { var pwc = Lin(Sanderlings.WATER_C); pskWaterMat = new Material(blob) { enableInstancing = true }; pskWaterMat.SetVector(ColorId, new Vector4(pwc.r, pwc.g, pwc.b, Sanderlings.WATER_A)); }   // step U387
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
+            if (seeThrough != null) { var sgc = Lin(Needlefish.RING); srgRingMat = new Material(seeThrough) { enableInstancing = true }; srgRingMat.SetVector(ColorId, new Vector4(sgc.r, sgc.g, sgc.b, .75f)); }   // step U413
             if (blob != null) { var twc = Lin(Termites.WING); trmWingMat = new Material(blob) { enableInstancing = true }; trmWingMat.SetVector(ColorId, new Vector4(twc.r, twc.g, twc.b, .85f)); }   // step U394
             if (glgUnlit != null) { var vdc = Lin(SpinnerDolphins.SPRAY); vrtDropMat = new Material(glgUnlit); vrtDropMat.SetVector(ColorId, new Vector4(vdc.r, vdc.g, vdc.b, 1)); }
             if (blob != null) { var tnc = Lin(Tuna.SPRAY); tunRingMat = new Material(blob) { enableInstancing = true }; tunRingMat.SetVector(ColorId, new Vector4(tnc.r, tnc.g, tnc.b, .75f)); }   // step U351
@@ -1679,6 +1686,7 @@ namespace TerraMir
             SengisSweep();   // step U410
             SeaCucumberCrawls();   // step U411
             QueleasRoll();   // step U412
+            NeedlefishSkip();   // step U413
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5519,6 +5527,22 @@ namespace TerraMir
             for (int k = 0; k < qa.NWing; k++) qlaWM[k] = ThreeM(qa.WingM[k]);
             if (qa.NBody > 0) Graphics.DrawMeshInstanced(qlaBodyMesh, 0, mat, qlaBM, qa.NBody, null, ShadowCastingMode.Off, true);
             if (qa.NWing > 0) Graphics.DrawMeshInstanced(qlaWingMesh, 0, mat, qlaWM, qa.NWing, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateSrg537's drawing (step U413): the needlefish, their splash rings (see-through) and droplets at their three.js matrices
+        // (z mirrored on both sides); no shadows cast, as in the prototype
+        void NeedlefishSkip()
+        {
+            var sg = View.Needlefish;
+            if (sg == null || srgBodyMesh == null || srgRingMesh == null || srgDropMesh == null) return;
+            sg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!sg.Shown) return;
+            for (int k = 0; k < sg.NBody; k++) srgBM[k] = ThreeM(sg.BodyM[k]);
+            for (int k = 0; k < sg.NRing; k++) srgRM[k] = ThreeM(sg.RingM[k]);
+            for (int k = 0; k < sg.NDrop; k++) srgDM[k] = ThreeM(sg.DropM[k]);
+            if (sg.NBody > 0) Graphics.DrawMeshInstanced(srgBodyMesh, 0, mat, srgBM, sg.NBody, null, ShadowCastingMode.Off, true);
+            if (sg.NRing > 0) Graphics.DrawMeshInstanced(srgRingMesh, 0, srgRingMat != null ? srgRingMat : mat, srgRM, sg.NRing, null, ShadowCastingMode.Off, false);
+            if (sg.NDrop > 0) Graphics.DrawMeshInstanced(srgDropMesh, 0, mat, srgDM, sg.NDrop, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
