@@ -128,6 +128,7 @@ namespace TerraMir
         readonly MaterialPropertyBlock gslProps = new MaterialPropertyBlock();   // step U426: each seal's tint by its place
         Mesh skuBodyMesh, skuWingMesh, skuFishMesh; readonly Matrix4x4[] skuBM = new Matrix4x4[2], skuWM = new Matrix4x4[4], skuFM = new Matrix4x4[1];   // step U427: the skua and the gull
         readonly MaterialPropertyBlock skuBProps = new MaterialPropertyBlock(), skuB1Props = new MaterialPropertyBlock(), skuWProps = new MaterialPropertyBlock(), skuW1Props = new MaterialPropertyBlock();   // step U427: both birds, or the skua alone
+        Mesh gntBodyMesh, gntWingMesh, gntSplashMesh; Material gntSplMat; readonly Matrix4x4[] gntBM = new Matrix4x4[Gannets.N], gntWM = new Matrix4x4[Gannets.N * 2];   // step U428: the gannets and their splash columns (0xf3f8fa at .85)
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1327,6 +1328,9 @@ namespace TerraMir
                 else if (b.Type == "sku_body") skuBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "sku_wing") skuWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "sku_fish") skuFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gnt_body") gntBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gnt_wing") gntWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gnt_splash") gntSplashMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1441,6 +1445,7 @@ namespace TerraMir
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
             if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425 (renderOrder 3: over the pool)
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
+            if (blob != null) { var gsc = Lin(Gannets.SPLASH_COL); gntSplMat = new Material(blob) { enableInstancing = true }; gntSplMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U428
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
             if (blob != null) { var rhc = Lin(ReefHeron.RING); rfhRingMat = new Material(blob) { enableInstancing = true }; rfhRingMat.SetVector(ColorId, new Vector4(rhc.r, rhc.g, rhc.b, .65f)); }   // step U381
@@ -1797,6 +1802,7 @@ namespace TerraMir
             SpringPool();   // step U425
             SealsLie();   // step U426
             SkuaRobs();   // step U427
+            GannetsDive();   // step U428
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5895,6 +5901,26 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(skuBodyMesh, 0, mzvMat, skuBM, 2 - g, g == 0 ? skuBProps : skuB1Props, ShadowCastingMode.On, true);
             Graphics.DrawMeshInstanced(skuWingMesh, 0, mzvMat, skuWM, 4 - 2 * g, g == 0 ? skuWProps : skuW1Props, ShadowCastingMode.Off, true);
             if (sk.NFish > 0) { skuFM[0] = ThreeM(sk.FishM); Graphics.DrawMeshInstanced(skuFishMesh, 0, mat, skuFM, 1, null, ShadowCastingMode.Off, true); }
+        }
+
+        // updateGnt361's drawing (step U428): the gannets and their wings at their three.js matrices (z mirrored), the ones under water
+        // or gone left out (scaled to nothing in the prototype); the splash columns (open cones, both sides, 0xf3f8fa at .85,
+        // see-through, unlit) while shown. None casts a shadow, as in the prototype
+        void GannetsDive()
+        {
+            var gn = View.Gannets;
+            if (gn == null || gntBodyMesh == null || gntWingMesh == null || gntSplashMesh == null) return;
+            gn.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (gn.NB == 0) return;
+            int nb = 0, nw = 0;
+            for (int k = 0; k < Gannets.N; k++)
+            {
+                if (gn.BirdOn[k]) { gntBM[nb++] = ThreeM(gn.BodyM[k]); gntWM[nw++] = ThreeM(gn.WingM[k * 2]); gntWM[nw++] = ThreeM(gn.WingM[k * 2 + 1]); }
+                if (gn.SplOn[k]) Graphics.DrawMesh(gntSplashMesh, ThreeM(gn.SplM[k]), gntSplMat != null ? gntSplMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+            if (nb == 0) return;
+            Graphics.DrawMeshInstanced(gntBodyMesh, 0, mat, gntBM, nb, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMeshInstanced(gntWingMesh, 0, mat, gntWM, nw, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
