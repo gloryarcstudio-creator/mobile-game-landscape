@@ -1439,7 +1439,7 @@ namespace TerraMir
             if (blob != null) { var sic = Lin(Squid.INK); sqdInkMat = new Material(blob) { enableInstancing = true }; sqdInkMat.SetVector(ColorId, new Vector4(sic.r, sic.g, sic.b, .72f)); }   // step U343
             var glgUnlit = Shader.Find("TerraMir/Unlit");   // step U342: the galago's eyes (MeshBasicMaterial, its colour per frame) and moths (0xf0ecd8 by 0xf4f0e0)
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
-            if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425
+            if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425 (renderOrder 3: over the pool)
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
