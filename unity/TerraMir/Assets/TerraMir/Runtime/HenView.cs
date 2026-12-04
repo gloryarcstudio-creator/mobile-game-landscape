@@ -88,6 +88,7 @@ namespace TerraMir
         Mesh lngBodyMesh, lngAntMesh;   // step U405: the spiny lobsters
         Mesh xrsBodyMesh, xrsTailMesh, xrsTail2Mesh, xrsMoundMesh, xrsHoleMesh, xrsSandMesh;   // step U406: the ground squirrels
         Mesh aetBodyMesh, aetWingMesh, aetSandMesh;   // step U407: the spotted eagle ray
+        Mesh hmkBodyMesh, hmkWingMesh, hmkStickMesh, hmkNestMesh;   // step U408: the hamerkop
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1219,6 +1220,10 @@ namespace TerraMir
                 else if (b.Type == "aet_body") aetBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "aet_wing") aetWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "aet_sand") aetSandMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hmk_body") hmkBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hmk_wing") hmkWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hmk_stick") hmkStickMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hmk_nest") hmkNestMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1652,6 +1657,7 @@ namespace TerraMir
             LobstersMarch();   // step U405
             SquirrelsShade();   // step U406
             RayDigs();   // step U407
+            HamerkopBuilds();   // step U408
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5421,6 +5427,20 @@ namespace TerraMir
             Graphics.DrawMesh(aetBodyMesh, ThreeM(er.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 2; k++) Graphics.DrawMesh(aetWingMesh, ThreeM(er.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < er.NSand; k++) Graphics.DrawMesh(aetSandMesh, ThreeM(er.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateHmk532's drawing (step U408): the bird, its wings while flying (the second mirrored), the stick in its bill and the nest
+        // at their three.js matrices (z mirrored on both sides); no shadows cast, as in the prototype
+        void HamerkopBuilds()
+        {
+            var hk = View.Hamerkop;
+            if (hk == null || hmkBodyMesh == null || hmkWingMesh == null || hmkStickMesh == null || hmkNestMesh == null) return;
+            hk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!hk.Shown) return;
+            Graphics.DrawMesh(hmkBodyMesh, ThreeM(hk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < hk.NWing; k++) Graphics.DrawMesh(hmkWingMesh, ThreeM(hk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (hk.NStick > 0) Graphics.DrawMesh(hmkStickMesh, ThreeM(hk.StickM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(hmkNestMesh, ThreeM(hk.NestM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
