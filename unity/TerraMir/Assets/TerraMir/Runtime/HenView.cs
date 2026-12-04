@@ -121,6 +121,7 @@ namespace TerraMir
         Material bkPuffMat;   // step U421: the smoke (0xe4e4de at .6, see-through Lambert)
         Mesh orTelMesh, orFigMesh, orArmMesh, orHandMesh;   // step U422: the bird watcher
         Mesh frtFishMesh, frtDropMesh; Material frtDropMat;   // step U423: the trout and their splash drops (unlit 0xf2fbff)
+        Mesh drkRingMesh; Material drkRingMat;   // step U424: the rings at the drinking deer's muzzles (0xf4fbff at .55, see-through)
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
@@ -1312,6 +1313,7 @@ namespace TerraMir
                 else if (b.Type == "or_hand") orHandMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frt_fish") frtFishMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frt_drop") frtDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "drk_ring") drkRingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1417,6 +1419,7 @@ namespace TerraMir
             if (blob != null) { var sic = Lin(Squid.INK); sqdInkMat = new Material(blob) { enableInstancing = true }; sqdInkMat.SetVector(ColorId, new Vector4(sic.r, sic.g, sic.b, .72f)); }   // step U343
             var glgUnlit = Shader.Find("TerraMir/Unlit");   // step U342: the galago's eyes (MeshBasicMaterial, its colour per frame) and moths (0xf0ecd8 by 0xf4f0e0)
             if (glgUnlit != null) { glgEyeMat = new Material(glgUnlit); glgMothMat = new Material(glgUnlit); var gm0 = Lin(0xf0ecd8); var gm1 = Lin(0xf4f0e0); glgMothMat.SetVector(ColorId, new Vector4(gm0.r * gm1.r, gm0.g * gm1.g, gm0.b * gm1.b, 1)); }
+            if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
             if (blob != null) { var rhc = Lin(ReefHeron.RING); rfhRingMat = new Material(blob) { enableInstancing = true }; rfhRingMat.SetVector(ColorId, new Vector4(rhc.r, rhc.g, rhc.b, .65f)); }   // step U381
@@ -1769,6 +1772,7 @@ namespace TerraMir
             BeekeeperWork();   // step U421
             BirdWatcherLook();   // step U422
             TroutLeap();   // step U423
+            DeerAtBrook();   // step U424
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5789,6 +5793,16 @@ namespace TerraMir
             for (int k = 0; k < ft.NFish; k++) frtFM[k] = ThreeM(ft.FishM[k]);
             if (ft.NFish > 0) Graphics.DrawMeshInstanced(frtFishMesh, 0, mat, frtFM, ft.NFish, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ft.NDrop; k++) Graphics.DrawMesh(frtDropMesh, ThreeM(ft.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // updateDrk356's drawing (step U424): two rings pulsing on the water at each drinking deer's muzzle (0xf4fbff at .55,
+        // see-through, no depth writes) at their three.js matrices (z mirrored); no shadows. The deer and the brook update first
+        void DeerAtBrook()
+        {
+            var dk = View.DeerDrink;
+            if (dk == null || drkRingMesh == null) return;
+            dk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < dk.NR; k++) Graphics.DrawMesh(drkRingMesh, ThreeM(dk.RingM[k]), drkRingMat != null ? drkRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them

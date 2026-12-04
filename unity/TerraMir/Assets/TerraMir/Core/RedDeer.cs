@@ -6,8 +6,9 @@
 // new spot within 1.8 every 3 to 9 s; the hinds keep within 2.8 of the stag and the fawn within .9 of its mother, and the stag
 // waits for the hinds. The view coming within 2.2 of the stag (closer than 15, at most every 20 s) or a fright every 70 to 140 s
 // sends the herd running 1.35 a second, 3.6 to 5.4 away (a bark when near), for up to 7 s; then each listens 2 to 5 s. The
-// chronicle notes the herd. Looks and sound only: nothing is saved. Not yet ported: drinking at the brook (v356, DRK) and the
-// fawn's play (v366, FWN); while those are missing their turns never come, as in the page with DRK.cool and FWN.cool far off.
+// chronicle notes the herd. Looks and sound only: nothing is saved. Drinking at the brook (v356, step U424) comes through
+// CanDrink and LeadToDrink (DeerDrink sets them); without them that turn never comes, as in the page with DRK.cool far off. Not
+// yet ported: the fawn's play (v366, FWN); while it is missing its turn never comes, as in the page with FWN.cool far off.
 // Drawn: the bodies and heads as three.js matrices, the antlers on the stag's head.
 using System;
 using System.Collections.Generic;
@@ -28,9 +29,14 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public Func<string, bool> ChronOnce;
         public Action<double, double, double, string, double, double> Tone;      // tone(f, dur, vol, type, end f, delay)
+        // step U424: DRK.cool <= 0 and the brook shown; derDrink(), the number of deer sent to drink (0: none)
+        public Func<bool> CanDrink;
+        public Func<int> LeadToDrink;
 
-        // br: 0 walking or standing, 2 grazing, 3 listening (4, drinking, comes with v356)
-        public sealed class Animal { public double X, Z, A, Tx, Tz, Hd = .3, T, Ph, Sc, Hop, Pitch; public int Br; public bool Run; }
+        // br: 0 walking or standing, 2 grazing, 3 listening, 4 drinking (v356); Drink: the brook point it goes to drink at (m.drink)
+        public sealed class Animal { public double X, Z, A, Tx, Tz, Hd = .3, T, Ph, Sc, Hop, Pitch; public int Br; public bool Run; public DrinkAt Drink; }
+        // m.drink: the point on the brook (grid coordinates) and its sample
+        public sealed class DrinkAt { public double X, Z; public int Q; }
 
         // DER
         public double K, Sc = 90, Cool, RunT;
@@ -120,6 +126,7 @@ namespace TerraMir.Core
                 if (Walk(s.X, s.Z, sx, sz)) { ok0 = true; break; }
             }
             if (!ok0) return false;
+            foreach (var m in D) m.Drink = null;
             s.Tx = sx; s.Tz = sz; s.Run = true; s.Br = 0;
             for (int k = 1; k < D.Count; k++)
             {
@@ -229,7 +236,21 @@ namespace TerraMir.Core
                 else
                 {
                     if (m.Run) { m.Run = false; m.Br = 3; m.T = 2 + Rand() * 3; }
-                    // (drinking at the brook, v356, comes here)
+                    if (m.Drink != null && m.Br != 4)
+                    {
+                        if (TerraMath.JsHypot(m.Drink.X - m.X, m.Drink.Z - m.Z) > .6) { m.Drink = null; m.Br = 2; m.T = 3; }
+                        else
+                        {
+                            double rem = 0;
+                            foreach (var o in D) if (o != m && o.Drink != null && o.Br != 4) rem = Math.Max(rem, TerraMath.JsHypot(o.Tx - o.X, o.Tz - o.Z));
+                            m.Br = 4; m.T = 7 + Rand() * 4 + Math.Min(12, rem / .2);
+                        }
+                    }
+                    if (m.Br == 4 && m.Drink != null)
+                    {
+                        m.A += Wrap(Math.Atan2(m.Drink.X - m.X, m.Drink.Z - m.Z) - m.A) * Math.Min(1, dt * 2.2);
+                        if (m.T - dt <= 0) { m.Drink = null; m.Br = 3; }
+                    }
                     if ((m.T -= dt) <= 0)
                     {
                         m.T = 3 + Rand() * 6; var mom = D[1];
@@ -250,7 +271,8 @@ namespace TerraMir.Core
                             m.T = 1;
                         }
                         else if (k == 0 && (TerraMath.JsHypot(D[1].X - m.X, D[1].Z - m.Z) > 2.8 || TerraMath.JsHypot(D[2].X - m.X, D[2].Z - m.Z) > 2.8)) { m.Br = 2; m.T = 2; }
-                        // (the stag leading to the brook, v356, and the fawn's play, v366, are tried here)
+                        else if (k == 0 && CanDrink != null && CanDrink() && Rand() < .5 && LeadToDrink() != 0) { }
+                        // (the fawn's play, v366, is tried here)
                         else if (Rand() < .5) { m.Br = 2; m.T = 4 + Rand() * 7; }
                         else if (Rand() < .35) m.Br = 3;
                         else
