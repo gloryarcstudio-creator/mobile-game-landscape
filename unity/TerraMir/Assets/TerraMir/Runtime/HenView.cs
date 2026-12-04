@@ -120,6 +120,8 @@ namespace TerraMir
             bkSM = new Matrix4x4[1], bkFrM = new Matrix4x4[1];
         Material bkPuffMat;   // step U421: the smoke (0xe4e4de at .6, see-through Lambert)
         Mesh orTelMesh, orFigMesh, orArmMesh, orHandMesh;   // step U422: the bird watcher
+        Mesh frtFishMesh, frtDropMesh; Material frtDropMat;   // step U423: the trout and their splash drops (unlit 0xf2fbff)
+        readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
         readonly Matrix4x4[] srgBM = new Matrix4x4[Needlefish.NF], srgRM = new Matrix4x4[Needlefish.NR], srgDM = new Matrix4x4[Needlefish.ND];   // step U413
         readonly Matrix4x4[] qlaBM = new Matrix4x4[Queleas.NB], qlaWM = new Matrix4x4[Queleas.NB * 2];   // step U412
@@ -1308,6 +1310,8 @@ namespace TerraMir
                 else if (b.Type == "or_fig") orFigMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "or_arm") orArmMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "or_hand") orHandMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "frt_fish") frtFishMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "frt_drop") frtDropMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1423,6 +1427,7 @@ namespace TerraMir
             if (seeThrough != null) { var apc = Lin(SeaHare.INK); aplInkMat = new Material(seeThrough) { enableInstancing = true }; aplInkMat.SetVector(ColorId, new Vector4(apc.r, apc.g, apc.b, .6f)); }   // step U415
             if (seeThrough != null) { var bpc = Lin(Beekeeper.PUFF_COL); bkPuffMat = new Material(seeThrough) { enableInstancing = true }; bkPuffMat.SetVector(ColorId, new Vector4(bpc.r, bpc.g, bpc.b, .6f)); }   // step U421
             if (blob != null) { var twc = Lin(Termites.WING); trmWingMat = new Material(blob) { enableInstancing = true }; trmWingMat.SetVector(ColorId, new Vector4(twc.r, twc.g, twc.b, .85f)); }   // step U394
+            if (glgUnlit != null) { var fdc = Lin(Trout.DROP_COL); frtDropMat = new Material(glgUnlit); frtDropMat.SetVector(ColorId, new Vector4(fdc.r, fdc.g, fdc.b, 1)); }   // step U423
             if (glgUnlit != null) { var vdc = Lin(SpinnerDolphins.SPRAY); vrtDropMat = new Material(glgUnlit); vrtDropMat.SetVector(ColorId, new Vector4(vdc.r, vdc.g, vdc.b, 1)); }
             if (blob != null) { var tnc = Lin(Tuna.SPRAY); tunRingMat = new Material(blob) { enableInstancing = true }; tunRingMat.SetVector(ColorId, new Vector4(tnc.r, tnc.g, tnc.b, .75f)); }   // step U351
             if (glgUnlit != null) { var tdc = Lin(Tuna.SPRAY); tunDropMat = new Material(glgUnlit); tunDropMat.SetVector(ColorId, new Vector4(tdc.r, tdc.g, tdc.b, 1)); }
@@ -1763,6 +1768,7 @@ namespace TerraMir
             ApiaryBeesFly();   // step U420
             BeekeeperWork();   // step U421
             BirdWatcherLook();   // step U422
+            TroutLeap();   // step U423
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5771,6 +5777,18 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(orFigMesh, 0, mat, orFM, 1, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(orArmMesh, 0, mat, orAM, 2, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(orHandMesh, 0, mat, orHM, 2, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateFrt355's drawing (step U423): the leaping trout at their three.js matrices and the splash drops (unlit 0xf2fbff,
+        // the prototype's MeshBasicMaterial) at theirs (z mirrored); no shadows cast, as in the prototype. The brook updates first
+        void TroutLeap()
+        {
+            var ft = View.Trout;
+            if (ft == null || frtFishMesh == null || frtDropMesh == null) return;
+            ft.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < ft.NFish; k++) frtFM[k] = ThreeM(ft.FishM[k]);
+            if (ft.NFish > 0) Graphics.DrawMeshInstanced(frtFishMesh, 0, mat, frtFM, ft.NFish, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < ft.NDrop; k++) Graphics.DrawMesh(frtDropMesh, ThreeM(ft.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
