@@ -136,6 +136,7 @@ namespace TerraMir
         Mesh mflBodyMesh, mflHeadMesh, mflHornMesh, mflDustMesh; Material mflDustMat;   // step U436: the mouflons and the dust of their clash (0xd9cbab at .55)
         readonly Matrix4x4[] mflBM = new Matrix4x4[Mouflons.N], mflHM = new Matrix4x4[Mouflons.N], mflRM = new Matrix4x4[2], mflDM = new Matrix4x4[Mouflons.DUST];
         Mesh prgBodyMesh, prgWingMesh, prgPreyMesh; readonly Matrix4x4[] prgBM = new Matrix4x4[2], prgWM = new Matrix4x4[4];   // step U437: the peregrines and their prey
+        Mesh pkaBodyMesh, pkaTuftMesh, pkaHayMesh; readonly Matrix4x4[] pkaBM = new Matrix4x4[Pikas.N], pkaTM = new Matrix4x4[Pikas.N];   // step U438: the pikas, their tufts and the hay
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1360,6 +1361,9 @@ namespace TerraMir
                 else if (b.Type == "prg_body") prgBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "prg_wing") prgWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "prg_prey") prgPreyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pka_body") pkaBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pka_tuft") pkaTuftMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "pka_hay") pkaHayMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1843,6 +1847,7 @@ namespace TerraMir
             OttersFloat();   // step U435
             MouflonsDuel();   // step U436
             PeregrinesPass();   // step U437
+            PikasHay();   // step U438
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6058,6 +6063,21 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(prgBodyMesh, 0, mat, prgBM, pg.NB, null, ShadowCastingMode.Off, true);
             Graphics.DrawMeshInstanced(prgWingMesh, 0, mat, prgWM, pg.NW, null, ShadowCastingMode.Off, true);
             if (pg.NPrey > 0) Graphics.DrawMesh(prgPreyMesh, ThreeM(pg.PreyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updatePka374's drawing (step U438): the two pikas, the tufts they carry (a tuft not carried is scaled to nothing in the
+        // prototype, so left out) and the hay, at their three.js matrices (z mirrored). None casts a shadow, as in the prototype
+        void PikasHay()
+        {
+            var pk = View.Pikas;
+            if (pk == null || pkaBodyMesh == null || pkaTuftMesh == null || pkaHayMesh == null) return;
+            pk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (pk.NB == 0) return;
+            int nt = 0;
+            for (int k = 0; k < pk.NB; k++) { pkaBM[k] = ThreeM(pk.BodyM[k]); if (k < pk.NG && pk.P[k].Carry) pkaTM[nt++] = ThreeM(pk.TuftM[k]); }
+            Graphics.DrawMeshInstanced(pkaBodyMesh, 0, mat, pkaBM, pk.NB, null, ShadowCastingMode.Off, true);
+            if (nt > 0) Graphics.DrawMeshInstanced(pkaTuftMesh, 0, mat, pkaTM, nt, null, ShadowCastingMode.Off, true);
+            if (pk.NH > 0) Graphics.DrawMesh(pkaHayMesh, ThreeM(pk.HayM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
