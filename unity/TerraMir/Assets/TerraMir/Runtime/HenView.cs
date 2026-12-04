@@ -137,6 +137,8 @@ namespace TerraMir
         readonly Matrix4x4[] mflBM = new Matrix4x4[Mouflons.N], mflHM = new Matrix4x4[Mouflons.N], mflRM = new Matrix4x4[2], mflDM = new Matrix4x4[Mouflons.DUST];
         Mesh prgBodyMesh, prgWingMesh, prgPreyMesh; readonly Matrix4x4[] prgBM = new Matrix4x4[2], prgWM = new Matrix4x4[4];   // step U437: the peregrines and their prey
         Mesh pkaBodyMesh, pkaTuftMesh, pkaHayMesh; readonly Matrix4x4[] pkaBM = new Matrix4x4[Pikas.N], pkaTM = new Matrix4x4[Pikas.N];   // step U438: the pikas, their tufts and the hay
+        Mesh odpStoneMesh, olpBodyMesh, olpLegsMesh, olpWingMesh, olpLarvaMesh, olpDropMesh, olpRingMesh; Material olpRingMat;   // step U439: the dipper, its stones, drops and rings (0xf4fbff at .6)
+        readonly Matrix4x4[] odpSM = new Matrix4x4[Dipper.STONES];
         Mesh sprMistMesh, sprRingMesh; Material sprMistMat, sprRingMat; static readonly int SprOpacityId = Shader.PropertyToID("_Opacity");   // step U431: the spray's mist (0xf4fbff at .28) and its rainbow
         readonly Matrix4x4[] frtFM = new Matrix4x4[Trout.FISH];
         readonly Matrix4x4[] orTM = new Matrix4x4[1], orFM = new Matrix4x4[1], orAM = new Matrix4x4[2], orHM = new Matrix4x4[2];
@@ -1364,6 +1366,13 @@ namespace TerraMir
                 else if (b.Type == "pka_body") pkaBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pka_tuft") pkaTuftMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pka_hay") pkaHayMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "odp_stone") odpStoneMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_body") olpBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_legs") olpLegsMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_wing") olpWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_larva") olpLarvaMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_drop") olpDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "olp_ring") olpRingMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1479,6 +1488,7 @@ namespace TerraMir
             if (blob != null) { var rbc = Lin(BrookSpring.BUB_COL); rdnBubMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; rdnBubMat.SetVector(ColorId, new Vector4(rbc.r, rbc.g, rbc.b, .6f)); }   // step U425 (renderOrder 3: over the pool)
             if (blob != null) { var smc = Lin(SprayRainbow.MIST_COL); sprMistMat = new Material(blob) { enableInstancing = true }; sprMistMat.SetVector(ColorId, new Vector4(smc.r, smc.g, smc.b, .28f)); }   // step U431
             if (blob != null) { var mdc = Lin(Mouflons.DUST_COL); mflDustMat = new Material(blob) { enableInstancing = true }; mflDustMat.SetVector(ColorId, new Vector4(mdc.r, mdc.g, mdc.b, .55f)); }   // step U436
+            if (blob != null) { var orc = Lin(Dipper.RING_COL); olpRingMat = new Material(blob) { enableInstancing = true }; olpRingMat.SetVector(ColorId, new Vector4(orc.r, orc.g, orc.b, .6f)); }   // step U439
             { var rbs = Shader.Find("TerraMir/Rainbow"); if (rbs != null) { sprRingMat = new Material(rbs) { renderQueue = 3004 }; sprRingMesh = SprRing(); } }   // step U431 (sprRb.renderOrder 4)
             if (blob != null) { var drc = Lin(DeerDrink.RING_COL); drkRingMat = new Material(blob) { enableInstancing = true }; drkRingMat.SetVector(ColorId, new Vector4(drc.r, drc.g, drc.b, .55f)); }   // step U424
             if (blob != null) { var gsc = Lin(Gannets.SPLASH_COL); gntSplMat = new Material(blob) { enableInstancing = true }; gntSplMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U428
@@ -1848,6 +1858,7 @@ namespace TerraMir
             MouflonsDuel();   // step U436
             PeregrinesPass();   // step U437
             PikasHay();   // step U438
+            DipperDives();   // step U439
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -6078,6 +6089,24 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(pkaBodyMesh, 0, mat, pkaBM, pk.NB, null, ShadowCastingMode.Off, true);
             if (nt > 0) Graphics.DrawMeshInstanced(pkaTuftMesh, 0, mat, pkaTM, nt, null, ShadowCastingMode.Off, true);
             if (pk.NH > 0) Graphics.DrawMesh(pkaHayMesh, ThreeM(pk.HayM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateOdp354's drawing (step U439): the stones (taking shadows), the dipper's body (casting a shadow), legs unless it
+        // flies, wings while it flies and the larva, at OLP_SC; the drops unlit (0xf2fbff, as the trout's) and the rings see-through,
+        // at their three.js matrices (z mirrored); the rest cast no shadow, as in the prototype
+        void DipperDives()
+        {
+            var dp = View.Dipper;
+            if (dp == null || odpStoneMesh == null || olpBodyMesh == null || olpLegsMesh == null || olpWingMesh == null || olpLarvaMesh == null || olpDropMesh == null || olpRingMesh == null) return;
+            dp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < dp.NStone; k++) odpSM[k] = ThreeM(dp.StoneM[k]);
+            if (dp.NStone > 0) Graphics.DrawMeshInstanced(odpStoneMesh, 0, mat, odpSM, dp.NStone, null, ShadowCastingMode.Off, true);
+            if (dp.NBody > 0) Graphics.DrawMesh(olpBodyMesh, ThreeM(dp.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (dp.NLegs > 0) Graphics.DrawMesh(olpLegsMesh, ThreeM(dp.LegsM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < dp.NWing; k++) Graphics.DrawMesh(olpWingMesh, ThreeM(dp.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (dp.NLarva > 0) Graphics.DrawMesh(olpLarvaMesh, ThreeM(dp.LarvaM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < dp.NDrop; k++) Graphics.DrawMesh(olpDropMesh, ThreeM(dp.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < dp.NRing; k++) Graphics.DrawMesh(olpRingMesh, ThreeM(dp.RingM[k]), olpRingMat != null ? olpRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
