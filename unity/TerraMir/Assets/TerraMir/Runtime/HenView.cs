@@ -72,6 +72,7 @@ namespace TerraMir
         Mesh grnBodyMesh, grnFinMesh, grnTailMesh, grnSplashMesh, grnRingMesh;   // step U389: the pilot whales, their splashes and rings
         Mesh hynBodyMesh, hynHeadMesh, hynLegMesh;   // step U390: the hyenas
         Mesh lrkBodyMesh, lrkWingMesh;   // step U391: the rainbow lorikeets
+        Mesh dkdBodyMesh, dkdHeadMesh, dkdHornsMesh, dkdLegMesh;   // step U392: the dik-diks
         Material grnSprayMat, grnRingMat;   // step U389: the splashes (0xf4fbfc at .85, see-through Lambert) and rings (0xf0fafc at .6, unlit)
         readonly Matrix4x4[] grnSM = new Matrix4x4[PilotWhales.NS];   // step U389
         readonly Matrix4x4[] kvrCatM = new Matrix4x4[1], kvrTailM = new Matrix4x4[1];   // step U204: the hunting cat, in its coat
@@ -1143,6 +1144,10 @@ namespace TerraMir
                 else if (b.Type == "hyn_leg") hynLegMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lrk_body") lrkBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lrk_wing") lrkWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dkd_body") dkdBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dkd_head") dkdHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dkd_horns") dkdHornsMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "dkd_leg") dkdLegMesh = BuildingView.ToMesh(b, gamma);
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1559,6 +1564,7 @@ namespace TerraMir
             PilotWhalesSwim();   // step U389
             HyenasSlink();   // step U390
             LorikeetsWhirl();   // step U391
+            DikDiksBrowse();   // step U392
         }
 
         // updateNight117's drawing (ngD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2; the throat puffed
@@ -5785,6 +5791,24 @@ namespace TerraMir
             if (!lk.Shown) return;
             for (int k = 0; k < lk.NBird; k++) Graphics.DrawMesh(lrkBodyMesh, ThreeM(lk.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lk.NWing; k++) Graphics.DrawMesh(lrkWingMesh, ThreeM(lk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateDkd515's drawing at its three.js matrices (z mirrored on both sides): each dik-dik's body; on it the head, bent down
+        // to nibble or raised to look, and the male's short horns on his head; the four legs swung as they shuffle, dash or walk.
+        // Drawn after the giraffes have moved this frame, as in the prototype's loop. No shadows cast, as in the prototype
+        void DikDiksBrowse()
+        {
+            var dk = View.DikDiks;
+            if (dk == null || dkdBodyMesh == null || dkdHeadMesh == null || dkdHornsMesh == null || dkdLegMesh == null) return;
+            dk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!dk.Shown) return;
+            for (int q = 0; q < dk.NDik; q++)
+            {
+                Graphics.DrawMesh(dkdBodyMesh, ThreeM(dk.B[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(dkdHeadMesh, ThreeM(dk.Hm[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                for (int k = 0; k < 4; k++) Graphics.DrawMesh(dkdLegMesh, ThreeM(dk.Lm[q * 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            if (dk.NDik > 0) Graphics.DrawMesh(dkdHornsMesh, ThreeM(dk.Hm[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // three.js's matrix (16 numbers, column by column) as a Unity matrix with z mirrored on both sides: the entries with one z
