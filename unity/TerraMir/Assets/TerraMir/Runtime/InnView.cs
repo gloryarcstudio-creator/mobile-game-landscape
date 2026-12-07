@@ -15,8 +15,14 @@ namespace TerraMir
         Mesh body, head, fid, blob;
         Material bodyMat, headMat, blobMat;
         Vector4[] cols;
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        MaterialPropertyBlock props;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            props = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

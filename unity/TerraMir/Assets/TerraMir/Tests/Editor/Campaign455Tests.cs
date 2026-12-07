@@ -1,0 +1,74 @@
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    public class Campaign455Tests
+    {
+        Construction OpenTown()
+        {
+            var json = Resources.Load<TextAsset>("TerraMir/world-u455");
+            Assert.IsNotNull(json);
+            var world = JsonUtility.FromJson<WorldData>(json.text);
+            var land = LandShape.FromWorld(world);
+            var lands = Lands.FromWorld(world, land);
+            var works = new Earthworks(land, lands, new LandSurface(land));
+            return new Construction(land, lands, works);
+        }
+
+        [Test] public void OccupiedVenueSlotsIncludeUnfinishedBuildings()
+        {
+            var town = OpenTown();
+            var campaign = town.Campaign;
+            campaign.Stage = 1;
+            var song = IslandCampaign.Venue("songcourt");
+            town.List.Add(new Building { T = song.Key, Done = true });
+            town.List.Add(new Building { T = "ringyard", Done = false });
+            Assert.AreEqual(2, campaign.Used);
+            Assert.IsNotEmpty(campaign.VenueLock(song));
+            campaign.Stage = 2;
+            Assert.IsEmpty(campaign.VenueLock(song));
+            town.List.RemoveAt(1);
+            Assert.AreEqual(1, campaign.Used);
+        }
+
+        [Test] public void OfflineVenueEarningsCapAndCanOnlyBeCollectedOnce()
+        {
+            var town = OpenTown();
+            var building = new Building { T = "dyefair", Lvl = 2, VenueSince = 10000, Done = true };
+            town.List.Add(building);
+            town.NowSeconds = () => 20000;
+            var before = town.Stock.Coins;
+            Assert.AreEqual(54, town.Campaign.Collect(building));
+            Assert.AreEqual(before + 54, town.Stock.Coins);
+            Assert.AreEqual(6, town.Stock.Cloth);
+            Assert.AreEqual(0, town.Campaign.Collect(building));
+        }
+
+        [Test] public void OpeningAnIslandRevealsItsSingleReward()
+        {
+            var town = OpenTown();
+            town.Stock.Coins = 20;
+            var site = IslandCampaign.Wonders[0];
+            Assert.AreEqual(site.Region, town.Land.Region[town.Land.Idx(site.X, site.Z)]);
+            Assert.IsFalse(town.Campaign.Study(0));
+            town.Lands.Open[site.Region] = true;
+            Assert.IsTrue(town.Campaign.Study(0));
+            Assert.AreEqual(20 - site.Fee + site.Prize, town.Stock.Coins);
+            Assert.AreEqual(site.Marks, town.Stock.Seals);
+            Assert.IsFalse(town.Campaign.Study(0));
+        }
+
+        [Test] public void FullDepthUnlocksOnThirdMilestone()
+        {
+            var town = OpenTown();
+            var cell = System.Array.FindIndex(town.Lands.CoastDist, d => d == 4);
+            Assert.GreaterOrEqual(cell, 0);
+            town.Campaign.Stage = 2;
+            Assert.IsNotEmpty(town.Campaign.EarthLock(cell, -3));
+            town.Campaign.Stage = 3;
+            Assert.IsEmpty(town.Campaign.EarthLock(cell, -3));
+        }
+    }
+}

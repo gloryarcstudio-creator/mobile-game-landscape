@@ -18,10 +18,13 @@ namespace TerraMir
             if (!hooked) { hooked = true; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => Boot(); }
             if (Object.FindFirstObjectByType<LandView>() != null) return;
             Application.targetFrameRate = 60;
+            IslandQuality.Apply();
 
             var sky = Hex(0xbfe7f8);                                   // BIOMES.meadow.sky (setBiome at start)
             var view = new GameObject("TerraMir").AddComponent<LandView>();
             if (!view.enabled) return;
+            view.gameObject.AddComponent<HeadlandArt>();
+            view.gameObject.AddComponent<HeadlandGarden>();
 
             var camGo = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.GetComponent<Camera>();
@@ -33,6 +36,7 @@ namespace TerraMir
             var w = view.World;
             if (w.camDist > 0) { rig.tx = w.camX; rig.tz = w.camZ; rig.yaw = w.camYaw; rig.pitch = w.camPitch; rig.dist = w.camDist; }
             rig.Apply();
+            var look = camGo.AddComponent<IslandLook>();
 
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) Object.Destroy(l.gameObject);
             // Light as in the prototype's new game (BIOMES.meadow): sun 0xfff2d7 at 2.27, hemisphere sky 0xffffff,
@@ -44,6 +48,9 @@ namespace TerraMir
             sun.color = Hex(0xfff2d7);
             sun.intensity = 2.27f / Mathf.PI;
             sun.shadows = LightShadows.Soft;
+            sun.shadowBias = .025f;
+            sun.shadowNormalBias = .18f;
+            sun.shadowStrength = .78f;
             sun.transform.rotation = Quaternion.LookRotation(new Vector3(16, -30, 12));   // from (19,30,49) to (35,0,37), z mirrored
             Shader.SetGlobalVector("_HemiSky", (Vector4)(Hex(0xffffff).linear * (1.63f / Mathf.PI)));
             Shader.SetGlobalVector("_HemiGround", (Vector4)(Hex(0x8ca77c).linear * (1.63f / Mathf.PI)));
@@ -52,11 +59,13 @@ namespace TerraMir
             RenderSettings.ambientEquatorColor = new Color(.6f, .64f, .58f);
             RenderSettings.ambientGroundColor = new Color(.45f, .52f, .42f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = sky; RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 130;
+            RenderSettings.fogColor = sky; RenderSettings.fogStartDistance = 75; RenderSettings.fogEndDistance = 170;
             QualitySettings.shadowDistance = 90;
+            IslandQuality.Apply();
 
             var flora = view.gameObject.AddComponent<FloraView>();
             flora.View = view;
+            view.gameObject.AddComponent<HabitatView>().View = view;
             var decor = view.gameObject.AddComponent<DecorView>();   // step U42: the decorations
             decor.View = view;
             var henView = view.gameObject.AddComponent<HenView>();   // step U45: the hens by the farm
@@ -159,7 +168,7 @@ namespace TerraMir
             clouds.View = view; clouds.Cam = cam;
 
             var tool = view.gameObject.AddComponent<EarthTool>();
-            tool.View = view; tool.Rig = rig;
+            tool.View = view; tool.Rig = rig; tool.Look = look;
         }
     }
 }

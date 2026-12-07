@@ -41,7 +41,7 @@ namespace TerraMir.Core
             else if (land.Heights[lo] < 2) r.Why = "Лестницу ставят на суше";
             else if (d <= 1) r.Why = "Здесь и так можно пройти";
             else if (d > 3) r.Why = "Слишком высоко для лестницы";
-            else if (land.Bld[lo] != 0 || land.Bld[hi] != 0) r.Why = "Здесь стоит постройка";
+            else if (land.NeighbourAt(lo) || land.NeighbourAt(hi) || land.Bld[lo] != 0 || land.Bld[hi] != 0) r.Why = "Здесь стоит постройка";
             else if (GateLast != null && GateLast(new List<int> { lo, hi }).Length > 0) r.Why = GateLast(new List<int> { lo, hi });
             else if (land.Obj[lo] != 0 || land.Obj[hi] != 0) r.Why = "Сначала уберите то, что мешает";
             else if (land.StairJoins(lo, hi)) r.Why = "Лестница здесь уже есть";

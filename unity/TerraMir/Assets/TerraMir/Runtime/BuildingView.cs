@@ -27,9 +27,10 @@ namespace TerraMir
             var shader = Shader.Find("TerraMir/Smooth");
             if (shader == null) { Debug.LogError("TerraMir: shader TerraMir/Smooth not found"); enabled = false; return; }
             var mat = new Material(shader);
+            var art = View.GetComponent<HeadlandArt>();
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             var all = new List<BuildingMesh>();
-            foreach (var file in new[] { "buildings", "harbour" })
+            foreach (var file in new[] { "buildings448", "harbour" })
             {
                 var bytes = Resources.Load<TextAsset>("TerraMir/" + file);
                 if (bytes == null) { Debug.LogError("TerraMir: Resources/TerraMir/" + file + ".bytes is missing"); continue; }
@@ -51,6 +52,17 @@ namespace TerraMir
                 if (b.Type == "harbour6" && b.N == 2124) boards = go;
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+                string landmark = b.Type == "hall" ? "hall" :
+                    b.Ruin && b.I==13 && b.J==8 && b.Type=="mill" ? "ruinMill" :
+                    b.Ruin && b.I==14 && b.J==17 && b.Type=="light" ? "ruinLight" : null;
+                if (landmark != null && art != null && art.Meshes.TryGetValue(landmark, out Mesh model))
+                {
+                    var filter = go.GetComponent<MeshFilter>();
+                    Destroy(filter.sharedMesh);
+                    filter.sharedMesh = model;
+                    go.transform.position = LandView.ToWorld(b.Matrix[12], b.Matrix[13], b.Matrix[14]);
+                    mr.sharedMaterial = art.Surface;
+                }
                 shown.Add((b, go, b.I >= 0 ? site++ : -1));
             }
             UpdateVisible();

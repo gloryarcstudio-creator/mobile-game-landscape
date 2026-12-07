@@ -1,0 +1,30 @@
+{
+  "syntax_files": 879,
+  "syntax_errors": 0,
+  "world_grid": [
+    70,
+    170
+  ],
+  "dry_cells": 5703,
+  "protected_cells": 148,
+  "model_triangles": {
+    "meadow": 1477,
+    "birch": 1477,
+    "jungle": 1477,
+    "snow": 2086,
+    "fir": 1330,
+    "rock": 1330,
+    "sand": 194,
+    "blossom": 1477,
+    "bush": 1344,
+    "bushEmpty": 840,
+    "boulder": 168
+  },
+  "startup_native_allocation_scan": "PASS",
+  "world_integrity_and_channel_checks": "PASS",
+  "building_binary_check": "PASS",
+  "unity_compile": "NOT RUN \u2014 Unity Editor unavailable",
+  "unity_NUnit_tests": "NOT RUN \u2014 added Art445Tests for execution in Unity",
+  "shader_compile": "NOT RUN",
+  "android_performance": "NOT MEASURED"
+}

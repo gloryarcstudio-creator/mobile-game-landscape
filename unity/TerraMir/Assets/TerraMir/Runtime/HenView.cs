@@ -109,11 +109,11 @@ namespace TerraMir
         readonly Matrix4x4[] clfBM = new Matrix4x4[1], clfTM = new Matrix4x4[1];   // step U417
         Mesh bclBodyMesh, bclWingLMesh, bclWingRMesh;   // step U418: the seabird colony
         readonly Matrix4x4[] bclBM = new Matrix4x4[SeabirdColony.N], bclLM = new Matrix4x4[SeabirdColony.N], bclRM = new Matrix4x4[SeabirdColony.N];
-        readonly Vector4[] bclC = new Vector4[SeabirdColony.N]; readonly MaterialPropertyBlock bclProps = new MaterialPropertyBlock();   // step U418: white or dark
+        readonly Vector4[] bclC = new Vector4[SeabirdColony.N]; MaterialPropertyBlock bclProps;   // step U418: white or dark
         Mesh derBodyMesh, derHeadMesh, derAntMesh;   // step U419: the red deer
         readonly Matrix4x4[] derBM = new Matrix4x4[RedDeer.N], derHM = new Matrix4x4[RedDeer.N], derAM = new Matrix4x4[1];
         readonly Vector4[] derC = new Vector4[RedDeer.N], derAC = { new Vector4(1, 1, 1, 1) };
-        readonly MaterialPropertyBlock derProps = new MaterialPropertyBlock(), derAProps = new MaterialPropertyBlock();   // step U419: each deer's tint; the antlers white
+        MaterialPropertyBlock derProps, derAProps;   // step U419: each deer's tint; the antlers white
         Mesh apbMesh; readonly Matrix4x4[] apbM = new Matrix4x4[ApiaryBees.N];   // step U420: the apiary's bees
         Mesh bkRoofMesh, bkFigMesh, bkArmMesh, bkGloveMesh, bkSmokerMesh, bkFrameMesh, bkPuffMesh;   // step U421: the beekeeper
         readonly Matrix4x4[] bkRM = new Matrix4x4[6], bkPM = new Matrix4x4[Beekeeper.PN], bkFM = new Matrix4x4[1], bkAM = new Matrix4x4[2], bkGM = new Matrix4x4[2],
@@ -125,9 +125,9 @@ namespace TerraMir
         Mesh rdnWoodMesh, rdnStoneMesh, rdnBubMesh, rdnPoolMesh; Material rdnPoolMat, rdnBubMat;   // step U425: the spring (its pool streaked like the brook at .92; rings 0xf4fbff at .6)
         readonly Matrix4x4[] rdnSM = new Matrix4x4[BrookSpring.STONES], rdnWM = new Matrix4x4[1];
         Mesh gslMesh; readonly Matrix4x4[] gslM = new Matrix4x4[GreySeals.N]; readonly Vector4[] gslC = new Vector4[GreySeals.N];   // step U426: the grey seals
-        readonly MaterialPropertyBlock gslProps = new MaterialPropertyBlock();   // step U426: each seal's tint by its place
+        MaterialPropertyBlock gslProps;   // step U426: each seal's tint by its place
         Mesh skuBodyMesh, skuWingMesh, skuFishMesh; readonly Matrix4x4[] skuBM = new Matrix4x4[2], skuWM = new Matrix4x4[4], skuFM = new Matrix4x4[1];   // step U427: the skua and the gull
-        readonly MaterialPropertyBlock skuBProps = new MaterialPropertyBlock(), skuB1Props = new MaterialPropertyBlock(), skuWProps = new MaterialPropertyBlock(), skuW1Props = new MaterialPropertyBlock();   // step U427: both birds, or the skua alone
+        MaterialPropertyBlock skuBProps, skuB1Props, skuWProps, skuW1Props;   // step U427: both birds, or the skua alone
         Mesh gntBodyMesh, gntWingMesh, gntSplashMesh; Material gntSplMat; readonly Matrix4x4[] gntBM = new Matrix4x4[Gannets.N], gntWM = new Matrix4x4[Gannets.N * 2];   // step U428: the gannets and their splash columns (0xf3f8fa at .85)
         Mesh eidDuckMesh, eidDrakeMesh, eidKidMesh; readonly Matrix4x4[] eidFM = new Matrix4x4[Eiders.NF], eidDM = new Matrix4x4[Eiders.ND], eidKM = new Matrix4x4[Eiders.NK];   // step U429: the eiders (ducks, drakes, ducklings)
         Mesh krnFatherMesh, krnChickMesh, krnWingMesh; readonly Matrix4x4[] krnWM = new Matrix4x4[2];   // step U430: the guillemot chick, its wings and its father
@@ -178,25 +178,25 @@ namespace TerraMir
         Material chmPupilMat, chmTongueMat;   // step U294: the chameleon's pupils (0x141414) and tongue (0xf27a9a), unlit
         Material aklWakeMat;   // step U295: the shark's wake, white at .55, unlit
         Material vlmSegMat, vlmFlashMat;   // step U296: the lightning's strokes (0xeadcff, unlit) and its flash (0xcbb8ff, see-through, over everything)
-        readonly Matrix4x4[] vlmM = new Matrix4x4[HillLightning.N]; readonly MaterialPropertyBlock vlmProps = new MaterialPropertyBlock();   // step U296
+        readonly Matrix4x4[] vlmM = new Matrix4x4[HillLightning.N]; MaterialPropertyBlock vlmProps;   // step U296
         Material glmGlowMat, glmRingMat, glmSporeMat;   // step U297: the mushrooms' glowing shells and ground glows (0x7dffd2, an opacity each frame) and spores (0xa8ffe4 at .8), unlit
-        readonly Matrix4x4[] glmM = new Matrix4x4[GlowMushrooms.N], glmRM = new Matrix4x4[GlowMushrooms.NR], glmDM = new Matrix4x4[GlowMushrooms.ND]; readonly MaterialPropertyBlock glmProps = new MaterialPropertyBlock(), glmRProps = new MaterialPropertyBlock();   // step U297
+        readonly Matrix4x4[] glmM = new Matrix4x4[GlowMushrooms.N], glmRM = new Matrix4x4[GlowMushrooms.NR], glmDM = new Matrix4x4[GlowMushrooms.ND]; MaterialPropertyBlock glmProps, glmRProps;   // step U297
         Material bgmDropMat; readonly Matrix4x4[] bgmDM = new Matrix4x4[Hippo.ND];   // step U299: the hippo's drops and bubbles (0xf2fbff at .85), unlit
-        readonly Matrix4x4[] mrnNM = new Matrix4x4[MorayEel.NN]; readonly Vector4[] mrnNC = new Vector4[MorayEel.NN]; readonly MaterialPropertyBlock mrnProps = new MaterialPropertyBlock();   // step U300: the moray's neck balls, each in its olive
+        readonly Matrix4x4[] mrnNM = new Matrix4x4[MorayEel.NN]; readonly Vector4[] mrnNC = new Vector4[MorayEel.NN]; MaterialPropertyBlock mrnProps;   // step U300: the moray's neck balls, each in its olive
         readonly Matrix4x4[] eleKM = new Matrix4x4[14], eleDM = new Matrix4x4[Elephants.ND];   // step U301: the elephants' trunk balls and drops
         readonly Matrix4x4[] zbrBM = new Matrix4x4[Zebras.NZ], zbrHM = new Matrix4x4[Zebras.NZ], zbrTM = new Matrix4x4[Zebras.NZ], zbrLM = new Matrix4x4[Zebras.NZ * 4], zbrDM = new Matrix4x4[Zebras.ND];   // step U302: the zebras
         readonly Matrix4x4[] grfLM = new Matrix4x4[8], grfFM = new Matrix4x4[Giraffes.NL];   // step U303: the giraffes' legs and leaves
         readonly Matrix4x4[] amfTM = new Matrix4x4[ClownFish.NT], amfFM = new Matrix4x4[2];   // step U304: the anemone's tentacles and the clownfish
         readonly Matrix4x4[] srkKM = new Matrix4x4[Meerkats.NK], srkMM = new Matrix4x4[2], srkDM = new Matrix4x4[Meerkats.ND];   // step U305: the meerkats, their mounds and the dirt
-        readonly MaterialPropertyBlock chmProps = new MaterialPropertyBlock();   // step U294: the chameleon's colour
+        MaterialPropertyBlock chmProps;   // step U294: the chameleon's colour
         // step U306: the cuttlefish's stripes, fin flaps, tentacles and ink puffs, the stripes' and flaps' colours, and its colours to draw with
         readonly Matrix4x4[] krtSM = new Matrix4x4[Cuttlefish.NS], krtFM = new Matrix4x4[Cuttlefish.NF], krtTM = new Matrix4x4[2], krtIM = new Matrix4x4[Cuttlefish.NI];
         readonly Vector4[] krtSC = new Vector4[Cuttlefish.NS], krtFC = new Vector4[Cuttlefish.NF];
-        readonly MaterialPropertyBlock krtProps = new MaterialPropertyBlock(), krtSProps = new MaterialPropertyBlock(), krtFProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock krtProps, krtSProps, krtFProps;
         // step U307: the rhino's legs, oxpeckers and mud drops, the legs' tint, and the tint to draw with
         readonly Matrix4x4[] rhnLM = new Matrix4x4[4], rhnYM = new Matrix4x4[2], rhnDM = new Matrix4x4[Rhino.ND];
         readonly Vector4[] rhnLC = new Vector4[4];
-        readonly MaterialPropertyBlock rhnProps = new MaterialPropertyBlock(), rhnLProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock rhnProps, rhnLProps;
         readonly Matrix4x4[] dgnGM = new Matrix4x4[Dugong.NG], dgnPM = new Matrix4x4[Dugong.NP], dgnSM = new Matrix4x4[Dugong.NS];   // step U308: the dugong's seagrass, sand puffs and spray
         readonly Matrix4x4[] wtgBM = new Matrix4x4[4], wtgHM = new Matrix4x4[4], wtgTM = new Matrix4x4[4], wtgLM = new Matrix4x4[16], wtgDM = new Matrix4x4[Warthogs.ND];   // step U309: the warthogs
         readonly Matrix4x4[] wvrBM = new Matrix4x4[4], wvrWM = new Matrix4x4[8], wvrNM = new Matrix4x4[Weavers.NN], wvrFM = new Matrix4x4[Weavers.NF];   // step U310: the weaver birds
@@ -209,34 +209,34 @@ namespace TerraMir
         readonly Matrix4x4[] gelSM = new Matrix4x4[GardenEels.N * 6], gelHM = new Matrix4x4[GardenEels.N], gelKM = new Matrix4x4[GardenEels.NK];   // step U315: the garden eels
         readonly Vector4[] gelSC = new Vector4[GardenEels.N * 6], gelHC = new Vector4[GardenEels.N];
         readonly Matrix4x4[] impBM = new Matrix4x4[Impalas.NA], impNM = new Matrix4x4[Impalas.NA], impLM = new Matrix4x4[Impalas.NA * 4], impDM = new Matrix4x4[Impalas.ND];   // step U316: the impalas
-        readonly MaterialPropertyBlock gelSProps = new MaterialPropertyBlock(), gelHProps = new MaterialPropertyBlock();
-        readonly Matrix4x4[] gbyDM = new Matrix4x4[GobyShrimp.ND]; Material gbyBubbleMat; readonly MaterialPropertyBlock gbyProps = new MaterialPropertyBlock();   // step U317: the goby and shrimp's puffs and flash bubble (white, see-through)
+        MaterialPropertyBlock gelSProps, gelHProps;
+        readonly Matrix4x4[] gbyDM = new Matrix4x4[GobyShrimp.ND]; Material gbyBubbleMat; MaterialPropertyBlock gbyProps;   // step U317: the goby and shrimp's puffs and flash bubble (white, see-through)
         readonly Matrix4x4[] kloWM = new Matrix4x4[2], kloFM = new Matrix4x4[Hornbill.NF + 1];   // step U318: the hornbill's wings and figs
         readonly Matrix4x4[] hvkBM = new Matrix4x4[2], hvkFM = new Matrix4x4[4], hvkCM = new Matrix4x4[2], hvkDM = new Matrix4x4[Stingrays.ND];   // step U319: the stingrays
         readonly Matrix4x4[] sktLM = new Matrix4x4[2], sktWM = new Matrix4x4[2], sktDM = new Matrix4x4[SecretaryBird.ND];   // step U320: the secretary bird's legs, wings and dust
         readonly Matrix4x4[] lnfFM = new Matrix4x4[2];   // step U321: the lionfish's fans
         readonly Matrix4x4[] shkBM = new Matrix4x4[BeeEaters.NB], shkWM = new Matrix4x4[BeeEaters.NB * 2], shkYM = new Matrix4x4[BeeEaters.NY];   // step U322: the bee-eaters and bees
-        readonly Matrix4x4[] rkbEM = new Matrix4x4[2], rkbCM = new Matrix4x4[2], rkbKM = new Matrix4x4[MantisShrimp.NK]; Material rkbFlashMat; readonly MaterialPropertyBlock rkbProps = new MaterialPropertyBlock();   // step U323: the mantis shrimp's eyes, clubs, shell chips and flash (white, see-through)
+        readonly Matrix4x4[] rkbEM = new Matrix4x4[2], rkbCM = new Matrix4x4[2], rkbKM = new Matrix4x4[MantisShrimp.NK]; Material rkbFlashMat; MaterialPropertyBlock rkbProps;   // step U323: the mantis shrimp's eyes, clubs, shell chips and flash (white, see-through)
         readonly Matrix4x4[] bbnBM = new Matrix4x4[Baboons.N], bbnHM = new Matrix4x4[Baboons.N], bbnLM = new Matrix4x4[Baboons.N * 4], bbnTM = new Matrix4x4[Baboons.N];   // step U324: the baboons
         readonly Matrix4x4[] fbtBM = new Matrix4x4[FlyingFoxes.N], fbtCM = new Matrix4x4[FlyingFoxes.N], fbtRM = new Matrix4x4[FlyingFoxes.N], fbtLM = new Matrix4x4[FlyingFoxes.N];   // step U325: the flying foxes
         readonly Matrix4x4[] orlDM = new Matrix4x4[FishEagle.ND];   // step U326: the fish eagle's splash (the hippo's drop material: 0xf2fbff at .85, unlit)
         readonly Matrix4x4[] skrHM = new Matrix4x4[FiddlerCrabs.NB], skrMM = new Matrix4x4[FiddlerCrabs.NB], skrFM = new Matrix4x4[FiddlerCrabs.NB], skrLM = new Matrix4x4[FiddlerCrabs.NB], skrCM = new Matrix4x4[FiddlerCrabs.NB], skrKM = new Matrix4x4[FiddlerCrabs.NB * 2], skrDM = new Matrix4x4[FiddlerCrabs.ND];   // step U327: the fiddler crabs
         readonly Matrix4x4[] jcnPM = new Matrix4x4[Jacanas.NP], jcnFM = new Matrix4x4[Jacanas.NF], jcnCM = new Matrix4x4[2], jcnLM = new Matrix4x4[6], jcnWM = new Matrix4x4[2];   // step U328: the jacanas
         Material spnDustMat; readonly Matrix4x4[] spnDM = new Matrix4x4[Triggerfish.ND];   // step U329: the triggerfish's sand puffs (0xe8dcc0 at .7), unlit
-        readonly MaterialPropertyBlock agmProps = new MaterialPropertyBlock();   // step U330: each agama's body and head colour
+        MaterialPropertyBlock agmProps;   // step U330: each agama's body and head colour
         Material ftnDropMat; readonly Matrix4x4[] ftnDM = new Matrix4x4[Tropicbirds.ND];   // step U331: the tropicbird's splash (0xf4fbff at .8), unlit
-        readonly MaterialPropertyBlock nktProps = new MaterialPropertyBlock();   // step U332: the sunbirds' wing colours
-        readonly MaterialPropertyBlock konProps = new MaterialPropertyBlock();   // step U335: each seahorse's colour
-        readonly MaterialPropertyBlock plhProps = new MaterialPropertyBlock();   // step U341: the sea krait's bands
-        Material glgEyeMat, glgMothMat; readonly MaterialPropertyBlock glgProps = new MaterialPropertyBlock();   // step U342: the galago's eyes (unlit, their colour set as the evening grows) and moths (unlit)
-        Material sqdInkMat; readonly MaterialPropertyBlock sqdProps = new MaterialPropertyBlock();   // step U343: the squid's ink (0x1c1624 at .72, see-through) and tints
+        MaterialPropertyBlock nktProps;   // step U332: the sunbirds' wing colours
+        MaterialPropertyBlock konProps;   // step U335: each seahorse's colour
+        MaterialPropertyBlock plhProps;   // step U341: the sea krait's bands
+        Material glgEyeMat, glgMothMat; MaterialPropertyBlock glgProps;   // step U342: the galago's eyes (unlit, their colour set as the evening grows) and moths (unlit)
+        Material sqdInkMat; MaterialPropertyBlock sqdProps;   // step U343: the squid's ink (0x1c1624 at .72, see-through) and tints
         Material molRingMat;   // step U349: the sunfish's splash rings (0xf4fbff at .7, see-through)
         Material rfhRingMat;   // step U381: the reef heron's splash rings (0xf4fbff at .65, see-through)
         Material fzlRingMat;   // step U365: the man o' war's rings (0xf4fbff at .7, see-through)
         readonly Matrix4x4[] fzlFM = new Matrix4x4[ManOWars.N], fzlTM = new Matrix4x4[ManOWars.N];
         readonly Matrix4x4[] lvbBM = new Matrix4x4[Lovebirds.N], lvbWM = new Matrix4x4[Lovebirds.N * 2];   // step U366
         Material nplBitMat; readonly Matrix4x4[] nplFM = new Matrix4x4[3], nplDM = new Matrix4x4[HumpheadWrasse.NB];   // step U367: the wrasse's urchin bits (unlit, a colour each)
-        readonly Vector4[] nplDC = new Vector4[HumpheadWrasse.NB]; readonly MaterialPropertyBlock nplDProps = new MaterialPropertyBlock();
+        readonly Vector4[] nplDC = new Vector4[HumpheadWrasse.NB]; MaterialPropertyBlock nplDProps;
         readonly Matrix4x4[] csrBM = new Matrix4x4[Guineafowl.N], csrWM = new Matrix4x4[4];   // step U368
         readonly Matrix4x4[] hmrBM = new Matrix4x4[HammerheadSharks.N], hmrTM = new Matrix4x4[HammerheadSharks.N];   // step U369
         readonly Matrix4x4[] cmpBM = new Matrix4x4[3];   // step U370
@@ -254,12 +254,12 @@ namespace TerraMir
         Material pskWaterMat;   // step U387: the sanderlings' sheet of water (0xc4ecee at .55, see-through)
         Material slfRingMat, slfDropMat;   // step U355: the sailfish's splash rings (0xf4fbff at .75, see-through) and drops (unlit)
         Material lumMat; readonly Matrix4x4[] lumWM = new Matrix4x4[GlowingSurf.NW], lumGM = new Matrix4x4[GlowingSurf.NG];   // step U359: the glowing surf's waves and glints
-        readonly Vector4[] lumWC = new Vector4[GlowingSurf.NW], lumGC = new Vector4[GlowingSurf.NG]; readonly MaterialPropertyBlock lumWProps = new MaterialPropertyBlock(), lumGProps = new MaterialPropertyBlock();
+        readonly Vector4[] lumWC = new Vector4[GlowingSurf.NW], lumGC = new Vector4[GlowingSurf.NG]; MaterialPropertyBlock lumWProps, lumGProps;
         Material brvRingMat, brvDropMat;   // step U353: the shearwaters' splash rings (0xf4fbff at .75, see-through) and drops (unlit)
         Material tunRingMat, tunDropMat;   // step U351: the tuna boil's splash rings (0xf4fbff at .75, see-through) and drops (unlit)
         Material vrtRingMat, vrtDropMat;   // step U345: the spinner dolphins' splash rings (0xf4fbff at .8, see-through) and drops (unlit)
-        readonly MaterialPropertyBlock kkrDProps = new MaterialPropertyBlock();
-        readonly MaterialPropertyBlock wvrBProps = new MaterialPropertyBlock(), wvrWProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock kkrDProps;
+        MaterialPropertyBlock wvrBProps, wvrWProps;
         readonly Matrix4x4[] mzvSM = new Matrix4x4[Starfish.NS], mzvAM = new Matrix4x4[Starfish.NA];
         readonly Vector4[] mzvSC = new Vector4[Starfish.NS], mzvAC = new Vector4[Starfish.NA];
         readonly Matrix4x4[] cpbBM = new Matrix4x4[Capybaras.N], cpbHM = new Matrix4x4[Capybaras.N];   // step U257
@@ -267,21 +267,21 @@ namespace TerraMir
         readonly Matrix4x4[] rhaCM = new Matrix4x4[Rheas.N], rhaLM = new Matrix4x4[2];   // step U259
         readonly Matrix4x4[] osmBM = new Matrix4x4[1], osmAM = new Matrix4x4[Octopus.ARMS], osmIM = new Matrix4x4[Octopus.NI];   // step U260: the octopus, tinted like the starfish
         readonly Vector4[] osmBC = new Vector4[1], osmAC = new Vector4[Octopus.ARMS];
-        readonly MaterialPropertyBlock osmBProps = new MaterialPropertyBlock(), osmAProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock osmBProps, osmAProps;
         Mesh brookMesh; Material brookMat, brookFoamMat; int brookMeshV = -1;   // step U261: the brook's ribbon (laid out again with the brook) and foam
         readonly Matrix4x4[] brookFM = new Matrix4x4[Brook.FN];
         readonly Matrix4x4[] geyRM = new Matrix4x4[1], geyCM = new Matrix4x4[Geyser.NC], geyDM = new Matrix4x4[Geyser.ND], geySM = new Matrix4x4[Geyser.NS];   // step U262
         readonly Vector4[] geyCC = new Vector4[Geyser.NC];
-        readonly MaterialPropertyBlock geyCProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock geyCProps;
         readonly Matrix4x4[] kvlM = new Matrix4x4[FeatherGrass.N];   // step U263: the feather grass, silver where a gust passes
         readonly Vector4[] kvlC = new Vector4[FeatherGrass.N];
-        readonly MaterialPropertyBlock kvlProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock kvlProps;
         readonly Matrix4x4[] ttsLM = new Matrix4x4[4];   // step U264: the tortoise's legs
         readonly Matrix4x4[] iguM = new Matrix4x4[Iguanas.N], iguDM = new Matrix4x4[Iguanas.ND];   // step U265
         readonly Matrix4x4[] pngM = new Matrix4x4[Penguins.N], pngFM = new Matrix4x4[Penguins.N * 2], pngDM = new Matrix4x4[Penguins.ND];   // step U266
         readonly Matrix4x4[] ccdAM = new Matrix4x4[1], ccdWM = new Matrix4x4[2];   // step U267: the cicada, a colour per instance
         readonly Vector4[] ccdAC = new Vector4[1], ccdWC = new Vector4[2];
-        readonly MaterialPropertyBlock ccdAProps = new MaterialPropertyBlock(), ccdWProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock ccdAProps, ccdWProps;
         readonly Matrix4x4[] kasM = new Matrix4x4[Orcas.N], kasFM = new Matrix4x4[Orcas.N], kasSM = new Matrix4x4[Orcas.N];   // step U268: the orcas
         Material kasSpoutMat;
         Material cndShadowMat;   // step U271: the condors' shadows, black at .16
@@ -305,26 +305,26 @@ namespace TerraMir
         readonly Matrix4x4[] btoBM = new Matrix4x4[2], btoPM = new Matrix4x4[RiverDolphins.PUFFS];   // step U285
         readonly Matrix4x4[] sycMM = new Matrix4x4[3], sycBM = new Matrix4x4[BurrowingOwls.N], sycHM = new Matrix4x4[BurrowingOwls.N], sycWM = new Matrix4x4[BurrowingOwls.N * 2];   // step U287
         readonly Matrix4x4[] hpyWM = new Matrix4x4[2], hpyCWM = new Matrix4x4[2];   // step U288
-        readonly Matrix4x4[] vlkM = new Matrix4x4[SmokingHill.N]; readonly Vector4[] vlkC = new Vector4[SmokingHill.N]; readonly MaterialPropertyBlock vlkProps = new MaterialPropertyBlock(), vlkGProps = new MaterialPropertyBlock();   // step U289
-        readonly Matrix4x4[] krlM = new Matrix4x4[CoralReef.MAXC], krlFM = new Matrix4x4[14]; readonly Vector4[] krlC = new Vector4[CoralReef.MAXC], krlFC = new Vector4[14]; readonly MaterialPropertyBlock krlProps = new MaterialPropertyBlock(), krlFProps = new MaterialPropertyBlock();   // step U290
+        readonly Matrix4x4[] vlkM = new Matrix4x4[SmokingHill.N]; readonly Vector4[] vlkC = new Vector4[SmokingHill.N]; MaterialPropertyBlock vlkProps, vlkGProps;   // step U289
+        readonly Matrix4x4[] krlM = new Matrix4x4[CoralReef.MAXC], krlFM = new Matrix4x4[14]; readonly Vector4[] krlC = new Vector4[CoralReef.MAXC], krlFC = new Vector4[14]; MaterialPropertyBlock krlProps, krlFProps;   // step U290
         readonly Matrix4x4[] tklSM = new Matrix4x4[WarmSpring.N], tklBM = new Matrix4x4[7];   // step U291
-        readonly Matrix4x4[] otsSM = new Matrix4x4[5], otsBM = new Matrix4x4[4], otsTM = new Matrix4x4[4]; readonly Vector4[] otsC = new Vector4[5]; readonly MaterialPropertyBlock otsProps = new MaterialPropertyBlock();   // step U292
+        readonly Matrix4x4[] otsSM = new Matrix4x4[5], otsBM = new Matrix4x4[4], otsTM = new Matrix4x4[4]; readonly Vector4[] otsC = new Vector4[5]; MaterialPropertyBlock otsProps;   // step U292
         readonly Matrix4x4[] lvrCM = new Matrix4x4[FieryBrook.N], lvrGM = new Matrix4x4[FieryBrook.N], lvrSM = new Matrix4x4[10]; readonly Vector4[] lvrCC = new Vector4[FieryBrook.N], lvrGC = new Vector4[FieryBrook.N];
-        readonly MaterialPropertyBlock lvrCProps = new MaterialPropertyBlock(), lvrGProps = new MaterialPropertyBlock();   // step U293
+        MaterialPropertyBlock lvrCProps, lvrGProps;   // step U293
         Material ltsDropMat;   // step U256: the drop rolling on a lotus leaf, pale blue, unlit
         readonly Matrix4x4[] ltsPM = new Matrix4x4[Lotuses.C * 2], ltsCM = new Matrix4x4[Lotuses.C * 2], ltsSM = new Matrix4x4[Lotuses.C * 2 + Lotuses.H], ltsTM = new Matrix4x4[Lotuses.H * Lotuses.PET], ltsRM = new Matrix4x4[Lotuses.H];
-        readonly MaterialPropertyBlock mzvSProps = new MaterialPropertyBlock(), mzvAProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock mzvSProps, mzvAProps;
         readonly Matrix4x4[] prbDM = new Matrix4x4[Surf.MAX_DROPS], prbFM = new Matrix4x4[Surf.MAX_WAVES * Surf.PUFFS];   // step U252
         readonly Matrix4x4[] mnrBM = new Matrix4x4[Monarchs.N], mnrWM = new Matrix4x4[Monarchs.N], mnrLM = new Matrix4x4[Monarchs.N];   // step U250
-        readonly MaterialPropertyBlock vypProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock vypProps;
         readonly Vector4[] kdrCatC = new Vector4[1];
         readonly Matrix4x4[] lswM = new Matrix4x4[1], lswHM = new Matrix4x4[1];   // step U206: the swimming moose, its coat
         readonly Vector4[] lswC = { new Vector4((float)MooseSwim.TINT[0], (float)MooseSwim.TINT[1], (float)MooseSwim.TINT[2], 1) };
-        readonly MaterialPropertyBlock lswProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock lswProps;
         Material lswDropMat;
         readonly Matrix4x4[] kpsM = new Matrix4x4[1], kpsTM = new Matrix4x4[1];   // step U207: the swimming dog, its coat darker while wet
         readonly Vector4[] kpsC = new Vector4[1];
-        readonly MaterialPropertyBlock kpsProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock kpsProps;
         Material kpsDropMat;
         Material tchRainMat, tchVeilMat, tchRingMat;   // step U221: the shower's streaks, veils and rings
         Material vsmSegMat, vsmCloudMat, vsmStreakMat, vsmSprayMat, vsmRingMat;   // step U227: the waterspout
@@ -334,14 +334,14 @@ namespace TerraMir
         Material bogHaloMat, bogGlowMat, bogCoreMat; Mesh bogDisc;   // step U224: the will-o'-the-wisps
         readonly Matrix4x4[] bogHM = new Matrix4x4[Wisps.MAX * 2], bogGM = new Matrix4x4[Wisps.MAX * 4];
         readonly Vector4[] bogHC = new Vector4[Wisps.MAX * 2], bogGC = new Vector4[Wisps.MAX * 4];
-        readonly MaterialPropertyBlock bogHProps = new MaterialPropertyBlock(), bogGProps = new MaterialPropertyBlock(), bogKProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock bogHProps, bogGProps, bogKProps;
         readonly Matrix4x4[] pylPM = new Matrix4x4[PinePollen.P * PinePollen.NT], pylSM = new Matrix4x4[36];
         readonly Matrix4x4[] tchSM = new Matrix4x4[PassingShower.N], tchRM = new Matrix4x4[PassingShower.RN], tchVM = new Matrix4x4[2];
         readonly Matrix4x4[] ktnM = new Matrix4x4[4], ktnTM = new Matrix4x4[4];   // step U208: the mother cat and her kittens, their coats
         readonly Vector4[] ktnC = new Vector4[4];
-        readonly MaterialPropertyBlock ktnProps = new MaterialPropertyBlock();
-        readonly MaterialPropertyBlock kvrProps = new MaterialPropertyBlock();
-        readonly MaterialPropertyBlock kdrProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock ktnProps;
+        MaterialPropertyBlock kvrProps;
+        MaterialPropertyBlock kdrProps;
         readonly Mesh[] pdWingMesh = new Mesh[Puddling.COUNT];   // step U200: one wing per butterfly's colour
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
@@ -354,8 +354,8 @@ namespace TerraMir
         readonly Vector4[] dogC = new Vector4[Dogs.N];
         readonly Matrix4x4[] grsM = new Matrix4x4[Grasshoppers.N], snailM = new Matrix4x4[Snails.N], beeM = new Matrix4x4[Bees.N], mushM = new Matrix4x4[Mushrooms.N], amaM = new Matrix4x4[Mushrooms.N], skyM = new Matrix4x4[SkyBirds.N], fbM = new Matrix4x4[Feeders.N], dlM = new Matrix4x4[Ducklings.N], dlpM = new Matrix4x4[Dolphins.N], bvChM = new Matrix4x4[Beaver.CHIPS], reedM = new Matrix4x4[Reeds.N], crowM = new Matrix4x4[Crows.N], crowWM = new Matrix4x4[Crows.N * 2], bbDirtM = new Matrix4x4[Boar.DIRT], bbPatchM = new Matrix4x4[Boar.PATCHES], cowM = new Matrix4x4[Cows.N], cowTM = new Matrix4x4[Cows.N];
         readonly Vector4[] fbC = new Vector4[Feeders.N];
-        readonly MaterialPropertyBlock fbProps = new MaterialPropertyBlock();
-        readonly MaterialPropertyBlock dogProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock fbProps;
+        MaterialPropertyBlock dogProps;
         readonly Matrix4x4[] mothM = new Matrix4x4[Moths.N];
         Material eyeMat;
         readonly Matrix4x4[] storkM = new Matrix4x4[Storks.N], storkFM = new Matrix4x4[Storks.N];
@@ -364,7 +364,7 @@ namespace TerraMir
         readonly Matrix4x4[] guM = new Matrix4x4[Gulls.N], guWM = new Matrix4x4[Gulls.N];
         readonly Matrix4x4[] dfM = new Matrix4x4[Dragonflies.N], dfWM = new Matrix4x4[Dragonflies.N];
         readonly Vector4[] dfC = new Vector4[Dragonflies.N];
-        readonly MaterialPropertyBlock dfProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock dfProps;
         Material dfWingMat;
         readonly Matrix4x4[] swM = new Matrix4x4[Swallows.N];
         readonly Matrix4x4[] sqM = new Matrix4x4[Squirrels.N];
@@ -373,15 +373,85 @@ namespace TerraMir
         readonly Matrix4x4[] sheepM = new Matrix4x4[Flock.N];
         readonly Matrix4x4[] catM = new Matrix4x4[Cats.N], catTM = new Matrix4x4[Cats.N];
         readonly Vector4[] catC = new Vector4[Cats.N];
-        readonly MaterialPropertyBlock catProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock catProps;
         Material mat, hareMat;
         readonly Matrix4x4[] hareM = new Matrix4x4[Hares.N];
         readonly Vector4[] hareC = new Vector4[Hares.N];
-        readonly MaterialPropertyBlock hareProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock hareProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
         readonly Matrix4x4[] mats = new Matrix4x4[Hens.N], roM = new Matrix4x4[Roosters.N], wingM = new Matrix4x4[2 * Roosters.N];
         readonly Matrix4x4[] tkM = new Matrix4x4[Turkeys.N], tkFanM = new Matrix4x4[Turkeys.N], tkWingM = new Matrix4x4[2 * Turkeys.N];
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            knrBProps = new MaterialPropertyBlock();
+            knrSProps = new MaterialPropertyBlock();
+            hareProps = new MaterialPropertyBlock();
+            catProps = new MaterialPropertyBlock();
+            dfProps = new MaterialPropertyBlock();
+            dogProps = new MaterialPropertyBlock();
+            fbProps = new MaterialPropertyBlock();
+            kdrProps = new MaterialPropertyBlock();
+            kvrProps = new MaterialPropertyBlock();
+            ktnProps = new MaterialPropertyBlock();
+            bogHProps = new MaterialPropertyBlock();
+            bogGProps = new MaterialPropertyBlock();
+            bogKProps = new MaterialPropertyBlock();
+            kpsProps = new MaterialPropertyBlock();
+            lswProps = new MaterialPropertyBlock();
+            vypProps = new MaterialPropertyBlock();
+            mzvSProps = new MaterialPropertyBlock();
+            mzvAProps = new MaterialPropertyBlock();
+            lvrCProps = new MaterialPropertyBlock();
+            lvrGProps = new MaterialPropertyBlock();
+            otsProps = new MaterialPropertyBlock();
+            krlProps = new MaterialPropertyBlock();
+            krlFProps = new MaterialPropertyBlock();
+            vlkProps = new MaterialPropertyBlock();
+            vlkGProps = new MaterialPropertyBlock();
+            ccdAProps = new MaterialPropertyBlock();
+            ccdWProps = new MaterialPropertyBlock();
+            kvlProps = new MaterialPropertyBlock();
+            geyCProps = new MaterialPropertyBlock();
+            osmBProps = new MaterialPropertyBlock();
+            osmAProps = new MaterialPropertyBlock();
+            wvrBProps = new MaterialPropertyBlock();
+            wvrWProps = new MaterialPropertyBlock();
+            kkrDProps = new MaterialPropertyBlock();
+            lumWProps = new MaterialPropertyBlock();
+            lumGProps = new MaterialPropertyBlock();
+            nplDProps = new MaterialPropertyBlock();
+            sqdProps = new MaterialPropertyBlock();
+            glgProps = new MaterialPropertyBlock();
+            plhProps = new MaterialPropertyBlock();
+            konProps = new MaterialPropertyBlock();
+            nktProps = new MaterialPropertyBlock();
+            agmProps = new MaterialPropertyBlock();
+            rkbProps = new MaterialPropertyBlock();
+            gbyProps = new MaterialPropertyBlock();
+            gelSProps = new MaterialPropertyBlock();
+            gelHProps = new MaterialPropertyBlock();
+            rhnProps = new MaterialPropertyBlock();
+            rhnLProps = new MaterialPropertyBlock();
+            krtProps = new MaterialPropertyBlock();
+            krtSProps = new MaterialPropertyBlock();
+            krtFProps = new MaterialPropertyBlock();
+            chmProps = new MaterialPropertyBlock();
+            mrnProps = new MaterialPropertyBlock();
+            glmProps = new MaterialPropertyBlock();
+            glmRProps = new MaterialPropertyBlock();
+            vlmProps = new MaterialPropertyBlock();
+            skuBProps = new MaterialPropertyBlock();
+            skuB1Props = new MaterialPropertyBlock();
+            skuWProps = new MaterialPropertyBlock();
+            skuW1Props = new MaterialPropertyBlock();
+            gslProps = new MaterialPropertyBlock();
+            derProps = new MaterialPropertyBlock();
+            derAProps = new MaterialPropertyBlock();
+            bclProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {
@@ -5194,7 +5264,7 @@ namespace TerraMir
         readonly Matrix4x4[] srvGM = new Matrix4x4[Serval.NT];   // step U360: the serval's tall grass
         readonly Matrix4x4[] tngFM = new Matrix4x4[YellowTangs.NF];   // step U361: the yellow tangs
         Material knrBMat, knrSMat; readonly Matrix4x4[] knrBM = new Matrix4x4[CoralSpawning.BN], knrSM = new Matrix4x4[CoralSpawning.SN];   // step U363: the coral bundles and slick
-        readonly Vector4[] knrBC = new Vector4[CoralSpawning.BN], knrSC = new Vector4[CoralSpawning.SN]; readonly MaterialPropertyBlock knrBProps = new MaterialPropertyBlock(), knrSProps = new MaterialPropertyBlock();
+        readonly Vector4[] knrBC = new Vector4[CoralSpawning.BN], knrSC = new Vector4[CoralSpawning.SN]; MaterialPropertyBlock knrBProps, knrSProps;
 
         // updateMol472's drawing (z mirrored: turned about y and x the other way, about z as it is): the sunfish on its side (or
         // upright going down), the gull and its wings while it is here, the splash rings (see-through). No shadows cast

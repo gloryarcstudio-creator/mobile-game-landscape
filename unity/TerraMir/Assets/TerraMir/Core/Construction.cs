@@ -16,6 +16,8 @@ namespace TerraMir.Core
     // one entry of the prototype's buildings[]: the hall and the ruins of a new game come first, in their order
     public sealed class Building
     {
+        public long VenueSince;
+        public bool LocalCrew;
         public string T;             // b.t
         public string Style;         // b.style: "cottage" for a house
         public int I, J;             // corner cell
@@ -55,6 +57,8 @@ namespace TerraMir.Core
             { "bayForest2", new BuildKind { Name = "Лесной теремок", Wood = 12, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
             { "bayStone2", new BuildKind { Name = "Каменный особняк", Stone = 14, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
             { "bayStilt2", new BuildKind { Name = "Дом с галереей", Wood = 16, Time = 6, Desc = "Готовый улучшенный дом на четверых." } },
+            { "teahouse", new BuildKind { Name = "Чайная у пролива", Wood = 6, Time = 5, One = true, Desc = "Уют +2. За портовую марку можно открыть летнюю террасу.", Ok = "Уют +2" } },
+            { "portbank", new BuildKind { Name = "Портовый банк", Wood = 6, Stone = 4, Time = 7, One = true, Desc = "Копит одну портовую марку за 30 минут. В кассе помещаются две." } },
             { "lumber", new BuildKind { Name = "Дом лесорубов", Wood = 3, Time = 4, Max = 2, Desc = "Лесорубы сами рубят деревья поблизости и носят дерево на склад." } },
             { "gather", new BuildKind { Name = "Хижина собирателя", Wood = 3, Time = 3, Max = 2, Desc = "Собиратели сами собирают ягоды с кустов и приносят еду." } },
             { "sawmill", new BuildKind { Name = "Лесопилка", Wood = 6, Stone = 2, Time = 6, Max = 1, Desc = "Делает 2 доски из 2 дерева, пока на складе не меньше 12 дерева и меньше 20 досок." } },
@@ -99,7 +103,15 @@ namespace TerraMir.Core
         // step U31: so does the house of explorers; step U34: the quarry, which is in the quick menu; step U35: the
         // fishers' hut; step U36: the farm; step U37: the store; step U38: the market; step U39: the bakery;
         // step U40: the tools workshop; step U41: the weaver's and the carpenter's; step U85: the shipyard)
-        public static readonly string[] Menu = { "house", "bayForest", "bayStone", "bayStilt", "bayAttic", "bayForest2", "bayStone2", "bayStilt2", "lumber", "gather", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable", "nhall", "boats" };
+        static Construction()
+        {
+            foreach (var v in IslandCampaign.Venues)
+                Kinds.Add(v.Key,new BuildKind { Name=v.Name, Wood=v.Wood, Stone=v.Stone, Time=7, Desc=v.Offer+". Копит до трёх праздников." });
+        }
+
+        public readonly IslandCampaign Campaign;
+        internal void NotifyChapter(string message) => Toast?.Invoke(message,false);
+        public static readonly string[] Menu = { "house", "bayForest", "bayStone", "bayStilt", "bayAttic", "bayForest2", "bayStone2", "bayStilt2", "lumber", "gather", "teahouse", "portbank", "songcourt", "ringyard", "feastgrove", "dyefair", "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer", "museum", "shipyard", "school", "windmill", "inn", "stable", "nhall", "boats" };
 
         // upgrades (step U16): UP as the running prototype has it (wood, planks, stone per level), the house by its
         // style (bayUp), what an upgrade gives when it is not one more worker (UP_TXT), and the house names (bayStyleNames)
@@ -139,9 +151,49 @@ namespace TerraMir.Core
         public event Action<Building> Finished;
         public int Version;                                 // goes up when a building is added or finished
 
+        // Level pads on the starting island. Each is still checked against the live settlement.
+        public static readonly int[,] StarterLots = {
+            { 15, 13 }, { 10, 15 }, { 16, 10 }, { 8, 12 }, { 18, 13 }, { 8, 17 }, { 12, 16 }, { 4, 12 }, { 9, 19 }, { 4, 18 }, { 7, 20 }, { 3, 21 }, { 4, 9 }, { 6, 5 }, { 2, 6 }, { 9, 3 }, { 13, 4 }, { 3, 3 }, { 13, 10 }, { 6, 23 }, { 10, 24 }, { 13, 25 }
+        };
+
+        static readonly int[,] StraitLots = {
+            {15, 13}, {15, 10}, {18, 13}, {12, 10}, {10, 13}, {18, 10}, {10, 16}, {15, 15}, {18, 16}, {10, 10}, {8, 13}, {12, 16}, {16, 7}, {19, 7}, {10, 7}, {7, 10}, {17, 19}, {9, 18}, {13, 19}, {7, 15}, {5, 12}, {12, 5}, {9, 4}, {6, 7}, {4, 16}, {16, 4}, {5, 18}, {8, 20}
+        };
+        public int[,] HomeLots => Land.ArtRevision >= 448 ? StraitLots : StarterLots;
+
+        public const int SealInterval = 1800;
+        public Func<long> NowSeconds = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        public long BankSince;
+        public int ReadySeals(long now)
+        {
+            if (BankSince <= 0 || !WorksAs("portbank") || now <= BankSince) return 0;
+            return (int)Math.Min(2L, (now - BankSince) / SealInterval);
+        }
+
+        public int CollectSeals()
+        {
+            long now = NowSeconds();
+            int amount = ReadySeals(now);
+            if (amount == 0) return 0;
+            BankSince = amount == 2 ? now : BankSince + SealInterval;
+            Stock.Seals += amount;
+            return amount;
+        }
+
+        public bool OpenTeaTerrace(Building tea)
+        {
+            if (tea == null || tea.T != "teahouse" || !tea.Done || tea.Ruin || tea.Lvl != 1
+                || !List.Contains(tea) || Stock.Seals < 1) return false;
+            Stock.Seals--;
+            tea.Lvl = 2;
+            Version++;
+            return true;
+        }
+
         public Construction(LandShape land, Lands lands, Earthworks works)
         {
             Land = land; Lands = lands; Works = works;
+            Campaign=new IslandCampaign(this); works.LayerLock=Campaign.EarthLock;
             works.GateLast = cs => GateLast(cs);   // earthReason's gate rule (step U92)
         }
 
@@ -227,7 +279,7 @@ namespace TerraMir.Core
             return i >= b.I - 1 - g && i <= b.I + 2 + g && j >= b.J - 1 - g && j <= b.J + 2 + g && Land.Bld[c] == 0;
         }
 
-        bool Walkable(int c) => Land.Heights[c] >= 2 || Land.BridgeAt[c] == 1;   // walkable(c, realH)
+        bool Walkable(int c) => !Land.NeighbourAt(c) && (Land.Heights[c] >= 2 || Land.BridgeAt[c] == 1);   // walkable(c, realH)
 
         // reach(realH): every cell the residents can walk to from the hall (clouds do not stop it, as in the prototype)
         public byte[] Reach()
@@ -306,8 +358,13 @@ namespace TerraMir.Core
 
         public string LockReason(string kind)
         {
+            if (List.Count >= 254) return "Поселение достигло предела сохранения";
+            var venue = IslandCampaign.Venue(kind);
+            if(venue!=null) return Campaign.VenueLock(venue);
             if (Designs.ContainsKey(kind)) return BayLock(kind);   // lockReason: if (bayDesigns[kind]) return bayLock(kind)
             if (Kinds.TryGetValue(kind, out var lk) && lk.One && List.Exists(b => b.T == kind)) return "Уже построено";
+            if (kind == "teahouse") return HouseN() >= 1 ? "" : "Нужен один готовый дом";
+            if (kind == "portbank") return HouseN() >= 3 ? "" : "Нужны три готовых жилых дома";
             if (kind == "pier") return List.Exists(b => b.T == "lumber" && b.Done) ? "" : "Сначала постройте дом лесорубов";
             if (kind == "store") return List.Exists(b => b.T == "house" && b.Done) ? "" : "Нужен жилой дом";
             if (kind == "carpenter") return List.Exists(b => b.T == "sawmill" && b.Done) && List.Exists(b => b.T == "house" && b.Done) ? "" : "Нужны лесопилка и жилой дом";
@@ -418,6 +475,8 @@ namespace TerraMir.Core
             // wetOk: the shipyard's (and the boat station's, step U98) outer ring may stand in the water (not its middle 2×2) when the middle is on level 0
             int c00 = Land.Idx(i, j), c10 = Land.Idx(i + 1, j), c01 = Land.Idx(i, j + 1), c11 = Land.Idx(i + 1, j + 1);
             bool WetOk(int c) => (kind == "shipyard" || kind == "boats") && h == 2 && c != c00 && c != c10 && c != c01 && c != c11 && Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Obj[c] == 0;
+            foreach (int c in cs) if (Land.NeighbourAt(c)) return "Здесь стоит дом соседнего поселения";
+            foreach (int c in cs) if (Land.Protected[c] != 0) return "Основание природного памятника нужно оставить свободным";
             foreach (int c in cs) if (Works.VillageCell(c)) return "Здесь стоят рыбацкие дома";
             if (Designs.TryGetValue(kind, out var sd) && sd.Style == "stilt")   // the stilt house stands on the border of shore and shallows (step U101)
             {
@@ -445,7 +504,8 @@ namespace TerraMir.Core
             foreach (int c in cs) if (Land.Heights[c] != h && !WetOk(c)) return bg == 1 ? "Нужна ровная площадка 4×4: выровняйте землю" : "Нужна ровная площадка 2×2: выровняйте землю";
             var r0 = reachNow ?? Reach();
             bool any = false; foreach (int c in cs) if (r0[c] != 0) { any = true; break; }
-            if (!any && !(bg == 1 && Ring(kind, i, j, c => r0[c] == 1))) return "Жители не смогут сюда дойти";
+            bool regional=Campaign.Regional(kind,i,j) && !any && Ring(kind,i,j,c=>Walkable(c) && Land.Bld[c]==0 && !Lands.Hidden(c));
+            if (!regional && !any && !(bg == 1 && Ring(kind, i, j, c => r0[c] == 1))) return "Жители не смогут сюда дойти";
             if (kind == "shipyard")
             {
                 int w0 = -1;
@@ -469,7 +529,7 @@ namespace TerraMir.Core
             // would it cut the way to a building the residents reach now, or leave itself out of reach?
             foreach (int c in cs) Land.Bld[c] = 255;
             var r = Reach();
-            bool cut = !Reached(kind, i, j, r);
+            bool cut = !regional && !Reached(kind, i, j, r);
             foreach (var b in List) if (!cut && Reached(b.T, b.I, b.J, r0) && !Reached(b.T, b.I, b.J, r)) cut = true;
             foreach (int c in cs) Land.Bld[c] = 0;
             if (cut) return "Здание перекроет проход";
@@ -508,7 +568,7 @@ namespace TerraMir.Core
         }
 
         // gateOk70(c, S): open level ground by the building's own level
-        public bool GateOk(int c, Building s) => Land.Heights[c] >= 2 && Land.Bld[c] == 0 && !Lands.Hidden(c) && Land.BridgeAt[c] == 0 && Land.StairCell[c] == 0
+        public bool GateOk(int c, Building s) => !Land.NeighbourAt(c) && Land.Heights[c] >= 2 && Land.Bld[c] == 0 && !Lands.Hidden(c) && Land.BridgeAt[c] == 0 && Land.StairCell[c] == 0
                                                 && Land.Rock[c] == 0 && Land.Obj[c] == 0 && Math.Abs(Land.Heights[c] - Land.Heights[Land.Idx(s.I, s.J)]) <= 1;
 
         // gateLast70(cs, r): the last open gate (gateUse70: one the residents reach now) of the inn or the stable stays free:
@@ -604,6 +664,13 @@ namespace TerraMir.Core
             int need = kind == "lumber" ? Flora.T_TREE : kind == "gather" ? Flora.T_BUSH : 0;
             double bd = 1e9;
             var r0 = Reach();
+            if (Land.ArtRevision >= 447 && Designs.TryGetValue(kind, out var design) && design.Style != "stilt")
+                for (int p = 0; p < HomeLots.GetLength(0); p++)
+                {
+                    int x = HomeLots[p, 0], z = HomeLots[p, 1];
+                    if (PlaceCheck(x, z, kind, r0).Length != 0) continue;
+                    si = x; sj = z; return true;
+                }
             for (int j = 0; j < Land.H - 1; j++)
                 for (int i = 0; i < Land.W - 1; i++)
                 {
@@ -634,6 +701,11 @@ namespace TerraMir.Core
             Stock.Wood -= d.Wood; Stock.Planks -= d.Planks; Stock.Stone -= d.Stone;
             Designs.TryGetValue(kind, out var dz);   // a house design builds a house of its style and level (step U100)
             var b = new Building { T = dz != null ? "house" : kind, I = i, J = j, Style = dz?.Style, Lvl = dz != null ? dz.Level : 1, NewTier = dz != null && dz.Level > 1 };
+            if(Campaign.Regional(kind,i,j))
+            {
+                var access=Reach();
+                b.LocalCrew=!Ring(kind,i,j,c=>access[c]!=0);
+            }
             if (kind == "shipyard" || kind == "boats") b.Rot = YardRot(i, j);   // addBuildingMesh: b.rot = yardRot(b.i, b.j); the boat station too (step U98)
             if (Stilt(b)) b.Rot = StiltRot(i, j, Reach());   // and stiltShore117(b).angle for a stilt house (step U101)
             List.Add(b);
@@ -673,7 +745,7 @@ namespace TerraMir.Core
             foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
             Version++;
             bool free = Folk != null && Folk.FreeFolk() > 0;
-            Toast?.Invoke(free ? "Стройка начата: жители уже идут" : "Стройка начата, но свободных жителей нет", false);
+            Toast?.Invoke(b.LocalCrew ? "Местные мастера взялись за стройку" : free ? "Стройка начата: жители уже идут" : "Стройка начата, но свободных жителей нет", false);
             Folk?.Wake();
             return b;
         }
@@ -689,6 +761,8 @@ namespace TerraMir.Core
         // finishBuilding(k)
         public void Finish(Building b)
         {
+            if (!b.Done && IslandCampaign.Venue(b.T)!=null) b.VenueSince=NowSeconds();
+            if (b.T == "portbank" && !b.Done) BankSince = NowSeconds();
             b.Done = true; b.NewTier = false; b.Prog = 1; b.Nb = 0; b.Pop = .55;
             if (b.T == "house" && b.Lvl >= 2 && Folk?.Bay != null) Folk.Bay.Licensed.Add(b.Style ?? "cottage");   // bay.licensed[style] (step U100)
             Version++;
@@ -804,6 +878,7 @@ namespace TerraMir.Core
             int k = List.IndexOf(b);
             if (k < 0 || DemolishRefusal(b).Length > 0) return false;
             var back = DemolishBack(b);
+            if (b.T == "portbank") BankSince = 0;
             if (b.T == "pier") Folk?.Bay?.PierGone();
             Stock.Wood += back[0]; Stock.Planks += back[1]; Stock.Stone += back[2];
             Folk?.Forget(b);
@@ -829,7 +904,13 @@ namespace TerraMir.Core
             int hn = HouseN();
             if (hn == 0) return 0;
             return Math.Min(Stock.Furn, 2 * hn) + Math.Min(Stock.Cloth, 2 * hn) + (WorksAs("pavil") ? 2 : 0) + (WorksAs("terem") ? 3 : 0) + (WorksAs("birdst") ? 2 : 0)
-                   + (WorksAs("museum") ? SetsDone() : 0) + (WorksAs("school") ? 3 : 0) + (WorksAs("nhall") ? 2 : 0) + (WorksAs("boats") ? 2 : 0) + Decor.NearHouses(Land, List);
+                   + (WorksAs("museum") ? SetsDone() : 0) + (WorksAs("school") ? 3 : 0) + (WorksAs("nhall") ? 2 : 0) + (WorksAs("boats") ? 2 : 0) + TeaComfort() + Decor.NearHouses(Land, List);
+        }
+
+        int TeaComfort()
+        {
+            var tea = List.Find(b => b.T == "teahouse" && b.Done && !b.Ruin);
+            return tea == null ? 0 : tea.Lvl >= 2 ? 5 : 2;
         }
 
         // goodsCap(): the workshops make furniture and cloth up to 2 a finished house
@@ -935,6 +1016,16 @@ namespace TerraMir.Core
             if (!Kinds.TryGetValue(b.T, out var d)) return "";
             if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
             if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%";
+            var venue=IslandCampaign.Venue(b.T);
+            if(venue!=null && b.Done) return venue.Offer+" · накоплено праздников: "+Campaign.Batches(b,NowSeconds())+" из 3"+(b.Lvl==2?" · двойной доход":"");
+            if (b.T == "teahouse") return b.Lvl >= 2 ? "Летняя терраса открыта · уют +5" : "Уют +2. Летняя терраса даст ещё 3 уюта за одну портовую марку.";
+            if (b.T == "portbank")
+            {
+                long now = NowSeconds();
+                int ready = ReadySeals(now);
+                int mins = (int)Math.Ceiling((SealInterval - Math.Max(0L, now - BankSince) % SealInterval) / 60d);
+                return "В кассе " + ready + " из 2 · в запасах " + Stock.Seals + " марок. " + (ready == 2 ? "Заберите марки, чтобы банк продолжил работу." : "Следующая марка через " + mins + " мин.");
+            }
             if (b.T == "shipyard") return YardInfo != null ? YardInfo() : d.Ok;   // step U86
             var up = UpCost(b);
             string upText = up != null && b.T != "market" ? ". Улучшение, " + (UpTxt.TryGetValue(b.T, out string ut) ? ut : "+1 работник") + ": " + CostText(up[0], up[1], up[2]) : "";

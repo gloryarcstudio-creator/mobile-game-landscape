@@ -1,0 +1,47 @@
+{
+  "csharp_syntax_files": 888,
+  "syntax_errors": [],
+  "textures": {
+    "LivingGrass": {
+      "size": [
+        1024,
+        1024
+      ],
+      "edge_error": 0.0,
+      "sha256": "ad4b023b6bc66387a6c2d056d765f33c1b4b9e9526a2804d4e73e41ea7aa22ef"
+    },
+    "LivingRock": {
+      "size": [
+        1024,
+        1024
+      ],
+      "edge_error": 0.0,
+      "sha256": "0f8d8f177cc2e766958001f0d6194d7992b80a3a81aba465bf65827f05d5039a"
+    },
+    "LivingSand": {
+      "size": [
+        1024,
+        1024
+      ],
+      "edge_error": 0.0,
+      "sha256": "0930b4a4c65bc012f716a0fcc8c95f4cecafea672da6f6a0600962b1c2914844"
+    },
+    "LivingSnow": {
+      "size": [
+        1024,
+        1024
+      ],
+      "edge_error": 0.0,
+      "sha256": "cb5ba17fc7827c6a7931d60d9d42dac671be8acdb182ccb33adac23d986fc473"
+    }
+  },
+  "terrain_numeric_samples": 240000,
+  "boundary_height_difference": [
+    0.0001263870887115992,
+    0.0001560943760212652
+  ],
+  "unity_editor_run": false,
+  "shader_compilation": false,
+  "android_fps_measured": false,
+  "nunit_tests_run": false
+}

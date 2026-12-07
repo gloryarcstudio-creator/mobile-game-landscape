@@ -62,13 +62,23 @@ namespace TerraMir
         readonly Vector4[] kiteC = new Vector4[Kids.KITE_N], kiteTC = new Vector4[Kids.KITE_N * Kids.KITE_TAIL];
         readonly Vector3[] kiteLineV = new Vector3[Kids.KITE_N * Kids.KITE_SEGS * 2];
         readonly int[] kiteLineIx = new int[Kids.KITE_N * Kids.KITE_SEGS * 2];
-        readonly MaterialPropertyBlock kiteProps = new MaterialPropertyBlock(), kiteTProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock kiteProps, kiteTProps;
         readonly double[] rezSeg = new double[24];
         readonly Vector4[] flyC = new Vector4[Nets.MAX], planeC = new Vector4[Kids.PL_N], lshC = new Vector4[Kids.LSH_N];
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock(), planeProps = new MaterialPropertyBlock(), lshProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock props, planeProps, lshProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         static Color Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            props = new MaterialPropertyBlock();
+            planeProps = new MaterialPropertyBlock();
+            lshProps = new MaterialPropertyBlock();
+            kiteProps = new MaterialPropertyBlock();
+            kiteTProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

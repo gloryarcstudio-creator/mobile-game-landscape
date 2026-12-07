@@ -1,59 +1,92 @@
-// Ground: vertex colours from LandSurface lit like the prototype's Lambert material (ThreeLambert.cginc), plus the terrace
-// lines of the prototype's ground shader (v121/v283: "strata"), driven by the layer value in uv.x.
+// U452: continuous world-space materials, shared by every island and every editing state.
 Shader "TerraMir/Land"
 {
-    Properties
-    {
-        _Ink ("Terrace lines", Range(0, 1)) = 1
-    }
-    SubShader
-    {
-        Tags { "RenderType" = "Opaque" }
-        LOD 200
-        CGPROGRAM
-        #pragma surface surf ThreeLambert vertex:vert fullforwardshadows addshadow
-        #pragma target 3.0
-        #include "ThreeLambert.cginc"
-
-        float _Ink;
-
-        struct Input
-        {
-            float4 color : COLOR;
-            float layer;
-            float3 worldPos;
-        };
-
-        void vert(inout appdata_full v, out Input o)
-        {
-            UNITY_INITIALIZE_OUTPUT(Input, o);
-            o.layer = v.texcoord.x;
-        }
-
-        void surf(Input IN, inout SurfaceOutput o)
-        {
-            float3 c = IN.color.rgb;
-            float phase = frac(IN.layer), footprint = fwidth(IN.layer);
-            float aa = clamp(footprint * .65, .014, .11);
-            float inclination = footprint / max(.003, length(fwidth(IN.worldPos.xz)));
-            float edgeInk = _Ink * smoothstep(.06, .32, inclination) * (1. - smoothstep(.22, .55, footprint));
-            edgeInk *= smoothstep(.99, 1.36, IN.worldPos.y);
-            float detailFade = 1. - smoothstep(.07, .23, footprint);
-            float minor = smoothstep(.12 - aa, .12 + aa, phase) * (1. - smoothstep(.33 - aa, .33 + aa, phase));
-            float major = smoothstep(.57 - aa, .57 + aa, phase) * (1. - smoothstep(.82 - aa, .82 + aa, phase));
-            float lower = 1. - smoothstep(.025, .085 + aa, abs(phase - .59));
-            float lip = 1. - smoothstep(.018, .073 + aa, abs(phase - .85));
-            float lipMinor = (1. - smoothstep(.02, .07 + aa, abs(phase - .35))) * detailFade;
-            float sand = 1. - smoothstep(-.17, .23, IN.worldPos.y - .93);
-            float3 faceColor = lerp(float3(.83, .78, .69), float3(.69, .84, .83), sand);
-            c *= lerp(float3(1, 1, 1), faceColor, (minor * .18 * detailFade + major * .66) * edgeInk);
-            c *= 1. - edgeInk * (lower * .14 + major * .055);
-            c += float3(.065, .093, .030) * edgeInk * (lip + .32 * lipMinor);
-            o.Albedo = c;
-            o.Alpha = 1;
-            o.Gloss = 1;
-        }
-        ENDCG
-    }
-    FallBack "Diffuse"
+ Properties
+ {
+  [NoScaleOffset] _Biomes ("Climate: jungle, rock, snow, sand", 2D) = "black" {}
+  _MapScale ("Inverse map size", Vector) = (.014286,.005882,0,0)
+  _Grass ("Living meadow", 2D) = "white" {}
+  _Rock ("Soft limestone", 2D) = "white" {}
+  _Snow ("Powder snow", 2D) = "white" {}
+  _Seabed ("Coastal sand", 2D) = "white" {}
+  _Paving ("Lanes", 2D) = "white" {}
+  _Ink ("Terrace definition", Range(0,1)) = .25
+ }
+ SubShader
+ {
+  Tags { "RenderType"="Opaque" }
+  LOD 200
+  CGPROGRAM
+  #pragma surface surf ThreeLambert vertex:vert fullforwardshadows addshadow
+  #pragma target 3.0
+  #include "ThreeLambert.cginc"
+  sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving;
+  float4 _MapScale;
+  float _Ink;
+  struct Input { float4 color:COLOR; float layer; float paving; float3 worldPos; float3 worldNormal; };
+  void vert(inout appdata_full v, out Input o)
+  {
+   UNITY_INITIALIZE_OUTPUT(Input,o); o.layer=v.texcoord.x; o.paving=v.texcoord.y;
+  }
+  float hash452(float2 p) { p=frac(p*float2(.1031,.11369)); p+=dot(p,p.yx+19.19);return frac(p.x*p.y); }
+  float noise452(float2 p)
+  {
+   float2 i=floor(p),f=frac(p); f=f*f*(3.-2.*f);
+   return lerp(lerp(hash452(i),hash452(i+float2(1,0)),f.x),lerp(hash452(i+float2(0,1)),hash452(i+1.),f.x),f.y);
+  }
+  void surf(Input IN,inout SurfaceOutput o)
+  {
+   float3 p=IN.worldPos, n=normalize(IN.worldNormal);
+   // Coordinates stay fixed as the height changes: no swimming/stretching UVs on a pulled terrace.
+   float2 uv=p.xz;
+   float macro=noise452(uv*.23)-.5;
+   float detail=1.-smoothstep(.10,.52,length(fwidth(uv)));
+   float4 zones=tex2D(_Biomes,float2(p.x,-p.z)*_MapScale.xy);
+   // A narrow mineral transition removes the lime halo at the snow line.
+   float snow=smoothstep(.04,.96,zones.b);
+   float frost=smoothstep(.015,.38,zones.b)*(1.-snow);
+   float rock=saturate(zones.g+frost*.65);
+   float jungle=zones.r*(1.-snow);
+   float drySand=zones.a*(1.-snow)*(1.-rock);
+   float face=smoothstep(.08,.47,1.-saturate(n.y));
+   float3 w=pow(abs(n),4.); w/=max(.0001,w.x+w.y+w.z);
+   float3 mineral=tex2D(_Rock,p.zy*.37).rgb*w.x+tex2D(_Rock,p.xz*.37).rgb*w.y+tex2D(_Rock,p.xy*.37).rgb*w.z;
+   // Different scales and rotated axes break repeat recognition, while mipmaps retain calm distance views.
+   float3 turf=lerp(tex2D(_Grass,uv*.43).rgb,tex2D(_Grass,float2(-uv.y,uv.x)*.187+float2(.31,.67)).rgb,.28);
+   turf=lerp(float3(.14,.49,.082),turf, .68+.32*detail);
+   turf*=lerp(float3(1.02,1.11,.96),float3(.68,1.08,1.10),jungle);
+   turf=lerp(turf,mineral*float3(.74,.82,.77),rock*.82);
+   float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock);
+   // A warm sediment band along the lower terraces and cooler stone on the upper headlands.
+   float strata = .5+.5*sin(p.y*4.6+.7*sin(p.x*.62-p.z*.41));
+   float warmCoast = (1.-smoothstep(2.1,5.5,p.y))*(1.-rock)*(1.-snow);
+   stone *= lerp(float3(1,1,1),lerp(float3(1.12,.91,.77),float3(1.07,1.015,.91),strata),warmCoast*.79);
+   float tips = smoothstep(.18,.70,n.y)*(1.-smoothstep(.76,.97,n.y));
+   float3 ground=lerp(turf,stone,saturate(face-tips*(.083+.083*macro)));
+   float3 powder=tex2D(_Snow,uv*.34).rgb;
+   powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70);
+   ground=lerp(ground,powder,snow);
+   float3 sand=tex2D(_Seabed,uv*.26).rgb;
+   sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
+   float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
+   shore=max(shore,drySand*(1.-face*.45));
+   // Snow reaches the cold coast; only submerged snow is replaced by seabed.
+   shore*=1.-snow*smoothstep(.95,1.35,p.y);
+   ground=lerp(ground,sand,shore);
+   float wet=1.-smoothstep(.91,1.09,p.y);
+   ground*=lerp(float3(1,1,1),float3(.79,.87,.88),wet);
+   float depth=max(0.,.93-p.y);
+   ground=lerp(ground,float3(.058,.253,.227),smoothstep(.5,3.8,depth)*.58);
+   float lane=smoothstep(.57,.88,IN.paving)*(1.-face)*(1.-shore);
+   ground=lerp(ground,tex2D(_Paving,uv*.80).rgb,lane*.93);
+   float phase=frac(IN.layer), aa=clamp(fwidth(IN.layer),.015,.15);
+   float lower=(1.-smoothstep(.035,.035+aa,abs(phase-.37)))*face;
+   float distanceFade=1.-smoothstep(.18,.50,fwidth(IN.layer));
+   ground*=1.-lower*_Ink*.16*distanceFade;
+   ground*=1.+macro*.065;
+   o.Albedo=max(.001,ground); o.Alpha=1; o.Gloss=1;
+  }
+  ENDCG
+ }
+ FallBack "Diffuse"
 }

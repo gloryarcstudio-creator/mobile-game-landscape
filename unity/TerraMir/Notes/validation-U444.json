@@ -1,0 +1,16 @@
+{
+  "base": "U443",
+  "version": "U444",
+  "changed_assets": [
+    "Assets/TerraMir/Runtime/EarthTool.cs",
+    "Assets/TerraMir/Runtime/Bootstrap.cs",
+    "Assets/TerraMir/Runtime/HabitatView.cs",
+    "Assets/TerraMir/Resources/TerraMir/Shaders/Water.shader",
+    "Assets/TerraMir/Resources/TerraMir/Shaders/Foliage.shader",
+    "Assets/TerraMir/Resources/TerraMir/Shaders/Land.shader"
+  ],
+  "csharp_syntax": "passed",
+  "unity_compilation": "not run",
+  "shader_compilation": "not run",
+  "android_build": "not run"
+}

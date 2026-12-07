@@ -17,8 +17,14 @@ namespace TerraMir
         Vector4 fresh, dry;
         readonly Matrix4x4[] fishM = new Matrix4x4[FishRacks.MAX_FISH], tubeM = new Matrix4x4[FishRacks.MAX_TUBES];
         readonly Vector4[] fishC = new Vector4[FishRacks.MAX_FISH];
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        MaterialPropertyBlock props;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            props = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

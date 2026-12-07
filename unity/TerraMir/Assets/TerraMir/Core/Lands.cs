@@ -39,6 +39,13 @@ namespace TerraMir.Core
             return s;
         }
 
+        public int VisibilityMask()
+        {
+            int mask = (Found ? 1 << 9 : 0) | (FoundC ? 1 << 10 : 0) | (FoundD ? 1 << 11 : 0);
+            for (int k = 0; k < Open.Length; k++) if (Open[k]) mask |= 1 << k;
+            return mask;
+        }
+
         static int At(int[] a, int i) => a != null && i < a.Length ? a[i] : 0;
 
         // const landOpen=k=>!!(foundX>>k&1);

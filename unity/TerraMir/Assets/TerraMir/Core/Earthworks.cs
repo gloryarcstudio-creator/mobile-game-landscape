@@ -38,6 +38,7 @@ namespace TerraMir.Core
         public Stock Stock = new Stock();   // the village store, shared with the residents
         public int Stone { get => Stock.Stone; set => Stock.Stone = value; }   // 0 in a new game
         public bool DidEarth;           // set by the first confirmed change
+        public Func<int,int,string> LayerLock;
         public Func<List<int>, string> GateLast;   // gateLast70 from Construction (step U92): the inn's last gate stays free
         public EarthMode Mode = EarthMode.Extend;
         public int Brush = 1;           // 1 or 3
@@ -94,7 +95,9 @@ namespace TerraMir.Core
             if (i == 0 || j == 0 || i == W - 1 || j == H - 1) return "Это край карты";
             if (Lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
             if (VillageCell(c)) return "На этом месте стоит настил или дом";
-            if (Land.Rock[c] != 0) return "Скала защищена, её нельзя менять";
+            if (Land.NeighbourAt(c)) return "Здесь стоит дом соседнего поселения";
+            if (Land.Protected[c] != 0) return "Это природный памятник. Меняйте землю вокруг его основания";
+            if (Land.ArtRevision < 445 && Land.Rock[c] != 0) return "Скала защищена, её нельзя менять";
             if (Land.Bld[c] != 0) return "Здесь стоит постройка";
             if (Land.BridgeAt[c] != 0 || Land.BridgeEnd[c] != 0) return "Здесь стоит мост";   // step U32
             if (Land.StairCell[c] != 0) return "Здесь стоит лестница";   // step U33
@@ -112,6 +115,7 @@ namespace TerraMir.Core
             if (o >= 10) return "Сначала уберите украшение: Стройка, затем Убрать";
             if (o != 0) return "Старый сад трогать нельзя";
             if (Lands.BaseH[c] < 2 && !Lands.NearCoast(c)) return "Создавать острова можно в бирюзовой полосе: до 5 клеток от открытого природного берега";
+            var reason=LayerLock?.Invoke(c,nh); if(!string.IsNullOrEmpty(reason)) return reason;
             if (nh > LandShape.MAXL) return "Достигнута вершина: уровень +12";
             if (nh < LandShape.MINL) return "Достигнуто дно: уровень −6";
             return "";
@@ -275,6 +279,11 @@ namespace TerraMir.Core
         {
             if (Op == null) return false;
             if (Op.Stone > Stone) { Toast?.Invoke("Не хватает камня: нужно " + Op.Stone + ", есть " + Stone + ". Расчистите валуны", true); return false; }
+            foreach (var cell in Op.Cells)
+            {
+                string reason = EarthReason(cell.Key, cell.Value);
+                if (reason.Length > 0) { Toast?.Invoke(reason, true); return false; }
+            }
             undo.Clear(); Stone -= Op.Stone;
             string loot = ""; int dug = 0, k = 0;
             foreach (var kv in Op.Cells)

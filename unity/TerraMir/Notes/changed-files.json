@@ -1,0 +1,62 @@
+[
+  {
+    "path": "README-U443.md",
+    "change": "added"
+  },
+  {
+    "path": "Notes/REVIEW-RU.md",
+    "change": "added"
+  },
+  {
+    "path": "Notes/validation.json",
+    "change": "added"
+  },
+  {
+    "path": "Notes/trees-preview.png",
+    "change": "added"
+  },
+  {
+    "path": "Assets/TerraMir/Core/LandSurface.cs",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/EarthTool.cs",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/IslandUI.cs",
+    "change": "added"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/Bootstrap.cs",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/IslandQuality.cs",
+    "change": "added"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/CameraRig.cs",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Runtime/FloraView.cs",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Resources/TerraMir/meshes.json",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Resources/TerraMir/Shaders/Water.shader",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Resources/TerraMir/Shaders/Land.shader",
+    "change": "modified"
+  },
+  {
+    "path": "Assets/TerraMir/Tests/Editor/LandTests.cs",
+    "change": "modified"
+  }
+]

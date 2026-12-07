@@ -14,7 +14,7 @@ namespace TerraMir.Core
         public const int T_TREE = 1, T_BOULDER = 2, T_ORCHARD = 3, T_ARCH = 4, T_BUSH = 5, T_BUSH_EMPTY = 6, T_FRUIT = 7;
 
         // Mesh names in meshes.json, in the order the view draws them.
-        public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush", "bushEmpty" };
+        public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush", "bushEmpty", "winterBush", "snowBoulder" };
 
         public struct Inst
         {
@@ -32,6 +32,13 @@ namespace TerraMir.Core
             string region = LandSurface.BayRegion(i, j);
             double r = Hash(i + 74, j + 12);
             return region == "meadow" && r < .34 ? "birch" : region == "rock" && r < .33 ? "fir" : region;
+        }
+
+        static string StoneKind(LandShape land, int cell)
+        {
+            string zone=LandSurface.BayRegion(cell%land.W,cell/land.W);
+            if (zone=="snow") return "snowBoulder";
+            return land.ArtRevision>=449 && zone=="rock" && cell/land.W>30 ? "graniteBoulder" : "boulder";
         }
 
         // placeInst(mesh,k,c,scaleMul): a little off the cell centre, turned and sized by hashes of the cell.
@@ -52,18 +59,19 @@ namespace TerraMir.Core
         {
             var o = new Dictionary<string, List<Inst>>();
             foreach (var k in Kinds) o[k] = new List<Inst>();
+            if (land.ArtRevision>=449) o["graniteBoulder"]=new List<Inst>();
             for (int c = 0; c < land.N; c++)
             {
                 int k = land.Obj[c];
                 if (k == T_TREE)
                 {
                     int reg = land.Region[c];
-                    if (reg > 4 && !lands.LandOpen(reg)) continue;
+                    if (lands.Hidden(c)) continue;
                     o[TreeZone(c, land.W)].Add(Place(land, c, growS != null ? growS[c] : 1));   // placeInst(treeMesh, t, c, growS[c])
                 }
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
-                else if (k == T_BOULDER) o["boulder"].Add(Place(land, c, 1));
-                else if (k == T_BUSH) o["bush"].Add(Place(land, c, 1.15));
+                else if (k == T_BOULDER) o[StoneKind(land,c)].Add(Place(land, c, 1));
+                else if (k == T_BUSH) o[LandSurface.BayRegion(c % land.W, c / land.W) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
                 else if (k == T_BUSH_EMPTY) o["bushEmpty"].Add(Place(land, c, 1.15));
             }
             if (dying != null)
@@ -71,7 +79,7 @@ namespace TerraMir.Core
                 {
                     double sc = Math.Max(.001, 1 - d.T);
                     if (d.Type == T_TREE) o[TreeZone(d.C, land.W)].Add(Place(land, d.C, sc));
-                    else if (d.Type == T_BOULDER) o["boulder"].Add(Place(land, d.C, sc));
+                    else if (d.Type == T_BOULDER) o[land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"].Add(Place(land, d.C, sc));
                     else o["bushEmpty"].Add(Place(land, d.C, sc * 1.15));
                 }
             return o;

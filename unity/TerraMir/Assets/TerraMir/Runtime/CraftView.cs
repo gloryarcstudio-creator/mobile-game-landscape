@@ -17,8 +17,15 @@ namespace TerraMir
         Vector4[] glaze, yarnCol;
         readonly Matrix4x4[] discM = new Matrix4x4[60], clayM = new Matrix4x4[60], jugM = new Matrix4x4[240], wheelM = new Matrix4x4[60], yarnM = new Matrix4x4[60];
         readonly Vector4[] jugC = new Vector4[240], yarnC = new Vector4[60];
-        readonly MaterialPropertyBlock jugProps = new MaterialPropertyBlock(), yarnProps = new MaterialPropertyBlock();   // one array length each
+        MaterialPropertyBlock jugProps, yarnProps;   // one array length each
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            jugProps = new MaterialPropertyBlock();
+            yarnProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

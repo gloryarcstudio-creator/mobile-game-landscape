@@ -107,7 +107,7 @@ namespace TerraMir.Core
             if (c == from) return "";
             if (lands.Hidden(c)) return "Эта земля ещё скрыта облаками";
             if (land.Heights[c] < 2) return "На воде украшения не ставят";
-            if (land.Bld[c] != 0) return "Место занято";
+            if (land.NeighbourAt(c) || land.Bld[c] != 0) return "Место занято";
             if (land.Obj[c] != 0) return "Здесь уже что-то есть";
             if (land.BridgeAt[c] != 0) return "Здесь стоит мост";
             string gw = sites.GateLast(new List<int> { c });   // step U92: the inn's last gate stays free

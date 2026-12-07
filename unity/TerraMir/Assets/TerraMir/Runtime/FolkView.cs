@@ -20,7 +20,7 @@ namespace TerraMir
         Matrix4x4[] mats = new Matrix4x4[0], packs = new Matrix4x4[0], blobs = new Matrix4x4[0];
         Vector4[] cols = new Vector4[0], packCols = new Vector4[0];
         readonly Matrix4x4[] marks = new Matrix4x4[64];   // markMesh holds 64
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        MaterialPropertyBlock props;
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         // confetti (cfs): position, speed, spin and time left; six colours, drawn one colour at a time
@@ -35,6 +35,12 @@ namespace TerraMir
         readonly Petals petals = new Petals();
         Mesh petal; Material[] petalMats;
         readonly Matrix4x4[] petalM = new Matrix4x4[Petals.MAX];
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            props = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

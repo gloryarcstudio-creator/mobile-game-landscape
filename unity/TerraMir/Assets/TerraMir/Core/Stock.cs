@@ -7,6 +7,9 @@ namespace TerraMir.Core
     {
         public int Wood = 10, Stone = 0, Food = 6, Planks = 0, Furn = 0, Cloth = 0;
 
+        public int Coins=18;
+        public int Seals;
+
         // addR(n,v)
         public void Add(string r, int n)
         {

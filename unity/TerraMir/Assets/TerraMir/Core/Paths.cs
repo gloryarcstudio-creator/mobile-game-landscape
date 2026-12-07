@@ -56,6 +56,6 @@ namespace TerraMir.Core
         }
 
         public static bool CanLay(LandShape land, Lands lands, int c) =>
-            land.Path[c] == 0 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c);
+            !land.NeighbourAt(c) && land.Path[c] == 0 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && !lands.Hidden(c);
     }
 }

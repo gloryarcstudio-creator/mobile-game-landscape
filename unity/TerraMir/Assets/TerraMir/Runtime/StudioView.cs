@@ -21,10 +21,16 @@ namespace TerraMir
         Vector4[][] paintCol;
         readonly Matrix4x4[][] bandM = { new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60], new Matrix4x4[60] };
         readonly Vector4[][] bandC = { new Vector4[60], new Vector4[60], new Vector4[60], new Vector4[60] };
-        readonly MaterialPropertyBlock[] bandProps = { new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock() };
+        MaterialPropertyBlock[] bandProps;
         readonly Matrix4x4[] brushM = new Matrix4x4[12], palM = new Matrix4x4[12], glassM = new Matrix4x4[60], canM = new Matrix4x4[12], streamM = new Matrix4x4[12];
         static readonly int ColorId = Shader.PropertyToID("_Color"), GlowId = Shader.PropertyToID("_Glow");
         readonly int[] n = new int[4];
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            bandProps = new MaterialPropertyBlock[] { new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock(), new MaterialPropertyBlock() };
+        }
 
         void Start()
         {

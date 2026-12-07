@@ -228,7 +228,7 @@ namespace TerraMir.Core
 
         double R() => rnd.NextDouble();
 
-        public bool Walkable(int c) => land.Heights[c] >= 2 || land.BridgeAt[c] == 1;   // walkable(c,realH)
+        public bool Walkable(int c) => !land.NeighbourAt(c) && (land.Heights[c] >= 2 || land.BridgeAt[c] == 1);   // walkable(c,realH)
         public bool NoStair;   // noStair70: the stable's cart looks for a way without staircases (step U95)
         public bool CanStep(int a, int b) => Walkable(b) && land.Bld[b] == 0 && !lands.Hidden(b) && !(NoStair && land.StairCell[b] != 0)
                                              && (Math.Abs(land.Lvl(b) - land.Lvl(a)) <= 1.01 || !NoStair && land.StairJoins(a, b));
@@ -665,7 +665,7 @@ namespace TerraMir.Core
             if (f.Role != null && !f.Load && FreeFolk() == 0 && Sites != null)   // nobody is free: a worker steps away to start a waiting site
                 foreach (var b in Sites.List)
                 {
-                    if (b.Done || b.Nb >= 1) continue;
+                    if (b.Done || b.LocalCrew || b.Nb >= 1) continue;
                     var p = BfsPath(c, x => Sites.InRing(x, b));
                     if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
                 }
@@ -717,7 +717,7 @@ namespace TerraMir.Core
             if (Sites != null)   // building sites first, at most two builders each
                 foreach (var b in Sites.List)
                 {
-                    if (b.Done || b.Nb >= 2) continue;
+                    if (b.Done || b.LocalCrew || b.Nb >= 2) continue;
                     var p = BfsPath(c, x => Sites.InRing(x, b));
                     if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
                 }
@@ -1476,7 +1476,7 @@ namespace TerraMir.Core
             int i = s % land.W + DX[d], j = s / land.W + DZ[d];
             if (!land.Inb(i, j)) return;
             int nc = land.Idx(i, j);
-            if (land.Heights[nc] < 2 || land.Obj[nc] != 0 || land.Bld[nc] != 0 || land.Rock[nc] != 0 || lands.Hidden(nc)) return;
+            if (land.NeighbourAt(nc) || land.Heights[nc] < 2 || land.Obj[nc] != 0 || land.Bld[nc] != 0 || land.Rock[nc] != 0 || lands.Hidden(nc)) return;
             if (EarthBusy != null && EarthBusy(nc)) return;
             if (Sites != null) foreach (var b in Sites.List) if (Math.Max(Math.Abs(i - b.I - .5), Math.Abs(j - b.J - .5)) < 3.6) return;
             land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;

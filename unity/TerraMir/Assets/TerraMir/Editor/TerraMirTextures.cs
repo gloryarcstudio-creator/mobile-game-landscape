@@ -8,12 +8,43 @@ namespace TerraMir.Setup
 {
     sealed class TerraMirTextures : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 5;
 
         void OnPreprocessTexture()
         {
             if (!assetPath.Replace('\\', '/').Contains("/Resources/TerraMir/Textures/")) return;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+            if (name.StartsWith("Living"))
+            {
+                var living = (TextureImporter)assetImporter;
+                living.textureType = TextureImporterType.Default;
+                living.sRGBTexture = true;
+                living.mipmapEnabled = true;
+                living.filterMode = FilterMode.Trilinear;
+                living.wrapMode = TextureWrapMode.Repeat;
+                living.anisoLevel = 4;
+                living.maxTextureSize = 1024;
+                living.alphaSource = TextureImporterAlphaSource.None;
+                living.textureCompression = TextureImporterCompression.CompressedHQ;
+                return;
+            }
+            if (name.StartsWith("Headland") || name == "VillageSurfaces" || name == "VillageCanopy")
+            {
+                bool leaves = name == "HeadlandBough";
+                var painted = (TextureImporter)assetImporter;
+                painted.textureType = TextureImporterType.Default;
+                painted.sRGBTexture = name != "HeadlandWater";
+                painted.mipmapEnabled = true;
+                painted.anisoLevel = leaves ? 2 : 8;
+                painted.filterMode = FilterMode.Trilinear;
+                painted.wrapMode = leaves || name == "VillageSurfaces" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                painted.alphaSource = leaves ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+                painted.alphaIsTransparency = leaves;
+                painted.mipMapsPreserveCoverage = leaves;
+                if (leaves) painted.alphaTestReferenceValue = .4f;
+                painted.maxTextureSize = name == "VillageSurfaces" ? 4096 : 512;
+                return;
+            }
             if (name != "twig" && name != "leaf") return;
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Default;
@@ -24,6 +55,8 @@ namespace TerraMir.Setup
             ti.filterMode = FilterMode.Trilinear;
             ti.alphaSource = name == "twig" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             ti.alphaIsTransparency = name == "twig";
+            ti.mipMapsPreserveCoverage = name == "twig";
+            if (name == "twig") ti.alphaTestReferenceValue = .38f;
         }
     }
 }

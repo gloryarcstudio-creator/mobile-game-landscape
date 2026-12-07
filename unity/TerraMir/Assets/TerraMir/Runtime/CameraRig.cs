@@ -28,13 +28,14 @@ namespace TerraMir
         void Awake()
         {
             cam = GetComponent<Camera>();
+            cam.depthTextureMode |= DepthTextureMode.Depth;
             cam.nearClipPlane = .5f; cam.farClipPlane = 300f;
         }
 
         public void Apply()
         {
             int W = View != null ? View.Land.W : 70, H = View != null ? View.Land.H : 130;
-            dist = Mathf.Clamp(dist, 9, 84); tx = Mathf.Clamp(tx, 1, W - 1); tz = Mathf.Clamp(tz, 1, H - 1);
+            dist = Mathf.Clamp(dist, 9, 108); tx = Mathf.Clamp(tx, 1, W - 1); tz = Mathf.Clamp(tz, 1, H - 1);
             pitch = Mathf.Clamp(pitch, .25f, 1.45f);
             float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
             transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), 1.2 + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
@@ -128,7 +129,7 @@ namespace TerraMir
                 if (touched) flying = false;
                 else
                 {
-                    float e = Mathf.Min(1, Time.deltaTime * 4);
+                    float e = 1f - Mathf.Exp(-4f * Time.deltaTime);
                     tx += (flyX - tx) * e; tz += (flyZ - tz) * e; dist += (flyDist - dist) * e;
                     if (Mathf.Abs(tx - flyX) + Mathf.Abs(tz - flyZ) < .05f && Mathf.Abs(dist - flyDist) < .1f) flying = false;
                 }

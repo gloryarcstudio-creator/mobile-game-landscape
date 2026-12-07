@@ -5,8 +5,21 @@ using System;
 namespace TerraMir.Core
 {
     [Serializable]
+    public sealed class NeighbourSite
+    {
+        public int i, j;
+        public float angle;
+        public string mesh;
+    }
+
+    [Serializable]
     public class WorldData
     {
+        public int artRevision;
+        public int[] previousCells, coastObjects;
+        public NeighbourSite[] neighbourSites;
+        public float[] headlandResidual;
+        public int[] protectedCells;
         public int version;      // prototype version the world was exported from
         public int w;            // cells along x (70)
         public int h;            // cells along z (130)

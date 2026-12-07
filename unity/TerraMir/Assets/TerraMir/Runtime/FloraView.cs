@@ -14,7 +14,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        sealed class Kind { public Mesh Mesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
+        sealed class Kind { public Mesh Mesh, LowMesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         int groundSeen = -1, openSeen = -1, objSeen = -1;
@@ -31,11 +31,37 @@ namespace TerraMir
             var foliage = new Material(foliageShader) { enableInstancing = true };
             foliage.SetTexture("_TwigTex", Resources.Load<Texture2D>("TerraMir/Textures/twig"));
             foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf"));
+            foliage.SetTexture("_Bough", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandBough"));
+            foliage.SetTexture("_Canopy", Resources.Load<Texture2D>("TerraMir/Textures/VillageCanopy"));
             var smooth = new Material(smoothShader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in set.meshes)
                 if (System.Array.IndexOf(Flora.Kinds, d.name) >= 0)
-                    kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" || d.name == "bushEmpty" ? smooth : foliage };
+                    kinds[d.name] = new Kind { Mesh = ToMesh(d, gamma), Mat = d.name == "boulder" || d.name == "bush" || d.name == "bushEmpty" || d.name == "winterBush" || d.name == "snowBoulder" ? smooth : foliage };
+            foreach (var d in set.meshes)
+                if (d.name.EndsWith("__lod") && kinds.TryGetValue(d.name.Substring(0,d.name.Length-5),out var kind))
+                    kind.LowMesh=ToMesh(d,gamma);
+            var groves = Resources.Load<TextAsset>("TerraMir/groves454");
+            if (groves != null)
+                foreach (var d in JsonUtility.FromJson<MeshSet>(groves.text).meshes)
+                {
+                    bool distant = d.name.EndsWith("__lod");
+                    string key = distant ? d.name.Substring(0, d.name.Length - 5) : d.name;
+                    if (!kinds.TryGetValue(key, out var kind)) continue;
+                    kind.Mat = foliage;
+                    Mesh old = distant ? kind.LowMesh : kind.Mesh;
+                    if (old != null) Destroy(old);
+                    if (distant) kind.LowMesh = ToMesh(d, gamma); else kind.Mesh = ToMesh(d, gamma);
+                }
+            var headland = View.GetComponent<HeadlandArt>();
+            if (headland != null && headland.Meshes.TryGetValue("cragA",out var stone) && kinds.TryGetValue("boulder",out var boulder))
+            {
+                Destroy(boulder.Mesh);
+                if(boulder.LowMesh != null) Destroy(boulder.LowMesh);
+                boulder.Mesh=stone; boulder.LowMesh=null; boulder.Mat=headland.Surface;
+            }
+            if (headland != null && headland.Meshes.TryGetValue("rockGroup",out var granite))
+                kinds["graniteBoulder"] = new Kind { Mesh = granite, Mat = headland.Surface };
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
@@ -67,13 +93,6 @@ namespace TerraMir
         public static Matrix4x4 ToMatrix(Flora.Inst p) =>
             Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(0, -(float)(p.Rot * Mathf.Rad2Deg), 0), Vector3.one * (float)p.Scale);
 
-        int OpenMask()
-        {
-            int m = 0;
-            for (int k = 0; k < 9; k++) if (View.Lands.LandOpen(k)) m |= 1 << k;
-            return m;
-        }
-
         void Place()
         {
             var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList, View.Folk.GrowS);
@@ -87,18 +106,36 @@ namespace TerraMir
 
         void LateUpdate()
         {
-            int open = OpenMask();
+            int open = View.Lands.VisibilityMask();
             bool shrinking = View.Folk.DyingList.Count > 0;
             if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || shrinking)
             { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; Place(); }
             Shader.SetGlobalFloat(BreezeId, Time.time * .9f);   // breeze118 = waterTime * .9
+            var camera = Camera.main;
+            Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
+            var planes = camera != null ? GeometryUtility.CalculateFrustumPlanes(camera) : null;
+            float limit = IslandQuality.High ? 42f : 30f;
             foreach (var k in kinds.Values)
-                for (int a = 0; a < k.Mats.Length; a += batch.Length)
+                for(int pass=0;pass<(k.LowMesh!=null?2:1);pass++)
                 {
-                    int m = Mathf.Min(batch.Length, k.Mats.Length - a);
-                    System.Array.Copy(k.Mats, a, batch, 0, m);
-                    Graphics.DrawMeshInstanced(k.Mesh, 0, k.Mat, batch, m, null, ShadowCastingMode.On, true);
+                    int n=0;
+                    for(int a=0;a<k.Mats.Length;a++)
+                    {
+                        Vector3 at=k.Mats[a].GetColumn(3);
+                        if(planes != null && !GeometryUtility.TestPlanesAABB(planes,new Bounds(at+Vector3.up,Vector3.one*4f))) continue;
+                        bool far=k.LowMesh!=null && (at-eye).sqrMagnitude>limit*limit;
+                        if((pass==1)!=far) continue;
+                        batch[n++]=k.Mats[a];
+                        if(n==batch.Length) { Draw(k,pass,n); n=0; }
+                    }
+                    if(n>0) Draw(k,pass,n);
                 }
         }
+        void Draw(Kind k,int pass,int count)
+        {
+            Graphics.DrawMeshInstanced(pass==1?k.LowMesh:k.Mesh,0,k.Mat,batch,count,null,
+                pass==1?ShadowCastingMode.Off:ShadowCastingMode.On,true);
+        }
+
     }
 }

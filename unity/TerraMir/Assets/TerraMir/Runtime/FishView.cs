@@ -16,8 +16,14 @@ namespace TerraMir
         Material mat, ringMat;
         readonly Matrix4x4[] fishM = new Matrix4x4[FishJumps.FJ_N], rodM = new Matrix4x4[12];
         readonly System.Collections.Generic.List<Folk.Person> fishers = new System.Collections.Generic.List<Folk.Person>();
-        readonly MaterialPropertyBlock ringProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock ringProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            ringProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

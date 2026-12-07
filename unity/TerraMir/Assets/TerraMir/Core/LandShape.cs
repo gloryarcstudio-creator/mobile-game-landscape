@@ -15,6 +15,23 @@ namespace TerraMir.Core
         public const int MINL = -4, MAXL = 14;
 
         public readonly int W, H, N;
+        public int ArtRevision;
+        public int[] PreviousCells = Array.Empty<int>(), CoastObjects = Array.Empty<int>();
+        public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
+        public bool NeighbourAt(int c) => Protected[c] >= 2;
+        public string NeighbourName(int c)
+        {
+            switch (Protected[c])
+            {
+                case 2: return "Пальмовая поляна";
+                case 3: return "Каменный перевал";
+                case 4: return "Снежная долина";
+                default: return "";
+            }
+        }
+        float[] headlandResidual;
+        int[] initialLevels;
+        public readonly byte[] Protected;
         public readonly int[] Heights;   // level per cell (the rules use this)
         public readonly float[] CurY;    // drawn height per cell, eases toward TgtY (Float32Array in the prototype)
         public readonly float[] TgtY;
@@ -39,7 +56,7 @@ namespace TerraMir.Core
 
         public LandShape(int w, int h)
         {
-            W = w; H = h; N = w * h;
+            W = w; H = h; N = w * h; Protected = new byte[N];
             Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
             BridgeAt = new byte[N]; BridgeEnd = new byte[N]; BridgeLvl = new double[N];
             StairCell = new byte[N];
@@ -80,10 +97,13 @@ namespace TerraMir.Core
 
         public static LandShape FromWorld(WorldData d)
         {
-            var s = new LandShape(d.w, d.h);
+            var s = new LandShape(d.w, d.h) { ArtRevision = d.artRevision, PreviousCells=d.previousCells??Array.Empty<int>(), CoastObjects=d.coastObjects??Array.Empty<int>(), Neighbours = d.neighbourSites ?? Array.Empty<NeighbourSite>() };
+            if (d.artRevision >= 448 && d.headlandResidual?.Length == 101*117 && d.baseH?.Length == s.N)
+            { s.headlandResidual=d.headlandResidual; s.initialLevels=d.baseH; }
             for (int c = 0; c < s.N; c++)
             {
                 s.Heights[c] = d.heights[c];
+                s.Protected[c] = (byte)(d.protectedCells != null && c < d.protectedCells.Length ? d.protectedCells[c] : 0);
                 s.CurY[c] = s.TgtY[c] = (float)LevelY(d.heights[c]);
                 s.Rock[c] = (byte)(d.rock != null && c < d.rock.Length ? d.rock[c] : 0);
                 s.Region[c] = (byte)(d.region != null && c < d.region.Length ? d.region[c] : 0);
@@ -129,6 +149,17 @@ namespace TerraMir.Core
             return t * Row(j - 1) + (1 - t - b) * Row(j) + b * Row(j + 1);
         }
 
+        // Use the same B-spline footprint as the height field when releasing the sculpted startup detail.
+        double SmoothChange452(double x, double z)
+        {
+            int i=(int)Math.Floor(x),j=(int)Math.Floor(z);
+            double fx=x-i,fz=z-j;
+            double l=.5*(1-fx)*(1-fx),r=.5*fx*fx,t=.5*(1-fz)*(1-fz),b=.5*fz*fz;
+            double Change(int ix,int iz) { int c=Clamp(iz,0,H-1)*W+Clamp(ix,0,W-1); return Math.Abs(CurY[c]/STEP-initialLevels[c]); }
+            double Row(int iz) => l*Change(i-1,iz)+(1-l-r)*Change(i,iz)+r*Change(i+1,iz);
+            return t*Row(j-1)+(1-t-b)*Row(j)+b*Row(j+1);
+        }
+
         public double SampleY(double x, double z) => SampleY(x, z, out _);
 
         // function sampleY(x,z,reading): layer is the height in levels used for the contour lines.
@@ -140,10 +171,10 @@ namespace TerraMir.Core
             int i0 = Clamp(iu, 0, W - 1), j0 = Clamp(jv, 0, H - 1), i1 = Clamp(iu + 1, 0, W - 1), j1 = Clamp(jv + 1, 0, H - 1);
             double a = CurY[j0 * W + i0], b = CurY[j0 * W + i1], c = CurY[j1 * W + i0], d = CurY[j1 * W + i1];
             double rk = Lerp(Lerp(Rock[j0 * W + i0], Rock[j0 * W + i1], tx), Lerp(Rock[j1 * W + i0], Rock[j1 * W + i1], tx), tz);
-            double exposed = rk > .01 ? rk * (.060 + .043 * Math.Sin(x * 2.43 + z * .72) + .028 * Math.Cos(z * 2.14 - x * .79)) : 0;
+            double exposed = ArtRevision >= 445 ? rk * (.025 + .012 * Math.Sin(x * .7 + z * .5)) : rk > .01 ? rk * (.060 + .043 * Math.Sin(x * 2.43 + z * .72) + .028 * Math.Cos(z * 2.14 - x * .79)) : 0;
             double raw = Lerp(Lerp(a, b, tx), Lerp(c, d, tx), tz);
             bool flat = a == b && a == c && a == d;
-            if (flat && (raw >= WATER + .12 || raw <= DEEP_Y + .005))
+            if (ArtRevision < 445 && flat && (raw >= WATER + .12 || raw <= DEEP_Y + .005))
             {
                 layer = raw / STEP;
                 return ShoreLevel119(raw) + exposed;
@@ -151,11 +182,48 @@ namespace TerraMir.Core
             // Round the bends of offshore shelves; interpolate back to the editable inland grid.
             double marine = 1 - SStep(WATER - .18, WATER + .12, raw);
             double q = (raw + (marine != 0 ? Clamp(SmoothBed121(x, z) - raw, -.18, .18) * marine * .75 : 0)) / STEP;
+            // U445 uses a quadratic B-spline height field before terracing.
+            // Its continuous derivatives remove the diamond-shaped creases of bilinear grid cells.
+            if (ArtRevision >= 445) q = SmoothBed121(x, z) / STEP;
+            if (headlandResidual != null && x>=0 && x<25 && z>=0 && z<29)
+            {
+                double sx=x*4, sz=z*4; int col=(int)sx, row=(int)sz;
+                int off=row*101+col;
+                double residual=Lerp(Lerp(headlandResidual[off],headlandResidual[off+1],sx-col),
+                    Lerp(headlandResidual[off+101],headlandResidual[off+102],sx-col),sz-row);
+                // Editing progressively releases the original natural contour around a stroke.
+                double changed=Lerp(Lerp(Math.Abs(a/STEP-initialLevels[j0*W+i0]),Math.Abs(b/STEP-initialLevels[j0*W+i1]),tx),
+                    Lerp(Math.Abs(c/STEP-initialLevels[j1*W+i0]),Math.Abs(d/STEP-initialLevels[j1*W+i1]),tx),tz);
+                if (ArtRevision >= 452) changed=SmoothChange452(x,z);
+                double border = ArtRevision >= 452 ? (1-SStep(23,25,x))*(1-SStep(27,29,z)) : 1;
+                q+=residual*(1-SStep(.02,.65,changed))*border;
+            }
             double whole = Math.Floor(q), f = q - whole;
-            double variation = .045 * Math.Sin(x * .48 + z * .27) + .024 * Math.Sin(z * .76 - x * .22);
+            double variation = (ArtRevision >= 445 ? .012 : .045) * Math.Sin(x * .48 + z * .27) + .024 * Math.Sin(z * .76 - x * .22);
+            if (ArtRevision >= 452) variation=0; // Continuous slope at whole-layer boundaries.
             double phase = f + 4 * f * (1 - f) * variation;
             layer = whole + phase;
             double grade = Math.Max(Math.Max(a, b), Math.Max(c, d)) - Math.Min(Math.Min(a, b), Math.Min(c, d));
+            if (ArtRevision >= 445)
+            {
+                double shelf = ArtRevision >= 448 ? SStep(.38,.62,phase) : ArtRevision >= 447 ? SStep(.33, .67, phase) : SStep(.24, .76, phase);
+                if (ArtRevision >= 451 && x < 26 && z < 30)
+                {
+                    // A terrace face needs several terrain samples across its bevel.
+                    // Keep the landing flat and ease back to the original profile along the border.
+                    double headland = (1-SStep(23,26,x)) * (1-SStep(27,30,z));
+                    double halfWidth = .21 + .10 * SStep(.6,1.8,grade);
+                    shelf = Lerp(shelf, SStep(.5-halfWidth,.5+halfWidth,phase), headland);
+                }
+                if (ArtRevision >= 452)
+                {
+                    // A shared bevel on all islands, widened on taller cuts to avoid single-triangle cliffs.
+                    double halfWidth = .21 + .10 * SStep(.6, 1.8, grade);
+                    shelf = SStep(.5 - halfWidth, .5 + halfWidth, phase);
+                }
+                double profile = Lerp(phase, shelf, .94 - marine * .42);
+                return ShoreLevel119((whole + profile) * STEP) + exposed;
+            }
             return ShoreLevel119((whole + Terrace121(phase, .97 - .13 * SStep(1.2, 2.85, grade) - .47 * marine)) * STEP) + exposed;
         }
 

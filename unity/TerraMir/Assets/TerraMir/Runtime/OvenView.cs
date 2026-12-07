@@ -15,8 +15,14 @@ namespace TerraMir
         Material mat, glowMat;
         readonly Matrix4x4[] peelM = new Matrix4x4[12], glowM = new Matrix4x4[60], loafM = new Matrix4x4[180];
         readonly Vector4[] glowC = new Vector4[60];
-        readonly MaterialPropertyBlock glowProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock glowProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            glowProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

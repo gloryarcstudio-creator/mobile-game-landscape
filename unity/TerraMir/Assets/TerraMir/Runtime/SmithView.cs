@@ -20,8 +20,16 @@ namespace TerraMir
         Vector4 hot, cold;
         readonly Matrix4x4[] glowM = new Matrix4x4[60], hamM = new Matrix4x4[12], stoneM = new Matrix4x4[60], bladeM = new Matrix4x4[12], sparkM = new Matrix4x4[Smithy.SPK];
         readonly Vector4[] glowC = new Vector4[60], sparkC = new Vector4[Smithy.SPK];
-        readonly MaterialPropertyBlock glowProps = new MaterialPropertyBlock(), sparkProps = new MaterialPropertyBlock(), shoeProps = new MaterialPropertyBlock();
+        MaterialPropertyBlock glowProps, sparkProps, shoeProps;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            glowProps = new MaterialPropertyBlock();
+            sparkProps = new MaterialPropertyBlock();
+            shoeProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

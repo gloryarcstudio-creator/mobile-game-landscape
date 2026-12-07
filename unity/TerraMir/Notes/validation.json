@@ -1,0 +1,70 @@
+{
+  "csharp_syntax_files": 876,
+  "syntax_errors": 0,
+  "world_and_instance_fixtures_unchanged": true,
+  "new_models": [
+    {
+      "name": "birch",
+      "vertices": 2772,
+      "triangles": 4736
+    },
+    {
+      "name": "fir",
+      "vertices": 3198,
+      "triangles": 5482
+    },
+    {
+      "name": "snow",
+      "vertices": 6278,
+      "triangles": 10762
+    },
+    {
+      "name": "rock",
+      "vertices": 3198,
+      "triangles": 5482
+    },
+    {
+      "name": "jungle",
+      "vertices": 2764,
+      "triangles": 4720
+    },
+    {
+      "name": "meadow",
+      "vertices": 2764,
+      "triangles": 4720
+    },
+    {
+      "name": "birch__lod",
+      "vertices": 1700,
+      "triangles": 2611
+    },
+    {
+      "name": "fir__lod",
+      "vertices": 747,
+      "triangles": 1206
+    },
+    {
+      "name": "snow__lod",
+      "vertices": 1460,
+      "triangles": 2367
+    },
+    {
+      "name": "rock__lod",
+      "vertices": 747,
+      "triangles": 1206
+    },
+    {
+      "name": "jungle__lod",
+      "vertices": 1698,
+      "triangles": 2607
+    },
+    {
+      "name": "meadow__lod",
+      "vertices": 1698,
+      "triangles": 2607
+    }
+  ],
+  "unity_editor_tests": "NOT RUN: Unity Editor unavailable",
+  "android_build": "NOT RUN",
+  "shader_compilation": "NOT RUN: requires Unity"
+}

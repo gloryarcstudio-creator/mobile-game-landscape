@@ -60,28 +60,25 @@ namespace TerraMir.Tests
             }
         }
 
+        // U443 deliberately replaces the prototype palette. Test rebuilding consistency instead of obsolete RGB snapshots.
         [Test]
-        public void GroundColoursMatchPrototype()
+        public void PartialRebuildMatchesFullRebuildAfterTerrainEdit()
         {
-            var w = World();
-            Assert.IsNotNull(w.goldenCol); Assert.AreEqual(5000 * 4, w.goldenCol.Length);
-            var land = LandShape.FromWorld(w);
-            var s = new LandSurface(land);
-            s.RebuildAll();
-            int bad = 0; double worst = 0; string first = null;
-            for (int k = 0; k + 3 < w.goldenCol.Length; k += 4)
+            var land = LandShape.FromWorld(World());
+            var incremental = new LandSurface(land); incremental.RebuildAll();
+            int i = 12, j = 14, c = land.Idx(i,j);
+            land.SetLevel(c, land.Heights[c]+1); land.CurY[c] = land.TgtY[c];
+            incremental.Rebuild(i,i,j,j);
+            var full = new LandSurface(land); full.RebuildAll();
+            for(int v=0; v<full.NV; v++)
             {
-                int v = (int)w.goldenCol[k];
-                double e = 0;
-                for (int q = 0; q < 3; q++) e = Math.Max(e, Math.Abs(s.Col[v * 3 + q] - w.goldenCol[k + 1 + q]));
-                if (e > worst) worst = e;
-                if (e > 2e-4)
+                Assert.AreEqual(full.Hgt[v],incremental.Hgt[v],1e-5,"height " + v);
+                for(int q=0;q<3;q++)
                 {
-                    bad++;
-                    if (first == null) first = $"vertex {v} (x={(double)(v % s.NX) / LandSurface.S:0.###}, z={(double)(v / s.NX) / LandSurface.S:0.###}): C# {s.Col[v * 3]:0.#####} {s.Col[v * 3 + 1]:0.#####} {s.Col[v * 3 + 2]:0.#####}, prototype {w.goldenCol[k + 1]} {w.goldenCol[k + 2]} {w.goldenCol[k + 3]}";
+                    Assert.AreEqual(full.Nor[v*3+q],incremental.Nor[v*3+q],1e-5,"normal " + v);
+                    Assert.AreEqual(full.Col[v*3+q],incremental.Col[v*3+q],1e-5,"colour " + v);
                 }
             }
-            Assert.AreEqual(0, bad, $"{bad} of 5000 vertex colours differ, worst {worst:0.######}; first: {first}");
         }
 
         [Test]

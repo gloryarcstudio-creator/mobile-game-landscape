@@ -21,8 +21,16 @@ namespace TerraMir
         readonly Matrix4x4[] beatM = new Matrix4x4[60], shutM = new Matrix4x4[60], stripM = new Matrix4x4[240], rollM = new Matrix4x4[120],
                              stakeM = new Matrix4x4[60], rowM = new Matrix4x4[600], rodM = new Matrix4x4[60], doneM = new Matrix4x4[240];
         readonly Vector4[] stripC = new Vector4[240], rollC = new Vector4[120], rowC = new Vector4[600];
-        readonly MaterialPropertyBlock stripProps = new MaterialPropertyBlock(), rollProps = new MaterialPropertyBlock(), rowProps = new MaterialPropertyBlock();   // one array length each
+        MaterialPropertyBlock stripProps, rollProps, rowProps;   // one array length each
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            stripProps = new MaterialPropertyBlock();
+            rollProps = new MaterialPropertyBlock();
+            rowProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

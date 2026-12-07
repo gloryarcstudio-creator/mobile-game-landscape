@@ -19,6 +19,8 @@ namespace TerraMir.Core
     [Serializable]
     public sealed class SavedBuilding
     {
+        public long venueSince;
+        public bool localCrew;
         public string t;
         public int i, j;
         public string style;
@@ -59,7 +61,10 @@ namespace TerraMir.Core
         public int v;
         public int[] h, r, o, mk, pa, sec;
         public SavedBuilding[] b;
-        public int wood, stone, food, planks;
+        public int wood, stone, food, planks, seals;
+        public long bankSince;
+        public int campaignRevision, coins, chapter, wonders;
+        public bool charter, festivalHeld;
         public int fu, cl;   // furniture and cloth (step U41)
         public bool found, fc, f4;
         public int fx;
@@ -101,7 +106,7 @@ namespace TerraMir.Core
             for (int k = 0; k < b.Length; k++)
             {
                 var x = sites.List[k];
-                b[k] = new SavedBuilding { t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
+                b[k] = new SavedBuilding { venueSince=x.VenueSince, localCrew=x.LocalCrew, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
@@ -111,6 +116,8 @@ namespace TerraMir.Core
             return new SaveData
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
+                festivalHeld=sites.Campaign.FestivalHeld, campaignRevision=land.ArtRevision, coins=s.Coins, chapter=sites.Campaign.Stage, wonders=sites.Campaign.Discoveries,
+                seals = s.Seals, bankSince = sites.BankSince,
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks, fu = s.Furn, cl = s.Cloth,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
@@ -217,7 +224,7 @@ namespace TerraMir.Core
             foreach (var x in s.b)
                 sites.List.Add(new Building
                 {
-                    T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
+                    VenueSince=x.venueSince, LocalCrew=x.localCrew, T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
                     Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
                 });
             sites.IndexBuildings();
@@ -225,6 +232,28 @@ namespace TerraMir.Core
 
             var st = works.Stock;
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
+            st.Coins=s.campaignRevision>=455 ? Math.Max(0,s.coins) : 18;
+            sites.Campaign.FestivalHeld=s.festivalHeld;
+            sites.Campaign.Stage=Math.Max(0,Math.Min(4,s.chapter)); sites.Campaign.Discoveries=s.wonders&7;
+            if(land.ArtRevision>=455 && s.campaignRevision<455)
+            {
+                // Add new coastal cells only where an earlier save still has the original terrain and no player works.
+                var edits = land.PreviousCells;
+                var natural = land.CoastObjects;
+                for (int k = 0; k + 1 < edits.Length; k += 2)
+                {
+                    int c = edits[k], props = 2*k;
+                    if (props+3 >= natural.Length || land.Heights[c] != edits[k+1] ||
+                        land.Obj[c] != natural[props] || land.Rock[c] != natural[props+2] ||
+                        folk.Mark[c] != 0 || land.Secret[c] != 0 || land.Path[c] != 0 || land.Bld[c] != 0 ||
+                        land.BridgeAt[c] != 0 || land.BridgeEnd[c] != 0 || land.StairCell[c] != 0) continue;
+                    land.SetLevel(c, lands.BaseH[c]);
+                    land.Obj[c] = (byte)natural[props+1];
+                    land.Rock[c] = (byte)natural[props+3];
+                }
+            }
+            st.Seals = Math.Max(0, s.seals);
+            sites.BankSince = sites.WorksAs("portbank") ? (s.bankSince > 0 ? s.bankSince : sites.NowSeconds()) : 0;
             st.Furn = Math.Max(0, s.fu); st.Cloth = Math.Max(0, s.cl);
             lands.Found = s.found; lands.FoundC = s.fc; lands.FoundD = s.f4;
             int fx = s.fx & 510;

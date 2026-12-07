@@ -38,12 +38,13 @@ namespace TerraMir.Core
             int len = horiz ? Math.Abs(dx) : Math.Abs(dz);
             int di = horiz ? Math.Sign(dx) : 0, dj = horiz ? 0 : Math.Sign(dz), ha = land.Heights[land.Idx(ai, aj)];
             var br = new Bridge { Ai = ai, Aj = aj, Di = di, Dj = dj, N = Math.Max(1, len - 1), Ha = ha, Hb = ha };
+            if (land.NeighbourAt(land.Idx(ai, aj))) return No("Здесь стоит постройка", null);
             if (ha < 2) return No(StartOnLand, null);
             if (len < 2) return No("Ведите мост через воду до другого берега", len > 0 ? br : null);
             for (int k = 1; k < len; k++)
             {
                 int c = land.Idx(ai + di * k, aj + dj * k);
-                if (land.Bld[c] != 0) return No("Здесь стоит постройка", br);
+                if (land.NeighbourAt(c) || land.Bld[c] != 0) return No("Здесь стоит постройка", br);
                 if (land.Heights[c] >= 2)
                 {
                     br.N = k - 1;
@@ -64,7 +65,7 @@ namespace TerraMir.Core
             if ((ke != 0 && !lands.LandOpen(ke)) || (ka != 0 && !lands.LandOpen(ka))) return No("Эта земля ещё скрыта облаками: туда сначала должен доплыть корабль с верфи", br);
             if (br.N > MAX) return No("Слишком длинный мост: максимум " + MAX + " клеток воды", br);
             if (Math.Abs(br.Hb - br.Ha) > 1) return No("Берега слишком разной высоты", br);
-            if (land.Bld[e] != 0) return No("На том берегу стоит постройка", br);
+            if (land.NeighbourAt(e) || land.Bld[e] != 0) return No("На том берегу стоит постройка", br);
             return new BridgeCheck { Ok = true, Br = br };
         }
 

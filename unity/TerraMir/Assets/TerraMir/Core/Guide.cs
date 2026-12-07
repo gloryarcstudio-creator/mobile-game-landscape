@@ -17,16 +17,28 @@ namespace TerraMir.Core
         // phaseInfo(): title, text, the chapter button, key
         public static string[] Phase(Earthworks works, Construction sites)
         {
-            if (!works.DidEarth) return new[] { "Родная бухта", "Зажмите край берега и проведите к воде. Земля вытянется на той же высоте. Первый участок до четырёх клеток мелководья бесплатный.", "Изменить берег", "earth" };
+            if (sites.Land.ArtRevision < 447 && !works.DidEarth) return new[] { "Родная бухта", "Зажмите край берега и проведите к воде. Земля вытянется на той же высоте. Первый участок до четырёх клеток мелководья бесплатный.", "Изменить берег", "earth" };
             if (!Complete(sites, "house")) return new[] { "Первый дом", "Поставьте дом с крыльцом. Готовая площадка уже подобрана. Можно коснуться другого места на карте.", "Выбрать место · 4 бревна", "house" };
             if (!Complete(sites, "lumber")) return new[] { "Лес у берега", "Поставьте дом лесорубов возле деревьев. Первый работник начнёт приносить брёвна на склад.", "Выбрать место · 3 бревна", "lumber" };
             if (!Complete(sites, "gather")) return new[] { "Еда для соседей", "Собиратель пополняет запасы ягодами. Когда в готовом доме есть место и в ратуше есть еда, приходит новый житель.", "Выбрать место · 3 бревна", "gather" };
+            if (sites.Campaign.Active && sites.Campaign.Stage >= 1 && !sites.List.Exists(b => b.Done && !b.Ruin && IslandCampaign.Venue(b.T) != null))
+            {
+                var underway = sites.List.Find(b => !b.Done && !b.Ruin && IslandCampaign.Venue(b.T) != null);
+                return new[] { "Первое место досуга", "Двор сказителей приносит 4 монеты каждые две минуты. Накопленные монеты можно забрать, нажав на здание.", "Выбрать площадку", underway?.T ?? "songcourt" };
+            }
             if (!Complete(sites, "pier")) return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
+            if (sites.Campaign.Active && !works.DidEarth && EarthDemo(sites.Land, sites.Lands, works, out _, out _, out _, out _))
+                return new[] { "Расширить берег", "Посмотрите, как меняется берег, и подтвердите новую линию суши.", "Попробовать", "earth" };
             var bay = sites.Folk?.Bay;
             if (bay == null || bay.Phase == "home") return new[] { "Плыть к рыбакам", "С причала видны три рыбацких дома. Ваша лодка готова к первому переходу.", "Пересечь пролив", "sail" };
             if (bay.Deliveries == 0 && bay.Moving) return new[] { "Лодка в пути", bay.Phase == "outbound" ? "Лодка огибает отмели на пути к рыбакам." : "Рыбаки везут в город первую корзину.", "Показать лодку", "boat" };
             if (bay.Phase == "visit") return new[] { "Просьба рыбаков", "У мыса сломан настил. Помогите соседям — они поделятся чертежом дома на сваях и привезут рыбу.", "Починить · 4 бревна", "sail" };
             if (bay.Deliveries == 0) return new[] { "Рыбаки у причала", "Свободный житель заберёт корзину рыбы и отнесёт её на склад. Если все заняты, освободите одного работника.", "Показать причал", "port" };
+            if (sites.Campaign.Active && sites.Campaign.Stage >= 2)
+            {
+                if (!sites.Lands.LandOpen(1)) return new[] { "Открыть Южную землю", "Отправьте экспедицию с причала. За проливом есть место для новой деревни.", "Выбрать экспедицию", "archipelago" };
+                if (!sites.Campaign.Known(0)) return new[] { "Исследовать Круг солнцестояния", "На Южной земле сохранился каменный календарь. Снарядите исследователей.", "Посмотреть памятник", "stonecircle" };
+            }
             if (!bay.HasProject) return new[] { "Большая гавань", "Маршрут открыт. Можно заложить портовую контору у причала: 10 камня, 10 минут. Стройка продолжится после выхода.", "Заложить · 10 камня", "office" };
             if (!bay.ProjectDone) return new[] { "Портовая контора", "До открытия осталось " + bay.OfficeMinutes() + " мин. Пока идёт работа, можно строить жильё и благоустраивать улицы.", "Показать гавань", "port" };
             return new[] { "Гавань открыта", "Рыбаки возвращаются с уловом. Посмотрите другие берега, продолжайте стройку и открывайте земли из журнала поселения.", "Открыть журнал поселения", "journal" };
@@ -41,7 +53,7 @@ namespace TerraMir.Core
         // waiting122(k): the site of this chapter's building while it is being built
         public static Building Waiting(Construction sites, string key)
         {
-            if (key != "house" && key != "lumber" && key != "gather" && key != "pier") return null;
+            if (key != "house" && key != "lumber" && key != "gather" && key != "pier" && IslandCampaign.Venue(key) == null) return null;
             foreach (var b in sites.List) if (b.T == key && !b.Done && !b.Ruin) return b;
             return null;
         }

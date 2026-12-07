@@ -1,0 +1,12 @@
+{
+  "provider": "Higgsfield",
+  "model": "gpt_image_2_6",
+  "completed_jobs": {
+    "grass": "7fb61617-2f94-4d1a-b828-2320b1dac80d",
+    "rock": "eac52d4f-95e5-4d13-b214-06467bb12744",
+    "sand": "24792cae-f7f7-4fa9-ade8-3bacd1bc2bcf",
+    "snow": "ddfcfc57-9e61-4401-a03c-d462f12eefe3"
+  },
+  "credits_reported": 5,
+  "processing": "Periodic-plus-smooth boundary correction, contrast reduction and 12px shared-edge blending. Originals retained for reproducibility."
+}

@@ -137,11 +137,11 @@ namespace TerraMir
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
             double dist = Rig != null ? Rig.dist : 35;
-            RenderSettings.fogStartDistance = (float)Weather.FogNear(dist, cur, k); RenderSettings.fogEndDistance = (float)Weather.FogFar(dist, cur, k);
-            if (Sun != null) { Sun.color = C(Evening.Sun(e)).gamma; Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI); }
+            RenderSettings.fogStartDistance = (float)Weather.FogNear(dist, cur, k) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)Weather.FogFar(dist, cur, k) + 45f * (1f - (float)k);
+            if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f; }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI);
-            Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk));
-            Shader.SetGlobalVector(HemiGroundId, (Vector4)(C(Evening.Lin(Evening.GROUND)) * hk));
+            Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
+            Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f,.40f,.38f) * hk));
 
             // the lit windows and the door pools, found again once a second
             if (Evening.LightsOn(e))

@@ -19,8 +19,15 @@ namespace TerraMir
         Material flameMat, accMat, glowMat, sparkMat;
         readonly Matrix4x4[] flameM = new Matrix4x4[FPG_N], glowM = new Matrix4x4[FPG_N], sparkM = new Matrix4x4[FPS_N], accM = new Matrix4x4[FirePits.MAX_PLAYERS];
         readonly Vector4[] glowC = new Vector4[FPG_N], sparkC = new Vector4[FPS_N];
-        readonly MaterialPropertyBlock glowProps = new MaterialPropertyBlock(), sparkProps = new MaterialPropertyBlock();   // one array length each
+        MaterialPropertyBlock glowProps, sparkProps;   // one array length each
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            glowProps = new MaterialPropertyBlock();
+            sparkProps = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

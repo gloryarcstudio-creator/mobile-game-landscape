@@ -1,0 +1,123 @@
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed partial class EarthTool
+    {
+        bool campaignOpen;
+        int campaignTab, selectedWonder=-1;
+        Building venueSelected;
+        Vector2 campaignScroll;
+
+        void OpenCampaign(int tab)
+        {
+            campaignOpen=true;campaignTab=tab;campaignScroll=Vector2.zero;
+            stocksOpen=settingsOpen=journalOpen=false;
+        }
+
+        void DrawCampaign(float left,float right,float top,float bottom,float u)
+        {
+            var full=new Rect(0,0,Screen.width,Screen.height);drawn.Add(full);
+            var col=GUI.color;GUI.color=new Color(.14f,.22f,.23f,.65f);GUI.DrawTexture(full,Texture2D.whiteTexture);GUI.color=col;
+            float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top,510*u);
+            var panel=new Rect((left+right-w)/2,(top+bottom-h)/2,w,h);GUI.Box(panel,GUIContent.none,box);
+            var town=View.Sites;var campaign=town.Campaign;
+            float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
+            GUI.Label(new Rect(x,y,iw-98*u,34*u),IslandCampaign.Chapters[campaign.Stage],labelBold);
+            if(GUI.Button(new Rect(panel.xMax-102*u,y,87*u,36*u),"Закрыть",btn)) campaignOpen=false;
+            y+=46*u;string[] tabs={"Поселение","Досуг","Острова"};float tabW=(iw-12*u)/3;
+            for(int i=0;i<tabs.Length;i++)
+                if(GUI.Button(new Rect(x+i*(tabW+6*u),y,tabW,38*u),tabs[i],i==campaignTab?btnOn:btn) && i!=campaignTab)
+                { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;venueSelected=null; }
+            y+=46*u;
+            var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
+            float contentWidth=iw-20*u;
+            // Layout computes the actual height of wrapped labels, available buttons and narrow-screen content.
+            GUILayout.BeginArea(scroll);campaignScroll=GUILayout.BeginScrollView(campaignScroll);
+            void Line(string text,bool bold=false) { GUILayout.Label(text,bold?headStyle:label,GUILayout.Width(contentWidth)); }
+            bool Action(string text,bool enabled=true)
+            {
+                bool was=GUI.enabled;GUI.enabled=was&&enabled;
+                bool hit=GUILayout.Button(text,btn,GUILayout.MinHeight(38*u),GUILayout.Width(contentWidth));GUI.enabled=was;return hit;
+            }
+            if(campaignTab==0)
+            {
+                Line("Следующая цель",true);Line(campaign.NextGoal);
+                Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
+                Line("Время в поселении: "+(int)(View.Folk.Journal.PlayT/60)+" мин");
+                Line("Работа с землёй",true);
+                string[] terrain={"Доступна кромка мелководья. Первый дом откроет низкие террасы.","Низкие террасы и ближайшая кромка воды.","Средние террасы и три клетки от естественного берега.","Все слои и до пяти клеток от берега."};
+                Line(terrain[Mathf.Min(3,campaign.Stage)]);
+                if(campaign.Stage==4) {
+                    Line("Праздник архипелага",true);Line(campaign.FestivalGoal());
+                    if(!campaign.FestivalHeld && Action("Устроить праздник · 12 еды и 2 марки",campaign.CanCelebrate) && campaign.Celebrate())View.SaveNow();
+                }
+                if(Action("Открыть журнал заданий")){campaignOpen=false;OpenJournal();}
+            }
+            else if(campaignTab==1)
+            {
+                Line("Места досуга: "+campaign.Used+" из "+campaign.Slots,true);
+                Line("Каждый этап даёт ещё два места. Касса каждого здания вмещает три праздника.");
+                if(venueSelected!=null && (!town.List.Contains(venueSelected) || !venueSelected.Done))venueSelected=null;
+                if(venueSelected!=null)
+                {
+                    var v=IslandCampaign.Venue(venueSelected.T);int n=campaign.Batches(venueSelected,town.NowSeconds());
+                    Line(v.Name,true);Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" монет"+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
+                    if(Action("Забрать "+(n*v.Coins*venueSelected.Lvl)+" монет",n>0)){campaign.Collect(venueSelected);View.SaveNow();}
+                    if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход",town.Stock.Coins>=14)){campaign.Improve(venueSelected);View.SaveNow();}
+                    if(Action("Показать постройку")){campaignOpen=false;Rig.FlyTo(venueSelected.I+1,venueSelected.J+1,18);}
+                    GUILayout.Space(10*u);
+                }
+                foreach(var b in town.List) {
+                    var v=IslandCampaign.Venue(b.T);if(v==null || !b.Done || b==venueSelected) continue;
+                    if(Action(v.Name+" · в кассе "+campaign.Batches(b,town.NowSeconds())+" из 3")) {venueSelected=b;campaignScroll=Vector2.zero;}
+                }
+                foreach(var v in IslandCampaign.Venues){
+                    string why=campaign.VenueLock(v);Line(v.Name+" · "+v.Offer);
+                    if(why.Length==0) {
+                        if(Action("Построить · "+Construction.CostText(v.Key))) {campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Town;ChooseKind(v.Key);}
+                    } else Line(why);
+                }
+            }
+            else
+            {
+                var voyage=View.Voyage;int next=voyage.NextLand();
+                if(selectedWonder>=0)
+                {
+                    int id=selectedWonder;var site=IslandCampaign.Wonders[id];Line(site.Name,true);
+                    if(campaign.Known(id))Line(site.Story);
+                    else if(View.Lands.LandOpen(site.Region)) {
+                        Line("Снарядить исследователей за "+site.Fee+" монет. Награда: "+site.Prize+" монет и портовых марок: "+site.Marks+".");
+                        if(Action("Исследовать · "+site.Fee+" монет",campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story,false,6f);}
+                    } else Line("Сначала откройте территорию «"+Voyage.LANDS[site.Region].Name+"».");
+                    if(View.Lands.LandOpen(site.Region) && Action("Показать памятник")) {campaignOpen=false;Rig.FlyTo(site.X+.5f,site.Z+.5f,15);}
+                    GUILayout.Space(10*u);
+                }
+                if(voyage.St!="none" || voyage.Pend!=0) Line("Корабль выполняет рейс",true);
+                foreach(int k in Voyage.ORDER) {
+                    bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто":k==next?" · следующий берег":" · за облаками"),true);
+                    if(open) {
+                        if(Action("Посмотреть остров")){campaignOpen=false;Rig.FlyTo((float)Voyage.LANDS[k].Cx,(float)Voyage.LANDS[k].Cz,29);}
+                        if(Action("Выбрать участок для дома")){
+                            if(campaign.FindPlot(k,out int hx,out int hz))
+                            {
+                                campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Homes;
+                                placeKind="house";SetHouse(hx+1,hz+1);Rig.FlyTo(hx+1,hz+1,19);
+                            }
+                            else Toast("Свободной площадки сейчас нет. Подготовьте ровный участок 2×2.",true,4f);
+                        }
+                    } else if(k==next) {
+                        string why=voyage.CharterReason(k);
+                        if(why!="")Line(why);
+                        if(Action("Отправить лодку · "+voyage.Fare(k)+" монет и 4 еды",why=="")) {
+                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась в путь",false,4f);}else Toast(error,true,4f);
+                        }
+                    }
+                    for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+(campaign.Known(i)?" · изучено":""))) {selectedWonder=i;campaignScroll=Vector2.zero;}
+                }
+            }
+            GUILayout.EndScrollView();GUILayout.EndArea();
+        }
+    }
+}

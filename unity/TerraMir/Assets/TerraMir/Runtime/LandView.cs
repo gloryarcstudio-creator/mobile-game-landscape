@@ -384,6 +384,37 @@ namespace TerraMir
         float saveT; string lastSave; bool saveOff;
 
         Material landMat, waterMat;
+        Texture2D biomeMap;
+
+        void BindBiomeMap()
+        {
+            biomeMap = new Texture2D(Land.W,Land.H,TextureFormat.RGBA32,false,true) {
+                name = "Климат островов", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[Land.N];
+            var weights = new double[4];
+            for (int j=0; j<Land.H; j++)
+                for (int i=0; i<Land.W; i++)
+                {
+                    LandSurface.BayWeights(i+.5,j+.5,weights);
+                    pixels[Land.Idx(i,j)] = new Color((float)weights[1],(float)weights[2],(float)weights[3],(float)weights[0]);
+                }
+            biomeMap.SetPixels32(pixels);
+            biomeMap.Apply(false,true);
+            var inverseSize = new Vector4(1f/Land.W,1f/Land.H,0,0);
+            foreach (var material in new[]{landMat,waterMat})
+            {
+                material.SetTexture("_Biomes",biomeMap);
+                material.SetVector("_MapScale",inverseSize);
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (biomeMap != null) Destroy(biomeMap);
+            if (waterMat != null) Destroy(waterMat);
+            if (landMat != null) Destroy(landMat);
+        }
         readonly List<Chunk> chunks = new List<Chunk>();
         int chunksX, chunksZ;
         bool gammaSpace;
@@ -409,7 +440,7 @@ namespace TerraMir
 
         void Awake()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/world");
+            var json = Resources.Load<TextAsset>("TerraMir/world-u455");
             if (json == null) { Debug.LogError("TerraMir: Resources/TerraMir/world.json is missing"); enabled = false; return; }
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
@@ -421,7 +452,7 @@ namespace TerraMir
             Works = new Earthworks(Land, Lands, Surface);
             // buildings[] of a new game in the prototype's order: the hall first, then the ruins
             Sites = new Construction(Land, Lands, Works);
-            var bytes = Resources.Load<TextAsset>("TerraMir/buildings");
+            var bytes = Resources.Load<TextAsset>("TerraMir/buildings448");
             if (bytes == null) Debug.LogError("TerraMir: Resources/TerraMir/buildings.bytes is missing");
             else
             {
@@ -887,10 +918,15 @@ namespace TerraMir
             Rowing = new Rowing(Land, Lands, Sites) { Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .35, NearBy = Tables.NearBy, ChronOnce = Folk.ChronOnce };   // step U99
             Sites.BoatsInfo = Rowing.Info;
             // step U14: the saved game, if there is one (load() in the prototype); otherwise a new game
-            var save = SaveStore.Read(out bool readable);
+            bool readable = true;
+#if UNITY_EDITOR
+            bool districtPreview = UnityEditor.SessionState.GetBool("TerraMir.District447", false);
+            if (districtPreview || UnityEditor.SessionState.GetBool("TerraMir.ArtReview445",false)) { saveOff = true; artPreview = true; }
+#endif
+            var save = artPreview ? null : SaveStore.Read(out readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
-                Loaded = true;
+                Loaded = true; Voyage.Charter=save.charter;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 LoadShip(save);                               // step U91
                 Surface.RebuildAll();
@@ -904,6 +940,9 @@ namespace TerraMir
                 }
                 Folk.Spawn(StartFolk);
             }
+#if UNITY_EDITOR
+            if (districtPreview) { DistrictPreview.Populate(Sites); Surface.RebuildAll(); }
+#endif
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts
             Folk.Journal.Check();
             Folk.Journal.Ready = true;
@@ -915,6 +954,13 @@ namespace TerraMir
             landMat = new Material(landShader != null ? landShader : Shader.Find("Standard"));
             waterMat = new Material(waterShader != null ? waterShader : Shader.Find("Standard"));
 
+            BindBiomeMap();
+            waterMat.SetTexture("_Ripples", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandWater"));
+            landMat.SetTexture("_Snow", Resources.Load<Texture2D>("TerraMir/Textures/LivingSnow"));
+            landMat.SetTexture("_Grass", Resources.Load<Texture2D>("TerraMir/Textures/LivingGrass"));
+            landMat.SetTexture("_Rock", Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"));
+            landMat.SetTexture("_Seabed",Resources.Load<Texture2D>("TerraMir/Textures/LivingSand"));
+            landMat.SetTexture("_Paving", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandPaving"));
             chunksX = (Land.W + ChunkCells - 1) / ChunkCells; chunksZ = (Land.H + ChunkCells - 1) / ChunkCells;
             for (int cz = 0; cz < chunksZ; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
@@ -963,7 +1009,7 @@ namespace TerraMir
                     ch.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
                     var c = new Color(Surface.Col[g * 3], Surface.Col[g * 3 + 1], Surface.Col[g * 3 + 2], 1);
                     ch.Col[v] = gammaSpace ? c.gamma : c;
-                    ch.Uv[v] = new Vector2(Surface.Layer[g], 0);
+                    ch.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
                 }
         }
 
@@ -999,10 +1045,17 @@ namespace TerraMir
             mr.sharedMaterial = waterMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
         }
 
+        double chapterCheck;
         void Update()
         {
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
+            if(!artPreview && Sites!=null)
+            {
+                Sites.Campaign.TickCrews(Time.deltaTime);
+                chapterCheck+=Time.deltaTime;
+                if(chapterCheck>=.5){chapterCheck=0;Sites.Campaign.Advance();}
+            }
             // the prototype checked every 5 s and saved when something had changed
             if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveNow(); }
         }
@@ -1030,10 +1083,20 @@ namespace TerraMir
         }
 
         // save(): the snapshot is written only when it differs from the last one written
+        bool artPreview;
+        public bool IsArtPreview => artPreview;
+        public void EnterArtPreview()
+        {
+            saveOff = true; artPreview = true;
+            for(int k=0;k<Lands.Open.Length;k++) Lands.Open[k]=true;
+            Lands.Found=Lands.FoundC=Lands.FoundD=true;
+        }
+
         public void SaveNow()
         {
             if (saveOff || Folk == null) return;
             var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
+            data.charter=Voyage!=null && Voyage.SaveK>0 && Voyage.Charter;
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
             SaveShip(data);                                 // ra, so (step U91)
             string json = JsonUtility.ToJson(data);
@@ -1047,6 +1110,7 @@ namespace TerraMir
         // «Начать мир заново»: the save is removed and the scene starts again (Bootstrap builds a new game)
         public void NewWorld()
         {
+            if (artPreview) { Debug.Log("U455: остановите осмотр перед созданием новой игры."); return; }
             saveOff = true;
             SaveStore.Delete();
             PendingToast = "Мир создан заново";

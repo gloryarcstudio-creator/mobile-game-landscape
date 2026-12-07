@@ -17,6 +17,8 @@ namespace TerraMir.Core
         public readonly int NX, NZ, NV;
         public readonly float[] PosX, PosZ;   // warped grid position per vertex (fixed)
         public readonly float[] Hgt;          // ground height per vertex (Float32Array hgt)
+        readonly float[] heightVelocity;
+        public readonly float[] Paving;
         public readonly float[] Layer;        // height in levels (layerCoord121)
         public readonly float[] Nor;          // normal, 3 per vertex
         public readonly float[] Col;          // colour, 3 per vertex, linear RGB
@@ -28,8 +30,9 @@ namespace TerraMir.Core
         public LandSurface(LandShape land)
         {
             Land = land;
+            heightVelocity = new float[land.N];
             NX = land.W * S + 1; NZ = land.H * S + 1; NV = NX * NZ;
-            PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV];
+            PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV]; Paving = new float[NV];
             Nor = new float[NV * 3]; Col = new float[NV * 3];
             SelOK = new float[land.N]; SelBad = new float[land.N]; Flash = new float[land.N];
             for (int b = 0; b < NZ; b++)
@@ -50,14 +53,14 @@ namespace TerraMir.Core
 
         // The main game runs setBiome('meadow') at start, which replaces the first palette with BIOMES.meadow.land:
         // grass low/high, earth, dark earth, sand, (deep), path, rock top, rock side.
-        static readonly double[] cGrassLo = C(0x4cc23d), cGrassHi = C(0xa5e65a), cEarth = C(0xc6ae86), cEarthDk = C(0x947b61), cSand = C(0xf4dea5),
-            cPath = C(0xdfc291), cRockTop = C(0xc1c9bd), cRockSide = C(0x819899), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d),
-            cWetSand119 = C(0xe4d2a4), cShoal119 = C(0x98c5b2), cShelf119 = C(0x5f9ca5), cBed119 = C(0x24597d),
+        static readonly double[] cGrassLo = C(0x73c653), cGrassHi = C(0xa4db65), cEarth = C(0xd6b48b), cEarthDk = C(0xad8a68), cSand = C(0xffdfa4),
+            cPath = C(0xdfc291), cRockTop = C(0xbdc8cf), cRockSide = C(0x8799ad), cSel = C(0xffd866), cBad = C(0xff8f5e), cFlash = C(0xff4d3d),
+            cWetSand119 = C(0xe4d2a4), cShoal119 = C(0x95d3c5), cShelf119 = C(0x4faab7), cBed119 = C(0x235c80),
             cCliff119 = C(0xb6a788), cCliffShade119 = C(0x788d88), cSnow = { .91, .95, .97 };
 
         // regionColors and regionSoil283, in bayWeights283 order: sand, jungle (forest), rock, snow
-        static readonly double[][] regionColor = { C(0xf0ce8f), C(0x38a34c), C(0xa6afa3), C(0xe0eef3) },
-            regionSoil = { C(0xb69b76), C(0x657253), C(0x838f90), C(0x9daeb6) };
+        static readonly double[][] regionColor = { C(0xf0ce8f), C(0x48a66d), C(0xaebfc3), C(0xf1f8fb) },
+            regionSoil = { C(0xb69b76), C(0x738868), C(0x838f90), C(0xa9bfd0) };
 
         // v283: curved borders between the bay's regions (bayWeights283). a = sand, jungle, rock, snow, each 0..1;
         // what is left is meadow.
@@ -73,6 +76,20 @@ namespace TerraMir.Core
             double sand = SStep(-.8, 1.8, Math.Min(Math.Min(xx - 23, 34 - xx), Math.Min(zz - 11, 23 - zz))) * (1 - snow) * (1 - jungle);
             double rocky = Math.Max((1 - Math.Sqrt((xx - 7) * (xx - 7) / 37 + (zz - 7) * (zz - 7) / 23)) * 4, Math.Min(Math.Min(xx - 38, 49 - xx), 19 - zz));
             double rock = SStep(-.7, 1.8, rocky) * (1 - snow) * (1 - jungle) * (1 - sand);
+            if (z > 42)
+            {
+                double middle = SStep(42, 48, zz) * (1 - SStep(68, 75, zz));
+                double northSnow = middle * (1 - SStep(29, 38, xx));
+                double highland = middle * SStep(31, 40, xx);
+                double tropical = SStep(74, 81, zz) * (1 - SStep(96, 102, zz)) * (1 - SStep(48, 55, xx));
+                double southern = SStep(128, 136, zz);
+                snow = Math.Max(snow, Math.Max(northSnow, southern * SStep(40, 48, xx)));
+                jungle = Math.Max(jungle, Math.Max(tropical, southern * (1 - SStep(35, 44, xx)))) * (1 - snow);
+                rock = Math.Max(rock, Math.Max(highland, SStep(77, 84, zz) * SStep(51, 57, xx) * (1 - SStep(96, 103, zz)))) * (1 - snow) * (1 - jungle);
+                double lagoon = SStep(98,106,zz)*(1-SStep(126,131,zz))*SStep(40,49,xx);
+                sand = Math.Max(sand,lagoon*.86);
+                sand = Math.Max(sand, SStep(103, 109, zz) * (1 - SStep(121, 127, zz)) * .62) * (1 - snow) * (1 - jungle) * (1 - rock);
+            }
             a[0] = sand; a[1] = jungle; a[2] = rock; a[3] = snow;
         }
 
@@ -100,8 +117,16 @@ namespace TerraMir.Core
             for (int k = 0; k < 4; k++)
             {
                 double weight = bayW[k] * dry * clear;
+                if (k == 2 && Land.ArtRevision >= 447 && x < 20 && z < 17)
+                {
+                    // The grass-capped home ridge exposes limestone on its face.
+                    double home = (1 - SStep(15, 20, x)) * (1 - SStep(13, 17, z));
+                    weight *= 1 - home * (.75 - .35 * side);
+                }
                 if (weight < .001) continue;
-                MixIn(regionColor[k], weight * (k == 2 ? .60 : k == 1 ? .82 : .90));
+                // Snow meets mineral soil, never a lime-green strip from the meadow base.
+                if (k == 3) MixIn(regionColor[2], SStep(.02, .38, weight) * (1 - weight) * .85);
+                MixIn(regionColor[k], weight * (k == 2 ? .90 : k == 1 ? .88 : 1.0));
                 MixIn(regionSoil[k], weight * side * (k == 3 ? .64 : .55));
                 if (k == 1) MixIn(regionSoil[1], weight * (.025 + .045 * patch) * (1 - side));
             }
@@ -132,8 +157,13 @@ namespace TerraMir.Core
                 {
                     int v = b * NX + a; double y = Hgt[v];
                     int aL = Math.Max(a - 1, 0), aR = Math.Min(a + 1, NX - 1), bU = Math.Max(b - 1, 0), bD = Math.Min(b + 1, NZ - 1);
-                    double nx = -(Hgt[b * NX + aR] - Hgt[b * NX + aL]) * S / (aR - aL), nz = -(Hgt[bD * NX + a] - Hgt[bU * NX + a]) * S / (bD - bU);
-                    double inv = 1 / Math.Sqrt(nx * nx + 1 + nz * nz); nx *= inv; nz *= inv; double ny = inv;
+                    // Normals follow the actual warped mesh, including both horizontal tangents.
+                    int vl = b * NX + aL, vr = b * NX + aR, vu = bU * NX + a, vd = bD * NX + a;
+                    double ax = PosX[vr] - PosX[vl], ay = Hgt[vr] - Hgt[vl], az = PosZ[vr] - PosZ[vl];
+                    double bx = PosX[vd] - PosX[vu], by = Hgt[vd] - Hgt[vu], bz = PosZ[vd] - PosZ[vu];
+                    double nx = by * az - bz * ay, ny = bz * ax - bx * az, nz = bx * ay - by * ax;
+                    double inv = 1 / Math.Max(1e-12, Math.Sqrt(nx * nx + ny * ny + nz * nz));
+                    nx *= inv; ny *= inv; nz *= inv;
                     Nor[v * 3] = (float)nx; Nor[v * 3 + 1] = (float)ny; Nor[v * 3 + 2] = (float)nz;
                     // per-cell quantities, sampled with the same soft edge as the height
                     double x = (double)a / S, z = (double)b / S, u = x - .5, w = z - .5;
@@ -146,6 +176,7 @@ namespace TerraMir.Core
                     double sb = SelBad[c00] * w00 + SelBad[c10] * w10 + SelBad[c01] * w01 + SelBad[c11] * w11;
                     double fl = Flash[c00] * w00 + Flash[c10] * w10 + Flash[c01] * w01 + Flash[c11] * w11;
                     double pth = Land.Path[c00] * w00 + Land.Path[c10] * w10 + Land.Path[c01] * w01 + Land.Path[c11] * w11;
+                    Paving[v] = (float)pth;
                     double scr = Land.Secret[c00] * w00 + Land.Secret[c10] * w10 + Land.Secret[c01] * w01 + Land.Secret[c11] * w11;
                     double patch = (VNoise(x * .65 + 3, z * .65 + 8) - .5) * .14;
                     double meadowVar = .09 + .27 * VNoise(x * .24 + 9, z * .24 - 4) + .21 * (VNoise(x * .81, z * .81) - .5);
@@ -179,9 +210,9 @@ namespace TerraMir.Core
                     int a3L = Math.Max(a - 3, 0), a3R = Math.Min(a + 3, NX - 1), b3U = Math.Max(b - 3, 0), b3D = Math.Min(b + 3, NZ - 1);
                     double ao = Clamp(((Hgt[b * NX + a3L] + Hgt[b * NX + a3R] + Hgt[b3U * NX + a] + Hgt[b3D * NX + a]) * .25 - y) * .825, 0, .42);
                     if (y > deepFloor) { o0 *= 1 - ao; o1 *= 1 - ao; o2 *= 1 - ao * .85; }
-                    if (so > .01) MixIn(cSel, SStep(.3, .62, so) * .62);
-                    if (sb > .01) MixIn(cBad, SStep(.3, .62, sb) * .72);
-                    if (fl > .01) MixIn(cFlash, Math.Min(1, fl) * .75);
+                    if (so > .01) MixIn(cSel, SStep(.3, .62, so) * .14);
+                    if (sb > .01) MixIn(cBad, SStep(.3, .62, sb) * .20);
+                    if (fl > .01) MixIn(cFlash, Math.Min(1, fl) * .22);
                     Col[v * 3] = (float)o0; Col[v * 3 + 1] = (float)o1; Col[v * 3 + 2] = (float)o2;
                 }
             ChangedA0 = A0; ChangedA1 = A1; ChangedB0 = B0; ChangedB1 = B1;
@@ -198,13 +229,30 @@ namespace TerraMir.Core
         public bool Step(double dt)
         {
             if (active.Count == 0) return false;
-            double k = Math.Min(1, dt * 13);
+            dt = Math.Max(0, dt);
+            const double frequency = 19;
+            double decay = Math.Exp(-frequency * dt);
+            double legacyBlend = 1 - Math.Exp(-dt * 13);
             int dI0 = int.MaxValue, dI1 = -1, dJ0 = int.MaxValue, dJ1 = -1;
             done.Clear();
             foreach (int c in active)
             {
                 bool keep = false; double d = Land.TgtY[c] - Land.CurY[c];
-                if (Math.Abs(d) > .003) { Land.CurY[c] += (float)(d * k); keep = true; } else Land.CurY[c] = Land.TgtY[c];
+                if (Math.Abs(d) > .003)
+                {
+                    if (Land.ArtRevision >= 447)
+                    {
+                        // Analytic critically damped spring. Stop the old momentum when the stroke reverses.
+                        double velocity = heightVelocity[c] * d > 0 ? heightVelocity[c] : 0;
+                        double spring = velocity - frequency * d;
+                        double delta = d + (-d + spring * dt) * decay;
+                        Land.CurY[c] += (float)(Math.Sign(d) * Math.Min(Math.Abs(d), Math.Abs(delta)));
+                        heightVelocity[c] = (float)((velocity - frequency * spring * dt) * decay);
+                    }
+                    else Land.CurY[c] += (float)(d * legacyBlend);
+                    keep = true;
+                }
+                else { Land.CurY[c] = Land.TgtY[c]; heightVelocity[c] = 0; }
                 if (Flash[c] > 0) { Flash[c] = (float)Math.Max(0, Flash[c] - dt * 2.6); keep = keep || Flash[c] > 0; }
                 int i = c % Land.W, j = c / Land.W;
                 if (i < dI0) dI0 = i; if (i > dI1) dI1 = i; if (j < dJ0) dJ0 = j; if (j > dJ1) dJ1 = j;

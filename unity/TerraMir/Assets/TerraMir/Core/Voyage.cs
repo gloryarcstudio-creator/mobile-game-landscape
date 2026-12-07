@@ -65,6 +65,25 @@ namespace TerraMir.Core
         }
 
         // nextLand() and landsOpen()
+        public bool Charter;
+        public int Fare(int k) => 8+2*Array.IndexOf(ORDER,k);
+        public string CharterReason(int k)
+        {
+            if(!sites.Campaign.Active || sites.Campaign.Stage<2)return "Нужен этап «Поселковая площадь»";
+            if(sites.Of70("pier")==null)return "Постройте причал";
+            if(k<=0 || k>8 || k!=NextLand())return "Сначала исследуйте предыдущий берег";
+            if(St!="none" || Pend!=0)return "Экспедиция уже в пути";
+            if(stock.Coins<Fare(k) || stock.Food<4)return "Нужно "+Fare(k)+" монет и 4 еды";
+            return "";
+        }
+
+        public string SendCharter(int k)
+        {
+            string reason=CharterReason(k); if(reason!="")return reason;
+            if(Start(k,true,true)!="ok")return "Нет прохода к берегу. Проверьте выход из бухты";
+            stock.Coins-=Fare(k);stock.Food-=4;return "";
+        }
+
         public int NextLand() { foreach (int k in ORDER) if (!lands.LandOpen(k)) return k; return 0; }
         public int LandsOpen() { int n = 0; for (int k = 1; k <= 8; k++) if (lands.LandOpen(k)) n++; return n; }
 
@@ -154,10 +173,10 @@ namespace TerraMir.Core
         }
 
         // voyStart(k, free): "none", "no route", "lack" or "ok"
-        public string Start(int k, bool free = false)
+        public string Start(int k, bool free = false, bool charter=false)
         {
-            var b = Yard();
-            if (b == null || k <= 0 || k > 8 || lands.LandOpen(k) || St != "none") return "none";
+            var b = charter ? sites.Of70("pier") : Yard();
+            if (b == null || (!free && Pend!=0) || k <= 0 || k > 8 || lands.LandOpen(k) || St != "none") return "none";
             var p = Route(b, k);
             if (p == null) { if (!free) Toast?.Invoke(NO_ROUTE, true, 4.2f); return "no route"; }
             if (!free)
@@ -167,7 +186,7 @@ namespace TerraMir.Core
                 for (int n = 0; n < 4; n++) Add(n, -d[n]);
                 Toast?.Invoke("Корабль сошёл со стапеля и поплыл " + LANDS[k].To + ". Следите за облаками!", false, 4.2f);
             }
-            St = "out"; K = k; Path = p; Pi = 0;
+            Charter=charter; St = "out"; K = k; Path = p; Pi = 0;
             X = p[0] % land.W + .5; Z = p[0] / land.W + .5;
             Rot = double.IsNaN(b.Rot) ? 0 : b.Rot; Wait = 1.2;
             return "ok";
@@ -183,10 +202,11 @@ namespace TerraMir.Core
                 else if ((pendT -= dt) <= 0)
                 {
                     int k = Pend; Pend = 0;
-                    if (Start(k, true) != "ok")
+                    if (Start(k, true, Charter) != "ok")
                     {
                         var d = VOY_COST[k];
-                        for (int n = 0; n < 4; n++) Add(n, d[n]);
+                        if(Charter) {stock.Coins+=Fare(k);stock.Food+=4;}
+                        else for (int n = 0; n < 4; n++) Add(n, d[n]);
                         Toast?.Invoke(BACK_HOME, true, 4.6f);
                     }
                 }
@@ -230,7 +250,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 4; n++) Add(n, g[n]);
             folk?.StartFest(10);
             folk?.ChronOnce("land" + k);
-            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! Проложите туда мост, чтобы жители могли там строить. Корабль привёз: " + GiftText(g), false, 7f);
+            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам. Корабль привёз: " + GiftText(g), false, 7f);
             FlyTo?.Invoke(L.Cx, L.Cz);
             if (k - 1 < Construction.NewRuins.Length)
             {

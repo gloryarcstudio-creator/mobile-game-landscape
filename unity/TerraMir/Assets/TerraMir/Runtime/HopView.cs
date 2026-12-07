@@ -15,8 +15,14 @@ namespace TerraMir
         Material mat;
         readonly Matrix4x4[] mats = new Matrix4x4[Hops.MAX];
         readonly Vector4[] cols = new Vector4[Hops.MAX];
-        readonly MaterialPropertyBlock props = new MaterialPropertyBlock();
+        MaterialPropertyBlock props;
         static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        // Unity native objects must be allocated on the main thread, not in field initializers.
+        void Awake()
+        {
+            props = new MaterialPropertyBlock();
+        }
 
         void Start()
         {

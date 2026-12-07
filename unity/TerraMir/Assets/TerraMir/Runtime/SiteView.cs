@@ -36,6 +36,9 @@ namespace TerraMir
         Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
         Mesh stiltAcc; string stiltKey = ""; float stiltCheck; int ghostStiltAt = -1; double ghostStiltRot;   // step U101
 
+        HeadlandArt art;
+        readonly HashSet<Mesh> painted = new HashSet<Mesh>();
+
         void Start()
         {
             var json = Resources.Load<TextAsset>("TerraMir/meshes");
@@ -60,6 +63,21 @@ namespace TerraMir
             var houses = Resources.Load<TextAsset>("TerraMir/housemesh");
             if (houses == null) Debug.LogError("TerraMir: Resources/TerraMir/housemesh.bytes is missing");
             else foreach (var b in BuildingMesh.Read(houses.bytes)) meshes[b.Type] = BuildingView.LocalMesh(b, gamma);
+            art = View.GetComponent<HeadlandArt>();
+            if (art != null)
+                foreach (var item in art.Meshes)
+                {
+                    if (item.Key.StartsWith("palm_") || item.Key.StartsWith("pass_") || item.Key.StartsWith("snow_"))
+                    {
+                        meshes["bld_" + item.Key] = item.Value;
+                        painted.Add(item.Value);
+                        continue;
+                    }
+                    if (!item.Key.StartsWith("bld_")) continue;
+                    if (meshes.TryGetValue(item.Key, out var previous)) Destroy(previous);
+                    meshes[item.Key] = item.Value;
+                    painted.Add(item.Value);
+                }
             mat = new Material(smooth);
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
         }
@@ -88,7 +106,22 @@ namespace TerraMir
             return m;
         }
 
-        static string MeshName(string t, int i, int j, int lvl = 1, string style = null) => Construction.MeshName(t, i, j, lvl, style);
+        readonly Dictionary<int,string> houseBiomes = new Dictionary<int,string>();
+        string MeshName(string t, int i, int j, int lvl = 1, string style = null)
+        {
+            if (t == "house" && (string.IsNullOrEmpty(style) || style == "cottage") && View.Land.Inb(i,j) && (i >= 25 || j >= 30))
+            {
+                int c = View.Land.Idx(i,j);
+                if (!houseBiomes.TryGetValue(c, out string prefix))
+                {
+                    string zone = LandSurface.BayRegion(i+1, j+1);
+                    prefix = zone=="jungle" ? "palm_" : zone=="rock" ? "pass_" : zone=="snow" ? "snow_" : "";
+                    houseBiomes[c] = prefix;
+                }
+                if (prefix.Length>0) return "bld_" + prefix + (lvl>=2 ? "large" : "small");
+            }
+            return Construction.MeshName(t, i, j, lvl, style);
+        }
 
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
@@ -123,7 +156,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;

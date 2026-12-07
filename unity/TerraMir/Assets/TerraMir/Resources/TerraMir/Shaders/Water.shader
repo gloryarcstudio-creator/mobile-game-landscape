@@ -1,14 +1,18 @@
-// Sea surface for stage 2: a calm transparent tint over the seabed colours. The prototype's moving water,
-// shore foam and reflections come with stage 5.
+// Depth-aware coastal water for the perspective island camera.
 Shader "TerraMir/Water"
 {
     Properties
     {
-        _Shallow ("Colour", Color) = (0.36, 0.66, 0.72, 0.42)
+        [NoScaleOffset] _Biomes ("Regional materials", 2D) = "black" {}
+        _MapScale ("Inverse map size", Vector) = (.014286,.005882,0,0)
+        _Ripples ("Moving sea surface", 2D) = "gray" {}
+        _Shallow ("Lagoon", Color) = (0.105, 0.87, 0.78, 0.40)
+        _Deep ("Open sea", Color) = (0.075, 0.385, 0.69, 0.985)
+        _DepthRange ("Optical depth", Range(1, 15)) = 2.05
     }
     SubShader
     {
-        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
         ZWrite Off
         Blend SrcAlpha OneMinusSrcAlpha
         Pass
@@ -17,28 +21,50 @@ Shader "TerraMir/Water"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fog
+            #pragma target 3.0
             #include "UnityCG.cginc"
-
-            fixed4 _Shallow;
-
+            #include "CoastalWater.cginc"
+            UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+            sampler2D _Biomes;
+            float4 _MapScale;
+            sampler2D _Ripples;
+            float4 _Shallow, _Deep;
+            float _DepthRange;
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                UNITY_FOG_COORDS(0)
+                float4 screen : TEXCOORD0;
+                float3 world : TEXCOORD1;
+                float eye : TEXCOORD2;
+                UNITY_FOG_COORDS(3)
             };
-
             v2f vert(appdata_base v)
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.screen = ComputeScreenPos(o.pos);
+                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.eye = -UnityObjectToViewPos(v.vertex).z;
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
-
             fixed4 frag(v2f i) : SV_Target
             {
-                fixed4 c = _Shallow;
-                UNITY_APPLY_FOG(i.fogCoord, c);
+                float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screen)));
+                float depth = max(0., sceneDepth - i.eye);
+                // Convert optical-axis depth into vertical thickness at this pixel.
+                float3 toCamera = _WorldSpaceCameraPos.xyz - i.world;
+                float3 view = normalize(toCamera);
+                depth *= abs(toCamera.y) / max(.001, i.eye);
+                float2 wp = i.world.xz;
+                float3 zones = tex2D(_Biomes,float2(wp.x,-wp.y)*_MapScale.xy).rgb;
+                float detail=1.-smoothstep(.105,.66,length(fwidth(wp)));
+                float t=_Time.y;
+                float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)).rgb;
+                float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)).rgb;
+                float4 c=ShadeCoast(wp,t,depth,saturate(view.y),detail,zones.r,zones.b,
+                                    swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange);
+                UNITY_APPLY_FOG(i.fogCoord,c);
                 return c;
             }
             ENDCG
