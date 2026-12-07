@@ -36,7 +36,6 @@ Shader "TerraMir/Water"
                 float4 screen : TEXCOORD0;
                 float3 world : TEXCOORD1;
                 float eye : TEXCOORD2;
-                UNITY_FOG_COORDS(3)
             };
             v2f vert(appdata_base v)
             {
@@ -45,7 +44,6 @@ Shader "TerraMir/Water"
                 o.screen = ComputeScreenPos(o.pos);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.eye = -UnityObjectToViewPos(v.vertex).z;
-                UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
             fixed4 frag(v2f i) : SV_Target
@@ -64,7 +62,12 @@ Shader "TerraMir/Water"
                 float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)).rgb;
                 float4 c=ShadeCoast(wp,t,depth,saturate(view.y),detail,zones.r,zones.b,
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange);
-                UNITY_APPLY_FOG(i.fogCoord,c);
+                // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
+                // quad's corners behind the camera would push the fog onto the near water.
+                #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                UNITY_CALC_FOG_FACTOR_RAW(i.eye);
+                c.rgb = lerp(unity_FogColor.rgb, c.rgb, saturate(unityFogFactor));
+                #endif
                 return c;
             }
             ENDCG

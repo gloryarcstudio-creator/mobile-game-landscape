@@ -84,7 +84,7 @@ namespace TerraMir.Core
             var L = tcn.Trees(CamX(), CamZ(), 9).FindAll(c =>
             {
                 if (!tcn.Free(c)) return false;
-                string kd = Flora.TreeZone(c, w);
+                string kd = Flora.TreeZone(c, w, land.ArtRevision);
                 return (kd == "jungle" || kd == "meadow") && !ipe.Group.Exists(g => g.C == c) && !hwl.T.Contains(c) && !Near(tcn.C, c, w) && !Near(kpc.C, c, w) && !Near(hwl.C, c, w) && !Near(sl, c, w);
             });
             int best = -1; double bs = -1e9;

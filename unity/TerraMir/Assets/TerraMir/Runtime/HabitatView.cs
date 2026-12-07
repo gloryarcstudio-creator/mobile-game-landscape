@@ -31,7 +31,7 @@ namespace TerraMir
             for(int c=0;c<land.N;c++)
             {
                 if(land.Obj[c]!=Flora.T_TREE || View.Lands.Hidden(c)) continue;
-                string biome=LandSurface.BayRegion(c%land.W,c/land.W);
+                string biome=LandSurface.BayRegion(c%land.W,c/land.W,land.ArtRevision);
                 if(biome=="sand" || biome=="rock") continue;
                 bool snow=biome=="snow";
                 if(snow && Random01(c,21)<.65f) continue;

@@ -396,7 +396,7 @@ namespace TerraMir
             for (int j=0; j<Land.H; j++)
                 for (int i=0; i<Land.W; i++)
                 {
-                    LandSurface.BayWeights(i+.5,j+.5,weights);
+                    LandSurface.BayWeights(i+.5,j+.5,weights,Land.ArtRevision);
                     pixels[Land.Idx(i,j)] = new Color((float)weights[1],(float)weights[2],(float)weights[3],(float)weights[0]);
                 }
             biomeMap.SetPixels32(pixels);
@@ -1007,8 +1007,8 @@ namespace TerraMir
                     int v = b * na + a, g = (ch.J0 * S + b) * NX + ch.I0 * S + a;
                     ch.V[v] = new Vector3(Surface.PosX[g], Surface.Hgt[g], -Surface.PosZ[g]);
                     ch.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
-                    var c = new Color(Surface.Col[g * 3], Surface.Col[g * 3 + 1], Surface.Col[g * 3 + 2], 1);
-                    ch.Col[v] = gammaSpace ? c.gamma : c;
+                    // The textured land shader reads the vertex colour as the brush marks: r = preview, g = bad cells, b = refusal flash.
+                    ch.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], 1);
                     ch.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
                 }
         }

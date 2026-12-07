@@ -250,7 +250,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 4; n++) Add(n, g[n]);
             folk?.StartFest(10);
             folk?.ChronOnce("land" + k);
-            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам. Корабль привёз: " + GiftText(g), false, 7f);
+            Toast?.Invoke("Корабль доплыл до новой земли «" + L.Name + "»: облака расходятся! " + (sites.Campaign.Active ? "На открытом острове можно строить жильё и места досуга. Мост откроет дорогу работникам." : "Проложите туда мост, чтобы жители могли там строить.") + " Корабль привёз: " + GiftText(g), false, 7f);
             FlyTo?.Invoke(L.Cx, L.Cz);
             if (k - 1 < Construction.NewRuins.Length)
             {

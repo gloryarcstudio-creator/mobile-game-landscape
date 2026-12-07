@@ -19,8 +19,6 @@ namespace TerraMir.Core
     [Serializable]
     public sealed class SavedBuilding
     {
-        public long venueSince;
-        public bool localCrew;
         public string t;
         public int i, j;
         public string style;
@@ -30,6 +28,8 @@ namespace TerraMir.Core
         public bool ruin;
         public int workers;
         public bool newTier;          // b.newTier (step U100)
+        public long venueSince;       // after the prototype's fields, so the JSON starts as the prototype's does
+        public bool localCrew;
     }
 
     [Serializable]
@@ -247,7 +247,7 @@ namespace TerraMir.Core
                         land.Obj[c] != natural[props] || land.Rock[c] != natural[props+2] ||
                         folk.Mark[c] != 0 || land.Secret[c] != 0 || land.Path[c] != 0 || land.Bld[c] != 0 ||
                         land.BridgeAt[c] != 0 || land.BridgeEnd[c] != 0 || land.StairCell[c] != 0) continue;
-                    land.SetLevel(c, lands.BaseH[c]);
+                    land.SetLevel(c, lands.BaseH[c]); land.CurY[c] = land.TgtY[c];
                     land.Obj[c] = (byte)natural[props+1];
                     land.Rock[c] = (byte)natural[props+3];
                 }

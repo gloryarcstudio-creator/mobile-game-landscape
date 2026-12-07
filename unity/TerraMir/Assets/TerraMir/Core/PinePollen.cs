@@ -66,7 +66,7 @@ namespace TerraMir.Core
             if (land.Obj[c] != Flora.T_TREE || lands.Hidden(c)) return false;
             double g = folk.GrowS[c]; if (g == 0) g = 1;
             if (g < .85) return false;
-            string z = Flora.TreeZone(c, land.W);
+            string z = Flora.TreeZone(c, land.W, land.ArtRevision);
             return z == "fir" || z == "rock" || z == "snow";
         }
 

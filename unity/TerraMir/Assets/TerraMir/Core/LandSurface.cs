@@ -23,6 +23,7 @@ namespace TerraMir.Core
         public readonly float[] Nor;          // normal, 3 per vertex
         public readonly float[] Col;          // colour, 3 per vertex, linear RGB
         public readonly float[] SelOK, SelBad, Flash; // per cell: brush preview and the red flash
+        public readonly float[] Mark;         // per vertex: how much of cSel, cBad, cFlash to mix in (3 per vertex), for the land shader
 
         // Vertex rectangle changed by the last Rebuild (inclusive), for the view to refresh its chunks.
         public int ChangedA0, ChangedA1, ChangedB0, ChangedB1;
@@ -33,7 +34,7 @@ namespace TerraMir.Core
             heightVelocity = new float[land.N];
             NX = land.W * S + 1; NZ = land.H * S + 1; NV = NX * NZ;
             PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV]; Paving = new float[NV];
-            Nor = new float[NV * 3]; Col = new float[NV * 3];
+            Nor = new float[NV * 3]; Col = new float[NV * 3]; Mark = new float[NV * 3];
             SelOK = new float[land.N]; SelBad = new float[land.N]; Flash = new float[land.N];
             for (int b = 0; b < NZ; b++)
                 for (int a = 0; a < NX; a++)
@@ -64,7 +65,9 @@ namespace TerraMir.Core
 
         // v283: curved borders between the bay's regions (bayWeights283). a = sand, jungle, rock, snow, each 0..1;
         // what is left is meadow.
-        public static void BayWeights(double x, double z, double[] a)
+        // art: the world's ArtRevision. The southern bands (z > 42) belong to the U445+ worlds only; the frozen
+        // v540 world (art 0) keeps the prototype's regions, which its golden tests check.
+        public static void BayWeights(double x, double z, double[] a, int art = 0)
         {
             double xx = x + 1.15 * Math.Sin(z * .30 + x * .11) + .48 * Math.Sin(z * .79 - x * .23);
             double zz = z + .92 * Math.Sin(x * .31 - z * .13) + .42 * Math.Sin(x * .72 + z * .26);
@@ -76,7 +79,7 @@ namespace TerraMir.Core
             double sand = SStep(-.8, 1.8, Math.Min(Math.Min(xx - 23, 34 - xx), Math.Min(zz - 11, 23 - zz))) * (1 - snow) * (1 - jungle);
             double rocky = Math.Max((1 - Math.Sqrt((xx - 7) * (xx - 7) / 37 + (zz - 7) * (zz - 7) / 23)) * 4, Math.Min(Math.Min(xx - 38, 49 - xx), 19 - zz));
             double rock = SStep(-.7, 1.8, rocky) * (1 - snow) * (1 - jungle) * (1 - sand);
-            if (z > 42)
+            if (art >= 445 && z > 42)
             {
                 double middle = SStep(42, 48, zz) * (1 - SStep(68, 75, zz));
                 double northSnow = middle * (1 - SStep(29, 38, xx));
@@ -96,9 +99,9 @@ namespace TerraMir.Core
         static double Hypot(double a, double b) => Math.Sqrt(a * a + b * b);
 
         // bayRegion(x,z): the region that wins at a point, if any wins clearly
-        public static string BayRegion(double x, double z)
+        public static string BayRegion(double x, double z, int art = 0)
         {
-            var a = new double[4]; BayWeights(x, z, a);
+            var a = new double[4]; BayWeights(x, z, a, art);
             double best = .44; string kind = "meadow"; string[] keys = { "sand", "jungle", "rock", "snow" };
             for (int k = 0; k < 4; k++) if (a[k] > best) { best = a[k]; kind = keys[k]; }
             return kind;
@@ -111,7 +114,7 @@ namespace TerraMir.Core
         {
             double WATER = LandShape.WATER;
             if (path > .55 || y < WATER + .08) return;
-            BayWeights(x, z, bayW);
+            BayWeights(x, z, bayW, Land.ArtRevision);
             double dry = SStep(WATER - .10, WATER + .25, y), clear = 1 - SStep(.18, .55, path);
             double patch = .5 + .5 * Math.Sin(x * .47 + z * .38 + Math.Sin(z * .61));
             for (int k = 0; k < 4; k++)
@@ -210,9 +213,11 @@ namespace TerraMir.Core
                     int a3L = Math.Max(a - 3, 0), a3R = Math.Min(a + 3, NX - 1), b3U = Math.Max(b - 3, 0), b3D = Math.Min(b + 3, NZ - 1);
                     double ao = Clamp(((Hgt[b * NX + a3L] + Hgt[b * NX + a3R] + Hgt[b3U * NX + a] + Hgt[b3D * NX + a]) * .25 - y) * .825, 0, .42);
                     if (y > deepFloor) { o0 *= 1 - ao; o1 *= 1 - ao; o2 *= 1 - ao * .85; }
-                    if (so > .01) MixIn(cSel, SStep(.3, .62, so) * .14);
-                    if (sb > .01) MixIn(cBad, SStep(.3, .62, sb) * .20);
-                    if (fl > .01) MixIn(cFlash, Math.Min(1, fl) * .22);
+                    double mSel = so > .01 ? SStep(.3, .62, so) * .14 : 0, mBad = sb > .01 ? SStep(.3, .62, sb) * .20 : 0, mFl = fl > .01 ? Math.Min(1, fl) * .22 : 0;
+                    if (so > .01) MixIn(cSel, mSel);
+                    if (sb > .01) MixIn(cBad, mBad);
+                    if (fl > .01) MixIn(cFlash, mFl);
+                    Mark[v * 3] = (float)mSel; Mark[v * 3 + 1] = (float)mBad; Mark[v * 3 + 2] = (float)mFl;
                     Col[v * 3] = (float)o0; Col[v * 3 + 1] = (float)o1; Col[v * 3 + 2] = (float)o2;
                 }
             ChangedA0 = A0; ChangedA1 = A1; ChangedB0 = B0; ChangedB1 = B1;

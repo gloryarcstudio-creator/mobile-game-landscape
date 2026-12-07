@@ -84,6 +84,10 @@ Shader "TerraMir/Land"
    float distanceFade=1.-smoothstep(.18,.50,fwidth(IN.layer));
    ground*=1.-lower*_Ink*.16*distanceFade;
    ground*=1.+macro*.065;
+   // Brush preview, cells that cannot change and the red refusal flash (LandSurface.Mark, linear cSel, cBad, cFlash).
+   ground=lerp(ground,float3(1.,.686,.133),saturate(IN.color.r));
+   ground=lerp(ground,float3(1.,.275,.112),saturate(IN.color.g));
+   ground=lerp(ground,float3(1.,.074,.047),saturate(IN.color.b));
    o.Albedo=max(.001,ground); o.Alpha=1; o.Gloss=1;
   }
   ENDCG

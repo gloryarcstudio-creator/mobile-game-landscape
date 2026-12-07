@@ -26,18 +26,18 @@ namespace TerraMir.Core
 
         // The tree kind of cell c: bayRegion of the cell's corner, and in meadows a third are birches,
         // among rocks a third are firs.
-        public static string TreeZone(int c, int w)
+        public static string TreeZone(int c, int w, int art = 0)
         {
             int i = c % w, j = c / w;
-            string region = LandSurface.BayRegion(i, j);
+            string region = LandSurface.BayRegion(i, j, art);
             double r = Hash(i + 74, j + 12);
             return region == "meadow" && r < .34 ? "birch" : region == "rock" && r < .33 ? "fir" : region;
         }
 
         static string StoneKind(LandShape land, int cell)
         {
-            string zone=LandSurface.BayRegion(cell%land.W,cell/land.W);
-            if (zone=="snow") return "snowBoulder";
+            string zone=LandSurface.BayRegion(cell%land.W,cell/land.W,land.ArtRevision);
+            if (land.ArtRevision>=445 && zone=="snow") return "snowBoulder";
             return land.ArtRevision>=449 && zone=="rock" && cell/land.W>30 ? "graniteBoulder" : "boulder";
         }
 
@@ -66,19 +66,19 @@ namespace TerraMir.Core
                 if (k == T_TREE)
                 {
                     int reg = land.Region[c];
-                    if (lands.Hidden(c)) continue;
-                    o[TreeZone(c, land.W)].Add(Place(land, c, growS != null ? growS[c] : 1));   // placeInst(treeMesh, t, c, growS[c])
+                    if (land.ArtRevision >= 445 ? lands.Hidden(c) : reg > 4 && !lands.LandOpen(reg)) continue;   // the v540 world: trees on the far lands 5..8 wait for their land
+                    o[TreeZone(c, land.W, land.ArtRevision)].Add(Place(land, c, growS != null ? growS[c] : 1));   // placeInst(treeMesh, t, c, growS[c])
                 }
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
                 else if (k == T_BOULDER) o[StoneKind(land,c)].Add(Place(land, c, 1));
-                else if (k == T_BUSH) o[LandSurface.BayRegion(c % land.W, c / land.W) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
+                else if (k == T_BUSH) o[land.ArtRevision >= 445 && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
                 else if (k == T_BUSH_EMPTY) o["bushEmpty"].Add(Place(land, c, 1.15));
             }
             if (dying != null)
                 foreach (var d in dying)
                 {
                     double sc = Math.Max(.001, 1 - d.T);
-                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W)].Add(Place(land, d.C, sc));
+                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W, land.ArtRevision)].Add(Place(land, d.C, sc));
                     else if (d.Type == T_BOULDER) o[land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"].Add(Place(land, d.C, sc));
                     else o["bushEmpty"].Add(Place(land, d.C, sc * 1.15));
                 }

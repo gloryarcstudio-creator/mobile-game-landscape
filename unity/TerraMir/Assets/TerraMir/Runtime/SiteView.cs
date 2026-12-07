@@ -114,7 +114,7 @@ namespace TerraMir
                 int c = View.Land.Idx(i,j);
                 if (!houseBiomes.TryGetValue(c, out string prefix))
                 {
-                    string zone = LandSurface.BayRegion(i+1, j+1);
+                    string zone = LandSurface.BayRegion(i+1, j+1, View.Land.ArtRevision);
                     prefix = zone=="jungle" ? "palm_" : zone=="rock" ? "pass_" : zone=="snow" ? "snow_" : "";
                     houseBiomes[c] = prefix;
                 }
