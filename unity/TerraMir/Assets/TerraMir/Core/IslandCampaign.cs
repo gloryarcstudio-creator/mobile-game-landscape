@@ -68,6 +68,24 @@ namespace TerraMir.Core
                 town.NotifyChapter(Chapters[Stage]+" · ещё два места досуга, +"+Stage*4+" монет");
             }
         }
+        // step U457: what the next stage still lacks, in Advance's own terms; "" when nothing (or no next stage)
+        public string Missing()
+        {
+            if(!Active || Stage>=4) return "";
+            int homes=town.HouseN(), venues=town.List.FindAll(b=>b.Done && !b.Ruin && Venue(b.T)!=null).Count;
+            double seconds=town.Folk?.Journal?.PlayT??0;
+            int needH=Stage==0?1:Stage==1?3:Stage==2?5:7, needV=Stage==2?1:Stage==3?2:0, needS=Stage==1?300:Stage==2?900:Stage==3?1800:0;
+            var parts=new System.Collections.Generic.List<string>();
+            if(homes<needH) parts.Add(Homes(needH-homes));
+            if(Stage==1 && !town.WorksAs("lumber")) parts.Add("готовый дом лесорубов");
+            if(Stage==1 && !town.WorksAs("gather")) parts.Add("готовая хижина собирателя");
+            if(Stage==2 && !town.WorksAs("pier")) parts.Add("готовый причал");
+            if(venues<needV) parts.Add(needV-venues==1 ? "одно готовое место досуга" : "два готовых места досуга");
+            if(Stage==3 && Array.IndexOf(town.Lands.Open,true,1)<1) parts.Add("открытая новая земля");
+            if(seconds<needS) parts.Add((int)Math.Ceiling((needS-seconds)/60)+" мин в поселении");
+            return parts.Count==0 ? "" : "Ещё нужно: "+string.Join(", ",parts);
+        }
+        static string Homes(int n) => n==1 ? "1 дом" : n<5 ? n+" дома" : n+" домов";
         public string VenueLock(FestivalVenue v)
         {
             if(!Active || Stage<v.Stage) return "Откроется на этапе «"+Chapters[v.Stage]+"»";

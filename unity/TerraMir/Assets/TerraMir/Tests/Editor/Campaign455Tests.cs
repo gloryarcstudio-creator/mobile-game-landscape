@@ -87,5 +87,18 @@ namespace TerraMir.Tests
             b.Done = true;
             Assert.AreEqual("", town.SiteWhy(b));
         }
+
+        // U457: the campaign panel lists what the next stage still lacks
+        [Test] public void TheNextStageSaysWhatIsMissing()
+        {
+            var town = OpenTown();
+            Assert.AreEqual("Ещё нужно: 1 дом", town.Campaign.Missing());
+            town.Campaign.Stage = 1;
+            Assert.AreEqual("Ещё нужно: 3 дома, готовый дом лесорубов, готовая хижина собирателя, 5 мин в поселении", town.Campaign.Missing());
+            town.Campaign.Stage = 3;
+            StringAssert.Contains("два готовых места досуга", town.Campaign.Missing());
+            town.Campaign.Stage = 4;
+            Assert.AreEqual("", town.Campaign.Missing());
+        }
     }
 }

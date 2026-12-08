@@ -43,7 +43,7 @@ namespace TerraMir
             }
             if(campaignTab==0)
             {
-                Line("Следующая цель",true);Line(campaign.NextGoal);
+                Line("Следующая цель",true);Line(campaign.NextGoal);string miss=campaign.Missing();if(miss.Length>0)Line(miss);
                 Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
                 Line("Время в поселении: "+(int)(View.Folk.Journal.PlayT/60)+" мин");
                 Line("Работа с землёй",true);
