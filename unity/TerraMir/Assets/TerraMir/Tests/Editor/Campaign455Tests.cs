@@ -112,5 +112,14 @@ namespace TerraMir.Tests
             StringAssert.StartsWith("Касса одного места досуга полна", IslandCampaign.FullNote(1));
             Assert.AreEqual("", IslandCampaign.FullNote(0));
         }
+
+        // U459: a greyed-out campaign button says how many coins are missing
+        [Test] public void ShortCoinsAreNamed()
+        {
+            var town = OpenTown();
+            town.Stock.Coins = 9;
+            Assert.AreEqual(" · не хватает 5", town.Campaign.CoinsShort(14));
+            Assert.AreEqual("", town.Campaign.CoinsShort(9));
+        }
     }
 }

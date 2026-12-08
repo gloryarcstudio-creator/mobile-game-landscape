@@ -65,7 +65,7 @@ namespace TerraMir
                     var v=IslandCampaign.Venue(venueSelected.T);int n=campaign.Batches(venueSelected,town.NowSeconds());
                     Line(v.Name,true);Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" монет"+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
                     if(Action("Забрать "+(n*v.Coins*venueSelected.Lvl)+" монет",n>0)){campaign.Collect(venueSelected);View.SaveNow();}
-                    if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход",town.Stock.Coins>=14)){campaign.Improve(venueSelected);View.SaveNow();}
+                    if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход"+campaign.CoinsShort(14),town.Stock.Coins>=14)){campaign.Improve(venueSelected);View.SaveNow();}
                     if(Action("Показать постройку")){campaignOpen=false;Rig.FlyTo(venueSelected.I+1,venueSelected.J+1,18);}
                     GUILayout.Space(10*u);
                 }
@@ -89,7 +89,7 @@ namespace TerraMir
                     if(campaign.Known(id))Line(site.Story);
                     else if(View.Lands.LandOpen(site.Region)) {
                         Line("Снарядить исследователей за "+site.Fee+" монет. Награда: "+site.Prize+" монет и портовых марок: "+site.Marks+".");
-                        if(Action("Исследовать · "+site.Fee+" монет",campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story,false,6f);}
+                        if(Action("Исследовать · "+site.Fee+" монет"+campaign.CoinsShort(site.Fee),campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story,false,6f);}
                     } else Line("Сначала откройте территорию «"+Voyage.LANDS[site.Region].Name+"».");
                     if(View.Lands.LandOpen(site.Region) && Action("Показать памятник")) {campaignOpen=false;Rig.FlyTo(site.X+.5f,site.Z+.5f,15);}
                     GUILayout.Space(10*u);

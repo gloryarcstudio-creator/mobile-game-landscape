@@ -125,6 +125,8 @@ namespace TerraMir.Core
         // step U458: leisure places whose till holds three festivals and earns nothing more until collected
         public int FullVenues(long now) => town.List.FindAll(b=>Batches(b,now)>=3).Count;
         public static string FullNote(int n) => n==0 ? "" : (n==1 ? "Касса одного места досуга полна" : "Кассы полны у "+n+" мест досуга")+": доход стоит, заберите выручку во вкладке «Досуг»";
+        // step U459: how many coins a greyed-out campaign button still lacks, "" when there are enough
+        public string CoinsShort(int need) => town.Stock.Coins>=need ? "" : " · не хватает "+(need-town.Stock.Coins);
         public int Collect(Building b)
         {
             if(b==null || !town.List.Contains(b))return 0;
