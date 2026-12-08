@@ -70,5 +70,22 @@ namespace TerraMir.Tests
             town.Campaign.Stage = 3;
             Assert.IsEmpty(town.Campaign.EarthLock(cell, -3));
         }
+
+        // U456: in a campaign world the panel of a building site says why it is or is not moving
+        [Test] public void AStalledSiteSaysWhy()
+        {
+            var town = OpenTown();
+            Assert.IsTrue(town.Campaign.Active);
+            var b = new Building { T = "house", I = 10, J = 10, Prog = .4 };
+            Assert.AreEqual("Строится: 40%", town.Info(b));   // no residents wired: nothing to say
+            town.Folk = new Folk(town.Land, town.Lands, 30, 30, 7, town.Stock) { Sites = town };
+            Assert.AreEqual("Строится: 40%" + Construction.WHY_NOFREE, town.Info(b));
+            b.Nb = 1;
+            Assert.AreEqual("Строится: 40% · строителей 1 из 2", town.Info(b));
+            b.LocalCrew = true;
+            Assert.AreEqual("Строится: 40%" + Construction.WHY_CREW, town.Info(b));
+            b.Done = true;
+            Assert.AreEqual("", town.SiteWhy(b));
+        }
     }
 }

@@ -417,7 +417,6 @@ namespace TerraMir
         }
         readonly List<Chunk> chunks = new List<Chunk>();
         int chunksX, chunksZ;
-        bool gammaSpace;
 
         sealed class Chunk
         {
@@ -946,7 +945,6 @@ namespace TerraMir
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts
             Folk.Journal.Check();
             Folk.Journal.Ready = true;
-            gammaSpace = QualitySettings.activeColorSpace == ColorSpace.Gamma;
 
             var landShader = Shader.Find("TerraMir/Land");
             var waterShader = Shader.Find("TerraMir/Water");

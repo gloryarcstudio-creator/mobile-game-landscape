@@ -1010,12 +1010,25 @@ namespace TerraMir.Core
             return string.Join(" · ", parts);
         }
 
+        // step U456 (campaign worlds only): why a building site is or is not moving, so a stalled site explains itself
+        public const string WHY_CREW = " · строит местная бригада", WHY_NOFREE = " · нет свободных жителей: поставьте дом или снимите работника с мастерской",
+                            WHY_NOWAY = " · строителям сюда не дойти: нужен мост или лестница", WHY_SOON = " · строители уже в пути";
+        public string SiteWhy(Building b)
+        {
+            if (b.Done || b.Ruin) return "";
+            if (b.LocalCrew) return WHY_CREW;
+            if (b.Nb > 0) return " · строителей " + Math.Min(b.Nb, 2) + " из 2";
+            if (Folk == null) return "";
+            if (Folk.FreeFolk() == 0) return WHY_NOFREE;
+            return Reached(b.T, b.I, b.J, Reach()) ? WHY_SOON : WHY_NOWAY;
+        }
+
         // the info line of the building panel (pInfo) for what a new game has
         public string Info(Building b)
         {
             if (!Kinds.TryGetValue(b.T, out var d)) return "";
             if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
-            if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%";
+            if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%" + (Campaign.Active ? SiteWhy(b) : "");
             var venue=IslandCampaign.Venue(b.T);
             if(venue!=null && b.Done) return venue.Offer+" · накоплено праздников: "+Campaign.Batches(b,NowSeconds())+" из 3"+(b.Lvl==2?" · двойной доход":"");
             if (b.T == "teahouse") return b.Lvl >= 2 ? "Летняя терраса открыта · уют +5" : "Уют +2. Летняя терраса даст ещё 3 уюта за одну портовую марку.";
