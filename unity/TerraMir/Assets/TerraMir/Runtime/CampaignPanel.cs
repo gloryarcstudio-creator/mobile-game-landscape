@@ -26,7 +26,7 @@ namespace TerraMir
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
             GUI.Label(new Rect(x,y,iw-98*u,34*u),IslandCampaign.Chapters[campaign.Stage],labelBold);
             if(GUI.Button(new Rect(panel.xMax-102*u,y,87*u,36*u),"Закрыть",btn)) campaignOpen=false;
-            y+=46*u;string[] tabs={"Поселение","Досуг","Острова"};float tabW=(iw-12*u)/3;
+            y+=46*u;int fullTills=campaign.FullVenues(town.NowSeconds());string[] tabs={"Поселение",fullTills>0?"Досуг · "+fullTills+" полн.":"Досуг","Острова"};float tabW=(iw-12*u)/3;
             for(int i=0;i<tabs.Length;i++)
                 if(GUI.Button(new Rect(x+i*(tabW+6*u),y,tabW,38*u),tabs[i],i==campaignTab?btnOn:btn) && i!=campaignTab)
                 { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;venueSelected=null; }
@@ -43,7 +43,7 @@ namespace TerraMir
             }
             if(campaignTab==0)
             {
-                Line("Следующая цель",true);Line(campaign.NextGoal);string miss=campaign.Missing();if(miss.Length>0)Line(miss);
+                Line("Следующая цель",true);Line(campaign.NextGoal);string miss=campaign.Missing();if(miss.Length>0)Line(miss);if(fullTills>0)Line(IslandCampaign.FullNote(fullTills));
                 Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
                 Line("Время в поселении: "+(int)(View.Folk.Journal.PlayT/60)+" мин");
                 Line("Работа с землёй",true);
@@ -71,7 +71,7 @@ namespace TerraMir
                 }
                 foreach(var b in town.List) {
                     var v=IslandCampaign.Venue(b.T);if(v==null || !b.Done || b==venueSelected) continue;
-                    if(Action(v.Name+" · в кассе "+campaign.Batches(b,town.NowSeconds())+" из 3")) {venueSelected=b;campaignScroll=Vector2.zero;}
+                    int tb=campaign.Batches(b,town.NowSeconds());if(Action(v.Name+" · в кассе "+tb+" из 3"+(tb>=3?" · полна":""))) {venueSelected=b;campaignScroll=Vector2.zero;}
                 }
                 foreach(var v in IslandCampaign.Venues){
                     string why=campaign.VenueLock(v);Line(v.Name+" · "+v.Offer);

@@ -122,6 +122,9 @@ namespace TerraMir.Core
             if(v==null || !b.Done || b.Ruin || b.VenueSince<=0 || now<=b.VenueSince) return 0;
             return (int)Math.Min(3,(now-b.VenueSince)/(v.Minutes*60));
         }
+        // step U458: leisure places whose till holds three festivals and earns nothing more until collected
+        public int FullVenues(long now) => town.List.FindAll(b=>Batches(b,now)>=3).Count;
+        public static string FullNote(int n) => n==0 ? "" : (n==1 ? "Касса одного места досуга полна" : "Кассы полны у "+n+" мест досуга")+": доход стоит, заберите выручку во вкладке «Досуг»";
         public int Collect(Building b)
         {
             if(b==null || !town.List.Contains(b))return 0;

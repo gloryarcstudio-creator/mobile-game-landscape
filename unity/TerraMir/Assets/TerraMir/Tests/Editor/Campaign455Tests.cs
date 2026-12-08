@@ -100,5 +100,17 @@ namespace TerraMir.Tests
             town.Campaign.Stage = 4;
             Assert.AreEqual("", town.Campaign.Missing());
         }
+
+        // U458: a leisure place with a full till (three festivals) is counted, and the panel says what to do
+        [Test] public void FullTillsAreCounted()
+        {
+            var town = OpenTown();
+            town.List.Add(new Building { T = "songcourt", Done = true, VenueSince = 1000 });
+            town.List.Add(new Building { T = "ringyard", Done = true, VenueSince = 1000 });
+            town.NowSeconds = () => 1000 + 2 * 60 * 3;   // songcourt: 2 min a festival, so full; ringyard: 3 min, 2 of 3
+            Assert.AreEqual(1, town.Campaign.FullVenues(town.NowSeconds()));
+            StringAssert.StartsWith("Касса одного места досуга полна", IslandCampaign.FullNote(1));
+            Assert.AreEqual("", IslandCampaign.FullNote(0));
+        }
     }
 }
