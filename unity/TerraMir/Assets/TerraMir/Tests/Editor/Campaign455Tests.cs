@@ -147,5 +147,18 @@ namespace TerraMir.Tests
             town.Folk = new Folk(town.Land, town.Lands, 30, 30, 7, town.Stock) { Sites = town };
             StringAssert.Contains(Construction.IDLE_NOFREE, town.Info(lumber));
         }
+
+        // U462: reaching a stage says what it opens
+        [Test] public void ANewStageSaysWhatItOpens()
+        {
+            var town = OpenTown();
+            string said = null;
+            town.Toast += (m, bad) => said = m;
+            town.List.Add(new Building { T = "house", I = 10, J = 10, Done = true, Prog = 1 });
+            town.Campaign.Advance();
+            Assert.AreEqual(1, town.Campaign.Stage);
+            Assert.AreEqual("Первые соседи · монеты +4. Открыто: " + IslandCampaign.Unlocks(1), said);
+            Assert.AreEqual("", IslandCampaign.Unlocks(5));
+        }
     }
 }

@@ -65,7 +65,7 @@ namespace TerraMir.Core
                     homes>=7 && venues>=2 && Array.IndexOf(town.Lands.Open,true,1)>=1 && seconds>=1800;
                 if(!reached) break;
                 Stage++;town.Stock.Coins+=Stage*4;town.Version++;
-                town.NotifyChapter(Chapters[Stage]+" · ещё два места досуга, +"+Stage*4+" монет");
+                town.NotifyChapter(Chapters[Stage]+" · монеты +"+Stage*4+". Открыто: "+Unlocks(Stage));
             }
         }
         // step U457: what the next stage still lacks, in Advance's own terms; "" when nothing (or no next stage)
@@ -86,6 +86,17 @@ namespace TerraMir.Core
             return parts.Count==0 ? "" : "Ещё нужно: "+string.Join(", ",parts);
         }
         static string Homes(int n) => n==1 ? "1 дом" : n<5 ? n+" дома" : n+" домов";
+        // step U462: what a new stage opens, said when it is reached (from the stage table of START-HERE-U455)
+        public static string Unlocks(int stage)
+        {
+            switch(stage) {
+                case 1:return "двор сказителей, площадка для колец, низкие террасы";
+                case 2:return "праздничная роща, средние террасы, экспедиции с причала, ещё два места досуга";
+                case 3:return "ярмарка ткачей, все слои земли, работа до пяти клеток от берега, ещё два места досуга";
+                case 4:return "ещё два места досуга и подготовка Праздника архипелага";
+                default:return "";
+            }
+        }
         public string VenueLock(FestivalVenue v)
         {
             if(!Active || Stage<v.Stage) return "Откроется на этапе «"+Chapters[v.Stage]+"»";
