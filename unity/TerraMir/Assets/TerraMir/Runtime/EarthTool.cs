@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U462";
+        public const string Cycle = "U463";
 
         public LandView View;
         public CameraRig Rig;
@@ -1187,6 +1187,8 @@ namespace TerraMir
                     if (locked && kind != "teahouse" && kind != "portbank" && (IslandCampaign.Venue(kind)==null || IslandCampaign.Venue(kind).Stage>View.Sites.Campaign.Stage)) continue;
                     var d = Construction.Kinds[kind];
                     string t = d.Name + (locked ? " · условия" : " · " + Construction.CostText(kind));
+                    string shortBy = !locked && View.Sites.Campaign.Active ? View.Sites.ShortText(kind) : "";   // step U463
+                    if (shortBy.Length > 0) t += " · " + shortBy;
                     float w = W(t);
                     if (bx > left && bx + w > right) { bx = left; by -= h + gap; }
                     if (Button(new Rect(bx, by, w, h), t, placeKind == kind)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }

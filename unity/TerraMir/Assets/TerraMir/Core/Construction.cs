@@ -449,6 +449,16 @@ namespace TerraMir.Core
             return "";
         }
 
+        // step U463: the build menu's short note on what a kind still lacks, "" when it can be paid
+        public string ShortText(string kind)
+        {
+            if (!Kinds.TryGetValue(kind, out var d)) return "";
+            if (d.Wood > Stock.Wood) return "ещё " + (d.Wood - Stock.Wood) + " дерева";
+            if (d.Planks > Stock.Planks) return "ещё " + (d.Planks - Stock.Planks) + " досок";
+            if (d.Stone > Stock.Stone) return "ещё " + (d.Stone - Stock.Stone) + " камня";
+            return "";
+        }
+
         // simpleCost122(k): "4 бревна" when only wood is needed
         public static string CostText(string kind)
         {

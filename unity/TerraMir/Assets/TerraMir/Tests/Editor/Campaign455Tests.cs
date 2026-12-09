@@ -160,5 +160,15 @@ namespace TerraMir.Tests
             Assert.AreEqual("Первые соседи · монеты +4. Открыто: " + IslandCampaign.Unlocks(1), said);
             Assert.AreEqual("", IslandCampaign.Unlocks(5));
         }
+
+        // U463: the build menu says what a kind still lacks
+        [Test] public void TheMenuSaysWhatIsShort()
+        {
+            var town = OpenTown();
+            town.Stock.Wood = 1;
+            Assert.AreEqual("ещё 3 дерева", town.ShortText("house"));
+            town.Stock.Wood = 4;
+            Assert.AreEqual("", town.ShortText("house"));
+        }
     }
 }
