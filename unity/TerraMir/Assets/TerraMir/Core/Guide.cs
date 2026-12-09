@@ -81,6 +81,12 @@ namespace TerraMir.Core
             {
                 label = "ИДЁТ СТРОЙКА";
                 line = (Construction.Kinds.TryGetValue(wait.T, out var d) ? d.Name : wait.T) + " · " + (int)Math.Floor(100 * wait.Prog + .5) + "%";
+                if (sites.Campaign.Active)   // step U460: a stalled site says so on the card itself
+                {
+                    string why = sites.SiteWhy(wait);
+                    if (why == Construction.WHY_NOFREE) { label = "СТРОЙКА СТОИТ"; line += " · нет свободных жителей"; }
+                    else if (why == Construction.WHY_NOWAY) { label = "СТРОЙКА СТОИТ"; line += " · строителям не дойти"; }
+                }
             }
             else { label = "СЛЕДУЮЩИЙ ШАГ"; line = Task(info[0]); }
         }

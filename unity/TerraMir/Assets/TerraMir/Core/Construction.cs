@@ -1023,6 +1023,14 @@ namespace TerraMir.Core
             return Reached(b.T, b.I, b.J, Reach()) ? WHY_SOON : WHY_NOWAY;
         }
 
+        // step U461 (campaign worlds only): a finished workplace nobody works at says why and what to do
+        public const string IDLE_PLUS = " · никто не работает: нажмите «+»", IDLE_NOFREE = " · никто не работает: нет свободных жителей, нужен ещё дом";
+        public string IdleWhy(Building b)
+        {
+            if (!Campaign.Active || Folk == null || !b.Done || b.Ruin || Folk.WorkersOf(b) > 0) return "";
+            return Folk.FreeFolk() > 0 ? IDLE_PLUS : IDLE_NOFREE;
+        }
+
         // the info line of the building panel (pInfo) for what a new game has
         public string Info(Building b)
         {
@@ -1047,7 +1055,7 @@ namespace TerraMir.Core
             if (d.Max > 0)
                 return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
                        + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "")
-                       + (b.T == "carpenter" ? " · мебель " + Math.Min(Stock.Furn, GoodsCap()) + " из " + GoodsCap() : b.T == "weaver" ? " · ткань " + Math.Min(Stock.Cloth, GoodsCap()) + " из " + GoodsCap() : "") + upText;
+                       + (b.T == "carpenter" ? " · мебель " + Math.Min(Stock.Furn, GoodsCap()) + " из " + GoodsCap() : b.T == "weaver" ? " · ткань " + Math.Min(Stock.Cloth, GoodsCap()) + " из " + GoodsCap() : "") + IdleWhy(b) + upText;
             if (b.T == "inn")   // info70('inn'), step U92: the travellers, and whether the way to the gate is shut
             {
                 int gn = InnGuests != null ? InnGuests() : 0;

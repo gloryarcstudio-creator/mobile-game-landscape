@@ -121,5 +121,31 @@ namespace TerraMir.Tests
             Assert.AreEqual(" · не хватает 5", town.Campaign.CoinsShort(14));
             Assert.AreEqual("", town.Campaign.CoinsShort(9));
         }
+
+        // U460: the next-step card says when the chapter's building site stands still
+        [Test] public void TheCardSaysASiteStandsStill()
+        {
+            var town = OpenTown();
+            var works = town.Works;
+            town.Folk = new Folk(town.Land, town.Lands, 30, 30, 7, town.Stock) { Sites = town };
+            town.List.Add(new Building { T = "house", I = 10, J = 10, Prog = .25 });
+            Guide.Card(works, town, out string label, out string line);
+            Assert.AreEqual("СТРОЙКА СТОИТ", label);
+            StringAssert.EndsWith("25% · нет свободных жителей", line);
+            town.List[0].Nb = 1;
+            Guide.Card(works, town, out label, out line);
+            Assert.AreEqual("ИДЁТ СТРОЙКА", label);
+        }
+
+        // U461: a finished workplace nobody works at says why
+        [Test] public void AnIdleWorkplaceSaysWhy()
+        {
+            var town = OpenTown();
+            var lumber = new Building { T = "lumber", I = 10, J = 10, Done = true, Prog = 1 };
+            town.List.Add(lumber);
+            Assert.AreEqual("", town.IdleWhy(lumber));   // no residents wired
+            town.Folk = new Folk(town.Land, town.Lands, 30, 30, 7, town.Stock) { Sites = town };
+            StringAssert.Contains(Construction.IDLE_NOFREE, town.Info(lumber));
+        }
     }
 }
