@@ -63,6 +63,20 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Campaign.Waiting(20000));
         }
 
+        [Test] public void CollectAllEmptiesEveryTill()
+        {
+            var town = OpenTown();
+            town.List.Add(new Building { T = "dyefair", Lvl = 2, VenueSince = 10000, Done = true });
+            town.List.Add(new Building { T = "dyefair", Lvl = 1, VenueSince = 10000, Done = true });
+            town.NowSeconds = () => 20000;
+            Assert.AreEqual(2, town.Campaign.Ready(20000));
+            int held = town.Campaign.Waiting(20000), before = town.Stock.Coins;
+            Assert.AreEqual(81, held);
+            Assert.AreEqual(held, town.Campaign.CollectAll());
+            Assert.AreEqual(before + held, town.Stock.Coins);
+            Assert.AreEqual(0, town.Campaign.Ready(20000));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

@@ -150,6 +150,9 @@ namespace TerraMir.Core
             if(v.Goods!="")town.Stock.Add(v.Goods,n*b.Lvl);
             b.VenueSince=n==3?now:b.VenueSince+n*v.Minutes*60;town.Version++;return coins;
         }
+        // step U465: «Забрать всё» empties every leisure till at once
+        public int Ready(long now) => town.List.FindAll(b=>Batches(b,now)>0).Count;
+        public int CollectAll(){int sum=0;foreach(var b in town.List.ToArray())if(Venue(b.T)!=null)sum+=Collect(b);return sum;}
         public const int FestivalUpgrade=14;
         public bool Improve(Building b)
         {
