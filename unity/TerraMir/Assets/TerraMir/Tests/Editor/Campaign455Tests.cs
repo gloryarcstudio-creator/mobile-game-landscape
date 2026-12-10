@@ -46,6 +46,23 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Campaign.Collect(building));
         }
 
+        [Test] public void ReturnNoteSumsWhatTheTillsHold()
+        {
+            var town = OpenTown();
+            town.List.Add(new Building { T = "dyefair", Lvl = 2, VenueSince = 10000, Done = true });
+            town.NowSeconds = () => 20000;
+            int held = town.Campaign.Waiting(20000);
+            Assert.AreEqual(54, held);
+            Assert.AreEqual("Пока вас не было, в кассах досуга набралось 54 монеты, одна касса полна. Заберите выручку во вкладке «Досуг»",
+                IslandCampaign.AwayNote(held, town.Campaign.FullVenues(20000)));
+            Assert.AreEqual("", IslandCampaign.AwayNote(0, 0));
+            Assert.AreEqual("монета", IslandCampaign.CoinWord(21));
+            Assert.AreEqual("монет", IslandCampaign.CoinWord(12));
+            Assert.AreEqual("монет", IslandCampaign.CoinWord(115));
+            town.Campaign.Collect(town.List[town.List.Count - 1]);
+            Assert.AreEqual(0, town.Campaign.Waiting(20000));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();
