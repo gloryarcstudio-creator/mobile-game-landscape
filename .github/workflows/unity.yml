@@ -76,6 +76,8 @@ jobs:
         with:
           projectPath: ${{ env.PROJECT_PATH }}
           testMode: editmode
+          # game-ci CLI v0.1.80 (12-12) has no linux binary yet: the release returned 404. Pin the last good one.
+          cliVersion: v0.1.79
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity tests
           artifactsPath: test-results
