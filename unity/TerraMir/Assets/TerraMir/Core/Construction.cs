@@ -1049,7 +1049,7 @@ namespace TerraMir.Core
             if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%" + (Campaign.Active ? SiteWhy(b) : "");
             var venue=IslandCampaign.Venue(b.T);
             if(venue!=null && b.Done) return venue.Offer+" · накоплено праздников: "+Campaign.Batches(b,NowSeconds())+" из 3"+(b.Lvl==2?" · двойной доход":"")+(Campaign.NextText(b,NowSeconds()) is var next && next.Length>0 ? ". "+next : "");   // step U466
-            if (b.T == "teahouse") return b.Lvl >= 2 ? "Летняя терраса открыта · уют +5" : "Уют +2. Летняя терраса даст ещё 3 уюта за одну портовую марку.";
+            if (b.T == "teahouse") return b.Lvl >= 2 ? "Летняя терраса открыта · уют +5" : "Уют +2. Летняя терраса даст ещё 3 уюта за одну портовую марку."+(Stock.Seals==0 && Campaign.Active ? " Марки дают портовый банк и изучение памятников." : "");   // step U477
             if (b.T == "portbank")
             {
                 long now = NowSeconds();

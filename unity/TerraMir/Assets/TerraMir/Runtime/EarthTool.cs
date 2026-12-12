@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U476";
+        public const string Cycle = "U477";
 
         public LandView View;
         public CameraRig Rig;
@@ -1305,7 +1305,7 @@ namespace TerraMir
                 string bayPhase = View.Folk.Bay.Phase;
                 bool entertainment=selB.Done && IslandCampaign.Venue(selB.T)!=null;
                 int venueCoins = entertainment ? View.Sites.Campaign.Batches(selB, View.Sites.NowSeconds()) * IslandCampaign.Venue(selB.T).Coins * selB.Lvl : 0;   // step U474: take the till right from the building
-                string act = entertainment ? (venueCoins > 0 ? "Забрать +" + venueCoins : "Доход") : bank ? BankAct(View.Sites.ReadySeals(View.Sites.NowSeconds())) : tea ? "Терраса · 1 марка" : ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : shp ? "Торговый корабль" : null;
+                string act = entertainment ? (venueCoins > 0 ? "Забрать +" + venueCoins : "Доход") : bank ? BankAct(View.Sites.ReadySeals(View.Sites.NowSeconds())) : tea ? (View.Stock.Seals > 0 ? "Терраса · 1 марка" : "Терраса · нет марок") : ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : shp ? "Торговый корабль" : null;
                 string info = View.Sites.Info(selB) + (shp ? TradeShip.AT_PIER : "");
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
