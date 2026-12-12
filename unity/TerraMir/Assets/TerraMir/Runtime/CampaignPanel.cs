@@ -80,7 +80,7 @@ namespace TerraMir
                 foreach(var v in IslandCampaign.Venues){
                     string why=campaign.VenueLock(v);Line(v.Name+" · "+v.Offer);
                     if(why.Length==0) {
-                        if(Action("Построить · "+Construction.CostText(v.Key))) {campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Town;ChooseKind(v.Key);}
+                        if(Action("Построить · "+Construction.CostText(v.Key)+(town.ShortText(v.Key) is var lack && lack.Length>0 ? " · "+lack : ""))) {campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Town;ChooseKind(v.Key);}
                     } else Line(why);
                 }
             }
