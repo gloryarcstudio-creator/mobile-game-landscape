@@ -24,7 +24,7 @@ namespace TerraMir
             var panel=new Rect((left+right-w)/2,(top+bottom-h)/2,w,h);GUI.Box(panel,GUIContent.none,box);
             var town=View.Sites;var campaign=town.Campaign;
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
-            GUI.Label(new Rect(x,y,iw-98*u,34*u),IslandCampaign.Chapters[campaign.Stage],labelBold);
+            GUI.Label(new Rect(x,y,iw-98*u,34*u),IslandCampaign.Chapters[campaign.Stage]+(campaign.Stage>0?" · этап "+campaign.Stage+" из 4":""),labelBold);   // step U473
             if(GUI.Button(new Rect(panel.xMax-102*u,y,87*u,36*u),"Закрыть",btn)) campaignOpen=false;
             y+=46*u;int fullTills=campaign.FullVenues(town.NowSeconds());string[] tabs={"Поселение",fullTills>0?"Досуг · "+fullTills+" полн.":"Досуг","Острова"};float tabW=(iw-12*u)/3;
             for(int i=0;i<tabs.Length;i++)
@@ -44,6 +44,7 @@ namespace TerraMir
             if(campaignTab==0)
             {
                 Line("Следующая цель",true);Line(campaign.NextGoal);string miss=campaign.Missing();if(miss.Length>0)Line(miss);if(fullTills>0)Line(IslandCampaign.FullNote(fullTills));
+                if(campaign.Stage<4)Line("Следующий этап откроет: "+IslandCampaign.Unlocks(campaign.Stage+1));   // step U473
                 Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
                 Line("Время в поселении: "+(int)(View.Folk.Journal.PlayT/60)+" мин");
                 Line("Работа с землёй",true);
