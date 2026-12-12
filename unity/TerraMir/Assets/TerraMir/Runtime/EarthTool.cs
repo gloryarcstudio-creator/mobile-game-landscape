@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U479";
+        public const string Cycle = "U480";
 
         public LandView View;
         public CameraRig Rig;
@@ -1108,7 +1108,8 @@ namespace TerraMir
                 {
                     GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",labelBold); py+=29*u;
                     int stockTill = View.Sites.Campaign.Active ? View.Sites.Campaign.Waiting(View.Sites.NowSeconds()) : 0;   // step U469: coins still in the leisure tills
-                    string[] names={stockTill>0 ? "Монеты (+"+stockTill+" в кассах)" : "Монеты","Дерево","Камень","Еда","Доски","Мебель","Ткань","Портовые марки"};
+                    int bankSeals = View.Sites.ReadySeals(View.Sites.NowSeconds());   // step U480: seals waiting in the port bank
+                    string[] names={stockTill>0 ? "Монеты (+"+stockTill+" в кассах)" : "Монеты","Дерево","Камень","Еда","Доски","Мебель","Ткань",bankSeals>0 ? "Портовые марки (+"+bankSeals+" в банке)" : "Портовые марки"};
                     int[] values={st.Coins,st.Wood,st.Stone,st.Food,st.Planks,st.Furn,st.Cloth,st.Seals};
                     float rowHeight = 28*u;
                     float innerWidth = iw-20*u;
