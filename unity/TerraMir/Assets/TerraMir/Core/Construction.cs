@@ -888,13 +888,15 @@ namespace TerraMir.Core
             int k = List.IndexOf(b);
             if (k < 0 || DemolishRefusal(b).Length > 0) return false;
             var back = DemolishBack(b);
+            int till = IslandCampaign.Venue(b.T) != null ? Campaign.Collect(b) : 0;   // step U481: the till is emptied before the building goes
+            int seals = b.T == "portbank" && Campaign.Active ? CollectSeals() : 0;
             if (b.T == "portbank") BankSince = 0;
             if (b.T == "pier") Folk?.Bay?.PierGone();
             Stock.Wood += back[0]; Stock.Planks += back[1]; Stock.Stone += back[2];
             Folk?.Forget(b);
             List.RemoveAt(k);
             IndexBuildings();
-            Toast?.Invoke("Здание разобрано", false);
+            Toast?.Invoke("Здание разобрано" + (till > 0 ? " · выручка +" + till + " " + IslandCampaign.CoinWord(till) : "") + (seals > 0 ? " · марок +" + seals : ""), false);
             return true;
         }
 

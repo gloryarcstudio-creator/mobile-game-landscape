@@ -114,6 +114,17 @@ namespace TerraMir.Tests
             Assert.AreEqual(1, town.Campaign.KnownCount);
         }
 
+        [Test] public void DemolishingAVenueEmptiesItsTillFirst()
+        {
+            var town = OpenTown();
+            var b = new Building { T = "dyefair", Lvl = 2, VenueSince = 10000, Done = true };
+            town.List.Add(b);
+            town.NowSeconds = () => 20000;
+            int before = town.Stock.Coins;
+            Assert.IsTrue(town.Demolish(b));
+            Assert.AreEqual(before + 54, town.Stock.Coins);
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();
