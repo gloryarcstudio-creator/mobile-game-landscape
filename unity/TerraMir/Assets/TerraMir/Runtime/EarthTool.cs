@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U474";
+        public const string Cycle = "U475";
 
         public LandView View;
         public CameraRig Rig;
@@ -399,6 +399,9 @@ namespace TerraMir
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
             if (View.Loaded) AwayToast(0, toastMsg == null ? 0 : 4);   // step U464: what the tills earned while the game was closed
         }
+
+        // step U475: the port bank's button says how many seals it holds
+        static string BankAct(int ready) => ready <= 0 ? "Забрать" : "Забрать " + ready + (ready == 1 ? " марку" : " марки");
 
         // step U464: on return (a loaded save, or the app back from the background) say what the leisure tills hold
         int awayHeld = -1;
@@ -1289,7 +1292,7 @@ namespace TerraMir
                 string bayPhase = View.Folk.Bay.Phase;
                 bool entertainment=selB.Done && IslandCampaign.Venue(selB.T)!=null;
                 int venueCoins = entertainment ? View.Sites.Campaign.Batches(selB, View.Sites.NowSeconds()) * IslandCampaign.Venue(selB.T).Coins * selB.Lvl : 0;   // step U474: take the till right from the building
-                string act = entertainment ? (venueCoins > 0 ? "Забрать +" + venueCoins : "Доход") : bank ? "Забрать" : tea ? "Терраса · 1 марка" : ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : shp ? "Торговый корабль" : null;
+                string act = entertainment ? (venueCoins > 0 ? "Забрать +" + venueCoins : "Доход") : bank ? BankAct(View.Sites.ReadySeals(View.Sites.NowSeconds())) : tea ? "Терраса · 1 марка" : ruin ? "Восстановить" : mus ? "Коллекции" : yd ? "Снарядить плавание" : up ? "Улучшить" : trade ? "Торговать" : selB.T == "pier" && selB.Done && bayPhase == "home" ? "Плыть к рыбакам" : selB.T == "pier" && selB.Done && bayPhase == "visit" ? "Починить настил" : shp ? "Торговый корабль" : null;
                 string info = View.Sites.Info(selB) + (shp ? TradeShip.AT_PIER : "");
                 float bw = Mathf.Min(right - left, 620 * u), bx = left;
                 float pb = w ? 48 * u : 0, ub = act != null ? W(act) : 0, tw = bw - 2 * pb - ub - 5 * gap;
