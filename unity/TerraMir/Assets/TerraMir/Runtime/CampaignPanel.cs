@@ -65,7 +65,8 @@ namespace TerraMir
                 if(venueSelected!=null)
                 {
                     var v=IslandCampaign.Venue(venueSelected.T);int n=campaign.Batches(venueSelected,town.NowSeconds());
-                    Line(v.Name,true);Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" монет"+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
+                    Line(v.Name,true);{string nextFest=campaign.NextText(venueSelected,town.NowSeconds());if(nextFest.Length>0)Line(nextFest);}   // step U466
+                    Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" монет"+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
                     if(Action("Забрать "+(n*v.Coins*venueSelected.Lvl)+" "+IslandCampaign.CoinWord(n*v.Coins*venueSelected.Lvl),n>0)){campaign.Collect(venueSelected);View.SaveNow();}
                     if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход"+campaign.CoinsShort(14),town.Stock.Coins>=14)){campaign.Improve(venueSelected);View.SaveNow();}
                     if(Action("Показать постройку")){campaignOpen=false;Rig.FlyTo(venueSelected.I+1,venueSelected.J+1,18);}

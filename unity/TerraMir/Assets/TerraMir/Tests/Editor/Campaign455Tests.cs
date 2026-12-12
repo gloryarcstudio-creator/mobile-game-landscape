@@ -77,6 +77,19 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Campaign.Ready(20000));
         }
 
+        [Test] public void VenueSaysWhenTheNextFestivalComes()
+        {
+            var town = OpenTown();
+            var v = IslandCampaign.Venue("dyefair");
+            var b = new Building { T = "dyefair", Lvl = 1, VenueSince = 10000, Done = true };
+            town.List.Add(b);
+            long now = 10000 + v.Minutes * 60 + 61;
+            Assert.AreEqual(v.Minutes - 1, town.Campaign.NextIn(b, now));
+            Assert.AreEqual("Следующий праздник через " + (v.Minutes - 1) + " мин.", town.Campaign.NextText(b, now));
+            Assert.AreEqual(0, town.Campaign.NextIn(b, 20000));
+            Assert.AreEqual("Касса полна: доход стоит, заберите выручку.", town.Campaign.NextText(b, 20000));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();
