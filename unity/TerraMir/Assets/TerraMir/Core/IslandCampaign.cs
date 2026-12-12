@@ -176,6 +176,9 @@ namespace TerraMir.Core
             town.Stock.Coins-=5;town.Stock.Wood+=5;town.Version++;return true;
         }
         public bool Known(int w) => (Discoveries&(1<<w))!=0;
+        // step U470: the voyages tab says which monuments can be studied now
+        public int KnownCount{get{int n=0;for(int w=0;w<Wonders.Length;w++)if(Known(w))n++;return n;}}
+        public string WonderTag(int w) => Known(w) ? " · изучено" : !town.Lands.LandOpen(Wonders[w].Region) ? "" : CanStudy(w) ? " · можно исследовать" : " · нужно "+Wonders[w].Fee+" монет";
         public bool CanStudy(int w) => Active && w>=0 && w<Wonders.Length && town.Lands.LandOpen(Wonders[w].Region) && !Known(w) && town.Stock.Coins>=Wonders[w].Fee;
         public bool Study(int w)
         {

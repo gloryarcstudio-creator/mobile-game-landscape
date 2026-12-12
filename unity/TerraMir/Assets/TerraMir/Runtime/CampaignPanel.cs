@@ -97,6 +97,7 @@ namespace TerraMir
                     if(View.Lands.LandOpen(site.Region) && Action("Показать памятник")) {campaignOpen=false;Rig.FlyTo(site.X+.5f,site.Z+.5f,15);}
                     GUILayout.Space(10*u);
                 }
+                Line("Изучено памятников: "+campaign.KnownCount+" из "+IslandCampaign.Wonders.Length);   // step U470
                 if(voyage.St!="none" || voyage.Pend!=0) Line("Корабль выполняет рейс",true);
                 foreach(int k in Voyage.ORDER) {
                     bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто":k==next?" · следующий берег":" · за облаками"),true);
@@ -117,7 +118,7 @@ namespace TerraMir
                             string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась в путь",false,4f);}else Toast(error,true,4f);
                         }
                     }
-                    for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+(campaign.Known(i)?" · изучено":""))) {selectedWonder=i;campaignScroll=Vector2.zero;}
+                    for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+campaign.WonderTag(i))) {selectedWonder=i;campaignScroll=Vector2.zero;}
                 }
             }
             GUILayout.EndScrollView();GUILayout.EndArea();

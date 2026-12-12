@@ -97,6 +97,23 @@ namespace TerraMir.Tests
             Assert.AreEqual("", IslandCampaign.LevelTag(1, IslandCampaign.FestivalUpgrade - 1));
         }
 
+        [Test] public void MonumentTagsSayWhatCanBeStudied()
+        {
+            var town = OpenTown();
+            var site = IslandCampaign.Wonders[0];
+            town.Lands.Open[site.Region] = false;
+            Assert.AreEqual("", town.Campaign.WonderTag(0));
+            town.Lands.Open[site.Region] = true;
+            town.Stock.Coins = site.Fee - 1;
+            Assert.AreEqual(" · нужно " + site.Fee + " монет", town.Campaign.WonderTag(0));
+            town.Stock.Coins = site.Fee;
+            Assert.AreEqual(" · можно исследовать", town.Campaign.WonderTag(0));
+            Assert.AreEqual(0, town.Campaign.KnownCount);
+            Assert.IsTrue(town.Campaign.Study(0));
+            Assert.AreEqual(" · изучено", town.Campaign.WonderTag(0));
+            Assert.AreEqual(1, town.Campaign.KnownCount);
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();
