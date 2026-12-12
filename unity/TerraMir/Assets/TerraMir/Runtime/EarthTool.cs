@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U466";
+        public const string Cycle = "U467";
 
         public LandView View;
         public CameraRig Rig;
@@ -1071,6 +1071,13 @@ namespace TerraMir
             { stocksOpen = !stocksOpen; settingsOpen = false; }
             if (Button(new Rect(left+140*u, top, 130*u, 42*u), "Поселение · " + View.Folk.People.Count))
             { OpenCampaign(0); stocksOpen = settingsOpen = false; }
+            if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab
+            {
+                int tillCoins = View.Sites.Campaign.Waiting(View.Sites.NowSeconds());
+                string tillText = "Касса  +" + tillCoins;
+                if (tillCoins > 0 && Button(new Rect(left+278*u, top, W(tillText), 42*u), tillText))
+                { OpenCampaign(1); stocksOpen = settingsOpen = false; }
+            }
             if (Button(new Rect(right-72*u, top, 72*u, 42*u), "Меню", settingsOpen))
             { settingsOpen = !settingsOpen; stocksOpen = false; }
             if (stocksOpen || settingsOpen)
