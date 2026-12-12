@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U471";
+        public const string Cycle = "U472";
 
         public LandView View;
         public CameraRig Rig;
@@ -1074,7 +1074,7 @@ namespace TerraMir
             if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab
             {
                 int tillCoins = View.Sites.Campaign.Waiting(View.Sites.NowSeconds());
-                string tillText = "Касса  +" + tillCoins;
+                string tillText = (View.Sites.Campaign.FullVenues(View.Sites.NowSeconds()) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
                 if (tillCoins > 0 && Button(new Rect(left+278*u, top, W(tillText), 42*u), tillText))
                 { OpenCampaign(1); stocksOpen = settingsOpen = false; }
             }
