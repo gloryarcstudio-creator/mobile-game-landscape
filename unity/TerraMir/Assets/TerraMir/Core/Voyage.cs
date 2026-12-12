@@ -73,7 +73,8 @@ namespace TerraMir.Core
             if(sites.Of70("pier")==null)return "Постройте причал";
             if(k<=0 || k>8 || k!=NextLand())return "Сначала исследуйте предыдущий берег";
             if(St!="none" || Pend!=0)return "Экспедиция уже в пути";
-            if(stock.Coins<Fare(k) || stock.Food<4)return "Нужно "+Fare(k)+" монет и 4 еды";
+            if(stock.Coins<Fare(k) || stock.Food<4)return "Нужно "+Fare(k)+" монет и 4 еды · не хватает "+   // step U471: say exactly what is short
+                (stock.Coins<Fare(k) ? (Fare(k)-stock.Coins)+" монет"+(stock.Food<4?" и ":"") : "")+(stock.Food<4 ? (4-stock.Food)+" еды" : "");
             return "";
         }
 
