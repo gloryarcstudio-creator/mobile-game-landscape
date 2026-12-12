@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U481";
+        public const string Cycle = "U482";
 
         public LandView View;
         public CameraRig Rig;
@@ -1063,6 +1063,21 @@ namespace TerraMir
 
         float W(string text) => Mathf.Max(64 * U, btn.CalcSize(new GUIContent(text)).x + 4 * U);
 
+        // step U482: a button with a picture at its left; the text keeps its own place to the right of it
+        GUIStyle iconBtn, iconBtnOn;
+        bool IconButton(Rect r, string text, bool on, Texture pic)
+        {
+            if (pic == null) return Button(r, text, on);
+            if (iconBtn == null || iconBtn.normal.background != btn.normal.background || iconBtn.fontSize != btn.fontSize) { iconBtn = new GUIStyle(btn); iconBtnOn = new GUIStyle(btnOn); }
+            int pad = Mathf.RoundToInt(r.height - 4 * U) + btn.padding.left;
+            iconBtn.padding.left = pad; iconBtnOn.padding.left = pad;
+            drawn.Add(r);
+            bool hit = GUI.Button(r, text, on ? iconBtnOn : iconBtn);
+            float s = r.height - 6 * U;
+            GUI.DrawTexture(new Rect(r.x + 3 * U, r.y + 3 * U, s, s), pic, ScaleMode.ScaleToFit, true);
+            return hit;
+        }
+
         bool Button(Rect r, string text, bool on = false, bool enabled = true)
         {
             drawn.Add(r);
@@ -1233,9 +1248,10 @@ namespace TerraMir
                     string t = d.Name + (locked ? " · условия" : " · " + Construction.CostText(kind));
                     string shortBy = !locked && View.Sites.Campaign.Active ? View.Sites.ShortText(kind) : "";   // step U463
                     if (shortBy.Length > 0) t += " · " + shortBy;
-                    float w = W(t);
+                    var pic = sites != null ? sites.Preview(kind) : null;   // step U482: the building's picture at the button's left
+                    float w = W(t) + (pic != null ? h - 4 * u : 0);
                     if (bx > left && bx + w > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, w, h), t, placeKind == kind)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }
+                    if (IconButton(new Rect(bx, by, w, h), t, placeKind == kind, pic)) { if (placeKind == kind) CancelPlace(); else ChooseKind(kind); }
                     bx += w + gap;
                 }
                 var decK = decorKind != null && View.Decor.Kinds.TryGetValue(decorKind, out var decD) ? decD : null;
