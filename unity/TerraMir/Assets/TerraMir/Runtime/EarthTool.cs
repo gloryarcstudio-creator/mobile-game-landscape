@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U475";
+        public const string Cycle = "U476";
 
         public LandView View;
         public CameraRig Rig;
@@ -398,6 +398,18 @@ namespace TerraMir
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
             if (View.Loaded) AwayToast(0, toastMsg == null ? 0 : 4);   // step U464: what the tills earned while the game was closed
+        }
+
+        // step U476: once a second, a till that has just filled up during play is pointed out
+        int fullSeen = -1; float fullCheck;
+        void FullTillWatch()
+        {
+            if (Time.unscaledTime < fullCheck) return;
+            fullCheck = Time.unscaledTime + 1f;
+            var campaign = View.Sites.Campaign; if (!campaign.Active) return;
+            int full = campaign.FullVenues(View.Sites.NowSeconds());
+            if (fullSeen >= 0 && full > fullSeen && !campaignOpen) Toast(IslandCampaign.FullNote(full), false, 4.2f);
+            fullSeen = full;
         }
 
         // step U475: the port bank's button says how many seals it holds
@@ -785,6 +797,7 @@ namespace TerraMir
         void Update()
         {
             LaterToasts();
+            FullTillWatch();
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
