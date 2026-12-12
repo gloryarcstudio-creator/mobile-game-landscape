@@ -90,6 +90,13 @@ namespace TerraMir.Tests
             Assert.AreEqual("Касса полна: доход стоит, заберите выручку.", town.Campaign.NextText(b, 20000));
         }
 
+        [Test] public void LeisureListMarksUpgrades()
+        {
+            Assert.AreEqual(" · ×2", IslandCampaign.LevelTag(2, 0));
+            Assert.AreEqual(" · можно улучшить", IslandCampaign.LevelTag(1, IslandCampaign.FestivalUpgrade));
+            Assert.AreEqual("", IslandCampaign.LevelTag(1, IslandCampaign.FestivalUpgrade - 1));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

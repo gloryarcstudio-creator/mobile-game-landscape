@@ -163,6 +163,8 @@ namespace TerraMir.Core
         public int Ready(long now) => town.List.FindAll(b=>Batches(b,now)>0).Count;
         public int CollectAll(){int sum=0;foreach(var b in town.List.ToArray())if(Venue(b.T)!=null)sum+=Collect(b);return sum;}
         public const int FestivalUpgrade=14;
+        // step U468: the Досуг list marks upgraded places and those the coins can upgrade now
+        public static string LevelTag(int lvl,int coins) => lvl>=2 ? " · ×2" : coins>=FestivalUpgrade ? " · можно улучшить" : "";
         public bool Improve(Building b)
         {
             if(b==null || !town.List.Contains(b) || Venue(b.T)==null || !b.Done || b.Ruin || b.Lvl!=1 || town.Stock.Coins<FestivalUpgrade)return false;

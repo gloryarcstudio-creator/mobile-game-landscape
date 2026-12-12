@@ -74,7 +74,7 @@ namespace TerraMir
                 }
                 foreach(var b in town.List) {
                     var v=IslandCampaign.Venue(b.T);if(v==null || !b.Done || b==venueSelected) continue;
-                    int tb=campaign.Batches(b,town.NowSeconds());if(Action(v.Name+" · в кассе "+tb+" из 3"+(tb>=3?" · полна":""))) {venueSelected=b;campaignScroll=Vector2.zero;}
+                    int tb=campaign.Batches(b,town.NowSeconds());if(Action(v.Name+" · в кассе "+tb+" из 3"+(tb>=3?" · полна":"")+IslandCampaign.LevelTag(b.Lvl,town.Stock.Coins))) {venueSelected=b;campaignScroll=Vector2.zero;}
                 }
                 foreach(var v in IslandCampaign.Venues){
                     string why=campaign.VenueLock(v);Line(v.Name+" · "+v.Offer);
