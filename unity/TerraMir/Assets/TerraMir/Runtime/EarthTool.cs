@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U477";
+        public const string Cycle = "U478";
 
         public LandView View;
         public CameraRig Rig;
@@ -635,6 +635,7 @@ namespace TerraMir
             }
             if (k == "office") { View.Folk.Bay.StartOffice(); return; }
             if (k == "journal") { OpenJournal(); return; }
+            if (k == "campaign") { OpenCampaign(0); return; }   // step U478
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
         }
 

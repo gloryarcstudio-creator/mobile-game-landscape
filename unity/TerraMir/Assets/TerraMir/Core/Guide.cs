@@ -41,6 +41,12 @@ namespace TerraMir.Core
             }
             if (!bay.HasProject) return new[] { "Большая гавань", "Маршрут открыт. Можно заложить портовую контору у причала: 10 камня, 10 минут. Стройка продолжится после выхода.", "Заложить · 10 камня", "office" };
             if (!bay.ProjectDone) return new[] { "Портовая контора", "До открытия осталось " + bay.OfficeMinutes() + " мин. Пока идёт работа, можно строить жильё и благоустраивать улицы.", "Показать гавань", "port" };
+            // step U478: in campaign worlds the last card follows the campaign's next goal
+            if (sites.Campaign.Active && !sites.Campaign.FestivalHeld)
+            {
+                string miss = sites.Campaign.Missing();
+                return new[] { IslandCampaign.Chapters[sites.Campaign.Stage], sites.Campaign.NextGoal + (miss.Length > 0 ? ". " + miss : ""), "Открыть кампанию", "campaign" };
+            }
             return new[] { "Гавань открыта", "Рыбаки возвращаются с уловом. Посмотрите другие берега, продолжайте стройку и открывайте земли из журнала поселения.", "Открыть журнал поселения", "journal" };
         }
 
