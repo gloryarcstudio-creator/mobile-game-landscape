@@ -125,6 +125,13 @@ namespace TerraMir.Tests
             Assert.AreEqual(before + 54, town.Stock.Coins);
         }
 
+        [Test] public void FestivalGoalCountsFoodAndSeals()
+        {
+            var town = OpenTown();
+            town.Stock.Food = 5; town.Stock.Seals = 3;
+            StringAssert.EndsWith("еда 5/12  ·  марки 2/2", town.Campaign.FestivalGoal());
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

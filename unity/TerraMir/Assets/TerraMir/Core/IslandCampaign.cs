@@ -116,7 +116,8 @@ namespace TerraMir.Core
             int lands=0;for(int k=1;k<town.Lands.Open.Length;k++)if(town.Lands.LandOpen(k))lands++;
             int wonders=(Known(0)?1:0)+(Known(1)?1:0)+(Known(2)?1:0);
             int venues=town.List.FindAll(b=>b.Done && !b.Ruin && Venue(b.T)!=null).Count;
-            return "Земли "+lands+"/8  ·  памятники "+wonders+"/3  ·  места досуга "+Math.Min(venues,4)+"/4";
+            return "Земли "+lands+"/8  ·  памятники "+wonders+"/3  ·  места досуга "+Math.Min(venues,4)+"/4"
+                +"  ·  еда "+Math.Min(town.Stock.Food,12)+"/12  ·  марки "+Math.Min(town.Stock.Seals,2)+"/2";   // step U484: the feast's own price too
         }
         public bool CanCelebrate => Active && !FestivalHeld && Stage==4 && Array.IndexOf(town.Lands.Open,false)<0 && Discoveries==7
             && town.List.FindAll(b=>b.Done && !b.Ruin && Venue(b.T)!=null).Count>=4 && town.Stock.Food>=12 && town.Stock.Seals>=2;
