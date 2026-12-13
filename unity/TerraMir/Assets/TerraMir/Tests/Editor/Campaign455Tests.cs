@@ -137,8 +137,8 @@ namespace TerraMir.Tests
         {
             var town = OpenTown();
             town.Campaign.Stage = 2;
-            var hall = town.List[0];
-            town.List.Add(new Building { T = "pier", I = hall.I, J = hall.J, Done = true });
+            int c = 0; while (town.Lands.Hidden(c)) c++;   // any cell out of the clouds
+            town.List.Add(new Building { T = "pier", I = c % town.Land.W, J = c / town.Land.W, Done = true });
             var voyage = new Voyage(town.Land, town.Lands, town, town.Stock, null);
             int k = voyage.NextLand(), fare = voyage.Fare(k);
             town.Stock.Coins = fare - 3; town.Stock.Food = 4;
