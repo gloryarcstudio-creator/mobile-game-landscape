@@ -132,6 +132,25 @@ namespace TerraMir.Tests
             StringAssert.EndsWith("еда 5/12  ·  марки 2/2", town.Campaign.FestivalGoal());
         }
 
+        // U471: a charter boat says exactly what is short
+        [Test] public void CharterSaysWhatIsShort()
+        {
+            var town = OpenTown();
+            town.Campaign.Stage = 2;
+            var hall = town.List[0];
+            town.List.Add(new Building { T = "pier", I = hall.I, J = hall.J, Done = true });
+            var voyage = new Voyage(town.Land, town.Lands, town, town.Stock, null);
+            int k = voyage.NextLand(), fare = voyage.Fare(k);
+            town.Stock.Coins = fare - 3; town.Stock.Food = 4;
+            Assert.AreEqual("Нужно " + fare + " монет и 4 еды · не хватает 3 монет", voyage.CharterReason(k));
+            town.Stock.Coins = fare; town.Stock.Food = 1;
+            Assert.AreEqual("Нужно " + fare + " монет и 4 еды · не хватает 3 еды", voyage.CharterReason(k));
+            town.Stock.Coins = fare - 1;
+            Assert.AreEqual("Нужно " + fare + " монет и 4 еды · не хватает 1 монеты и 3 еды", voyage.CharterReason(k));
+            town.Stock.Food = 4; town.Stock.Coins = fare;
+            Assert.AreEqual("", voyage.CharterReason(k));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

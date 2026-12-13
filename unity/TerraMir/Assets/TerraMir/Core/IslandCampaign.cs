@@ -138,6 +138,7 @@ namespace TerraMir.Core
         public int FullVenues(long now) => town.List.FindAll(b=>Batches(b,now)>=3).Count;
         // step U464: what the leisure tills earned while the game was closed, and the note shown on return
         public int Waiting(long now){int sum=0;foreach(var b in town.List){var v=Venue(b.T);if(v!=null)sum+=Batches(b,now)*v.Coins*b.Lvl;}return sum;}
+        public static string CoinGen(int n) => n%10==1 && n%100!=11 ? "монеты" : "монет";   // step U485: «не хватает 1 монеты / 3 монет»
         public static string CoinWord(int n){int t=n%100,o=n%10;return t>=11&&t<=14 ? "монет" : o==1 ? "монета" : o>=2&&o<=4 ? "монеты" : "монет";}
         public static string AwayNote(int coins,int full) => coins<=0 ? "" : "Пока вас не было, в кассах досуга набралось "+coins+" "+CoinWord(coins)+(full>0 ? (full==1 ? ", одна касса полна" : ", полных касс: "+full) : "")+". Заберите выручку во вкладке «Досуг»";
         public static string FullNote(int n) => n==0 ? "" : (n==1 ? "Касса одного места досуга полна" : "Кассы полны у "+n+" мест досуга")+": доход стоит, заберите выручку во вкладке «Досуг»";
