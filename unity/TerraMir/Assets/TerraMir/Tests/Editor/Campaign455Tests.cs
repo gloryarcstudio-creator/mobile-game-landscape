@@ -56,6 +56,10 @@ namespace TerraMir.Tests
             Assert.AreEqual("Пока вас не было, в кассах досуга набралось 54 монеты, одна касса полна. Заберите выручку во вкладке «Досуг»",
                 IslandCampaign.AwayNote(held, town.Campaign.FullVenues(20000)));
             Assert.AreEqual("", IslandCampaign.AwayNote(0, 0));
+            Assert.AreEqual("Пока вас не было, в кассах досуга набралось 54 монеты, одна касса полна, в банке марок: 2. Заберите выручку во вкладке «Досуг»",
+                IslandCampaign.AwayNote(54, 1, 2));
+            Assert.AreEqual("Пока вас не было, в портовом банке готово марок: 1. Заберите их у банка", IslandCampaign.AwayNote(0, 0, 1));
+            Assert.AreEqual("", IslandCampaign.AwayNote(0, 0, 0));
             Assert.AreEqual("монета", IslandCampaign.CoinWord(21));
             Assert.AreEqual("монет", IslandCampaign.CoinWord(12));
             Assert.AreEqual("монет", IslandCampaign.CoinWord(115));

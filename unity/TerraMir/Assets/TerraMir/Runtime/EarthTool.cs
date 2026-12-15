@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U485";
+        public const string Cycle = "U486";
 
         public LandView View;
         public CameraRig Rig;
@@ -397,7 +397,7 @@ namespace TerraMir
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
-            if (View.Loaded) AwayToast(0, toastMsg == null ? 0 : 4);   // step U464: what the tills earned while the game was closed
+            if (View.Loaded) AwayToast(0, toastMsg == null ? 0 : 4, true);   // step U464: what the tills earned while the game was closed
         }
 
         // step U476: once a second, a till that has just filled up during play is pointed out
@@ -417,19 +417,20 @@ namespace TerraMir
 
         // step U464: on return (a loaded save, or the app back from the background) say what the leisure tills hold
         int awayHeld = -1;
-        void AwayToast(int before, float delay)
+        void AwayToast(int before, float delay, bool fromLoad)
         {
             var campaign = View.Sites.Campaign; if (!campaign.Active) return;
             long now = View.Sites.NowSeconds(); int held = campaign.Waiting(now);
-            if (held <= before) return;
-            string note = IslandCampaign.AwayNote(held, campaign.FullVenues(now));
+            int seals = View.Sites.ReadySeals(now);   // step U486
+            if (held <= before && !(fromLoad && seals > 0)) return;   // on resume only new coins speak
+            string note = IslandCampaign.AwayNote(held, campaign.FullVenues(now), seals);
             later.Add(new LaterToast { At = Time.unscaledTime + delay, Secs = 5.2f, Msg = note, Queued = false });
         }
         void OnApplicationPause(bool paused)
         {
             if (View == null || View.Sites == null || !View.Sites.Campaign.Active) return;
             if (paused) awayHeld = View.Sites.Campaign.Waiting(View.Sites.NowSeconds());
-            else if (awayHeld >= 0) { AwayToast(awayHeld, .5f); awayHeld = -1; }
+            else if (awayHeld >= 0) { AwayToast(awayHeld, .5f, false); awayHeld = -1; }
         }
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)

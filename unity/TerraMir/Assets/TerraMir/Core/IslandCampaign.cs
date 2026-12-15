@@ -140,6 +140,9 @@ namespace TerraMir.Core
         public int Waiting(long now){int sum=0;foreach(var b in town.List){var v=Venue(b.T);if(v!=null)sum+=Batches(b,now)*v.Coins*b.Lvl;}return sum;}
         public static string CoinGen(int n) => n%10==1 && n%100!=11 ? "монеты" : "монет";   // step U485: «не хватает 1 монеты / 3 монет»
         public static string CoinWord(int n){int t=n%100,o=n%10;return t>=11&&t<=14 ? "монет" : o==1 ? "монета" : o>=2&&o<=4 ? "монеты" : "монет";}
+        // step U486: the port bank's seals join the note on return
+        public static string AwayNote(int coins,int full,int seals) => coins<=0 && seals<=0 ? "" : coins<=0 ? "Пока вас не было, в портовом банке готово марок: "+seals+". Заберите их у банка"
+            : AwayNote(coins,full).Replace(". Заберите выручку", (seals>0 ? ", в банке марок: "+seals : "")+". Заберите выручку");
         public static string AwayNote(int coins,int full) => coins<=0 ? "" : "Пока вас не было, в кассах досуга набралось "+coins+" "+CoinWord(coins)+(full>0 ? (full==1 ? ", одна касса полна" : ", полных касс: "+full) : "")+". Заберите выручку во вкладке «Досуг»";
         public static string FullNote(int n) => n==0 ? "" : (n==1 ? "Касса одного места досуга полна" : "Кассы полны у "+n+" мест досуга")+": доход стоит, заберите выручку во вкладке «Досуг»";
         // step U459: how many coins a greyed-out campaign button still lacks, "" when there are enough
