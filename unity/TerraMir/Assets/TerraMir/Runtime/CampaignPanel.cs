@@ -104,6 +104,8 @@ namespace TerraMir
                     bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто"+campaign.LandTag(k):k==next?" · следующий берег":" · за облаками"),true);
                     if(open) {
                         if(Action("Посмотреть остров")){campaignOpen=false;Rig.FlyTo((float)Voyage.LANDS[k].Cx,(float)Voyage.LANDS[k].Cz,29);}
+                        var landSite=campaign.FirstSite(k);   // step U492: one tap to the land's building site
+                        if(landSite!=null && Action("Показать стройку")){campaignOpen=false;Rig.FlyTo(landSite.I+1,landSite.J+1,18);}
                         if(Action("Выбрать участок для дома")){
                             if(campaign.FindPlot(k,out int hx,out int hz))
                             {

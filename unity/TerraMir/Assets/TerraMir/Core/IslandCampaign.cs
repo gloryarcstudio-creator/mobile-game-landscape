@@ -201,6 +201,7 @@ namespace TerraMir.Core
         public int HousesOn(int region){int n=0;foreach(var b in town.List)if(b.T=="house" && b.Done && town.Land.Inb(b.I,b.J) && town.Land.Region[town.Land.Idx(b.I,b.J)]==region)n++;return n;}
         // step U491: and the building sites standing there
         public int SitesOn(int region){int n=0;foreach(var b in town.List)if(!b.Done && !b.Ruin && town.Land.Inb(b.I,b.J) && town.Land.Region[town.Land.Idx(b.I,b.J)]==region)n++;return n;}
+        public Building FirstSite(int region) => town.List.Find(b=>!b.Done && !b.Ruin && town.Land.Inb(b.I,b.J) && town.Land.Region[town.Land.Idx(b.I,b.J)]==region);   // step U492
         public string LandTag(int region){int s=SitesOn(region);return " · домов: "+HousesOn(region)+(s>0?" · строится: "+s:"");}
         public bool FindPlot(int region,out int x,out int z)
         {
