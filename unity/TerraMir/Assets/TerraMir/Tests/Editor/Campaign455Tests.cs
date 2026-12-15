@@ -155,6 +155,15 @@ namespace TerraMir.Tests
             Assert.AreEqual("", voyage.CharterReason(k));
         }
 
+        [Test] public void IslandsTabCountsHousesPerLand()
+        {
+            var town = OpenTown();
+            int c = 0; while (town.Land.Region[c] != 0) c++;
+            town.List.Add(new Building { T = "house", I = c % town.Land.W, J = c / town.Land.W, Done = true });
+            town.List.Add(new Building { T = "house", I = c % town.Land.W, J = c / town.Land.W, Done = false });
+            Assert.AreEqual(1, town.Campaign.HousesOn(0));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

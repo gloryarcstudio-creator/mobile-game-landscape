@@ -197,6 +197,8 @@ namespace TerraMir.Core
             if(!Active || !(Venue(kind)!=null || kind=="house" || kind=="bayForest" || kind=="bayStone" || kind=="bayAttic" || kind=="bayForest2" || kind=="bayStone2"))return false;
             int k=town.Land.Region[town.Land.Idx(i,j)];return k!=0 && town.Lands.LandOpen(k);
         }
+        // step U490: the islands tab counts each open land's finished houses
+        public int HousesOn(int region){int n=0;foreach(var b in town.List)if(b.T=="house" && b.Done && town.Land.Inb(b.I,b.J) && town.Land.Region[town.Land.Idx(b.I,b.J)]==region)n++;return n;}
         public bool FindPlot(int region,out int x,out int z)
         {
             x=z=-1;if(region<1 || region>8 || !town.Lands.LandOpen(region))return false;
