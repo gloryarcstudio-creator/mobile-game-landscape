@@ -162,6 +162,7 @@ namespace TerraMir.Tests
             town.List.Add(new Building { T = "house", I = c % town.Land.W, J = c / town.Land.W, Done = true });
             town.List.Add(new Building { T = "house", I = c % town.Land.W, J = c / town.Land.W, Done = false });
             Assert.AreEqual(1, town.Campaign.HousesOn(0));
+            Assert.AreEqual(" · домов: 1 · строится: 1", town.Campaign.LandTag(0));
         }
 
         [Test] public void OpeningAnIslandRevealsItsSingleReward()

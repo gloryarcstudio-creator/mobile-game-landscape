@@ -101,7 +101,7 @@ namespace TerraMir
                 Line("Изучено памятников: "+campaign.KnownCount+" из "+IslandCampaign.Wonders.Length);   // step U470
                 if(voyage.St!="none" || voyage.Pend!=0) Line("Корабль выполняет рейс",true);
                 foreach(int k in Voyage.ORDER) {
-                    bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто · домов: "+campaign.HousesOn(k):k==next?" · следующий берег":" · за облаками"),true);
+                    bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто"+campaign.LandTag(k):k==next?" · следующий берег":" · за облаками"),true);
                     if(open) {
                         if(Action("Посмотреть остров")){campaignOpen=false;Rig.FlyTo((float)Voyage.LANDS[k].Cx,(float)Voyage.LANDS[k].Cz,29);}
                         if(Action("Выбрать участок для дома")){
