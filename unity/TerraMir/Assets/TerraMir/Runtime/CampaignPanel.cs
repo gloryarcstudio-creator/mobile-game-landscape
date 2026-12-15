@@ -119,7 +119,7 @@ namespace TerraMir
                         string why=voyage.CharterReason(k);
                         if(why!="")Line(why);
                         if(Action("Отправить лодку · "+voyage.Fare(k)+" монет и 4 еды",why=="")) {
-                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась в путь",false,4f);}else Toast(error,true,4f);
+                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась к берегу «"+Voyage.LANDS[k].Name+"»",false,4f);   /* step U496 */}else Toast(error,true,4f);
                         }
                     }
                     for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+campaign.WonderTag(i))) {selectedWonder=i;campaignScroll=Vector2.zero;}
