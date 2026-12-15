@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U488";
+        public const string Cycle = "U489";
 
         public LandView View;
         public CameraRig Rig;
@@ -401,7 +401,7 @@ namespace TerraMir
         }
 
         // step U476: once a second, a till that has just filled up during play is pointed out
-        int fullSeen = -1; float fullCheck;
+        int fullSeen = -1, bankSeen = -1; float fullCheck;
         void FullTillWatch()
         {
             if (Time.unscaledTime < fullCheck) return;
@@ -410,6 +410,9 @@ namespace TerraMir
             int full = campaign.FullVenues(View.Sites.NowSeconds());
             if (fullSeen >= 0 && full > fullSeen && !campaignOpen) Toast(IslandCampaign.FullNote(full), false, 4.2f);
             fullSeen = full;
+            bool bankFull = View.Sites.ReadySeals(View.Sites.NowSeconds()) >= 2;   // step U489: the port bank holds two seals and stops
+            if (bankFull && bankSeen == 0 && !campaignOpen) Toast("Портовый банк полон: заберите марки, чтобы он продолжил работу", false, 4.2f);
+            bankSeen = bankFull ? 1 : 0;
         }
 
         // step U475: the port bank's button says how many seals it holds
