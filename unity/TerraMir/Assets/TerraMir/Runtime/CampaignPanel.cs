@@ -47,7 +47,7 @@ namespace TerraMir
                 if(campaign.Stage<4)Line("Следующий этап откроет: "+IslandCampaign.Unlocks(campaign.Stage+1));   // step U473
                 Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
                 Line("Жителей: "+View.Folk.People.Count+"   ·   свободных: "+View.Folk.FreeFolk());   // step U493: who can build and work
-                Line("Время в поселении: "+(int)(View.Folk.Journal.PlayT/60)+" мин");
+                Line("Время в поселении: "+IslandCampaign.PlayTime(View.Folk.Journal.PlayT));   // step U494
                 Line("Работа с землёй",true);
                 string[] terrain={"Доступна кромка мелководья. Первый дом откроет низкие террасы.","Низкие террасы и ближайшая кромка воды.","Средние террасы и три клетки от естественного берега.","Все слои и до пяти клеток от берега."};
                 Line(terrain[Mathf.Min(3,campaign.Stage)]);

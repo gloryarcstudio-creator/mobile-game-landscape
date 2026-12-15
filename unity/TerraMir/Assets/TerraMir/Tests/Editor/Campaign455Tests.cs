@@ -166,6 +166,12 @@ namespace TerraMir.Tests
             Assert.AreSame(town.List[town.List.Count - 1], town.Campaign.FirstSite(0));
         }
 
+        [Test] public void PlayTimeShowsHours()
+        {
+            Assert.AreEqual("59 мин", IslandCampaign.PlayTime(59 * 60 + 30));
+            Assert.AreEqual("1 ч 25 мин", IslandCampaign.PlayTime(85 * 60));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();
