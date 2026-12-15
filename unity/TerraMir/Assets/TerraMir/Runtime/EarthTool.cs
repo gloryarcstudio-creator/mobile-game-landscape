@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U487";
+        public const string Cycle = "U488";
 
         public LandView View;
         public CameraRig Rig;
@@ -1246,7 +1246,8 @@ namespace TerraMir
                     bool locked = View.Sites.LockReason(kind).Length > 0;
                     if (locked && kind != "teahouse" && kind != "portbank" && (IslandCampaign.Venue(kind)==null || IslandCampaign.Venue(kind).Stage>View.Sites.Campaign.Stage)) continue;
                     var d = Construction.Kinds[kind];
-                    string t = d.Name + (locked ? " · условия" : " · " + Construction.CostText(kind));
+                    string why = locked ? View.Sites.LockReason(kind) : "";   // step U488: a short reason instead of «условия»
+                    string t = d.Name + (locked ? " · " + (View.Sites.Campaign.Active && why.Length <= 34 ? why.Substring(0, 1).ToLower() + why.Substring(1) : "условия") : " · " + Construction.CostText(kind));
                     string shortBy = !locked && View.Sites.Campaign.Active ? View.Sites.ShortText(kind) : "";   // step U463
                     if (shortBy.Length > 0) t += " · " + shortBy;
                     var pic = sites != null ? sites.Preview(kind) : null;   // step U482: the building's picture at the button's left
