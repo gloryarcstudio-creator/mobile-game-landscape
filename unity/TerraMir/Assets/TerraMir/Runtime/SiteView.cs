@@ -375,11 +375,20 @@ namespace TerraMir
             return null;
         }
 
+        // step U498: a phone can drop render textures' contents while the game sits in the background,
+        // so the pictures are drawn again when it comes back
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) return;
+            foreach (var p in previews) if (p.Value != null && !previewAsked.Contains(p.Key)) previewAsked.Add(p.Key);
+        }
+
         void DrawPreviews()
         {
             for (int n = 0; n < 3 && previewAsked.Count > 0; n++)
             {
                 string kind = previewAsked[0]; previewAsked.RemoveAt(0);
+                if (previews.TryGetValue(kind, out var old) && old != null) { old.Release(); Destroy(old); }
                 previews[kind] = DrawPreview(kind);
             }
         }
