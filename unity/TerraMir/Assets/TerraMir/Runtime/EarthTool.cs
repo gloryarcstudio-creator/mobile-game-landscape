@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U499";
+        public const string Cycle = "U500";
 
         public LandView View;
         public CameraRig Rig;
@@ -1343,10 +1343,10 @@ namespace TerraMir
                 {
                     var sites0 = View.Sites;
                     string fast = "Готово сейчас · " + sites0.SkipCost(selB) + " " + IslandCampaign.CoinWord(sites0.SkipCost(selB));
-                    string adText = "Реклама: −15 мин · " + sites0.AdsLeft + " из " + Construction.AdsPerDay;
+                    string adText = "Реклама: −30 мин · " + sites0.AdsLeft + " из " + Construction.AdsPerDay;
                     float fw = W(fast), aw = W(adText), sy = by - 46 * u;
                     if (Button(new Rect(bx, sy, fw, 40 * u), fast, false, sites0.CanSkip(selB)) && sites0.Skip(selB)) { Toast("Стройка завершена за монеты", false); View.SaveNow(); }
-                    if (Button(new Rect(bx + fw + gap, sy, aw, 40 * u), adText, false, sites0.CanAdBoost(selB)) && sites0.AdBoost(selB)) { Toast(selB.Done ? "Стройка завершена" : "Стройка ускорена на 15 минут", false); View.SaveNow(); }
+                    if (Button(new Rect(bx + fw + gap, sy, aw, 40 * u), adText, false, sites0.CanAdBoost(selB)) && sites0.AdBoost(selB)) { Toast(selB.Done ? "Стройка завершена" : "Стройка ускорена на 30 минут", false); View.SaveNow(); }
                 }
                 float cy = by + (bh - 40 * u) * .5f;
                 if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true, (!bank || View.Sites.ReadySeals(View.Sites.NowSeconds()) > 0) && (!tea || View.Stock.Seals > 0)))

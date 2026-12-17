@@ -777,11 +777,11 @@ namespace TerraMir.Core
         }
 
         // ---------- step U499: build timers in campaign worlds, sped up with coins or a rewarded ad ----------
-        // Minutes by the prototype's build time: 3–4 → 1, 5 → 2, 6 → 3, 7 → 5, 10 → 15, 12 and more → 30.
+        // Glory's long timers (12-17): by the prototype's build time 3–4 → 10 min, 5 → 20 min, 6 → 30 min, 7 → 1 h, 10 → 2 h, 12 and more → 4 h.
         public static int TimerSeconds(string kind)
         {
             double t = Kinds.TryGetValue(kind, out var d) ? d.Time : 5;
-            return t <= 4 ? 60 : t <= 5 ? 120 : t <= 6 ? 180 : t <= 7 ? 300 : t <= 10 ? 900 : 1800;
+            return t <= 4 ? 600 : t <= 5 ? 1200 : t <= 6 ? 1800 : t <= 7 ? 3600 : t <= 10 ? 7200 : 14400;
         }
         double ClockProg(Building b, long now) => b.BuildSince <= 0 ? b.Prog : Math.Max(b.Prog, (now - b.BuildSince) / (double)TimerSeconds(b.T));
         public int LeftSeconds(Building b)
@@ -791,9 +791,14 @@ namespace TerraMir.Core
             if (b.BuildSince <= 0) return (int)Math.Ceiling((1 - b.Prog) * TimerSeconds(b.T));
             return (int)Math.Max(0, b.BuildSince + TimerSeconds(b.T) - now);
         }
-        public static string LeftText(int secs) => secs >= 60 ? (secs + 59) / 60 + " мин" : secs + " с";
-        // one coin a started minute left
-        public int SkipCost(Building b) => Math.Max(1, (LeftSeconds(b) + 59) / 60);
+        public static string LeftText(int secs)
+        {
+            if (secs < 60) return secs + " с";
+            int m = (secs + 59) / 60;
+            return m < 60 ? m + " мин" : m / 60 + " ч" + (m % 60 > 0 ? " " + m % 60 + " мин" : "");
+        }
+        // one coin for each started ten minutes left
+        public int SkipCost(Building b) => Math.Max(1, (LeftSeconds(b) + 599) / 600);
         public bool CanSkip(Building b) => Campaign.Active && b != null && !b.Done && !b.Ruin && List.Contains(b) && Stock.Coins >= SkipCost(b);
         public bool Skip(Building b)
         {
@@ -801,8 +806,8 @@ namespace TerraMir.Core
             Stock.Coins -= SkipCost(b);
             b.Prog = 1; Finish(b); return true;
         }
-        // a rewarded ad takes 15 minutes off; no ad network is in the game yet, so the button is a stand-in with the planned daily limit
-        public const int AdSkipSeconds = 900, AdsPerDay = 8;
+        // a rewarded ad takes 30 minutes off; no ad network is in the game yet, so the button is a stand-in with the planned daily limit
+        public const int AdSkipSeconds = 1800, AdsPerDay = 8;
         public int AdsDay, AdsUsed;   // the day (unix days) the count is for, and ads watched that day
         public int AdsLeft { get { long day = NowSeconds() / 86400; return day == AdsDay ? Math.Max(0, AdsPerDay - AdsUsed) : AdsPerDay; } }
         public bool CanAdBoost(Building b) => Campaign.Active && b != null && !b.Done && !b.Ruin && List.Contains(b) && AdsLeft > 0;
