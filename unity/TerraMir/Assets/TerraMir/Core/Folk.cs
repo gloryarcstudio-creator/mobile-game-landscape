@@ -869,6 +869,7 @@ namespace TerraMir.Core
             int n = f.CarryN + (r == "food" && Works("mill") ? 1 : 0) + (r == "stone" && Works("oldq") ? 1 : 0) + (r == "wood" && Works("lodge") ? 1 : 0)
                     + (r == "food" && rt == "farm" && Works("windmill") ? 1 : 0) + (r == "food" && rt == "fisher" && Works("light") ? 1 : 0)
                     + (r == "food" && rt == "gather" && Works("apiary") ? 1 : 0);
+            if (Sites != null) n = Sites.Boosted(r, n);   // step U501: double output for an hour
             Stock.Add(r, n);
             Gained?.Invoke(f, r, n);
             if (ResName.ContainsKey(r) && Stock.Get(r) >= StoreCap() && fullSaid.Add(r))   // furniture and cloth have no chip

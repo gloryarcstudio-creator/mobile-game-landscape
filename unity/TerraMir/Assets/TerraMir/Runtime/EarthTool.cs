@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U500";
+        public const string Cycle = "U501";
 
         public LandView View;
         public CameraRig Rig;
@@ -1133,7 +1133,8 @@ namespace TerraMir
                     float rowHeight = 28*u;
                     float innerWidth = iw-20*u;
                     var clip = new Rect(px,py,iw,panel.yMax-52*u-py);
-                    var content = new Rect(0,0,innerWidth,names.Length*rowHeight+42*u);
+                    bool boostRows = View.Sites.Campaign.Active;   // step U501: double output for coins or an ad
+                    var content = new Rect(0,0,innerWidth,names.Length*rowHeight+42*u+(boostRows?112*u:0));
                     stockScroll = GUI.BeginScrollView(clip,stockScroll,content);
                     for(int n=0;n<names.Length;n++)
                     {
@@ -1145,6 +1146,16 @@ namespace TerraMir
                     if(GUI.Button(new Rect(0,names.Length*rowHeight+3*u,innerWidth,35*u),"5 брёвен за 5 монет",btn) && View.Sites.Campaign.BuyTimber())
                         View.SaveNow();
                     GUI.enabled=wasEnabled;
+                    if(boostRows)
+                    {
+                        var s0=View.Sites; float by0=names.Length*rowHeight+42*u;
+                        GUI.Label(new Rect(0,by0,innerWidth,28*u),s0.OutputBoosted ? "Двойная добыча · осталось "+Construction.LeftText(s0.OutputBoostLeft) : "Двойная добыча на 1 ч: дерево, камень, еда, доски",label);
+                        GUI.enabled = wasEnabled && s0.CanBoostOutput && st.Coins>=Construction.OutputBoostCoins;
+                        if(GUI.Button(new Rect(0,by0+30*u,innerWidth,35*u),"+1 ч за "+Construction.OutputBoostCoins+" монет",btn) && s0.BuyOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
+                        GUI.enabled = wasEnabled && s0.CanBoostOutput && s0.AdsLeft>0;
+                        if(GUI.Button(new Rect(0,by0+70*u,innerWidth,35*u),"+1 ч за рекламу · "+s0.AdsLeft+" из "+Construction.AdsPerDay,btn) && s0.AdOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
+                        GUI.enabled=wasEnabled;
+                    }
                     GUI.EndScrollView();
                 }
                 else

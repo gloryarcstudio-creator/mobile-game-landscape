@@ -210,6 +210,29 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Stock.Coins);
         }
 
+        // U501: an hour of double output for coins or an ad
+        [Test] public void OutputBoostDoublesGatheringForAnHour()
+        {
+            var town = OpenTown();
+            long now = 200000; town.NowSeconds = () => now;
+            Assert.AreEqual(3, town.Boosted("wood", 3));
+            town.Stock.Coins = 9;
+            Assert.IsFalse(town.BuyOutputBoost());
+            town.Stock.Coins = 10;
+            Assert.IsTrue(town.BuyOutputBoost());
+            Assert.AreEqual(0, town.Stock.Coins);
+            Assert.AreEqual(6, town.Boosted("wood", 3));
+            Assert.AreEqual(1, town.Boosted("cloth", 1));
+            Assert.IsTrue(town.AdOutputBoost());
+            Assert.AreEqual(7200, town.OutputBoostLeft);
+            Assert.AreEqual(Construction.AdsPerDay - 1, town.AdsLeft);
+            Assert.IsTrue(town.AdOutputBoost()); Assert.IsTrue(town.AdOutputBoost());
+            Assert.IsFalse(town.CanBoostOutput, "four hours at most");
+            now += 4 * 3600;
+            Assert.IsFalse(town.OutputBoosted);
+            Assert.AreEqual(3, town.Boosted("food", 3));
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

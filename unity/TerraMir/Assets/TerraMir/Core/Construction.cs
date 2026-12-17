@@ -814,8 +814,7 @@ namespace TerraMir.Core
         public bool AdBoost(Building b)
         {
             if (!CanAdBoost(b)) return false;
-            int day = (int)(NowSeconds() / 86400); if (day != AdsDay) { AdsDay = day; AdsUsed = 0; }
-            AdsUsed++;
+            UseAd();
             long now = NowSeconds();
             if (b.BuildSince <= 0) b.BuildSince = now - (long)(b.Prog * TimerSeconds(b.T));
             b.BuildSince -= AdSkipSeconds;
@@ -823,6 +822,28 @@ namespace TerraMir.Core
             if (b.Prog >= 1) Finish(b);
             return true;
         }
+        void UseAd() { int day = (int)(NowSeconds() / 86400); if (day != AdsDay) { AdsDay = day; AdsUsed = 0; } AdsUsed++; }
+
+        // ---------- step U501: double output for an hour, for coins or a rewarded ad (campaign only) ----------
+        public const int OutputBoostSeconds = 3600, OutputBoostCoins = 10, OutputBoostMax = 4 * 3600;
+        public long OutputBoostUntil;   // unix seconds; 0 = none
+        public int OutputBoostLeft => Campaign.Active ? (int)Math.Max(0, OutputBoostUntil - NowSeconds()) : 0;
+        public bool OutputBoosted => OutputBoostLeft > 0;
+        public bool CanBoostOutput => Campaign.Active && OutputBoostLeft + OutputBoostSeconds <= OutputBoostMax;
+        void AddOutputBoost() { OutputBoostUntil = Math.Max(NowSeconds(), OutputBoostUntil) + OutputBoostSeconds; Version++; }
+        public bool BuyOutputBoost()
+        {
+            if (!CanBoostOutput || Stock.Coins < OutputBoostCoins) return false;
+            Stock.Coins -= OutputBoostCoins; AddOutputBoost(); return true;
+        }
+        public bool AdOutputBoost()
+        {
+            if (!CanBoostOutput || AdsLeft <= 0) return false;
+            UseAd(); AddOutputBoost(); return true;
+        }
+        // what a gatherer brings home: wood, stone, food and planks count twice while the boost runs
+        public int Boosted(string r, int n) => OutputBoosted && (r == "wood" || r == "stone" || r == "food" || r == "planks") ? 2 * n : n;
+
         // the clock goes on while nobody stands at the site: finish what is due (called each frame from TickCrews)
         public void TickClocks()
         {
