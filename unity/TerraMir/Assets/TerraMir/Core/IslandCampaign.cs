@@ -224,6 +224,7 @@ namespace TerraMir.Core
         public void TickCrews(double dt)
         {
             if(!Active || dt<=0)return;
+            town.TickClocks();   // step U499
             foreach(var b in town.List) if(!b.Done && b.LocalCrew && town.AddWork(b,Math.Min(dt,1))) town.Finish(b);
         }
     }

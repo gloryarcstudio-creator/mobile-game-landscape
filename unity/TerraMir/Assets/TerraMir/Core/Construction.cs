@@ -18,6 +18,7 @@ namespace TerraMir.Core
     {
         public long VenueSince;
         public bool LocalCrew;
+        public long BuildSince;      // step U499: campaign sites run on the clock from the first builder's work, 0 until then
         public string T;             // b.t
         public string Style;         // b.style: "cottage" for a house
         public int I, J;             // corner cell
@@ -764,8 +765,70 @@ namespace TerraMir.Core
         public bool AddWork(Building b, double dt)
         {
             if (b.Done) return true;
+            if (Campaign.Active)   // step U499: a campaign site, once started, keeps building by the clock, even with the game closed
+            {
+                long now = NowSeconds();
+                if (b.BuildSince <= 0) b.BuildSince = now;
+                b.Prog = Math.Min(1, ClockProg(b, now));
+                return b.Prog >= 1;
+            }
             b.Prog += dt / (Kinds[b.T].Time * BUILD_K) * (WorksAs("stable") ? 1.25 : 1);   // the stable's cart brings the materials (step U94)
             return b.Prog >= 1;
+        }
+
+        // ---------- step U499: build timers in campaign worlds, sped up with coins or a rewarded ad ----------
+        // Minutes by the prototype's build time: 3–4 → 1, 5 → 2, 6 → 3, 7 → 5, 10 → 15, 12 and more → 30.
+        public static int TimerSeconds(string kind)
+        {
+            double t = Kinds.TryGetValue(kind, out var d) ? d.Time : 5;
+            return t <= 4 ? 60 : t <= 5 ? 120 : t <= 6 ? 180 : t <= 7 ? 300 : t <= 10 ? 900 : 1800;
+        }
+        double ClockProg(Building b, long now) => b.BuildSince <= 0 ? b.Prog : Math.Max(b.Prog, (now - b.BuildSince) / (double)TimerSeconds(b.T));
+        public int LeftSeconds(Building b)
+        {
+            if (b.Done || !Campaign.Active) return 0;
+            long now = NowSeconds();
+            if (b.BuildSince <= 0) return (int)Math.Ceiling((1 - b.Prog) * TimerSeconds(b.T));
+            return (int)Math.Max(0, b.BuildSince + TimerSeconds(b.T) - now);
+        }
+        public static string LeftText(int secs) => secs >= 60 ? (secs + 59) / 60 + " мин" : secs + " с";
+        // one coin a started minute left
+        public int SkipCost(Building b) => Math.Max(1, (LeftSeconds(b) + 59) / 60);
+        public bool CanSkip(Building b) => Campaign.Active && b != null && !b.Done && !b.Ruin && List.Contains(b) && Stock.Coins >= SkipCost(b);
+        public bool Skip(Building b)
+        {
+            if (!CanSkip(b)) return false;
+            Stock.Coins -= SkipCost(b);
+            b.Prog = 1; Finish(b); return true;
+        }
+        // a rewarded ad takes 15 minutes off; no ad network is in the game yet, so the button is a stand-in with the planned daily limit
+        public const int AdSkipSeconds = 900, AdsPerDay = 8;
+        public int AdsDay, AdsUsed;   // the day (unix days) the count is for, and ads watched that day
+        public int AdsLeft { get { long day = NowSeconds() / 86400; return day == AdsDay ? Math.Max(0, AdsPerDay - AdsUsed) : AdsPerDay; } }
+        public bool CanAdBoost(Building b) => Campaign.Active && b != null && !b.Done && !b.Ruin && List.Contains(b) && AdsLeft > 0;
+        public bool AdBoost(Building b)
+        {
+            if (!CanAdBoost(b)) return false;
+            int day = (int)(NowSeconds() / 86400); if (day != AdsDay) { AdsDay = day; AdsUsed = 0; }
+            AdsUsed++;
+            long now = NowSeconds();
+            if (b.BuildSince <= 0) b.BuildSince = now - (long)(b.Prog * TimerSeconds(b.T));
+            b.BuildSince -= AdSkipSeconds;
+            b.Prog = Math.Min(1, ClockProg(b, now)); Version++;
+            if (b.Prog >= 1) Finish(b);
+            return true;
+        }
+        // the clock goes on while nobody stands at the site: finish what is due (called each frame from TickCrews)
+        public void TickClocks()
+        {
+            if (!Campaign.Active) return;
+            long now = NowSeconds();
+            foreach (var b in List.ToArray())
+            {
+                if (b.Done || b.Ruin || b.BuildSince <= 0) continue;
+                b.Prog = Math.Min(1, ClockProg(b, now));
+                if (b.Prog >= 1) Finish(b);
+            }
         }
 
         // finishBuilding(k)
@@ -843,7 +906,7 @@ namespace TerraMir.Core
             string miss = Lack(r[0], r[1], r[2]);
             if (miss.Length > 0) { Toast?.Invoke(miss, true); return false; }
             Stock.Wood -= r[0]; Stock.Planks -= r[1]; Stock.Stone -= r[2];
-            b.Ruin = false; b.Done = false; b.Prog = 0; b.Nb = 0; b.Pop = -1;
+            b.Ruin = false; b.Done = false; b.Prog = 0; b.BuildSince = 0; b.Nb = 0; b.Pop = -1;
             Version++;
             Toast?.Invoke("Восстановление начато", false);
             Folk?.Wake();
@@ -968,7 +1031,7 @@ namespace TerraMir.Core
             if (miss.Length > 0) { Toast?.Invoke(miss, true); return false; }
             Stock.Wood -= cost[0]; Stock.Planks -= cost[1]; Stock.Stone -= cost[2];
             b.KeepW = Folk != null ? Folk.ReleaseWorkers(b) : 0;
-            b.Lvl++; b.Done = false; b.Prog = 0; b.Nb = 0; b.Pop = -1;
+            b.Lvl++; b.Done = false; b.Prog = 0; b.BuildSince = 0; b.Nb = 0; b.Pop = -1;
             Version++;
             Toast?.Invoke("Перестройка начата", false);
             Folk?.Wake();
@@ -1048,7 +1111,7 @@ namespace TerraMir.Core
         {
             if (!Kinds.TryGetValue(b.T, out var d)) return "";
             if (b.Ruin) return d.Restore != null ? "Руины. Восстановление: " + CostText(d.Restore[0], d.Restore[1], d.Restore[2]) : "Руины";
-            if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%" + (Campaign.Active ? SiteWhy(b) : "");
+            if (!b.Done) return "Строится: " + Math.Round(b.Prog * 100, MidpointRounding.AwayFromZero) + "%" + (Campaign.Active ? (b.BuildSince > 0 ? " · осталось " + LeftText(LeftSeconds(b)) : SiteWhy(b)) : "");   // step U499
             var venue=IslandCampaign.Venue(b.T);
             if(venue!=null && b.Done) return venue.Offer+" · накоплено праздников: "+Campaign.Batches(b,NowSeconds())+" из 3"+(b.Lvl==2?" · двойной доход":Stock.Coins>=IslandCampaign.FestivalUpgrade?" · можно улучшить за "+IslandCampaign.FestivalUpgrade+" монет":"")+   /* step U487 */(Campaign.NextText(b,NowSeconds()) is var next && next.Length>0 ? ". "+next : "");   // step U466
             if (b.T == "teahouse") return b.Lvl >= 2 ? "Летняя терраса открыта · уют +5" : "Уют +2. Летняя терраса даст ещё 3 уюта за одну портовую марку."+(Stock.Seals==0 && Campaign.Active ? " Марки дают портовый банк и изучение памятников." : "");   // step U477

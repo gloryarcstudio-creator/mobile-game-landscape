@@ -172,6 +172,39 @@ namespace TerraMir.Tests
             Assert.AreEqual("1 ч 25 мин", IslandCampaign.PlayTime(85 * 60));
         }
 
+        // U499: campaign sites run on the clock and can be sped up
+        [Test] public void CampaignSitesRunOnTheClockAndCanBeSpedUp()
+        {
+            var town = OpenTown();
+            long now = 100000; town.NowSeconds = () => now;
+            Assert.AreEqual(60, Construction.TimerSeconds("lumber"));
+            Assert.AreEqual(1800, Construction.TimerSeconds("school"));
+            var b = new Building { T = "school", I = 5, J = 5 };
+            town.List.Add(b);
+            Assert.IsFalse(town.AddWork(b, .1));
+            Assert.AreEqual(now, b.BuildSince);
+            now += 900;
+            town.TickClocks();
+            Assert.AreEqual(.5, b.Prog, 1e-9);
+            Assert.AreEqual(900, town.LeftSeconds(b));
+            Assert.AreEqual(15, town.SkipCost(b));
+            Assert.AreEqual("15 мин", Construction.LeftText(900));
+            Assert.IsTrue(town.AdBoost(b));
+            Assert.IsTrue(b.Done);
+            Assert.AreEqual(Construction.AdsPerDay - 1, town.AdsLeft);
+
+            var c = new Building { T = "school", I = 9, J = 5 };
+            town.List.Add(c);
+            town.AddWork(c, .1);
+            town.Stock.Coins = 29;
+            Assert.AreEqual(30, town.SkipCost(c));
+            Assert.IsFalse(town.Skip(c));
+            town.Stock.Coins = 30;
+            Assert.IsTrue(town.Skip(c));
+            Assert.IsTrue(c.Done);
+            Assert.AreEqual(0, town.Stock.Coins);
+        }
+
         [Test] public void OpeningAnIslandRevealsItsSingleReward()
         {
             var town = OpenTown();

@@ -30,6 +30,7 @@ namespace TerraMir.Core
         public bool newTier;          // b.newTier (step U100)
         public long venueSince;       // after the prototype's fields, so the JSON starts as the prototype's does
         public bool localCrew;
+        public long buildSince;       // step U499
     }
 
     [Serializable]
@@ -63,6 +64,7 @@ namespace TerraMir.Core
         public SavedBuilding[] b;
         public int wood, stone, food, planks, seals;
         public long bankSince;
+        public int adsDay, adsUsed;   // step U499: rewarded-ad stand-in count for the day
         public int campaignRevision, coins, chapter, wonders;
         public bool charter, festivalHeld;
         public int fu, cl;   // furniture and cloth (step U41)
@@ -106,7 +108,7 @@ namespace TerraMir.Core
             for (int k = 0; k < b.Length; k++)
             {
                 var x = sites.List[k];
-                b[k] = new SavedBuilding { venueSince=x.VenueSince, localCrew=x.LocalCrew, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
+                b[k] = new SavedBuilding { buildSince=x.BuildSince, venueSince=x.VenueSince, localCrew=x.LocalCrew, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
@@ -117,7 +119,7 @@ namespace TerraMir.Core
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
                 festivalHeld=sites.Campaign.FestivalHeld, campaignRevision=land.ArtRevision, coins=s.Coins, chapter=sites.Campaign.Stage, wonders=sites.Campaign.Discoveries,
-                seals = s.Seals, bankSince = sites.BankSince,
+                seals = s.Seals, bankSince = sites.BankSince, adsDay = sites.AdsDay, adsUsed = sites.AdsUsed,
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks, fu = s.Furn, cl = s.Cloth,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
@@ -224,7 +226,7 @@ namespace TerraMir.Core
             foreach (var x in s.b)
                 sites.List.Add(new Building
                 {
-                    VenueSince=x.venueSince, LocalCrew=x.localCrew, T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
+                    BuildSince=x.buildSince, VenueSince=x.venueSince, LocalCrew=x.localCrew, T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
                     Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
                 });
             sites.IndexBuildings();
@@ -253,6 +255,7 @@ namespace TerraMir.Core
                 }
             }
             st.Seals = Math.Max(0, s.seals);
+            sites.AdsDay = s.adsDay; sites.AdsUsed = s.adsUsed;   // step U499
             sites.BankSince = sites.WorksAs("portbank") ? (s.bankSince > 0 ? s.bankSince : sites.NowSeconds()) : 0;
             st.Furn = Math.Max(0, s.fu); st.Cloth = Math.Max(0, s.cl);
             lands.Found = s.found; lands.FoundC = s.fc; lands.FoundD = s.f4;
