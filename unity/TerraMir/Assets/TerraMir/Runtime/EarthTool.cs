@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U503";
+        public const string Cycle = "U504";
 
         public LandView View;
         public CameraRig Rig;
@@ -1398,7 +1398,7 @@ namespace TerraMir
                 GUI.Box(bar, GUIContent.none, box);
                 float yes = W("Готово"), no = W("Отмена");
                 labelBold.normal.textColor = lack.Length > 0 ? new Color(.72f, .24f, .17f) : IslandUI.Ink;
-                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), Construction.CostText(placeKind), labelBold);
+                GUI.Label(new Rect(bx + gap, by + 4 * u, bw - yes - no - 4 * gap, 22 * u), Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(Construction.TimerSeconds(placeKind)) : ""), labelBold);   // step U504: how long it will build
                 GUI.Label(new Rect(bx + gap, by + 24 * u, bw - yes - no - 4 * gap, 26 * u), placeWhy.Length == 0 ? d.Name + ": место подходит" : placeWhy, label);
                 if (Button(new Rect(bx + bw - yes - no - 2 * gap, by + 6 * u, no, bh - 12 * u), "Отмена")) CancelPlace();
                 if (Button(new Rect(bx + bw - yes - gap, by + 6 * u, yes, bh - 12 * u), "Готово", true, placeWhy.Length == 0 && lack.Length == 0)) ConfirmPlace();
