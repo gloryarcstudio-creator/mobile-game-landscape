@@ -1195,7 +1195,8 @@ namespace TerraMir.Core
                        + "Склад " + StoreCap() + " · жителей " + (Folk != null ? Folk.People.Count : 0) + " из " + PopCap() + " · уют " + Comfort() + " из " + need
                        + " · житель стоит " + FolkPrice() + " еды" + (VeryCozy() ? ". Очень уютно: +1 место в каждом доме" : hn > 0 ? ". Уют " + 2 * need + " даст +1 место в каждом доме" : "");
             }
-            if (b.T == "store") return "Все склады вместе вмещают " + StoreCap() + " каждого ресурса" + upText;   // step U37
+            if (b.T == "store") return "Все склады вместе вмещают " + StoreCap() + " каждого ресурса" + upText   // step U37
+                + (Campaign.Active ? ". Сейчас: дерево " + Stock.Wood + ", камень " + Stock.Stone + ", еда " + Stock.Food + ", доски " + Stock.Planks : "");   // step U516
             if (b.T == "market") return "Торговец меняет излишки";   // step U38
             if (b.T == "pier" && Campaign.Active)   // step U514: the pier says where the boat is
             {

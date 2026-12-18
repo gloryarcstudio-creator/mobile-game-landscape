@@ -127,6 +127,8 @@ namespace TerraMir.Tests
             var town = OpenTown();
             town.Campaign.Stage = 2;
             StringAssert.StartsWith("Этап «Поселковая площадь», 2 из 4 · Склад ", town.Info(new Building { T = "hall", I = 5, J = 5, Done = true }));
+            town.Stock.Wood = 34;   // U516: the store says what is in it
+            StringAssert.Contains(". Сейчас: дерево 34, камень ", town.Info(new Building { T = "store", I = 5, J = 5, Done = true }));
         }
 
         // U508: an ad doubles the tills once and counts against the day's ads
