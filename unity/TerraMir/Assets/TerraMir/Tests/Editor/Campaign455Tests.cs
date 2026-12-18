@@ -81,6 +81,37 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Campaign.Ready(20000));
         }
 
+        // U509: amber and the shop
+        [Test] public void AmberBuysGoods()
+        {
+            var town = OpenTown();
+            long now = 500000; town.NowSeconds = () => now;
+            Assert.AreEqual(AmberShop.StartAmber, town.Stock.Amber);
+            int coins = town.Stock.Coins;
+            Assert.IsNotNull(AmberShop.Buy(town, "coins"));
+            Assert.AreEqual(coins + 25, town.Stock.Coins);
+            Assert.AreEqual(0, town.Stock.Amber);
+            Assert.AreEqual("не хватает 6", AmberShop.Why(town, AmberShop.Good("crate")));
+            Assert.IsNull(AmberShop.Buy(town, "crate"));
+            Assert.IsTrue(AmberShop.AdAmberGift(town));
+            Assert.AreEqual(AmberShop.AdAmber, town.Stock.Amber);
+            AmberShop.TestPurchase(town);
+            Assert.AreEqual("нет строек", AmberShop.Why(town, AmberShop.Good("finish")));
+            var b = new Building { T = "school", I = 5, J = 5, BuildSince = now - 3600 };
+            town.List.Add(b);
+            Assert.AreEqual(6, AmberShop.Price(town, AmberShop.Good("finish")));   // 3 h left: 6 half-hours
+            int amber = town.Stock.Amber;
+            Assert.IsNotNull(AmberShop.Buy(town, "finish"));
+            Assert.IsTrue(b.Done);
+            Assert.AreEqual(amber - 6, town.Stock.Amber);
+            Assert.IsNotNull(AmberShop.Buy(town, "boost"));
+            Assert.AreEqual(4 * 3600, town.OutputBoostLeft);
+            Assert.AreEqual("уже идёт", AmberShop.Why(town, AmberShop.Good("boost")));
+            int wood = town.Stock.Wood;
+            Assert.IsNotNull(AmberShop.Buy(town, "crate"));
+            Assert.AreEqual(wood + 20, town.Stock.Wood);
+        }
+
         // U508: an ad doubles the tills once and counts against the day's ads
         [Test] public void AnAdDoublesTheTills()
         {
@@ -378,7 +409,7 @@ namespace TerraMir.Tests
             town.List.Add(new Building { T = "house", I = 10, J = 10, Done = true, Prog = 1 });
             town.Campaign.Advance();
             Assert.AreEqual(1, town.Campaign.Stage);
-            Assert.AreEqual("Первые соседи · монеты +4. Открыто: " + IslandCampaign.Unlocks(1), said);
+            Assert.AreEqual("Первые соседи · монеты +4, янтарь +3. Открыто: " + IslandCampaign.Unlocks(1), said);
             Assert.AreEqual("", IslandCampaign.Unlocks(5));
         }
 

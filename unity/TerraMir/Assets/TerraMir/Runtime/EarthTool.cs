@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U508";
+        public const string Cycle = "U509";
 
         public LandView View;
         public CameraRig Rig;
@@ -35,7 +35,8 @@ namespace TerraMir
         Camera cam;
 
         bool earthMode, clearMode, buildMode;
-        bool stocksOpen, settingsOpen;
+        bool stocksOpen, settingsOpen, shopOpen;   // shopOpen: step U509 «Лавка купца»
+        Vector2 shopScroll;
         Vector2 stockScroll;
         enum BuildTab { Homes, Work, Town, Paths }
         BuildTab buildTab;
@@ -1122,7 +1123,49 @@ namespace TerraMir
                 }
             }
             if (Button(new Rect(right-72*u, top, 72*u, 42*u), "Меню", settingsOpen))
-            { settingsOpen = !settingsOpen; stocksOpen = false; }
+            { settingsOpen = !settingsOpen; stocksOpen = shopOpen = false; }
+            if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U509: the amber shop
+            {
+                string shopText = "Лавка · янтарь " + st.Amber;
+                if (Button(new Rect(right-80*u-W(shopText), top, W(shopText), 42*u), shopText, shopOpen))
+                { shopOpen = !shopOpen; stocksOpen = settingsOpen = false; }
+            }
+            else shopOpen = false;
+            if (shopOpen)
+            {
+                drawn.Add(new Rect(0,0,Screen.width,Screen.height));
+                float sw = Mathf.Min(460*u,right-left), sh = Mathf.Min(470*u,bottom-top-58*u);
+                var sp = new Rect(right-sw,top+50*u,sw,sh); GUI.Box(sp,"",box);
+                float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
+                GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,labelBold); sy0+=32*u;
+                var town = View.Sites; float rowH = 66*u, inner = siw-20*u;
+                int rows = AmberShop.Goods.Length + 2;
+                var sclip = new Rect(sx,sy0,siw,sp.yMax-52*u-sy0);
+                shopScroll = GUI.BeginScrollView(sclip,shopScroll,new Rect(0,0,inner,rows*rowH));
+                bool was = GUI.enabled; float shopY = 0;
+                foreach (var g in AmberShop.Goods)
+                {
+                    string why = AmberShop.Why(town,g); int price = AmberShop.Price(town,g);
+                    GUI.Label(new Rect(0,shopY,inner,24*u),g.Name,labelBold);
+                    GUI.Label(new Rect(0,shopY+24*u,inner*.62f,38*u),g.Desc,label);
+                    GUI.enabled = was && why.Length == 0;
+                    if (GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),price+" янтаря"+(why.Length>0 && !why.StartsWith("не хватает") ? " · "+why : ""),btn))
+                    { string done = AmberShop.Buy(town,g.Key); if (done != null) { Toast(done,false); View.SaveNow(); } }
+                    GUI.enabled = was; shopY += rowH;
+                }
+                GUI.Label(new Rect(0,shopY,inner,24*u),"Получить янтарь",labelBold);
+                GUI.enabled = was && town.AdsLeft > 0;
+                if (GUI.Button(new Rect(0,shopY+26*u,inner,36*u),"Реклама: +"+AmberShop.AdAmber+" янтаря · "+town.AdsLeft+" из "+Construction.AdsPerDay,btn) && AmberShop.AdAmberGift(town))
+                { Toast("Янтарь +"+AmberShop.AdAmber,false); View.SaveNow(); }
+                GUI.enabled = was; shopY += rowH;
+                if (GUI.Button(new Rect(0,shopY,inner,36*u),"+"+AmberShop.TestPack+" янтаря · тестовая покупка",btn))
+                { AmberShop.TestPurchase(town); Toast("Тестовая покупка: янтарь +"+AmberShop.TestPack+". Оплата появится с магазином приложений",false,3.5f); View.SaveNow(); }
+                GUI.Label(new Rect(0,shopY+38*u,inner,24*u),"Также: 3 янтаря за этап, 2 за изученный памятник",label);
+                GUI.EndScrollView();
+                if(Button(new Rect(sp.xMax-100*u,sp.yMax-46*u,82*u,34*u),"Закрыть")) shopOpen=false;
+                DrawToast(u,left,right,top);
+                Finish(); return;
+            }
             if (stocksOpen || settingsOpen)
             {
                 // Block map gestures behind the sheet, including its empty padding.

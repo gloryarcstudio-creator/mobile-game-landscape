@@ -9,6 +9,7 @@ namespace TerraMir.Core
 
         public int Coins=18;
         public int Seals;
+        public int Amber = AmberShop.StartAmber;   // step U509: the premium currency
 
         // addR(n,v)
         public void Add(string r, int n)

@@ -95,7 +95,7 @@ namespace TerraMir
                     if(campaign.Known(id))Line(site.Story);
                     else if(View.Lands.LandOpen(site.Region)) {
                         Line("Снарядить исследователей за "+site.Fee+" монет. Награда: "+site.Prize+" монет и портовых марок: "+site.Marks+".");
-                        if(Action("Исследовать · "+site.Fee+" монет"+campaign.CoinsShort(site.Fee),campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story+" Награда: +"+site.Prize+" "+IslandCampaign.CoinWord(site.Prize)+(site.Marks>0?", марок +"+site.Marks:"")+".",false,6.5f);}   // step U495
+                        if(Action("Исследовать · "+site.Fee+" монет"+campaign.CoinsShort(site.Fee),campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story+" Награда: +"+site.Prize+" "+IslandCampaign.CoinWord(site.Prize)+(site.Marks>0?", марок +"+site.Marks:"")+", янтарь +"+AmberShop.WonderAmber+".",false,6.5f);}   // step U495
                     } else Line("Сначала откройте территорию «"+Voyage.LANDS[site.Region].Name+"».");
                     if(View.Lands.LandOpen(site.Region) && Action("Показать памятник")) {campaignOpen=false;Rig.FlyTo(site.X+.5f,site.Z+.5f,15);}
                     GUILayout.Space(10*u);

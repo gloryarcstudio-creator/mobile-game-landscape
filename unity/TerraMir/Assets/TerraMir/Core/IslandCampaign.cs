@@ -64,8 +64,8 @@ namespace TerraMir.Core
                     Stage==2 ? homes>=5 && town.WorksAs("pier") && venues>=1 && seconds>=900 :
                     homes>=7 && venues>=2 && Array.IndexOf(town.Lands.Open,true,1)>=1 && seconds>=1800;
                 if(!reached) break;
-                Stage++;town.Stock.Coins+=Stage*4;town.Version++;
-                town.NotifyChapter(Chapters[Stage]+" · монеты +"+Stage*4+". Открыто: "+Unlocks(Stage));
+                Stage++;town.Stock.Coins+=Stage*4;town.Stock.Amber+=AmberShop.StageAmber;town.Version++;   // step U509: a stage also gives amber
+                town.NotifyChapter(Chapters[Stage]+" · монеты +"+Stage*4+", янтарь +"+AmberShop.StageAmber+". Открыто: "+Unlocks(Stage));
             }
         }
         // step U457: what the next stage still lacks, in Advance's own terms; "" when nothing (or no next stage)
@@ -192,7 +192,7 @@ namespace TerraMir.Core
         public bool Study(int w)
         {
             if(!CanStudy(w))return false;
-            var site=Wonders[w];town.Stock.Coins+=site.Prize-site.Fee;town.Stock.Seals+=site.Marks;
+            var site=Wonders[w];town.Stock.Coins+=site.Prize-site.Fee;town.Stock.Seals+=site.Marks;town.Stock.Amber+=AmberShop.WonderAmber;
             Discoveries|=1<<w;town.Version++;return true;
         }
         public static int WonderAt(int x,int z) => Array.FindIndex(Wonders,w=>Math.Abs(w.X-x)<=1 && Math.Abs(w.Z-z)<=1);
