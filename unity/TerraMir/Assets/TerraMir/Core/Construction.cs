@@ -1186,7 +1186,7 @@ namespace TerraMir.Core
                 // syncBayUI: who lives here, the places, and the upgrade
                 Settle();
                 var owners = HomePeople(b);
-                return (owners.Count > 0 ? "Живут: " + string.Join(", ", owners) : "Свободные места для новосёлов") + " · " + 2 * b.Lvl + " места"
+                return (owners.Count > 0 ? "Живут: " + string.Join(", ", owners) : "Свободные места для новосёлов" + (Campaign.Active ? " (новосёл стоит " + FolkPrice() + " еды)" : ""))   // step U518 + " · " + 2 * b.Lvl + " места"
                        + (up != null ? " · Улучшить: " + CostText(up[0], up[1], up[2]) : "");
             }
             if (b.T == "hall")
