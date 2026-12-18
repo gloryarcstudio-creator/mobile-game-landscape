@@ -81,6 +81,15 @@ namespace TerraMir.Core
         // the amber pack; a free test purchase until a store (Google Play / App Store) is wired in
         public static void TestPurchase(Construction town) { town.Stock.Amber += TestPack; town.Version++; }
 
+        // step U512: the merchant's daily gift, one amber a day (unix days in Stock.GiftDay)
+        public const int GiftAmber = 1;
+        public static bool GiftReady(Construction town) => town.Campaign.Active && town.Stock.GiftDay != (int)(town.NowSeconds() / 86400);
+        public static bool TakeGift(Construction town)
+        {
+            if (!GiftReady(town)) return false;
+            town.Stock.GiftDay = (int)(town.NowSeconds() / 86400); town.Stock.Amber += GiftAmber; town.Version++; return true;
+        }
+
         // step U510: the one-time starter pack «Набор новосёла» (a test purchase for now): 30 amber, 50 coins, a crate
         public const string StarterText = "30 янтаря, 50 монет и ящик материалов · один раз";
         public static bool BuyStarter(Construction town)

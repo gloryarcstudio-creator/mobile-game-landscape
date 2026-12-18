@@ -68,6 +68,7 @@ namespace TerraMir.Core
         public long boostUntil;       // step U501: double output until
         public int amber; public bool amberSet;   // step U509
         public bool starter;                       // step U510
+        public int giftDay;                        // step U512
         public int campaignRevision, coins, chapter, wonders;
         public bool charter, festivalHeld;
         public int fu, cl;   // furniture and cloth (step U41)
@@ -122,7 +123,7 @@ namespace TerraMir.Core
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
                 festivalHeld=sites.Campaign.FestivalHeld, campaignRevision=land.ArtRevision, coins=s.Coins, chapter=sites.Campaign.Stage, wonders=sites.Campaign.Discoveries,
-                seals = s.Seals, bankSince = sites.BankSince, adsDay = sites.AdsDay, adsUsed = sites.AdsUsed, boostUntil = sites.OutputBoostUntil, amber = s.Amber, amberSet = true, starter = s.StarterBought,
+                seals = s.Seals, bankSince = sites.BankSince, adsDay = sites.AdsDay, adsUsed = sites.AdsUsed, boostUntil = sites.OutputBoostUntil, amber = s.Amber, amberSet = true, starter = s.StarterBought, giftDay = s.GiftDay,
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks, fu = s.Furn, cl = s.Cloth,
                 found = lands.Found, fc = lands.FoundC, f4 = lands.FoundD, fx = fx, rg = rg.ToArray(),
                 didEarth = works.DidEarth, pop = folk.People.Count > 0 ? folk.People.Count : Folk.START_FOLK, homes = homes,
@@ -238,7 +239,7 @@ namespace TerraMir.Core
             var st = works.Stock;
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
             st.Coins=s.campaignRevision>=455 ? Math.Max(0,s.coins) : 18;
-            st.Amber=s.amberSet ? Math.Max(0,s.amber) : AmberShop.StartAmber; st.StarterBought=s.starter;   // step U509: older saves start with the new-game amount
+            st.Amber=s.amberSet ? Math.Max(0,s.amber) : AmberShop.StartAmber; st.StarterBought=s.starter; st.GiftDay=s.giftDay;   // step U509: older saves start with the new-game amount
             sites.Campaign.FestivalHeld=s.festivalHeld;
             sites.Campaign.Stage=Math.Max(0,Math.Min(4,s.chapter)); sites.Campaign.Discoveries=s.wonders&7;
             if(land.ArtRevision>=455 && s.campaignRevision<455)

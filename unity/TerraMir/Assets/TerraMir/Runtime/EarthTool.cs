@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U511";
+        public const string Cycle = "U512";
 
         public LandView View;
         public CameraRig Rig;
@@ -1139,10 +1139,15 @@ namespace TerraMir
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
                 GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,labelBold); sy0+=32*u;
                 var town = View.Sites; float rowH = 66*u, inner = siw-20*u;
-                int rows = AmberShop.Goods.Length + 3;
+                int rows = AmberShop.Goods.Length + 4;
                 var sclip = new Rect(sx,sy0,siw,sp.yMax-52*u-sy0);
                 shopScroll = GUI.BeginScrollView(sclip,shopScroll,new Rect(0,0,inner,rows*rowH));
                 bool was = GUI.enabled; float shopY = 0;
+                bool gift = AmberShop.GiftReady(town);   // step U512: the merchant's daily gift
+                GUI.enabled = was && gift;
+                if (GUI.Button(new Rect(0,shopY,inner,36*u),gift ? "Подарок купца: +"+AmberShop.GiftAmber+" янтарь" : "Подарок купца · завтра снова",btn) && AmberShop.TakeGift(town))
+                { Toast("Подарок купца: янтарь +"+AmberShop.GiftAmber,false); View.SaveNow(); }
+                GUI.enabled = was; shopY += 44*u;
                 if (!st.StarterBought)   // step U510: the one-time starter pack on top
                 {
                     GUI.Label(new Rect(0,shopY,inner,24*u),"Набор новосёла",labelBold);

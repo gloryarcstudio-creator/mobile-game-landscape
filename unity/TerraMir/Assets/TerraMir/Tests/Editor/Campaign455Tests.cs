@@ -112,6 +112,12 @@ namespace TerraMir.Tests
             Assert.AreEqual(wood + 20, town.Stock.Wood);
             Assert.IsTrue(AmberShop.BuyStarter(town));
             Assert.IsFalse(AmberShop.BuyStarter(town), "once only");
+            int am = town.Stock.Amber;   // U512: the daily gift
+            Assert.IsTrue(AmberShop.TakeGift(town));
+            Assert.IsFalse(AmberShop.TakeGift(town), "once a day");
+            now += 86400;
+            Assert.IsTrue(AmberShop.TakeGift(town));
+            Assert.AreEqual(am + 2, town.Stock.Amber);
             Assert.AreEqual(wood + 40, town.Stock.Wood);
         }
 
