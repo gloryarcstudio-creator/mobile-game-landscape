@@ -849,12 +849,19 @@ namespace TerraMir.Core
         {
             if (!Campaign.Active) return;
             long now = NowSeconds();
+            var due = List.FindAll(b => !b.Done && !b.Ruin && b.BuildSince > 0 && ClockProg(b, now) >= 1);
             foreach (var b in List.ToArray())
             {
                 if (b.Done || b.Ruin || b.BuildSince <= 0) continue;
                 b.Prog = Math.Min(1, ClockProg(b, now));
-                if (b.Prog >= 1) Finish(b);
             }
+            if (due.Count == 0) return;
+            // step U506: several sites done at once (the game was closed): one toast names them all instead of the last one only
+            var say = Toast; if (due.Count > 1) Toast = null;
+            var names = new List<string>();
+            foreach (var b in due) { Finish(b); names.Add(DisplayName(b)); }
+            Toast = say;
+            if (due.Count > 1) Toast?.Invoke("Достроено: " + string.Join(", ", names), false);
         }
 
         // finishBuilding(k)

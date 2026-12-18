@@ -210,6 +210,21 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Stock.Coins);
         }
 
+        // U506: sites that finished while the game was closed share one toast
+        [Test] public void SitesDoneTogetherShareOneToast()
+        {
+            var town = OpenTown();
+            long now = 400000; town.NowSeconds = () => now;
+            var said = new System.Collections.Generic.List<string>();
+            town.Toast += (m, bad) => said.Add(m);
+            town.List.Add(new Building { T = "lumber", I = 5, J = 5, BuildSince = now - 700 });
+            town.List.Add(new Building { T = "lumber", I = 9, J = 5, BuildSince = now - 900 });
+            town.TickClocks();
+            Assert.IsTrue(town.List[0].Done && town.List[1].Done);
+            Assert.AreEqual(1, said.Count);
+            StringAssert.StartsWith("Достроено: ", said[0]);
+        }
+
         // U501: an hour of double output for coins or an ad
         [Test] public void OutputBoostDoublesGatheringForAnHour()
         {
