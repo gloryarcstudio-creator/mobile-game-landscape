@@ -80,5 +80,15 @@ namespace TerraMir.Core
 
         // the amber pack; a free test purchase until a store (Google Play / App Store) is wired in
         public static void TestPurchase(Construction town) { town.Stock.Amber += TestPack; town.Version++; }
+
+        // step U510: the one-time starter pack «Набор новосёла» (a test purchase for now): 30 amber, 50 coins, a crate
+        public const string StarterText = "30 янтаря, 50 монет и ящик материалов · один раз";
+        public static bool BuyStarter(Construction town)
+        {
+            var st = town.Stock;
+            if (!town.Campaign.Active || st.StarterBought) return false;
+            st.StarterBought = true; st.Amber += 30; st.Coins += 50; st.Wood += 20; st.Planks += 10; st.Stone += 10;
+            town.Version++; return true;
+        }
     }
 }

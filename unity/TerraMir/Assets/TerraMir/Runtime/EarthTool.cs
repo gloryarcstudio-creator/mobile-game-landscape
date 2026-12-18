@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U509";
+        public const string Cycle = "U510";
 
         public LandView View;
         public CameraRig Rig;
@@ -1139,10 +1139,18 @@ namespace TerraMir
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
                 GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,labelBold); sy0+=32*u;
                 var town = View.Sites; float rowH = 66*u, inner = siw-20*u;
-                int rows = AmberShop.Goods.Length + 2;
+                int rows = AmberShop.Goods.Length + 3;
                 var sclip = new Rect(sx,sy0,siw,sp.yMax-52*u-sy0);
                 shopScroll = GUI.BeginScrollView(sclip,shopScroll,new Rect(0,0,inner,rows*rowH));
                 bool was = GUI.enabled; float shopY = 0;
+                if (!st.StarterBought)   // step U510: the one-time starter pack on top
+                {
+                    GUI.Label(new Rect(0,shopY,inner,24*u),"Набор новосёла",labelBold);
+                    GUI.Label(new Rect(0,shopY+24*u,inner*.62f,38*u),AmberShop.StarterText,label);
+                    if (GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),"Тестовая покупка",btn) && AmberShop.BuyStarter(town))
+                    { Toast("Набор новосёла: янтарь +30, монеты +50, материалы. Оплата появится с магазином приложений",false,3.5f); View.SaveNow(); }
+                    shopY += rowH;
+                }
                 foreach (var g in AmberShop.Goods)
                 {
                     string why = AmberShop.Why(town,g); int price = AmberShop.Price(town,g);

@@ -110,6 +110,9 @@ namespace TerraMir.Tests
             int wood = town.Stock.Wood;
             Assert.IsNotNull(AmberShop.Buy(town, "crate"));
             Assert.AreEqual(wood + 20, town.Stock.Wood);
+            Assert.IsTrue(AmberShop.BuyStarter(town));
+            Assert.IsFalse(AmberShop.BuyStarter(town), "once only");
+            Assert.AreEqual(wood + 40, town.Stock.Wood);
         }
 
         // U508: an ad doubles the tills once and counts against the day's ads
