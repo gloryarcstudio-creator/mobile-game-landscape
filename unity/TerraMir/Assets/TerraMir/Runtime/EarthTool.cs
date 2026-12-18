@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U501";
+        public const string Cycle = "U502";
 
         public LandView View;
         public CameraRig Rig;
@@ -1113,6 +1113,13 @@ namespace TerraMir
                 string tillText = (View.Sites.Campaign.FullVenues(View.Sites.NowSeconds()) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
                 if (tillCoins > 0 && Button(new Rect(left+278*u, top, W(tillText), 42*u), tillText))
                 { OpenCampaign(1); stocksOpen = settingsOpen = false; }
+                if (View.Sites.OutputBoosted)   // step U502: the double-output hour shows on the top bar and opens the store sheet
+                {
+                    string boostText = "×2 добыча · " + Construction.LeftText(View.Sites.OutputBoostLeft);
+                    float boostX = left + 278*u + (tillCoins > 0 ? W(tillText) + 8*u : 0);
+                    if (Button(new Rect(boostX, top, W(boostText), 42*u), boostText, stocksOpen))
+                    { stocksOpen = !stocksOpen; settingsOpen = false; }
+                }
             }
             if (Button(new Rect(right-72*u, top, 72*u, 42*u), "Меню", settingsOpen))
             { settingsOpen = !settingsOpen; stocksOpen = false; }
