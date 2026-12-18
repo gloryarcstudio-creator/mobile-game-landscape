@@ -147,6 +147,7 @@ namespace TerraMir.Core
         public readonly Earthworks Works;
         public Stock Stock => Works.Stock;
         public Folk Folk;                                   // set by the owner; wakes residents and checks who is free
+        public Func<string> PierInfo;                       // step U514: the campaign boat's whereabouts (Voyage.BoatLine)
         public Func<string> YardInfo;                       // yardInfo(): the shipyard's line in the panel (Core/Voyage, step U86)
         public event Action<string, bool> Toast;
         public event Action<Building> Finished;
@@ -1195,6 +1196,11 @@ namespace TerraMir.Core
             }
             if (b.T == "store") return "Все склады вместе вмещают " + StoreCap() + " каждого ресурса" + upText;   // step U37
             if (b.T == "market") return "Торговец меняет излишки";   // step U38
+            if (b.T == "pier" && Campaign.Active)   // step U514: the pier says where the boat is
+            {
+                string boat = PierInfo != null ? PierInfo() : "";
+                return d.Ok + (boat.Length > 0 ? ". " + boat : ". Лодка у причала");
+            }
             return d.Ok;   // the pier: B.pier.ok
         }
 

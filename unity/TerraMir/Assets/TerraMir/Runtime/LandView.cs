@@ -906,6 +906,7 @@ namespace TerraMir
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
             Sites.YardInfo = Voyage.Info;
+            Sites.PierInfo = Voyage.BoatLine;   // step U514
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Inn = new Inn(Land, Lands, Sites, Folk, Ship) { Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .45, NearBy = Tables.NearBy };   // step U93

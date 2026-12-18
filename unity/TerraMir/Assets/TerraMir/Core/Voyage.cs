@@ -263,6 +263,10 @@ namespace TerraMir.Core
         // the ruin's toast, told 7.6 s after the land's
         public string RuinNote;
 
+        // step U514: where the campaign boat is, for the islands tab and the pier's panel; "" when it is home
+        public string BoatLine() => St == "none" && Pend == 0 ? "" : St != "none" && K > 0 && K < LANDS.Length
+            ? (St == "back" ? "Лодка возвращается домой" : "Лодка идёт к берегу «" + LANDS[K].Name + "»") : "Корабль выполняет рейс";
+
         // yardInfo()
         public string Info()
         {

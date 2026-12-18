@@ -101,7 +101,7 @@ namespace TerraMir
                     GUILayout.Space(10*u);
                 }
                 Line("Изучено памятников: "+campaign.KnownCount+" из "+IslandCampaign.Wonders.Length);   // step U470
-                if(voyage.St!="none" || voyage.Pend!=0) Line(voyage.St!="none" && voyage.K>0 && voyage.K<Voyage.LANDS.Length ? (voyage.St=="back" ? "Лодка возвращается домой" : "Лодка идёт к берегу «"+Voyage.LANDS[voyage.K].Name+"»") : "Корабль выполняет рейс",true);   // step U497
+                if(voyage.BoatLine()!="") Line(voyage.BoatLine(),true);   // steps U497, U514
                 foreach(int k in Voyage.ORDER) {
                     bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто"+campaign.LandTag(k):k==next?" · следующий берег":" · за облаками"),true);
                     if(open) {
