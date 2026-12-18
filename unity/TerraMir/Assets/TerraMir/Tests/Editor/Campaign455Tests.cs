@@ -81,6 +81,21 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, town.Campaign.Ready(20000));
         }
 
+        // U508: an ad doubles the tills once and counts against the day's ads
+        [Test] public void AnAdDoublesTheTills()
+        {
+            var town = OpenTown();
+            town.List.Add(new Building { T = "dyefair", Lvl = 2, VenueSince = 10000, Done = true });
+            town.List.Add(new Building { T = "dyefair", Lvl = 1, VenueSince = 10000, Done = true });
+            town.NowSeconds = () => 20000;
+            int before = town.Stock.Coins;
+            Assert.AreEqual(162, town.Campaign.CollectAllDoubled());
+            Assert.AreEqual(before + 162, town.Stock.Coins);
+            Assert.AreEqual(Construction.AdsPerDay - 1, town.AdsLeft);
+            Assert.AreEqual(0, town.Campaign.CollectAllDoubled(), "empty tills: no ad spent");
+            Assert.AreEqual(Construction.AdsPerDay - 1, town.AdsLeft);
+        }
+
         [Test] public void VenueSaysWhenTheNextFestivalComes()
         {
             var town = OpenTown();

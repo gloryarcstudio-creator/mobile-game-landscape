@@ -822,6 +822,7 @@ namespace TerraMir.Core
             if (b.Prog >= 1) Finish(b);
             return true;
         }
+        public bool SpendAd() { if (!Campaign.Active || AdsLeft <= 0) return false; UseAd(); return true; }   // step U508
         void UseAd() { int day = (int)(NowSeconds() / 86400); if (day != AdsDay) { AdsDay = day; AdsUsed = 0; } AdsUsed++; }
 
         // ---------- step U501: double output for an hour, for coins or a rewarded ad (campaign only) ----------

@@ -63,6 +63,7 @@ namespace TerraMir
                 Line("Каждый этап даёт ещё два места. Касса каждого здания вмещает три праздника.");
                 long tillNow=town.NowSeconds();int readyTills=campaign.Ready(tillNow),readyCoins=campaign.Waiting(tillNow);   // step U465
                 if(readyTills>=2 && Action("Забрать всё · "+readyCoins+" "+IslandCampaign.CoinWord(readyCoins)+" из "+readyTills+" касс")){int got=campaign.CollectAll();View.SaveNow();Toast("Выручка собрана: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}
+                if(readyCoins>0 && Action("Забрать ×2 за рекламу · +"+2*readyCoins+" · "+town.AdsLeft+" из "+Construction.AdsPerDay,town.AdsLeft>0)){int got=campaign.CollectAllDoubled();if(got>0){View.SaveNow();Toast("Выручка удвоена: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}}
                 if(venueSelected!=null && (!town.List.Contains(venueSelected) || !venueSelected.Done))venueSelected=null;
                 if(venueSelected!=null)
                 {

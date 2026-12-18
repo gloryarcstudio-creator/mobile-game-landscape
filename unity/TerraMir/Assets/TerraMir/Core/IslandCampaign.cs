@@ -169,6 +169,8 @@ namespace TerraMir.Core
         // step U465: «Забрать всё» empties every leisure till at once
         public int Ready(long now) => town.List.FindAll(b=>Batches(b,now)>0).Count;
         public int CollectAll(){int sum=0;foreach(var b in town.List.ToArray())if(Venue(b.T)!=null)sum+=Collect(b);return sum;}
+        // step U508: a rewarded ad (stand-in for now) doubles what the tills hold; it counts against the daily ads
+        public int CollectAllDoubled(){if(Waiting(town.NowSeconds())<=0 || !town.SpendAd())return 0;int got=CollectAll();town.Stock.Coins+=got;return 2*got;}
         public const int FestivalUpgrade=14;
         // step U468: the Досуг list marks upgraded places and those the coins can upgrade now
         public static string LevelTag(int lvl,int coins) => lvl>=2 ? " · ×2" : coins>=FestivalUpgrade ? " · можно улучшить" : "";
