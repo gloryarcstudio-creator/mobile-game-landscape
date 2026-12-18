@@ -292,6 +292,7 @@ namespace TerraMir.Tests
             Assert.IsTrue(town.BuyOutputBoost());
             Assert.AreEqual(0, town.Stock.Coins);
             Assert.AreEqual(6, town.Boosted("wood", 3));
+            StringAssert.StartsWith("Добыча ×2 · Работники", town.Info(new Building { T = "lumber", I = 5, J = 5, Done = true }));   // U513
             Assert.AreEqual(1, town.Boosted("cloth", 1));
             Assert.IsTrue(town.AdOutputBoost());
             Assert.AreEqual(7200, town.OutputBoostLeft);

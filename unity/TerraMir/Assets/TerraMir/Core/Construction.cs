@@ -843,6 +843,7 @@ namespace TerraMir.Core
             UseAd(); AddOutputBoost(); return true;
         }
         // what a gatherer brings home: wood, stone, food and planks count twice while the boost runs
+        public static readonly string[] BoostedWork = { "lumber", "gather", "fisher", "quarry", "farm" };   // step U513: their panels say «Добыча ×2»
         public int Boosted(string r, int n) => OutputBoosted && (r == "wood" || r == "stone" || r == "food" || r == "planks") ? 2 * n : n;
 
         // the clock goes on while nobody stands at the site: finish what is due (called each frame from TickCrews)
@@ -1162,7 +1163,7 @@ namespace TerraMir.Core
             if (b.T == "explorer")   // step U31
                 return Lands.FoundC ? "Все земли вокруг открыты" : "Исследователи " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + d.Max + ". Им нужен путь к земле на востоке: мост через пролив";
             if (d.Max > 0)
-                return "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
+                return (OutputBoosted && Array.IndexOf(BoostedWork, b.T) >= 0 ? "Добыча ×2 · " : "") + "Работники " + (Folk != null ? Folk.WorkersOf(b) : 0) + " из " + MaxW(b) + " · свободны " + (Folk != null ? Folk.FreeFolk() : 0)
                        + (Folk != null && Folk.FullOf(b.T) ? " · склад полон" : b.T == "sawmill" && Stock.Planks >= 20 ? " · досок достаточно" : b.T == "sawmill" && Stock.Wood < 12 ? " · ждёт 12 дерева" : "")
                        + (b.T == "carpenter" ? " · мебель " + Math.Min(Stock.Furn, GoodsCap()) + " из " + GoodsCap() : b.T == "weaver" ? " · ткань " + Math.Min(Stock.Cloth, GoodsCap()) + " из " + GoodsCap() : "") + IdleWhy(b) + upText;
             if (b.T == "inn")   // info70('inn'), step U92: the travellers, and whether the way to the gate is shut
