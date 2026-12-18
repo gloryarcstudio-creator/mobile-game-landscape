@@ -90,7 +90,8 @@ namespace TerraMir.Core
                 if (sites.Campaign.Active)   // step U460: a stalled site says so on the card itself
                 {
                     string why = sites.SiteWhy(wait);
-                    if (why == Construction.WHY_NOFREE) { label = "СТРОЙКА СТОИТ"; line += " · нет свободных жителей"; }
+                    if (wait.BuildSince > 0) line += " · осталось " + Construction.LeftText(sites.LeftSeconds(wait));   // step U503: the clock is running
+                    else if (why == Construction.WHY_NOFREE) { label = "СТРОЙКА СТОИТ"; line += " · нет свободных жителей"; }
                     else if (why == Construction.WHY_NOWAY) { label = "СТРОЙКА СТОИТ"; line += " · строителям не дойти"; }
                 }
             }

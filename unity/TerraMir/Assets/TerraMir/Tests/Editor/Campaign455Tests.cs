@@ -322,6 +322,10 @@ namespace TerraMir.Tests
             town.List[0].Nb = 1;
             Guide.Card(works, town, out label, out line);
             Assert.AreEqual("ИДЁТ СТРОЙКА", label);
+            long now = 300000; town.NowSeconds = () => now;   // U503: once the clock runs, the card says how long is left
+            town.List[0].BuildSince = now - 60;
+            Guide.Card(works, town, out label, out line);
+            StringAssert.Contains(" · осталось ", line);
         }
 
         // U461: a finished workplace nobody works at says why
