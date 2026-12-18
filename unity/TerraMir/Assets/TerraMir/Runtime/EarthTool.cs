@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U504";
+        public const string Cycle = "U505";
 
         public LandView View;
         public CameraRig Rig;
@@ -1361,6 +1361,7 @@ namespace TerraMir
                 {
                     var sites0 = View.Sites;
                     string fast = "Готово сейчас · " + sites0.SkipCost(selB) + " " + IslandCampaign.CoinWord(sites0.SkipCost(selB));
+                    fast += sites0.Campaign.CoinsShort(sites0.SkipCost(selB));   // step U505: how many coins are missing
                     string adText = "Реклама: −30 мин · " + sites0.AdsLeft + " из " + Construction.AdsPerDay;
                     float fw = W(fast), aw = W(adText), sy = by - 46 * u;
                     if (Button(new Rect(bx, sy, fw, 40 * u), fast, false, sites0.CanSkip(selB)) && sites0.Skip(selB)) { Toast("Стройка завершена за монеты", false); View.SaveNow(); }
