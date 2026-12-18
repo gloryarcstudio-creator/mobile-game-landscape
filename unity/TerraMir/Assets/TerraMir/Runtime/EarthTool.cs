@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U506";
+        public const string Cycle = "U507";
 
         public LandView View;
         public CameraRig Rig;
@@ -1158,7 +1158,7 @@ namespace TerraMir
                         var s0=View.Sites; float by0=names.Length*rowHeight+42*u;
                         GUI.Label(new Rect(0,by0,innerWidth,28*u),s0.OutputBoosted ? "Двойная добыча · осталось "+Construction.LeftText(s0.OutputBoostLeft) : "Двойная добыча на 1 ч: дерево, камень, еда, доски",label);
                         GUI.enabled = wasEnabled && s0.CanBoostOutput && st.Coins>=Construction.OutputBoostCoins;
-                        if(GUI.Button(new Rect(0,by0+30*u,innerWidth,35*u),"+1 ч за "+Construction.OutputBoostCoins+" монет",btn) && s0.BuyOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
+                        if(GUI.Button(new Rect(0,by0+30*u,innerWidth,35*u),"+1 ч за "+Construction.OutputBoostCoins+" монет"+(s0.CanBoostOutput ? s0.Campaign.CoinsShort(Construction.OutputBoostCoins) : " · уже 4 ч"),btn) && s0.BuyOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
                         GUI.enabled = wasEnabled && s0.CanBoostOutput && s0.AdsLeft>0;
                         if(GUI.Button(new Rect(0,by0+70*u,innerWidth,35*u),"+1 ч за рекламу · "+s0.AdsLeft+" из "+Construction.AdsPerDay,btn) && s0.AdOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
                         GUI.enabled=wasEnabled;
