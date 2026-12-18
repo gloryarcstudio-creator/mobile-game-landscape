@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U510";
+        public const string Cycle = "U511";
 
         public LandView View;
         public CameraRig Rig;
@@ -1188,6 +1188,11 @@ namespace TerraMir
                     int bankSeals = View.Sites.ReadySeals(View.Sites.NowSeconds());   // step U480: seals waiting in the port bank
                     string[] names={stockTill>0 ? "Монеты (+"+stockTill+" в кассах)" : "Монеты","Дерево","Камень","Еда","Доски","Мебель","Ткань",bankSeals>0 ? "Портовые марки (+"+bankSeals+" в банке)" : "Портовые марки"};
                     int[] values={st.Coins,st.Wood,st.Stone,st.Food,st.Planks,st.Furn,st.Cloth,st.Seals};
+                    if(View.Sites.Campaign.Active)   // step U511: amber has its own row under the coins
+                    {
+                        var nl=new System.Collections.Generic.List<string>(names);nl.Insert(1,"Янтарь (лавка купца)");names=nl.ToArray();
+                        var vl=new System.Collections.Generic.List<int>(values);vl.Insert(1,st.Amber);values=vl.ToArray();
+                    }
                     float rowHeight = 28*u;
                     float innerWidth = iw-20*u;
                     var clip = new Rect(px,py,iw,panel.yMax-52*u-py);
