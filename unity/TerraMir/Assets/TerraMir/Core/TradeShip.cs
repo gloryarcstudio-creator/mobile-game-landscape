@@ -43,6 +43,11 @@ namespace TerraMir.Core
         Building Pier() => sites.List.Find(x => x.T == "pier" && x.Done);
         static bool Edge(int i, int j, int w, int h) => i <= 1 || j <= 1 || i >= w - 2 || j >= h - 2;
 
+        // step U517: the market's panel line about the ship
+        public string MarketLine() => St == "dock" ? "Торговый корабль у причала" : St == "in" ? "Торговый корабль подходит к причалу" : St == "out" ? "Торговый корабль уходит"
+            : Pier() == null ? "Торговый корабль придёт, когда будет готов причал" : !lands.Found ? "Торговый корабль придёт, когда откроется пролив"
+            : "Торговый корабль придёт через " + Construction.LeftText((int)Math.Ceiling(Math.Max(1, T)));
+
         // boatDock(): the navigable cell round the pier nearest its front, open water first, the bay's berth last
         public int Dock()
         {

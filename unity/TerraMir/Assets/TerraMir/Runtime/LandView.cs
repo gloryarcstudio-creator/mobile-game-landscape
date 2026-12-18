@@ -909,6 +909,7 @@ namespace TerraMir
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
+            Sites.MarketInfo = Ship.MarketLine;   // step U517
             Inn = new Inn(Land, Lands, Sites, Folk, Ship) { Eve = () => EveningView.Eve, Rain = () => Weather.IsRain && Weather.K > .45, NearBy = Tables.NearBy };   // step U93
             Sites.InnGuests = Inn.Guests;
             Stable = new Stable(Land, Lands, Sites) { Wind = Tables.Wind, NearBy = Tables.NearBy, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce,
