@@ -121,6 +121,14 @@ namespace TerraMir.Tests
             Assert.AreEqual(wood + 40, town.Stock.Wood);
         }
 
+        // U515: the hall's panel names the campaign stage
+        [Test] public void HallNamesTheStage()
+        {
+            var town = OpenTown();
+            town.Campaign.Stage = 2;
+            StringAssert.StartsWith("Этап «Поселковая площадь», 2 из 4 · Склад ", town.Info(new Building { T = "hall", I = 5, J = 5, Done = true }));
+        }
+
         // U508: an ad doubles the tills once and counts against the day's ads
         [Test] public void AnAdDoublesTheTills()
         {

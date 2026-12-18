@@ -1191,7 +1191,8 @@ namespace TerraMir.Core
             if (b.T == "hall")
             {
                 int hn = HouseN(), need = ComfortNeed();
-                return "Склад " + StoreCap() + " · жителей " + (Folk != null ? Folk.People.Count : 0) + " из " + PopCap() + " · уют " + Comfort() + " из " + need
+                return (Campaign.Active ? "Этап «" + IslandCampaign.Chapters[Math.Min(4, Campaign.Stage)] + "», " + Campaign.Stage + " из 4 · " : "")   // step U515
+                       + "Склад " + StoreCap() + " · жителей " + (Folk != null ? Folk.People.Count : 0) + " из " + PopCap() + " · уют " + Comfort() + " из " + need
                        + " · житель стоит " + FolkPrice() + " еды" + (VeryCozy() ? ". Очень уютно: +1 место в каждом доме" : hn > 0 ? ". Уют " + 2 * need + " даст +1 место в каждом доме" : "");
             }
             if (b.T == "store") return "Все склады вместе вмещают " + StoreCap() + " каждого ресурса" + upText;   // step U37
