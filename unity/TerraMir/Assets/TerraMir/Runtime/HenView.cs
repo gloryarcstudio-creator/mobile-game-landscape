@@ -287,6 +287,8 @@ namespace TerraMir
         Material ktSpoutMat; Color ktSpoutC;   // step U520: the whale's spout, its opacity set each frame
         Material hkShadowMat;   // step U521: the hawk's shadow, its opacity set each frame
         readonly Matrix4x4[] hkFM = new Matrix4x4[Hawk.FEATHERS];
+        Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
+        readonly Matrix4x4[] lsyCM = new Matrix4x4[4];
         readonly Matrix4x4[] pgfBM = new Matrix4x4[FarmPigs.N + 1], pgfDM = new Matrix4x4[FarmPigs.DROPS];   // step U522
         readonly Vector4[] pgfC = new Vector4[FarmPigs.N + 1];
         MaterialPropertyBlock pgfProps;
@@ -813,6 +815,10 @@ namespace TerraMir
                 else if (b.Type == "ptb_wing") ptbWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ptb_feather_r") ptbFeatherRMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ptb_feather_k") ptbFeatherKMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lsy_vixen") lsyVixenMesh = BuildingView.ToMesh(b, gamma);   // step U525
+                else if (b.Type == "lsy_cub") lsyCubMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lsy_den") lsyDenMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lsy_mouse") lsyMouseMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1803,6 +1809,7 @@ namespace TerraMir
             SowAndPiglets();   // step U522
             ButterflyHunt();   // step U523
             RoosterBrawl();   // step U524
+            FoxDen();   // step U525
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3171,6 +3178,47 @@ namespace TerraMir
                 var fq = Quaternion.AngleAxis(-(float)f.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f.Rx * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)f.Rz * Mathf.Rad2Deg, Vector3.forward);
                 Graphics.DrawMesh(n % 2 == 1 ? ptbFeatherKMesh : ptbFeatherRMesh, Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), fq, Vector3.one * 1.15f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
+        }
+
+        // the fox cubs of step U525 (lsyDraw): each fox turned about y (mirrored), sized by its scale and how far out it is, sunk as it
+        // hides; reared about (0, 0, hz), pitched about (0, hy, 0) (both mirrored) and rolled about z; the den turned about y and grown;
+        // the mouse in the vixen's or a cub's mouth, or on the ground
+        Matrix4x4 FoxPose(FoxAnim a, double sc, double hz, double hy)
+        {
+            double sk = .75 + .25 * a.Vis;
+            var m = Matrix4x4.TRS(LandView.ToWorld(a.X, View.Land.StandY(a.X, a.Z) + a.Lift - (1 - a.Vis) * .1, a.Z), Quaternion.AngleAxis(-(float)a.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)(sc * sk));
+            if (a.Rear > .001) m = m * Matrix4x4.Translate(new Vector3(0, 0, -(float)hz)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)a.Rear * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, 0, (float)hz));
+            if (System.Math.Abs(a.Pitch) > .001) m = m * Matrix4x4.Translate(new Vector3(0, (float)hy, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a.Pitch * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -(float)hy, 0));
+            if (System.Math.Abs(a.Roll) > .001) m = m * Matrix4x4.Rotate(Quaternion.AngleAxis((float)a.Roll * Mathf.Rad2Deg, Vector3.forward));
+            return m;
+        }
+        void FoxDen()
+        {
+            var fx = View.FoxCubs;
+            if (fx == null || lsyVixenMesh == null || lsyCubMesh == null || lsyDenMesh == null || lsyMouseMesh == null) return;
+            fx.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (fx.DenShown)
+                Graphics.DrawMesh(lsyDenMesh, Matrix4x4.TRS(LandView.ToWorld(fx.Sx, View.Land.StandY(fx.Sx, fx.Sz) - .02, fx.Sz), Quaternion.AngleAxis(-(float)fx.Sry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, fx.Sv)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            var vm = Matrix4x4.identity;
+            if (fx.VixenShown)
+            {
+                vm = FoxPose(fx.V, FoxCubs.VIXEN, -.075, .12);
+                Graphics.DrawMesh(lsyVixenMesh, vm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            for (int k = 0; k < fx.Cubs.Count && k < lsyCM.Length; k++)
+            {
+                var c = fx.Cubs[k];
+                if (!fx.CubShown(c)) continue;
+                lsyCM[k] = FoxPose(c, FoxCubs.CUB, -.06, .1);
+                Graphics.DrawMesh(lsyCubMesh, lsyCM[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            if (!fx.MouseShown) return;
+            var mo = fx.Mo; Matrix4x4 mm;
+            var turn = Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.up));
+            if (mo.St == "mouth") mm = vm * Matrix4x4.Translate(new Vector3(0, .14f, -.255f)) * turn;
+            else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
+            else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
+            Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the sow with piglets of step U522: each turned about y, pitched about x (both mirrored for Unity) and rolled about z,

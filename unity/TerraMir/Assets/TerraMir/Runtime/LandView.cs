@@ -30,6 +30,7 @@ namespace TerraMir
         public FarmPigs FarmPigs { get; private set; }     // step U522: a sow with piglets by the farm
         public CatButterfly Catfly { get; private set; }   // step U523: a cat hunting a butterfly
         public RoosterFight RoosterFight { get; private set; }   // step U524: two roosters fighting by a farm
+        public FoxCubs FoxCubs { get; private set; }       // step U525: a vixen and her cubs playing at a den
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -653,6 +654,18 @@ namespace TerraMir
             Snake = new Snake(Land, Lands, Folk, Sites) { Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Children = () => Kids.List.FindAll(h => h.Ok && h.St != "home").ConvertAll(h => new[] { h.X, h.Z }), ChronOnce = Folk.ChronOnce };   // step U242
             Bittern = new Bittern(Land, Lands, Folk, Sites, Reeds) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) < .3, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindS = () => Tables.Wind.S, WaterY = () => Waterwheel.WaterY(Time.time), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U243
             Badger = new Badger(Land, Folk, Bear, Boar) { Season = () => true, Eve = () => EveningView.Eve, RainK = () => Weather.Cur == "rain" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U244
+            FoxCubs = new FoxCubs(Land, Lands, Sites, Bear)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen,
+                FolkNear = (x, z, r) => Folk.People.Exists(f => TerraMath.JsHypot(f.X - x, f.Z - z) < r),
+                Scare = (x, z) => Folk.People.Exists(f => f.State == "walk" && TerraMath.JsHypot(f.X - x, f.Z - z) < 2.6 || TerraMath.JsHypot(f.X - x, f.Z - z) < 1.5) || Kids.List.Exists(h => TerraMath.JsHypot(h.X - x, h.Z - z) < 2),
+                BearAt = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r,
+                BoarAt = (x, z, r) => Boar.St != "off" && TerraMath.JsHypot(Boar.X - x, Boar.Z - z) < r,
+                BadgerAt = (x, z, r) => Badger.St != "off" && TerraMath.JsHypot(Badger.Sx - x, Badger.Sz - z) < r,
+                Throw = (x, y, z, vx, vy, vz) => { if (Boar.Dirt.Count >= Boar.DIRT) Boar.Dirt.RemoveAt(0); Boar.Dirt.Add(new Clod { X = x, Y = y, Z = z, Vx = vx, Vy = vy, Vz = vz, T = 1 }); },
+                ChronOnce = Folk.ChronOnce
+            };   // step U525
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
             Goldfinch = new Goldfinch(Land, Lands, Folk, Sites) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .5, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, KidPlays = c => Kids.List.Exists(h => h.Play == c), ChronOnce = Folk.ChronOnce };   // step U246
             Dew = new Dew(Land, Lands, Folk, Sites) { Season = () => Weather.On, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U247
