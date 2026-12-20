@@ -1,9 +1,11 @@
-// The hens by the farm (step U45), the prototype's updateHens without the hawk's alarm (that comes with the hawk): every
+// The hens by the farm (step U45), the prototype's updateHens (the hawk's alarm since step U521): every
 // 2 s the first four finished farms not under the clouds take three hens each. A hen stands on a cell around its farm
 // (b.i-1..b.i+2, b.j-1..b.j+2) that is land on the farm's level, free of buildings, with nothing on it but a flower bed
 // and not being dug (henLand), at least .15 from the cell's edge (henSpot). It waits 0..3 s pecking, then walks at .55 a
-// second, hopping, to another spot whose midway cell is hen land too, and waits 1.5..5.5 s there. Mood only: hens are
-// not saved and change nothing.
+// second, hopping, to another spot whose midway cell is hen land too, and waits 1.5..5.5 s there. When the hawk over their
+// farm raises the alarm (Core/Hawk) they run at 1.5 to the end of a furrow, along it to a spot and crouch there shivering;
+// when it is calm again they walk out along the furrow at .8 and back to a spot. Mood only: hens are not saved and change
+// nothing.
 using System;
 using System.Collections.Generic;
 
@@ -15,6 +17,13 @@ namespace TerraMir.Core
         public double X, Z, Tx, Tz, Wait, Rot, Ph;
         public bool Ok;                       // h.ok: it stands somewhere around its farm
         public double Peck, Hop;              // this frame's peck (0..1, rotation.x = .7 peck) and hop height
+        // the hawk's alarm (step U521): the hiding spot and the furrow's end, there yet (hs), the alarm it hides from (hid), its
+        // turn there (hr), walking out (out: 2 to the furrow's end, 1 on to a spot), hiding now (hk)
+        public double Hx, Hz, Ex, Ez, Hr;
+        public int Hs, Hid, Out;
+        public bool Hk;
+        public double Lift;                   // this frame: lifted over the crop rows (hkLift)
+        public bool Crouch;                   // this frame: crouched and shivering
     }
 
     public sealed class Hens
@@ -24,6 +33,7 @@ namespace TerraMir.Core
         public readonly List<Hen> List = new List<Hen>();
         public Func<int, bool> Busy;          // op.cells of an earth stroke (the cells being dug)
         public Func<double> Rand;             // Math.random
+        public Func<Hen, bool> Hiding;        // HK.alarm at its farm for this hen (the hawk, step U521)
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         double henT;
 
@@ -84,16 +94,35 @@ namespace TerraMir.Core
             }
             foreach (var h in List)
             {
-                h.Peck = h.Hop = 0;
+                h.Peck = h.Hop = 0; h.Lift = 0; h.Crouch = false;
                 if (h.B == null) continue;
-                if (!h.Ok || !Land(CellAt(h.X, h.Z), h.B))
+                bool hk = Hiding != null && Hiding(h);
+                if (!hk && h.Hk) { h.Hk = false; if (h.Ok) { h.Tx = h.Ex; h.Tz = h.Ez; h.Out = 2; } }
+                if (hk) { h.Hk = true; h.Tx = h.Hs != 0 ? h.Hx : h.Ex; h.Tz = h.Hs != 0 ? h.Hz : h.Ez; }
+                if (!h.Ok || !hk && h.Out == 0 && !Land(CellAt(h.X, h.Z), h.B))
                 {
                     if (!Spot(h.B, out double ax, out double az)) { h.Ok = false; continue; }
-                    h.X = h.Tx = ax; h.Z = h.Tz = az; h.Ok = true; h.Wait = Rand() * 3;
+                    h.X = h.Tx = ax; h.Z = h.Tz = az; h.Ok = true; h.Out = 0; h.Hk = false; h.Wait = Rand() * 3;
                 }
                 double dx = h.Tx - h.X, dz = h.Tz - h.Z, d = Math.Sqrt(dx * dx + dz * dz);
-                if (d < NEAR)
+                if (d < NEAR && hk)
                 {
+                    if (h.Hs == 0) h.Hs = 1;
+                    else
+                    {
+                        double ha = h.Hr - h.Rot;
+                        while (ha > Math.PI) ha -= 2 * Math.PI;
+                        while (ha < -Math.PI) ha += 2 * Math.PI;
+                        h.Rot += ha * Math.Min(1, dt * 4);
+                    }
+                }
+                else if (d < NEAR && h.Out == 2)
+                {
+                    if (Spot(h.B, out double ox, out double oz)) { h.Tx = ox; h.Tz = oz; h.Out = 1; } else h.Out = 0;
+                }
+                else if (d < NEAR)
+                {
+                    h.Out = 0;
                     if ((h.Wait -= dt) <= 0)
                     {
                         if (Spot(h.B, out double nx, out double nz) && Land(CellAt((h.X + nx) / 2, (h.Z + nz) / 2), h.B)) { h.Tx = nx; h.Tz = nz; }
@@ -103,19 +132,33 @@ namespace TerraMir.Core
                 }
                 else
                 {
-                    double sp = Math.Min(d, WALK * dt);
+                    double sp = Math.Min(d, (hk ? 1.5 : h.Out != 0 ? .8 : WALK) * dt);
                     h.X += dx / d * sp; h.Z += dz / d * sp;
                     double da = Math.Atan2(dx, dz) - h.Rot;
                     while (da > Math.PI) da -= 2 * Math.PI;
                     while (da < -Math.PI) da += 2 * Math.PI;
                     h.Rot += da * Math.Min(1, dt * 6);
-                    h.Hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .02;
+                    h.Hop = Math.Abs(Math.Sin(t * (hk ? 19 : 12) + h.Ph)) * (hk ? .035 : .02);
                 }
+                h.Lift = hk || h.Out != 0 ? LiftOf(h) : 0; h.Crouch = hk && h.Hs != 0 && d < NEAR;
             }
         }
 
-        // where the hen stands: x and z wobbled like the ground, y on the ground (standY) plus the hop
-        public void Pose(Hen h, out double x, out double y, out double z) => PoseAt(h.X, h.Z, h.Hop, out x, out y, out z);
+        // hkLift(h): over the crop rows (within .9 of the farm's middle) a hiding or returning hen stands .08 higher
+        public static double LiftOf(Hen h)
+        {
+            var b = h.B; if (b == null) return 0;
+            double m = Math.Max(Math.Abs(h.X - b.I - 1), Math.Abs(h.Z - b.J - 1));
+            return .08 * TerraMath.Clamp((.9 - m) / .08, 0, 1);
+        }
+
+        // where the hen stands: x and z wobbled like the ground, y on the ground (standY) plus the hop, the lift over the rows,
+        // and .01 lower crouching
+        public void Pose(Hen h, out double x, out double y, out double z)
+        {
+            PoseAt(h.X, h.Z, h.Hop, out x, out y, out z);
+            y += h.Lift - (h.Crouch ? .01 : 0);
+        }
 
         public void PoseAt(double hx, double hz, double hop, out double x, out double y, out double z)
         {

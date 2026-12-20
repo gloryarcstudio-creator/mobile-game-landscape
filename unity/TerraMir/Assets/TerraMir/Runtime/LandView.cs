@@ -26,6 +26,7 @@ namespace TerraMir
         public Stairs Stairs { get; private set; }         // step U33
         public Decor Decor { get; private set; }           // step U42
         public Hens Hens { get; private set; }             // step U45: the hens by the farm
+        public Hawk Hawk { get; private set; }             // step U521: a hawk circling over the farm
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -521,6 +522,9 @@ namespace TerraMir
             IceCream.KidWaits = Kids.ConeWait;                                                             // step U105: the seller serves the children too
             Waterwheel = new Waterwheel(Folk, Lands) { NearCam = Tables.NearCam, Ripple = FishJumps.Ripple, Decor = Decor };   // step U68, U69
             Hens = new Hens(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };
+            Hawk = new Hawk(Land, Lands, Sites, Hens) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPitch = () => Tables.CamPitch,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Clock = () => Time.time, ChronOnce = Folk.ChronOnce };   // step U521
+            Hens.Hiding = Hawk.Hides;
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
             {
@@ -902,6 +906,7 @@ namespace TerraMir
             Brood = new Brood(Land, Lands, Sites, Hens, Folk) { Eve = () => EveningView.Eve, Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0),
                 Rain = () => (Weather.IsRain || Weather.Cur == "storm") && Weather.K > .25, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
                 ChronOnce = Folk.ChronOnce };   // step U441
+            Brood.Alarm = Hawk.AlarmAt;   // step U521: the brood hen sits while the hawk is over her farm
             Anthills = new Anthills(Land, Lands, Sites, Folk, Bear) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0,
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Sett = () => Badger.C, ChronOnce = Folk.ChronOnce };   // step U442
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
