@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U519";
+        public const string Cycle = "U520";
 
         public LandView View;
         public CameraRig Rig;
@@ -130,6 +130,7 @@ namespace TerraMir
             View.Fox.Toast += (msg, secs) => Toast(msg, false, secs);         // step U163: the fox mousing and catching a mouse
             View.Dogs.Toast += (msg, secs) => Toast(msg, false, secs);        // step U164: the first dog settles in
             View.Dolphins.Toast += (msg, secs) => Toast(msg, false, secs);    // step U173: the first dolphins
+            View.Whale.Toast += (msg, secs) => Toast(msg, false, secs);       // step U520: the whale's first spout
             View.Beaver.Toast += (msg, secs) => Toast(msg, false, secs);      // step U174: the beaver's first trip
             View.Swans.Toast += (msg, secs) => Toast(msg, false, secs);       // step U176: the swans, their cygnets, the heart
             View.Crows.Toast += (msg, secs) => Toast(msg, false, secs);       // step U177: the crows, the scarecrow

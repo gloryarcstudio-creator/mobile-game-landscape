@@ -58,6 +58,7 @@ namespace TerraMir
         public Ducklings Ducklings { get; private set; }       // step U171: the ducklings
         public Murmur Murmur { get; private set; }             // step U172: the starlings' murmuration
         public Dolphins Dolphins { get; private set; }         // step U173: the dolphins
+        public Whale Whale { get; private set; }               // step U520: a whale crossing the open sea
         public Beaver Beaver { get; private set; }             // step U174: the beaver at a dug pond
         public Reeds Reeds { get; private set; }               // step U175: the reeds at small ponds
         public Swans Swans { get; private set; }               // step U176: the swans
@@ -556,6 +557,7 @@ namespace TerraMir
             Ducklings = new Ducklings(Ducks) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), ChronOnce = Folk.ChronOnce };   // step U171
             Murmur = new Murmur { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U172
             Dolphins = new Dolphins(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, Ripple = FishJumps.Ripple, Drops = Drops, ChronOnce = Folk.ChronOnce };   // step U173
+            Whale = new Whale(Land, Lands, Sites) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, DolphinsOut = () => Dolphins.Pod != null, Project = OnScreen, Ripple = FishJumps.Ripple, Drops = Drops, ChronOnce = Folk.ChronOnce };   // step U520
             Beaver = new Beaver(Land, Lands, Sites, Decor, Lilies) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Ripple = FishJumps.Ripple, Splash = (x, z) => Dolphins.Splash(x, z, Waterwheel.WaterY(Time.time)), ChronOnce = Folk.ChronOnce };   // step U174
             Reeds = new Reeds(Land, Lands) { WorldV = () => Works.Version + Sites.Version + Land.BridgeVersion, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U175
             Swans = new Swans(Land, Lands, Reeds) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U176
