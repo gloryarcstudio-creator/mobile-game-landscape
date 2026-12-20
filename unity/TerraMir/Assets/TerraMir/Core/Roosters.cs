@@ -33,6 +33,7 @@ namespace TerraMir.Core
         public readonly List<double[]> Queue = new List<double[]>();   // RO.q: [rooster, seconds to wait]
         public Func<string, bool> ChronOnce;    // the journal's chronOnce; null: say it every time
         public event Action<string> Toast;
+        public Func<int, bool> Fighting;        // step U524: rooster k is in the fight (PTB.k): it leaves its walk and does not crow
         readonly Hens hens;
         double roT;
 
@@ -49,7 +50,7 @@ namespace TerraMir.Core
         {
             if (k < 0 || k >= N) return false;
             var h = List[k];
-            if (h.B == null || !h.Ok || Crow >= 0) return false;
+            if (h.B == null || !h.Ok || Crow >= 0 || Fighting != null && Fighting(k)) return false;
             Crow = k; CrowE = 0; CrowN++;
             h.Tx = h.X; h.Tz = h.Z;
             h.Rot = Math.Atan2(camX - h.X, camZ - h.Z) + (hens.Rand() - .5) * 1.4;
@@ -115,7 +116,7 @@ namespace TerraMir.Core
             {
                 var h = List[k];
                 h.Pitch = 0; h.Hop = 0; h.Wing = WING_REST;
-                if (h.B == null) continue;
+                if (h.B == null || Fighting != null && Fighting(k)) continue;
                 if (!h.Ok || !hens.Land(hens.CellAt(h.X, h.Z), h.B))
                 {
                     if (!hens.Spot(h.B, out double ax, out double az)) { h.Ok = false; if (Crow == k) Crow = -1; continue; }

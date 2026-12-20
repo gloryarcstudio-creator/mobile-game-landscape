@@ -29,6 +29,7 @@ namespace TerraMir
         public Hawk Hawk { get; private set; }             // step U521: a hawk circling over the farm
         public FarmPigs FarmPigs { get; private set; }     // step U522: a sow with piglets by the farm
         public CatButterfly Catfly { get; private set; }   // step U523: a cat hunting a butterfly
+        public RoosterFight RoosterFight { get; private set; }   // step U524: two roosters fighting by a farm
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -576,6 +577,16 @@ namespace TerraMir
             Bear = new Bear(Land, Lands) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce };   // step U178
             Boar = new Boar(Land, Folk, Bear) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, ChronOnce = Folk.ChronOnce };   // step U179
             Cows = new Cows(Land, Lands, Sites, Flock) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U180
+            RoosterFight = new RoosterFight(Land, Lands, Sites, Hens, Roosters)
+            {
+                Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen,
+                FolkNear = (x, z) => Folk.People.Exists(f => TerraMath.JsHypot(f.X - x, f.Z - z) < 1.2),
+                Crowded = (x, z) => Turkeys.List.Exists(q => q.B != null && q.Ok && TerraMath.JsHypot(q.X - x, q.Z - z) < .8) || Cows.List.Exists(q => q.B != null && q.Ok && TerraMath.JsHypot(q.X - x, q.Z - z) < 1.1)
+                                    || Flock.List.Exists(q => q.B != null && q.Ok && TerraMath.JsHypot(q.X - x, q.Z - z) < .9),
+                BearNear = (x, z) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < 3.5, ChronOnce = Folk.ChronOnce
+            };   // step U524
+            Roosters.Fighting = RoosterFight.Fighting;
             Cuckoo = new Cuckoo(Land, Lands, Folk, Sites, Squirrels, Owl, Woodpecker) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, ChronOnce = Folk.ChronOnce };   // step U181
             Lark = new Lark(Land, Lands, Folk) { Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0), Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U182
             Magpie = new Magpie(Land, Lands, Folk, Owl) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce };   // step U183
