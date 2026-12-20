@@ -287,6 +287,7 @@ namespace TerraMir
         Material ktSpoutMat; Color ktSpoutC;   // step U520: the whale's spout, its opacity set each frame
         Material hkShadowMat;   // step U521: the hawk's shadow, its opacity set each frame
         readonly Matrix4x4[] hkFM = new Matrix4x4[Hawk.FEATHERS];
+        Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
         readonly Matrix4x4[] lsyCM = new Matrix4x4[4];
         readonly Matrix4x4[] pgfBM = new Matrix4x4[FarmPigs.N + 1], pgfDM = new Matrix4x4[FarmPigs.DROPS];   // step U522
@@ -819,6 +820,9 @@ namespace TerraMir
                 else if (b.Type == "lsy_cub") lsyCubMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lsy_den") lsyDenMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lsy_mouse") lsyMouseMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kry_crow") kryCrowMesh = BuildingView.ToMesh(b, gamma);   // step U526
+                else if (b.Type == "kry_wing") kryWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kry_cheese") kryCheeseMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1810,6 +1814,7 @@ namespace TerraMir
             ButterflyHunt();   // step U523
             RoosterBrawl();   // step U524
             FoxDen();   // step U525
+            CrowAndFox();   // step U526
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3219,6 +3224,20 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the crow and the fox of step U526: the scene gives three.js matrices; the rock it perches on is the boulder as drawn
+        void CrowAndFox()
+        {
+            var kf = View.CrowFox;
+            if (kf == null || kryCrowMesh == null || kryWingMesh == null || kryCheeseMesh == null || foxMesh == null) return;
+            if (kf.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kf.Rock = fl.BoulderTris(); }
+            kf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (kf.CrowShown) Graphics.DrawMesh(kryCrowMesh, ThreeM(kf.CrowM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kf.WingsShown)
+                for (int k = 0; k < 2; k++) Graphics.DrawMesh(kryWingMesh, ThreeM(kf.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kf.CheeseShown) Graphics.DrawMesh(kryCheeseMesh, ThreeM(kf.CheeseM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kf.FoxShown) Graphics.DrawMesh(foxMesh, ThreeM(kf.FoxM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the sow with piglets of step U522: each turned about y, pitched about x (both mirrored for Unity) and rolled about z,

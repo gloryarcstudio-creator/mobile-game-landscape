@@ -65,6 +65,21 @@ namespace TerraMir
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
+        // step U526: the boulder as it is drawn, back in the prototype's space (z mirrored again, each triangle turned back to
+        // three.js's winding): every three vertices one triangle; null before the meshes are loaded
+        public float[] BoulderTris()
+        {
+            if (!kinds.TryGetValue("boulder", out var k) || k.Mesh == null) return null;
+            var v = k.Mesh.vertices; var tri = k.Mesh.triangles; var r = new float[tri.Length * 3];
+            for (int t = 0; t + 2 < tri.Length; t += 3)
+                for (int n = 0; n < 3; n++)
+                {
+                    var p = v[tri[t + (n == 0 ? 0 : n == 1 ? 2 : 1)]];
+                    r[(t + n) * 3] = p.x; r[(t + n) * 3 + 1] = p.y; r[(t + n) * 3 + 2] = -p.z;
+                }
+            return r;
+        }
+
         // three.js geometry -> Unity mesh: z is mirrored (see LandView.ToWorld), so the triangle order turns round
         public static Mesh ToMesh(MeshData d, bool gamma)
         {
