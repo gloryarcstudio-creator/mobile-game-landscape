@@ -63,7 +63,7 @@ namespace TerraMir.Tests
         // back's point (x, y, z), the spout's age and where it started (x, y, z); the spout shown, its place (x, y, z), width,
         // height, lean about x and z, opacity; the body drawn; ripples and their sum (x × count + z), drops; the sums of the drops'
         // x, y, z, vx, vz, vy, floor (each weighted by its place + 1); the body's matrix elements 0, 1, 2, 4, 5, 6, 8, 9, 10, 12,
-        // 13, 14
+        // 13, 14 (three.js keeps them as 32-bit floats)
         static readonly double[][] TRACE =
         {
             new[] { 0.0, 20.05, 98.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -9.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 },
@@ -253,7 +253,7 @@ namespace TerraMir.Tests
                 }
                 for (int m = 0; m < 7; m++) Assert.AreEqual(p[36 + m], dw[m], 1e-9, "drops' " + m + at);
                 if (kt.Shown)
-                    for (int m = 0; m < 12; m++) Assert.AreEqual(p[43 + m], kt.M[m], 1e-9, "body e" + E[m] + at);
+                    for (int m = 0; m < 12; m++) Assert.AreEqual(p[43 + m], kt.M[m], 1e-5, "body e" + E[m] + at);
             }
             Assert.AreEqual(TRACE.Length, e);
             Assert.AreEqual(LAUNCHES.Length, le);
