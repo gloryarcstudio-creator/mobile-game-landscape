@@ -27,6 +27,7 @@ namespace TerraMir
         public Decor Decor { get; private set; }           // step U42
         public Hens Hens { get; private set; }             // step U45: the hens by the farm
         public Hawk Hawk { get; private set; }             // step U521: a hawk circling over the farm
+        public FarmPigs FarmPigs { get; private set; }     // step U522: a sow with piglets by the farm
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -525,6 +526,9 @@ namespace TerraMir
             Hawk = new Hawk(Land, Lands, Sites, Hens) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPitch = () => Tables.CamPitch,
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Clock = () => Time.time, ChronOnce = Folk.ChronOnce };   // step U521
             Hens.Hiding = Hawk.Hides;
+            FarmPigs = new FarmPigs(Land, Lands, Sites, Folk, Hens) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, Clock = () => Time.time,
+                Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), FolkNear = (x, z) => Folk.People.FindAll(f => System.Math.Sqrt((f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z)) < 1.2).Count, ChronOnce = Folk.ChronOnce };   // step U522
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
             {
