@@ -1,8 +1,9 @@
 // The cats by the houses (step U146), the prototype's updateCats: one cat for each of the first six finished houses (homeOut
 // every 2.5 s: a cat keeps its house while it stands, the others take one with room). A cat sits in front of its house (or,
 // less often, beside it) on free level ground, now and then turning a little or strolling (.5 a second) to another spot
-// there, its tail curled round and swishing while it sits and held up while it walks. Six coats (CAT_COL). The butterfly
-// hunt and the ball of yarn of later versions are not ported. Mood only: not saved.
+// there, its tail curled round and swishing while it sits and held up while it walks. Six coats (CAT_COL). Step U523: a cat
+// can hunt a butterfly (h.hunt, ctHunt: Core/CatButterfly through the Hunting hook); the ball of yarn is not ported. Mood
+// only: not saved.
 using System;
 using System.Collections.Generic;
 
@@ -16,6 +17,8 @@ namespace TerraMir.Core
         public int Col;                       // h.col: its coat, CAT_COL[k]
         public double Y;                      // this frame's bob
         public bool Walk;                     // walking this frame (the tail held up)
+        public CbHunt Hunt;                   // h.hunt: hunting the butterfly (step U523)
+        public double[] Ht;                   // this frame's hunting pose: lift, pitch, height, tail x, tail y, turn (null: none)
     }
 
     public sealed class Cats
@@ -26,6 +29,7 @@ namespace TerraMir.Core
         public readonly List<Cat> List = new List<Cat>();
         public Func<int, bool> Busy;          // op.cells of an earth stroke (the cells being dug)
         public Func<double> Rand;             // Math.random
+        public Func<Cat, double, double, double[]> Hunting;   // ctHunt(h, dt, t) (step U523)
         public int Shown;                     // catMesh.count
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         public double CatT;                   // catT: seconds to the next look for homes
@@ -83,7 +87,7 @@ namespace TerraMir.Core
 
         int CellAt(double x, double z) => Guide.CellAt(land, x, z);
 
-        static void TurnTo(Cat h, double dx, double dz, double k)
+        public static void TurnTo(Cat h, double dx, double dz, double k)
         {
             double da = Math.Atan2(dx, dz) - h.Rot;
             while (da > Math.PI) da -= 2 * Math.PI;
@@ -110,9 +114,12 @@ namespace TerraMir.Core
                     if (!Spot(h.B, out double px, out double pz)) { h.Ok = false; continue; }
                     h.X = h.Tx = px; h.Z = h.Tz = pz; h.Ok = true; h.Grow = 0; h.Wait = 2 + Rand() * 8; h.Rot = (Rand() - .5) * 2.4;
                 }
+                double[] ht = h.Hunt != null && Hunting != null ? Hunting(h, dt, t) : null;
+                h.Ht = ht;
                 double dx = h.Tx - h.X, dz = h.Tz - h.Z, d = Math.Sqrt(dx * dx + dz * dz), bob = 0;
-                bool walk = d >= .03;
-                if (!walk)
+                bool walk = ht == null && d >= .03;
+                if (ht != null) bob = ht[0];
+                else if (!walk)
                 {
                     if ((h.Wait -= dt) <= 0)
                     {
@@ -147,7 +154,8 @@ namespace TerraMir.Core
         // tailD's rotation (x, y) on the body at (0, .075, -.11): up while walking, curled and swishing while sitting
         public static void Tail(Cat h, double t, out double rx, out double ry)
         {
-            if (h.Walk) { rx = 1.05; ry = Math.Sin(t * 4 + h.Ph) * .15; }
+            if (h.Ht != null) { rx = h.Ht[3]; ry = h.Ht[4]; }
+            else if (h.Walk) { rx = 1.05; ry = Math.Sin(t * 4 + h.Ph) * .15; }
             else { rx = -.35; ry = .7 + Math.Sin(t * 1.6 + h.Ph) * .45; }
         }
     }

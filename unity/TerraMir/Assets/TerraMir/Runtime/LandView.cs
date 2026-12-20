@@ -28,6 +28,7 @@ namespace TerraMir
         public Hens Hens { get; private set; }             // step U45: the hens by the farm
         public Hawk Hawk { get; private set; }             // step U521: a hawk circling over the farm
         public FarmPigs FarmPigs { get; private set; }     // step U522: a sow with piglets by the farm
+        public CatButterfly Catfly { get; private set; }   // step U523: a cat hunting a butterfly
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -538,6 +539,8 @@ namespace TerraMir
             Hares = new Hares(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U144
             DeerHerd = new DeerHerd(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), Eve = () => EveningView.Eve };   // step U145
             Cats = new Cats(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U146
+            Catfly = new CatButterfly(Land, Lands, Sites, Cats) { Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U523
+            Cats.Hunting = Catfly.Hunt;
             Flock = new Flock(Land, Lands, Sites) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U147
             Ducks = new Ducks(Land, Lands, hallI, hallJ) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U148
             Pigeons = new Pigeons(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Rot = Decor.Rot, ChronOnce = Folk.ChronOnce };   // step U149
