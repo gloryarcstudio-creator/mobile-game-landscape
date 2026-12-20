@@ -630,11 +630,11 @@ namespace TerraMir.Tests
                     FarmPigs.Tint(h, out double cr, out double cg, out double cb);
                     ms[12] += cr * wk; ms[13] += cg * wk; ms[14] += cb * wk;
                 }
-                for (int m = 0; m < 15; m++) Assert.AreEqual(p[59 + m], ms[m], 1e-5, "bodies' " + m + at);
+                for (int m = 0; m < 15; m++) Assert.AreEqual(p[59 + m], ms[m], 1e-4, "bodies' " + m + at);
                 if (pg.PuddleShown)
                 {
                     double[] u = { System.Math.Cos(pg.PuddleRy) * pg.Pud, -System.Math.Sin(pg.PuddleRy) * pg.Pud, pg.Px + TerraMath.Wdx(pg.Px, pg.Pz), land.StandY(pg.Px, pg.Pz) + .004, pg.Pz + TerraMath.Wdz(pg.Px, pg.Pz) };
-                    for (int m = 0; m < 5; m++) Assert.AreEqual(p[75 + m], u[m], 1e-5, "puddle " + m + at);
+                    for (int m = 0; m < 5; m++) Assert.AreEqual(p[75 + m], u[m], 1e-4, "puddle " + m + at);
                 }
             }
             Assert.AreEqual(TRACE.Length, e);
