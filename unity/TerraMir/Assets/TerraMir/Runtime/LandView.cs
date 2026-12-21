@@ -36,6 +36,7 @@ namespace TerraMir
         public CuckooChick CuckooChick { get; private set; }   // step U528: a warbler feeds a cuckoo chick on a boulder
         public Capercaillie Capercaillie { get; private set; }   // step U529: the capercaillie lek
         public HareBox HareBox { get; private set; }   // step U530: the boxing hares
+        public Grouse Grouse { get; private set; }   // step U531: the black grouse lek
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -717,6 +718,16 @@ namespace TerraMir
                 Busy = (x, z) => Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4,
                 ChronOnce = Folk.ChronOnce
             };   // step U530
+            Grouse = new Grouse(Land, Lands, Sites, Folk)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                Busy = (x, z) => Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4
+                                 || HareBox.St != "off" && TerraMath.JsHypot(HareBox.Cx - x, HareBox.Cz - z) < 3,
+                ChronOnce = Folk.ChronOnce
+            };   // step U531
+            HareBox.Busy = (x, z) => Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4
+                                     || Grouse.St != "off" && TerraMath.JsHypot(Grouse.Cx - x, Grouse.Cz - z) < 3;
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
             Goldfinch = new Goldfinch(Land, Lands, Folk, Sites) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .5, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, KidPlays = c => Kids.List.Exists(h => h.Play == c), ChronOnce = Folk.ChronOnce };   // step U246
             Dew = new Dew(Land, Lands, Folk, Sites) { Season = () => Weather.On, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U247

@@ -291,6 +291,7 @@ namespace TerraMir
         Mesh glhBodyMesh, glhHeadMesh, glhTailMesh, glhWingMesh;   // step U529: the capercaillie lek
         Mesh hbUpMesh, hbPawMesh; MaterialPropertyBlock hbProps;   // step U530: the boxing hares (running ones: the hare mesh)
         readonly Matrix4x4[] hbRunM = new Matrix4x4[2], hbUpM = new Matrix4x4[2], hbPawM = new Matrix4x4[4];
+        Mesh ttMaleMesh, ttHenMesh, ttWingMMesh, ttWingFMesh;   // step U531: the black grouse lek
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -847,6 +848,10 @@ namespace TerraMir
                 else if (b.Type == "glh_wing") glhWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hb_up") hbUpMesh = BuildingView.ToMesh(b, gamma);   // step U530
                 else if (b.Type == "hb_paw") hbPawMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tt_male") ttMaleMesh = BuildingView.ToMesh(b, gamma);   // step U531
+                else if (b.Type == "tt_hen") ttHenMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tt_wing_m") ttWingMMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tt_wing_f") ttWingFMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1843,6 +1848,7 @@ namespace TerraMir
             CuckooFeed();   // step U528
             CapercaillieLek();   // step U529
             BoxingHares();   // step U530
+            GrouseLek();   // step U531
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3252,6 +3258,20 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the black grouse lek of step U531: the scene gives three.js matrices (cocks first, then hens)
+        void GrouseLek()
+        {
+            var tt = View.Grouse;
+            if (tt == null || ttMaleMesh == null || ttHenMesh == null || ttWingMMesh == null || ttWingFMesh == null) return;
+            tt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < Grouse.NM + Grouse.NF; k++)
+            {
+                bool m = k < Grouse.NM;
+                if (tt.BodyOn[k]) Graphics.DrawMesh(m ? ttMaleMesh : ttHenMesh, ThreeM(tt.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (tt.WingOn[k]) Graphics.DrawMesh(m ? ttWingMMesh : ttWingFMesh, ThreeM(tt.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
         }
 
         // the boxing hares of step U530: the scene gives three.js matrices; all parts in the hares' summer coat
