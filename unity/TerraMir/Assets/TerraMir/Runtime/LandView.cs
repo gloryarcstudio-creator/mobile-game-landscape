@@ -50,6 +50,7 @@ namespace TerraMir
         public Thunderstorm Thunderstorm { get; private set; }     // step U542: the summer thunderstorm's bolts
         public Balloon Balloon { get; private set; }               // step U543: the hot-air balloon
         public Sailboat Sailboat { get; private set; }             // step U544: the sailing boat
+        public MoonPath MoonPath { get; private set; }             // step U545: the moon path on the sea
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -827,6 +828,12 @@ namespace TerraMir
                 Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce
             };   // step U544
             Whale.SailOn = () => Sailboat.On;   // step U544: the whale waits while the boat is out
+            MoonPath = new MoonPath(Land, Lands)
+            {
+                Eve = () => EveningView.Eve, WeatherK = () => Weather.K, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 20,
+                CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce
+            };   // step U545
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

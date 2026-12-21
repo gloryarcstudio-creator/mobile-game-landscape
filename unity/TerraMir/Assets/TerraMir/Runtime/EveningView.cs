@@ -25,6 +25,8 @@ namespace TerraMir
         Material winMat, poolMat, beamMat, lampMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
         Mesh stmBox; Material stmBoltMat, stmGlowMat, stmSprMat;   // step U542: the storm's bolts, their glow and flash
+        Mesh moonDisc, moonHalo, moonGlint; Material moonMat, moonGlowMat, moonGlintMat; MaterialPropertyBlock moonProps;   // step U545: the moon path
+        readonly Matrix4x4[] moonM = new Matrix4x4[MoonPath.N]; readonly Vector4[] moonC = new Vector4[MoonPath.N];
         float winT;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
@@ -54,6 +56,11 @@ namespace TerraMir
             var flash = Shader.Find("TerraMir/Flash");   // step U541
             if (flash != null) { heatMat = new Material(flash) { renderQueue = 3001 }; heatMesh = HeatSprite(); }
             if (flash != null) { stmBoltMat = new Material(flash) { renderQueue = 3002 }; stmGlowMat = new Material(flash) { renderQueue = 3002 }; stmSprMat = new Material(flash) { renderQueue = 3001 }; stmBox = WhiteBox(); }   // step U542 (renderOrder 2 and 1)
+            var sprite = Shader.Find("TerraMir/Sprite"); var spark = Shader.Find("TerraMir/Spark");   // step U545: the moon (renderOrder 3)
+            if (sprite != null) { moonMat = new Material(sprite) { renderQueue = 3003 }; moonDisc = Grid(64, 64); }
+            if (flash != null) { moonGlowMat = new Material(flash) { renderQueue = 3003 }; moonHalo = Grid(32, 32); var hc = new List<Color>(); var hv = new List<Vector3>(); moonHalo.GetVertices(hv);
+                foreach (var p in hv) { float g = (float)MoonPath.Glow(Mathf.Sqrt(p.x * p.x + p.y * p.y) * 2); hc.Add(new Color(g, g * .93f, g * .76f, 1)); } moonHalo.SetColors(hc); }
+            if (spark != null) { moonGlintMat = new Material(spark) { enableInstancing = true, renderQueue = 3003 }; moonGlint = Glint(); moonProps = new MaterialPropertyBlock(); }
         }
 
         // heatSpr's picture on a 1 × 1 square facing the camera: a 32 × 16 grid whose vertex colours carry heatTex's brightness
@@ -75,6 +82,47 @@ namespace TerraMir
                 }
             var m = new Mesh { name = "Heat lightning" };
             m.SetVertices(v); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        // a 1 × 1 square facing the camera split into nx × ny cells, white
+        static Mesh Grid(int nx, int ny)
+        {
+            var v = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
+            for (int iy = 0; iy <= ny; iy++)
+                for (int ix = 0; ix <= nx; ix++) { v.Add(new Vector3(ix / (float)nx - .5f, iy / (float)ny - .5f, 0)); col.Add(Color.white); }
+            for (int iy = 0; iy < ny; iy++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    int a = iy * (nx + 1) + ix, b = a + 1, c = a + nx + 1, d = c + 1;
+                    tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d);
+                }
+            var m = new Mesh { name = "Sprite grid" };
+            if (v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        // moonDraw on the disc's vertex colours (the picture's top row is the square's top)
+        void MoonColours(double p)
+        {
+            var v = new List<Vector3>(); moonDisc.GetVertices(v);
+            var col = new Color[v.Count]; var o = new double[4];
+            for (int k = 0; k < v.Count; k++)
+            {
+                MoonPath.Pixel(p, (v[k].x + .5) * 64 - .5, (.5 - v[k].y) * 64 - .5, o);
+                col[k] = new Color((float)o[0], (float)o[1], (float)o[2], (float)o[3]);
+            }
+            moonDisc.colors = col;
+        }
+
+        // a glint: PlaneGeometry(1, .16) laid flat, white
+        static Mesh Glint()
+        {
+            var m = new Mesh { name = "Moon glint" };
+            m.SetVertices(new List<Vector3> { new Vector3(-.5f, 0, -.08f), new Vector3(.5f, 0, -.08f), new Vector3(.5f, 0, .08f), new Vector3(-.5f, 0, .08f) });
+            m.SetColors(new List<Color> { Color.white, Color.white, Color.white, Color.white });
+            m.SetTriangles(new List<int> { 0, 2, 1, 0, 3, 2 }, 0); m.RecalculateBounds();
             return m;
         }
 
@@ -222,6 +270,31 @@ namespace TerraMir
                     Graphics.DrawMesh(stmBox, ThreeM(stm.G[sg]), stmGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
                 Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(stm.X, stm.Y, stm.Z), Cam.transform.rotation, new Vector3((float)stm.Sx, (float)stm.Sy, 1)), stmSprMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+
+            var mp = View.MoonPath;   // step U545: the moon path on the sea
+            if (mp != null && Cam != null)
+            {
+                mp.Update(Mathf.Min(Time.deltaTime, .1f), t);
+                if (mp.Changed && moonDisc != null) { mp.Changed = false; MoonColours(mp.Ph / 8.0); }
+                var mrot = Cam.transform.rotation;
+                if (mp.On && moonMat != null)
+                {
+                    moonMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)mp.SpOp));
+                    Graphics.DrawMesh(moonDisc, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.SpSx, (float)mp.SpSy, 1)), moonMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    if (moonGlowMat != null)
+                    {
+                        moonGlowMat.SetVector(ColorId, new Vector4((float)mp.GlR, (float)mp.GlG, (float)mp.GlB, (float)mp.GlOp));
+                        Graphics.DrawMesh(moonHalo, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.GlSx, (float)mp.GlSy, 1)), moonGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    }
+                }
+                if (mp.Count > 0 && moonGlintMat != null)
+                {
+                    float mo = (float)mp.Opacity;
+                    for (int g = 0; g < mp.Count; g++) { moonM[g] = ThreeM(mp.M[g]); var cl = mp.Col[g]; moonC[g] = new Vector4((float)cl[0] * mo, (float)cl[1] * mo, (float)cl[2] * mo, 1); }
+                    moonProps.Clear(); moonProps.SetVectorArray(ColorId, moonC);
+                    Graphics.DrawMeshInstanced(moonGlint, 0, moonGlintMat, moonM, mp.Count, moonProps, ShadowCastingMode.Off, false);
+                }
             }
 
             // the lit windows and the door pools, found again once a second
