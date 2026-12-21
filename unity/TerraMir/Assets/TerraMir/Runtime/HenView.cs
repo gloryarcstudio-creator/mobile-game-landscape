@@ -304,6 +304,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh grbStumpMesh, grbRackMesh, grbMushMesh, grbLineMesh, grbNeedleMesh;   // step U552: drying mushrooms
         Mesh hlStoneMesh; readonly Matrix4x4[] hlM = new Matrix4x4[TerraMir.Core.Hail.N];   // step U550: hailstones
         readonly Mesh[] bzrMeshes = new Mesh[3];   // step U548: the market day's stalls (pies, toys, honey)
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
@@ -903,6 +904,11 @@ namespace TerraMir
                 else if (b.Type == "bzr_toys") bzrMeshes[1] = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bzr_honey") bzrMeshes[2] = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hl_stone") hlStoneMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grb_stump") grbStumpMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grb_rack") grbRackMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grb_mush") grbMushMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grb_line") grbLineMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "grb_needle") grbNeedleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1918,6 +1924,7 @@ namespace TerraMir
             RowRace();   // step U547
             MarketStalls();   // step U548
             HailFall();   // step U550
+            MushroomDry();   // step U552
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3371,6 +3378,19 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the drying mushrooms of step U552: the scene moves its resident and gives three.js matrices for the props
+        void MushroomDry()
+        {
+            var gr = View.MushroomString;
+            if (gr == null || grbStumpMesh == null || grbRackMesh == null || grbMushMesh == null || grbLineMesh == null || grbNeedleMesh == null) return;
+            gr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (gr.StumpOn) Graphics.DrawMesh(grbStumpMesh, ThreeM(gr.Stump), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (gr.RackOn) Graphics.DrawMesh(grbRackMesh, ThreeM(gr.Rack), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gr.Mush; k++) Graphics.DrawMesh(grbMushMesh, ThreeM(gr.MushM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gr.Line; k++) Graphics.DrawMesh(grbLineMesh, ThreeM(gr.LineM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gr.NeedleOn) Graphics.DrawMesh(grbNeedleMesh, ThreeM(gr.Needle), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the hail of step U550: the scene gives three.js matrices for the stones (no shadow, as in the prototype)

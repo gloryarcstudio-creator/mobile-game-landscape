@@ -288,9 +288,12 @@ namespace TerraMir.Core
         }
 
         void Go(Person f, List<int> path, string next = "idle") { f.Path = path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
+        public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
+        public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
 
         void Arrive(Person f)
         {
+            if (SceneArrive != null && SceneArrive(f)) return;
             if (f.Next == "bayCargo") { CollectBayFish(f); return; }
             if (f.Next == "take")   // at the store: take the workshop's raw stuff if it is still there
             {

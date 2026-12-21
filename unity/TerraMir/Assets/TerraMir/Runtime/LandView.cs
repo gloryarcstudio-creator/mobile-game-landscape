@@ -54,6 +54,7 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
         public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
         public Hail Hail { get; private set; }                     // step U550: hail in a summer thunderstorm
         public LunarEclipse LunarEclipse { get; private set; }     // step U549: the lunar eclipse (EveningView updates it after the moon)
@@ -874,6 +875,15 @@ namespace TerraMir
                 Cloudy = () => (Weather.Cur == "rain" || Weather.Cur == "storm" || Weather.Cur == "fog") && Weather.K > .3,
                 CamYaw = () => Tables.CamYaw, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
             };   // step U551
+            MushroomString = new MushroomString(Land, Lands, Sites, Folk)
+            {
+                Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .6,
+                Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
+                Project = OnScreen, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), ChronOnce = Folk.ChronOnce
+            };   // step U552
+            Folk.SceneArrive = MushroomString.Arrive;
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
