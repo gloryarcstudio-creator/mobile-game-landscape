@@ -23,6 +23,7 @@ namespace TerraMir
         Evening eve;
         Mesh quad, pool, cone, ball;
         Material winMat, poolMat, beamMat, lampMat;
+        Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
         float winT;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
@@ -49,6 +50,30 @@ namespace TerraMir
                 lampMat.SetFloat("_Cull", (float)CullMode.Back);
             }
             quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10); ball = Ball(.15f, 10, 8);
+            var flash = Shader.Find("TerraMir/Flash");   // step U541
+            if (flash != null) { heatMat = new Material(flash) { renderQueue = 3001 }; heatMesh = HeatSprite(); }
+        }
+
+        // heatSpr's picture on a 1 × 1 square facing the camera: a 32 × 16 grid whose vertex colours carry heatTex's brightness
+        static Mesh HeatSprite()
+        {
+            const int nx = 32, ny = 16;
+            var v = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
+            for (int iy = 0; iy <= ny; iy++)
+                for (int ix = 0; ix <= nx; ix++)
+                {
+                    float u = ix / (float)nx, w = iy / (float)ny, a = (float)HeatLightning.TexAlpha(u * 128, (1 - w) * 64);
+                    v.Add(new Vector3(u - .5f, w - .5f, 0)); col.Add(new Color(a, a, a, 1));
+                }
+            for (int iy = 0; iy < ny; iy++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    int a = iy * (nx + 1) + ix, b = a + 1, c = a + nx + 1, d = c + 1;
+                    tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d);
+                }
+            var m = new Mesh { name = "Heat lightning" };
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
         }
 
         static Color C(double[] lin) => new Color((float)lin[0], (float)lin[1], (float)lin[2], 1);
@@ -133,15 +158,24 @@ namespace TerraMir
 
             // updateWeather: sky and fog, sun and sky light (colours blend in linear light, the camera takes sRGB)
             var wea = View.Weather; string cur = wea != null ? wea.Cur : "clear"; double k = wea != null ? wea.K : 0;
-            var sky = C(Weather.Sky(e, cur, k)).gamma;
+            var hl = View.HeatLightning; double heat = 0;   // step U541: the heat lightning lights the sky
+            if (hl != null) { hl.Update(Mathf.Min(Time.deltaTime, .1f), t); heat = hl.Glow; }
+            var sky = C(HeatLightning.Tint(Weather.Sky(e, cur, k), heat)).gamma;
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)Weather.FogNear(dist, cur, k) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)Weather.FogFar(dist, cur, k) + 45f * (1f - (float)k);
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f; }
-            float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI);
+            float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
             Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f,.40f,.38f) * hk));
+
+            if (hl != null && hl.Visible && heatMat != null && Cam != null)
+            {
+                var hc = C(Evening.Lin(HeatLightning.COL)); hc.a = (float)hl.Opacity;
+                heatMat.SetVector(ColorId, hc);
+                Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(hl.X, hl.Y, hl.Z), Cam.transform.rotation, new Vector3((float)hl.Sx, (float)hl.Sy, 1)), heatMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
 
             // the lit windows and the door pools, found again once a second
             if (Evening.LightsOn(e))
