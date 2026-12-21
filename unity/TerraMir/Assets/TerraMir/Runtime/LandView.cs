@@ -43,6 +43,7 @@ namespace TerraMir
         public HillWolf HillWolf { get; private set; }   // step U535: a wolf howling on a far hill
         public DeerRut DeerRut { get; private set; }   // step U536: the red deer rut
         public MapleSeeds MapleSeeds { get; private set; }   // step U537: maple seeds in the wind
+        public Whirlwind Whirlwind { get; private set; }   // step U538: a dust whirlwind
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -781,6 +782,11 @@ namespace TerraMir
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
                 ChronOnce = Folk.ChronOnce
             };   // step U537
+            Whirlwind = new Whirlwind(Land, Lands, Sites)
+            {
+                Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Storm = () => Weather.Cur == "storm", Wind = Tables.Wind,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Project = OnScreen, ChronOnce = Folk.ChronOnce
+            };   // step U538
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

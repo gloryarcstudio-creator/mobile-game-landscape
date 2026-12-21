@@ -297,6 +297,7 @@ namespace TerraMir
         Mesh grBodyMesh, grWingMesh, grTwigMesh, grNestMesh;   // step U534: the rooks
         Mesh wfBodyMesh, wfHeadMesh;   // step U535: the wolf on a hill
         Mesh klSeedMesh;   // step U537: maple seeds
+        Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -471,6 +472,7 @@ namespace TerraMir
             gslProps = new MaterialPropertyBlock();
             derProps = new MaterialPropertyBlock();
             pgfProps = new MaterialPropertyBlock();   // step U522
+            vxProps = new MaterialPropertyBlock();   // step U538
             for (int k = 0; k < 2; k++) { var kc = Lin(GoatKids.COL[k]); kztProps[k] = new MaterialPropertyBlock(); kztProps[k].SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, 1)); }   // step U527
             var pens = Resources.Load<TextAsset>("TerraMir/penmesh");
             if (pens != null)
@@ -870,6 +872,7 @@ namespace TerraMir
                 else if (b.Type == "wf_body") wfBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wf_head") wfHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kl_seed") klSeedMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "vx_bit") vxBitMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1873,6 +1876,7 @@ namespace TerraMir
             WolfHowl();   // step U535
             StagFight();   // step U536
             MapleSpin();   // step U537
+            WhirlSpin();   // step U538
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3297,6 +3301,24 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the whirlwind of step U538: the scene gives three.js matrices; each bit in its colour (vxCol) through mzvMat
+        void WhirlSpin()
+        {
+            var vx = View.Whirlwind;
+            if (vx == null || vxBitMesh == null || mzvMat == null || vxProps == null) return;
+            vx.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (vx.Shown == 0) return;
+            var col = Whirlwind.COL[System.Math.Max(0, System.Math.Min(2, vx.Kd))];
+            for (int k = 0; k < vx.Shown; k++)
+            {
+                vxM[k] = ThreeM(vx.M[k]);
+                var l = Evening.Lin(col[vx.P[k].C]);
+                vxC[k] = new Vector4((float)l[0], (float)l[1], (float)l[2], 1);
+            }
+            vxProps.SetVectorArray(ColorId, vxC);
+            Graphics.DrawMeshInstanced(vxBitMesh, 0, mzvMat, vxM, vx.Shown, vxProps, ShadowCastingMode.Off, true);
         }
 
         // the maple seeds of step U537: the scene gives three.js matrices
