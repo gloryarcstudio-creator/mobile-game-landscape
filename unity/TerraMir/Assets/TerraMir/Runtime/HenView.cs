@@ -304,6 +304,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh hlStoneMesh; readonly Matrix4x4[] hlM = new Matrix4x4[TerraMir.Core.Hail.N];   // step U550: hailstones
         readonly Mesh[] bzrMeshes = new Mesh[3];   // step U548: the market day's stalls (pies, toys, honey)
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
@@ -901,6 +902,7 @@ namespace TerraMir
                 else if (b.Type == "bzr_pies") bzrMeshes[0] = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bzr_toys") bzrMeshes[1] = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bzr_honey") bzrMeshes[2] = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hl_stone") hlStoneMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1915,6 +1917,7 @@ namespace TerraMir
             RaftPole();   // step U546
             RowRace();   // step U547
             MarketStalls();   // step U548
+            HailFall();   // step U550
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3368,6 +3371,17 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the hail of step U550: the scene gives three.js matrices for the stones (no shadow, as in the prototype)
+        void HailFall()
+        {
+            var hs = View.Hail;
+            if (hs == null || hlStoneMesh == null) return;
+            hs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (hs.Count == 0) return;
+            for (int k = 0; k < hs.Count; k++) hlM[k] = ThreeM(hs.M[k]);
+            Graphics.DrawMeshInstanced(hlStoneMesh, 0, mat, hlM, hs.Count, null, ShadowCastingMode.Off, true);
         }
 
         // the market day of step U548: the scene gives three.js matrices for the stalls round the market (casting shadows)
