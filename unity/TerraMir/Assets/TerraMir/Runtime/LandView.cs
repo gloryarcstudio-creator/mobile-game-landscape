@@ -54,6 +54,7 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public LunarEclipse LunarEclipse { get; private set; }     // step U549: the lunar eclipse (EveningView updates it after the moon)
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -837,6 +838,8 @@ namespace TerraMir
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 20,
                 CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, ChronOnce = Folk.ChronOnce
             };   // step U545
+            LunarEclipse = new LunarEclipse(MoonPath) { ChronOnce = Folk.ChronOnce };   // step U549
+            MoonPath.Cover = () => LunarEclipse.Cov;
             LogRaft = new LogRaft(Land, Lands, Sites)
             {
                 Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, Wind = Tables.Wind,

@@ -116,6 +116,19 @@ namespace TerraMir
             moonDisc.colors = col;
         }
 
+        // eclDraw on the disc's vertex colours: the full moon in the Earth's shadow at x (step U549)
+        void EclipseColours(double x)
+        {
+            var v = new List<Vector3>(); moonDisc.GetVertices(v);
+            var col = new Color[v.Count]; var o = new double[4];
+            for (int k = 0; k < v.Count; k++)
+            {
+                LunarEclipse.Picture(x, (v[k].x + .5) * 64 - .5, (.5 - v[k].y) * 64 - .5, o);
+                col[k] = new Color((float)(o[0] / 255), (float)(o[1] / 255), (float)(o[2] / 255), (float)(o[3] / 255));
+            }
+            moonDisc.colors = col;
+        }
+
         // a glint: PlaneGeometry(1, .16) laid flat, white
         static Mesh Glint()
         {
@@ -276,7 +289,10 @@ namespace TerraMir
             if (mp != null && Cam != null)
             {
                 mp.Update(Mathf.Min(Time.deltaTime, .1f), t);
+                var ecl = View.LunarEclipse;   // step U549: the lunar eclipse, after the moon
+                if (ecl != null) ecl.Update(Mathf.Min(Time.deltaTime, .1f), t);
                 if (mp.Changed && moonDisc != null) { mp.Changed = false; MoonColours(mp.Ph / 8.0); }
+                if (ecl != null && ecl.Redraw && moonDisc != null) { ecl.Redraw = false; EclipseColours(ecl.X); }
                 var mrot = Cam.transform.rotation;
                 if (mp.On && moonMat != null)
                 {
