@@ -47,6 +47,7 @@ namespace TerraMir
         public Jackdaws Jackdaws { get; private set; }   // step U539: jackdaws on a chimney
         public GlowSea GlowSea { get; private set; }     // step U540: the glowing sea on summer nights
         public HeatLightning HeatLightning { get; private set; }   // step U541: heat lightning on warm evenings
+        public Thunderstorm Thunderstorm { get; private set; }     // step U542: the summer thunderstorm's bolts
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -806,6 +807,12 @@ namespace TerraMir
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
                 ChronOnce = Folk.ChronOnce
             };   // step U541
+            Thunderstorm = new Thunderstorm(Land, Lands)
+            {
+                Cur = () => Weather.Cur, K = () => Weather.K, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
+                Project = OnScreen, ChronOnce = Folk.ChronOnce
+            };   // step U542
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

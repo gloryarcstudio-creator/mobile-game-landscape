@@ -24,6 +24,7 @@ namespace TerraMir
         Mesh quad, pool, cone, ball;
         Material winMat, poolMat, beamMat, lampMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
+        Mesh stmBox; Material stmBoltMat, stmGlowMat, stmSprMat;   // step U542: the storm's bolts, their glow and flash
         float winT;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
@@ -52,6 +53,7 @@ namespace TerraMir
             quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10); ball = Ball(.15f, 10, 8);
             var flash = Shader.Find("TerraMir/Flash");   // step U541
             if (flash != null) { heatMat = new Material(flash) { renderQueue = 3001 }; heatMesh = HeatSprite(); }
+            if (flash != null) { stmBoltMat = new Material(flash) { renderQueue = 3002 }; stmGlowMat = new Material(flash) { renderQueue = 3002 }; stmSprMat = new Material(flash) { renderQueue = 3001 }; stmBox = WhiteBox(); }   // step U542 (renderOrder 2 and 1)
         }
 
         // heatSpr's picture on a 1 × 1 square facing the camera: a 32 × 16 grid whose vertex colours carry heatTex's brightness
@@ -73,6 +75,34 @@ namespace TerraMir
                 }
             var m = new Mesh { name = "Heat lightning" };
             m.SetVertices(v); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        // a 1 × 1 × 1 box with white vertex colours (BoxGeometry(1, 1, 1) for the storm's strokes)
+        static Mesh WhiteBox()
+        {
+            var v = new List<Vector3>(); var tri = new List<int>();
+            Vector3[] n = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+            foreach (var f in n)
+            {
+                Vector3 a = new Vector3(f.y, f.z, f.x), b = Vector3.Cross(f, a); int o = v.Count;
+                v.Add((f - a - b) * .5f); v.Add((f + a - b) * .5f); v.Add((f + a + b) * .5f); v.Add((f - a + b) * .5f);
+                tri.Add(o); tri.Add(o + 1); tri.Add(o + 2); tri.Add(o); tri.Add(o + 2); tri.Add(o + 3);
+            }
+            var col = new List<Color>(); for (int k = 0; k < v.Count; k++) col.Add(Color.white);
+            var m = new Mesh { name = "Storm stroke" };
+            m.SetVertices(v); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        // a three.js matrix (column-major, z toward the viewer) to Unity (z mirrored)
+        static Matrix4x4 ThreeM(double[] e)
+        {
+            var m = new Matrix4x4();
+            m.m00 = (float)e[0]; m.m01 = (float)e[4]; m.m02 = -(float)e[8]; m.m03 = (float)e[12];
+            m.m10 = (float)e[1]; m.m11 = (float)e[5]; m.m12 = -(float)e[9]; m.m13 = (float)e[13];
+            m.m20 = -(float)e[2]; m.m21 = -(float)e[6]; m.m22 = (float)e[10]; m.m23 = -(float)e[14];
+            m.m33 = 1;
             return m;
         }
 
@@ -160,13 +190,17 @@ namespace TerraMir
             var wea = View.Weather; string cur = wea != null ? wea.Cur : "clear"; double k = wea != null ? wea.K : 0;
             var hl = View.HeatLightning; double heat = 0;   // step U541: the heat lightning lights the sky
             if (hl != null) { hl.Update(Mathf.Min(Time.deltaTime, .1f), t); heat = hl.Glow; }
-            var sky = C(HeatLightning.Tint(Weather.Sky(e, cur, k), heat)).gamma;
+            var stm = View.Thunderstorm;   // step U542: the storm darkens the sky, its bolts light it
+            if (stm != null) stm.Update(Mathf.Min(Time.deltaTime, .1f), t);
+            var skyLin = HeatLightning.Tint(Weather.Sky(e, cur, k), heat);
+            if (stm != null) skyLin = stm.Tint(skyLin);
+            var sky = C(skyLin).gamma;
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)Weather.FogNear(dist, cur, k) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)Weather.FogFar(dist, cur, k) + 45f * (1f - (float)k);
-            if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f; }
-            float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K);
+            if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
+            float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
             Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f,.40f,.38f) * hk));
 
@@ -175,6 +209,19 @@ namespace TerraMir
                 var hc = C(Evening.Lin(HeatLightning.COL)); hc.a = (float)hl.Opacity;
                 heatMat.SetVector(ColorId, hc);
                 Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(hl.X, hl.Y, hl.Z), Cam.transform.rotation, new Vector3((float)hl.Sx, (float)hl.Sy, 1)), heatMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+
+            if (stm != null && stm.Visible && stmBoltMat != null && Cam != null)
+            {
+                var stmBc = C(Evening.Lin(Thunderstorm.BOLT)); stmBc.a = (float)stm.BoltOp; stmBoltMat.SetVector(ColorId, stmBc);
+                var stmGc = C(Evening.Lin(Thunderstorm.GLOW)); stmGc.a = (float)stm.GlowOp; stmGlowMat.SetVector(ColorId, stmGc);
+                var stmSc = C(Evening.Lin(Thunderstorm.SPRITE)); stmSc.a = (float)stm.SprOp; stmSprMat.SetVector(ColorId, stmSc);
+                for (int sg = 0; sg < stm.Count; sg++)
+                {
+                    Graphics.DrawMesh(stmBox, ThreeM(stm.M[sg]), stmBoltMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Graphics.DrawMesh(stmBox, ThreeM(stm.G[sg]), stmGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                }
+                Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(stm.X, stm.Y, stm.Z), Cam.transform.rotation, new Vector3((float)stm.Sx, (float)stm.Sy, 1)), stmSprMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
 
             // the lit windows and the door pools, found again once a second
