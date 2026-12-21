@@ -287,6 +287,7 @@ namespace TerraMir
         Material ktSpoutMat; Color ktSpoutC;   // step U520: the whale's spout, its opacity set each frame
         Material hkShadowMat;   // step U521: the hawk's shadow, its opacity set each frame
         readonly Matrix4x4[] hkFM = new Matrix4x4[Hawk.FEATHERS];
+        Mesh kztBodyMesh, kztHeadMesh; readonly MaterialPropertyBlock[] kztProps = new MaterialPropertyBlock[2];   // step U527: the goat kids (the pens' goat meshes)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
         readonly Matrix4x4[] lsyCM = new Matrix4x4[4];
@@ -459,6 +460,14 @@ namespace TerraMir
             gslProps = new MaterialPropertyBlock();
             derProps = new MaterialPropertyBlock();
             pgfProps = new MaterialPropertyBlock();   // step U522
+            for (int k = 0; k < 2; k++) { var kc = Lin(GoatKids.COL[k]); kztProps[k] = new MaterialPropertyBlock(); kztProps[k].SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, 1)); }   // step U527
+            var pens = Resources.Load<TextAsset>("TerraMir/penmesh");
+            if (pens != null)
+                foreach (var b in BuildingMesh.Read(pens.bytes))
+                {
+                    if (b.Type == "goatbody") kztBodyMesh = BuildingView.ToMesh(b, QualitySettings.activeColorSpace == ColorSpace.Gamma);
+                    else if (b.Type == "goathead") kztHeadMesh = BuildingView.ToMesh(b, QualitySettings.activeColorSpace == ColorSpace.Gamma);
+                }
             derAProps = new MaterialPropertyBlock();
             bclProps = new MaterialPropertyBlock();
         }
@@ -1815,6 +1824,7 @@ namespace TerraMir
             RoosterBrawl();   // step U524
             FoxDen();   // step U525
             CrowAndFox();   // step U526
+            GoatKidsPlay();   // step U527
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3224,6 +3234,21 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the goat kids of step U527: the scene gives three.js matrices; the white and the brown kid tint the goat meshes
+        void GoatKidsPlay()
+        {
+            var gk = View.GoatKids;
+            if (gk == null || kztBodyMesh == null || kztHeadMesh == null || mzvMat == null) return;
+            if (gk.Perch.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) gk.Perch.Rock = fl.BoulderTris(); }
+            gk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int n = 0; n < gk.Count; n++)
+            {
+                var pr = kztProps[gk.Kid[n]];
+                Graphics.DrawMesh(kztBodyMesh, ThreeM(gk.BodyM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(kztHeadMesh, ThreeM(gk.HeadM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
+            }
         }
 
         // the crow and the fox of step U526: the scene gives three.js matrices; the rock it perches on is the boulder as drawn

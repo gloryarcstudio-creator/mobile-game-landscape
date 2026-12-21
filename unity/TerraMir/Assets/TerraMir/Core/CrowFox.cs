@@ -32,6 +32,7 @@ namespace TerraMir.Core
         public Func<double, double, double, bool> FolkNear;      // a resident within r of (x, z)
         public Func<double, double, double, bool> BearWithin;    // the bear is out and within r of (x, z)
         public Func<double, double, bool> Busy;     // another ground scene within 4 of (x, z) (wild horses and the capercaillie are not ported)
+        public Func<int, bool> Taken;               // another boulder scene is on this cell (the goat kids, from step U527)
         public float[] Rock;                        // the boulder's mesh: every three vertices (x, y, z each) one triangle, three.js winding
         public bool ReducedMotion;
         public Func<string, bool> ChronOnce;
@@ -150,7 +151,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (land.Obj[c] != Flora.T_BOULDER || lands.Hidden(c) || sites.WaterAt(c)) continue;
+                    if (land.Obj[c] != Flora.T_BOULDER || lands.Hidden(c) || sites.WaterAt(c) || Taken != null && Taken(c)) continue;
                     double cx = i + .5, cz = j + .5;
                     if (TerraMath.JsHypot(cx - tx, cz - tz) > RR) continue;
                     if (FolkNear != null && FolkNear(cx, cz, 3) || BearWithin != null && BearWithin(cx, cz, 7) || Busy != null && Busy(cx, cz)) continue;
