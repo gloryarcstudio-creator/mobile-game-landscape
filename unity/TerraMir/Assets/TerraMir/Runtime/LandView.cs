@@ -54,6 +54,7 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
         public Hail Hail { get; private set; }                     // step U550: hail in a summer thunderstorm
         public LunarEclipse LunarEclipse { get; private set; }     // step U549: the lunar eclipse (EveningView updates it after the moon)
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
@@ -866,6 +867,13 @@ namespace TerraMir
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
                 WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce
             };   // step U550
+            Comet = new Comet
+            {
+                Eve = () => EveningView.Eve, PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0,
+                SeasonPos = () => 1 + Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0),
+                Cloudy = () => (Weather.Cur == "rain" || Weather.Cur == "storm" || Weather.Cur == "fog") && Weather.K > .3,
+                CamYaw = () => Tables.CamYaw, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
+            };   // step U551
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

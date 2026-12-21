@@ -25,6 +25,7 @@ namespace TerraMir
         Material winMat, poolMat, beamMat, lampMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
         Mesh stmBox; Material stmBoltMat, stmGlowMat, stmSprMat;   // step U542: the storm's bolts, their glow and flash
+        Mesh cmGlow, cmTail; Material cmMat; MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
         Mesh moonDisc, moonHalo, moonGlint; Material moonMat, moonGlowMat, moonGlintMat; MaterialPropertyBlock moonProps;   // step U545: the moon path
         readonly Matrix4x4[] moonM = new Matrix4x4[MoonPath.N]; readonly Vector4[] moonC = new Vector4[MoonPath.N];
         float winT;
@@ -61,6 +62,16 @@ namespace TerraMir
             if (flash != null) { moonGlowMat = new Material(flash) { renderQueue = 3003 }; moonHalo = Grid(32, 32); var hc = new List<Color>(); var hv = new List<Vector3>(); moonHalo.GetVertices(hv);
                 foreach (var p in hv) { float g = (float)MoonPath.Glow(Mathf.Sqrt(p.x * p.x + p.y * p.y) * 2); hc.Add(new Color(g, g * .93f, g * .76f, 1)); } moonHalo.SetColors(hc); }
             if (spark != null) { moonGlintMat = new Material(spark) { enableInstancing = true, renderQueue = 3003 }; moonGlint = Glint(); moonProps = new MaterialPropertyBlock(); }
+            if (sprite != null)   // step U551: the comet over everything (renderOrder 9, depthTest off)
+            {
+                cmMat = new Material(sprite) { renderQueue = 3009 }; cmMat.SetFloat("_ZTest", (float)CompareFunction.Always);
+                cmGlow = Grid(16, 16); var gv = new List<Vector3>(); cmGlow.GetVertices(gv); var gc = new List<Color>();
+                foreach (var p in gv) gc.Add(new Color(1, 1, 1, (float)Comet.Glow(Mathf.Sqrt(p.x * p.x + p.y * p.y) * 2)));
+                cmGlow.SetColors(gc);
+                cmTail = new Mesh { name = "Comet tails" }; cmTail.MarkDynamic(); cmTail.vertices = cmV; cmTail.colors = cmC;
+                cmTail.SetTriangles(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }, 0);
+                cmHeadP = new MaterialPropertyBlock(); cmCoreP = new MaterialPropertyBlock();
+            }
         }
 
         // heatSpr's picture on a 1 × 1 square facing the camera: a 32 × 16 grid whose vertex colours carry heatTex's brightness
@@ -114,6 +125,37 @@ namespace TerraMir
                 col[k] = new Color((float)o[0], (float)o[1], (float)o[2], (float)o[3]);
             }
             moonDisc.colors = col;
+        }
+
+        // cmRay: the point at distance d from the camera through the screen point (nx, ny) (−1..1)
+        Vector3 CmRay(double nx, double ny, float d)
+        {
+            var r = Cam.ViewportPointToRay(new Vector3((float)(nx + 1) / 2, (float)(ny + 1) / 2, 0));
+            return Cam.transform.position + r.direction.normalized * d;
+        }
+
+        // the comet's head (two glow points, sizes .9 and .3 × d / 7) and its two tails (camera-facing quads, alpha k at the head)
+        void CometDraw(Comet cm)
+        {
+            float d = (float)(View.Comet.CamDist() * .5);
+            Vector3 h = CmRay(cm.Nx, Comet.NY, d), fw = Cam.transform.forward;
+            var hc = C(Evening.Lin(Comet.HEAD)); hc.a = (float)cm.HeadOp; cmHeadP.SetVector(ColorId, hc);
+            cmCoreP.SetVector(ColorId, new Vector4(1, 1, 1, (float)cm.CoreOp));
+            Graphics.DrawMesh(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.9f * d / 7)), cmMat, 0, null, 0, cmHeadP, ShadowCastingMode.Off, false);
+            Graphics.DrawMesh(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.3f * d / 7)), cmMat, 0, null, 0, cmCoreP, ShadowCastingMode.Off, false);
+            CmQuad(0, h, CmRay(cm.Nx + .36 * cm.Sx, Comet.NY + .26, d), .004f * d, .022f * d, Comet.ION, (float)(cm.K * .85), fw);
+            CmQuad(6, h, CmRay(cm.Nx + .24 * cm.Sx, Comet.NY + .22, d), .007f * d, .045f * d, Comet.DUST, (float)(cm.K * .6), fw);
+            cmTail.vertices = cmV; cmTail.colors = cmC; cmTail.RecalculateBounds();
+            Graphics.DrawMesh(cmTail, Matrix4x4.identity, cmMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // cmQuad: a band from the head H (half width wh, alpha k) to the tail end T (half width wt, alpha 0), across the view
+        void CmQuad(int o, Vector3 hd, Vector3 tl, float wh, float wt, int hex, float k, Vector3 fw)
+        {
+            var n = Vector3.Cross(tl - hd, fw).normalized;
+            var col = new Color(((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f, 1);
+            Vector3[] q = { hd, hd, tl, hd, tl, tl }; float[] w = { wh, -wh, wt, -wh, -wt, wt };
+            for (int e = 0; e < 6; e++) { cmV[o + e] = q[e] + n * w[e]; var c = col; c.a = e == 0 || e == 1 || e == 3 ? k : 0; cmC[o + e] = c; }
         }
 
         // eclDraw on the disc's vertex colours: the full moon in the Earth's shadow at x (step U549)
@@ -311,6 +353,13 @@ namespace TerraMir
                     moonProps.Clear(); moonProps.SetVectorArray(ColorId, moonC);
                     Graphics.DrawMeshInstanced(moonGlint, 0, moonGlintMat, moonM, mp.Count, moonProps, ShadowCastingMode.Off, false);
                 }
+            }
+
+            var cm = View.Comet;   // step U551: the comet, placed on the screen at half the camera's distance
+            if (cm != null && Cam != null)
+            {
+                cm.Update(Mathf.Min(Time.deltaTime, .1f), t);
+                if (cm.Vis && cmMat != null) CometDraw(cm);
             }
 
             // the lit windows and the door pools, found again once a second
