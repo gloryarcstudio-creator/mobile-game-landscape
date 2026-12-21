@@ -53,7 +53,7 @@ namespace TerraMir.Core
         static readonly double[][] CROSS = { new[] { 0.0, 0 }, new[] { .35, 0 }, new[] { -.35, 0 }, new[] { 0, .35 }, new[] { 0, -.35 } };
 
         // pltWet: the point and its ±.35 cross are water, not bridged or hidden
-        bool Wet(double x, double z)
+        public bool Wet(double x, double z)
         {
             foreach (var o in CROSS)
             {
