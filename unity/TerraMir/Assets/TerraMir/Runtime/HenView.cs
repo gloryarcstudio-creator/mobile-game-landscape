@@ -300,6 +300,7 @@ namespace TerraMir
         Mesh galBodyMesh, galWingLMesh, galWingRMesh;   // step U539: jackdaws on a chimney
         Mesh glsSpeckMesh, glsHaloMesh; Material glsSpeckMat, glsHaloMat;   // step U540: the glowing sea
         readonly Matrix4x4[] glsMM = new Matrix4x4[GlowSea.N], glsHM = new Matrix4x4[GlowSea.N];
+        Mesh blBalloonMesh, blFlameMesh; Material blFlameMat;   // step U543: the hot-air balloon
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
@@ -881,6 +882,8 @@ namespace TerraMir
                 else if (b.Type == "gal_wing_r") galWingRMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gls_speck") glsSpeckMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gls_halo") glsHaloMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bl_balloon") blBalloonMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bl_flame") blFlameMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1688,6 +1691,7 @@ namespace TerraMir
             if (lumSpark != null) lumMat = new Material(lumSpark) { enableInstancing = true, renderQueue = 3006 };
             if (glgUnlit != null) { var gsc = Lin(GlowSea.SPECK); glsSpeckMat = new Material(glgUnlit) { enableInstancing = true }; glsSpeckMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, 1)); }   // step U540: the glowing sea's specks (MeshBasic)
             if (lumSpark != null) { var ghc = Lin(GlowSea.HALO); float gho = (float)GlowSea.HALO_OPACITY; glsHaloMat = new Material(lumSpark) { enableInstancing = true, renderQueue = 3006 }; glsHaloMat.SetVector(ColorId, new Vector4(ghc.r * gho, ghc.g * gho, ghc.b * gho, 1)); }   // and halos (added at .28)
+            if (halo != null) { var blc = Lin(Balloon.FLAME); blFlameMat = new Material(halo) { renderQueue = 3003 }; blFlameMat.SetVector(ColorId, new Vector4(blc.r, blc.g, blc.b, (float)Balloon.FLAME_OPACITY)); }   // step U543: the burner's flame (MeshBasic, .92)
             var knrWing = Shader.Find("TerraMir/Wing"); var knrHalo = Shader.Find("TerraMir/Halo");   // step U363: the coral bundles (unlit, a colour each) and the slick (see-through .78)
             if (knrWing != null) knrBMat = new Material(knrWing) { enableInstancing = true };
             if (knrHalo != null) knrSMat = new Material(knrHalo) { enableInstancing = true, renderQueue = 3003 };
@@ -1889,6 +1893,7 @@ namespace TerraMir
             WhirlSpin();   // step U538
             JackdawPerch();   // step U539
             SeaGlow();   // step U540
+            BalloonFly();   // step U543
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3313,6 +3318,18 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the hot-air balloon of step U543: the scene gives a three.js matrix (no shadow, as in the prototype); the flame unturned
+        void BalloonFly()
+        {
+            var bl = View.Balloon;
+            if (bl == null || blBalloonMesh == null) return;
+            bl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bl.Shown) return;
+            Graphics.DrawMesh(blBalloonMesh, ThreeM(bl.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (bl.FlameOn && blFlameMesh != null && blFlameMat != null)
+                Graphics.DrawMesh(blFlameMesh, Matrix4x4.TRS(LandView.ToWorld(bl.Fx, bl.Fy, bl.Fz), Quaternion.identity, Vector3.one * (float)bl.Fs), blFlameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // the glowing sea of step U540: the scene gives three.js matrices; the specks unlit, the halos added, no shadows
