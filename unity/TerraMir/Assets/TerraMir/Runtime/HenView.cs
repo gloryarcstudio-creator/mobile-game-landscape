@@ -292,6 +292,7 @@ namespace TerraMir
         Mesh hbUpMesh, hbPawMesh; MaterialPropertyBlock hbProps;   // step U530: the boxing hares (running ones: the hare mesh)
         readonly Matrix4x4[] hbRunM = new Matrix4x4[2], hbUpM = new Matrix4x4[2], hbPawM = new Matrix4x4[4];
         Mesh ttMaleMesh, ttHenMesh, ttWingMMesh, ttWingFMesh;   // step U531: the black grouse lek
+        Mesh jyBodyMesh, jyWingMesh, jyAcornMesh, jyLeafMesh;   // step U532: the jay caching acorns
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -852,6 +853,10 @@ namespace TerraMir
                 else if (b.Type == "tt_hen") ttHenMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "tt_wing_m") ttWingMMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "tt_wing_f") ttWingFMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "jy_body") jyBodyMesh = BuildingView.ToMesh(b, gamma);   // step U532
+                else if (b.Type == "jy_wing") jyWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "jy_acorn") jyAcornMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "jy_leaf") jyLeafMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1849,6 +1854,7 @@ namespace TerraMir
             CapercaillieLek();   // step U529
             BoxingHares();   // step U530
             GrouseLek();   // step U531
+            JayAcorns();   // step U532
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3258,6 +3264,19 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the jay caching acorns of step U532: the scene gives three.js matrices
+        void JayAcorns()
+        {
+            var jy = View.JayCache;
+            if (jy == null || jyBodyMesh == null || jyWingMesh == null || jyAcornMesh == null || jyLeafMesh == null) return;
+            jy.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < jy.NLeaf; k++) Graphics.DrawMesh(jyLeafMesh, ThreeM(jy.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (!jy.On) return;
+            if (jy.Shown) Graphics.DrawMesh(jyBodyMesh, ThreeM(jy.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (jy.WingOn) Graphics.DrawMesh(jyWingMesh, ThreeM(jy.WingM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (jy.AcornOn) Graphics.DrawMesh(jyAcornMesh, ThreeM(jy.AcornM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the black grouse lek of step U531: the scene gives three.js matrices (cocks first, then hens)
