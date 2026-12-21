@@ -25,6 +25,9 @@ namespace TerraMir.Core
 
         public bool Has(string key) => chim.ContainsKey(key);
 
+        // CHIMNEY[key]: the chimney top from the building's origin, or null (step U539)
+        public double[] Offset(string key) => key != null && chim.TryGetValue(key, out var o) ? o : null;
+
         // the chimney tops that smoke now
         public List<double[]> Sources()
         {

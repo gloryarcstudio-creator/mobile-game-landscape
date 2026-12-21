@@ -297,6 +297,7 @@ namespace TerraMir
         Mesh grBodyMesh, grWingMesh, grTwigMesh, grNestMesh;   // step U534: the rooks
         Mesh wfBodyMesh, wfHeadMesh;   // step U535: the wolf on a hill
         Mesh klSeedMesh;   // step U537: maple seeds
+        Mesh galBodyMesh, galWingLMesh, galWingRMesh;   // step U539: jackdaws on a chimney
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
@@ -873,6 +874,9 @@ namespace TerraMir
                 else if (b.Type == "wf_head") wfHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kl_seed") klSeedMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "vx_bit") vxBitMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gal_body") galBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gal_wing_l") galWingLMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gal_wing_r") galWingRMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1877,6 +1881,7 @@ namespace TerraMir
             StagFight();   // step U536
             MapleSpin();   // step U537
             WhirlSpin();   // step U538
+            JackdawPerch();   // step U539
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3301,6 +3306,20 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the jackdaws on a chimney of step U539: the scene gives three.js matrices
+        void JackdawPerch()
+        {
+            var gal = View.Jackdaws;
+            if (gal == null || galBodyMesh == null || galWingLMesh == null || galWingRMesh == null) return;
+            gal.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < gal.NB; k++) Graphics.DrawMesh(galBodyMesh, ThreeM(gal.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gal.NW; k++)
+            {
+                Graphics.DrawMesh(galWingLMesh, ThreeM(gal.LeftM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Graphics.DrawMesh(galWingRMesh, ThreeM(gal.RightM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
         }
 
         // the whirlwind of step U538: the scene gives three.js matrices; each bit in its colour (vxCol) through mzvMat
