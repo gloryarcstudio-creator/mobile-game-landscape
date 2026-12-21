@@ -288,6 +288,7 @@ namespace TerraMir
         Material hkShadowMat;   // step U521: the hawk's shadow, its opacity set each frame
         readonly Matrix4x4[] hkFM = new Matrix4x4[Hawk.FEATHERS];
         Mesh kztBodyMesh, kztHeadMesh; readonly MaterialPropertyBlock[] kztProps = new MaterialPropertyBlock[2];   // step U527: the goat kids (the pens' goat meshes)
+        Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
         readonly Matrix4x4[] lsyCM = new Matrix4x4[4];
@@ -832,6 +833,10 @@ namespace TerraMir
                 else if (b.Type == "kry_crow") kryCrowMesh = BuildingView.ToMesh(b, gamma);   // step U526
                 else if (b.Type == "kry_wing") kryWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "kry_cheese") kryCheeseMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kkn_chick") kknChickMesh = BuildingView.ToMesh(b, gamma);   // step U528
+                else if (b.Type == "kkn_gape") kknGapeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kkn_wing") kknWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kkn_food") kknFoodMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1825,6 +1830,7 @@ namespace TerraMir
             FoxDen();   // step U525
             CrowAndFox();   // step U526
             GoatKidsPlay();   // step U527
+            CuckooFeed();   // step U528
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3234,6 +3240,21 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the cuckoo chick of step U528: the scene gives three.js matrices
+        void CuckooFeed()
+        {
+            var kk = View.CuckooChick;
+            if (kk == null || kknChickMesh == null || kknGapeMesh == null || kknWingMesh == null || kknFoodMesh == null || kvrMesh == null || kvrWingMesh == null) return;
+            if (kk.Perch.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kk.Perch.Rock = fl.BoulderTris(); }
+            kk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (kk.ChickShown) Graphics.DrawMesh(kknChickMesh, ThreeM(kk.ChickM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.GapeShown) Graphics.DrawMesh(kknGapeMesh, ThreeM(kk.GapeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kk.ChickWings) for (int k = 0; k < 2; k++) Graphics.DrawMesh(kknWingMesh, ThreeM(kk.ChickWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.BirdShown) Graphics.DrawMesh(kvrMesh, ThreeM(kk.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.BirdWings) for (int k = 0; k < 2; k++) Graphics.DrawMesh(kvrWingMesh, ThreeM(kk.BirdWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.FoodShown) Graphics.DrawMesh(kknFoodMesh, ThreeM(kk.FoodM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the goat kids of step U527: the scene gives three.js matrices; the white and the brown kid tint the goat meshes

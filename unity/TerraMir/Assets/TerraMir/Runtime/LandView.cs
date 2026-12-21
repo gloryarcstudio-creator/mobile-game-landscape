@@ -33,6 +33,7 @@ namespace TerraMir
         public FoxCubs FoxCubs { get; private set; }       // step U525: a vixen and her cubs playing at a den
         public CrowFox CrowFox { get; private set; }       // step U526: the fable of the crow and the fox at a boulder
         public GoatKids GoatKids { get; private set; }     // step U527: goat kids play king of the hill on a boulder
+        public CuckooChick CuckooChick { get; private set; }   // step U528: a warbler feeds a cuckoo chick on a boulder
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -685,7 +686,18 @@ namespace TerraMir
                 FolkNear = CrowFox.FolkNear, BearWithin = CrowFox.BearWithin, Busy = CrowFox.Busy, Taken = c => CrowFox.St != "off" && CrowFox.C == c,
                 ChronOnce = Folk.ChronOnce
             };   // step U527
-            CrowFox.Taken = c => GoatKids.St != "off" && GoatKids.C == c;
+            CuckooChick = new CuckooChick(Land, Lands, Sites)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen,
+                FolkNear = CrowFox.FolkNear, BearWithin = CrowFox.BearWithin,
+                Busy = (x, z) => MagpieTease != null && MagpieTease.St != "off" && TerraMath.JsHypot(MagpieTease.D[0] - x, MagpieTease.D[1] - z) < 4,
+                Taken = c => CrowFox.St != "off" && CrowFox.C == c || GoatKids.St != "off" && GoatKids.C == c,
+                ChronOnce = Folk.ChronOnce
+            };   // step U528
+            CrowFox.Taken = c => GoatKids.St != "off" && GoatKids.C == c || CuckooChick.St != "off" && CuckooChick.C == c;
+            GoatKids.Taken = c => CrowFox.St != "off" && CrowFox.C == c || CuckooChick.St != "off" && CuckooChick.C == c;
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
             Goldfinch = new Goldfinch(Land, Lands, Folk, Sites) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .5, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, KidPlays = c => Kids.List.Exists(h => h.Play == c), ChronOnce = Folk.ChronOnce };   // step U246
             Dew = new Dew(Land, Lands, Folk, Sites) { Season = () => Weather.On, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U247
