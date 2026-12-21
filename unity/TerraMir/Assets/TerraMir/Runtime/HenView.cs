@@ -1869,6 +1869,7 @@ namespace TerraMir
             FieldfareFlock();   // step U533
             RookVisit();   // step U534
             WolfHowl();   // step U535
+            StagFight();   // step U536
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3293,6 +3294,20 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the red deer rut of step U536: the stags reuse the deer and antler meshes; the scene gives three.js matrices
+        void StagFight()
+        {
+            var gon = View.DeerRut;
+            if (gon == null || deerMesh == null || antlerMesh == null) return;
+            gon.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < gon.Count; k++)
+            {
+                var m = ThreeM(gon.M[k]);
+                Graphics.DrawMesh(deerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Graphics.DrawMesh(antlerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
         }
 
         // the wolf on a far hill of step U535: the scene gives three.js matrices
