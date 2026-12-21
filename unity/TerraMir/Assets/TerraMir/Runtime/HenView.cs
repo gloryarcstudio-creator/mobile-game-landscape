@@ -301,6 +301,7 @@ namespace TerraMir
         Mesh glsSpeckMesh, glsHaloMesh; Material glsSpeckMat, glsHaloMat;   // step U540: the glowing sea
         readonly Matrix4x4[] glsMM = new Matrix4x4[GlowSea.N], glsHM = new Matrix4x4[GlowSea.N];
         Mesh blBalloonMesh, blFlameMesh; Material blFlameMat;   // step U543: the hot-air balloon
+        Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
@@ -884,6 +885,8 @@ namespace TerraMir
                 else if (b.Type == "gls_halo") glsHaloMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bl_balloon") blBalloonMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bl_flame") blFlameMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sb_hull") sbHullMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sb_sail") sbSailMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1894,6 +1897,7 @@ namespace TerraMir
             JackdawPerch();   // step U539
             SeaGlow();   // step U540
             BalloonFly();   // step U543
+            SailRun();   // step U544
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3318,6 +3322,17 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the sailing boat of step U544: the scene gives three.js matrices for the hull and the sail (no shadow, as in the prototype)
+        void SailRun()
+        {
+            var sb = View.Sailboat;
+            if (sb == null || sbHullMesh == null || sbSailMesh == null) return;
+            sb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!sb.Shown) return;
+            Graphics.DrawMesh(sbHullMesh, ThreeM(sb.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Graphics.DrawMesh(sbSailMesh, ThreeM(sb.Sail), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the hot-air balloon of step U543: the scene gives a three.js matrix (no shadow, as in the prototype); the flame unturned
