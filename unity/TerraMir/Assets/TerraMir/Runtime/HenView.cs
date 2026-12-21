@@ -294,6 +294,7 @@ namespace TerraMir
         Mesh ttMaleMesh, ttHenMesh, ttWingMMesh, ttWingFMesh;   // step U531: the black grouse lek
         Mesh jyBodyMesh, jyWingMesh, jyAcornMesh, jyLeafMesh;   // step U532: the jay caching acorns
         Mesh ffBodyMesh, ffWingMesh;   // step U533: the fieldfares
+        Mesh grBodyMesh, grWingMesh, grTwigMesh, grNestMesh;   // step U534: the rooks
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -860,6 +861,10 @@ namespace TerraMir
                 else if (b.Type == "jy_leaf") jyLeafMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ff_body") ffBodyMesh = BuildingView.ToMesh(b, gamma);   // step U533
                 else if (b.Type == "ff_wing") ffWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gr_body") grBodyMesh = BuildingView.ToMesh(b, gamma);   // step U534
+                else if (b.Type == "gr_wing") grWingMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gr_twig") grTwigMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gr_nest") grNestMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1859,6 +1864,7 @@ namespace TerraMir
             GrouseLek();   // step U531
             JayAcorns();   // step U532
             FieldfareFlock();   // step U533
+            RookVisit();   // step U534
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3268,6 +3274,21 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the rooks of step U534: the scene gives three.js matrices
+        void RookVisit()
+        {
+            var gr = View.Rooks;
+            if (gr == null || grBodyMesh == null || grWingMesh == null || grTwigMesh == null || grNestMesh == null) return;
+            gr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < gr.NNest; k++) Graphics.DrawMesh(grNestMesh, ThreeM(gr.NestM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int n = 0; n < gr.Count; n++)
+            {
+                Graphics.DrawMesh(grBodyMesh, ThreeM(gr.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the fieldfares of step U533: the scene gives three.js matrices

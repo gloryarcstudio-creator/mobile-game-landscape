@@ -39,6 +39,7 @@ namespace TerraMir
         public Grouse Grouse { get; private set; }   // step U531: the black grouse lek
         public JayCache JayCache { get; private set; }   // step U532: the jay caching acorns
         public Fieldfares Fieldfares { get; private set; }   // step U533: the fieldfares
+        public Rooks Rooks { get; private set; }   // step U534: the rooks
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -744,7 +745,17 @@ namespace TerraMir
                              || Squirrels != null && Squirrels.List.Exists(o => o.On && o.C == c) || JayCache.On && JayCache.Tree == c,
                 ChronOnce = Folk.ChronOnce
             };   // step U533
-            JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c);
+            Rooks = new Rooks(Land, Lands, Sites, Folk)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                Taken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c
+                             || Squirrels != null && Squirrels.List.Exists(o => o.On && o.C == c) || JayCache.On && JayCache.Tree == c || Fieldfares.St != "off" && Fieldfares.Trees.Contains(c),
+                ChronOnce = Folk.ChronOnce
+            };   // step U534
+            JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
+            var ffTaken = Fieldfares.Taken;
+            Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             HareBox.Busy = (x, z) => Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4
                                      || Grouse.St != "off" && TerraMath.JsHypot(Grouse.Cx - x, Grouse.Cz - z) < 3;
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
