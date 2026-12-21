@@ -302,6 +302,7 @@ namespace TerraMir
         readonly Matrix4x4[] glsMM = new Matrix4x4[GlowSea.N], glsHM = new Matrix4x4[GlowSea.N];
         Mesh blBalloonMesh, blFlameMesh; Material blFlameMat;   // step U543: the hot-air balloon
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
+        Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
@@ -887,6 +888,9 @@ namespace TerraMir
                 else if (b.Type == "bl_flame") blFlameMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "sb_hull") sbHullMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "sb_sail") sbSailMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "plt_raft") pltRaftMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "plt_man") pltManMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "plt_pole") pltPoleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1898,6 +1902,7 @@ namespace TerraMir
             SeaGlow();   // step U540
             BalloonFly();   // step U543
             SailRun();   // step U544
+            RaftPole();   // step U546
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3322,6 +3327,18 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the log raft of step U546: the scene gives three.js matrices for the raft, the raftsman and his pole
+        void RaftPole()
+        {
+            var plt = View.LogRaft;
+            if (plt == null || pltRaftMesh == null || pltManMesh == null || pltPoleMesh == null) return;
+            plt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!plt.Shown) return;
+            Graphics.DrawMesh(pltRaftMesh, ThreeM(plt.Raft), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Graphics.DrawMesh(pltManMesh, ThreeM(plt.Man), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Graphics.DrawMesh(pltPoleMesh, ThreeM(plt.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the sailing boat of step U544: the scene gives three.js matrices for the hull and the sail (no shadow, as in the prototype)
