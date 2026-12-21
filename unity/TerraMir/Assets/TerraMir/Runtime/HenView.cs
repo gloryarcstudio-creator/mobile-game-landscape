@@ -296,6 +296,7 @@ namespace TerraMir
         Mesh ffBodyMesh, ffWingMesh;   // step U533: the fieldfares
         Mesh grBodyMesh, grWingMesh, grTwigMesh, grNestMesh;   // step U534: the rooks
         Mesh wfBodyMesh, wfHeadMesh;   // step U535: the wolf on a hill
+        Mesh klSeedMesh;   // step U537: maple seeds
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -868,6 +869,7 @@ namespace TerraMir
                 else if (b.Type == "gr_nest") grNestMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wf_body") wfBodyMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wf_head") wfHeadMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kl_seed") klSeedMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1870,6 +1872,7 @@ namespace TerraMir
             RookVisit();   // step U534
             WolfHowl();   // step U535
             StagFight();   // step U536
+            MapleSpin();   // step U537
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3294,6 +3297,15 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the maple seeds of step U537: the scene gives three.js matrices
+        void MapleSpin()
+        {
+            var kl = View.MapleSeeds;
+            if (kl == null || klSeedMesh == null) return;
+            kl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < kl.Count; k++) Graphics.DrawMesh(klSeedMesh, ThreeM(kl.M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the red deer rut of step U536: the stags reuse the deer and antler meshes; the scene gives three.js matrices
