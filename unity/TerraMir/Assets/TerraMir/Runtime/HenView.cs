@@ -295,6 +295,7 @@ namespace TerraMir
         Mesh jyBodyMesh, jyWingMesh, jyAcornMesh, jyLeafMesh;   // step U532: the jay caching acorns
         Mesh ffBodyMesh, ffWingMesh;   // step U533: the fieldfares
         Mesh grBodyMesh, grWingMesh, grTwigMesh, grNestMesh;   // step U534: the rooks
+        Mesh wfBodyMesh, wfHeadMesh;   // step U535: the wolf on a hill
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -865,6 +866,8 @@ namespace TerraMir
                 else if (b.Type == "gr_wing") grWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gr_twig") grTwigMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gr_nest") grNestMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wf_body") wfBodyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wf_head") wfHeadMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1865,6 +1868,7 @@ namespace TerraMir
             JayAcorns();   // step U532
             FieldfareFlock();   // step U533
             RookVisit();   // step U534
+            WolfHowl();   // step U535
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3289,6 +3293,17 @@ namespace TerraMir
                 if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the wolf on a far hill of step U535: the scene gives three.js matrices
+        void WolfHowl()
+        {
+            var wf = View.HillWolf;
+            if (wf == null || wfBodyMesh == null || wfHeadMesh == null) return;
+            wf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!wf.On) return;
+            Graphics.DrawMesh(wfBodyMesh, ThreeM(wf.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Graphics.DrawMesh(wfHeadMesh, ThreeM(wf.HeadM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the fieldfares of step U533: the scene gives three.js matrices
