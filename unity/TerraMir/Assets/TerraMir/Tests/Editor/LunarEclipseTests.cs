@@ -40,7 +40,7 @@ namespace TerraMir.Tests
             for (int q = 0; q < 1500; q++)
             {
                 t += .05; mp.Update(.05, t); if (mp.Changed) { mp.Changed = false; full = true; draws++; }
-                ecl.Update(.05, t); if (ecl.Redraw) { ecl.Redraw = false; full = false; drawnX = ecl.X; draws++; }
+                ecl.Update(.05, t); if (ecl.Redraw) { ecl.Redraw = false; full = false; drawnX = ecl.X; draws++; } if (mp.Changed) { mp.Changed = false; full = true; draws++; }   // eclEnd draws the full moon again
                 if (q % 5 != 0) continue;
                 var r = Rows[q / 5];
                 Assert.AreEqual((int)r[0], q);
