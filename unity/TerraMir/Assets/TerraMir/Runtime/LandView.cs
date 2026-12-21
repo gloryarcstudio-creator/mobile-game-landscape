@@ -34,6 +34,7 @@ namespace TerraMir
         public CrowFox CrowFox { get; private set; }       // step U526: the fable of the crow and the fox at a boulder
         public GoatKids GoatKids { get; private set; }     // step U527: goat kids play king of the hill on a boulder
         public CuckooChick CuckooChick { get; private set; }   // step U528: a warbler feeds a cuckoo chick on a boulder
+        public Capercaillie Capercaillie { get; private set; }   // step U529: the capercaillie lek
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -676,7 +677,8 @@ namespace TerraMir
                 FolkNear = (x, z, r) => Folk.People.Exists(f => TerraMath.JsHypot(f.X - x, f.Z - z) < r),
                 BearWithin = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r,
                 Busy = (x, z) => DogHedgehog != null && DogHedgehog.St != "off" && TerraMath.JsHypot(DogHedgehog.M[0] - x, DogHedgehog.M[1] - z) < 4 || Sousliks != null && Sousliks.St != "off" && TerraMath.JsHypot(Sousliks.Mx - x, Sousliks.Mz - z) < 4
-                                 || CatHunt != null && CatHunt.St != "off" && TerraMath.JsHypot(CatHunt.M[0] - x, CatHunt.M[1] - z) < 4,
+                                 || CatHunt != null && CatHunt.St != "off" && TerraMath.JsHypot(CatHunt.M[0] - x, CatHunt.M[1] - z) < 4
+                                 || Capercaillie != null && Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4,
                 ChronOnce = Folk.ChronOnce
             };   // step U526
             GoatKids = new GoatKids(Land, Lands, Sites)
@@ -698,6 +700,15 @@ namespace TerraMir
             };   // step U528
             CrowFox.Taken = c => GoatKids.St != "off" && GoatKids.C == c || CuckooChick.St != "off" && CuckooChick.C == c;
             GoatKids.Taken = c => CrowFox.St != "off" && CrowFox.C == c || CuckooChick.St != "off" && CuckooChick.C == c;
+            Capercaillie = new Capercaillie(Land, Lands, Sites)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen,
+                FolkNear = CrowFox.FolkNear, BearWithin = CrowFox.BearWithin,
+                Busy = (x, z) => DogHedgehog != null && DogHedgehog.St != "off" && TerraMath.JsHypot(DogHedgehog.M[0] - x, DogHedgehog.M[1] - z) < 5,
+                ChronOnce = Folk.ChronOnce
+            };   // step U529
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
             Goldfinch = new Goldfinch(Land, Lands, Folk, Sites) { Season = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0) > .5, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1, Project = OnScreen, KidPlays = c => Kids.List.Exists(h => h.Play == c), ChronOnce = Folk.ChronOnce };   // step U246
             Dew = new Dew(Land, Lands, Folk, Sites) { Season = () => Weather.On, Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U247
