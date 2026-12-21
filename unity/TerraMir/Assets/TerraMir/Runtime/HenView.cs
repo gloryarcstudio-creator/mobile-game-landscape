@@ -293,6 +293,7 @@ namespace TerraMir
         readonly Matrix4x4[] hbRunM = new Matrix4x4[2], hbUpM = new Matrix4x4[2], hbPawM = new Matrix4x4[4];
         Mesh ttMaleMesh, ttHenMesh, ttWingMMesh, ttWingFMesh;   // step U531: the black grouse lek
         Mesh jyBodyMesh, jyWingMesh, jyAcornMesh, jyLeafMesh;   // step U532: the jay caching acorns
+        Mesh ffBodyMesh, ffWingMesh;   // step U533: the fieldfares
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
         Mesh lsyVixenMesh, lsyCubMesh, lsyDenMesh, lsyMouseMesh;   // step U525: the fox cubs at their den
@@ -857,6 +858,8 @@ namespace TerraMir
                 else if (b.Type == "jy_wing") jyWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "jy_acorn") jyAcornMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "jy_leaf") jyLeafMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "ff_body") ffBodyMesh = BuildingView.ToMesh(b, gamma);   // step U533
+                else if (b.Type == "ff_wing") ffWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1855,6 +1858,7 @@ namespace TerraMir
             BoxingHares();   // step U530
             GrouseLek();   // step U531
             JayAcorns();   // step U532
+            FieldfareFlock();   // step U533
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3264,6 +3268,19 @@ namespace TerraMir
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
             Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the fieldfares of step U533: the scene gives three.js matrices
+        void FieldfareFlock()
+        {
+            var ff = View.Fieldfares;
+            if (ff == null || ffBodyMesh == null || ffWingMesh == null) return;
+            ff.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int n = 0; n < ff.Count; n++)
+            {
+                Graphics.DrawMesh(ffBodyMesh, ThreeM(ff.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (ff.WingOn[n]) Graphics.DrawMesh(ffWingMesh, ThreeM(ff.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
         }
 
         // the jay caching acorns of step U532: the scene gives three.js matrices

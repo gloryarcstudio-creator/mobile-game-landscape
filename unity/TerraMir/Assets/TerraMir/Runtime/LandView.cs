@@ -38,6 +38,7 @@ namespace TerraMir
         public HareBox HareBox { get; private set; }   // step U530: the boxing hares
         public Grouse Grouse { get; private set; }   // step U531: the black grouse lek
         public JayCache JayCache { get; private set; }   // step U532: the jay caching acorns
+        public Fieldfares Fieldfares { get; private set; }   // step U533: the fieldfares
         public Roosters Roosters { get; private set; }     // step U46: a rooster at each of those farms
         public Turkeys Turkeys { get; private set; }       // step U47: and a turkey
         public Hares Hares { get; private set; }           // step U144: the hares in the meadows
@@ -735,6 +736,15 @@ namespace TerraMir
                 Throw = (x, y, z, vx, vy, vz, life) => { if (Boar.Dirt.Count >= Boar.DIRT) Boar.Dirt.RemoveAt(0); Boar.Dirt.Add(new Clod { X = x, Y = y, Z = z, Vx = vx, Vy = vy, Vz = vz, T = life }); },
                 ChronOnce = Folk.ChronOnce
             };   // step U532
+            Fieldfares = new Fieldfares(Land, Lands, Sites, Folk)
+            {
+                Season = () => true, Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                Taken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c
+                             || Squirrels != null && Squirrels.List.Exists(o => o.On && o.C == c) || JayCache.On && JayCache.Tree == c,
+                ChronOnce = Folk.ChronOnce
+            };   // step U533
+            JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c);
             HareBox.Busy = (x, z) => Capercaillie.St != "off" && TerraMath.JsHypot(Capercaillie.M[0] - x, Capercaillie.M[1] - z) < 4
                                      || Grouse.St != "off" && TerraMath.JsHypot(Grouse.Cx - x, Grouse.Cz - z) < 3;
             Lynx = new Lynx(Land, Folk, Bear) { Season = () => true, Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, Grass = Clods.Grass, ChronOnce = Folk.ChronOnce };   // step U245
