@@ -304,6 +304,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        readonly Mesh[] bzrMeshes = new Mesh[3];   // step U548: the market day's stalls (pies, toys, honey)
         Mesh vxBitMesh; MaterialPropertyBlock vxProps; readonly Matrix4x4[] vxM = new Matrix4x4[Whirlwind.N]; readonly Vector4[] vxC = new Vector4[Whirlwind.N];   // step U538: the whirlwind
         Mesh kknChickMesh, kknGapeMesh, kknWingMesh, kknFoodMesh;   // step U528: the cuckoo chick (the warbler is the hunting sparrow's mesh)
         Mesh kryCrowMesh, kryWingMesh, kryCheeseMesh;   // step U526: the crow and the fox (the fox mesh is the fox's own)
@@ -897,6 +898,9 @@ namespace TerraMir
                 else if (b.Type == "rgt_stripe") rgtStripeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rgt_rower") rgtRowerMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rgt_oar") rgtOarMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bzr_pies") bzrMeshes[0] = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bzr_toys") bzrMeshes[1] = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bzr_honey") bzrMeshes[2] = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1910,6 +1914,7 @@ namespace TerraMir
             SailRun();   // step U544
             RaftPole();   // step U546
             RowRace();   // step U547
+            MarketStalls();   // step U548
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3363,6 +3368,17 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the market day of step U548: the scene gives three.js matrices for the stalls round the market (casting shadows)
+        void MarketStalls()
+        {
+            var bz = View.MarketDay;
+            if (bz == null) return;
+            bz.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!bz.Shown) return;
+            for (int k = 0; k < 3; k++)
+                if (bz.Vis[k] && bzrMeshes[k] != null) Graphics.DrawMesh(bzrMeshes[k], ThreeM(bz.M[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the sailing boat of step U544: the scene gives three.js matrices for the hull and the sail (no shadow, as in the prototype)
