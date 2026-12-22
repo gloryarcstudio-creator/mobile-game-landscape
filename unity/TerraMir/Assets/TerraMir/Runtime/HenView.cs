@@ -54,6 +54,7 @@
 // (Core/Blackbird, updateBlackbird149). U188: the kingfisher on its twig over the water (Core/Kingfisher, updateKingfisher130).
 // U189: the wagtail running on the shore and snapping midges (Core/Wagtail, updateWagtail181). U190: the golden oriole singing
 // in the tree tops (Core/Oriole, updateOriole172).
+using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -304,6 +305,8 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256];   // step U556 and on: the resident scenes' props
+        readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
         readonly Matrix4x4[] lvDM = new Matrix4x4[TerraMir.Core.BedWatering.ND], lvGM = new Matrix4x4[TerraMir.Core.BedWatering.NG];
@@ -1584,6 +1587,7 @@ namespace TerraMir
                 else if (b.Type == "ah_mound") ahMoundMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ah_ant") ahAntMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ah_needle") ahNeedleMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type.StartsWith("rs_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -1941,6 +1945,7 @@ namespace TerraMir
             HammockSwing();   // step U553
             BedWater();   // step U554
             RopeWalk();   // step U555
+            ResidentScenes();   // step U556 and on
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3394,6 +3399,33 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
+        void ResidentScenes()
+        {
+            foreach (var scene in View.Scenes)
+            {
+                scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+                foreach (var p in scene.Parts)
+                {
+                    if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh)) continue;
+                    var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    if (p.N == 1) { Graphics.DrawMesh(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
+                    int n = Mathf.Min(p.N, sceneM.Length);
+                    for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
+                    Graphics.DrawMeshInstanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
+                }
+            }
+        }
+        // a part's material: the critters' own, or a plain colour without light
+        Material SceneMat(ResidentScene.Part p)
+        {
+            if (p.Unlit < 0) return mat;
+            if (sceneMat.TryGetValue(p, out var m)) return m;
+            var blob = Shader.Find("TerraMir/Blob"); if (blob == null) return mat;
+            var c = Lin(p.Unlit); m = new Material(blob) { enableInstancing = true }; m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)p.Alpha));
+            return sceneMat[p] = m;
         }
 
         // the tightrope of step U555: the scene moves its resident and gives three.js matrices for the bands, the rope and the pole

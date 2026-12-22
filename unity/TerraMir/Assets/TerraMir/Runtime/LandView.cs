@@ -54,6 +54,7 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public readonly List<ResidentScene> Scenes = new List<ResidentScene>();   // step U556 and on: scenes with one resident, drawn alike
         public TightRope TightRope { get; private set; }           // step U555: a resident walks a rope between two trees
         public BedWatering BedWatering { get; private set; }       // step U554: a resident waters a flower bed
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
@@ -913,9 +914,22 @@ namespace TerraMir
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
                 Project = OnScreen, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), ChronOnce = Folk.ChronOnce
             };   // step U554
+            // step U556 and on: the resident scenes, all with the same hooks
+            Scenes.Clear();
+            Scenes.Add(new Scythe(Land, Lands, Sites, Folk));   // step U556
+            foreach (var scene in Scenes)
+            {
+                scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
+                scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S;
+                scene.CamX = () => Tables.CamX; scene.CamZ = () => Tables.CamZ; scene.CamDist = () => Tables.CamDist;
+                scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
+                scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
+                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
+                scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
+            }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
-            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F;
-            Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f);
+            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.F == f);
+            Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

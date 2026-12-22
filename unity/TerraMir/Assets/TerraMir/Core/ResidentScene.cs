@@ -1,0 +1,143 @@
+// What the prototype's resident scenes share (step U556): one free resident is called to a cell near the view, does something there and is
+// let go. A scene keeps its state in St ("off" while it waits), its clock in U of Dur, its resident in F; it moves the resident itself and
+// gives its props as Parts, three.js matrices (16 numbers, column by column, prototype coordinates) by mesh name, which HenView draws all
+// alike. LandView wires the hooks of every scene in one place. The scenes of steps U552–U555 came before this and stand on their own.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public abstract class ResidentScene
+    {
+        // one instanced mesh: N of M drawn; Unlit: a plain colour (0xRRGGBB) at Alpha, −1: the mesh's own colours, lit
+        public sealed class Part
+        {
+            public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
+            public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+        }
+        public readonly List<Part> Parts = new List<Part>();
+        protected Part NewPart(string mesh, int max, bool shadow, int unlit = -1, double alpha = 1)
+        {
+            var p = new Part { Mesh = mesh, M = new double[max][], Shadow = shadow, Unlit = unlit, Alpha = alpha }; Parts.Add(p); return p;
+        }
+        protected void Hide() { foreach (var p in Parts) p.N = 0; }
+
+        // the game's hooks
+        public Func<double> Rand;                      // Math.random
+        public Func<double> Phase;                     // how far the summer is, 0..1 (null: .5); the game keeps the summer all year
+        public Func<double> Eve, WetK, WindS;          // eve; weather.k in rain or a storm, else 0; wind.s
+        public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
+        public Func<double, double, double, double[]> Project;   // a point to the screen
+        public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
+        public Func<double, double, double, int> KidsNear;       // children within a distance of a point (null: none)
+        public Func<string, bool> ChronOnce;
+        public event Action<string, float> Toast;
+        public bool Reduced;                           // reducedMotion
+
+        // the scene
+        public string St = "off", Why = "";
+        public double Cool, U, Dur = 1, W, Sx, Sz, X, Z, Gy;     // Sx, Sz: where the resident arrived; X, Z, Gy: the site and its ground
+        public int C = -1, K;
+        public bool Arr, Said;
+        public Folk.Person F;
+
+        protected readonly LandShape land; protected readonly Lands lands; protected readonly Construction sites; protected readonly Folk folk;
+        protected ResidentScene(LandShape land, Lands lands, Construction sites, Folk folk, int seed)
+        {
+            this.land = land; this.lands = lands; this.sites = sites; this.folk = folk;
+            var r = new Random(seed); Rand = r.NextDouble;
+        }
+
+        protected abstract string Hook { get; }        // f.next while walking there
+        public abstract void Update(double dt, double t);
+
+        protected static double SStep(double a, double b, double v) { double k = Math.Max(0, Math.Min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); }
+        protected static double Hyp(double a, double b) => TerraMath.JsHypot(a, b);
+        protected static double Wrap(double d) => Math.Atan2(Math.Sin(d), Math.Cos(d));
+        protected bool NearCam(int c) => Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 12 && CamDist() < 40;
+        protected int CellAt(double x, double z) => Guide.CellAt(land, x, z);
+        protected double EveNow => Eve != null ? Eve() : 0;
+        protected double Wet => WetK != null ? WetK() : 0;
+        protected double Wind => WindS != null ? WindS() : 0;
+        protected double Summer => Phase != null ? Phase() : .5;
+        protected bool Held(int c) => Busy != null && Busy(c);
+        protected void Next(string st, double dur) { St = st; U = 0; Dur = dur; }
+        protected void Tell(string chron, string say) { if (ChronOnce == null || ChronOnce(chron)) Toast?.Invoke(say, 3.2f); }
+
+        // nbU: from the view toward the camera
+        protected double[] ToCam()
+        {
+            double dx = CamPX() - CamX(), dz = CamPZ() - CamZ(), l = Hyp(dx, dz); if (l == 0) l = 1;
+            return new[] { dx / l, dz / l };
+        }
+
+        // plCell: open dry ground
+        protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
+            && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+
+        // vkSeen: nothing tall between the cell and the camera
+        protected bool Seen(int c, double ux, double uz)
+        {
+            int i = c % land.W, j = c / land.W;
+            for (double st = .7; st <= 3.2; st += .5) { int q = CellAt(i + .5 + ux * st, j + .5 + uz * st); if (land.Bld[q] != 0 || land.Obj[q] == Flora.T_TREE) return false; }
+            return true;
+        }
+
+        protected bool OnView(double x, double y, double z, double mx, double my)
+        {
+            if (Project == null) return true;
+            var v = Project(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z));
+            return !(v[2] >= 1 || Math.Abs(v[0]) > mx || Math.Abs(v[1]) > my);
+        }
+
+        protected int Crowd(double x, double z, double r) { int n = 0; foreach (var f in folk.People) if (Hyp(f.X - x, f.Z - z) < r) n++; return n; }
+
+        // stable, as JS sort
+        protected static void Sort<T>(List<T> L, Func<T, T, double> cmp)
+        {
+            for (int a = 1; a < L.Count; a++) { var v = L[a]; int p = a - 1; while (p >= 0 && cmp(L[p], v) > 0) { L[p + 1] = L[p]; p--; } L[p + 1] = v; }
+        }
+
+        // the free resident nearest to a point within 25, the first of equals as the stable sort gives; null: none
+        protected Folk.Person Nearest(double x, double z)
+        {
+            Folk.Person w = null;
+            foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - x, f.Z - z) < 25 && (w == null || Hyp(f.X - x, f.Z - z) - Hyp(w.X - x, w.Z - z) < 0)) w = f;
+            return w;
+        }
+        // its way to a cell, null when it is longer than 40 steps
+        protected List<int> WayTo(Folk.Person f, int goal) { var p = folk.BfsPath(folk.CellOf(f), x => x == goal); return p == null || p.Count > 40 ? null : p; }
+
+        // what every start sets, then the resident is sent off
+        protected void Call(Folk.Person f, List<int> path, int c)
+        {
+            St = "go"; F = f; Arr = false; C = c; U = 0; Dur = 1; W = 0; Said = false; K++;
+            folk.Send(f, path, Hook);
+        }
+
+        // the folk's arrival (Folk.SceneArrive): true when it was ours
+        public bool Arrive(Folk.Person f)
+        {
+            if (f.Next != Hook) return false;
+            f.State = "idle"; f.Next = "idle"; f.Wait = 99; if (f == F) Arr = true;
+            return true;
+        }
+
+        // the resident stands up and goes on in a moment (a, a + b); it stays in F until the scene ends
+        protected void Free(double a, double b)
+        {
+            var f = F; if (f == null || !folk.People.Contains(f)) return;
+            f.RotX = 0; f.RotZ = 0; f.SitY = 0; f.Wait = Math.Min(f.Wait, a + Rand() * b);
+            if (f.Next == Hook && f.State == "walk") f.Next = "idle";
+        }
+
+        protected bool Gone => F == null || !folk.People.Contains(F);
+        // walking there: true when the scene must give up (the resident is lost, or a minute has passed)
+        protected bool Lost(double dt) => Gone || (W += dt) > 60 || !Arr && F.Next != Hook;
+        protected void Lean(Folk.Person f, double? face, double tilt, double dt, double turn = 8, double bend = 10)
+        {
+            if (face != null) f.Rot += Wrap(face.Value - f.Rot) * Math.Min(1, dt * turn);
+            f.RotX += (tilt - f.RotX) * Math.Min(1, dt * bend); f.RotZ += (0 - f.RotZ) * Math.Min(1, dt * bend);
+        }
+    }
+}
