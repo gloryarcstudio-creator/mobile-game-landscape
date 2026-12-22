@@ -53,7 +53,6 @@ namespace TerraMir.Core
 
         sealed class Site { public int C; public double K, Sx, Sz, Dx, Dz, Y0, Tsc; }
         static readonly double[] SIDES = { 0, .5, -.5 };
-        static readonly int[] TALL = { Flora.T_BOULDER, Flora.T_ORCHARD, Flora.T_FRUIT, Flora.T_ARCH };
 
         public bool Start(bool any)
         {

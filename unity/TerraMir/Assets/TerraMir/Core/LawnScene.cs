@@ -54,18 +54,5 @@ namespace TerraMir.Core
 
         // a point of the frame in the world
         protected double[] Spot(double lx, double lz) => new[] { X + Rx * lx + Fx * lz, Z + Rz * lx + Fz * lz };
-
-        // the resident's own frame, as three.js draws it: moving (walking there, or let go) or where the scene has put it
-        protected double[] Body(Folk.Person f, bool walks)
-        {
-            double x, y, z; if (walks) Folk.Drawn(f, out x, out y, out z); else { x = f.X + TerraMath.Wdx(f.X, f.Z); y = land.StandY(f.X, f.Z) + f.SitY; z = f.Z + TerraMath.Wdz(f.X, f.Z); }
-            return M4.Yxz(x, y, z, f.RotX, f.Rot, 0);
-        }
-        // a point (x, y, z) of a frame
-        protected static double[] At(double[] m, double x, double y, double z) =>
-            new[] { m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14] };
-        protected static double[] Lerp(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
-        protected static double Turn(double a, double b, double k) => a + Wrap(b - a) * k;
-        protected double[] Ground(double[] p) => new[] { p[0] + TerraMath.Wdx(p[0], p[1]), land.StandY(p[0], p[1]), p[1] + TerraMath.Wdz(p[0], p[1]) };
     }
 }

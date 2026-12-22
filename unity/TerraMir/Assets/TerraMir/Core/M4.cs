@@ -26,6 +26,15 @@ namespace TerraMir.Core
         // … with 'YXZ'
         public static double[] Yxz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RY(b), RX(a), RZ(c), S(s, s, s));
 
+        // a unit stick along y laid from a to b, its near end `back` before a, as Quaternion.setFromUnitVectors(up, b − a) turns it (step U562)
+        public static double[] Stick(double[] a, double[] b, double back = 0)
+        {
+            double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.Sqrt(dx * dx + dy * dy + dz * dz); if (l == 0) l = .01; dx *= 1 / l; dy *= 1 / l; dz *= 1 / l;
+            double w = dy + 1, x, z; if (w < 2.220446049250313e-16) { w = 0; x = 0; z = 1; } else { x = dz; z = -dx; }
+            double n = 1 / Math.Sqrt(x * x + z * z + w * w); x *= n; z *= n; w *= n; double h = l + back;
+            return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z * h, (1 - 2 * (x * x + z * z)) * h, 2 * w * x * h, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, a[0] - dx * back, a[1] - dy * back, a[2] - dz * back, 1 };
+        }
+
         // from a to b by k, as Matrix4.decompose, lerp, slerp and compose give it (step U558); neither is mirrored
         public static double[] Blend(double[] a, double[] b, double k)
         {

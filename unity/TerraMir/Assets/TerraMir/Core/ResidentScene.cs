@@ -14,6 +14,8 @@ namespace TerraMir.Core
         {
             public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+            public double[][] Tint;                    // each one's own linear colour over the white mesh (step U562; null: none)
+            public void Add(double[] m, double[] c) { if (N < M.Length) { Tint[N] = c; M[N++] = m; } }
             public void Set(int k, double[] m) { M[k] = m; if (N < k + 1) N = k + 1; }   // the k-th; those before it stay as they were
         }
         public readonly List<Part> Parts = new List<Part>();
@@ -21,12 +23,15 @@ namespace TerraMir.Core
         {
             var p = new Part { Mesh = mesh, M = new double[max][], Shadow = shadow, Unlit = unlit, Alpha = alpha }; Parts.Add(p); return p;
         }
+        // a part with a colour for each instance; alpha under 1: drawn see-through, without light
+        protected Part NewTinted(string mesh, int max, bool shadow, double alpha = 1) { var p = NewPart(mesh, max, shadow, -1, alpha); p.Tint = new double[max][]; return p; }
         protected void Hide() { foreach (var p in Parts) p.N = 0; }
 
         // the game's hooks
         public Func<double> Rand;                      // Math.random
         public Func<double> Phase;                     // how far the summer is, 0..1 (null: .5); the game keeps the summer all year
         public Func<double> Eve, WetK, WindS;          // eve; weather.k in rain or a storm, else 0; wind.s
+        public Func<double> WindA = () => 0;           // wind.a (step U561)
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
         public Func<double, double, double, double[]> Project;   // a point to the screen
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
@@ -124,6 +129,19 @@ namespace TerraMir.Core
             var w = Pt(lx, lz); var q = Wl(w[0], w[1]); return M4.Xyz(q[0], Gy + ly, q[1], 0, Ry + r, 0, Math.Max(.001, sc));
         }
 
+        // the resident's own frame, as three.js draws it: moving (walking there, or let go) or where the scene has put it
+        protected double[] Body(Folk.Person f, bool walks)
+        {
+            double x, y, z; if (walks) Folk.Drawn(f, out x, out y, out z); else { x = f.X + TerraMath.Wdx(f.X, f.Z); y = land.StandY(f.X, f.Z) + f.SitY; z = f.Z + TerraMath.Wdz(f.X, f.Z); }
+            return M4.Yxz(x, y, z, f.RotX, f.Rot, f.RotZ);
+        }
+        // a point (x, y, z) of a frame
+        protected static double[] At(double[] m, double x, double y, double z) =>
+            new[] { m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14] };
+        protected static double[] Lerp(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
+        protected static double Turn(double a, double b, double k) => a + Wrap(b - a) * k;
+        protected double[] Ground(double[] p) => new[] { p[0] + TerraMath.Wdx(p[0], p[1]), land.StandY(p[0], p[1]), p[1] + TerraMath.Wdz(p[0], p[1]) };
+
         protected bool OnView(double x, double y, double z, double mx, double my)
         {
             if (Project == null) return true;
@@ -152,6 +170,22 @@ namespace TerraMir.Core
         }
 
         protected int Crowd(double x, double z, double r) { int n = 0; foreach (var f in folk.People) if (Hyp(f.X - x, f.Z - z) < r) n++; return n; }
+
+        // crpClear: nothing tall within 4 on the camera's side (step U562)
+        protected bool Clear(double x, double z)
+        {
+            var u = ToCam(); int i0 = (int)Math.Floor(x), j0 = (int)Math.Floor(z);
+            for (int j = j0 - 4; j <= j0 + 4; j++)
+                for (int i = i0 - 4; i <= i0 + 4; i++)
+                {
+                    if (!land.Inb(i, j)) continue;
+                    int c = land.Idx(i, j), o = land.Obj[c]; if (land.Bld[c] == 0 && o != Flora.T_TREE && Array.IndexOf(TALL, o) < 0) continue;
+                    double ex = i + .5 - x, ez = j + .5 - z, d = Hyp(ex, ez); if (d > 4.2 || d < .01) continue;
+                    if ((ex * u[0] + ez * u[1]) / d > .35) return false;
+                }
+            return true;
+        }
+        protected static readonly int[] TALL = { Flora.T_BOULDER, Flora.T_ORCHARD, Flora.T_FRUIT, Flora.T_ARCH };
 
         // stable, as JS sort
         protected static void Sort<T>(List<T> L, Func<T, T, double> cmp)
@@ -193,8 +227,9 @@ namespace TerraMir.Core
         }
 
         protected bool Gone => F == null || !folk.People.Contains(F);
-        // walking there: true when the scene must give up (the resident is lost, or a minute has passed)
-        protected bool Lost(double dt) => Gone || (W += dt) > 60 || !Arr && F.Next != Hook;
+        // walking there: true when the scene must give up (the resident is lost, or it takes longer than Patience)
+        protected virtual double Patience => 60;
+        protected bool Lost(double dt) => Gone || (W += dt) > Patience || !Arr && F.Next != Hook;
         protected void Lean(Folk.Person f, double? face, double tilt, double dt, double turn = 8, double bend = 10)
         {
             if (face != null) f.Rot += Wrap(face.Value - f.Rot) * Math.Min(1, dt * turn);

@@ -305,7 +305,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
-        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256];   // step U556 and on: the resident scenes' props
+        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
@@ -543,7 +543,7 @@ namespace TerraMir
                 else if (b.Type == "owl") owlMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "owl_eyes") owlEyeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "bat") batMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "hedgehog") hogMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hedgehog") sceneMesh[b.Type] = hogMesh = BuildingView.ToMesh(b, gamma);   // the milk scene's too (step U560)
                 else if (b.Type == "hedgehog_apple") hogAppleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fox") foxMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fox_mouse") foxMouseMesh = BuildingView.ToMesh(b, gamma);
@@ -3411,6 +3411,7 @@ namespace TerraMir
                 {
                     if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh)) continue;
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }
                     if (p.N == 1) { Graphics.DrawMesh(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
                     int n = Mathf.Min(p.N, sceneM.Length);
                     for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
@@ -3418,13 +3419,22 @@ namespace TerraMir
                 }
             }
         }
+        // a part with a colour for each instance (step U562): lit all at once, or see-through one by one
+        void Tinted(ResidentScene.Part p, Mesh mesh, ShadowCastingMode shadow)
+        {
+            if (sceneTints == null) { sceneTints = new MaterialPropertyBlock(); sceneTint = new MaterialPropertyBlock(); }
+            int n = Mathf.Min(p.N, sceneM.Length);
+            for (int k = 0; k < n; k++) { var c = p.Tint[k]; sceneC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)p.Alpha); sceneM[k] = ThreeM(p.M[k]); }
+            if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
+            for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Graphics.DrawMesh(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }
+        }
         // a part's material: the critters' own, or a plain colour without light
         Material SceneMat(ResidentScene.Part p)
         {
-            if (p.Unlit < 0) return mat;
+            if (p.Unlit < 0 && p.Alpha >= 1) return mat;
             if (sceneMat.TryGetValue(p, out var m)) return m;
             var blob = Shader.Find("TerraMir/Blob"); if (blob == null) return mat;
-            var c = Lin(p.Unlit); m = new Material(blob) { enableInstancing = true }; m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)p.Alpha));
+            var c = Lin(p.Unlit < 0 ? 0xffffff : p.Unlit); m = new Material(blob) { enableInstancing = true }; m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)p.Alpha));
             return sceneMat[p] = m;
         }
 

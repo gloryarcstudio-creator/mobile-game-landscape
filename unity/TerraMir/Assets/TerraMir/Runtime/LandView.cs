@@ -920,10 +920,13 @@ namespace TerraMir
             Scenes.Add(new FishSoup(Land, Lands, Sites, Folk));   // step U557
             Scenes.Add(new TreeReader(Land, Lands, Sites, Folk) { TreeTaken = c => TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c });   // step U558
             Scenes.Add(new Watermelon(Land, Lands, Sites, Folk));   // step U559
+            Scenes.Add(new HedgehogMilk(Land, Lands, Sites, Folk) { BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r });   // step U560
+            Scenes.Add(new RugBeating(Land, Lands, Sites, Folk));   // step U561
+            Scenes.Add(new ClothDyeing(Land, Lands, Sites, Folk));   // step U562
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
-                scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S;
+                scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S; scene.WindA = () => Tables.Wind.A;
                 scene.CamX = () => Tables.CamX; scene.CamZ = () => Tables.CamZ; scene.CamDist = () => Tables.CamDist;
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
@@ -931,6 +934,11 @@ namespace TerraMir
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
                 scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
+                if (scene is YardScene yard)
+                {
+                    yard.YardFree = () => !Scenes.Exists(s => s != scene && s is YardScene && s.St != "off");
+                    yard.BeastNear = (x, z) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < 6;
+                }
             }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.F == f);
