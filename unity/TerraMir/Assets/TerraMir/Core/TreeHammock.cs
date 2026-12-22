@@ -24,6 +24,7 @@ namespace TerraMir.Core
         public Func<bool> Season;                      // late spring to early autumn (null: yes; the game keeps the summer)
         public Func<double> Eve, WetK, WindS;          // eve; weather.k in rain or a storm, else 0; wind.s
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35;
+        public Func<bool> Clear;                       // no tightrope is up (null: yes)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
         public bool Reduced;                           // reducedMotion
@@ -57,7 +58,7 @@ namespace TerraMir.Core
         public bool Holds(int c) => St != "off" && P != null && (P.C1 == c || P.C2 == c);
 
         // gmkOk
-        public bool Ok() => (Season == null || Season()) && (Eve != null ? Eve() : 0) < .45 && !((WetK != null ? WetK() : 0) > .2) && (WindS != null ? WindS() : 0) < 1.1 && CamDist() < 44;
+        public bool Ok() => (Season == null || Season()) && (Eve != null ? Eve() : 0) < .45 && !((WetK != null ? WetK() : 0) > .2) && (WindS != null ? WindS() : 0) < 1.1 && CamDist() < 44 && (Clear == null || Clear());
 
         // the folk's arrival (Folk.SceneArrive): true when it was ours
         public bool Arrive(Folk.Person f)

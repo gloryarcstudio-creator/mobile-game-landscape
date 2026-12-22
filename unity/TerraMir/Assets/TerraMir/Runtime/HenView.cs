@@ -304,6 +304,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
         readonly Matrix4x4[] lvDM = new Matrix4x4[TerraMir.Core.BedWatering.ND], lvGM = new Matrix4x4[TerraMir.Core.BedWatering.NG];
         Mesh gmkClothMesh, gmkRopeMesh;   // step U553: the hammock between two trees
@@ -917,6 +918,9 @@ namespace TerraMir
                 else if (b.Type == "lv_can") lvCanMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lv_drop") lvDropMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "lv_glint") lvGlintMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trp_rope") trpRopeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trp_band") trpBandMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trp_pole") trpPoleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1936,6 +1940,7 @@ namespace TerraMir
             MushroomDry();   // step U552
             HammockSwing();   // step U553
             BedWater();   // step U554
+            RopeWalk();   // step U555
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3389,6 +3394,17 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the tightrope of step U555: the scene moves its resident and gives three.js matrices for the bands, the rope and the pole
+        void RopeWalk()
+        {
+            var tr = View.TightRope;
+            if (tr == null || trpRopeMesh == null || trpBandMesh == null || trpPoleMesh == null) return;
+            tr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            for (int k = 0; k < tr.Bands; k++) Graphics.DrawMesh(trpBandMesh, ThreeM(tr.Band[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tr.Ropes; k++) Graphics.DrawMesh(trpRopeMesh, ThreeM(tr.Rope[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (tr.PoleOn) Graphics.DrawMesh(trpPoleMesh, ThreeM(tr.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the watering of step U554: the scene moves its resident and gives three.js matrices for the can, the drops and the glints

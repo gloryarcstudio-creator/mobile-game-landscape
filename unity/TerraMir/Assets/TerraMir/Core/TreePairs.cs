@@ -1,4 +1,4 @@
-// Two trees to hang something between (step U553), the prototype's trpPair: the hammock (GMK) uses it, the tightrope (TRP) may later.
+// Two trees to hang something between (step U553), the prototype's trpPair: the hammock (GMK) and the tightrope (TRP) use it.
 // Among the grown free trees within 7 cells of the view it takes every ordered pair on one level 1.8–2.8 apart, the line at an angle
 // to the view (|d·u| ≤ .8), level free ground under it (no building, object, rock, water, stairs, bridge, off level by .04 at most),
 // a free cell cn next to tree 1, at least .8 of rope, no tree or building in front of it within 2.8 toward the camera, its middle well

@@ -269,10 +269,10 @@ namespace TerraMir.Core
             m[12] = p[0]; m[13] = p[1]; m[14] = p[2]; m[15] = 1;
         }
 
-        // a string segment: at A, scaled (G, G, |AB|), lookAt(B) (Object3D.lookAt: z toward the target)
-        public static void Seg(double[] e, double[] a, double[] b, double gg)
+        // a string segment: at A, scaled (G, G, |AB|, or the length given), lookAt(B) (Object3D.lookAt: z toward the target)
+        public static void Seg(double[] e, double[] a, double[] b, double gg, double fix = 0)
         {
-            double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.Max(.001, Math.Sqrt(dx * dx + dy * dy + dz * dz));
+            double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = fix > 0 ? fix : Math.Max(.001, Math.Sqrt(dx * dx + dy * dy + dz * dz));
             double zx = dx, zy = dy, zz = dz;
             if (zx * zx + zy * zy + zz * zz == 0) zz = 1;
             Norm(ref zx, ref zy, ref zz);
