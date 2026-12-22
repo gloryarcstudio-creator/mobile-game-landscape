@@ -14,6 +14,7 @@ namespace TerraMir.Core
         {
             public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+            public void Set(int k, double[] m) { M[k] = m; if (N < k + 1) N = k + 1; }   // the k-th; those before it stay as they were
         }
         public readonly List<Part> Parts = new List<Part>();
         protected Part NewPart(string mesh, int max, bool shadow, int unlit = -1, double alpha = 1)
@@ -81,6 +82,37 @@ namespace TerraMir.Core
             int i = c % land.W, j = c / land.W;
             for (double st = .7; st <= 3.2; st += .5) { int q = CellAt(i + .5 + ux * st, j + .5 + uz * st); if (land.Bld[q] != 0 || land.Obj[q] == Flora.T_TREE) return false; }
             return true;
+        }
+
+        // open dry land, a path too, level with y0
+        protected bool Level(double x, double z, double y0, double tol = .05)
+        {
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
+            int q = land.Idx(i, j);
+            return land.Heights[q] >= 2 && !sites.WaterAt(q) && land.Bld[q] == 0 && land.Obj[q] == 0 && land.Rock[q] == 0 && land.StairCell[q] == 0 && land.BridgeAt[q] == 0 && !lands.Hidden(q)
+                && Math.Abs(land.StandY(x, z) - y0) <= tol;
+        }
+
+        // what stands toward the camera: false right before the cell, else +8 a building, +4 an object
+        protected bool Before(double cx, double cz, double[] u, ref double k)
+        {
+            bool open = true;
+            for (double st = .7; st <= 3.2; st += .5)
+            {
+                int q = CellAt(cx + u[0] * st, cz + u[1] * st);
+                if (land.Bld[q] != 0 && st < 2.8 || land.Obj[q] == Flora.T_TREE && st < 1.8) open = false; else if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] != 0) k += 4;
+            }
+            return open;
+        }
+
+        // the frame most scenes use: a point lx across, lz toward the camera when Ry is the way to it
+        public double Ry;
+        protected double[] Pt(double lx, double lz) { double s = Math.Sin(Ry), c = Math.Cos(Ry); return new[] { X + lx * c + lz * s, Z - lx * s + lz * c }; }
+        protected static double[] Wl(double x, double z) => new[] { x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z) };
+        // a prop at a local point, ly over the site's ground, turned Ry + r about y
+        protected double[] Put(double lx, double ly, double lz, double r, double sc)
+        {
+            var w = Pt(lx, lz); var q = Wl(w[0], w[1]); return M4.Xyz(q[0], Gy + ly, q[1], 0, Ry + r, 0, Math.Max(.001, sc));
         }
 
         protected bool OnView(double x, double y, double z, double mx, double my)

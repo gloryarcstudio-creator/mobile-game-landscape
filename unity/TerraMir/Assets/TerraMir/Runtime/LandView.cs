@@ -917,6 +917,7 @@ namespace TerraMir
             // step U556 and on: the resident scenes, all with the same hooks
             Scenes.Clear();
             Scenes.Add(new Scythe(Land, Lands, Sites, Folk));   // step U556
+            Scenes.Add(new FishSoup(Land, Lands, Sites, Folk));   // step U557
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

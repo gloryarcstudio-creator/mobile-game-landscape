@@ -49,13 +49,7 @@ namespace TerraMir.Core
                         foreach (double lx in LX) foreach (double lz in LZ) if (good && !Open(cx + rx * lx + fx * lz, cz + rz * lx + fz * lz, y0)) good = false;
                         if (!good) continue;
                         double k = d * .6 + Hyp(cx - px, cz - pz) * .3 + (Seen(c, u[0], u[1]) ? 0 : 6) + Crowd(cx, cz, 1.6) * 2.5 + (KidsNear != null ? KidsNear(cx, cz, 2) : 0) * 2;
-                        bool blk = false;
-                        for (double st = .7; st <= 3.2; st += .5)
-                        {
-                            int q = CellAt(cx + u[0] * st, cz + u[1] * st);
-                            if (land.Bld[q] != 0 && st < 2.8 || land.Obj[q] == Flora.T_TREE && st < 1.8) blk = true; else if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] != 0) k += 4;
-                        }
-                        if (!blk) L.Add(new Site { C = c, K = k, Fx = fx, Fz = fz, Rx = rx, Rz = rz });
+                        if (Before(cx, cz, u, ref k)) L.Add(new Site { C = c, K = k, Fx = fx, Fz = fz, Rx = rx, Rz = rz });
                     }
                 }
             Sort(L, (a, b) => a.K - b.K);
