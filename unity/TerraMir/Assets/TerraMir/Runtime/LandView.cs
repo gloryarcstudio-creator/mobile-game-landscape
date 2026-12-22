@@ -923,6 +923,7 @@ namespace TerraMir
             Scenes.Add(new HedgehogMilk(Land, Lands, Sites, Folk) { BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r });   // step U560
             Scenes.Add(new RugBeating(Land, Lands, Sites, Folk));   // step U561
             Scenes.Add(new ClothDyeing(Land, Lands, Sites, Folk));   // step U562
+            Scenes.Add(new Strongman(Land, Lands, Sites, Folk));   // step U563
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
