@@ -289,6 +289,10 @@ namespace TerraMir.Core
 
         void Go(Person f, List<int> path, string next = "idle") { f.Path = path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
         public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
+        public Func<Person, bool> SceneHolds;    // a scene holds the resident (step U553; null: none)
+        // wdFree, as far as the game's residents go: a free idle resident no scene holds
+        public bool SceneFree(Person f) => f.Role == null && f.State == "idle" && f.CarryR == null && !f.Load && f.JobKind == null && !f.Rest && !f.Hw && !f.Ham
+            && !(SceneHolds != null && SceneHolds(f));
         public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
 
         void Arrive(Person f)

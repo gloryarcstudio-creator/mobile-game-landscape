@@ -62,8 +62,7 @@ namespace TerraMir.Core
         int CellAt(double x, double z) { int i = (int)Math.Floor(x), j = (int)Math.Floor(z); return land.Inb(i, j) ? land.Idx(i, j) : -1; }
 
         // wdFree, as far as the game's residents go
-        public bool Free(Folk.Person f) => f.Role == null && f.State == "idle" && f.CarryR == null && !f.Load && f.JobKind == null && !f.Rest && !f.Hw && !f.Ham
-            && f != F && !(Taken != null && Taken(f));
+        public bool Free(Folk.Person f) => folk.SceneFree(f) && f != F && !(Taken != null && Taken(f));
 
         // grbOk
         public bool Ok() => (Season == null || Season()) && (Eve != null ? Eve() : 0) < .55 && !((WetK != null ? WetK() : 0) > .2) && CamDist() < 44;
@@ -271,7 +270,7 @@ namespace TerraMir.Core
         }
 
         // a string segment: at A, scaled (G, G, |AB|), lookAt(B) (Object3D.lookAt: z toward the target)
-        static void Seg(double[] e, double[] a, double[] b, double gg)
+        public static void Seg(double[] e, double[] a, double[] b, double gg)
         {
             double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.Max(.001, Math.Sqrt(dx * dx + dy * dy + dz * dz));
             double zx = dx, zy = dy, zz = dz;

@@ -54,6 +54,8 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
+        public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
         public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
         public Hail Hail { get; private set; }                     // step U550: hail in a summer thunderstorm
@@ -883,7 +885,21 @@ namespace TerraMir
                 CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
                 Project = OnScreen, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), ChronOnce = Folk.ChronOnce
             };   // step U552
-            Folk.SceneArrive = MushroomString.Arrive;
+            TreePairs = new TreePairs(Land, Lands, Sites, Folk, Squirrels)
+            {
+                TreeOk = c => Nuthatch.TreeOk(c) && !Nuthatch.Taken(c), Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c),
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
+                Project = OnScreen
+            };
+            TreeHammock = new TreeHammock(Land, Lands, Sites, Folk, TreePairs)
+            {
+                Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0, WindS = () => Tables.Wind.S,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
+            };   // step U553
+            Nuthatch.Skip = TreeHammock.Holds;
+            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F;
+            Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f);
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

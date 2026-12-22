@@ -304,6 +304,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh gmkClothMesh, gmkRopeMesh;   // step U553: the hammock between two trees
         Mesh grbStumpMesh, grbRackMesh, grbMushMesh, grbLineMesh, grbNeedleMesh;   // step U552: drying mushrooms
         Mesh hlStoneMesh; readonly Matrix4x4[] hlM = new Matrix4x4[TerraMir.Core.Hail.N];   // step U550: hailstones
         readonly Mesh[] bzrMeshes = new Mesh[3];   // step U548: the market day's stalls (pies, toys, honey)
@@ -909,6 +910,8 @@ namespace TerraMir
                 else if (b.Type == "grb_mush") grbMushMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "grb_line") grbLineMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "grb_needle") grbNeedleMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gmk_cloth") gmkClothMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "gmk_rope") gmkRopeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1925,6 +1928,7 @@ namespace TerraMir
             MarketStalls();   // step U548
             HailFall();   // step U550
             MushroomDry();   // step U552
+            HammockSwing();   // step U553
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3378,6 +3382,17 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the hammock of step U553: the scene moves its resident and gives three.js matrices for the cloth and its two ropes
+        void HammockSwing()
+        {
+            var hk = View.TreeHammock;
+            if (hk == null || gmkClothMesh == null || gmkRopeMesh == null) return;
+            hk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (!hk.On) return;
+            Graphics.DrawMesh(gmkClothMesh, ThreeM(hk.Cloth), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            foreach (var r in hk.Rope) Graphics.DrawMesh(gmkRopeMesh, ThreeM(r), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the drying mushrooms of step U552: the scene moves its resident and gives three.js matrices for the props
