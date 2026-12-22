@@ -54,6 +54,7 @@ namespace TerraMir
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
+        public BedWatering BedWatering { get; private set; }       // step U554: a resident waters a flower bed
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
@@ -898,8 +899,16 @@ namespace TerraMir
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
             };   // step U553
             Nuthatch.Skip = TreeHammock.Holds;
-            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F;
-            Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f);
+            BedWatering = new BedWatering(Land, Lands, Sites, Folk)
+            {
+                Eve = () => EveningView.Eve, WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0,
+                CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist,
+                CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX, CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1,
+                Project = OnScreen, Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), ChronOnce = Folk.ChronOnce
+            };   // step U554
+            // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
+            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F;
+            Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f);
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
             Fieldfares.Taken = c => ffTaken(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

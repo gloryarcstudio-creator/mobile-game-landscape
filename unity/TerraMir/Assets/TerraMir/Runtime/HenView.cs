@@ -304,6 +304,8 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
+        readonly Matrix4x4[] lvDM = new Matrix4x4[TerraMir.Core.BedWatering.ND], lvGM = new Matrix4x4[TerraMir.Core.BedWatering.NG];
         Mesh gmkClothMesh, gmkRopeMesh;   // step U553: the hammock between two trees
         Mesh grbStumpMesh, grbRackMesh, grbMushMesh, grbLineMesh, grbNeedleMesh;   // step U552: drying mushrooms
         Mesh hlStoneMesh; readonly Matrix4x4[] hlM = new Matrix4x4[TerraMir.Core.Hail.N];   // step U550: hailstones
@@ -912,6 +914,9 @@ namespace TerraMir
                 else if (b.Type == "grb_needle") grbNeedleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gmk_cloth") gmkClothMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "gmk_rope") gmkRopeMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lv_can") lvCanMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lv_drop") lvDropMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "lv_glint") lvGlintMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_front") wshMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_jaw") wshJawMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wsh_rear") wshRearMesh = BuildingView.ToMesh(b, gamma);
@@ -1684,6 +1689,7 @@ namespace TerraMir
             if (blob != null) { var bdc = Lin(Hippo.DROP); bgmDropMat = new Material(blob) { enableInstancing = true }; bgmDropMat.SetVector(ColorId, new Vector4(bdc.r, bdc.g, bdc.b, .85f)); }   // step U299
             if (blob != null) { var sdc = Lin(Triggerfish.DUST); spnDustMat = new Material(blob) { enableInstancing = true }; spnDustMat.SetVector(ColorId, new Vector4(sdc.r, sdc.g, sdc.b, .7f)); }   // step U329
             if (blob != null) { var fdc = Lin(Tropicbirds.SPLASH); ftnDropMat = new Material(blob) { enableInstancing = true }; ftnDropMat.SetVector(ColorId, new Vector4(fdc.r, fdc.g, fdc.b, .8f)); }   // step U331
+            if (blob != null) { var ldc = Lin(TerraMir.Core.BedWatering.DROP); lvDropMat = new Material(blob) { enableInstancing = true }; lvDropMat.SetVector(ColorId, new Vector4(ldc.r, ldc.g, ldc.b, .85f)); }   // step U554
             if (blob != null) gbyBubbleMat = new Material(blob) { renderQueue = 3003 };   // step U317: the shrimp's flash bubble, its opacity set as it fades
             if (blob != null) rkbFlashMat = new Material(blob) { renderQueue = 3003 };   // step U323: the mantis shrimp's strike flash, its opacity set as it fades
             if (blob != null) { var sic = Lin(Squid.INK); sqdInkMat = new Material(blob) { enableInstancing = true }; sqdInkMat.SetVector(ColorId, new Vector4(sic.r, sic.g, sic.b, .72f)); }   // step U343
@@ -1929,6 +1935,7 @@ namespace TerraMir
             HailFall();   // step U550
             MushroomDry();   // step U552
             HammockSwing();   // step U553
+            BedWater();   // step U554
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3382,6 +3389,19 @@ namespace TerraMir
                 Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // the watering of step U554: the scene moves its resident and gives three.js matrices for the can, the drops and the glints
+        void BedWater()
+        {
+            var bw = View.BedWatering;
+            if (bw == null || lvCanMesh == null || lvDropMesh == null || lvGlintMesh == null) return;
+            bw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (bw.CanOn) Graphics.DrawMesh(lvCanMesh, ThreeM(bw.Can), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < bw.Drops; k++) lvDM[k] = ThreeM(bw.DropM[k]);
+            if (bw.Drops > 0) Graphics.DrawMeshInstanced(lvDropMesh, 0, lvDropMat != null ? lvDropMat : mat, lvDM, bw.Drops, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < bw.Glints; k++) lvGM[k] = ThreeM(bw.GlintM[k]);
+            if (bw.Glints > 0) Graphics.DrawMeshInstanced(lvGlintMesh, 0, prbDropMat != null ? prbDropMat : mat, lvGM, bw.Glints, null, ShadowCastingMode.Off, false);
         }
 
         // the hammock of step U553: the scene moves its resident and gives three.js matrices for the cloth and its two ropes
