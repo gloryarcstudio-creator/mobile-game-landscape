@@ -31,6 +31,8 @@ namespace TerraMir.Core
         public Func<double, double, double, double[]> Project;   // a point to the screen
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
         public Func<double, double, double, int> KidsNear;       // children within a distance of a point (null: none)
+        public Func<double, double, double, int> DogsNear;       // dogs, likewise (step U558)
+        public Func<double, double, double, bool> SceneNear;     // another scene at work within a distance (step U559)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
         public bool Reduced;                           // reducedMotion
@@ -93,6 +95,13 @@ namespace TerraMir.Core
                 && Math.Abs(land.StandY(x, z) - y0) <= tol;
         }
 
+        // open dry grass level with y0
+        protected bool Open(double x, double z, double y0)
+        {
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
+            return PlCell(land.Idx(i, j)) && Math.Abs(land.StandY(x, z) - y0) <= .05;
+        }
+
         // what stands toward the camera: false right before the cell, else +8 a building, +4 an object
         protected bool Before(double cx, double cz, double[] u, ref double k)
         {
@@ -120,6 +129,26 @@ namespace TerraMir.Core
             if (Project == null) return true;
             var v = Project(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z));
             return !(v[2] >= 1 || Math.Abs(v[0]) > mx || Math.Abs(v[1]) > my);
+        }
+
+        // trunkAt: a tree's trunk x, z and its size (step U558)
+        protected double[] TrunkAt(int c)
+        {
+            int i = c % land.W, j = c / land.W; double g = folk.GrowS[c] != 0 ? folk.GrowS[c] : 1;
+            double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
+            return new[] { i + .5 + (r1 - .5) * .36, j + .5 + (r2 - .5) * .36, (.85 + r3 * .4) * g };
+        }
+        // sqTrees: the grown trees out of the fog in the square round ci, cj
+        protected List<int> GrownTrees(int ci, int cj, int R)
+        {
+            var L = new List<int>();
+            for (int j = cj - R; j <= cj + R; j++)
+                for (int i = ci - R; i <= ci + R; i++)
+                {
+                    if (!land.Inb(i, j)) continue;
+                    int c = land.Idx(i, j); if (land.Obj[c] == Flora.T_TREE && (folk.GrowS[c] != 0 ? folk.GrowS[c] : 1) > .85 && !lands.Hidden(c)) L.Add(c);
+                }
+            return L;
         }
 
         protected int Crowd(double x, double z, double r) { int n = 0; foreach (var f in folk.People) if (Hyp(f.X - x, f.Z - z) < r) n++; return n; }

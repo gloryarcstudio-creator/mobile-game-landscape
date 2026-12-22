@@ -918,6 +918,7 @@ namespace TerraMir
             Scenes.Clear();
             Scenes.Add(new Scythe(Land, Lands, Sites, Folk));   // step U556
             Scenes.Add(new FishSoup(Land, Lands, Sites, Folk));   // step U557
+            Scenes.Add(new TreeReader(Land, Lands, Sites, Folk) { TreeTaken = c => TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c });   // step U558
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -927,6 +928,8 @@ namespace TerraMir
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
+                scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
+                scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
             }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.F == f);

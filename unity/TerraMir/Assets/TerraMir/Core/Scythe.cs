@@ -65,11 +65,6 @@ namespace TerraMir.Core
             return false;
         }
         static readonly double[] LX = { -.35, 0, .35 }, LZ = { -.25, 0, .3, .6, .9 };
-        bool Open(double x, double z, double y0)
-        {
-            int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
-            return PlCell(land.Idx(i, j)) && Math.Abs(land.StandY(x, z) - y0) <= .05;
-        }
 
         void End() { if (St != "home") Free(.4, .5); F = null; St = "off"; Cool = 340 + Rand() * 140; Blade.N = Stone.N = 0; }
 

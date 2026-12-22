@@ -25,5 +25,29 @@ namespace TerraMir.Core
         public static double[] Xyz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RX(a), RY(b), RZ(c), S(s, s, s));
         // … with 'YXZ'
         public static double[] Yxz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RY(b), RX(a), RZ(c), S(s, s, s));
+
+        // from a to b by k, as Matrix4.decompose, lerp, slerp and compose give it (step U558); neither is mirrored
+        public static double[] Blend(double[] a, double[] b, double k)
+        {
+            var s = new double[3]; var u = new double[3]; double[] q = Quat(a, s), v = Quat(b, u), r = new double[4]; Glider.Slerp(q, v, k, r);
+            double x = r[0], y = r[1], z = r[2], w = r[3], x2 = x + x, y2 = y + y, z2 = z + z, xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+            double sx = s[0] + (u[0] - s[0]) * k, sy = s[1] + (u[1] - s[1]) * k, sz = s[2] + (u[2] - s[2]) * k;
+            return new double[]
+            {
+                (1 - (yy + zz)) * sx, (xy + wz) * sx, (xz - wy) * sx, 0, (xy - wz) * sy, (1 - (xx + zz)) * sy, (yz + wx) * sy, 0, (xz + wy) * sz, (yz - wx) * sz, (1 - (xx + yy)) * sz, 0,
+                a[12] + (b[12] - a[12]) * k, a[13] + (b[13] - a[13]) * k, a[14] + (b[14] - a[14]) * k, 1
+            };
+        }
+        // the turn of a matrix as a quaternion x, y, z, w (setFromRotationMatrix), its scales into s
+        static double[] Quat(double[] m, double[] s)
+        {
+            for (int i = 0; i < 3; i++) s[i] = Math.Sqrt(m[i * 4] * m[i * 4] + m[i * 4 + 1] * m[i * 4 + 1] + m[i * 4 + 2] * m[i * 4 + 2]);
+            double ax = 1 / s[0], ay = 1 / s[1], az = 1 / s[2], m11 = m[0] * ax, m21 = m[1] * ax, m31 = m[2] * ax, m12 = m[4] * ay, m22 = m[5] * ay, m32 = m[6] * ay, m13 = m[8] * az, m23 = m[9] * az, m33 = m[10] * az;
+            double trace = m11 + m22 + m33, n;
+            if (trace > 0) { n = .5 / Math.Sqrt(trace + 1.0); return new[] { (m32 - m23) * n, (m13 - m31) * n, (m21 - m12) * n, .25 / n }; }
+            if (m11 > m22 && m11 > m33) { n = 2.0 * Math.Sqrt(1.0 + m11 - m22 - m33); return new[] { .25 * n, (m12 + m21) / n, (m13 + m31) / n, (m32 - m23) / n }; }
+            if (m22 > m33) { n = 2.0 * Math.Sqrt(1.0 + m22 - m11 - m33); return new[] { (m12 + m21) / n, .25 * n, (m23 + m32) / n, (m13 - m31) / n }; }
+            n = 2.0 * Math.Sqrt(1.0 + m33 - m11 - m22); return new[] { (m13 + m31) / n, (m23 + m32) / n, .25 * n, (m21 - m12) / n };
+        }
     }
 }
