@@ -919,6 +919,7 @@ namespace TerraMir
             Scenes.Add(new Scythe(Land, Lands, Sites, Folk));   // step U556
             Scenes.Add(new FishSoup(Land, Lands, Sites, Folk));   // step U557
             Scenes.Add(new TreeReader(Land, Lands, Sites, Folk) { TreeTaken = c => TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c });   // step U558
+            Scenes.Add(new Watermelon(Land, Lands, Sites, Folk));   // step U559
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

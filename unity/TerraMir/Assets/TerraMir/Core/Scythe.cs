@@ -12,12 +12,12 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Scythe : ResidentScene
+    public sealed class Scythe : LawnScene
     {
         public const int NB = 24;                      // scyBit
         public static readonly string[] STATES = { "off", "go", "set", "whet", "test", "ready", "mow", "shoulder", "home" };
         protected override string Hook => "scythe278";
-        public double Fx, Fz = 1, Rx = 1, Rz, Age, G = 1, Sg;
+        public double Sg;
         public int Bs = 1, Zh = -1, Sw = -1;
         public readonly Part Blade, Stone, Bits;
         sealed class Bit { public double X, Y, Z, Gy, Vx, Vy, Vz, T, R; }
@@ -30,39 +30,11 @@ namespace TerraMir.Core
 
         public bool Ok() => EveNow < .65 && !(Wet > .2) && CamDist() < 44;   // scyOk
 
-        sealed class Site { public int C; public double K, Fx, Fz, Rx, Rz; }
-
+        protected override bool Fits(Func<double, double, bool> ok) => Grid(LX, LZ, ok);
         public bool Start(bool any)
         {
-            if (St != "off" || !any && !Ok()) return false;
-            var u = ToCam(); double px = CamPX(), pz = CamPZ(), tx = CamX(), tz = CamZ(); int R = any ? 18 : 12; var L = new List<Site>();
-            for (int j = (int)Math.Floor(tz) - R; j <= tz + R; j++)
-                for (int i = (int)Math.Floor(tx) - R; i <= tx + R; i++)
-                {
-                    if (!land.Inb(i, j)) continue;
-                    int c = land.Idx(i, j); if (!PlCell(c)) continue;
-                    double cx = i + .5, cz = j + .5, d = Hyp(cx - tx, cz - tz); if (d > R) continue;
-                    double y0 = land.StandY(cx, cz); if (!any && !OnView(cx, y0, cz, .8, .8)) continue;
-                    for (int sg = 1; sg >= -1; sg -= 2)
-                    {
-                        double ca = Math.Cos(sg), sa = Math.Sin(sg), fx = u[0] * ca - u[1] * sa, fz = u[0] * sa + u[1] * ca, rx = fz, rz = -fx; bool good = true;
-                        foreach (double lx in LX) foreach (double lz in LZ) if (good && !Open(cx + rx * lx + fx * lz, cz + rz * lx + fz * lz, y0)) good = false;
-                        if (!good) continue;
-                        double k = d * .6 + Hyp(cx - px, cz - pz) * .3 + (Seen(c, u[0], u[1]) ? 0 : 6) + Crowd(cx, cz, 1.6) * 2.5 + (KidsNear != null ? KidsNear(cx, cz, 2) : 0) * 2;
-                        if (Before(cx, cz, u, ref k)) L.Add(new Site { C = c, K = k, Fx = fx, Fz = fz, Rx = rx, Rz = rz });
-                    }
-                }
-            Sort(L, (a, b) => a.K - b.K);
-            for (int s = 0; s < Math.Min(5, L.Count); s++)
-            {
-                var S = L[s]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5;
-                var f = Nearest(cx, cz); if (f == null) return false;
-                var way = WayTo(f, S.C); if (way == null) continue;
-                X = cx; Z = cz; Gy = land.StandY(cx, cz); Fx = S.Fx; Fz = S.Fz; Rx = S.Rx; Rz = S.Rz; Bs = S.Rx * u[0] + S.Rz * u[1] < 0 ? -1 : 1;
-                Age = 0; G = 1; Sg = 0; Zh = -1; Sw = -1; bits.Clear();
-                Call(f, way, S.C); return true;
-            }
-            return false;
+            if (St != "off" || !any && !Ok() || !Seek(any)) return false;
+            var u = ToCam(); Bs = Rx * u[0] + Rz * u[1] < 0 ? -1 : 1; Sg = 0; Zh = -1; Sw = -1; bits.Clear(); return true;
         }
         static readonly double[] LX = { -.35, 0, .35 }, LZ = { -.25, 0, .3, .6, .9 };
 
