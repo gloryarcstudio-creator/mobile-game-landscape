@@ -16,7 +16,7 @@ namespace TerraMir.Tests
             var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 });
             var s = new BikeRide(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 168);
-            rig.Run(s, Rows, 421, 5, 420, 5, () => new double[] { System.Array.IndexOf(BikeRide.STATES, s.St), s.Cool, s.U, s.Route.Count, s.At, s.Rings, s.Yaw, s.Roll, s.Spin, s.Bell, s.Size, s.Dist, s.Mid ? 1 : 0, s.K, s.Said ? 1 : 0 }, 19, 924, 0);
+            rig.Run(s, Rows, 421, 5, 420, 5, () => new double[] { System.Array.IndexOf(BikeRide.STATES, s.St), s.Cool, s.U, s.Route.Count, s.Leg, s.Rings, s.Yaw, s.Roll, s.Spin, s.Bell, s.Size, s.Dist, s.Mid ? 1 : 0, s.K, s.Said ? 1 : 0 }, 19, 924, 0);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 
