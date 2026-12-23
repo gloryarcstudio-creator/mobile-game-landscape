@@ -14,7 +14,7 @@ namespace TerraMir.Core
         public static readonly string[] STATES = { "off", "go", "pick", "go2", "step", "tie", "hang", "back" };
         static readonly double[][] FLOWERS = { Evening.Lin(0xa070c8), Evening.Lin(0xf0c838), Evening.Lin(0xf4f0e8), Evening.Lin(0xe890b0), Evening.Lin(0x8f6ad0) };   // HRB_COL
         static readonly double[] STRAW = Evening.Lin(0xc8b078), WHITE = { 1, 1, 1 };
-        static readonly double[] LOW = { -.56, -.42, .42, .56 }, HIGH = { -.5, -.2, .2, .5 };
+        static readonly double[] LOW = { -.56, -.42, .42, .56 }, HIGH = { -.5, -.2, .2, .5 }, HUNG = { -.42, -.2, .2, .42 };
         const double LASTS = 300, STANDS = .17;         // how long the bunches hang; how far before the string the resident stands
         protected override string Hook => "herb193";
         protected override double Reach => 9;
@@ -24,7 +24,8 @@ namespace TerraMir.Core
         public readonly Part Bunch, Flower, Line, Tuft, Basket, Fill, Sleeve;
         public double E, Dry = -1, Drawn, Fx, Fz, Tx, Tz;        // Drawn: how much of the string is up
         public int Hung, Picked, At, Lc = -1, Times;
-        double ly, lz, x0, x1; double[] xs = new double[0]; double[][] stand = new double[0][], cols = new double[0][]; readonly double[][] pts = new double[4][]; readonly bool[] taken = new bool[4]; double told = double.NaN, now; double[] sleeve = WHITE;
+        double ly, lz, x0, x1, ry, lift; double[] xs = new double[0], floors = new double[0];   // ry: how the house is turned; floors: the deck where the resident stands at each bunch
+        double[][] stand = new double[0][], cols = new double[0][]; readonly double[][] pts = new double[4][]; readonly bool[] taken = new bool[4]; double told = double.NaN, now; double[] sleeve = WHITE;
 
         public Herbalist(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 193) : base(land, lands, sites, folk, seed)
         {
@@ -36,6 +37,10 @@ namespace TerraMir.Core
         static double[] Rope(Dim d) => d.L > 1 ? new[] { d.Y + .67, d.Z + .2, -d.W * .38, d.W * .38 } : new[] { d.Y + d.H - .05, d.Z + .1, -d.W * .46, d.W * .46 };
         protected override double[] Aim(Dim d) { var w = Rope(d); return new[] { (w[2] + w[3]) / 2, w[0], w[1] }; }
         protected override double Under(Dim d) { var w = Rope(d); return (w[2] + w[3]) / 2; }
+        // step U681: a house with a model of its own has the string under the edge of its porch
+        protected override IEnumerable<double[]> Places(OwnHouse h) { var q = h.Porch(); if (q == null || q[2] < .3) yield break; var p = h.At(0, q[1] + .015); yield return new[] { p[0], q[0] - .035, p[1], Math.Sin(h.Turn), Math.Cos(h.Turn), q[2] }; }
+        // a point of the string, x0 to x1 along the page's front, turned with the house round its middle
+        double[] On(double x) { double u = x - (x0 + x1) / 2; return ry == 0 ? new[] { x, lz } : new[] { (x0 + x1) / 2 + u * Math.Cos(ry), lz - u * Math.Sin(ry) }; }
         public bool Ok() => EveNow < .4 && !(Wet > .2) && CamDist() < 40;   // hrOk
 
         public bool Start(bool any)
@@ -61,10 +66,12 @@ namespace TerraMir.Core
                     foreach (var f in near)
                     {
                         var way = WayTo(f, lc); if (way == null || way.Count == 0) continue;
-                        var w = Rope(H.D); B = H.B; M = H.M; Fc = H.Fc; Lc = lc; for (int q = 0; q < 4; q++) { var p = Spot(lc, q); pts[q] = new[] { p[0], p[1], 0 }; taken[q] = false; }
-                        Picked = Hung = 0; E = 0; ly = M[1] + w[0]; lz = M[2] + w[1]; x0 = M[0] + w[2]; x1 = M[0] + w[3]; xs = Array.ConvertAll(H.D.L > 1 ? HIGH : LOW, v => M[0] + v * H.D.W / 1.3);
+                        var w = H.Own == null ? Rope(H.D) : new[] { H.P[1], H.P[2], H.P[0] - H.P[5] + .04, H.P[0] + H.P[5] - .04 }; B = H.B; M = H.M; Fc = H.Fc; Lc = lc; for (int q = 0; q < 4; q++) { var p = Spot(lc, q); pts[q] = new[] { p[0], p[1], 0 }; taken[q] = false; }
+                        Picked = Hung = 0; E = 0; ly = M[1] + w[0]; lz = M[2] + w[1]; x0 = M[0] + w[2]; x1 = M[0] + w[3]; ry = 0; xs = H.Own == null ? Array.ConvertAll(H.D.L > 1 ? HIGH : LOW, v => M[0] + v * H.D.W / 1.3) : Array.ConvertAll(HUNG, v => (x0 + x1) / 2 + v * (x1 - x0));
                         Dry = -1; Drawn = 0; cols = new double[4][]; for (int q = 0; q < 4; q++) cols[q] = FLOWERS[(q + Times) % FLOWERS.Length]; Times++;
-                        stand = Array.ConvertAll(xs, x => Solve(x, M[2] + w[1] + STANDS)); sleeve = Evening.Lin(f.Col); X = Fc % W + .5; Z = Fc / W + .5; Call(f, way, lc); return true;
+                        stand = Array.ConvertAll(xs, x => Solve(x, M[2] + w[1] + STANDS)); floors = new double[xs.Length];
+                        if (H.Own != null) { ry = H.Own.Turn; for (int q = 0; q < xs.Length; q++) { var p = On(xs[q]); p[0] += Math.Sin(ry) * STANDS; p[1] += Math.Cos(ry) * STANDS; floors[q] = H.Own.Floor(p[0] - M[0], p[1] - M[2]); stand[q] = Solve(p[0], p[1]); } }
+                        sleeve = Evening.Lin(f.Col); X = Fc % W + .5; Z = Fc / W + .5; Call(f, way, lc); return true;
                     }
                 }
             }
@@ -97,7 +104,7 @@ namespace TerraMir.Core
                 if (fill > .02) Fill.Add(M4.Mul(Basket.M[0], M4.T(0, .05, 0), M4.S(.95, .3 + .9 * fill, .95)));
             }
             void Reach(double x, double y, double z) { Sleeve.N = 0; Sleeve.Add(Arm(x, y, z), sleeve); }
-            void From() { Fx = f.X; Fz = f.Z; }
+            void From() { Fx = f.X; Fz = f.Z; lift = f.SitY; }
             void To(double[] p, double k) { f.X = Fx + (p[0] - Fx) * k; f.Z = Fz + (p[1] - Fz) * k; }
             if (St == "go") { Hold(); if (Arr) { St = "pick"; E = 0; At = 0; From(); } }
             else if (St == "pick")
@@ -124,16 +131,16 @@ namespace TerraMir.Core
             else if (St == "go2") { Hold(); if (Arr) { St = "step"; E = 0; From(); Hung = 0; Drawn = 0; Dry = -1; } }
             else if (St == "step")
             {
-                var s = stand[0]; double u = Math.Min(1, e / .9); To(s, Ease(u)); f.Rot = u < .75 ? Math.Atan2(s[0] - Fx, s[1] - Fz) : Math.PI; f.RotX = 0; Hold(); if (u >= 1) { St = "tie"; E = 0; }
+                var s = stand[0]; double u = Math.Min(1, e / .9); To(s, Ease(u)); f.SitY = floors[0] * Ease(u); f.Rot = u < .75 ? Math.Atan2(s[0] - Fx, s[1] - Fz) : Math.PI + ry; f.RotX = 0; Hold(); if (u >= 1) { St = "tie"; E = 0; }
             }
-            else if (St == "tie") { f.Rot = Math.PI; Drawn = Math.Min(1, e / 1.2); Reach(x0 + .04, ly, lz); Hold(); if (Drawn >= 1) { St = "hang"; E = 0; At = 0; From(); } }
+            else if (St == "tie") { f.Rot = Math.PI + ry; Drawn = Math.Min(1, e / 1.2); var end = On(x0 + .04); Reach(end[0], ly, end[1]); Hold(); if (Drawn >= 1) { St = "hang"; E = 0; At = 0; From(); } }
             else if (St == "hang")
             {
-                f.Rot = Math.PI;
-                if (e < .5) To(stand[At], Ease(e / .5));
+                f.Rot = Math.PI + ry;
+                if (e < .5) { To(stand[At], Ease(e / .5)); f.SitY = lift + (floors[At] - lift) * Ease(e / .5); }
                 else
                 {
-                    Reach(xs[At], ly - .02, lz);
+                    var up = On(xs[At]); Reach(up[0], ly - .02, up[1]);
                     if (Hung <= At && e >= .9) { Hung = At + 1; E = 0; if (near) Beep(900 + At * 90, .06, .004, "triangle", 700 + At * 90); }
                     else if (Hung > At && e >= .55)
                     {
@@ -149,7 +156,7 @@ namespace TerraMir.Core
             }
             else if (St == "back")
             {
-                double u = Math.Min(1, e / .9); To(new[] { Tx, Tz }, Ease(u)); f.Rot = u < .15 ? Math.PI : Math.Atan2(Tx - Fx, Tz - Fz); Hold();
+                double u = Math.Min(1, e / .9); To(new[] { Tx, Tz }, Ease(u)); f.SitY = lift * (1 - Ease(u)); f.Rot = u < .15 ? Math.PI + ry : Math.Atan2(Tx - Fx, Tz - Fz); Hold();
                 if (u >= 1) { Dry = 0; Finish(true); Cool = 200 + Rand() * 120; return; }
             }
             Draw(t);
@@ -159,12 +166,12 @@ namespace TerraMir.Core
         void Draw(double t)
         {
             Line.N = Bunch.N = Flower.N = Tuft.N = 0;
-            if (Drawn > 0) { double end = x0 + (x1 - x0) * Drawn; Line.Add(M4.Mul(M4.T((x0 + end) / 2, ly, lz), M4.S(Math.Max(.01, end - x0), 1, 1))); }
+            if (Drawn > 0) { double end = x0 + (x1 - x0) * Drawn; var p = On((x0 + end) / 2); var at = M4.T(p[0], ly, p[1]); var long1 = M4.S(Math.Max(.01, end - x0), 1, 1); Line.Add(ry == 0 ? M4.Mul(at, long1) : M4.Mul(at, M4.RY(ry), long1)); }
             double dry = Dry < 0 ? 0 : Math.Min(1, Dry / 240), wind = Wind;
             for (int k = 0; k < Hung; k++)
             {
                 double pop = k == Hung - 1 && k == At && St == "hang" ? Math.Min(1, E / .35) : 1, rz = Reduced ? 0 : Math.Sin(t * 1.7 + k * 1.9) * .08 * (.4 + wind), sc = (.4 + .6 * pop) * 1.6;
-                var m = M4.Xyz(xs[k], ly - .003, lz, 0, k * .7, rz, sc); Bunch.Add(m, Lerp(WHITE, STRAW, dry * .75)); Flower.Add(Moved(m, -.112), Lerp(cols[k % 4], STRAW, dry * .6));
+                var p = On(xs[k]); var m = M4.Xyz(p[0], ly - .003, p[1], 0, k * .7, rz, sc); Bunch.Add(m, Lerp(WHITE, STRAW, dry * .75)); Flower.Add(Moved(m, -.112), Lerp(cols[k % 4], STRAW, dry * .6));
             }
             if (St != "go" && St != "pick") return;
             for (int q = 0; q < 4; q++)

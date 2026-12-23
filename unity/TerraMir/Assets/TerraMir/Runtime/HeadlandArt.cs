@@ -29,10 +29,12 @@ namespace TerraMir
                 {
                     string key = Encoding.UTF8.GetString(rd.ReadBytes(rd.ReadInt32()));
                     int n = rd.ReadInt32();
-                    int indexCount = indexed ? rd.ReadInt32() : n;
+                    int indexCount = indexed ? rd.ReadInt32() : n, read = n, faces = indexCount;
+                    var flue = Flues.Has(key) ? Flues.Build(key) : null;   // its chimney (step U680)
+                    if (flue != null) { n += flue.Count * 4; indexCount += flue.Count * 6; }
                     var pos = new Vector3[n]; var normals = new Vector3[n]; var uv = new Vector2[n];
                     var colors = new Color[n]; var triangles = new int[indexCount];
-                    for (int j = 0; j < n; j++)
+                    for (int j = 0; j < read; j++)
                     {
                         pos[j] = new Vector3(rd.ReadSingle(), rd.ReadSingle(), -rd.ReadSingle());
                         normals[j] = new Vector3(rd.ReadSingle(), rd.ReadSingle(), -rd.ReadSingle());
@@ -42,11 +44,21 @@ namespace TerraMir
                         colors[j] = QualitySettings.activeColorSpace == ColorSpace.Linear ? rgb.linear : rgb;
                         if (glass) colors[j].a = 0;   // Village.shader lights the panes in the evening (step U679)
                     }
-                    for (int j = 0; j < indexCount; j += 3)
+                    for (int j = 0; j < faces; j += 3)
                     {
                         triangles[j] = indexed ? rd.ReadUInt16() : j;
                         triangles[j + 2] = indexed ? rd.ReadUInt16() : j + 1;
                         triangles[j + 1] = indexed ? rd.ReadUInt16() : j + 2;
+                    }
+                    for (int q = 0; flue != null && q < flue.Count; q++)
+                    {
+                        var f = flue[q]; int v0 = read + q * 4, t0 = faces + q * 6; var tint = new Color((float)f.C[0], (float)f.C[1], (float)f.C[2], 1);
+                        for (int e = 0; e < 4; e++)
+                        {
+                            pos[v0 + e] = new Vector3((float)f.P[e][0], (float)f.P[e][1], -(float)f.P[e][2]); normals[v0 + e] = new Vector3((float)f.N[0], (float)f.N[1], -(float)f.N[2]);
+                            uv[v0 + e] = new Vector2((float)f.Uv[e][0], (float)f.Uv[e][1]); colors[v0 + e] = QualitySettings.activeColorSpace == ColorSpace.Linear ? tint.linear : tint;
+                        }
+                        triangles[t0] = v0; triangles[t0 + 1] = v0 + 2; triangles[t0 + 2] = v0 + 1; triangles[t0 + 3] = v0; triangles[t0 + 4] = v0 + 3; triangles[t0 + 5] = v0 + 2;   // turned round with the mirrored z
                     }
                     var mesh = new Mesh { name = key };
                     mesh.vertices = pos; mesh.normals = normals; mesh.colors = colors; mesh.uv = uv; mesh.triangles = triangles;

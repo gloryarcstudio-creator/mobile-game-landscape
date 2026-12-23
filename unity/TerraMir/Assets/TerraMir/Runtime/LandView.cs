@@ -1029,10 +1029,12 @@ namespace TerraMir
             Scenes.Add(new CraneDance(Land, Lands, Sites, Folk));   // step U640
             Scenes.Add(new PeakEagles(Land, Lands, Sites, Folk));   // step U641
             SiteView seen = null; SiteView houses() => seen != null ? seen : seen = GetComponent<SiteView>();   // it draws the houses; added after this view
-            Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U649
-            Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U650
-            Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b) });   // step U657
-            Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null });   // step U651
+            OwnHouse own(Building b) => houses()?.Own(b);   // step U680
+            Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U649
+            Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U650
+            if (Land.ArtRevision >= 455) Chimneys.Own = b => { var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
+            Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
+            Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);
             var othersSkip = Squirrels.Skip; Squirrels.Skip = SquirrelTag.Skip = c => othersSkip != null && othersSkip(c) || nestBox.Has(c); Woodpecker.Skip = nestBox.Has; Scenes.Add(nestBox);

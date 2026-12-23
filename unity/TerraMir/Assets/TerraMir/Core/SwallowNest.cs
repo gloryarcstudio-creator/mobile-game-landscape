@@ -13,8 +13,9 @@ namespace TerraMir.Core
         public sealed class Bird { public bool Feeds; public double U, T, R, S, H, Ry; public int Side; }
         public readonly Bird[] Birds = { new Bird { T = 5, R = 1.5, S = 1.2, H = .5, Side = 1 }, new Bird { U = .5, T = 5.6, R = 1.8, S = 1.4, H = .6, Side = -1 } };
         public Func<Building, float[]> Walls;          // a house's mesh round its origin, three vertices a triangle (null: no nests)
+        public Func<Building, OwnHouse> Own;           // step U680: a house with a model of its own, whose places under the eaves are known; null: the page's houses, looked at with Walls
         public readonly Part Nest, Chick, Swallow;
-        public bool On; public Building B; public double Beg, Y; public int Nx, Nz, Feedings;
+        public bool On; public Building B; public double Beg, Y, Nx, Nz; public int Feedings;
         protected override string Hook => "nest156";
         static readonly int[][] SIDES = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
         static readonly double[] UNDER = { .1, .18, .26 };
@@ -46,12 +47,23 @@ namespace TerraMir.Core
         // lsPick
         bool Pick()
         {
-            double tx = CamX(), tz = CamZ(), px = CamPX(), py = CamPY(), pz = CamPZ(), least = 1e9; if (Walls == null) return false;
+            double tx = CamX(), tz = CamZ(), px = CamPX(), py = CamPY(), pz = CamPZ(), least = 1e9; if (Walls == null && Own == null) return false;
             Building got = null;
             foreach (var b in sites.List)
             {
                 if (b.T != "house" || Construction.Stilt(b) || !b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
                 var m = Evening.Origin(land, b.I, b.J); double d = Hyp(m[0] - tx, m[2] - tz); if (d > 12) continue;
+                if (Own != null)
+                {
+                    var h = Own(b); if (h == null || h.Flue == null) continue; double cl = Hyp(px - m[0], pz - m[2]); if (cl == 0) cl = 1;
+                    foreach (var q in h.Nests())
+                    {
+                        double dot = (q[3] * (px - m[0]) + q[4] * (pz - m[2])) / cl, k = d + (1 - dot) * 3; if (dot < .35 || k >= least) continue;
+                        double x = q[0] + q[3] * .055, z = q[2] + q[4] * .055; if (h.Hides(x + q[3] * .03, q[1] + .05, z + q[4] * .03, px - m[0], py - m[1], pz - m[2])) continue;
+                        least = k; got = b; X = m[0] + x; Y = m[1] + q[1]; Z = m[2] + z; Nx = q[3]; Nz = q[4];
+                    }
+                    continue;
+                }
                 var tri = Walls(b); if (tri == null) continue;
                 var D = new FrontScene.Dim(b.Style, b.Lvl); double eave = m[1] + D.Y + D.H - .07, vl = Hyp(px - m[0], pz - m[2]); if (vl == 0) vl = 1;
                 foreach (var s in SIDES)
@@ -80,7 +92,7 @@ namespace TerraMir.Core
                 else if (!On || !sites.List.Contains(B) || !B.Done || lands.Hidden(land.Idx(B.I, B.J)) || Far()) { On = Pick(); if (On) for (int i = 0; i < 2; i++) { Birds[i].Feeds = false; Birds[i].U = i * .5; } }
             }
             Hide(); if (!On) return;
-            double ry = Math.Atan2(Nx, Nz); int sx = -Nz, sz = Nx; bool near = NearCam(CellAt(X, Z)), feeding = false;
+            double ry = Math.Atan2(Nx, Nz); double sx = -Nz, sz = Nx; bool near = NearCam(CellAt(X, Z)), feeding = false;
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce("lsnest1")) Say("Под крышей дома ласточки свили гнездо");
             Nest.Add(M4.Mul(M4.T(X, Y, Z), M4.RY(ry)));
             foreach (var c in Birds)

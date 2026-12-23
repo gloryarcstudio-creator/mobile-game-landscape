@@ -75,7 +75,7 @@ namespace TerraMir.Core
             {
                 var b = sites.List[k];
                 if (!b.Done || b.Ruin) continue;
-                string key = Key(b); var O = chim != null ? chim.Offset(key) : null;
+                string key = Key(b); var O = chim != null && key != "" ? chim.Offset(b) : null;
                 if (O == null || key == "bakery" && !any && Rand() < .5) continue;
                 int c = land.Idx(b.I, b.J);
                 if (lands.Hidden(c) || !any && !NearCam(c)) continue;

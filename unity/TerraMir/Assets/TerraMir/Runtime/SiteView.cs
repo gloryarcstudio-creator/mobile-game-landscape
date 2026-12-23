@@ -137,6 +137,15 @@ namespace TerraMir
         // drawn with the island's own mesh, whose windows light up themselves (step U679); the hall is BuildingView's
         public bool Lamps(Building b) => b.T == "hall" ? art != null && art.Meshes.ContainsKey("hall")
             : (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
+        // a house drawn with the island's own model, as the scenes need to know it (step U680); null: one of the page's houses
+        readonly Dictionary<Mesh, OwnHouse> own = new Dictionary<Mesh, OwnHouse>();
+        public OwnHouse Own(Building b)
+        {
+            if (b.T != "house" || !meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
+            var w = Walls(b); if (w == null) return null; var c = m.colors; var t = m.triangles; var glass = new List<float>();
+            for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .5f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
+            return own[m] = new OwnHouse(m.name, w, glass.ToArray());
+        }
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
         public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style).StartsWith("bld_house");
 

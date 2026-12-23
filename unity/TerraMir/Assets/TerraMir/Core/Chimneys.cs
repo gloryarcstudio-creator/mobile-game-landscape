@@ -28,6 +28,10 @@ namespace TerraMir.Core
         // CHIMNEY[key]: the chimney top from the building's origin, or null (step U539)
         public double[] Offset(string key) => key != null && chim.TryGetValue(key, out var o) ? o : null;
 
+        // of a building: its own model's (step U680: the island's houses; empty: it has none), else its kind's in the table; or null
+        public Func<Building, double[]> Own;
+        public double[] Offset(Building b) { var o = Own != null ? Own(b) : null; return o == null ? Offset(Evening.Key(b)) : o.Length < 3 ? null : o; }
+
         // the chimney tops that smoke now
         public List<double[]> Sources()
         {
@@ -35,7 +39,7 @@ namespace TerraMir.Core
             foreach (var b in sites.List)
             {
                 if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
-                if (!chim.TryGetValue(Evening.Key(b), out var O)) continue;
+                var O = Offset(b); if (O == null) continue;
                 var m = Evening.Origin(land, b, out double ry);   // a stilt house's chimney turns with it (step U101)
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
                 src.Add(new[] { m[0] + O[0] * rc + O[2] * rs, m[1] + O[1], m[2] + O[2] * rc - O[0] * rs });
