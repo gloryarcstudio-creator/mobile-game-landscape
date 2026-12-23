@@ -1,0 +1,37 @@
+// Living flames (step U724). The page's fires are cones of one colour: the fire pits, the bonfires, the torches, the fire under a kettle or a tar barrel, the balloon's
+// burner. From ArtRevision 455 none of these meshes is drawn: Draws hands each of their places over, and a flame of the same size burns there (Shaders/Fire).
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    [DefaultExecutionOrder(29000)]                             // after every view's LateUpdate, before NotebookView's
+    public sealed class FlameView : MonoBehaviour
+    {
+        public LandView View;
+        const int MOST = 128; const float WIDER = 1.75f, HIGHER = 1.45f;   // the shader's tongue does not fill its quad
+        readonly Dictionary<Mesh, bool> burns = new Dictionary<Mesh, bool>(); readonly Matrix4x4[] at = new Matrix4x4[MOST]; int n; Mesh quad; Material fire; Quaternion turn; Vector3 up, on; int frame = -1;
+        public int Drawn { get; private set; }
+
+        void Start()
+        {
+            var shader = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Fire") : null; if (shader == null) { enabled = false; return; } fire = new Material(shader) { enableInstancing = true };
+            quad = new Mesh { name = "Fire quad" }; quad.vertices = new[] { new Vector3(-.5f, 0, 0), new Vector3(.5f, 0, 0), new Vector3(-.5f, 1, 0), new Vector3(.5f, 1, 0) };
+            quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }; quad.triangles = new[] { 0, 2, 1, 2, 3, 1 }; quad.RecalculateBounds(); Draws.Flames = this;
+        }
+
+        public bool Takes(Mesh mesh) { if (mesh == null) return false; if (!burns.TryGetValue(mesh, out bool yes)) burns[mesh] = yes = mesh.name.Contains("flame"); return yes; }
+
+        public void Add(Mesh mesh, in Matrix4x4 m)
+        {
+            if (n >= MOST) return; if (frame != Time.frameCount) { frame = Time.frameCount; var cam = Camera.main; if (cam == null) return; turn = cam.transform.rotation; up = turn * Vector3.up; on = turn * Vector3.forward; }
+            var b = mesh.bounds; float x = ((Vector3)m.GetColumn(0)).magnitude, y = ((Vector3)m.GetColumn(1)).magnitude, z = ((Vector3)m.GetColumn(2)).magnitude, wide = Mathf.Max(b.size.x * x, b.size.z * z) * WIDER, high = b.size.y * y * HIGHER; if (high < .01f || wide < .005f) return;
+            var foot = m.MultiplyPoint3x4(new Vector3(b.center.x, b.min.y, b.center.z)); int own = (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19) + n % 3; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, Mathf.Max(high, wide * .8f), 1 + own));
+        }
+
+        void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; }
+        void OnDestroy() { if (Draws.Flames == this) Draws.Flames = null; }
+    }
+}

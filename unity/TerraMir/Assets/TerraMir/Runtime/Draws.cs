@@ -12,6 +12,7 @@ namespace TerraMir
         public static Notebook Book { get; private set; }
         public static bool Watching;
         public static SightTouch Touch;                        // step U721: looks for what is under the finger, or goes with it; null on all other frames
+        public static FlameView Flames;                       // step U724: draws the flames in place of their meshes, or null
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
@@ -61,6 +62,7 @@ namespace TerraMir
         {
             if (Watching) Note(mesh, at, n);
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
+            if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, n, props, cast, receive);
         }
 
@@ -69,6 +71,7 @@ namespace TerraMir
             var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
+            if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < at.Count; k++) Flames.Add(mesh, at[k]); return; }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
         }
 
@@ -80,6 +83,7 @@ namespace TerraMir
         {
             if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
+            if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }
             Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
         }
     }

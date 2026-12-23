@@ -82,6 +82,7 @@ namespace TerraMir
             view.gameObject.AddComponent<NightLightsView>().View = view;   // step U689: the soft beams, the lanterns of the huts
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;
+            view.gameObject.AddComponent<FlameView>().View = view;       // step U724: living flames in place of the cones
             var salute = view.gameObject.AddComponent<SaluteView>();     // step U636: the salute over the hall
             salute.View = view; salute.Cam = cam;
             var pastimes = view.gameObject.AddComponent<PastimeView>();  // step U51: the axes and the telescopes
