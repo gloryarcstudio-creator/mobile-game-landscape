@@ -978,6 +978,11 @@ namespace TerraMir
             var seller = new BalloonSeller(Land, Lands, Sites, Folk, Kids); Kids.Seller = seller; Scenes.Add(seller);   // step U612
             var geese = new FarmGeese(Land, Lands, Sites, Folk, Hens) { Pond = Lilies.Enclosed }; Scenes.Add(geese);   // step U613
             Scenes.Add(new BullyGander(Land, Lands, Sites, Folk, geese));   // step U614
+            Scenes.Add(new RainPuddles(Land, Lands, Sites, Folk, Kids) { Sky = () => Weather.Sky(EveningView.Eve, Weather.Cur == "storm" ? "rain" : Weather.Cur, Weather.K) });   // step U615
+            Scenes.Add(new PondPike(Land, Lands, Sites, Folk) { Pond = Lilies.Enclosed, Ripple = FishJumps.Ripple, StormK = () => Weather.Cur == "storm" ? Weather.K : 0,
+                                                                Crowded = (x, z) => Swans != null && Swans.St != "off" && (TerraMath.JsHypot(Swans.A.X - x, Swans.A.Z - z) < 3 || TerraMath.JsHypot(Swans.B.X - x, Swans.B.Z - z) < 3)
+                                                                    || Osprey.St != "off" && TerraMath.JsHypot(Osprey.Cx - x, Osprey.Cz - z) < 3.5 || Loon.St != "off" && TerraMath.JsHypot(Loon.Cx - x, Loon.Cz - z) < 3.5
+                                                                    || Terns.St != "off" && TerraMath.JsHypot(Terns.Cx - x, Terns.Cz - z) < 3.5 });   // step U616
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
