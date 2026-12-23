@@ -55,11 +55,14 @@ namespace TerraMir.Tests
             folk.SceneArrive = s.Arrive; folk.SceneHolds = s.Holds; s.Toast += (m, secs) => says++;
         }
 
+        public Action Each;                            // what the probe does at the start of each frame (null: nothing; step U580)
+
         // one frame of .05 s; true on the frame the scene calls its resident, who is then put on the cell at once (the folk are not run);
         // several residents: each on its own cell
         public bool Frame(ResidentScene s, double t, params int[] cells)
         {
             foreach (var p in folk.People) p.Y = land.StandY(p.X, p.Z) + p.SitY;   // as the folk's own frame leaves it
+            Each?.Invoke();
             string before = s.St; s.Update(.05, t);
             if (before == "go" || s.St != "go") return false;
             var crew = s is CompanyScene b ? b.Band : new System.Collections.Generic.List<Folk.Person> { s.F };
@@ -67,7 +70,7 @@ namespace TerraMir.Tests
             {
                 int c = cells.Length > k && cells[k] >= 0 ? cells[k] : s.C; var f = crew[k];
                 Assert.IsFalse(folk.SceneFree(f), "another scene leaves the resident alone");
-                f.X = c % land.W + .5; f.Z = c / land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f));
+                f.X = c % land.W + .5; f.Z = c / land.W + .5; f.Path = null; if (f.State == "walk") Assert.IsTrue(s.Arrive(f));   // one who already stood there has come with the call
             }
             return true;
         }
@@ -84,7 +87,7 @@ namespace TerraMir.Tests
             for (int q = 0; q < frames; q++)
             {
                 t += .05;
-                if (Frame(s, t, stand)) { called = true; Assert.AreEqual(startAt, q, "starts"); Assert.AreEqual(cell, s.C, "the cell"); for (int k = 0; k < who.Length; k++) Assert.AreSame(folk.People[who[k]], One(k), "the resident"); Assert.IsNull(who.Length < most ? One(who.Length) : null); }
+                if (Frame(s, t, stand) && !called) { called = true; Assert.AreEqual(startAt, q, "starts"); Assert.AreEqual(cell, s.C, "the cell"); for (int k = 0; k < who.Length; k++) Assert.AreSame(folk.People[who[k]], One(k), "the resident"); Assert.IsNull(who.Length < most ? One(who.Length) : null); }
                 int step = q < till ? few : rare; if (q % step != 0) continue;
                 var r = rows[row++]; int at = 0, now = q;
                 void Same(double v, string what) { Assert.AreEqual(r[at], v, 1e-9, what + " " + now); at++; }

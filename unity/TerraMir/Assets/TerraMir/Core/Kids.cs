@@ -41,7 +41,9 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 }, { PK_PUPPET, 4 }, { PK_HIDE, 5 }, { PK_PAPER, 3 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 }, { PK_PUPPET, 4 }, { PK_HIDE, 5 }, { PK_PAPER, 3 }, { PK_ORGAN, 4 } };
+        public const int PK_ORGAN = 1042;                // h.pk 'organ': dancing by the organ grinder (step U578)
+        public OrganGrinder Grinder;                     // null: none
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -553,6 +555,19 @@ namespace TerraMir.Core
             if (!Go(h, x => HpCell(x, h), "play", 14)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_HOOP; h.Lc = 0; h.Hx = double.NaN;
             return true;
+        }
+
+        // the grinder's call: with .8 one of the children at home within 8 of him, kidOrgan(h), four at most (step U578)
+        public void CallOrgan(double x, double z)
+        {
+            var L = List.FindAll(o => o.B != null && o.Ok && o.St == "home" && o.Grow > .9 && TerraMath.JsHypot(o.X - x, o.Z - z) < 8); if (L.Count == 0 || !(R() < .8)) return;
+            Organ(L[(int)Math.Floor(R() * L.Count)]);
+        }
+        public bool Organ(Kid h)
+        {
+            if (Grinder == null || Grinder.St != "play" || h.Grow < .9 || TerraMath.JsHypot(h.X - Grinder.X, h.Z - Grinder.Z) > 8) return false;
+            if (List.FindAll(o => o != h && o.Pk == PK_ORGAN && (o.St == "play" || o.St == "walk" && o.Next == "play")).Count >= KID_CAP[PK_ORGAN] || !Go(h, x => x == Grinder.C, "play", 14)) return false;
+            h.Play = Grinder.C; h.Pk = PK_ORGAN; return true;
         }
 
         // hpPose: round the cell's middle (.42 out, one way or the other by the cell's hash), the hoop .38 rad ahead on the same
@@ -1078,6 +1093,7 @@ namespace TerraMir.Core
                 return;
             }
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
+            if (h.Pk == PK_ORGAN && Grinder != null) { Grinder.Dance(h.Slot, t - h.T0, t, cx, cz, out h.X, out h.Z, out h.Rot, out hop); return; }   // step U578
             if (h.Pk == PK_HOOP) { HoopPose(h, t, i, j, cx, cz, u, out lift, out hop); return; }   // step U109
             if (h.Pk == PK_TOP) { TopPose(h, t, i, j, cx, cz, out lift, out hop); return; }        // step U110
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
@@ -1378,6 +1394,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LEAP ? LfStay(h, t)
+                            : h.Pk == PK_ORGAN ? Grinder != null && Grinder.St == "play" && Grinder.Rep < 3 && h.Play == Grinder.C
                             : h.Pk == PK_HOOP ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_TOP ? TopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0

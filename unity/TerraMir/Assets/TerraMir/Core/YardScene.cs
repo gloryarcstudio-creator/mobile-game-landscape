@@ -22,8 +22,6 @@ namespace TerraMir.Core
         // knW: a point of the frame, x across, z away from the camera
         protected static double[] KnW(double lx, double lz, double cx, double cz, double ry) { double c = Math.Cos(ry), s = Math.Sin(ry); return new[] { cx + lx * c + lz * s, cz - lx * s + lz * c }; }
         protected double[] In(double lx, double lz) => KnW(lx, lz, X, Z, Ry);
-        // knCell
-        protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
 
         protected sealed class Site { public int C; public double K, X, Z, Ry; }
 

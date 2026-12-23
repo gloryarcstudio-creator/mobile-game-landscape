@@ -45,6 +45,7 @@ namespace TerraMir.Core
         public Func<double[]> CamQ = () => new double[] { 0, 0, 0, 1 };   // camera.quaternion x, y, z, w, as three.js has it (step U566)
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
         public Func<double, double, double, int> KidsNear;       // children within a distance of a point (null: none)
+        public Func<int, int> KidAt;                   // children on a cell or on the way to it (step U578; null: none)
         public Func<double, double, double, int> DogsNear;       // dogs, likewise (step U558)
         public Func<double, double, bool> BankTaken;   // the otter, the raccoon or the swimming dog near a point (step U565; null: none)
         public Func<double, double, double, bool> SceneNear;     // another scene at work within a distance (step U559)
@@ -92,6 +93,21 @@ namespace TerraMir.Core
         // plCell: open dry ground
         protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
             && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+
+        // knCell: free ground at height h, a path too
+        protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+
+        // hpCell: free land off the shore, its four neighbours on the map, as high, without a building or water; no child on any (step U578)
+        protected bool Lawn(int c)
+        {
+            if (land.Heights[c] < 2 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0 || land.Rock[c] != 0 || Held(c) || lands.Hidden(c) || folk.IsShore(c) || KidAt != null && KidAt(c) > 0) return false;
+            foreach (var d in DIRS)
+            {
+                int i = c % land.W + d[0], j = c / land.W + d[1]; if (!land.Inb(i, j)) return false;
+                int n = land.Idx(i, j); if (land.Bld[n] != 0 || sites.WaterAt(n) || land.Heights[n] != land.Heights[c] || KidAt != null && KidAt(n) > 0) return false;
+            }
+            return true;
+        }
 
         // wsBank: free land by the water, less than .5 above it (step U565)
         protected bool Bank(int c) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !Held(c) && folk.IsShore(c)
@@ -208,11 +224,11 @@ namespace TerraMir.Core
             for (int a = 1; a < L.Count; a++) { var v = L[a]; int p = a - 1; while (p >= 0 && cmp(L[p], v) > 0) { L[p + 1] = L[p]; p--; } L[p + 1] = v; }
         }
 
-        // the free resident nearest to a point within 25, the first of equals as the stable sort gives; null: none
-        protected Folk.Person Nearest(double x, double z)
+        // the free resident nearest to a point (within 25), the first of equals as the stable sort gives; null: none
+        protected Folk.Person Nearest(double x, double z, double within = 25)
         {
             Folk.Person w = null;
-            foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - x, f.Z - z) < 25 && (w == null || Hyp(f.X - x, f.Z - z) - Hyp(w.X - x, w.Z - z) < 0)) w = f;
+            foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - x, f.Z - z) < within && (w == null || Hyp(f.X - x, f.Z - z) - Hyp(w.X - x, w.Z - z) < 0)) w = f;
             return w;
         }
         // its way to a cell, null when it is longer than 40 steps

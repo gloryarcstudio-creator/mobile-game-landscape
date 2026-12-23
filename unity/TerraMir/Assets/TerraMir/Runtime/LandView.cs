@@ -937,6 +937,10 @@ namespace TerraMir
             Scenes.Add(new Cooper(Land, Lands, Sites, Folk));   // step U574
             Scenes.Add(new MorningExercise(Land, Lands, Sites, Folk));   // step U575
             Scenes.Add(new Picnic(Land, Lands, Sites, Folk));   // step U576
+            Scenes.Add(new BikeRide(Land, Lands, Sites, Folk));   // step U577
+            var grinder = new OrganGrinder(Land, Lands, Sites, Folk) { CallKid = (x, z) => Kids.CallOrgan(x, z) }; Kids.Grinder = grinder; Scenes.Add(grinder);   // step U578
+            Scenes.Add(new NightWatch(Land, Lands, Sites, Folk));   // step U579
+            Scenes.Add(new Juggler(Land, Lands, Sites, Folk));   // step U580
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -946,6 +950,7 @@ namespace TerraMir
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
+                scene.KidAt = c => Kids.At(c, null);
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
                 scene.BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
