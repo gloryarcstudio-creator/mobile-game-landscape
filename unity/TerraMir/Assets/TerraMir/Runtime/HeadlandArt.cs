@@ -11,6 +11,24 @@ namespace TerraMir
     {
         public readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
         public Material Surface { get; private set; }
+        public Material Stone { get; private set; }   // boulders and crags (step U750), null: they are drawn with Surface as the page's
+
+        public Material Of(string key) => Stone != null && Boulders.Is(key) ? Stone : Surface;
+
+        // Step U750: every heap of stones and every crag gets hewn stones (Core/Boulders) and the rock of the slopes
+        public void Hew()
+        {
+            var shader = Shader.Find("TerraMir/Stone"); if (Stone != null || shader == null) return;
+            Stone = new Material(shader) { mainTexture = Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"), enableInstancing = true }; int seed = 0;
+            foreach (string key in new List<string>(Meshes.Keys))
+            {
+                if (!Boulders.Is(key)) continue;
+                var mesh = Meshes[key]; var v = mesh.vertices; var c = mesh.colors; var from = new double[v.Length * 3]; for (int k = 0; k < v.Length; k++) { from[k * 3] = v[k].x; from[k * 3 + 1] = v[k].y; from[k * 3 + 2] = v[k].z; }
+                var made = Boulders.Make(from, mesh.triangles, ++seed); int n = made.Shade.Count; var pos = new Vector3[n]; var nor = new Vector3[n]; var col = new Color[n];
+                for (int k = 0; k < n; k++) { pos[k] = new Vector3((float)made.Pos[k * 3], (float)made.Pos[k * 3 + 1], (float)made.Pos[k * 3 + 2]); nor[k] = new Vector3((float)made.Nor[k * 3], (float)made.Nor[k * 3 + 1], (float)made.Nor[k * 3 + 2]); var t = Color.Lerp(c[made.Of[k]], Color.white, .55f) * (float)made.Shade[k]; t.a = 1; col[k] = t; }
+                mesh.Clear(); mesh.vertices = pos; mesh.normals = nor; mesh.colors = col; mesh.triangles = made.Tri.ToArray(); mesh.RecalculateBounds();
+            }
+        }
 
         void Awake()
         {
@@ -71,6 +89,7 @@ namespace TerraMir
         {
             foreach (var m in Meshes.Values) Destroy(m);
             if (Surface != null) Destroy(Surface);
+            if (Stone != null) Destroy(Stone);
         }
     }
 }

@@ -18,6 +18,7 @@ namespace TerraMir
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         int groundSeen = -1, openSeen = -1, objSeen = -1;
+        Material stone750; bool climate;
         static readonly int BreezeId = Shader.PropertyToID("_Breeze");
 
         void Start()
@@ -53,15 +54,16 @@ namespace TerraMir
                     if (old != null) Destroy(old);
                     if (distant) kind.LowMesh = ToMesh(d, gamma); else kind.Mesh = ToMesh(d, gamma);
                 }
-            var headland = View.GetComponent<HeadlandArt>();
+            var headland = View.GetComponent<HeadlandArt>(); bool hewn = headland != null && View.Land.ArtRevision >= 455; if (hewn) { headland.Hew(); stone750 = headland.Stone; hewn = stone750 != null; }   // step U750
             if (headland != null && headland.Meshes.TryGetValue("cragA",out var stone) && kinds.TryGetValue("boulder",out var boulder))
             {
                 Destroy(boulder.Mesh);
                 if(boulder.LowMesh != null) Destroy(boulder.LowMesh);
-                boulder.Mesh=stone; boulder.LowMesh=null; boulder.Mat=headland.Surface;
+                boulder.Mesh=stone; boulder.LowMesh=null; boulder.Mat=headland.Of("cragA");
+                if (hewn && kinds.TryGetValue("snowBoulder", out var snowy)) { Destroy(snowy.Mesh); if (snowy.LowMesh != null) Destroy(snowy.LowMesh); snowy.Mesh = headland.Meshes["cragB"]; snowy.LowMesh = null; snowy.Mat = stone750; }
             }
             if (headland != null && headland.Meshes.TryGetValue("rockGroup",out var granite))
-                kinds["graniteBoulder"] = new Kind { Mesh = granite, Mat = headland.Surface };
+                kinds["graniteBoulder"] = new Kind { Mesh = granite, Mat = headland.Of("rockGroup") };
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
@@ -138,6 +140,7 @@ namespace TerraMir
 
         void LateUpdate()
         {
+            if (stone750 != null && !climate) climate = View.Climate(stone750);
             int open = View.Lands.VisibilityMask();
             bool shrinking = View.Folk.DyingList.Count > 0;
             if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || shrinking)

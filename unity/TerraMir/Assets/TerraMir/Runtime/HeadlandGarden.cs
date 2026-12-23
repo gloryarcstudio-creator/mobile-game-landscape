@@ -72,8 +72,8 @@ namespace TerraMir
             foreach(var pair in batches)
             {
                 if(pair.Value.Count==0 || !art.Meshes.TryGetValue(pair.Key,out Mesh mesh)) continue;
-                if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Surface,pair.Value,null,ShadowCastingMode.On,true);
-                else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Surface,0);
+                if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Of(pair.Key),pair.Value,null,ShadowCastingMode.On,true);
+                else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Of(pair.Key),0);
             }
         }
     }

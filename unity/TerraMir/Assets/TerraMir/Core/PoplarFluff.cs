@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;
         public Func<double> WaterY = () => LandShape.WATER;   // water.position.y
         public bool ReducedMotion;
+        public double Much = 1;                     // step U750: 1: as much of it as on the page; less: fewer tufts, and those on the water are small and soon soaked
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
 
@@ -76,7 +77,7 @@ namespace TerraMir.Core
                 if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(FLUFF_T, 3f);
             }
             double ux = Math.Sin(WindA()), uz = Math.Cos(WindA()), vw = .07 + WindS() * .28, WL = WaterY(), m = ReducedMotion ? .4 : 1;
-            int nW = (int)Math.Floor(NA * K + .5);
+            int nW = (int)Math.Floor(NA * K * Much + .5);
             while (N < nW) { Spawn(Air[N], false); N++; }
             int n = 0;
             for (int q = 0; q < N; q++)
@@ -90,7 +91,7 @@ namespace TerraMir.Core
                 if (land.Bld[c] != 0 && p.Y < gy + 1) { Spawn(p, true); continue; }
                 if (p.Y < gy + .012)
                 {
-                    if (Gr.Count < NG && !lands.Hidden(c)) { Gr.Add(new Lying { X = p.X, Z = p.Z, C = c, A = 0, Life = 25 + Rand() * 20, S = p.S, Wet = wet, Stuck = false }); Landed++; }
+                    if (Gr.Count < NG && !lands.Hidden(c) && (Much >= 1 || Rand() < Much * 1.4)) { Gr.Add(new Lying { X = p.X, Z = p.Z, C = c, A = 0, Life = (25 + Rand() * 20) * (wet && Much < 1 ? .4 : 1), S = p.S * (wet && Much < 1 ? .6 : 1), Wet = wet, Stuck = false }); Landed++; }
                     Spawn(p, true); continue;
                 }
                 if (n < NA)
