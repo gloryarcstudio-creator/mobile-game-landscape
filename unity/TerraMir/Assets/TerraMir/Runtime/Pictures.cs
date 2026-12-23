@@ -13,8 +13,8 @@ namespace TerraMir
         public const int SIZE = 128;
         readonly Dictionary<string, RenderTexture> done = new Dictionary<string, RenderTexture>();
         readonly List<string> asked = new List<string>();
-        readonly Func<string, (Mesh mesh, Material mat)> what; readonly float turn; RenderTexture sheet;
-        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150) { this.what = what; this.turn = turn; }   // turn: from which side
+        readonly Func<string, (Mesh mesh, Material mat)> what; readonly float turn, down; RenderTexture sheet;
+        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24) { this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees
 
         public Texture Get(string key)
         {
@@ -48,7 +48,7 @@ namespace TerraMir
             if (!sheet.IsCreated()) sheet.Create();
             var bounds = mesh.bounds;
             float r = Mathf.Max(.05f, bounds.extents.magnitude);
-            var rot = Quaternion.Euler(24, turn, 0);
+            var rot = Quaternion.Euler(down, turn, 0);
             // step U671: as near as the thing's own corners allow (before, the ball round it left it half as large)
             Vector3 lo = Vector3.one * 1e9f, hi = -lo; var back = Quaternion.Inverse(rot);
             for (int k = 0; k < 8; k++) { var c = back * Vector3.Scale(bounds.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c); }

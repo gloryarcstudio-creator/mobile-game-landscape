@@ -55,6 +55,20 @@ namespace TerraMir
             m.m00 = cs; m.m01 = -ss; m.m10 = cf * ss; m.m11 = cf * cs; m.m12 = -sf; m.m20 = sf * ss; m.m21 = sf * cs; m.m22 = cf; m.m03 = (float)x; m.m13 = (float)y; return m;
         }
 
+        // step U716: a resident from the head to the belt, standing, as one mesh in linear colours for a small picture (Pictures); its bounds hold only what is to be seen
+        public static Mesh Bust(int k, bool child, int colour)
+        {
+            var o = Figure.Of(k, child); Vector4 cloth = Lin(colour), skin = Lin(o.Skin); var v = new List<Vector3>(); var nr = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
+            void Put(MeshData d, Matrix4x4 m, Vector4 c)
+            {
+                int at = v.Count; for (int q = 0; q < d.n; q++) { v.Add(m.MultiplyPoint3x4(new Vector3(d.pos[q * 3], d.pos[q * 3 + 1], -d.pos[q * 3 + 2]))); nr.Add(m.MultiplyVector(new Vector3(d.nor[q * 3], d.nor[q * 3 + 1], -d.nor[q * 3 + 2]))); col.Add(new Color(d.col[q * 3] * c.x, d.col[q * 3 + 1] * c.y, d.col[q * 3 + 2] * c.z, 1)); }
+                for (int q = 0; q + 2 < d.idx.Length; q += 3) { tri.Add(at + d.idx[q]); tri.Add(at + d.idx[q + 2]); tri.Add(at + d.idx[q + 1]); }
+            }
+            var one = Matrix4x4.identity; Put(o.Dress ? FigureShape.Dress() : FigureShape.Shirt(), one, cloth); Put(FigureShape.Head(), one, skin); Put(FigureShape.Hair(o.Hair), one, Lin(o.HairCol));
+            for (int q = -1; q <= 1; q += 2) { var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, 0, q * .12); Put(FigureShape.Arm(), a, cloth); Put(FigureShape.Hand(), a, skin); }
+            var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); mesh.bounds = new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
+        }
+
         public void Draw() { shirt.Draw(); dress.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); foreach (var h in hair) h.Draw(); }
     }
 }

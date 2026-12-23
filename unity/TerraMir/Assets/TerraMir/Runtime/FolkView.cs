@@ -106,7 +106,7 @@ namespace TerraMir
             }
         }
 
-        void OnDestroy() { if (View != null && View.Folk != null) View.Folk.PartyBegan -= Burst; }
+        void OnDestroy() { faces?.Destroy(); if (View != null && View.Folk != null) View.Folk.PartyBegan -= Burst; }
 
         // hwArrive(): the burst over the house
         void Burst(Building b)
@@ -163,7 +163,7 @@ namespace TerraMir
         void Update()
         {
             Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
-            int n = Folk.People.Count;
+            int n = Folk.People.Count; faces?.Update();
             if (mats.Length != n) { mats = new Matrix4x4[n]; cols = new Vector4[n]; blobs = new Matrix4x4[n]; }
             int bn = 0; if (View.Land.ArtRevision >= 455 && n > 0) Aside(n);
             for (int k = 0; k < n; k++)
@@ -204,6 +204,13 @@ namespace TerraMir
             }
         }
 
+        // step U716: the face of the k-th resident, or of a child, for the card
+        Pictures faces; Material faceMat;
+        public Texture Face(int k) => Face("r" + k + "/" + Folk.People[k].Col);
+        public Texture Face(Kids.Kid h) => Face("c" + h.K + "/" + h.Col);
+        Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(key.Substring(comma + 1))), faceMat); }, 24, 6)).Get(key0);
+        void OnApplicationPause(bool paused) { if (!paused) faces?.Again(); }
+
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
         Figures figures; readonly List<string> scenes = new List<string>(); int asked; Elbows elbows; System.Func<int, bool> still, idle; readonly Manners manners = new Manners();
         void Aside(int n)
@@ -237,10 +244,12 @@ namespace TerraMir
         Mesh ring; Material ringMat;
         void DrawPicked()
         {
-            var f = View.Picked; if (f == null) return;
+            var f = View.Picked; var h = f == null ? View.PickedKid : null; if (f == null && (h == null || !h.Shown)) return;
             if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
-            Folk.Drawn(f, out double x, out _, out double z); double y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY;
-            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(.26f, 1, .26f)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            double x, y, z; float size = f != null ? .26f : .2f;
+            if (f != null) { Folk.Drawn(f, out x, out _, out z); y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; }
+            else { x = h.X + h.Wx; z = h.Z + h.Wz; y = System.Math.Min(h.Gy, h.Y); }
+            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(size, 1, size)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         void DrawMarked(float t)

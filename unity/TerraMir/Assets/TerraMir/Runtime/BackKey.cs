@@ -51,7 +51,7 @@ namespace TerraMir
             if (earthMode) { SetEarth(false); return true; }
             if (clearMode) { clearMode = false; return true; }
             if (buildMode) { SetBuild(false); return true; }
-            if (selB != null || View.Picked != null) { selB = null; View.Picked = null; return true; }
+            if (selB != null || View.Picked != null || View.PickedKid != null) { selB = null; View.Picked = null; View.PickedKid = null; return true; }
             return false;
         }
     }

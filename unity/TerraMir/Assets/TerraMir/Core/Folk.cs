@@ -549,6 +549,15 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U716: this very resident goes to work there; and is let go again
+        public bool Employ(Person f, Building b, int maxW)
+        {
+            if (b == null || !b.Done || f.Role != null || WorkersOf(b) >= maxW) return false;
+            if (f.JobKind != null) Abort(f);
+            f.Role = b; f.Wait = 0; return true;
+        }
+        public bool Dismiss(Person f) { if (f.Role == null) return false; Unassign(f, f.Role); return true; }
+
         // changeWorkers(-1) / unassign(f, b)
         public bool RemoveWorker(Building b)
         {

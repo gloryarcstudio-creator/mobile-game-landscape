@@ -66,6 +66,7 @@ namespace TerraMir
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
+        public Kids.Kid PickedKid;                                // or the child (step U716)
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
@@ -1397,7 +1398,7 @@ namespace TerraMir
             else Chronicle = new Chronicle(JsonUtility.FromJson<ChronicleTexts>(texts.text), Land, Lands, Sites, Folk) { Decor = Decor };   // step U643
             Doings = new Doings(Land, Sites, Folk, Kids)              // step U645
                 { SceneOf = f => f == MushroomString.F ? MushroomString : f == TreeHammock.F ? TreeHammock : f == BedWatering.F ? BedWatering : f == TightRope.F ? TightRope : (object)Scenes.Find(s => s.Holds(f)) };
-            Picked = null;
+            Picked = null; PickedKid = null;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes;
             var sights = Resources.Load<TextAsset>("TerraMir/sights");

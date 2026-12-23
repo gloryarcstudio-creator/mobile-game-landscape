@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U715";
+        public const string Cycle = "U716";
 
         public LandView View;
         public CameraRig Rig;
@@ -1127,10 +1127,11 @@ namespace TerraMir
                 foreach (var q in View.Dogs.List) if (q.C >= 0 && q.Ok && q.Grow > .5 && !View.Lands.Hidden(q.C)) { float d = On(q.X, q.Y + .15, q.Z); if (d < dd) { dd = d; dog = q; } }
                 if (dog != null && (kb < 0 || dd < bb)) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(dog), false, 3.6f); return; }
                 foreach (var q in View.Kids.List) if (q.B != null && q.Ok && q.Grow > .5) { float d = On(q.X, q.Y + .15, q.Z); if (d < cd) { cd = d; kid = q; } }
+                if (kid != null && (kb < 0 || cd < bb) && View.Land.ArtRevision >= 455) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = null; View.PickedKid = kid; rcardNext = 0; return; }   // step U716
                 if (kid != null && (kb < 0 || cd < bb)) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(kid), false, 4.2f); return; }
             }
             if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; return; }
-            View.Picked = null; Rig.FollowOn(null);
+            View.Picked = null; View.PickedKid = null; Rig.FollowOn(null);
             selB = kb >= 0 ? View.Sites.List[kb] : null;
         }
 
@@ -1523,7 +1524,7 @@ namespace TerraMir
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
-            DrawPicked(u, left, right, gap, ref above);
+            if (View.Land.ArtRevision >= 455) DrawResident(u, left, right, gap, ref above); else DrawPicked(u, left, right, gap, ref above);
             if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) DrawBuildingCard(u, left, right, gap, ref above);   // step U712
             else if (selB != null && !earthMode && !clearMode && !buildMode)
             {

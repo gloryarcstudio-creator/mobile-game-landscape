@@ -14,7 +14,7 @@ namespace TerraMir
             View.Photo = on; photoIdle = 0;
             if (!on) { Toast("Кнопки вернулись", false, 1.2f); return; }
             journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = finaleOpen = false;
-            SetEarth(false); clearMode = false; SetBuild(false); selB = null; View.Picked = null;
+            SetEarth(false); clearMode = false; SetBuild(false); selB = null; View.Picked = null; View.PickedKid = null;
             Toast("Кнопки спрятаны. Двигайте карту как обычно, а короткое нажатие вернёт кнопки", false, 4.2f);
         }
 

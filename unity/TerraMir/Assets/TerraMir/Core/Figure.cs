@@ -79,7 +79,7 @@ namespace TerraMir.Core
         static readonly int[] HERS = { FigureShape.LONG, FigureShape.KERCHIEF, FigureShape.BUN, FigureShape.PLAITS, FigureShape.LONG, FigureShape.BUN, FigureShape.KERCHIEF }, HIS = { 0, FigureShape.BEARD, 0, FigureShape.BALD, 0, FigureShape.BEARD, 0 };
         public static Look Of(int k, bool child)
         {
-            bool her = k % 2 == 0; int q = k / 2; var o = new Look { Dress = her, Skin = SKIN[(k * 3 + 1) % SKIN.Length] };
+            bool her = k % 2 == (child ? 1 : 0) /* as the names go: Folk.Name, Doings.KID_NM */; int q = k / 2; var o = new Look { Dress = her, Skin = SKIN[(k * 3 + 1) % SKIN.Length] };
             o.Hair = child ? her ? q % 2 == 0 ? FigureShape.PLAITS : FigureShape.LONG : 0 : her ? HERS[q % HERS.Length] : HIS[q % HIS.Length];
             o.HairCol = o.Hair == FigureShape.KERCHIEF ? CLOTH[q % CLOTH.Length] : o.Hair == FigureShape.BALD || o.Hair == FigureShape.BUN && q % 5 == 2 ? GREY : LOCKS[(k * 5 + q) % LOCKS.Length];
             o.Legs = her ? SOCKS[q % SOCKS.Length] : LEGS[q % LEGS.Length]; return o;

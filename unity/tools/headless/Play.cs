@@ -250,6 +250,13 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are
+        {
+            var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var r = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); r.dist = 14;
+            if (word[1] == 'c') { var h = v.Kids.List.Where(q => q.B != null && q.Ok).Skip(int.Parse(word.Substring(2))).FirstOrDefault(); if (h == null) { Console.WriteLine("no such child: " + word); return; } r.tx = (float)h.X; r.tz = (float)h.Z; v.PickedKid = h; }
+            else { var f = v.Folk.People[int.Parse(word.Substring(1))]; r.tx = (float)f.X; r.tz = (float)f.Z; v.Picked = f; }
+            for (float t = 0; t < .5f; t += dt) Step(dt); return;
+        }
         if (word.StartsWith("!"))   // !x,y: a press on the interface at a point, for a button without words
         {
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); var p = new Vector2((float)q[0], (float)q[1]); Engine.Gui(EventType.MouseDown, p); Engine.Gui(EventType.MouseUp, p); for (float t = 0; t < .5f; t += dt) Step(dt); return;

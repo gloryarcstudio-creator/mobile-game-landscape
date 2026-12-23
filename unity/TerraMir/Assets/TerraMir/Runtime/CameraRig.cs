@@ -19,9 +19,10 @@ namespace TerraMir
         // flyTo(x, z, dist)
         public void FlyTo(float x, float z, float d) { fling.Stop(); flying = true; flyX = x; flyZ = z; flyDist = d; Follow = null; }
         // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
-        public TerraMir.Core.Folk.Person Follow { get; private set; }
+        public object Follow { get; private set; } System.Func<Vector2> followAt;   // step U716: or a child
         float followD; Vector2 grabAt;
-        public void FollowOn(TerraMir.Core.Folk.Person f) { Follow = f; followD = f == null ? 0 : Mathf.Min(dist, 15); if (f != null) { flying = false; fling.Stop(); } }
+        public void FollowOn(TerraMir.Core.Folk.Person f) => FollowOn(f, f == null ? null : () => new Vector2((float)f.X, (float)f.Z));
+        public void FollowOn(object who, System.Func<Vector2> at) { Follow = who; followAt = at; followD = who == null ? 0 : Mathf.Min(dist, 15); if (who != null) { flying = false; fling.Stop(); } }
         // step U688: the map goes on after the finger; TAP: a finger that has moved less has only tapped
         readonly TerraMir.Core.Fling fling = new TerraMir.Core.Fling();
         static float Tap => 10 * Mathf.Max(1, Screen.dpi / 160f);
@@ -145,7 +146,7 @@ namespace TerraMir
             if (Follow != null)
             {
                 float k = Mathf.Min(1, Mathf.Min(Time.deltaTime, .05f) * 3.2f);
-                tx += ((float)Follow.X - tx) * k; tz += ((float)Follow.Z - tz) * k;
+                var to = followAt(); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
                 if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;

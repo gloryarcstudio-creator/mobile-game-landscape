@@ -9,10 +9,15 @@ namespace TerraMir
     {
         BuildingCard bcard; Building bcardOf; float bcardNext, bcardU; GUIStyle bcardLine, bcardNote;
 
+        void CardStyles(float u)
+        {
+            if (bcardLine == null || bcardU != u) { bcardU = u; bcardLine = new GUIStyle(label) { fontSize = Mathf.RoundToInt(14 * u), wordWrap = true }; bcardNote = new GUIStyle(bcardLine) { fontSize = Mathf.RoundToInt(13 * u) }; bcardNote.normal.textColor = new Color(.30f, .40f, .40f); }
+        }
+
         void DrawBuildingCard(float u, float left, float right, float gap, ref float above)
         {
             if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock"); }
-            if (bcardLine == null || bcardU != u) { bcardU = u; bcardLine = new GUIStyle(label) { fontSize = Mathf.RoundToInt(14 * u), wordWrap = true }; bcardNote = new GUIStyle(bcardLine) { fontSize = Mathf.RoundToInt(13 * u) }; bcardNote.normal.textColor = new Color(.30f, .40f, .40f); }
+            CardStyles(u);
             var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew;
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
             // the buttons, in as many rows as they need
