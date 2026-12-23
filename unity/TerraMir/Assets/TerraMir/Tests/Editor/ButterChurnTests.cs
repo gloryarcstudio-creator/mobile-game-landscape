@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new ButterChurn(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 226);
             rig.Run(s, Rows, 3501, 5, 440, 250, () => new double[] { System.Array.IndexOf(ButterChurn.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Gy, s.Ry, s.Ph, s.Strokes, s.Age, s.G, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(41, 0, 14564.294869105, 7280, 2.26, 0.306, 0.6, 61);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

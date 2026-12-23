@@ -22,6 +22,7 @@ namespace TerraMir.Tests
                 f.Path = null; if (f.State == "walk") Assert.IsTrue(s.Arrive(f));
             };
             rig.Run(s, Rows, 141, 3, 140, 3, () => new double[] { System.Array.IndexOf(YokeCarrier.STATES, s.St), s.Cool, s.U, s.Wx, s.Wz, s.W, s.Full ? 1 : 0, s.K }, 19, 1000, 0);
+            rig.Heard(3, 0, 1240, 770, 0.8, 0.03, 0.15, 4);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

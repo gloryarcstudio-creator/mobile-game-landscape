@@ -146,6 +146,7 @@ namespace TerraMir.Core
             {
                 Caught++; if (ChronOnce == null || ChronOnce("roj2") || NearCam(Tree)) Say("Пасечник поймал рой в роевню");   // «Житель впервые поймал пчелиный рой в роевню»
                 if (By != null) { var g = Of(By); boxes[By] = t + Math.Max(1, g != null ? g.Stay : 0) + 9; }
+                if (NearCam(Tree)) { Beep(660, .16, .008, "triangle", 880); Beep(990, .2, .006, "sine", 1320, .1); }
                 St = "off"; By = null; Hive = Tree = Stand = -1;
             }
             else if (St == "away" && T >= 7) { St = "off"; By = null; Hive = Tree = Stand = -1; }
@@ -173,7 +174,7 @@ namespace TerraMir.Core
                 if (box != null) { double v = Math.Min(1, (u - 1.5) / 2.5) * .7; x += (box[12] - x) * v; y += (box[13] + .05 - y) * v; z += (box[14] - z) * v; }
                 Bee.Add(M4.Xyz(x, y, z, 0, a + 1.57 * (q % 2 != 0 ? 1 : -1), 0, 1));
             }
-            if (NearCam(Tree) && St != "away" && (Buzz -= dt) <= 0) { Buzz = .18 + Rand() * .2; Rand(); Rand(); }   // the hum's pitch
+            if (NearCam(Tree) && St != "away" && (Buzz -= dt) <= 0) { Buzz = .18 + Rand() * .2; Beep(185 + Rand() * 45, .16, .0016, "sawtooth", 200 + Rand() * 40); }
         }
     }
 }

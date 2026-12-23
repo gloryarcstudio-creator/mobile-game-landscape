@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new Knitter(rig.land, rig.lands, rig.sites, rig.folk, cats);
             rig.Wire(s, 171); cats.Rand = s.Rand; cats.Playing = s.Play; rig.Each = () => cats.Update(.05, t += .05);
             rig.Run(s, Rows, 521, 5, 520, 5, () => new double[] { System.Array.IndexOf(Knitter.STATES, s.St), s.Cool, s.U, s.W, s.Bx, s.Bz, s.Vx, s.Vz, s.Turned, s.Ax, s.Az, s.Scarf, s.Sc, s.Cu, s.Bats, s.MaxB, s.CatAt, s.After, s.Wind ? 1 : 0, System.Array.IndexOf(Knitter.PLAY, s.Game), h[0].X, h[0].Z, h[0].Rot, h[1].X, h[1].Z, h[1].Rot, h[2].X, h[2].Z, h[2].Rot }, 19, 1067, 2);
+            rig.Heard(68, 0, 220840, 194580, 1.148, 0.112, 0.08, 200);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

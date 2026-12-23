@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Picnic(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 191);
             rig.RunCrew(s, Rows, 721, 5, 720, 5, () => new double[] { System.Array.IndexOf(Picnic.STATES, s.St), s.Cool, s.U, s.X, s.Z, s.Ry, s.Lt, s.Lk, s.Le, s.Eaten, s.Eaters[0].Eats ? 1 : 0, s.Eaters[0].T, s.Eaters[0].U, s.Eaters[0].Bites, s.Eaters[1].Eats ? 1 : 0, s.Eaters[1].T, s.Eaters[1].U, s.Eaters[1].Bites, s.Eaters[2].Eats ? 1 : 0, s.Eaters[2].T, s.Eaters[2].U, s.Eaters[2].Bites, s.K, s.Said ? 1 : 0 }, 19, 927, 3, new[] { 0, 4, 2 }, new[] { 857, 926, 928 });
+            rig.Heard(61, 0, 59427.343904686, 43067.238244696, 3.02, 0.276, 1.5, 163);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

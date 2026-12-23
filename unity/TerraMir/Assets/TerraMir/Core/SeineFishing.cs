@@ -92,7 +92,7 @@ namespace TerraMir.Core
             else if (St == "wade")
             {
                 double e = Math.Min(1, U / 3); k3 = e * e * (3 - 2 * e); s0 = .6; d0 = 0; s1 = .9; d1 = .8; bag = .1 + 1.5 * k3; depth = k3;
-                if ((Nt -= dt) <= 0) { Nt = .4; if (e > .3) for (int k = 0; k < 2; k++) { var p = Way(k, s0, d0, s1, d1, k3); Ripple?.Invoke(p[0], p[1]); } }
+                if ((Nt -= dt) <= 0) { Nt = .4; if (e > .3) for (int k = 0; k < 2; k++) { var p = Way(k, s0, d0, s1, d1, k3); Ripple?.Invoke(p[0], p[1]); } if (near && e > .3) Beep(230, .12, .005, "sawtooth", 120); }
                 if (e >= 1) { Next("sweep", 7); Nt = .8; }
             }
             else if (St == "sweep")
@@ -102,19 +102,20 @@ namespace TerraMir.Core
                 if ((Nt -= dt) <= 0)
                 {
                     Nt = .35 + Rand() * .45; double r = .25 + Rand() * .45, s = (Rand() - .5) * .8, x = X + wx * (.3 + r * bag * .7) + wz * s, z = Z + wz * (.3 + r * bag * .7) - wx * s, a = Rand() * 6.283, x1 = x + Math.Sin(a) * .3, z1 = z + Math.Cos(a) * .3;
-                    if (Water(x, z) && Water(x1, z1)) { double h = .16 + Rand() * .1; Leap?.Invoke(x, z, x1, z1, h); Leaps++; }
+                    if (Water(x, z) && Water(x1, z1)) { double h = .16 + Rand() * .1; Leap?.Invoke(x, z, x1, z1, h); Leaps++; if (near) Beep(520, .06, .004, "sine", 300); }
                 }
                 if (e >= 1) Next("haul", 3);
             }
             else if (St == "haul")
             {
                 double e = Math.Min(1, U / 3); k3 = e * e * (3 - 2 * e); s0 = .5; d0 = .15; s1 = .45; d1 = -.25; bag = .9 - .9 * k3; lean = -.3; depth = .15 * (1 - k3);
+                if (near && Due(.55 * 3, dt)) { Beep(523, .12, .01, "triangle", 660); Beep(784, .16, .01, "triangle", 988, .14); }
                 if (e >= .55 && fish.Count == 0) for (int q = 0; q < NF; q++) { double s = (Rand() - .5) * .6, d = .02 + Rand() * .22, ry = Rand() * 6.283, ph = Rand() * 6; fish.Add(new Catch { X = X + wz * s + wx * d, Z = Z - wx * s + wz * d, Ry = ry, Ph = ph, Sp = 6 + Rand() * 5, On = true }); }
                 if (e >= 1) { Next("pick", 4.5); Nt = 1.2; }
             }
             else
             {
-                s0 = s1 = .45; d0 = d1 = -.25; bag = 0; bow = 1; if ((Nt -= dt) <= 0) { Nt = .8; var q = fish.Find(o => o.On); if (q != null) { q.On = false; Caught++; } }
+                s0 = s1 = .45; d0 = d1 = -.25; bag = 0; bow = 1; if ((Nt -= dt) <= 0) { Nt = .8; var q = fish.Find(o => o.On); if (q != null) { q.On = false; Caught++; if (near) Beep(880, .04, .004, "square", 700); } }
                 if (U >= 4.5) { Finish(); Cool = 220 + Rand() * 120; return; }
             }
             var H = new double[2][];                   // the hands

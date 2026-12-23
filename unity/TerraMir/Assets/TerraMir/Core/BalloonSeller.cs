@@ -159,7 +159,8 @@ namespace TerraMir.Core
             {
                 if ((b.Go || NearCam(CellAt(h.X, h.Z)) && h.St != "in") && Fly.Count < 4)   // blnFly
                 {
-                    Fly.Add(new Stray { X = x, Y = y, Z = z, Col = b.Col, Ph = b.Ph, Y0 = y }); if (NearCam(CellAt(x, z))) Tell("bln2", "Шарик вырвался и улетел в небо");   // «У ребёнка впервые улетел воздушный шарик»
+                    Fly.Add(new Stray { X = x, Y = y, Z = z, Col = b.Col, Ph = b.Ph, Y0 = y }); if (NearCam(CellAt(x, z)) && CamDist() < 36 && !Reduced) Beep(620, .5, .008, "sine", 1250);
+                    if (NearCam(CellAt(x, z))) Tell("bln2", "Шарик вырвался и улетел в небо");   // «У ребёнка впервые улетел воздушный шарик»
                 }
                 h.Bln = null; Carried--; return;
             }

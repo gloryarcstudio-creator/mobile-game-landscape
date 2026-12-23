@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new Photographer(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 157); s.WindA = () => 2.2;
             rig.RunCrew(s, Rows, 241, 3, 240, 3, () => new double[] { System.Array.IndexOf(Photographer.STATES, s.St), s.Cool, s.U, s.X, s.Z, s.Gy, s.Ry, s.Side, s.Lit, s.Puffs, s.Flash.On ? 1 : 0, s.Flash.On ? s.Ball : 0, s.Flash.On ? s.Flash.Alpha : 0, s.Flash.On ? s.Flash.X : 0, s.Flash.On ? s.Flash.Y : 0, s.Flash.On ? s.Flash.Z : 0, s.K }, 19, 854, 4, new[] { 0, 3, 4, 2 }, new[] { 924, 854, 854, 854 });
+            rig.Heard(2, 0, 2020, 680, 0.34, 0.032, 0.03, 7);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

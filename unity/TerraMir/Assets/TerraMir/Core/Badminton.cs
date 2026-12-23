@@ -78,7 +78,7 @@ namespace TerraMir.Core
             else if (St == "play")
             {
                 S = Math.Min(1, S + dt / Fly); if (!Miss && S * Fly >= Fly - .16 && Sw[to] > 1.5) Sw[to] = 0;
-                if (S >= 1) { if (Miss) { St = "pick"; U = 0; } else { if (NearCam(C)) Rand(); Serve(to); } }   // the stroke's pitch
+                if (S >= 1) { if (Miss) { St = "pick"; U = 0; if (NearCam(C)) Beep(260, .05, .006, "triangle", 180); } else { if (NearCam(C)) Beep(1500 + Rand() * 300, .04, .012, "triangle", 900); Serve(to); } }
             }
             else if (U >= 1.1)
             {

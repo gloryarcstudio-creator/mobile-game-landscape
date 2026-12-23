@@ -28,8 +28,11 @@ namespace TerraMir.Core
 
         public bool Home => Now == "home" && Farm != null && Farm.Done && !Farm.Ruin;
         public bool Good(double x, double z) => Farm != null && hens.Land(CellAt(x, z), Farm);   // henLand
-        public double Honks(double x, double z) => Honks(x, z, Rand);
-        public double Honks(double x, double z, Func<double> rand) => Hyp(x - CamX(), z - CamZ()) < 15 && CamDist() < 46 ? rand() : 0;   // gsHonk: the note's pitch
+        public void Honks(double x, double z, int n, Func<double> rand)   // gsHonk
+        {
+            if (!(Hyp(x - CamX(), z - CamZ()) < 15 && CamDist() < 46)) return;
+            double p = 1 + rand() * .15; Beep(430 * p, .11, .011, "square", 380 * p); Beep(400 * p, .15, .011, "square", 300 * p, .14); if (n > 1) Beep(450 * p, .12, .009, "square", 390 * p, .34);
+        }
         static void Look(Goose g, double dx, double dz, double k)   // turnTo
         {
             double da = Math.Atan2(dx, dz) - g.Rot; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
@@ -81,7 +84,7 @@ namespace TerraMir.Core
         {
             bool come = Step(dt); T += dt;
             for (int k = 0; k < N; k++) { var g = List[k]; var p = k > 0 ? Behind(k) : new[] { Lx, Lz }; double dx = p[0] - g.X, dz = p[1] - g.Z; if (Hyp(dx, dz) > .002) Look(g, dx, dz, dt * 8); g.X = p[0]; g.Z = p[1]; g.Sw = 0; }
-            if ((Honk -= dt) <= 0) { Honk = 2 + Rand() * 3; Rand(); Honks(Lx, Lz); }
+            if ((Honk -= dt) <= 0) { Honk = 2 + Rand() * 3; int n = 1 + (int)Math.Floor(Rand() * 2); Honks(Lx, Lz, n, Rand); }
             if (!come) return;
             if (trail.Count <= N * 4 + 1 && T <= 40) { if (Now == "walk") trail.Add(new[] { Lx + 1e-4 * (trail.Count % 2), Lz }); return; }   // the leader waits while the line closes up
             if (Now == "walk")
@@ -102,7 +105,7 @@ namespace TerraMir.Core
                 else if (!leave && (g.Wait -= dt) <= 0) { Aim(g, water[(int)Math.Floor(Rand() * water.Count)]); g.Wait = 2 + Rand() * 4; }
                 g.Sw = Pond(CellAt(g.X, g.Z)) ? 1 : Math.Max(0, g.Sw - dt * 3);
             }
-            if (Rand() < dt * .25) Honks(sx, sz);
+            if (Rand() < dt * .25) Honks(sx, sz, 1, Rand);
             if (leave && List.TrueForAll(g => Hyp(g.X - sx, g.Z - sz) < .06)) { Now = "back"; T = 0; path.Reverse(); Pi = 0; Lx = sx; Lz = sz; Trail(); Honk = .2; }
         }
 

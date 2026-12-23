@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Wedding(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 92);
             rig.RunCrew(s, Rows, 601, 10, 60, 30, () => new double[] { System.Array.IndexOf(Wedding.STATES, s.St), s.Cool, s.T, s.Toss, s.Up, s.Mx, s.Mz, s.My, s.Ry, s.BrideIn ? 1 : 0, s.GroomIn ? 1 : 0, s.Flying }, 19, 1064, 5, new[] { 0, 3, 4, 1, 2 }, new[] { 1064, 1063, 1134, 1061, 1133 });
+            rig.Heard(13, 0, 10646, 0, 5.94, 0.358, 21.72, 22);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.IsFalse(rig.folk.People.Exists(p => p.Wd), "nobody hops any more"); Assert.IsFalse(rig.folk.People.Exists(p => p.Col != 0), "their own colours");
         }

@@ -128,18 +128,19 @@ namespace TerraMir.Core
 
         void Splashes(string st, double u, double t, Look p)
         {
+            bool near = NearCam(C) && CamDist() < 38;
             if ((st == "lurk" || st == "stalk" || st == "calm" && u > 1.5) && (Rip -= Dt) <= 0) { Rip = .5 + Rand() * .6; var q = FryAt(1 + (int)Math.Floor(Rand() * (FRY - 1)), st, u, t); if (q[5] > .5) Ripple?.Invoke(q[0], q[2]); }
-            if (st == "strike" && !whisk) { whisk = true; Spray(X - Ax * .2, Z - Az * .2, 6, .25); Ripple?.Invoke(X, Z); }
+            if (st == "strike" && !whisk) { whisk = true; Spray(X - Ax * .2, Z - Az * .2, 6, .25); Ripple?.Invoke(X, Z); if (near) Hiss(1800, 700, .22, .02, 1.2); }
             if (st == "gulp" && !splash)
             {
-                splash = true; Ripple?.Invoke(p.X, p.Z); Ripple?.Invoke(p.X + Ax * .15, p.Z + Az * .15); Spray(p.X, p.Z, 14, .45);
+                splash = true; Ripple?.Invoke(p.X, p.Z); Ripple?.Invoke(p.X + Ax * .15, p.Z + Az * .15); Spray(p.X, p.Z, 14, .45); if (near) { Hiss(1200, 300, .3, .035, .8); Beep(240, .12, .02, "sine", 110); }
                 if (NearCam(C) && !Said) { Said = true; Tell("pik1", "Щука бросилась на мальков"); }   // «В пруду впервые охотилась щука»
             }
             double T = Since(st, u); if (T < 0) return;
             for (int k = 1; k < FRY; k++)
             {
                 var f = Fry[k]; if (f.Landed || T - f.Del < f.Tj) continue;
-                f.Landed = true; double x = f.X0 + f.Dx * f.D, z = f.Z0 + f.Dz * f.D; if (k % 3 == 0) Ripple?.Invoke(x, z); if (k % 2 == 0) Spray(x, z, 2, .12);
+                f.Landed = true; double x = f.X0 + f.Dx * f.D, z = f.Z0 + f.Dz * f.D; if (k % 3 == 0) Ripple?.Invoke(x, z); if (k % 2 == 0) Spray(x, z, 2, .12); if (near && k % 4 == 0) Beep(2400 + k * 40, .03, .004, "triangle", 2000);
             }
         }
         double Dt;                                     // this frame's

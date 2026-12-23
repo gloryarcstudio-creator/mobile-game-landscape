@@ -109,13 +109,13 @@ namespace TerraMir.Core
             Folk.Drawn(f, out gx, out gy, out gz); bool near = NearCam(C);
             if (St == "go") { if (!Arr) return; St = "call"; U = 0; }
             U += dt; f.Rot = A;
-            if (St == "call") { f.RotX = Reduced ? 0 : .08 * Math.Sin(Math.Min(1, U / 1.4) * Math.PI * 2); if (U >= 1.4) { St = "throw"; U = 0; Nt = 0; } }
+            if (St == "call") { if (near && (Due(.2, dt) || Due(.55, dt))) { Beep(1500, .06, .008, "sine", 1700); Beep(1500, .06, .008, "sine", 1700, .12); } f.RotX = Reduced ? 0 : .08 * Math.Sin(Math.Min(1, U / 1.4) * Math.PI * 2); if (U >= 1.4) { St = "throw"; U = 0; Nt = 0; } }
             else if (St == "throw")
             {
                 double ph = U % 1.3; f.RotX = !Reduced && ph < .45 ? .15 * Math.Sin(Math.PI * ph / .45) : 0;
                 if (U >= Nt)
                 {
-                    Nt += 1.3; Throw(f);
+                    Nt += 1.3; Throw(f); if (near) Beep(2400, .08, .003, "sawtooth", 1600);
                     if (!Said && near) { Said = true; if (ChronOnce == null || ChronOnce("henfeed1") || t - toldAt > 240) { toldAt = t; Say("Житель кормит кур: цып-цып-цып!"); } }   // «Житель впервые покормил кур зерном»
                     if (Thrown >= NH) { St = "watch"; U = 0; }
                 }
@@ -149,7 +149,7 @@ namespace TerraMir.Core
                 fed[i] = true; h.Tx = best.X + Math.Cos(k * 2.4 + h.Ph) * .06; h.Tz = best.Z + Math.Sin(k * 2.4 + h.Ph) * .06; h.Out = 1; h.Wait = 2;
                 if (!(Hyp(h.X - h.Tx, h.Z - h.Tz) < .12) || (next[i] -= dt) > 0) continue;
                 next[i] = .35; var g = Grains.Find(q => q.St == 1 && Handfuls[q.Of] == best); if (g == null) continue;
-                g.St = 2; best.Left--; Eaten++; if (near && Rand() < .4) Rand();   // a soft cluck and its pitch
+                g.St = 2; best.Left--; Eaten++; if (near && Rand() < .4) Beep(560 + Rand() * 80, .05, .006, "square", 460);   // a soft cluck
             }
         }
     }

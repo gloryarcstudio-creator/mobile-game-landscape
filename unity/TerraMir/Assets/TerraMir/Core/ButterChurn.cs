@@ -43,7 +43,7 @@ namespace TerraMir.Core
                 Stand(R); face = fa; double p0 = Ph; Ph += dt / (.55 + .3 * SStep(.3, 1, e)); double down = 1 - (.5 + .5 * Math.Cos(Ph * Math.PI * 2)); dy = -.075 * down; sit = .022 * down; tilt = .15 * down * m;
                 if (Math.Floor(p0 + .5) != Math.Floor(Ph + .5))
                 {
-                    Strokes++; if (NearCam(C) && CamDist() < 38 && !Reduced) { Rand(); Rand(); }   // the thump's and the slosh's pitches
+                    Strokes++; if (NearCam(C) && CamDist() < 38 && !Reduced) { Beep(140 + Rand() * 25, .06, .012, "triangle", 95); Beep(520 + Rand() * 90, .05, .003, "sine", 260, .03); }
                     if (!Reduced && bits.Count < 14)
                         for (int q = 0; q < 2; q++) { double a = Rand() * 6.28, sp = .05 + Rand() * .08; bits.Add(new Bit { X = X + Math.Cos(a) * .012, Y = Gy + .248, Z = Z + Math.Sin(a) * .012, Vx = Math.Cos(a) * sp, Vz = Math.Sin(a) * sp, Vy = .35 + Rand() * .25 }); }
                 }
@@ -53,7 +53,7 @@ namespace TerraMir.Core
             else if (St == "scoop")
             {
                 Stand(R); lid = 1; lump = e; double b = Math.Atan2(.33 * Math.Cos(Ry) + .12 * Math.Sin(Ry), -.33 * Math.Sin(Ry) + .12 * Math.Cos(Ry)); face = e < .55 ? fa : fa + (b - fa) * SStep(.55, .8, e);
-                tilt = (e < .55 ? .32 * SStep(0, .3, e) : .32 * (1 - SStep(.55, 1, e)) + .1 * Math.Sin(Math.PI * SStep(.6, 1, e))) * m; if (e >= 1) Next("show", 1.2);
+                tilt = (e < .55 ? .32 * SStep(0, .3, e) : .32 * (1 - SStep(.55, 1, e)) + .1 * Math.Sin(Math.PI * SStep(.6, 1, e))) * m; if (NearCam(C) && CamDist() < 38 && !Reduced && Due(.9 * Dur, dt)) Beep(300, .06, .006, "sine", 180); if (e >= 1) Next("show", 1.2);
             }
             else if (St == "show")
             {

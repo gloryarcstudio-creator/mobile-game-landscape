@@ -41,6 +41,7 @@ namespace TerraMir.Core
         protected override void End() { Dismiss(.5, .8); St = "off"; Cool = 360 + Rand() * 200; sparks.Clear(); puffs.Clear(); Hide(); }
 
         // fksDove: where the dove is tau after it comes out, and how big
+        static readonly double[] CLAPS = { 7.05, 7.3, 7.55, 7.85, 8.15, 8.5 };
         double Fly(double tau, double[] o)
         {
             double hy = Gy + .265, a0 = Ry + .6, turn = Math.PI * 2 * 1.15;
@@ -119,6 +120,14 @@ namespace TerraMir.Core
             }
             for (int k = puffs.Count - 1; k >= 0; k--) { var p = puffs[k]; p.T += dt; if (p.T > .8 || puffs.Count > 9) puffs.RemoveAt(k); }
             foreach (var p in puffs) { if (p.T < 0) continue; double q = p.T / .8; Puff.Add(M4.Xyz(p.X, p.Y + .1 * q, p.Z, 0, 0, 0, Math.Max(.001, (.5 + 1.1 * q) * (1 - SStep(.6, 1, q))))); }
+            if (NearCam(C) && CamDist() < 38)          // fksSnd
+            {
+                if (At0(.05) || At0(5.45)) { Beep(700, .55, .012, "sine", 1700); Beep(1050, .5, .007, "sine", 2300, .08); }
+                for (int k = 0; k < 7; k++) if (At0(1.6 + 3 * (k + .5) / 7)) Beep(620 + 70 * k, .09, .009, "triangle");   // a scarf comes out
+                if (At0(5.2)) Hiss(1300, 280, .35, .05, .6); if (At0(5.5)) Hiss(2900, 2300, 1.25, .018, .5);   // they are gone; the drum roll
+                if (At0(6.8)) { Beep(523, .6, .02, "triangle"); Beep(659, .6, .017, "triangle", 0, .03); Beep(784, .8, .017, "triangle", 0, .06); Hiss(1500, 700, .6, .035, .9); }
+                foreach (double at in CLAPS) if (At0(at)) Hiss(3200, 1700, .22, .03, .7);
+            }
             if (At0(2) && !Said && NearCam(C) && CamDist() < 38) { Said = true; Tell("fks1", "Фокусник достаёт из шляпы платки и голубя"); }   // «Во дворе впервые выступал фокусник»
         }
     }

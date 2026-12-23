@@ -92,11 +92,11 @@ namespace TerraMir.Core
         // what it does now; false when the scene is over
         bool Act(double dt, double[] M)
         {
-            var f = F; U += dt; double e = Math.Min(1, U / Dur), k = e * e * (3 - 2 * e), lean = 0; f.Rot = Math.Atan2(Tx - f.X, Tz - f.Z);
-            if (St == "tie") { f.X = Sx + (Gx - Sx) * k; f.Z = Sz + (Gz - Sz) * k; if (e > .6) Tied = true; if (e >= 1) Next("climb", 3.6); }
+            bool near = NearCam(C) && CamDist() < 38; var f = F; U += dt; double e = Math.Min(1, U / Dur), k = e * e * (3 - 2 * e), lean = 0; f.Rot = Math.Atan2(Tx - f.X, Tz - f.Z);
+            if (St == "tie") { f.X = Sx + (Gx - Sx) * k; f.Z = Sz + (Gz - Sz) * k; if (e > .6) Tied = true; if (e >= 1) { Next("climb", 3.6); if (near) Beep(300, .08, .008, "triangle", 240); } }
             else if (St == "climb")
             {
-                double n = Math.Min(3, Math.Floor(e * 3)), r = Math.Min(1, (e * 3 - n) * 1.6); Climb = (n + Sm(r)) / 3; lean = -.18 - .08 * Math.Sin(Math.PI * r);
+                double n = Math.Min(3, Math.Floor(e * 3)), r = Math.Min(1, (e * 3 - n) * 1.6); Climb = (n + Sm(r)) / 3; lean = -.18 - .08 * Math.Sin(Math.PI * r); if (near && (Due(Dur / 3, dt) || Due(Dur * 2 / 3, dt))) Beep(200, .06, .008, "square", 160);
                 if (e >= 1) { Climb = 1; Next("smoke", 2.6); PuffT = 0; }
             }
             else if (St == "smoke")
@@ -105,16 +105,17 @@ namespace TerraMir.Core
                 if ((PuffT -= dt) <= 0 && puffs.Count < 8)
                 {
                     PuffT = .3; var p = At(M, -.11, .26, .12); double hx = Tx + TerraMath.Wdx(Tx, Tz) + Math.Sin(Turn) * .14, hz = Tz + TerraMath.Wdz(Tx, Tz) + Math.Cos(Turn) * .14, hy = land.StandY(Tx, Tz) + Hang;
-                    puffs.Add(new Puff { X = p[0], Y = p[1], Z = p[2], Vx = (hx - p[0]) * .9, Vy = (hy - p[1]) * .9 + .05, Vz = (hz - p[2]) * .9 });
+                    puffs.Add(new Puff { X = p[0], Y = p[1], Z = p[2], Vx = (hx - p[0]) * .9, Vy = (hy - p[1]) * .9 + .05, Vz = (hz - p[2]) * .9 }); if (near) Beep(160, .12, .004, "sine", 110);
                 }
-                if (e >= 1) Next("open", .9);
+                if (near && Due(.3 * Dur, dt)) Beep(230, .7, .004, "sawtooth", 236);   // the bees
+                if (e >= 1) { Next("open", .9); if (near) Beep(480, .06, .008, "square", 380); }
             }
             else if (St == "open") { lean = -.2; Open = k; if (e >= 1) Next("take", 1.6); }
-            else if (St == "take") { lean = -.2 + .12 * Math.Sin(Math.PI * e); if (e > .55) Comb = true; if (e >= 1) Next("put", 1); }
+            else if (St == "take") { lean = -.2 + .12 * Math.Sin(Math.PI * e); if (e > .55) Comb = true; if (e >= 1) { Next("put", 1); if (near) Beep(660, .1, .01, "triangle", 880); } }
             else if (St == "put")
             {
                 lean = -.1 + .25 * Math.Sin(Math.PI * e);
-                if (e > .6 && Comb) { Comb = false; Full = true; if (!Said && NearCam(C) && CamDist() < 38) { Said = true; Tell("bort1", "Бортник достал из борти соты с мёдом"); } }   // «Бортник впервые достал из борти дикий мёд»
+                if (e > .6 && Comb) { Comb = false; Full = true; if (near) Beep(300, .06, .008, "triangle", 240); if (!Said && NearCam(C) && CamDist() < 38) { Said = true; Tell("bort1", "Бортник достал из борти соты с мёдом"); } }   // «Бортник впервые достал из борти дикий мёд»
                 if (e >= 1) Next("close", .8);
             }
             else if (St == "close") { lean = -.2; Open = 1 - k; if (e >= 1) { Open = 0; Next("down", 2.6); } }

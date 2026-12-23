@@ -107,9 +107,10 @@ namespace TerraMir.Core
                 var body = M4.Yxz(gx, gy, gz, f.RotX, ry, 0); var col = Evening.Lin(f.Col);
                 Arms.Add(M4.Stick(At(body, -.075, .27, .02), Wp(P.R)), col); Arms.Add(M4.Stick(At(body, .075, .27, .02), Wp(P.L)), col);
             }
+            bool near = NearCam(C) && CamDist() < 38; if (near && Past(6.44)) Beep(430, .06, .02, "square", 260); if (near && Past(7.2)) Beep(150, .08, .025, "triangle", 95);
             if (Past(13.2 + .333))
             {
-                Lifts++;
+                Lifts++; if (near) { Hiss(520, 180, .22, .07, .8); Beep(82, .2, .055, "triangle", 48); }
                 for (int k = 0; k < 12; k++)
                 {
                     if (puffs.Count >= 24) puffs.RemoveAt(0);

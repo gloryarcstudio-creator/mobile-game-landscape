@@ -25,6 +25,7 @@ namespace TerraMir.Tests
                 }
             };
             rig.Run(s, Rows, 501, 5, 500, 5, () => State(s), 19, 998, 0);
+            rig.Heard(83, 0, 50735.54542515, 33680, 2.537, 0.332, 11.078734473, 182);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

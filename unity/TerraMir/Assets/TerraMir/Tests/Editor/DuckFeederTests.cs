@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new DuckFeeder(rig.land, rig.lands, rig.sites, rig.folk, ducks);
             rig.Wire(s, 180); ducks.Rand = s.Rand; rig.Each = () => ducks.Update(.05);
             rig.Run(s, Rows, 681, 5, 680, 5, () => new double[] { System.Array.IndexOf(DuckFeeder.STATES, s.St), s.Cool, s.U, s.W, s.A, s.Nt, s.Thrown, s.Eaten, s.Crumbs.FindAll(o => o.St < 3).Count, s.Rings.Count, s.Dab[0], s.Dab[1], s.Dab[2], s.Dab[3], s.After[0], s.After[1], s.After[2], s.After[3], d[0].X, d[0].Z, d[0].Rot, d[1].X, d[1].Z, d[1].Rot, d[2].X, d[2].Z, d[2].Rot, d[3].X, d[3].Z, d[3].Rot }, 419, 1627, 2);
+            rig.Heard(18, 0, 10380, 7080, 1.2, 0.18, 0.72, 48);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -24,6 +24,7 @@ namespace TerraMir.Tests
                 a.X = p.X + .4 * System.Math.Sin(q * .08); a.Z = p.Z; b.X = r.X; b.Z = r.Z + .4 * System.Math.Sin(q * .06);
             };
             rig.RunCrew(s, Rows, 1801, 30, 9999, 30, () => new double[] { s.List.Count, s.Till, s.Made, s.Splashes, s.Rings.Count, s.Bits.Count, rig.says, s.Colour[0], s.Colour[1], s.Colour[2], P(s, 0, 0), P(s, 0, 1), P(s, 0, 2), P(s, 1, 0), P(s, 1, 1), P(s, 1, 2), P(s, 2, 0), P(s, 2, 1), P(s, 2, 2) }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(86, 0, 50596.325272877, 16340, 6.02, 0.86, 0, 86);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

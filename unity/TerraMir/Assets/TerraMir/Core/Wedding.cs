@@ -73,10 +73,12 @@ namespace TerraMir.Core
             came.Add(f); f.Wd = St == "party"; f.Wait = St == "party" ? Math.Max(5, T) : 40; f.Rot = Math.Atan2(Mx - f.X, Mz - f.Z) + (Rand() - .5) * .4; return true;
         }
 
+        static readonly int[] BELLS = { 1047, 1175, 1047, 1319 }, TUNE = { 523, 659, 784, 659, 880, 784, 659, 587, 523 };
         void Party()   // wdParty
         {
             St = "party"; T = 16; Toss = 0; Folk.Person b = Band[0], g = Band[1]; b.Rot = Math.Atan2(g.X - b.X, g.Z - b.Z); g.Rot = Math.Atan2(b.X - g.X, b.Z - g.Z); b.Wait = g.Wait = 99;
             foreach (var f in folk.People) if (came.Contains(f) && f.State == "idle") { f.Wait = 14 + Rand() * 3; f.Wd = true; }
+            if (NearCam(land.Idx((int)Math.Floor(Mx), (int)Math.Floor(Mz)))) { for (int k = 0; k < 4; k++) Beep(BELLS[k], .9, .022, "sine", 0, k * .32); for (int k = 0; k < 9; k++) Beep(TUNE[k], .26, .03, "triangle", 0, 1.4 + k * .2); }
             Tell("wed1", "Свадьба: соседи поздравляют молодых у ратуши");   // «В деревне сыграли первую свадьбу»
         }
 

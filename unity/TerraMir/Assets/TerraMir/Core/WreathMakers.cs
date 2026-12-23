@@ -135,7 +135,7 @@ namespace TerraMir.Core
                 double e = Math.Min(1, U / 1.4); foreach (var f in Band) f.RotX = .22 * Math.Sin(Math.PI * e);
                 if (U >= 1.4)
                 {
-                    St = "joy"; U = 0;
+                    St = "joy"; U = 0; if (NearCam(C) && CamDist() < 34) { Beep(784, .12, .018, "triangle"); Beep(988, .12, .018, "triangle", 0, .14); Beep(1175, .22, .018, "triangle", 0, .28); }
                     if (NearCam(C) && CamDist() < 34 && (ChronOnce == null || ChronOnce("wreath1") || t - toldAt > 150)) { toldAt = t; Say("Жители сплели венки и надели их друг другу"); }   // «Летом жители впервые сплели венки из полевых цветов»
                 }
             }
@@ -160,7 +160,7 @@ namespace TerraMir.Core
             }
             var o = Flowers[Now[k]]; Pu[k] += dt; double u = Pu[k]; if (u < 0) return false;
             Face(f, o.X, o.Z, dt); f.RotX = .5 * (u < .55 ? Math.Sin(Math.Min(1, u / .45) * Math.PI / 2) : Math.Max(0, 1 - (u - .55) / .45));
-            if (u >= .5 && o.St == 0) { o.St = 1; o.T = 0; if (NearCam(C) && CamDist() < 30) Rand(); }   // the snap's pitch
+            if (u >= .5 && o.St == 0) { o.St = 1; o.T = 0; if (NearCam(C) && CamDist() < 30) Beep(1800 + Rand() * 300, .04, .006, "sine", 1400); }
             if (o.St == 1) { o.T += dt / .35; if (o.T >= 1) o.St = 2; }
             if (u >= 1.15) { Picked[k]++; Now[k] = -1; Pu[k] = -Rand() * .2; if (o.St == 1) o.St = 2; }
             return false;

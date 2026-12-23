@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Cooper(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 210);
             rig.Run(s, Rows, 401, 5, 340, 10, () => new double[] { System.Array.IndexOf(Cooper.STATES, s.St), s.Cool, s.U, s.Dur, s.Barrels.Count, B(s).X, B(s).Z, B(s).Ry, B(s).K, B(s).Splay, B(s).Hb, B(s).Hm, B(s).Lid, B(s).Age, B(s).Turn, s.K, s.Said ? 1 : 0 }, 19, 1067, 2);
+            rig.Heard(19, 0, 9531.593839146, 6500, 0.84, 0.162, 0, 46);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

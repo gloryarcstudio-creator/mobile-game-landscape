@@ -94,6 +94,8 @@ namespace TerraMir.Core
         // m's turn with its place between two others', k of the way
         static double[] Between(double[] m, double[] a, double[] b, double k) { m = (double[])m.Clone(); for (int i = 12; i < 15; i++) m[i] = a[i] + (b[i] - a[i]) * k; return m; }
 
+        int barked = -1;                               // the last bark: 0 begging, then one for each stick given back
+
         public override void Update(double dt, double t)
         {
             if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 40; if (Ok() && Start(false)) Cool = 500; } return; }
@@ -102,6 +104,7 @@ namespace TerraMir.Core
             if (I < TURN.Length - 1 && BearNear != null && BearNear(X, Z, 3.5)) { I = TURN.Length - 2; Go(); }
             F.Wait = 99; U += dt; if (U >= Dur) { Go(); if (St == "off") return; }
             Hide(); var f = F; string st = St; double u = U, e = Math.Min(1, u / Dur);
+            int bark = st == "beg" ? 0 : st == "give" && u > .6 ? 1 + I : -1; if (bark != barked) { barked = bark; if (bark >= 0 && NearCam(C) && CamDist() < 38) { Beep(520, .07, .025, "square", 330); Beep(500, .08, .025, "square", 300, .17); } }
             f.X = X; f.Z = Z; f.Rot += Wrap(Math.Atan2(Q[0], Q[1]) - f.Rot) * Math.Min(1, dt * 8);
             double lean = st == "pat" ? .35 * Math.Sin(Math.PI * e) : st == "give" ? .15 * Math.Sin(Math.PI * e) : 0; f.RotX += (lean - f.RotX) * Math.Min(1, dt * 10);
             double[] man = Body(f, false), P = Pose(t), dog = M4.Yxz(P[0] + TerraMath.Wdx(P[0], P[1]), land.StandY(P[0], P[1]) + P[3] - .025 * P[4], P[1] + TerraMath.Wdz(P[0], P[1]), -.38 * P[4] + P[5], P[2], 0, 1.5 * Math.Max(.001, P[6]));

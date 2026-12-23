@@ -68,7 +68,7 @@ namespace TerraMir.Core
             double dx = x - Hx, dz = z - Hz, d = Hyp(dx, dz), st = Math.Min(d, sp * dt); if (d > 1e-4) { Hx += dx / d * st; Hz += dz / d * st; }
             moved = st; gx = x; gz = z; return d - st < .01;
         }
-        void Hoof(bool near, double dt) { if (near && (Rt -= dt) <= 0) { Rt = .21; Rand(); } }   // the hoof beat's pitch
+        void Hoof(bool near, double dt) { if (near && (Rt -= dt) <= 0) { Rt = .21; Beep(360 + Rand() * 60, .03, .004, "triangle", 300); } }
 
         public override void Update(double dt, double t)
         {
@@ -98,9 +98,9 @@ namespace TerraMir.Core
         void Ford(double dt, bool near, double wl, double deep)   // into the water, or out of it
         {
             bool into = St == "wade", there = Move(into ? tx : bx, into ? tz : bz, .28, dt); double k = Math.Max(0, Math.Min(1, Hyp(Hx - bx, Hz - bz) / .85)), g = land.StandY(bx, bz); Hy = g + (deep - g) * (k * k * (3 - 2 * k));
-            if ((Et -= dt) <= 0) { Et = .35; if (k > .3) { var p = Of(0, 0, .2); Ripple?.Invoke(p[0], p[2]); p[1] = wl + .02; Spray(p, 3, .25, .6); } }
+            if ((Et -= dt) <= 0) { Et = .35; if (k > .3) { var p = Of(0, 0, .2); Ripple?.Invoke(p[0], p[2]); p[1] = wl + .02; if (near) Beep(240, .12, .005, "sawtooth", 120); Spray(p, 3, .25, .6); } }
             if (!into) Drip = 4;
-            if (there) { if (into) { Next("bathe", 13); Nt = .8; } else Next("back", 1); }
+            if (there) { if (into) { Next("bathe", 13); Nt = .8; if (near) { Beep(760, .25, .008, "sawtooth", 980); Beep(980, .35, .007, "sawtooth", 520, .22); } } else Next("back", 1); }
         }
 
         void Bathe(double dt, double t, bool near, double deep)
@@ -115,16 +115,17 @@ namespace TerraMir.Core
         // the act that is on
         void Play(Turn a, double dt, double wl, ref double pitch, ref double roll, ref double step, ref double lift)
         {
-            a.U += dt; double e = a.U; bool At(double s) => e - dt < s && e >= s; double last = 1;
-            if (a.K == "splash") { if (At(.15)) { for (int sd = -1; sd <= 1; sd += 2) Spray(Of(sd * .1, .5, .05), 5, .12, .9); Splashes++; } roll = .03 * Math.Sin(e * 12); last = .9; }
+            a.U += dt; double e = a.U; bool At(double s) => e - dt < s && e >= s; bool near = NearCam(C) && CamDist() < 36; double last = 1;
+            if (a.K == "splash") { if (At(.15)) { for (int sd = -1; sd <= 1; sd += 2) Spray(Of(sd * .1, .5, .05), 5, .12, .9); Splashes++; if (near) Beep(300, .2, .007, "sawtooth", 110); } roll = .03 * Math.Sin(e * 12); last = .9; }
             else if (a.K == "paw")
             {
                 lift = -.95 * Math.Max(0, Math.Sin(Math.PI * Math.Min(1, e / .5))); last = 1.1;
-                if (At(.42)) { var p = Of(-.045, 0, .3); Ripple?.Invoke(p[0], p[2]); p[1] = wl + .03; Spray(p, 9, .35, 1.4, Math.Sin(Yaw) * .3, Math.Cos(Yaw) * .3); Kicks++; }
+                if (At(.42)) { var p = Of(-.045, 0, .3); Ripple?.Invoke(p[0], p[2]); p[1] = wl + .03; Spray(p, 9, .35, 1.4, Math.Sin(Yaw) * .3, Math.Cos(Yaw) * .3); Kicks++; if (near) Beep(220, .22, .009, "sawtooth", 80); }
             }
-            else if (a.K == "drink") { pitch = .2 * Math.Sin(Math.PI * Math.Min(1, e / 1.8)); last = 1.8; if (At(.7)) { var p = Of(0, 0, .42); Ripple?.Invoke(p[0], p[2]); } }
+            else if (a.K == "drink") { pitch = .2 * Math.Sin(Math.PI * Math.Min(1, e / 1.8)); last = 1.8; if (near && e > last) Beep(150, .32, .009, "sawtooth", 95); if (At(.7)) { var p = Of(0, 0, .42); Ripple?.Invoke(p[0], p[2]); } }
             else if (a.K == "shake")
             {
+                if (near && At(.2)) Beep(180, .3, .007, "sawtooth", 120);
                 roll = (Reduced ? .04 : .12) * Math.Sin(e * 28) * Math.Max(0, 1 - e); if (At(.2)) for (int sd = -1; sd <= 1; sd += 2) Spray(Of(sd * .08, .32, 0), 5, .2, .7, Math.Cos(Yaw) * sd * .5, -Math.Sin(Yaw) * sd * .5);
             }
             else { double k = Math.Min(1, e / 2.4); Yaw = a.Y0 + Math.PI * k * k * (3 - 2 * k); step = dt * .25; last = 2.4; if (e > last) Yaw = a.Y0 + Math.PI; }

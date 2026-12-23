@@ -112,7 +112,7 @@ namespace TerraMir.Core
             else if (St != "back") { if (Gone || f.State != "idle") { End(); return; } f.Wait = 99; }
             U += dt; string st = St; double u = U, e = Math.Min(1, u / Dur), m = Reduced ? .4 : 1, fw = Math.Atan2(Dx, Dz), bk = fw + Math.PI, near = .12, far = Sl - .32, px = Gx + Dx * Sl, pz = Gz + Dz * Sl;
             bool hear = Hyp(Gx - CamX(), Gz - CamZ()) < 15 && CamDist() < 40 && !Reduced;
-            void Honk(string id, double x, double z) { if (done.Add(id) && hear) geese.Honks(x, z, Rand); }
+            void Honk(string id, double x, double z, int n) { if (done.Add(id) && hear) geese.Honks(x, z, n, Rand); }
             // the gander: how far it has come toward the resident, its look, pitch and waddle, the neck, the head, the wings' spread and flap, its hop
             double gp = 0, rot = R0, pit = 0, roll = 0, a = 2.12 + .14 * Math.Sin(t * 3.3) * m, hb = -.75, wg = 0, fl = 0, hop = 0;
             // the resident: its place (none: it stays), its look, lean, shaking head, hop
@@ -121,17 +121,17 @@ namespace TerraMir.Core
             else if (st == "look")
             {
                 r = new[] { px, pz }; tilt = .14 * SStep(0, .3, e); double k = SStep(.3, .65, e); a += (.15 - a) * k; hb = -.75 + .7 * k; rot = Turn(R0, fw, SStep(.45, .85, e));
-                if (e > .72) Honk("q", Gx, Gz); if (e >= 1) Next("hiss", 1.5);
+                if (e > .72) Honk("q", Gx, Gz, 1); if (e >= 1) Next("hiss", 1.5);
             }
             else if (st == "hiss")
             {
                 rot = fw; double k = SStep(0, .25, e); a = .15 + 1.35 * k + .07 * Math.Sin(u * 14) * k * m; hb = -.05 - 1.3 * k; wg = .3 * k; pit = .12 * k; gp = near * SStep(.3, .8, e);
-                r = new[] { px, pz }; tilt = .14 - .3 * SStep(.1, .4, e); if (e >= 1) Next("charge", 1.3);
+                r = new[] { px, pz }; tilt = .14 - .3 * SStep(.1, .4, e); if (hear && Due(.05 * Dur, dt)) Hiss(5200, 3600, 1.2, .05, 1.2); if (e >= 1) Next("charge", 1.3);
             }
             else if (st == "charge")
             {
                 rot = fw; gp = near + (far - near) * SStep(0, .85, e); hop = e < .85 ? Math.Abs(Math.Sin(u * 18)) * .022 * m : 0; a = 1.55; hb = -1.4; wg = .65; fl = .35 * Math.Sin(u * 24) * m; pit = .22;
-                if (e > .3) Honk("c", Gx + Dx * gp, Gz + Dz * gp);
+                if (e > .3) Honk("c", Gx + Dx * gp, Gz + Dz * gp, 2);
                 r = Along(Ql * SStep(.12, 1, e)); rr = e < .06 ? bk : r[2]; tilt = e < .15 ? -.16 : .18 * (1 - SStep(.85, 1, e));
                 ry = e < .15 ? .08 * Math.Sin(Math.PI * e / .15) * m : e < .97 ? Math.Abs(Math.Sin(u * 15)) * .045 * m : 0;
                 if (!Said && e > .3 && NearCam(CellAt(Gx, Gz))) { Said = true; Tell("zbk1", "Гусь-забияка прогнал жителя от фермы"); }   // «Гусак впервые прогнал жителя от фермы»
@@ -140,7 +140,7 @@ namespace TerraMir.Core
             else if (st == "win")
             {
                 rot = fw; gp = far; double k = SStep(0, .2, e); a = 1.55 + (-.15 - 1.55) * k; hb = -1.4 + 1.1 * k; pit = .22 - .4 * k; wg = .65 + .35 * k - SStep(.8, 1, e); fl = (.25 + .2 * k) * Math.Sin(u * 15) * m * (1 - SStep(.75, .95, e));
-                if (e > .15) Honk("w1", X, Z); if (e > .55) Honk("w2", X, Z);
+                if (e > .15) Honk("w1", X, Z, 2); if (e > .55) Honk("w2", X, Z, 3);
                 r = Along(Ql); rr = Turn(r[2], Math.Atan2(X - r[0], Z - r[1]), SStep(.1, .45, e)); shake = .14 * Math.Sin(u * 22) * (SStep(.5, .6, e) - SStep(.85, .95, e)) * m;
                 if (e >= 1) { Next("back", 2.6); Free(.4, .5); F = null; }
             }

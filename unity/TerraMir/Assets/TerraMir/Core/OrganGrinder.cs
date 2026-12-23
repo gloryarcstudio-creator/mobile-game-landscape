@@ -13,6 +13,7 @@ namespace TerraMir.Core
     {
         public static readonly string[] STATES = { "off", "go", "play" };
         static readonly int[] TUNE = { 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 3 };   // how many beats each note lasts
+        static readonly int[] PITCH = { 392, 494, 587, 784, 740, 659, 587, 523, 494, 587, 440, 523, 659, 587, 494, 440, 370, 440, 392 }, BASS = { 196, 147, 131, 196, 220, 147, 147, 196 };   // OG_TUNE, OG_BASS
         public const double BEAT = .32;
         protected override string Hook => "organ";
         public double Face, Until, Bt, Beat, Kt;        // the way he faces, when he goes, to the next note, the beat's swing, to the next child
@@ -46,6 +47,14 @@ namespace TerraMir.Core
 
         void End() { Free(.6, 1); F = null; St = "off"; Cool = Math.Max(Cool, 180 + Rand() * 120); Hide(); }
 
+        void Play(int note)                            // the note, and under it the bass of the waltz (step U629)
+        {
+            if (!NearCam(C)) return;
+            int b = 0; for (int q = 0; q < note; q++) b += TUNE[q];
+            Beep(PITCH[note], TUNE[note] * BEAT * .92, .009, "square"); Beep(PITCH[note] * 2, TUNE[note] * BEAT * .8, .003, "triangle");
+            for (int q = 0; q < TUNE[note]; q++) { double low = BASS[(b + q) / 3 % 8]; if ((b + q) % 3 == 0) Beep(low, BEAT * .8, .011, "triangle", 0, q * BEAT); else Beep(low * 1.5, BEAT * .5, .004, "square", 0, q * BEAT); }
+        }
+
         public override void Update(double dt, double t)
         {
             Hide();
@@ -57,7 +66,7 @@ namespace TerraMir.Core
             if (Rep < 3)
             {
                 f.RotX = -.05;
-                if ((Bt -= dt) <= 0) { Notes++; Beat = 1; Bt += TUNE[Note] * BEAT; if (++Note >= TUNE.Length) { Note = 0; Bt += BEAT * 2; if (++Rep >= 3) Until = U + 1.4; } }
+                if ((Bt -= dt) <= 0) { Play(Note); Notes++; Beat = 1; Bt += TUNE[Note] * BEAT; if (++Note >= TUNE.Length) { Note = 0; Bt += BEAT * 2; if (++Rep >= 3) Until = U + 1.4; } }
                 Beat = Math.Max(0, Beat - dt * 6);
                 if ((Kt -= dt) <= 0) { Kt = 1; CallKid?.Invoke(X, Z); }
                 if (!Said && Notes >= 8 && NearCam(C)) { Said = true; Tell("organ1", "Шарманщик играет вальс, дети пляшут"); }   // «К домам впервые пришёл шарманщик»

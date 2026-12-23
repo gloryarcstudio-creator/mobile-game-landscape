@@ -35,6 +35,7 @@ namespace TerraMir.Tests
                 }
             };
             rig.Run(s, Rows, 1801, 20, 9999, 20, () => new double[] { System.Array.IndexOf(BalloonSeller.STATES, s.St), s.Cool, s.W, s.Left, s.Given, s.Carried, s.Kt, kids.List.IndexOf(s.To), s.Served, s.Leaving, s.Face, s.Fly.Count, K(kids, 0, 0), K(kids, 0, 1), K(kids, 0, 2), K(kids, 0, 3), K(kids, 0, 4), K(kids, 0, 5), K(kids, 1, 0), K(kids, 1, 1), K(kids, 1, 2), K(kids, 1, 3), K(kids, 1, 4), K(kids, 1, 5), K(kids, 2, 0), K(kids, 2, 1), K(kids, 2, 2), K(kids, 2, 3), K(kids, 2, 4), K(kids, 2, 5), K(kids, 3, 0), K(kids, 3, 1), K(kids, 3, 2), K(kids, 3, 3), K(kids, 3, 4), K(kids, 3, 5), K(kids, 4, 0), K(kids, 4, 1), K(kids, 4, 2), K(kids, 4, 3), K(kids, 4, 4), K(kids, 4, 5) }, 19, 997, 0);
+            rig.Heard(11, 0, 11361.873246685, 15500, 2.42, 0.074, 0, 11);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

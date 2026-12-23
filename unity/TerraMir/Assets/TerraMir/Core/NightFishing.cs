@@ -153,7 +153,7 @@ namespace TerraMir.Core
                 {
                     Pool.On = true; Pool.X = rx; Pool.Y = wl + .012; Pool.Z = rz; Pool.Ry = Math.Atan2(u[0], u[1]); Pool.Wide = .55 * fi; Pool.Long = 1.2 * fi; Pool.Alpha = .55 * (Reduced ? 1 : .88 + .12 * Math.Sin(t * 11));
                 }
-                if (near && (Cr -= dt) <= 0) { Cr = .2 + Rand() * .5; Rand(); }   // the crackle's pitch
+                if (near && (Cr -= dt) <= 0) { Cr = .2 + Rand() * .5; Hiss(3000 + Rand() * 2000, 1800, .05, .015 * fi, 2); }
             }
             if (st == "douse")
             {
@@ -161,7 +161,7 @@ namespace TerraMir.Core
                 {
                     var p = new Bit { Y = Math.Max(wl + .02, H[1]) }; p.X = H[0] + (Rand() - .5) * .05; p.Z = H[2] + (Rand() - .5) * .05; p.Vx = (Rand() - .5) * .08; p.Vz = (Rand() - .5) * .08; smoke.Add(p);
                 }
-                if (e > .35 && !Hs) { Hs = true; Ripple?.Invoke(H[0], H[2]); }
+                if (e > .35 && !Hs) { Hs = true; Ripple?.Invoke(H[0], H[2]); if (near) Hiss(5200, 2600, .7, .03, 1.5); }
             }
 
             // the spear in the left hand, a fish on it, one falling into the basket and those in it
@@ -169,13 +169,13 @@ namespace TerraMir.Core
             Spear.Add(A); var W0 = At(A, 0, 0, .43);
             if (st == "strike" && !Spl && W0[1] < wl + .01)
             {
-                Spl = true; Ripple?.Invoke(W0[0], W0[2]);
+                Spl = true; Ripple?.Invoke(W0[0], W0[2]); if (near) { Hiss(1400, 400, .22, .03, .9); Beep(260, .1, .015, "sine", 130); }
                 if (!Reduced) for (int q = 0; q < 9 && drops.Count < 24; q++) { double a = Rand() * 6.283, r = .15 + Rand() * .3; drops.Add(new Bit { X = W0[0], Y = wl + .02, Z = W0[2], Vx = Math.Sin(a) * r, Vz = Math.Cos(a) * r, Vy = .5 + Rand() * .5 }); }
             }
             if (fish)
             {
                 Fish.Add(M4.Mul(A, M4.T(0, 0, .405), M4.RY(Math.PI / 2 + (Reduced ? 0 : .35 * Math.Sin(t * 16))), M4.RZ(Reduced ? 0 : .3 * Math.Sin(t * 11)), M4.S(1.6, 1.6, 1.6)));
-                if (st == "lift" && !Said && e > .3 && NearCam(C)) { Said = true; Tell("fkl1", "Житель ловит рыбу острогой при свете факела"); }   // «Житель впервые бил рыбу острогой при свете факела»
+                if (st == "lift" && !Said && e > .3 && NearCam(C)) { Said = true; if (near) { Beep(659, .1, .008, "triangle"); Beep(880, .14, .008, "triangle", 0, .1); } Tell("fkl1", "Житель ловит рыбу острогой при свете факела"); }   // «Житель впервые бил рыбу острогой при свете факела»
             }
             double by = land.StandY(Bx, Bz), bs = 1.3 * (st == "set" ? SStep(.2, .8, e) : sc); var bw = Wl(Bx, Bz);
             if (fall >= 0) Fish.Add(M4.Xyz(W0[0] + (bw[0] - W0[0]) * fall, W0[1] + (by + .1 - W0[1]) * fall + Math.Sin(Math.PI * fall) * .06, W0[2] + (bw[1] - W0[2]) * fall, fall * 4, f.Rot, 0, 1.5));

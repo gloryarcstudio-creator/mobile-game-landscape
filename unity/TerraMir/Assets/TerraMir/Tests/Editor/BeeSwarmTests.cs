@@ -31,6 +31,7 @@ namespace TerraMir.Tests
                 foreach (var g in s.Goers) if (!g.There && !due.ContainsKey(g.F)) due[g.F] = q + 10;
             };
             rig.RunCrew(s, Rows, 2001, 20, 800, 100, () => new double[] { System.Array.IndexOf(BeeSwarm.STATES, s.St), On(s, s.T, 0), s.Hive, s.Tree, s.Stand, On(s, s.Big, 0), On(s, s.Cx, 0), On(s, s.Cy, 0), On(s, s.Cz, 0), On(s, s.Seeks, 0), s.Next, s.Mute, s.Buzz, s.Swarms, s.Caught, s.Flown, s.Turn }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(205, 0, 44694.052776544, 48537.825091163, 32.88, 0.3496, 0.2, 810);
             Assert.AreEqual(5, rig.says, "two swarms come out near the view, two are caught, one is gone; the one between comes too soon after the first");
         }
 

@@ -73,6 +73,12 @@ namespace TerraMir.Core
 
         void End() { Free(.6, 1); F = null; St = "off"; Route.Clear(); Hide(); }
 
+        void Ring()                                    // vlBell
+        {
+            Rings++; Bell = 3; if (!(Hyp(F.X - CamX(), F.Z - CamZ()) < 13 && CamDist() < 36)) return;
+            Beep(2700, .12, .006, "triangle", 2650); Beep(2700, .12, .005, "triangle", 2650, .16);
+        }
+
         public override void Update(double dt, double t)
         {
             if (St == "off") { Hide(); if ((Cool -= dt) <= 0) Cool = Ok() && Start(false) ? 220 + Rand() * 120 : 25; return; }
@@ -80,7 +86,7 @@ namespace TerraMir.Core
             double gx, gy, gz, yaw = f.Rot, roll = f.RotZ, sat = f.SitY, speed = 0; Folk.Drawn(f, out gx, out gy, out gz);   // as the last frame drew the rider
             if (St == "go") { if (!Arr) return; if (!Plan()) { End(); return; } Next("mount", .5); Yaw = f.Rot; }
             f.Wait = 99;
-            if (St == "mount") { U += dt; Size = Math.Min(1, U / .5); f.SitY = SEAT * Size; if (U >= .5) { St = "ride"; Rings++; Bell = 3; } }
+            if (St == "mount") { U += dt; Size = Math.Min(1, U / .5); f.SitY = SEAT * Size; if (U >= .5) { St = "ride"; Ring(); } }
             else if (St == "ride")
             {
                 int to = Route[Leg]; double tx = to % land.W + .5 + f.OX, tz = to / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Hyp(dx, dz), sp = (land.Path[folk.CellOf(f)] != 0 ? 5 : 4) * dt;
@@ -91,8 +97,8 @@ namespace TerraMir.Core
                     Roll += (-turn / Math.Max(dt, 1e-3) * .05 - Roll) * Math.Min(1, dt * 6);
                 }
                 speed = Math.Min(d, sp) / Math.Max(dt, 1e-3); Dist += Math.Min(d, sp); f.SitY = SEAT + Math.Abs(Math.Sin(t * 9 + f.Ph)) * .006;
-                if ((Bell -= dt) <= 0 && folk.People.Exists(o => o != f && Math.Abs(o.X - f.X) + Math.Abs(o.Z - f.Z) < .9)) { Rings++; Bell = 3; }
-                if (!Mid && Leg > Route.Count / 2.0) { Mid = true; if (Bell <= 0) { Rings++; Bell = 3; } }
+                if ((Bell -= dt) <= 0 && folk.People.Exists(o => o != f && Math.Abs(o.X - f.X) + Math.Abs(o.Z - f.Z) < .9)) Ring();
+                if (!Mid && Leg > Route.Count / 2.0) { Mid = true; if (Bell <= 0) Ring(); }
                 if (!Said && Hyp(f.X - CamX(), f.Z - CamZ()) < 12 && CamDist() < 36 && Dist > 2) { Said = true; Tell("bike1", "Житель катается на велосипеде и звенит звонком"); }   // «По деревне впервые проехал велосипедист»
             }
             else

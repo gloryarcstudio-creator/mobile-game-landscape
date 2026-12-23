@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new OrganGrinder(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 139);
             rig.Run(s, Rows, 701, 10, 700, 10, () => new double[] { System.Array.IndexOf(OrganGrinder.STATES, s.St), s.Cool, s.U, s.Notes, s.Note, s.Bt, s.Rep, s.Until, s.Beat, s.Kt, s.Face, D(s)[0], D(s)[1], D(s)[2], D(s)[3], s.K, s.Said ? 1 : 0 }, 19, 928, 0);
+            rig.Heard(186, 0, 108288, 0, 53.4528, 1.14, 5.76, 477);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

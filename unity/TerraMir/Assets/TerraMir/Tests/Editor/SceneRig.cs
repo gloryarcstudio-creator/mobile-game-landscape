@@ -53,9 +53,21 @@ namespace TerraMir.Tests
             s.Rand = Lehmer; s.Eve = () => .1; s.WetK = () => 0; s.WindS = () => .4; s.CamX = () => 17.45; s.CamZ = () => 13.95; s.CamDist = () => 35;
             s.CamPX = () => 22.41948197348931; s.CamPZ = () => 39.789674350062526; s.Project = Project; s.CamQ = () => new[] { -0.3506857909776887, 0.08877652282816441, 0.033415736351384576, 0.9316767645299457 }; s.ChronOnce = key => chron++ == 0; s.Cool = 1;
             folk.SceneArrive = s.Arrive; folk.SceneHolds = s.Holds; s.Toast += (m, secs) => says++;
+            Array.Clear(heard, 0, heard.Length);
+            s.Tone = (f, dur, vol, wave, to, delay) => Hear(0, f, to, dur, vol, delay, wave == "sine" ? 1 : wave == "triangle" ? 2 : wave == "square" ? 3 : wave == "sawtooth" ? 4 : 1e6);
+            s.Rustle = (f, to, dur, vol, q) => Hear(1, f, to, dur, vol, 0, q);
         }
 
         public Action Each;                            // what the probe does at the start of each frame (null: nothing; step U580)
+
+        // the scene's sounds (step U629): how many tones and rustles, then sums over all of them: where they begin and end, how long and how loud, how late, the wave or the band
+        readonly double[] heard = new double[8];
+        void Hear(int kind, params double[] v) { heard[kind]++; for (int i = 0; i < v.Length; i++) heard[i + 2] += v[i]; }
+        public void Heard(params double[] page)
+        {
+            string all = string.Join(", ", Array.ConvertAll(heard, v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+            for (int i = 0; i < heard.Length; i++) Assert.AreEqual(page[i], heard[i], 1e-6 * Math.Max(1, Math.Abs(page[i])), "sound " + i + " of " + all);
+        }
 
         // one frame of .05 s; true on the frame the scene calls its resident, who is then put on the cell at once (the folk are not run);
         // several residents: each on its own cell

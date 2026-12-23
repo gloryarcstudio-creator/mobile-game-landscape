@@ -67,13 +67,13 @@ namespace TerraMir.Core
             if (Broken) { End(); return; }
             foreach (var f in Band) f.Wait = 99;
             U += dt; bool near = NearCam(C) && CamDist() < 36, rest = false; string name = null; double ph = 0, per = 1;
-            if (St == "set") { if (U >= 1) { Next("ex", 1); Ex = 0; Beat = -1; } }
+            if (St == "set") { if (near && Due(.2, dt)) { Beep(2200, .12, .007, "sine", 2600); Beep(2200, .18, .007, "sine", 1900, .16); } if (U >= 1) { Next("ex", 1); Ex = 0; Beat = -1; } }
             else if (St == "ex")
             {
                 bool jump = Ex == MOVES.Length - 1; int counts = jump ? 6 : 4; per = jump ? .55 : 1.2;
-                if (U < .7) rest = true; else { name = MOVES[Ex]; ph = (U - .7) / per; int b = (int)Math.Floor(ph); if (b != Beat && b < counts) { Beat = b; Reps++; } }
+                if (U < .7) rest = true; else { name = MOVES[Ex]; ph = (U - .7) / per; int b = (int)Math.Floor(ph); if (b != Beat && b < counts) { Beat = b; Reps++; if (near) { bool odd = b % 2 != 0; Beep(odd ? 330 : 440, .07, .007, "square", odd ? 300 : 400); } } }
                 if (!Said && near && U > 1.5) { Said = true; Tell("exercise1", "Утренняя зарядка: раз-два, раз-два!"); }   // «Жители впервые делали утреннюю зарядку»
-                if (U >= .7 + counts * per) { Ex++; U = 0; Beat = -1; if (Ex >= MOVES.Length) Next("end", 1); }
+                if (U >= .7 + counts * per) { Ex++; U = 0; Beat = -1; if (Ex >= MOVES.Length) { Next("end", 1); if (near) { Beep(523, .12, .01, "triangle", 660); Beep(784, .18, .01, "triangle", 988, .14); } } }
             }
             else if (St == "end" && U >= 1.2) { End(); Cool = 240 + Rand() * 120; return; }
 

@@ -68,6 +68,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 21; q++)
             {
                 if (!Past(Hit(q))) continue;
+                if (NearCam(C) && CamDist() < 38) { Hiss(900, 300, .12, .05, .8); Beep(140, .08, .03, "triangle", 90); }
                 for (int k = 0; k < (q < 7 ? 6 : q < 14 ? 4 : 2); k++)
                 {
                     if (puffs.Count >= 40) puffs.RemoveAt(0);

@@ -62,16 +62,22 @@ namespace TerraMir.Core
             if (g.W != null && Wreaths.Contains(g.W)) f.Rot += Wrap(Math.Atan2(g.W.X - f.X, g.W.Z - f.Z) - f.Rot) * Math.Min(1, dt * 2);
         }
 
+        static readonly int[] TUNE = { 330, 392, 440, 392, 330, 294, 330, 0, 392, 440, 494, 440, 392, 330, 392, 0 }; double rest; int note;   // KUP_TUNE (step U629)
+
         public override void Update(double dt, double t)
         {
             bool on = Goers.Count > 0 && On(); if (!on && Told && !On()) Told = false;
             bodies.Clear(); foreach (var f in folk.People) bodies.Add(Of(f) != null ? Body(f, true) : null);   // where the last frame has drawn them
-            Keep(dt, on); Head.N = 0;
+            Keep(dt, on); Head.N = 0; int sing = 0; double sx = 0, sz = 0;
             for (int k = 0; k < folk.People.Count; k++)
             {
                 var g = (Girl)Of(folk.People[k]); if (g == null) continue; double y = .418, z = 0;
-                if (g.There) { Act(g, dt, on); if (g.Gone) continue; double e = Math.Min(1, Math.Max(0, (g.T - .25) / .7)); y = .418 - .3 * e; z = .26 * e; }
+                if (g.There) { Act(g, dt, on); if (g.Gone) continue; sing++; sx = g.F.X; sz = g.F.Z; double e = Math.Min(1, Math.Max(0, (g.T - .25) / .7)); y = .418 - .3 * e; z = .26 * e; }
                 Head.Add(M4.Mul(bodies[k], M4.T(0, y, z)));
+            }
+            if (sing >= 2 && Hyp(sx - CamX(), sz - CamZ()) < 12 && CamDist() < 45 && (rest -= dt) <= 0)   // two or more sing
+            {
+                rest = .42; int high = TUNE[note++ % TUNE.Length]; if (high > 0) { Beep(high, .4, .008, "sine"); Beep(high * .75, .4, .005, "sine"); }
             }
             Float(dt, t); St = Goers.Count > 0 || Wreaths.Count > 0 ? "on" : "off";
         }

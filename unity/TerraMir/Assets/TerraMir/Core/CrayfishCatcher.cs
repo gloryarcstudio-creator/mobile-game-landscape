@@ -99,40 +99,42 @@ namespace TerraMir.Core
             LampF = Math.Max(0, LampF - dt * .6); Hp += (low - Hp) * Math.Min(1, dt * 4); Hide(); Draw(dt, t, M, walks);
         }
 
+        bool Close => Hyp(F.X - CamX(), F.Z - CamZ()) < 14 && CamDist() < 38;
+
         // what it does now; false when the scene is over
         bool Act(double dt, double[] M, ref double low)
         {
             var f = F; U += dt; Life += dt; double e = Math.Min(1, U / Dur), k = e * e * (3 - 2 * e), bend = 0; string st = St;
             if (st == "set")
             {
-                bend = .5 * Math.Sin(Math.PI * e); Depth = 0; if (e > .5 && !Stands) { Stands = true; var p = Out(-.12, .28); Kx = p[0]; Kz = p[1]; }
+                bend = .5 * Math.Sin(Math.PI * e); Depth = 0; if (e > .5 && !Stands) { Stands = true; if (Close) Beep(300, .05, .01, "square", 250); var p = Out(-.12, .28); Kx = p[0]; Kz = p[1]; }
                 if (e >= 1) { Wade("wade", Out(.6, 0), 2); Yaw = A; }
             }
             else if (st == "wade" || st == "move" || st == "back")
             {
                 f.X = Sx + (Tx - Sx) * k; f.Z = Sz + (Tz - Sz) * k; low = st == "move" ? 1 : st == "wade" ? k : 1 - k; bend = st == "move" ? .4 : .15; Depth = low;
                 double dx = Tx - Sx, dz = Tz - Sz; if (Hyp(dx, dz) > .02) { double y = Math.Atan2(dx, dz); if (st == "move") y = A + Math.Max(-1.1, Math.Min(1.1, Wrap(y - A))); Yaw += Wrap(y - Yaw) * Math.Min(1, dt * 5); }
-                if ((Rip -= dt) <= 0 && sites.WaterAt(folk.CellOf(f))) { Rip = .55; Ripple?.Invoke(f.X, f.Z); }
+                if ((Rip -= dt) <= 0 && sites.WaterAt(folk.CellOf(f))) { Rip = .55; Ripple?.Invoke(f.X, f.Z); if (Close) Beep(220, .1, .004, "sawtooth", 120); }
                 if (e >= 1) { if (st == "back") { Next("pick", 1.2); Y0 = Yaw; } else Next("peer", 1 + Rand() * .8); }
             }
             else if (st == "peer") { low = 1; bend = .62; LampF = Math.Min(1, LampF + dt * 2); if (e >= 1) { Next("grab", .55); Tries++; } }
             else if (st == "grab")
             {
-                low = 1; bend = .62 + .25 * Math.Sin(Math.PI * Math.Min(1, e * 1.5)); if (e >= .4 && (U - dt) / Dur < .4) Ripple?.Invoke(f.X + Math.Sin(Yaw) * .22, f.Z + Math.Cos(Yaw) * .22);
-                if (e >= 1) { if (Rand() < .62 || Tries >= 3 && Catches == 0) { Hold = true; Next("lift", 1.3); } else Next("miss", .8); }
+                low = 1; bend = .62 + .25 * Math.Sin(Math.PI * Math.Min(1, e * 1.5)); if (e >= .4 && (U - dt) / Dur < .4) { Ripple?.Invoke(f.X + Math.Sin(Yaw) * .22, f.Z + Math.Cos(Yaw) * .22); if (Close) Beep(340, .08, .008, "sine", 160); }
+                if (e >= 1) { if (Rand() < .62 || Tries >= 3 && Catches == 0) { Hold = true; Next("lift", 1.3); if (Close) Beep(660, .08, .01, "triangle", 880); } else Next("miss", .8); }
             }
             else if (st == "lift") { low = 1 - k; bend = .62 * (1 - k); if (e >= 1) { Next("turn", .7); Y0 = Yaw; } }
             else if (st == "turn") { Yaw = Y0 + Wrap(ToBucket - Y0) * k; if (e >= 1) Next("toss", .5); }
             else if (st == "toss")
             {
-                bend = -.12 * Math.Sin(Math.PI * e); if (e >= .3 && Hold) { Hold = false; var p = At(M, .06, .27, .15); Flies = true; Fx = p[0]; Fy = p[1]; Fz = p[2]; Fu = 0; Fr = Rand() * 6; }
+                bend = -.12 * Math.Sin(Math.PI * e); if (e >= .3 && Hold) { Hold = false; var p = At(M, .06, .27, .15); Flies = true; Fx = p[0]; Fy = p[1]; Fz = p[2]; Fu = 0; Fr = Rand() * 6; if (Close) Beep(500, .05, .008, "triangle", 380); }
                 if (e >= 1) { Next("aim", .6); Y0 = Yaw; }
             }
             else if (st == "aim") { Yaw = Y0 + Wrap(A - Y0) * k; low = k; if (e >= 1) Look(); }
             else if (st == "miss") { low = 1; bend = .5; if (e >= 1) Look(); }
             else
             {
-                Depth = 0; bend = .55 * Math.Sin(Math.PI * e); Yaw = Y0 + Wrap(ToBucket - Y0) * Math.Min(1, k * 2); if (e > .5) Stands = false;
+                Depth = 0; bend = .55 * Math.Sin(Math.PI * e); Yaw = Y0 + Wrap(ToBucket - Y0) * Math.Min(1, k * 2); if (e > .5 && Stands) { Stands = false; if (Close) Beep(280, .05, .01, "square", 240); }
                 if (e >= 1) { if (!Home()) { End(); Cool = 200; return false; } return true; }
             }
             f.Rot = Yaw; wet = sites.WaterAt(folk.CellOf(f)); f.SitY = wet ? (WaterY() - .07 - land.StandY(f.X, f.Z)) * Depth : 0; f.RotX += (bend * (Reduced ? .6 : 1) - f.RotX) * Math.Min(1, dt * 6);
@@ -147,8 +149,8 @@ namespace TerraMir.Core
                 Fu += dt / .55; double e = Math.Min(1, Fu), by = land.StandY(Kx, Kz) + .075; fly = M4.Xyz(Fx + (Kx - Fx) * e, Fy + (by - Fy) * e + Math.Sin(Math.PI * e) * .22, Fz + (Kz - Fz) * e, Fr + e * 4, Fr + e * 7, 0, 1.6);
                 if (e >= 1)
                 {
-                    Flies = false; fly = null; Catches++;
-                    if (!Said && Hyp(f.X - CamX(), f.Z - CamZ()) < 14 && CamDist() < 38) { Said = true; Tell("crayfish1", "У берега с фонарём ловят раков — один уже в ведре"); }   // «Ночью у реки впервые ловили раков с фонарём»
+                    Flies = false; fly = null; Catches++; if (Close) { Beep(950, .03, .012, "square", 700); Beep(760, .03, .01, "square", 600, .06); }
+                    if (!Said && Close) { Said = true; Tell("crayfish1", "У берега с фонарём ловят раков — один уже в ведре"); }   // «Ночью у реки впервые ловили раков с фонарём»
                 }
             }
             var lamp = M4.Mul(M, M4.T(-.135 + .055 * Hp, .16 + .04 * Hp, .04 + .1 * Hp), M4.RX(-f.RotX + (m && walks ? Math.Sin(t * 5) * .12 : 0))); Lamp.Add(lamp); Core.Add(lamp);

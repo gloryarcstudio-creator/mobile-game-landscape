@@ -24,6 +24,7 @@ namespace TerraMir.Tests
                 if (q == 400) { rig.land.Obj[at[10]] = WindDecor.T_BELL; rig.land.ObjVersion++; }
             };
             rig.RunCrew(s, Rows, 1201, 20, 600, 40, () => new double[] { s.Strokes, s.Spun, s.Bells.Count, s.Bells.Values.Sum(b => b.A), s.Bells.Values.Sum(b => b.V), s.Bells.Values.Sum(b => (double)b.Left) }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(51, 0, 28509, 0, 91.8, 0.816, 0, 68);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

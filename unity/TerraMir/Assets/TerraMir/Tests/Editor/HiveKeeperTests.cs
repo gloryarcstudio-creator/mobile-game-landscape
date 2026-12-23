@@ -30,6 +30,7 @@ namespace TerraMir.Tests
                 if (q % 5 == 0) { var f = rig.folk.People[q / 5 % 5]; if (!s.Holds(f) && s.Wander(f)) due[f] = q + 10; }
             };
             rig.RunCrew(s, Rows, 1601, 10, 1000, 100, () => new double[] { s.Next, s.Visits, s.Combs, s.Puffs, smoke, s.Band.Count, rig.says }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(2, 0, 1400, 1800, 0.36, 0.02, 0, 4);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

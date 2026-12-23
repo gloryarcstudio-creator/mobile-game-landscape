@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Watermelon(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 308);
             rig.Run(s, Rows, 501, 5, 320, 20, () => new double[] { System.Array.IndexOf(Watermelon.STATES, s.St), s.Cool, s.U, s.Dur, s.Fx, s.Fz, s.Age, s.G, s.Kn, s.Bt, s.Spat, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(6, 5, 11840, 9770, 2.18, 0.351, 0, 16.6);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -92,6 +92,7 @@ namespace TerraMir.Core
                     double a = Rand() * 6.283, sp = .2 + Rand() * .5, up = 1.1 + Rand() * 1.1; if (Drops == null) continue;
                     Drops.Add(x + Math.Sin(a) * .05, y + .03, z + Math.Cos(a) * .05, Math.Sin(a) * sp, Math.Cos(a) * sp, y); Drops.List[Drops.List.Count - 1].Vy = up;
                 }
+            if (NearCam(c)) { Beep(240, .35, .03, "sine", 80); Beep(900, .14, .008, "triangle", 300, .03); }
             Dives++; if (ChronOnce == null || ChronOnce("swim1") || NearCam(c) && Rand() < .3) Say("Житель прыгает с мостков в воду");
         }
     }

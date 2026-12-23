@@ -81,12 +81,12 @@ namespace TerraMir.Core
             if (St == "set") { double k = e * e * (3 - 2 * e); f.X = Sx + (p[0] - Sx) * k; f.Z = Sz + (p[1] - Sz) * k; if (e >= 1) Next("staves", STAVES * .6); }
             else if (St == "staves")
             {
-                B.K = Math.Min(STAVES, U / .6); bend = .25; if (near && Math.Floor(B.K) > Math.Floor(B.K - dt / .6) && B.K < STAVES) Rand();   // the clack's pitch
+                B.K = Math.Min(STAVES, U / .6); bend = .25; if (near && Math.Floor(B.K) > Math.Floor(B.K - dt / .6) && B.K < STAVES) Beep(420 + Rand() * 80, .04, .006, "triangle", 300);
                 if (e >= 1) { B.K = STAVES; B.Hb = 0; Next("hoopB", 3.2); }
             }
             else if (St == "hoopB" || St == "hoopM")
             {
-                bool low = St == "hoopB"; int knocks = low ? 5 : 3; double q = U / Dur * knocks, one = Math.Min(1, q % 1 * 1.6), on = Math.Min(1, (Math.Floor(q) + one) / knocks); blow = Math.Sin(Math.PI * one); bend = low ? .45 : .3;
+                bool low = St == "hoopB"; int knocks = low ? 5 : 3; double q = U / Dur * knocks, one = Math.Min(1, q % 1 * 1.6), on = Math.Min(1, (Math.Floor(q) + one) / knocks); blow = Math.Sin(Math.PI * one); bend = low ? .45 : .3; if (near && q % 1 * 1.6 >= 1 && (q % 1 - dt / Dur * knocks) * 1.6 < 1) Beep(low ? 520 : 600, .05, .012, "square", 400);
                 if (low) { B.Hb = on; B.Splay = .2 * (1 - on); } else B.Hm = on;
                 if (e >= 1) { if (low) { B.Hb = 1; B.Splay = 0; B.Hm = 0; Next("hoopM", 2.2); } else { B.Hm = 1; Next("done", 1.6); } }
             }

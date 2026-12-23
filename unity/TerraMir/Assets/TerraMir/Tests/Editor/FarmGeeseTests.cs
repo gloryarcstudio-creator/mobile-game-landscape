@@ -19,6 +19,7 @@ namespace TerraMir.Tests
             var s = new FarmGeese(rig.land, rig.lands, rig.sites, rig.folk, hens);
             rig.Wire(s, 108); s.WaterY = () => .93; s.Pond = lilies.Enclosed;
             rig.RunCrew(s, Rows, 1801, 10, 9999, 10, () => new double[] { System.Array.IndexOf(FarmGeese.DOING, s.Now), s.Cool, s.T, s.Lx, s.Lz, s.Honk, s.Trips, s.Pi, s.Line, G(s, 0, 0), G(s, 0, 1), G(s, 0, 2), G(s, 0, 3), G(s, 0, 4), G(s, 1, 0), G(s, 1, 1), G(s, 1, 2), G(s, 1, 3), G(s, 1, 4), G(s, 2, 0), G(s, 2, 1), G(s, 2, 2), G(s, 2, 3), G(s, 2, 4), G(s, 3, 0), G(s, 3, 1), G(s, 3, 2), G(s, 3, 3), G(s, 3, 4), G(s, 4, 0), G(s, 4, 1), G(s, 4, 2), G(s, 4, 3), G(s, 4, 4) }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(40, 0, 17833.35671793, 14700.080780696, 5.16, 0.432, 3.88, 120);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -104,7 +104,8 @@ namespace TerraMir.Core
             bool Near(double r) => Hyp(Hx - CamX(), Hz - CamZ()) < r && CamDist() < 45;   // nearBy58
             if (Vis > .7 && Ran > 3 && ChronOnce != null && ChronOnce("ride1") && Near(14)) Say("По деревне проехал всадник");   // «По дорожкам поселения проехал всадник на гнедой лошади»
             if (!Near(13)) return;
-            if (Moves) { if ((Hoof -= dt) <= 0) { Hoof = .19; Rand(); } } else if ((Snort -= dt) <= 0) Snort = 4 + Rand() * 5;
+            if (Moves) { if ((Hoof -= dt) <= 0) { Hoof = .19; double q = 1 + Rand() * .1; Beep(610 * q, .035, .0055, "triangle", 420); Beep(520 * q, .035, .0045, "triangle", 380, .09); } }
+            else if ((Snort -= dt) <= 0) { Snort = 4 + Rand() * 5; Beep(150, .32, .009, "sawtooth", 95); }
         }
     }
 }

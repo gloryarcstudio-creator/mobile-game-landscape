@@ -80,7 +80,7 @@ namespace TerraMir.Core
         void Hit(int i)   // thrHit
         {
             Hits++; double lx = i != 0 ? -.04 : .04; for (int k = 0; k < 5; k++) { double x = (k - 2) * .06; if (i != 0 ? x <= .045 : x >= -.045) Flat[k] = Math.Min(1, Flat[k] + .05); }
-            Grain = Math.Min(1, Grain + .018); if (NearCam(C) && CamDist() < 38) { Rand(); Rand(); }   // the blow's pitch
+            Grain = Math.Min(1, Grain + .018); if (NearCam(C) && CamDist() < 38) { Beep(92 + Rand() * 20, .09, .016, "square", 60); Beep(380 + Rand() * 60, .03, .004, "sawtooth", 200); }
             if (Reduced) return;
             for (int q = 0; q < 5; q++)
             {

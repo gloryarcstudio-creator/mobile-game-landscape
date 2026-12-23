@@ -57,7 +57,7 @@ namespace TerraMir.Core
             if (v < 3 && (k.PuffT -= dt) <= 0) { k.PuffT = .35; Puffs++; if (NearCam(k.Hive) && body != null) { var m = M4.Mul(body, M4.T(.1, .31, .15)); Puff?.Invoke(m[12], m[13], m[14], 1.4); } }
             if (v >= 8 && !k.Taken)
             {
-                k.Taken = true; Combs++; carried[f] = t + Math.Max(1, k.Stay) + 10;
+                k.Taken = true; Combs++; if (NearCam(k.Hive)) Beep(700, .18, .01, "triangle", 900); carried[f] = t + Math.Max(1, k.Stay) + 10;
                 if (ChronOnce == null || ChronOnce("bee1") || NearCam(k.Hive) && Rand() < .5) Say("Пасечник достал из улья соты с мёдом");   // «Пасечник впервые достал из улья соты с мёдом»
             }
         }

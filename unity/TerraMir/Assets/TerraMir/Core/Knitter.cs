@@ -122,7 +122,7 @@ namespace TerraMir.Core
             if (St == "sit") { Sc = Math.Min(1, U / .6); f.SitY = .09 * Sc; if (U >= .6) { St = "knit"; U = 0; } }
             else if (St == "knit")
             {
-                f.SitY = .09; Scarf = Math.Min(.16, Scarf + dt * .004);
+                f.SitY = .09; Scarf = Math.Min(.16, Scarf + dt * .004); if (Math.Floor(U / .32) != Math.Floor((U - dt) / .32) && NearCam(C) && CamDist() < 36) Beep(3400, .012, .0015, "square", 3000);
                 if (h != null && Game == "" && Bats == 0 && U >= CatAt) { if (h.Ok && h.B == house && h.Hunt == null) { h.Yarn = true; Game = "go"; Cu = 0; } else { cat = null; After = 10; } }
                 if (h != null && Game != "")
                 {

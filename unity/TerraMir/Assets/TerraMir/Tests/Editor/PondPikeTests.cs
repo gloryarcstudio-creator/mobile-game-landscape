@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new PondPike(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 285); s.WaterY = () => .93; s.Pond = lilies.Enclosed;
             rig.RunCrew(s, Rows, 401, 4, 9999, 4, () => new double[] { System.Array.IndexOf(PondPike.STATES, s.St), s.Cool, s.St == "off" ? 0 : s.U, s.Clk, s.Rip, s.Dp, s.Sp.Count }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(4, 2, 11400, 7110, 0.73, 0.087, 0, 9);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

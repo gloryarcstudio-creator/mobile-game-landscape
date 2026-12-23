@@ -20,6 +20,7 @@ namespace TerraMir.Tests
             var s = new ShepherdHorn(rig.land, rig.lands, rig.sites, rig.folk, flock);
             rig.Wire(s, 119); flock.Rand = s.Rand; rig.Each = () => flock.Update(.05, t += .05);
             rig.Run(s, Rows, 501, 5, 500, 5, () => new double[] { System.Array.IndexOf(ShepherdHorn.STATES, s.St), s.Cool, s.U, s.W, s.Notes, s.Ni, s.Rep, s.Gt, s.Nt, s.Bob, s.Face, s.Ends, h[0].X, h[0].Z, h[0].Rot, h[0].Wait, h[1].X, h[1].Z, h[1].Rot, h[1].Wait, h[2].X, h[2].Z, h[2].Rot, h[2].Wait, h[3].X, h[3].Z, h[3].Rot, h[3].Wait }, 19, 1137, 2);
+            rig.Heard(72, 0, 90552, 0, 25.197, 0.522, 0, 216);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             double eve = 1; s.Eve = () => eve; s.Update(.05, t); eve = .1; int n = 0; while (s.St == "off" && n < 400) s.Update(.05, t + .05 * ++n);
             Assert.AreEqual("go", s.St, "in the morning, before its time"); Assert.Greater(n, 155); Assert.Less(n, 365);

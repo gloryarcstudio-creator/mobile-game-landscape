@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new HorseRider(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 95); s.Next1 = 1;
             rig.RunCrew(s, Rows, 2301, 10, 400, 25, () => new double[] { s.On, s.Next1, s.Vis, s.Here ? 1 : 0, s.Px, s.Pz, s.Way.Count, s.Pi, s.Moves ? 1 : 0, s.Wait, s.Ph, s.Amp, s.Fail, s.Ran, s.Hoof, s.Snort, s.Rides, s.Stops, s.Hx, s.Hy, s.Hz, s.Trail.Count }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(552, 0, 325953.489929668, 219580, 20.46, 2.776, 24.66, 1112);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

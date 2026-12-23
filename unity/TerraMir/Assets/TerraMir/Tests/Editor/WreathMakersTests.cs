@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new WreathMakers(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 175); s.CamDist = () => s.St == "joy" ? 33 : 35;   // the message needs the view within 34: a step nearer for that moment, nothing else asks
             rig.RunCrew(s, Rows, 421, 7, 420, 7, () => new double[] { System.Array.IndexOf(WreathMakers.STATES, s.St), s.Cool, s.U, s.W, s.Sx2[0], s.Sz2[0], s.Sx2[1], s.Sz2[1], s.Picked[0], s.Picked[1], s.Now[0], s.Now[1], s.Pu[0], s.Pu[1], s.Woven, s.Flowers.Count, s.Flowers.FindAll(o => o.St > 0).Count + s.Flowers.FindAll(o => o.St > 1).Count, s.Worn, s.Left }, 19, 927, 2, new[] { 0, 4 }, new[] { 927, 927 });
+            rig.Heard(0, 0, 0, 0, 0, 0, 0, 0);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             int n = 0; while (s.St != "off" && n < 2400) s.Update(.05, 41 + .05 * ++n);
             Assert.AreEqual("off", s.St); Assert.AreEqual(0, s.Worn); Assert.AreEqual(0, s.Bloom.N); Assert.Greater(n, 1500, "the wreaths stay on for 90 s");

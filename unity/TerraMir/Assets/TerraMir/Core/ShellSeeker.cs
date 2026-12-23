@@ -92,7 +92,7 @@ namespace TerraMir.Core
             else if (St == "bend")
             {
                 int k = Stop; var g = On(T3[k] + .08, SHELL); face = Math.Atan2(g[0] - f.X, g[1] - f.Z); tilt = .6 * SStep(0, .3, e) * (1 - SStep(.6, .88, e)) * (Reduced ? .6 : 1);
-                if (e >= .95 && k < 2 && Got < k + 1) Got = k + 1;
+                if (e >= .95 && k < 2 && Got < k + 1) { Got = k + 1; if (NearCam(C) && CamDist() < 38) Beep(1480, .045, .02, "triangle", 1150); }
                 if (e >= 1) { if (k < 2) Walk(k + 1); else Next("listen", 3.4); }
             }
             else if (St == "listen")
@@ -102,7 +102,7 @@ namespace TerraMir.Core
                 if (!Told && e > .5 && NearCam(C)) { Told = true; Tell("shell1", "Житель приложил к уху большую ракушку и слушает море"); }   // «Житель впервые собирал ракушки на берегу»
                 if (e >= 1) Next("store", .8);
             }
-            else if (St == "store" && e >= 1) { Got = 3; Walk(3); }
+            else if (St == "store" && e >= 1) { Got = 3; Walk(3); if (NearCam(C) && CamDist() < 38) Beep(1320, .05, .02, "triangle", 1000); }
             if (f != null && St != "go" && St != "home")
             {
                 if (face != null) f.Rot += Wrap(face.Value - f.Rot) * Math.Min(1, dt * 8);

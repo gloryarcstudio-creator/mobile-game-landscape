@@ -9,10 +9,12 @@ namespace TerraMir.Core
     public sealed class Synth
     {
         const int VOICES = 128, WAITING = 256; const double QUIET = .0001, MASTER = .6, EDGE = .8493;   // master.gain; Web Audio makes square and sawtooth so much softer
-        struct Voice { public bool On, Music; public int Shape; public double Start, F, Step, Dur, Vol, Rise, Fall, Env, Phase, End; public long Age; }
+        struct Voice { public bool On, Music; public int Shape, Tick; public double Start, F, Step, Dur, Vol, Rise, Fall, Env, Phase, End, Q; public Filter Band; }
+        const int RUSTLE = 4;                          // the shape of a noise whose band slides
         struct Filter
         {
             public double B0, B1, B2, A1, A2; double x1, x2, y1, y2;
+            public void Slide(double f, double q, double rate) { double w = 2 * Math.PI * Math.Min(.45, f / rate), al = Math.Sin(w) / (2 * q), a0 = 1 + al; B0 = al / a0; B1 = 0; B2 = -B0; A1 = -2 * Math.Cos(w) / a0; A2 = (1 - al) / a0; }
             public double Run(double x) { double y = B0 * x + B1 * x1 + B2 * x2 - A1 * y1 - A2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }
         }
 
@@ -22,13 +24,14 @@ namespace TerraMir.Core
         readonly Voice[] voices = new Voice[VOICES], waiting = new Voice[WAITING]; int nWaiting;
         readonly object gate = new object();
         long done;                                     // samples rendered
-        readonly float[] noise; int noiseAt; readonly double[] echo; int echoAt;
+        readonly float[] noise, rumble; int noiseAt; readonly double[] echo; int echoAt; readonly Random dice;
         Filter fWind, fRain, fSea, fMusic;
 
         public Synth(double rate, int seed = 628)
         {
             Rate = rate; var r = new Random(seed); noise = new float[(int)(rate * 2)]; for (int i = 0; i < noise.Length; i++) noise[i] = (float)(r.NextDouble() * 2 - 1);
-            echo = new double[(int)Math.Round(.37 * rate)]; fWind = Make(false, 380, .3); fRain = Make(true, 3000, .5); fSea = Make(true, 950, .7); fMusic = Make(false, 1900, 1);
+            rumble = new float[(int)(rate * 3)]; double low = 0; for (int i = 0; i < rumble.Length; i++) { low = low * .985 + (r.NextDouble() * 2 - 1) * .015; rumble[i] = (float)(low * 9); }   // stmBuf
+            dice = r; echo = new double[(int)Math.Round(.37 * rate)]; fWind = Make(false, 380, .3); fRain = Make(true, 3000, .5); fSea = Make(true, 950, .7); fMusic = Make(false, 1900, 1);
         }
 
         // Web Audio's biquad: a low pass, its Q in decibels, or a band pass
@@ -42,13 +45,16 @@ namespace TerraMir.Core
 
         public void Tone(double f, double dur, double vol, string type, double to, double delay) => Add(f, Now + delay, dur, vol, type, .01, to, false);
         public void Note(double f, double at, double dur, double vol, string type, double rise) => Add(f, at, dur, vol, type, rise, 0, true);
+        // scyNoise (step U629): a rustle, a splash or a blow, a dull noise played two and a half times as fast through a band that slides from f to `to`
+        public void Hiss(double f, double to, double dur, double vol, double q) => Add(f, Now, dur, vol, "rustle", dur * .3, to, false, q);
 
-        void Add(double f, double at, double dur, double vol, string type, double rise, double to, bool song)
+        void Add(double f, double at, double dur, double vol, string type, double rise, double to, bool song, double q = 3)
         {
             if (!(f > 0) || !(vol > QUIET)) return;
             dur = Math.Max(dur, rise + .002);
-            var v = new Voice { On = true, Music = song, Shape = type == "triangle" ? 1 : type == "square" ? 2 : type == "sawtooth" ? 3 : 0, Start = at, F = f, Dur = dur, Vol = vol, Rise = rise, Env = vol, End = dur + .03 };
+            var v = new Voice { On = true, Music = song, Shape = type == "triangle" ? 1 : type == "square" ? 2 : type == "sawtooth" ? 3 : type == "rustle" ? RUSTLE : 0, Q = q, Start = at, F = f, Dur = dur, Vol = vol, Rise = rise, Env = vol, End = dur + .03 };
             v.Step = to > 0 ? Math.Pow(to / f, 1 / (dur * Rate)) : 1; v.Fall = Math.Pow(QUIET / vol, 1 / ((dur - rise) * Rate));
+            if (v.Shape == RUSTLE) v.Phase = Math.Floor(dice.NextDouble() * 2 * Rate);   // where in the noise it begins
             lock (gate) if (nWaiting < WAITING) waiting[nWaiting++] = v;
         }
 
@@ -80,6 +86,13 @@ namespace TerraMir.Core
             return EDGE * (shape == 2 ? (p < .5 ? 1 : -1) + Edge(p, d) - Edge(h, d) : 2 * h - 1 - Edge(h, d));
         }
 
+        double Rustle(ref Voice v)
+        {
+            if (v.Tick++ % 32 == 0) v.Band.Slide(v.F, v.Q, Rate);
+            int k = (int)v.Phase; double a = rumble[k], b = rumble[k + 1 < rumble.Length ? k + 1 : 0], x = v.Band.Run(a + (b - a) * (v.Phase - k)); v.Phase += 2.5; if (v.Phase >= rumble.Length) v.Phase -= rumble.Length;
+            return x;
+        }
+
         // adds to data, the same in every channel
         public void Render(float[] data, int channels)
         {
@@ -93,8 +106,9 @@ namespace TerraMir.Core
                     double t = at - voices[k].Start; if (t < 0) continue;
                     if (t >= voices[k].End) { voices[k].On = false; continue; }
                     double a = QUIET, d = voices[k].F * one; if (t < voices[k].Rise) a += (voices[k].Vol - QUIET) * t / voices[k].Rise; else if (t < voices[k].Dur) { a = voices[k].Env; voices[k].Env *= voices[k].Fall; }
-                    double x = Wave(voices[k].Shape, voices[k].Phase, d) * a; if (voices[k].Music) song += x; else dry += x;
-                    voices[k].Phase += d; if (voices[k].Phase >= 1) voices[k].Phase -= 1; if (t < voices[k].Dur) voices[k].F *= voices[k].Step;
+                    bool rustle = voices[k].Shape == RUSTLE; double x = (rustle ? Rustle(ref voices[k]) : Wave(voices[k].Shape, voices[k].Phase, d)) * a; if (voices[k].Music) song += x; else dry += x;
+                    if (!rustle) { voices[k].Phase += d; if (voices[k].Phase >= 1) voices[k].Phase -= 1; }
+                    if (t < voices[k].Dur) voices[k].F *= voices[k].Step;
                 }
                 wind += (Wind - wind) * ease; rain += (Rain - rain) * ease; sea += (Sea - sea) * ease; music += (Music - music) * ease * .12;
                 double hiss = noise[noiseAt]; if (++noiseAt == noise.Length) noiseAt = 0;

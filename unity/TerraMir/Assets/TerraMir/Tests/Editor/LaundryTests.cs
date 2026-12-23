@@ -24,6 +24,7 @@ namespace TerraMir.Tests
                 f.Path = null; if (f.State == "walk") Assert.IsTrue(s.Arrive(f));
             };
             rig.Run(s, Rows, 601, 5, 600, 5, () => new double[] { System.Array.IndexOf(Laundry.STATES, s.St), s.Cool, s.U, s.X, s.Z, s.Ry, s.Side, s.W, s.Left, s.Since, s.Retry, s.Rain ? 1 : 0, s.Hung[0], s.Hung[1], s.Hung[2], s.Hung[3], s.Hung[4], s.K }, 19, 927, 0);
+            rig.Heard(10, 0, 13750, 0, 0.3, 0.03, 0, 30);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

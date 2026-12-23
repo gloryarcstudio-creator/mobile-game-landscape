@@ -76,10 +76,11 @@ namespace TerraMir.Core
             Folk.Person by = null;                     // the nearest who walks by in front of the bench
             if (chat) { double bd = 2.4; foreach (var f in folk.People) { if (f.State != "walk" || Band.Contains(f)) continue; double d = Hyp(f.X - X, f.Z - Z); if (d >= bd || (f.X - X) * Math.Sin(Ry) + (f.Z - Z) * Math.Cos(Ry) < -.2) continue; bd = d; by = f; } }
             if (by != null) { LookT = Math.Min(1, LookT + dt * 3); lookX = by.X; lookZ = by.Z; if (LookT >= 1 && Gossip < 0) Gossip = -2; }
-            else { LookT = Math.Max(0, LookT - dt * 2); if (Gossip == -2 && LookT < .5) { Gossip = u; Watched++; } }
+            else { LookT = Math.Max(0, LookT - dt * 2); if (Gossip == -2 && LookT < .5) { Gossip = u; Watched++; if (near) { Beep(330, .08, .009, "triangle", 470); Beep(350, .1, .009, "triangle", 520, .11); } } }
             if (Gossip >= 0 && u - Gossip > 2.4) Gossip = -1;
             double gos = Gossip >= 0 ? u - Gossip : -1; var cur = chat && gos < 0 && LookT < .3 ? Turns.Find(q => u >= q.T && u < q.T + q.D) : null;
-            foreach (var q in Turns) if (At(q.T) && gos < 0 && LookT < .3 && near) { Rand(); Rand(); Rand(); }   // the murmur's pitch
+            foreach (var q in Turns) if (At(q.T) && gos < 0 && LookT < .3 && near) for (int k = 0; k < 3; k++) Beep(185 + Rand() * 95, .07, .007, "triangle", 0, k * .12);
+            foreach (var q in Turns) if (q.Laugh && At(q.T + q.D - .7) && gos < 0 && near) for (int k = 0; k < 3; k++) Beep(430 - 20 * k, k == 2 ? .12 : .09, .01, "triangle", k == 2 ? 340 : 390 - 20 * k, k * .13);
             double end = cur != null ? cur.T + cur.D : 0, laugh = cur != null && cur.Laugh && u > end - .8 ? Math.Sin(Math.PI * Math.Min(1, (u - (end - .8)) / .8)) : 0;
             double slide = st == "set" ? SStep(0, .7, e) : 1, sit = st == "set" ? SStep(.3, 1, e) : st == "up" ? 1 - SStep(0, .5, e) : 1, fw = st == "up" ? .2 * SStep(0, .6, e) : 0;
             for (int q = 0; q < Band.Count; q++)

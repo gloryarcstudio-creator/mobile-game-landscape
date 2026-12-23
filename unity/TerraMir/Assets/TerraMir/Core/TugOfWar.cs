@@ -63,9 +63,9 @@ namespace TerraMir.Core
             {
                 double d = Sa - Sb; if (U > 6) d += (d >= 0 ? 1 : -1) * .04 * (U - 6);
                 double to = .25 * d + .09 * (hb - ha); V += (to - V) * Math.Min(1, dt * 3); M = Math.Max(-.6, Math.Min(.6, M + V * dt)); la = -.28 - .12 * ha; lb = -.28 - .12 * hb;
-                if ((Beat -= dt) <= 0) { Beat = 1.1; if (near && CamDist() < 36) Rand(); }   // the heave's pitch
+                if ((Beat -= dt) <= 0) { Beat = 1.1; if (near && CamDist() < 36) Beep(150 + Rand() * 20, .09, .008, "square", 110); }
                 if (!Said && near && U > 1.5) { Said = true; Tell("tug1", "Жители перетягивают канат: кто перетянет через черту?"); }   // «Жители впервые перетягивали канат»
-                if (Math.Abs(M) > .42 || U > 14) { Win = M >= 0 ? 1 : -1; Next("win", 3.2); }
+                if (Math.Abs(M) > .42 || U > 14) { Win = M >= 0 ? 1 : -1; Next("win", 3.2); if (near && CamDist() < 36) { Beep(520, .14, .012, "triangle", 700); Beep(660, .16, .012, "triangle", 880, .14); Beep(880, .22, .01, "triangle", 1050, .3); } }
             }
             else if (St == "win") { M += Win * Math.Max(0, .35 - U) * dt * 1.4; high = .2 - .18 * Math.Min(1, U / .5); slide = .35; if (U >= 3.2) Next("roll", .6); }
             else if (St == "roll") { rope = Math.Max(0, 1 - U / .6); high = .02; if (U >= .6) { End(); Cool = 200 + Rand() * 120; return; } }

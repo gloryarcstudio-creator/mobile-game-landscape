@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new NetMender(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 270);
             rig.Run(s, Rows, 3501, 20, 300, 250, () => new double[] { System.Array.IndexOf(NetMender.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Gy, s.Ry, s.Mx, s.Ox, s.Knots, s.Age, s.G, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(14, 0, 19171, 10800, 0.92, 0.048, 0.12, 28);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Conjurer(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 322);
             rig.RunCrew(s, Rows, 331, 5, 330, 5, () => new double[] { System.Array.IndexOf(Conjurer.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Sparks, s.Puffs, s.SpT, s.K, s.Said ? 1 : 0 }, 19, 927, 4, new[] { 0, 4, 2, 3 }, new[] { 927, 928, 926, 997 });
+            rig.Heard(14, 9, 36176, 21480, 8.25, 0.438, 0.25, 30.2);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

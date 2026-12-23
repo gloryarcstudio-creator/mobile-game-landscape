@@ -50,7 +50,7 @@ namespace TerraMir.Core
             }
             Bits.N = 0; foreach (var p in bits) Bits.Add(M4.Xyz(p.X, p.Y, p.Z, p.T * 9 + p.R, p.R, p.T * 7));
             if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 25; if (Ok() && Start(false)) Cool = 300; } return; }
-            var f = F; double m = Reduced ? .4 : 1;
+            var f = F; double m = Reduced ? .4 : 1; bool near = NearCam(C) && CamDist() < 38 && !Reduced;
             if (St == "home")
             {
                 Age += dt; if (Gone || f.Rest || f.JobKind != null || f.CarryR != null || f.Load || f.State == "work" || Age > 10) G -= dt * 2;
@@ -67,13 +67,13 @@ namespace TerraMir.Core
             {
                 f.X = X; f.Z = Z; face = faceW; Sg = 1; double v = U / .7, w = v - Math.Floor(v), s = SStep(.1, .8, w); int ks = Math.Min(7, (int)Math.Floor(v)), side = ks % 2 != 0 ? -1 : 1; tilt = .06 * m;
                 stone = new[] { -.02 - .25 * s, .005 + side * .014 + side * .004 * Math.Sin(Math.PI * Math.Min(1, w * 1.2)), .01 + .04 * s * s };
-                if (ks != Zh && w > .1) Zh = ks;
+                if (ks != Zh && w > .1) { Zh = ks; if (near) Hiss(2600, 5200, .28, .035, 4); }
                 if (e >= 1) Next("test", 1.2);
             }
             else if (st == "test")
             {
                 face = faceW; tilt = (.16 * SStep(0, .3, e) * (1 - SStep(.55, .7, e)) + (e > .7 ? Math.Max(0, Math.Sin((e - .7) / .3 * Math.PI * 2)) * .15 : 0)) * m;
-                if (!Said && e > .75 && NearCam(C)) { Said = true; Tell("scy1", "Житель правит косу: вжик-вжик"); }   // «Житель впервые правил косу бруском»
+                if (!Said && e > .75 && NearCam(C)) { Said = true; if (near) Beep(1568, .14, .01, "triangle"); Tell("scy1", "Житель правит косу: вжик-вжик"); }   // «Житель впервые правил косу бруском»
                 if (e >= 1) Next("ready", .5);
             }
             else if (st == "ready") { face = faceF; mode = "mow"; phi = .85 * SStep(0, 1, e); lift = .06 * (1 - e); if (e >= 1) { Next("mow", 3.6); Sx = f.X; Sz = f.Z; Sw = -1; } }
@@ -82,7 +82,7 @@ namespace TerraMir.Core
                 face = faceF; mode = "mow"; double v = U / 1.2; int ks = Math.Min(2, (int)Math.Floor(v)); double w = Math.Min(1, v - ks), sw = SStep(0, .55, w), back = SStep(.62, 1, w);
                 phi = .85 - 1.75 * sw + 1.75 * back; lift = back > 0 && back < 1 ? .05 * Math.Sin(Math.PI * back) : 0; tilt = .12 * Math.Sin(Math.PI * sw) * m;
                 double stp = .08 * (ks + SStep(.6, 1, w)); f.X = Sx + Fx * stp; f.Z = Sz + Fz * stp;
-                if (ks != Sw && w > .15) Sw = ks;
+                if (ks != Sw && w > .15) { Sw = ks; if (near) Hiss(1400, 700, .38, .04, 1.5); }
                 if (!Reduced && w > .2 && w < .5 && Rand() < dt * 40 && bits.Count < NB)
                 {
                     double a = faceF + phi, sa = Math.Sin(a), ca = Math.Cos(a), bx = f.X + sa * .3 - ca * .15, bz = f.Z + ca * .3 + sa * .15, gy = land.StandY(bx, bz);

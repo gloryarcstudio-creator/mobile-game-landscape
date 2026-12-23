@@ -63,7 +63,7 @@ namespace TerraMir.Core
                 bool fill = St == "fill"; U += dt; f.Rot = Math.Atan2((fill ? Wx : house.I + 1) - f.X, (fill ? Wz : house.J + 1) - f.Z); f.RotX = Reduced ? 0 : .28 * Math.Sin(Math.Min(1, U / (fill ? 2.6 : 1.6)) * Math.PI);
                 if (fill)
                 {
-                    if (U > 1.2) Full = true;
+                    if (U > 1.2 && !Full) { Full = true; if (NearCam(CellAt(f.X, f.Z))) { Beep(420, .25, .012, "sine", 260); Beep(520, .2, .008, "sine", 330, .15); } }
                     if (U > 2.6)
                     {
                         f.RotX = 0; var b = house; var way = folk.BfsPath(folk.CellOf(f), x => { int i = x % land.W, j = x / land.W; return i >= b.I - 1 && i <= b.I + 2 && j >= b.J - 1 && j <= b.J + 2 && land.Bld[x] == 0 && land.Heights[x] >= 2; });
@@ -71,7 +71,7 @@ namespace TerraMir.Core
                         St = "carry"; W = 0; folk.Send(f, way, Hook);
                     }
                 }
-                else { if (U > .8) Full = false; if (U > 1.6) { Finish(true); return; } }
+                else { if (U > .8 && Full) { Full = false; if (NearCam(CellAt(f.X, f.Z))) Beep(300, .35, .01, "triangle", 180); } if (U > 1.6) { Finish(true); return; } }
             }
             var m = M4.Yxz(gx, gy, gz, f.RotX * .6, f.Rot, walking && !Reduced ? Math.Sin(t * 7.5 + f.Ph) * .07 : 0);   // on the shoulders
             Hide(); Yoke.Add(m); if (Full) Water.Add(m);

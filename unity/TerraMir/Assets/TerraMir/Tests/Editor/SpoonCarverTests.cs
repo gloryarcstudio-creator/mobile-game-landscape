@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new SpoonCarver(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 261);
             rig.Run(s, Rows, 3501, 5, 400, 250, () => new double[] { System.Array.IndexOf(SpoonCarver.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Gy, s.Ry, s.Ph, s.Strokes, s.Age, s.G, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(24, 0, 37985.034634965, 14820, 2.04, 0.0885, 0.12, 92);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

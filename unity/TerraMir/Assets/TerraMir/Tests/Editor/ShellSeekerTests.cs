@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new ShellSeeker(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 274); s.WaterY = () => .93;
             rig.Run(s, Rows, 661, 5, 440, 20, () => new double[] { System.Array.IndexOf(ShellSeeker.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ax, s.Az, s.Wx, s.Wz, s.Bs, s.Stop, s.Got, s.Ph, s.Age, s.G, s.Bg, s.K, s.Said ? 1 : 0, s.Told ? 1 : 0 }, 19, 1627, 2, 1626);
+            rig.Heard(3, 0, 4280, 3300, 0.14, 0.06, 0, 6);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

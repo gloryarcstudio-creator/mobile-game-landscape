@@ -87,7 +87,7 @@ namespace TerraMir.Core
                 if (b.Left > 0 && (b.Wait -= dt) <= 0)
                 {
                     b.Left--; b.Wait = 1.7; b.V += (b.A > 0 ? -1 : 1) * (Reduced ? .9 : 2.3); Strokes++;
-                    if (Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 22 && CamDist() < 45) Tell("bell1", "Наступает вечер: звонит колокол");
+                    if (Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 22 && CamDist() < 45) { Beep(262, 2.6, .03, "sine"); Beep(629, 1.7, .011, "sine"); Beep(786, 1.1, .007, "triangle"); Tell("bell1", "Наступает вечер: звонит колокол"); }
                 }
                 b.V += (-16 * b.A - 1.1 * b.V) * dt; b.A += b.V * dt; if (Math.Abs(b.A) < .002 && Math.Abs(b.V) < .01) b.A = b.V = 0;
                 Swing.Add(M4.Mul(Foot(c, 0), M4.RY(folk.DecRot(c)), M4.T(0, .7, 0), M4.RX(b.A)));

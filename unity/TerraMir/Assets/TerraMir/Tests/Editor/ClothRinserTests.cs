@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new ClothRinser(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 116); int rings = 0; s.WaterY = () => .93; s.Ripple = (x, z) => rings++;
             rig.Run(s, Rows, 381, 4, 380, 4, () => new double[] { System.Array.IndexOf(ClothRinser.STATES, s.St), s.Cool, s.U, s.A, s.W, s.Beats, s.Rinses, s.K }, 19, 1000, 0);
+            rig.Heard(13, 0, 3800, 2260, 1.82, 0.265, 0, 13);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.Greater(rings, s.Rinses, "rings on the water");
         }

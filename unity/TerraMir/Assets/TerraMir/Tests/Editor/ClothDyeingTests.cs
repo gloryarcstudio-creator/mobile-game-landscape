@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new ClothDyeing(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 335); s.WindA = () => .7;
             rig.Run(s, Rows, 1521, 10, 640, 80, () => new double[] { System.Array.IndexOf(ClothDyeing.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Dp, s.Hung[0], s.Hung[1], s.Hung[2], s.Next1[0], s.Next1[1], s.Next1[2], s.Puddle[0], s.Puddle[1], s.Puddle[2], s.Falling, s.K, s.Said ? 1 : 0 }, 19, 927, 0);
+            rig.Heard(0, 3, 7200, 2700, 0.84, 0.105, 0, 1.8);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

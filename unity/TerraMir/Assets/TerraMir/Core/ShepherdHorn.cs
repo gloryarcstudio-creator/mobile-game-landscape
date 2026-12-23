@@ -15,6 +15,7 @@ namespace TerraMir.Core
         protected override string Hook => "shep";
         // SHP_TUNE: how long each note lasts, minus: a rest
         static readonly double[] TUNE = { .35, .18, .18, .35, .35, .7, -.5, .25, .25, .5, .25, .25, .9, -.9, .3, .2, .2, .3, .3, 1 };
+        static readonly int[] PITCH = { 880, 988, 880, 740, 659, 587, 0, 740, 880, 988, 880, 740, 880, 0, 1175, 988, 880, 740, 880, 587 };
         static readonly int[][] ROUND = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 }, new[] { 1, 1 }, new[] { 1, -1 }, new[] { -1, 1 }, new[] { -1, -1 } };
         public double Dawn = -1, WasEve, Gt, Nt, Bob, Face, Ends; public int Notes, Ni, Rep;   // to the dawn's try (−1: none); the evening last frame; to the next call and note; the horn's swing; the way to the herd; when it is over; notes played, the one that comes, the tunes played
         Building home; readonly List<Sheep> herd = new List<Sheep>(); readonly Flock flock; bool told;
@@ -103,7 +104,7 @@ namespace TerraMir.Core
                 f.RotX = -.07; if ((Gt -= dt) <= 0) { Gt = 2; Come(); }
                 if ((Nt -= dt) <= 0)
                 {
-                    double q = TUNE[Ni]; if (q > 0) { Notes++; Bob = 1; }
+                    double q = TUNE[Ni]; if (q > 0) { Notes++; Bob = 1; if (NearCam(C)) { Beep(PITCH[Ni], q * .95, .012, "triangle"); Beep(PITCH[Ni] * 2, q * .9, .0025, "sawtooth"); } }
                     Nt += Math.Abs(q); if (++Ni >= TUNE.Length) { Ni = 0; Nt += 1.2; if (++Rep >= 2) Ends = U + 1.6; }
                 }
                 Bob = Math.Max(0, Bob - dt * 5);

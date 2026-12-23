@@ -21,6 +21,7 @@ namespace TerraMir.Tests
                 int c = f.Path[f.Path.Count - 1]; f.X = c % rig.land.W + .5; f.Z = c / rig.land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f));
             };
             rig.Run(s, Rows, 421, 5, 420, 5, () => new double[] { System.Array.IndexOf(HatChase.STATES, s.St), System.Array.IndexOf(HatChase.HAT, s.Hs), s.Cool, s.U, s.W, s.Dir, s.Hx, s.Hy, s.Hz, s.Rl, s.Arr ? 1 : 0, s.Picks }, 19, 1067, 2);
+            rig.Heard(3, 0, 1960, 1680, 0.7, 0.026, 0.15, 5);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             int n = 0; while (s.St != "off" && n < 900) s.Update(.05, 41 + .05 * ++n);
             Assert.AreEqual("off", s.St); Assert.AreEqual(0, s.Hat.N); Assert.Greater(n, 100, "the hat stays on for a while");

@@ -68,6 +68,7 @@ namespace TerraMir.Core
             if (St == "stop")
             {
                 U += dt; Rock = Math.Sin(U * 5) * .025 * Math.Min(1, U * 3) * (Reduced ? .4 : 1);
+                if (Math.Floor(U / 1.1) != Math.Floor((U - dt) / 1.1) && Hyp(f.X - CamX(), f.Z - CamZ()) < 12 && CamDist() < 36) { Beep(1900, .03, .003, "triangle", 1700); Beep(2300, .03, .0025, "triangle", 2100, .08); }
                 if (!Said && U > 1 && Hyp(f.X - CamX(), f.Z - CamZ()) < 12 && CamDist() < 36) { Said = true; Tell("pram1", "Житель катает по дорожкам детскую коляску"); }   // «По деревне впервые прогулялись с детской коляской»
                 if (U >= Dur) { Rock = 0; I++; if (!Leg()) { St = "park"; U = 0; } }
             }

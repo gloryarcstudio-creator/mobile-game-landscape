@@ -36,6 +36,7 @@ namespace TerraMir
         void OnDestroy() { if (Now == this) Now = null; }
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
+        void Hiss(double f, double to, double dur, double vol, double q) { if (on) synth?.Hiss(f, to, dur, vol, q); }
 
         // what the residents and the player do
         void Events()
@@ -48,6 +49,7 @@ namespace TerraMir
         void Voices(LandView v)
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
+            foreach (var s in v.Scenes) { s.Tone = Play; s.Rustle = Hiss; }   // the residents' scenes (step U629)
             if (v.Anteaters != null) v.Anteaters.Tone = t; if (v.ApiaryBees != null) v.ApiaryBees.Tone = t; if (v.Armadillos != null) v.Armadillos.Tone = t;
             if (v.Baobab != null) v.Baobab.Tone = t; if (v.Barracudas != null) v.Barracudas.Tone = t; if (v.BeeEaters != null) v.BeeEaters.Tone = t;
             if (v.Beekeeper != null) v.Beekeeper.Tone = t; if (v.BlackHeron != null) v.BlackHeron.Tone = t; if (v.Brood != null) v.Brood.Tone = t;

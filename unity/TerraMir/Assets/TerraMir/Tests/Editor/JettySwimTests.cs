@@ -28,6 +28,7 @@ namespace TerraMir.Tests
                 }
             };
             rig.RunCrew(s, Rows, 701, 10, 60, 10, () => new double[] { s.Dives, rings, at, d.Count, Of(d, p => p.X + p.Z), Of(d, p => p.Y), Of(d, p => p.Vx + p.Vz), Of(d, p => p.Vy), two[0].Wait, two[0].SwP, two[0].SwT, two[0].SwR, two[0].SwA, two[0].Rest ? 1 : 0, two[0].X, two[0].Z, two[0].Rot, two[0].RotX, two[0].SitY, two[1].Wait, two[1].SwP, two[1].SwT, two[1].SwR, two[1].SwA, two[1].Rest ? 1 : 0, two[1].X, two[1].Z, two[1].Rot, two[1].RotX, two[1].SitY }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(4, 0, 2280, 760, 0.98, 0.076, 0.06, 6);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.IsFalse(rig.folk.Resting.ContainsKey(C), "the jetty is free again");
         }

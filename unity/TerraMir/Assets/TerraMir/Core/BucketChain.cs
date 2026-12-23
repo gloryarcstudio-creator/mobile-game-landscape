@@ -82,6 +82,7 @@ namespace TerraMir.Core
             foreach (var f in Band) f.Wait = 99;
             U += dt; string st = St; double u = U, e = Math.Min(1, u / Dur), m = Reduced ? .4 : 1, yu = Math.Atan2(Ux, Uz), g = st == "set" ? SStep(.2, 1, e) : st == "fade" ? 1 - e : 1; Hide();
             if (st == "fade" && e >= 1) { End(); return; }
+            bool near = NearCam(C) && CamDist() < 38; if (st == "cheer" && near && u - dt <= 0) { Beep(523, .14, .012, "triangle", 660); Beep(659, .16, .012, "triangle", 830, .14); Beep(784, .22, .01, "triangle", 1050, .3); }
             double[] turn = new double[4], lean = { .08, .08, .08, .08 };   // −1 toward the water … +1 toward the barrel
             if (st == "chain")
             {
@@ -89,6 +90,8 @@ namespace TerraMir.Core
                 for (int i = 0; i < BUCKETS; i++)
                 {
                     double q = u - i * 1.7, full = 1, tilt = 0, size = 1; if (q < 0) break;
+                    if (near && Due(i * 1.7 + .35, dt)) Hiss(900, 500, .3, .03, 1.2);        // into the water,
+                    if (near && Due(i * 1.7 + 3.67, dt)) Hiss(1400, 700, .7, .03, .8);       // into the barrel
                     double[] at;
                     if (q < .8)
                     {
@@ -112,7 +115,7 @@ namespace TerraMir.Core
                     var M = M4.Mul(M4.T(at[0], at[1] - .045, at[2]), M4.RY(yu), M4.RX(tilt), M4.S(size, size, size)); Bucket.Add(M); Full.Add(M4.Mul(M, M4.T(0, .076, 0), M4.S(full, 1, full)));
                 }
                 Fill = Math.Min(1, poured / (double)BUCKETS);
-                if (!Said && u > 2 && NearCam(C) && CamDist() < 38) { Said = true; Tell("vdr1", "Жители передают вёдра по цепочке и наполняют бочку"); }   // «Жители впервые передавали вёдра по цепочке»
+                if (!Said && u > 2 && near) { Said = true; Tell("vdr1", "Жители передают вёдра по цепочке и наполняют бочку"); }   // «Жители впервые передавали вёдра по цепочке»
                 if (e >= 1) { Next("cheer", 1.8); Fill = 1; }
             }
             // the residents: to their spots, facing the camera's side, turning after the buckets, bending, hopping when the barrel is full

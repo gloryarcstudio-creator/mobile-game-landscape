@@ -60,18 +60,20 @@ namespace TerraMir.Core
         public override void Update(double dt, double t)
         {
             if (Waiting(dt)) return;
+            bool near = NearCam(C) && CamDist() < 38 && !Reduced;
             var f = F; double m = Reduced ? .4 : 1, e = Math.Min(1, U / Dur), tilt = 0, grow = St == "set" ? SStep(0, .7, e) : 1, hole = Ry + Math.Atan2((.075 - AT) * Mx, BACK); double? face = null; double[] R = Np(AT, 0), needle = null;
             if (St == "set") { Step(R, SStep(0, 1, e)); face = hole; if (e >= 1) { Next("mend", HOLE.Count * KNOT); Knots = 0; } }
             else if (St == "mend")
             {
                 Stand(R); var q = HOLE[Math.Min(HOLE.Count - 1, (int)Math.Floor(U / KNOT))]; double v = U / KNOT % 1, a = v * Math.PI * 4, r = .022 * (1 - SStep(.75, .85, v)); face = hole + Math.Sin(v * Math.PI * 2) * .08 * m; tilt = (.1 + .04 * Math.Sin(v * Math.PI * 4)) * m;
-                needle = new[] { q.Mid + Math.Cos(a) * r + .01, q.High + Math.Sin(a) * r - .02, BACK + .025, Math.Sin(a) * .6 }; Knots = Math.Max(Knots, Math.Min(HOLE.Count, (int)Math.Floor(U / KNOT + .15)));
+                needle = new[] { q.Mid + Math.Cos(a) * r + .01, q.High + Math.Sin(a) * r - .02, BACK + .025, Math.Sin(a) * .6 }; int had = Knots; Knots = Math.Max(Knots, Math.Min(HOLE.Count, (int)Math.Floor(U / KNOT + .15)));
+                if (Knots > had && near) Beep(1250 + Knots * 30, .05, .003, "triangle", 900);
                 if (e >= 1) { Knots = HOLE.Count; Next("check", 1.4); }
             }
             else if (St == "check")
             {
                 double k = SStep(0, .35, e); var b = Np(AT + .02, .13); Stand(new[] { R[0] + (b[0] - R[0]) * k, R[1] + (b[1] - R[1]) * k }); face = Ry + Math.Atan2(-(AT + .02) * Mx, BACK - .13); tilt = (e > .4 ? Math.Max(0, Math.Sin((e - .4) / .6 * Math.PI * 2)) * .18 : 0) * m;
-                if (!Said && e > .45 && NearCam(C)) { Said = true; Tell("nets1", "Житель залатал дыру в рыболовной сети"); }   // «Житель впервые залатал рыболовную сеть»
+                if (!Said && e > .45 && NearCam(C)) { Said = true; if (near) { Beep(784, .12, .006, "triangle"); Beep(1047, .2, .006, "triangle", 0, .12); } Tell("nets1", "Житель залатал дыру в рыболовной сети"); }   // «Житель впервые залатал рыболовную сеть»
                 if (e >= 1) Leave();
             }
             Bend(f, face, 0, tilt, dt);

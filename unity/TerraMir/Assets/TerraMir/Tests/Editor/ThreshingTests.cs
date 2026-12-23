@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new Threshing(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 213); s.Phase = () => .7; s.WindA = () => .7; s.Meadow = flock.Land;
             rig.RunCrew(s, Rows, 701, 5, 9999, 5, () => new double[] { System.Array.IndexOf(Threshing.STATES, s.St), s.Cool, s.St == "off" ? 0 : s.U, s.On ? 1 : 0, s.Age, s.G, s.Lay, s.Grain, s.Straw, s.Hits, s.Flat[0], s.Flat[1], s.Flat[2], s.Flat[3], s.Flat[4], s.Beat[0], s.Beat[1] }, 19, 927, 2, new[] { 0, 4 }, new[] { 927, 927 });
+            rig.Heard(58, 0, 14603.28191065, 7540, 3.48, 0.58, 0, 203);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

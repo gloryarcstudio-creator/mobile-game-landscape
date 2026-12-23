@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new SeineFishing(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 188); s.WaterY = () => .9332741377039453; int leaps = 0; s.Leap = (x, z, x1, z1, h) => leaps++;
             rig.RunCrew(s, Rows, 421, 4, 420, 4, () => new double[] { System.Array.IndexOf(SeineFishing.STATES, s.St), s.Cool, s.U, s.A, s.X, s.Z, s.Nt, s.Leaps, s.Caught, s.Bx, s.Bz, s.Got, s.Lying, s.K, s.Said ? 1 : 0 }, 19, 791, 2, new[] { 0, 4 }, new[] { 861, 721 });
+            rig.Heard(20, 0, 11017, 8148, 1.56, 0.097, 0.14, 47);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.AreEqual(s.Leaps, leaps); Assert.AreEqual(8, leaps, "the fish in the net");
         }

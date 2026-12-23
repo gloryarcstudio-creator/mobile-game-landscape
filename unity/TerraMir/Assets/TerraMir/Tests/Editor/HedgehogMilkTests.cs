@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new HedgehogMilk(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 309); s.Eve = () => .5;
             rig.Run(s, Rows, 541, 5, 360, 20, () => new double[] { System.Array.IndexOf(HedgehogMilk.STATES, s.St), s.Cool, s.U, s.Dur, s.Fx, s.Fz, s.Age, s.G, s.Lvl, s.Px, s.Pz, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(14, 1, 38900, 31150, 0.61, 0.123, 0, 18);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

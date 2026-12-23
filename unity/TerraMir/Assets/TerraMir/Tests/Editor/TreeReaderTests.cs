@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new TreeReader(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 311);
             rig.Run(s, Rows, 641, 5, 400, 20, () => new double[] { System.Array.IndexOf(TreeReader.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Dx, s.Dz, s.Age, s.G, s.K, s.Said ? 1 : 0 }, 19, 856, 0);
+            rig.Heard(2, 6, 10800, 6940, 3.14, 0.177, 0, 12.6);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

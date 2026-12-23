@@ -100,7 +100,7 @@ namespace TerraMir.Core
             {
                 f.X = X; f.Z = Z; face = fa; double ph = U / 1.2, v = ph - Math.Floor(ph); int i = (int)Math.Floor(ph);
                 tilt = v < .6 ? -.16 * SStep(0, .3, v) * m : -.16 * (1 - SStep(.6, 1, v)) * m; sit = v < .6 ? .03 * SStep(0, .3, v) : .03 * (1 - SStep(.6, 1, v));
-                if (v >= .55 && Twigs < i + 1 && i < 6) { Twigs = i + 1; if (Close(C)) Rand(); }
+                if (v >= .55 && Twigs < i + 1 && i < 6) { Twigs = i + 1; if (Close(C)) Beep(1900 + Rand() * 300, .03, .004, "triangle"); }
                 if (v >= .55 && v < .95 && i < 6)
                 {
                     double k = (v - .55) / .4, cx = f.X + Math.Sin(fa) * .1, cz = f.Z + Math.Cos(fa) * .1, cy = Ty + .55 * Ts; var H = Hand(f);
@@ -108,11 +108,11 @@ namespace TerraMir.Core
                 }
                 if (e >= 1) { Twigs = 6; Next("tie", 1.6); }
             }
-            else if (St == "tie") { f.X = X; f.Z = Z; face = fa + .6; tilt = .12 * m; if (Beat(.4, dt) && Close(C)) Rand(); if (e >= 1) { Next("carry", 1); W = 0; Arr = false; folk.Send(f, way2, Hook); } }
+            else if (St == "tie") { f.X = X; f.Z = Z; face = fa + .6; tilt = .12 * m; if (Beat(.4, dt) && Close(C)) Beep(700 + Rand() * 120, .03, .003, "triangle"); if (e >= 1) { Next("carry", 1); W = 0; Arr = false; folk.Send(f, way2, Hook); } }
             else if (St == "rack")
             {
                 double k = SStep(0, .4, e); f.X = Sx + (bx - Sx) * k; f.Z = Sz + (bz - Sz) * k; face = bf; tilt = .25 * Math.Sin(Math.PI * SStep(.3, 1, e)) * m;
-                if (Beat(.35, dt) && e > .3 && Close(R)) Rand(); if (e >= 1) Next("hang", 2);
+                if (Beat(.35, dt) && e > .3 && Close(R)) Beep(240 + Rand() * 40, .04, .006, "triangle"); if (e >= 1) Next("hang", 2);
             }
             else if (St == "hang")
             {

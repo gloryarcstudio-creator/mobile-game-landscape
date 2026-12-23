@@ -98,6 +98,8 @@ namespace TerraMir.Core
             if (Past(k * T + .9)) Dp = 0;
             if (Past(k * T + 7.6)) { Hung[k] = 0; Next1[k] = 0; }
             for (int q = 0; q < 3; q++)
+                if (Past(q * T + 2.35) && NearCam(C) && CamDist() < 38) Hiss(2400, 900, .28, .035, .6);
+            for (int q = 0; q < 3; q++)
                 if (Past(q * T + 2.35))
                     for (int j = 0; j < 6; j++) { double lx = VX[q] + (Rand() - .5) * .06, lz = VZ + (Rand() - .5) * .06, up = .7 + Rand() * .5; Drip(lx, LQ + .01, lz, WET[q], LQ, -1, up, .25); }
             if (who)

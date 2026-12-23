@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new TugOfWar(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 170);
             rig.RunCrew(s, Rows, 461, 5, 460, 5, () => new double[] { System.Array.IndexOf(TugOfWar.STATES, s.St), s.Cool, s.U, s.X, s.Z, s.Ry, s.M, s.V, s.Sa, s.Sb, s.Pa, s.Pb, s.Win, s.Beat, s.K, s.Said ? 1 : 0 }, 19, 927, 4, new[] { 0, 4, 2, 3 }, new[] { 927, 927, 928, 926 });
+            rig.Heard(14, 0, 3800.086848876, 3840, 1.51, 0.122, 0.44, 39);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new BucketChain(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 319); s.WaterY = () => .93;
             rig.RunCrew(s, Rows, 381, 5, 380, 5, () => new double[] { System.Array.IndexOf(BucketChain.STATES, s.St), s.Cool, s.U, s.Dur, s.Wx, s.Wz, s.Ux, s.Uz, s.Vx, s.Vz, s.Cs, s.Fill, s.K, s.Said ? 1 : 0 }, 19, 1000, 4, new[] { 2, 0, 4, 3 }, new[] { 1000, 1000, 999, 999 });
+            rig.Heard(3, 12, 15766, 9740, 6.52, 0.394, 0.44, 18);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -71,7 +71,7 @@ namespace TerraMir.Core
                 U += dt; f.Rot = A; double ph = U % 1.3; f.RotX = !Reduced && ph > .7 && ph < 1.15 ? .16 * Math.Sin(Math.PI * (ph - .7) / .45) : 0;
                 if (U >= Nt)
                 {
-                    Nt += 1.3; Throw(f);
+                    Nt += 1.3; Throw(f); if (NearCam(C)) Beep(900, .05, .004, "triangle", 600);
                     if (!Said && NearCam(C)) { Said = true; if (ChronOnce == null || ChronOnce("duckfeed1") || t - toldAt > 240) { toldAt = t; Say("Житель кормит уток хлебом"); } }   // «Житель впервые покормил уток хлебом с берега»
                     if (Thrown >= NC) { St = "watch"; U = 0; }
                 }
@@ -100,7 +100,7 @@ namespace TerraMir.Core
                     {
                         var d = ducks.List[o.Duck];
                         if (!d.Ok) { After[o.Duck] = -1; o.Duck = -1; }
-                        else { d.Tx = o.X; d.Tz = o.Z; d.Wait = 2; if (Hyp(d.X - o.X, d.Z - o.Z) < .1) { o.St = 3; After[o.Duck] = -1; Dab[o.Duck] = .6; Eaten++; if (Rings.Count < NC * 2) Rings.Add(new[] { o.X, o.Z, .2 }); } }
+                        else { d.Tx = o.X; d.Tz = o.Z; d.Wait = 2; if (Hyp(d.X - o.X, d.Z - o.Z) < .1) { o.St = 3; After[o.Duck] = -1; Dab[o.Duck] = .6; Eaten++; if (NearCam(C)) { Beep(430, .07, .014, "square", 300); Beep(400, .08, .012, "square", 280, .12); } if (Rings.Count < NC * 2) Rings.Add(new[] { o.X, o.Z, .2 }); } }
                     }
                     if (o.Fl > 10 && o.St == 1) { o.St = 2; o.T = 0; if (o.Duck >= 0) { After[o.Duck] = -1; o.Duck = -1; } }
                 }

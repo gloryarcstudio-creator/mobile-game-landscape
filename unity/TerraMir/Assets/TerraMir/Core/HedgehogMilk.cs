@@ -57,7 +57,7 @@ namespace TerraMir.Core
             else if (Gone || f.State != "idle" || lands.Hidden(C) || land.Bld[C] != 0 || land.Obj[C] != 0) { End(); return; }
             else f.Wait = 99;
             if (BearNear != null && BearNear(X, Z, 4)) { if (St == "come" || St == "lap" || St == "look") Leave(); else if (St == "back" || St == "wait") Next("pick", 1.1); }
-            U += dt;
+            U += dt; bool near = NearCam(C) && CamDist() < 38;
             double e = Math.Min(1, U / Dur), face = Math.Atan2(Fx, Fz), tilt = 0, hk = 0, hx = 0, hz = 0, hyaw = 0, hp = 0, hb = 0, hg = 1; string st = St;
             double[] sp = Spot(0, .24), hs = Spot(.25, 1.45), b = Spot(0, -.3);
             int sau = 2; bool hog = false;             // the saucer: 0 in the hands, 1 put down, 2 on the ground, 3 taken
@@ -66,7 +66,7 @@ namespace TerraMir.Core
             if (st == "go") sau = 0;
             else if (st == "set")
             {
-                double k = SStep(0, .45, e); f.X = Sx + (X - Sx) * k; f.Z = Sz + (Z - Sz) * k; tilt = .42 * SStep(.35, .8, e); sau = 1; hk = SStep(.4, .95, e);
+                double k = SStep(0, .45, e); f.X = Sx + (X - Sx) * k; f.Z = Sz + (Z - Sz) * k; tilt = .42 * SStep(.35, .8, e); sau = 1; hk = SStep(.4, .95, e); if (near && Due(.9 * Dur, dt)) Beep(1900, .06, .012, "triangle", 1650);
                 if (e >= 1) Next("back", 1);
             }
             else if (st == "back") { double k = SStep(.15, 1, e); f.X = X + (b[0] - X) * k; f.Z = Z + (b[1] - Z) * k; if (e >= 1) Next("wait", .8); }
@@ -78,7 +78,7 @@ namespace TerraMir.Core
             }
             else if (st == "lap")
             {
-                hog = true; hx = tx; hz = tz; hyaw = yIn; double v = U * 3.2, w = v - Math.Floor(v); hp = .08 + (.26 + .07 * Math.Sin(w * Math.PI * 2) * (1 - SStep(.9, 1, e))) * SStep(0, .1, e); Lvl = 1 - .85 * e;
+                hog = true; hx = tx; hz = tz; hyaw = yIn; double v = U * 3.2, w = v - Math.Floor(v); hp = .08 + (.26 + .07 * Math.Sin(w * Math.PI * 2) * (1 - SStep(.9, 1, e))) * SStep(0, .1, e); Lvl = 1 - .85 * e; if (near && Math.Floor(v) != Math.Floor((U - dt) * 3.2)) Beep(2600, .03, .007, "sine", 2100);
                 if (!Said && e > .2 && NearCam(C)) { Said = true; Tell("mlk1", "Ёжик прибежал полакать молока из блюдца"); }   // «Житель впервые поставил ёжику блюдце с молоком»
                 if (e >= 1) Next("look", 1.2);
             }
@@ -86,6 +86,7 @@ namespace TerraMir.Core
             {
                 hog = true; Lvl = .15; hx = tx; hz = tz; hyaw = Turn(yIn, Math.Atan2(f.X - tx, f.Z - tz), .7 * SStep(0, .35, e) * (1 - SStep(.75, 1, e)));
                 hp = .34 * (1 - SStep(0, .25, e)) - .12 * SStep(.25, .4, e) * (1 - SStep(.6, .8, e)); hb = e > .35 && e < .65 ? Math.Max(0, Math.Sin((e - .35) / .3 * Math.PI * 5)) * .006 : 0;
+                if (near && Due(.4 * Dur, dt)) Hiss(3200, 2200, .16, .02);
                 if (e >= 1) Leave();
             }
             else if (st == "leave")

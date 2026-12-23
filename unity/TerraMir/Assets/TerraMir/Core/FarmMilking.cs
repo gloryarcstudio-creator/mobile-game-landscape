@@ -101,7 +101,7 @@ namespace TerraMir.Core
             int teat = 0;
             if (e > .8 && e < 14.2)
             {
-                double s = (e - .8) / .32; int q = (int)Math.Floor(s); if (q != Sq) { Sq = q; Squirts++; if (NearCam(C)) Rand(); }   // the squirt's pitch
+                double s = (e - .8) / .32; int q = (int)Math.Floor(s); if (q != Sq) { Sq = q; Squirts++; if (NearCam(C)) Beep(2600 + Rand() * 500, .07, .0016, "sawtooth", 1500); }
                 teat = s % 1 < .6 ? 1 + Sq % 2 : 0; Lvl = Math.Min(1, (e - .8) / 13.4);
             }
             double my = py + .012 + .055 * Lvl; if (Lvl > .02) Milk.Add(M4.T(px, my, pz));

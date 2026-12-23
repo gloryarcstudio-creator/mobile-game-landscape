@@ -94,7 +94,7 @@ namespace TerraMir.Core
         public override void Update(double dt, double t)
         {
             if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 25; if (Ok() && Start(false)) Cool = 300; } return; }
-            var f = F; double m = Reduced ? .4 : 1;
+            var f = F; double m = Reduced ? .4 : 1; bool near = NearCam(C) && CamDist() < 38;
             if (St == "home")
             {
                 Age += dt; if (Gone || f.Rest || f.JobKind != null || f.CarryR != null || f.Load || f.State == "work" || Age > 8) G -= dt * 2;
@@ -115,7 +115,7 @@ namespace TerraMir.Core
             else if (st == "read")
             {
                 sit = 1; tilt = -.2 + .02 * Math.Sin(U * 1.3) * m; pa = 0;
-                foreach (double at in PAGES) { double v = (U - at) / .55; if (v >= 0 && v <= 1) page = .25 + (Math.PI - .5) * SStep(0, 1, v); }
+                foreach (double at in PAGES) { double v = (U - at) / .55; if (v >= 0 && v <= 1) page = .25 + (Math.PI - .5) * SStep(0, 1, v); if (near && Due(at, dt)) Hiss(3200, 1900, .28, .014, 1.2); }
                 if (e >= 1) Next("nod", 2.6);
             }
             else if (st == "nod")
@@ -126,19 +126,19 @@ namespace TerraMir.Core
             }
             else if (st == "sleep")
             {
-                sit = 1; tilt = -.28 - .015 * Math.Sin(U * 1.9) * m; pa = 1; pb = 2; pk = SStep(0, .35, e); aR = aL = .15 + .4 * pk;
+                sit = 1; tilt = -.28 - .015 * Math.Sin(U * 1.9) * m; pa = 1; pb = 2; pk = SStep(0, .35, e); aR = aL = .15 + .4 * pk; if (near && (Due(.6, dt) || Due(1.6, dt) || Due(3.2, dt))) Hiss(170, 120, .7, .025, 2);   // it snores
                 if (!Said && e > .3 && NearCam(C)) { Said = true; Tell("kng1", "Житель задремал под деревом: книга на лице"); }   // «Житель впервые задремал под деревом с книгой на лице»
                 if (e >= 1) Next("leaf", 1.8);
             }
             else if (st == "leaf") { sit = 1; tilt = -.28 - .015 * Math.Sin(U * 1.9) * m; pa = 2; aR = aL = .55; leaf = 1; if (e >= 1) Next("wake", 1); }
             else if (st == "wake")
             {
-                sit = 1; tilt = -.28 + .36 * SStep(0, .25, e) - .1 * SStep(.4, 1, e); pa = 2; pb = 0; pk = SStep(.1, .6, e); aR = aL = .55 - .3 * pk; leaf = 2;
+                sit = 1; tilt = -.28 + .36 * SStep(0, .25, e) - .1 * SStep(.4, 1, e); pa = 2; pb = 0; pk = SStep(.1, .6, e); aR = aL = .55 - .3 * pk; leaf = 2; if (near && Due(.05 * Dur, dt)) Beep(520, .12, .02, "triangle", 760);
                 if (e >= 1) Next("close", .8);
             }
             else if (st == "close")
             {
-                sit = 1; tilt = -.02; pa = 0; pb = 3; pk = SStep(.2, 1, e); aR = .25 + (Math.PI - .25) * SStep(0, .5, e); aL = .25 * (1 - SStep(0, .5, e)); leaf = 3;
+                sit = 1; tilt = -.02; pa = 0; pb = 3; pk = SStep(.2, 1, e); aR = .25 + (Math.PI - .25) * SStep(0, .5, e); aL = .25 * (1 - SStep(0, .5, e)); leaf = 3; if (near && Due(.45 * Dur, dt)) Beep(170, .08, .04, "sine", 120);
                 if (e >= 1) Next("stand", 1);
             }
             else if (st == "stand") { sit = 1 - SStep(0, .8, e); pa = 3; aR = Math.PI; aL = 0; leaf = 3; }

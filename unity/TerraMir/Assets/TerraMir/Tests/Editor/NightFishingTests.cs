@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             rig.Run(s, Rows, 431, 5, 430, 5, () => new double[] { System.Array.IndexOf(NightFishing.STATES, s.St), s.I, s.Cool, s.U, s.Dur, s.X, s.Z, s.Bx, s.Bz, s.Catch, s.Cr, s.Fire, s.Drops, s.Puffs, s.Spl ? 1 : 0, s.K, s.Said ? 1 : 0,
                 s.Glow.On ? s.Glow.X : 0, s.Glow.On ? s.Glow.Y : 0, s.Glow.On ? s.Glow.Z : 0, s.Glow.On ? s.Glow.Size : 0,
                 s.Pool.On ? s.Pool.X : 0, s.Pool.On ? s.Pool.Y : 0, s.Pool.On ? s.Pool.Z : 0, s.Pool.On ? s.Pool.Ry : 0, s.Pool.On ? s.Pool.Wide : 0, s.Pool.On ? s.Pool.Long : 0, s.Pool.On ? s.Pool.Alpha : 0 }, 19, 1208, 2);
+            rig.Heard(5, 41, 156413.247767044, 70790, 3.75, 0.701541633, 0.1, 85.2);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.AreEqual(4, rings, "three strikes and the torch in the water");
         }

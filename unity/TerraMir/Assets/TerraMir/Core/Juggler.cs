@@ -104,7 +104,7 @@ namespace TerraMir.Core
                 if (n < 0) { held[b == 1 ? 1 : 0].Add(b); continue; }
                 double s = tt - n * TAU; int from = n % 2, sa = from != 0 ? 1 : -1;
                 if (s < FLY) { double u = s / FLY; balls[b] = new[] { sa * IN + (-sa * OUT - sa * IN) * u, HY + .02 + 4 * HIGH * u * (1 - u) }; }
-                else { held[1 - from].Add(b); if (landed[b] != n) { landed[b] = n; Catches++; } }
+                else { held[1 - from].Add(b); if (landed[b] != n) { landed[b] = n; Catches++; if (NearCam(C)) Beep(300 + b * 25, .035, .004, "triangle", 240); } }
             }
             for (int sd = 0; sd < 2; sd++) for (int k = 0; k < held[sd].Count; k++) balls[held[sd][k]] = new[] { hands[sd][0] + (sd != 0 ? 1 : -1) * .034 * k, hands[sd][1] + .02 - .01 * k };   // two in a hand lie side by side
         }
@@ -122,7 +122,7 @@ namespace TerraMir.Core
                 tt = e; f.RotX = -.04; if (Stop == NEVER && e > Last) Stop = (int)Math.Floor(e / TAU) + 1; Throws = Math.Min(Stop, (int)Math.Floor(e / TAU) + 1);
                 if (!Said && e > 4 && near) { Said = true; Tell("juggle1", "Жонглёр подбрасывает три мячика, жители собираются посмотреть"); }   // «К домам пришёл жонглёр»
                 if ((Wt -= dt) <= 0) { Wt = 1.4; CallWatcher(); }
-                if (Stop < NEVER && e > (Stop + 1.25) * TAU + 1.4) { St = "bow"; U = 0; if (near) for (int q = 0; q < 32; q++) Rand(); }   // the claps
+                if (Stop < NEVER && e > (Stop + 1.25) * TAU + 1.4) { St = "bow"; U = 0; if (near) for (int q = 0; q < 16; q++) Beep(1500 + Rand() * 900, .012, .004, "square", 1100, .15 + q * .07 + Rand() * .03); }   // the claps
             }
             else { tt = (Stop + 4) * TAU; f.RotX = Reduced ? 0 : .55 * Math.Sin(Math.PI * Math.Min(1, e / 1.3)); if (e >= 2.3) { End(); return; } }
             foreach (var o in Viewers)

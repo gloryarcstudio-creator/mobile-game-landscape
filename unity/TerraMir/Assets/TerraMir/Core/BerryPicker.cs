@@ -96,7 +96,7 @@ namespace TerraMir.Core
                 if (o.St != 1) continue;
                 o.T += dt; if (!(o.T >= .3)) continue;
                 o.St = 2; Got++; Fill = Got / (double)(NP * NB); if (!near) continue;
-                Rand(); if (Said) continue;            // the plop's pitch
+                Beep(880 + Rand() * 220, .05, .005, "sine"); if (Said) continue;
                 Said = true; if (ChronOnce == null || ChronOnce("berry1") || t - toldAt > 240) { toldAt = t; Say("Житель собирает землянику на опушке"); }   // «Летом житель впервые набрал на опушке лукошко земляники»
             }
             if (St == "pick")
@@ -118,7 +118,7 @@ namespace TerraMir.Core
             }
             else if (St == "eat")
             {
-                U += dt; f.RotX = 0;
+                U += dt; f.RotX = 0; if (near && Due(1.15, dt)) Beep(1320, .12, .006, "sine", 1760);
                 if (U >= 1.4)
                 {
                     var way = house != null && sites.List.Contains(house) ? folk.BfsPath(folk.CellOf(f), x => sites.InRing(x, house) && land.Bld[x] == 0 && land.Obj[x] == 0) : null;
@@ -128,7 +128,7 @@ namespace TerraMir.Core
             else if (St == "put")
             {
                 U += dt; double k = Math.Min(1, U / .9); f.Rot = Ba; f.RotX = Reduced ? 0 : .4 * Math.Sin(Math.PI * k);
-                if (k >= 1) { Release(); St = "left"; Left = 20; Draw(null); return; }
+                if (k >= 1) { if (near) Beep(420, .1, .008, "triangle", 300); Release(); St = "left"; Left = 20; Draw(null); return; }
             }
             Draw(f);
         }

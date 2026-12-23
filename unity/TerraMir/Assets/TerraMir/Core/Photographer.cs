@@ -78,6 +78,7 @@ namespace TerraMir.Core
                     Next("hold", .8); Lit = 0; Flash.X = wx; Flash.Y = Gy + .68; Flash.Z = wz; double sx = Wind * .05 * Math.Sin(WindA()), sz = Wind * .05 * Math.Cos(WindA());
                     for (int k = 0; k < 6; k++) { double a = Rand() * 6.28; puffs.Add(new Puff { X = wx + Math.Cos(a) * .04, Y = Gy + .68 + Rand() * .05, Z = wz + Math.Sin(a) * .04, Vx = Math.Cos(a) * .05 + sx, Vz = Math.Sin(a) * .05 + sz, S = .05 + Rand() * .04 }); }
                     if (puffs.Count > 18) puffs.RemoveRange(0, puffs.Count - 18);
+                    if (NearCam(C)) { Beep(1800, .04, .02, "square", 600); Beep(220, .3, .012, "sawtooth", 80, .03); }
                 }
             }
             else if (St == "hold") { if (U >= .8) Next("cheer", 1.4); }

@@ -52,7 +52,7 @@ namespace TerraMir.Core
             if (u < .8 || h.LuzK == turn || h.Grow <= .5) return;
             h.LuzK = turn; Hops++; double wx = h.X + TerraMath.Wdx(h.X, h.Z), wz = h.Z + TerraMath.Wdz(h.X, h.Z); Splash(wx, p.Y, wz, t); Splash(wx, p.Y, wz, t);
             if (!NearCam(h.Play)) return;
-            if (CamDist() < 38 && !Reduced) Rand();   // the squeal's pitch
+            if (CamDist() < 38 && !Reduced) Beep(1250 + Rand() * 350, .1, .004, "sine", 1800, .05);
             if (!hopTold) { hopTold = true; if (ChronOnce == null || ChronOnce("luzha1")) Say("Дети прыгают по лужам — брызги во все стороны"); }
         }
 
@@ -87,7 +87,7 @@ namespace TerraMir.Core
             for (int e = 0; e < 5 && Bits.Count < BITS; e++) { double a = Rand() * 6.28, v = .2 + Rand() * .3; Bits.Add(new Bit { X = x, Y = y + .01, Z = z, Ground = y, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v, Vy = .55 + Rand() * .45 }); }
             if (Rings.Count < BITS) Rings.Add(new Ring { X = x, Z = z, Y = y + .002, M = .13 });
             if (Hyp(x - CamX(), z - CamZ()) >= 12 || CamDist() >= 32) return;
-            Rand();   // the splash's pitch
+            Beep(520 + Rand() * 140, .07, .01, "sine", 190);
             if ((ChronOnce == null || ChronOnce("puddle1")) || told == 0 || t - told > 200) { told = t; Say("Жители шлёпают по лужам"); }   // «После дождя жители впервые зашлёпали по лужам»
         }
 

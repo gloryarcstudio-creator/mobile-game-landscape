@@ -25,6 +25,7 @@ namespace TerraMir.Tests
                 int c = f.Path.Count > 0 ? f.Path[f.Path.Count - 1] : rig.folk.CellOf(f); f.X = c % rig.land.W + .5; f.Z = c / rig.land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f));
             };
             rig.Run(s, Rows, 601, 6, 600, 6, () => new double[] { System.Array.IndexOf(FarmMilking.STATES, s.St), s.Cool, s.U, s.W, s.Lvl, s.Sq, s.Squirts, s.Arr ? 1 : 0, h.X, h.Z, h.Rot, h.Tl, h.Milk }, 19, 853, 3);
+            rig.Heard(41, 0, 117776.616951522, 61500, 2.87, 0.0656, 0, 164);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

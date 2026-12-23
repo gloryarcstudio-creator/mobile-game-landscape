@@ -81,7 +81,7 @@ namespace TerraMir.Core
                 else if (St == "light")
                 {
                     T -= dt; double e = 1.8 - T; if (e < .45) { double k = Math.Min(1, e / .4); F.X = Fx + (Ex - Fx) * k; F.Z = Fz + (Ez - Fz) * k; }
-                    if (!Lit && e > .9) { Lit = true; Kindle(Cur); Lighted++; }
+                    if (!Lit && e > .9) { Lit = true; Kindle(Cur); Lighted++; if (NearCam(Cur)) Beep(1568, .18, .018, "sine"); }
                     if (T <= 0) Go();
                 }
             }

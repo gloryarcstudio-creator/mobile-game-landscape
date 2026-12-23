@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             rig.Wire(s, 201); int rings = 0; s.Eve = () => .8; s.WaterY = () => .93; s.Ripple = (x, z) => rings++; double L(double v) => s.Glow.On ? v : 0; double R(double v) => s.Streak.On ? v : 0;
             rig.Each = () => { var f = s.F; if (f != null && s.St == "home" && f.State == "walk" && s.W > 1) { f.Path = null; Assert.IsTrue(s.Arrive(f)); } };
             rig.Run(s, Rows, 1101, 5, 300, 25, () => new double[] { System.Array.IndexOf(CrayfishCatcher.STATES, s.St), s.Cool, s.U, s.Dur, s.W, s.A, s.Yaw, s.Depth, s.Life, s.LampF, s.Hp, s.Catches, s.Tries, s.Goal, s.Hold ? 1 : 0, s.Stands ? 1 : 0, s.Flies ? s.Fu : 0, L(s.Glow.X), L(s.Glow.Y), L(s.Glow.Z), L(s.Ball), L(s.Glow.Alpha), L(s.Pool.Y), L(s.Pool.Wide / 2), L(s.Pool.Alpha), R(s.Streak.Long), R(s.Streak.Ry), R(s.Streak.Alpha) }, 19, 1208, 2);
+            rig.Heard(44, 0, 16390, 11970, 3.57, 0.28, 0.18, 141);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.Greater(rings, 5, "rings on the water"); Assert.IsTrue(s.Night, "once a night");
         }

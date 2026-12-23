@@ -64,6 +64,12 @@ namespace TerraMir.Core
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
         public bool Reduced;                           // reducedMotion
+        // the page's tone(from, seconds, loudness, wave, to, delay) and scyNoise(from, to, seconds, loudness, q) (step U629; null: silence)
+        public Action<double, double, double, string, double, double> Tone;
+        public Action<double, double, double, double, double> Rustle;
+        protected void Beep(double f, double dur, double vol, string wave, double to = 0, double delay = 0) => Tone?.Invoke(f, dur, vol, wave, to, delay);
+        protected void Hiss(double f, double to, double dur, double vol, double q = 3) => Rustle?.Invoke(f, to, dur, vol, q);
+        protected bool Due(double at, double dt) => U > at - 1e-9 && U - dt <= at - 1e-9;   // the stage's clock has just come to a time
 
         // the scene
         public string St = "off", Why = "";

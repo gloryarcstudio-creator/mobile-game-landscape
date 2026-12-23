@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Strongman(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 342); s.WindA = () => .7;
             rig.Run(s, Rows, 431, 5, 420, 5, () => new double[] { System.Array.IndexOf(Strongman.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Puffs, s.Lifts, s.K, s.Said ? 1 : 0 }, 19, 927, 0);
+            rig.Heard(3, 1, 1182, 583, 0.56, 0.17, 0, 7.8);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

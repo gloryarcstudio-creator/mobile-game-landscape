@@ -38,6 +38,18 @@ namespace TerraMir.Core
         }
         protected override void End() { Dismiss(.5, .8); St = "off"; Cool = 320 + Rand() * 160; notes.Clear(); Hide(); }
 
+        // ORK_MEL: when in the sixteen beats a note of the trumpet comes, how high it is and how many beats it lasts; ORK_CH: the tuba's chords
+        static readonly double[] MEL = { 0, 523, .45, .5, 659, .45, 1, 784, .9, 2, 659, .45, 2.5, 523, .45, 3, 587, .9, 4, 494, .45, 4.5, 587, .45, 5, 698, .9, 6, 659, .45, 6.5, 587, .45, 7, 523, .9, 8, 523, .45,
+            8.5, 659, .45, 9, 784, .9, 10, 880, .45, 10.5, 784, .45, 11, 659, .9, 12, 698, .45, 12.5, 587, .45, 13, 494, .45, 13.5, 587, .45, 14, 523, 1.4 };
+        static readonly int[] CH = { 0, 0, 1, 0, 0, 0, 1, 0 };
+        void Play(int hb)                              // the trumpet's tune, the tuba on the beats, the drum on every half-beat (step U629)
+        {
+            double mb = hb / 2.0 % 16; int ch = CH[(int)(mb / 2)];
+            for (int k = 0; k < MEL.Length; k += 3) if (MEL[k] == mb) { double d = MEL[k + 2] * BEAT; Beep(MEL[k + 1], d, .006, "square"); Beep(MEL[k + 1], d * 1.1, .009, "triangle"); }
+            if (hb % 2 == 0) { double low = hb % 4 == 0 ? ch != 0 ? 98 : 131 : ch != 0 ? 147 : 98; Beep(low, .34, .018, "triangle"); Beep(low * 2, .2, .004, "sine"); }
+            Hiss(2600, 1500, hb % 2 != 0 ? .05 : .08, hb % 2 != 0 ? .012 : .026, .8); if (hb % 2 == 0) Beep(185, .06, .008, "triangle", 125);
+        }
+
         // orkEv: a note rises on each beat, from the trumpet and the tuba by turns
         void Beat(int hb)
         {
@@ -79,7 +91,7 @@ namespace TerraMir.Core
             }
             if (play)
             {
-                int to = (int)Math.Floor(U / (BEAT / 2)); while (Hb < to && Hb < 63) Beat(++Hb);
+                int to = (int)Math.Floor(U / (BEAT / 2)); while (Hb < to && Hb < 63) { Beat(++Hb); if (near) Play(Hb); }
                 if (!Said && near && U > 1) { Said = true; Tell("ork1", "Жители играют марш на трубе, тубе и барабане"); }   // «Во дворе впервые играл духовой оркестр»
             }
             for (int k = notes.Count - 1; k >= 0; k--) { var n = notes[k]; n.T += dt; if (n.T > 1.9) notes.RemoveAt(k); }

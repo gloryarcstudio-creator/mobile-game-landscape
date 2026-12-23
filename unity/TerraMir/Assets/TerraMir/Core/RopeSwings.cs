@@ -42,6 +42,7 @@ namespace TerraMir.Core
                 double a = Rand() * 6.283, sp = .2 + Rand() * .4;
                 Spray.Add(new Drop { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Vx = Math.Cos(a) * sp, Vz = Math.Sin(a) * sp, Vy = .9 + Rand() * .7 });
             }
+            if (NearCam(c)) { Beep(220, .3, .02, "sine", 70); Beep(900, .12, .006, "triangle", 300, .03); }
             Jumps++; if (ChronOnce == null || ChronOnce("rs1") || NearCam(c) && Quiet <= 0) { Quiet = 80; Say("Дети прыгают с тарзанки в пруд"); }
         }
 
@@ -79,12 +80,12 @@ namespace TerraMir.Core
                 if (s.At == Stage.Swing)
                 {
                     s.Kz = PZ + L * Math.Sin(s.Th); s.Ky = PY - L * Math.Cos(s.Th) - .24;
-                    if (pw > 0 && s.W <= 0 && s.Th > 0 && ++s.N >= 2) { s.At = Stage.Fly; s.Vz = .55; s.Vy = .35; }   // lets go at the far end of the second swing
+                    if (pw > 0 && s.W <= 0 && s.Th > 0 && ++s.N >= 2) { s.At = Stage.Fly; s.Vz = .55; s.Vy = .35; if (NearCam(c)) Beep(660, .35, .012, "sine", 1100); }   // lets go at the far end of the second swing
                 }
             }
             if (s.At == Stage.Pull)
             {
-                s.T += dt; s.Th += (TH0 - s.Th) * Math.Min(1, dt * 3); s.W = 0; s.Kz = .1; s.Ky = .1; if (s.T > 1.2) { s.At = Stage.Swing; s.N = 0; s.Th = TH0; }
+                s.T += dt; s.Th += (TH0 - s.Th) * Math.Min(1, dt * 3); s.W = 0; s.Kz = .1; s.Ky = .1; if (s.T > 1.2) { s.At = Stage.Swing; s.N = 0; s.Th = TH0; if (NearCam(c)) Beep(520, .2, .008, "triangle", 700); }
             }
             else if (s.At == Stage.Fly)
             {

@@ -78,13 +78,13 @@ namespace TerraMir.Core
             if (St == "spread")
             {
                 double u = Math.Min(1, e / 1.4); for (int k = 0; k < 3; k++) { Band[k].Rot = Face(Band[k]); Band[k].RotX = k > 0 && !Reduced ? .42 * Math.Sin(Math.PI * u) : 0; }
-                Spread(u); Basket.Add(Lay(.05, -.4, .3, 1)); if (u >= 1) Next("unpack", 1); return;
+                Spread(u); Basket.Add(Lay(.05, -.4, .3, 1)); if (near && Due(.2, dt)) Beep(180, .35, .006, "sawtooth", 120); if (u >= 1) Next("unpack", 1); return;
             }
             Spread(St == "fold" ? 1 - Math.Min(1, e / 1.2) : 1); if (St == "fold") Basket.Add(Held(0, .12, .03, .02)); else Basket.Add(Lay(.05, -.4, .3, 1));
             if (St == "unpack")
             {
                 double u = e / 1.6; for (int k = 0; k < 3; k++) { Band[k].Rot = Face(Band[k]); Band[k].RotX = k == 0 && !Reduced ? .35 * Math.Sin(Math.PI * Math.Min(1, u)) : 0; }
-                for (int q = 0; q < 4; q++) { double a = (u - q * .2) / .25; if (a > 0) Food(q, Math.Min(1, a) * (a < 1 ? 1 + .25 * Math.Sin(Math.PI * a) : 1)); }   // each swells a little as it comes
+                for (int q = 0; q < 4; q++) { double a = (u - q * .2) / .25; if (near && a >= 0 && a - dt / .4 < 0) Beep(700 + q * 120, .05, .004, "sine", 900 + q * 120); if (a > 0) Food(q, Math.Min(1, a) * (a < 1 ? 1 + .25 * Math.Sin(Math.PI * a) : 1)); }   // each swells a little as it comes
                 if (u >= 1) Next("sit", 1); return;
             }
             if (St != "fold") for (int q = 0; q < 4; q++) { double a = St == "pack" ? 1 - (e / 1.5 - (3 - q) * .2) / .25 : 1; if (a > 0) Food(q, Math.Min(1, a)); }
@@ -101,7 +101,7 @@ namespace TerraMir.Core
         void Feast(double dt, bool near)
         {
             if (!Said && near) { Said = true; Tell("blanket1", "Пикник на траве: жители расстелили покрывало"); }   // «Жители впервые устроили пикник на покрывале»
-            if ((Lt -= dt) <= 0) { Lt = 3 + Rand() * 3; Lk = (int)Math.Floor(Rand() * 3); Le = 0; if (near) Rand(); }   // the laugh's pitch
+            if ((Lt -= dt) <= 0) { Lt = 3 + Rand() * 3; Lk = (int)Math.Floor(Rand() * 3); Le = 0; if (near) { double b = 440 + Lk * 60 + Rand() * 40; for (int q = 0; q < 3; q++) Beep(b - q * 35, .07, .006, "triangle", b - q * 35 - 50, q * .1); } }   // one laughs
             Le += dt;
             for (int k = 0; k < 3; k++)
             {
@@ -111,7 +111,7 @@ namespace TerraMir.Core
                 {
                     double u = E.U += dt;
                     if (u < .45) up = u / .45;
-                    else if (u < 1.65) { up = 1; double bite = (u - .45) / .4; rx = Reduced ? 0 : .07 * Math.Sin(Math.PI * (bite % 1)); if (near && Math.Floor(bite) != Math.Floor(bite - dt / .4) && bite < 3) Rand(); }   // the crunch's pitch
+                    else if (u < 1.65) { up = 1; double bite = (u - .45) / .4; rx = Reduced ? 0 : .07 * Math.Sin(Math.PI * (bite % 1)); if (near && Math.Floor(bite) != Math.Floor(bite - dt / .4) && bite < 3) Beep(1100 + Rand() * 200, .035, .004, "square", 800); }
                     else if (u < 2.1) up = 1 - (u - 1.65) / .45;
                     else { E.Eats = false; E.T = 1.5 + Rand() * 3; E.Bites++; Eaten++; }
                 }

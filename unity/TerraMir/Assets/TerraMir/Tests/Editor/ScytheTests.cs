@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Scythe(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 278);
             rig.Run(s, Rows, 551, 5, 400, 25, () => new double[] { System.Array.IndexOf(Scythe.STATES, s.St), s.Cool, s.U, s.Dur, s.Fx, s.Fz, s.Bs, s.Sg, s.Age, s.G, s.Zh, s.Sw, s.Cut, s.K, s.Said ? 1 : 0 }, 19, 997, 0);
+            rig.Heard(1, 11, 26568, 43700, 3.52, 0.41, 0, 38.5);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

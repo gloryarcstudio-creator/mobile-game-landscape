@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new FishSoup(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 279); s.Eve = () => .5;
             rig.Run(s, Rows, 921, 5, 380, 40, () => new double[] { System.Array.IndexOf(FishSoup.STATES, s.St), s.Cool, s.U, s.Dur, s.Ry, s.Bs, s.Fire, s.Age, s.G, s.Cr, s.Puffs, s.K, s.Said ? 1 : 0 }, 19, 1207, 2);
+            rig.Heard(4, 77, 306754.986165959, 138870, 4.29, 1.298405648, 0.12, 160);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

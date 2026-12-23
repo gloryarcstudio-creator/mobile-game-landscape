@@ -87,7 +87,7 @@ namespace TerraMir.Core
             else if (St == "stand")
             {
                 U += dt; f.Rot += Wrap(Dir + Math.PI - f.Rot) * Math.Min(1, dt * 4);
-                if (U > 1.6) { St = "chase"; U = 0; Hs = "fly"; He = 0; double sp = 1 + .6 * Wind; Hx = bx; Hy = by + .44; Hz = bz; Vx = Math.Sin(Dir) * sp; Vz = Math.Cos(Dir) * sp; Vy = 1; Fl = 0; }
+                if (U > 1.6) { St = "chase"; U = 0; Hs = "fly"; He = 0; double sp = 1 + .6 * Wind; Hx = bx; Hy = by + .44; Hz = bz; Vx = Math.Sin(Dir) * sp; Vz = Math.Cos(Dir) * sp; Vy = 1; Fl = 0; if (NearCam(C)) { Beep(520, .5, .006, "sine", 180); Beep(780, .12, .012, "triangle", 620, .15); } }
             }
             else if (St == "chase")
             {
@@ -107,7 +107,7 @@ namespace TerraMir.Core
                 U += dt; double e = U, ux = Hx - Sx, uz = Hz - Sz, ud = Hyp(ux, uz); if (ud == 0) ud = 1; double gx = Hx - ux / ud * .24, gz = Hz - uz / ud * .24, k = e < .4 ? Sm(e / .4) : 1;
                 f.X = e < .4 ? Sx + (gx - Sx) * k : gx; f.Z = e < .4 ? Sz + (gz - Sz) * k : gz; f.Rot = Math.Atan2(ux, uz);
                 f.RotX = e < .4 ? 0 : e < 1 ? .55 * Sm((e - .4) / .3) : e < 1.5 ? .55 * (1 - Sm((e - 1) / .5)) : 0;
-                if (e >= 1 && Hs == "lie") { Hs = "hand"; Picks++; }
+                if (e >= 1 && Hs == "lie") { Hs = "hand"; Picks++; if (NearCam(C)) Beep(660, .08, .008, "triangle", 880); }
                 if (e > 3.2) { Finish(true); return; }
             }
             Blow(dt, bx, by, bz);

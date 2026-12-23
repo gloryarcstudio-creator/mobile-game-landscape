@@ -35,7 +35,7 @@ namespace TerraMir.Core
         public override void Update(double dt, double t)
         {
             if (Waiting(dt)) return;
-            var f = F; double m = Reduced ? .4 : 1, e = Math.Min(1, U / Dur), fa = Ry + Math.PI / 2, tilt = 0, sit = 0, done = 0, grow = St == "set" ? SStep(0, .7, e) : 1; double? face = null; double[] R = Pt(-.17, 0), front = Pt(-.17, .15), knife = null, spoon = null;
+            bool near = NearCam(C) && CamDist() < 38 && !Reduced; var f = F; double m = Reduced ? .4 : 1, e = Math.Min(1, U / Dur), fa = Ry + Math.PI / 2, tilt = 0, sit = 0, done = 0, grow = St == "set" ? SStep(0, .7, e) : 1; double? face = null; double[] R = Pt(-.17, 0), front = Pt(-.17, .15), knife = null, spoon = null;
             if (St == "set") { Step(R, SStep(0, 1, e)); face = fa; sit = .1 * SStep(.6, 1, e); if (e >= 1) { Next("carve", 12); Ph = 0; } }
             else if (St == "carve")
             {
@@ -43,7 +43,7 @@ namespace TerraMir.Core
                 tilt = (.12 + .06 * push) * m; knife = new[] { -.005 + .012 * push, .35 - .09 * push, .022 + .014 * push, -.5 - .6 * push };
                 if (Math.Floor(p0 + .6) != Math.Floor(Ph + .6) && e < .97)
                 {
-                    Strokes++; if (NearCam(C) && CamDist() < 38 && !Reduced) Rand();   // the scrape's pitch
+                    Strokes++; if (near) Beep(1500 + Rand() * 400, .07, .0035, "sawtooth", 700);
                     if (!Reduced)
                     {
                         if (bits.Count >= CHIPS) { int q = bits.FindIndex(c => c.Down); bits.RemoveAt(q < 0 ? bits.Count - 1 : q); }
@@ -52,12 +52,12 @@ namespace TerraMir.Core
                 }
                 if (e >= 1) Next("blow", .8);
             }
-            else if (St == "blow") { Stand(R); face = fa; sit = .1; done = 1; tilt = .25 * Math.Sin(Math.PI * e) * m; if (e >= 1) Next("show", 1.4); }
+            else if (St == "blow") { Stand(R); face = fa; sit = .1; done = 1; tilt = .25 * Math.Sin(Math.PI * e) * m; if (near && Due(.4 * Dur, dt)) Beep(300, .25, .003, "sawtooth", 120); if (e >= 1) Next("show", 1.4); }
             else if (St == "show")
             {
                 double k = SStep(0, .35, e), up = SStep(.3, .6, e); done = 1; Stand(new[] { R[0] + (front[0] - R[0]) * k, R[1] + (front[1] - R[1]) * k }); sit = .1 * (1 - k); face = e < .3 ? fa : Ry;
                 spoon = new[] { -.17 + .13 * (1 - up), .29 + .2 * up - .1 * k * (1 - up), .15 * k + .03 * up, 0 }; if (e > .55) sit = -Math.Abs(Math.Sin((e - .55) / .45 * Math.PI * 2)) * .03 * m; tilt = -.05 * up * m;
-                if (!Said && e > .5 && NearCam(C)) { Said = true; Tell("carve1", "Житель вырезал из липы деревянную ложку"); }   // «Житель впервые вырезал деревянную ложку»
+                if (!Said && e > .5 && NearCam(C)) { Said = true; if (near) { Beep(880, .12, .006, "triangle"); Beep(1175, .2, .006, "triangle", 0, .12); } Tell("carve1", "Житель вырезал из липы деревянную ложку"); }   // «Житель впервые вырезал деревянную ложку»
                 if (e >= 1) Next("place", 1);
             }
             else if (St == "place")

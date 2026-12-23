@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new LampLighter(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 93); int n = -1; rig.Each = () => n++; s.Eve = () => n >= 100 && n < 140 ? 0 : .1;
             rig.Run(s, Rows, 421, 5, 420, 5, () => new double[] { System.Array.IndexOf(LampLighter.STATES, s.St), s.Was ? 1 : 0, s.Age, s.T, s.Cur, s.Left.Count, s.Asked, s.Lighted, s.Lit ? 1 : 0, s.Fx, s.Fz, s.Ex, s.Ez, s.Dim, s.Sum }, 35, 854, 3);
+            rig.Heard(8, 0, 12544, 0, 1.44, 0.144, 0, 8);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.AreEqual(5, s.Lighted); Assert.AreEqual(0, s.Dim, "none waits"); Assert.AreEqual(1, s.Glow(852), "lit for good");
         }

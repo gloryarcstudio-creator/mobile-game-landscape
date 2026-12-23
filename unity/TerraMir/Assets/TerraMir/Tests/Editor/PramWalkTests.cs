@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new PramWalk(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 166); double At(int k) => k < s.Places.Count ? s.Places[k] : -1;
             rig.Run(s, Rows, 361, 5, 360, 5, () => new double[] { System.Array.IndexOf(PramWalk.STATES, s.St), s.Cool, s.U, s.W, s.I, s.Places.Count, At(0), At(1), At(2), s.Rock, s.Size, s.Arr ? 1 : 0 }, 19, 505, 0);
+            rig.Heard(14, 0, 29400, 26600, 0.42, 0.0385, 0.56, 28);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

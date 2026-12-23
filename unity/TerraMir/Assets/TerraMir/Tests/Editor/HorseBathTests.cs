@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new HorseBath(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 187); s.WaterY = () => .93;
             rig.RunCrew(s, Rows, 701, 5, 200, 10, () => new double[] { System.Array.IndexOf(HorseBath.STATES, s.St), s.Cool, s.U, s.Hx, s.Hy, s.Hz, s.A, s.Yaw, s.Pitch, s.Roll, s.Ph, s.Seen01, s.Nt, s.Rt, s.Et, s.Drip, s.Splashes, s.Kicks, s.Acts, s.Drops }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(56, 0, 19918.957707769, 14140, 4.93, 0.272, 0.22, 154);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

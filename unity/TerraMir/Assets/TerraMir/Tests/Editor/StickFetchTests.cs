@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new StickFetch(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 291);
             rig.Run(s, Rows, 441, 3, 440, 3, () => new double[] { s.St == "off" ? 0 : s.St == "go" ? 1 : 2, s.I, s.Cool, s.U, s.X, s.Z, s.Q[0], s.Q[1], s.Side, s.Falls[0][0], s.Falls[0][1], s.Falls[1][0], s.Falls[1][1], s.Falls[2][0], s.Falls[2][1], s.From[0], s.From[1], s.To[0], s.To[1], s.Sits[0], s.Sits[1], s.K, s.Said ? 1 : 0 }, 19, 996, 0);
+            rig.Heard(8, 0, 4080, 2520, 0.6, 0.2, 0.68, 24);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

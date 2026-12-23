@@ -70,7 +70,7 @@ namespace TerraMir.Core
             }
             Seeds.N = 0; foreach (var p in seeds) Seeds.Add(M4.Xyz(p.X, p.Y, p.Z, 0, p.R, 0));
             if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 25; if (Ok() && Start(false)) Cool = 300; } return; }
-            var f = F; double m = Reduced ? .4 : 1;
+            var f = F; double m = Reduced ? .4 : 1; bool near = NearCam(C) && CamDist() < 38;
             if (St == "home") { Age += dt; if (Age > 9 || land.Bld[C] != 0 || land.Obj[C] != 0 || lands.Hidden(C)) G -= dt * .9; if (G <= 0) { End(); return; } }
             else if (St == "go") { if (Lost(dt)) { End(); return; } if (Arr) { W = 0; Sx = f.X; Sz = f.Z; Next("set", 1); } }
             else if (Gone || f.State != "idle" || lands.Hidden(C) || land.Bld[C] != 0 || land.Obj[C] != 0) { End(); return; }
@@ -87,23 +87,23 @@ namespace TerraMir.Core
             else if (st == "knock")
             {
                 f.X = X; f.Z = Z; jig = Peak(e, .3, .07) + Peak(e, .6, .07); tilt = .42 + .05 * jig;
-                if (Kn < 1 && e >= .3) Kn = 1; if (Kn < 2 && e >= .6) Kn = 2;
+                if (Kn < 1 && e >= .3) { Kn = 1; if (near) Beep(150, .1, .06, "sine", 100); } if (Kn < 2 && e >= .6) { Kn = 2; if (near) Beep(150, .1, .06, "sine", 100); }
                 if (e >= 1) Next("cut", 1.4);
             }
             else if (st == "cut")
             {
-                tilt = .45; kn = 0; ky = .125 - .105 * SStep(.15, .85, e); kz = .014 * Math.Sin(e * Math.PI * 6) * (e > .15 && e < .85 ? 1 : 0); if (Kn < 3 && e > .2) Kn = 3;
+                tilt = .45; kn = 0; ky = .125 - .105 * SStep(.15, .85, e); kz = .014 * Math.Sin(e * Math.PI * 6) * (e > .15 && e < .85 ? 1 : 0); if (Kn < 3 && e > .2) { Kn = 3; if (near) Hiss(900, 420, .7, .035, 1.4); }
                 if (e >= 1) Next("open", .6);
             }
             else if (st == "open")
             {
-                tilt = .45 - .08 * e; op = SStep(0, 1, e); if (e < .35) { kn = 0; ky = .02 + .3 * e; } if (Kn < 4) Kn = 4;
+                tilt = .45 - .08 * e; op = SStep(0, 1, e); if (e < .35) { kn = 0; ky = .02 + .3 * e; } if (Kn < 4) { Kn = 4; if (near) Beep(240, .08, .025, "triangle", 150); }
                 if (e >= 1) Next("slice", 1.2);
             }
             else if (st == "slice")
             {
                 tilt = .42; op = 1; if (e < .85) { kn = 1; ky = B + .03 - (B + .018) * SStep(.1, .7, e); kz = .01 * Math.Sin(e * Math.PI * 5) * (e > .1 && e < .7 ? 1 : 0); }
-                sl = 1; slk = SStep(.7, 1, e); sh = 1 - .3 * SStep(.7, 1, e); if (Kn < 5 && e > .15) Kn = 5;
+                sl = 1; slk = SStep(.7, 1, e); sh = 1 - .3 * SStep(.7, 1, e); if (Kn < 5 && e > .15) { Kn = 5; if (near) Hiss(1100, 600, .45, .03, 1.6); }
                 if (e >= 1) Next("lift", .8);
             }
             else if (st == "lift") { tilt = .42 * (1 - SStep(.3, 1, e)); op = 1; sh = .7; sl = 2; slk = 1; hk = SStep(.1, .8, e); if (e >= 1) { Next("eat", 3.6); Bt = -1; } }
@@ -112,7 +112,7 @@ namespace TerraMir.Core
                 op = 1; sh = .7; sl = 3;
                 foreach (double b in BITES) { sy -= .18 * SStep(b - .01, b + .04, e); bump = Math.Max(bump, Peak(e, b, .06)); }
                 tilt = .08 * bump;
-                for (int q = 0; q < 3; q++) { if (Bt < q * 2 && e >= BITES[q]) Bt = q * 2; if (Bt < q * 2 + 1 && e >= BITES[q] + .13) { Bt = q * 2 + 1; Spit(f); } }
+                for (int q = 0; q < 3; q++) { if (Bt < q * 2 && e >= BITES[q]) { Bt = q * 2; if (near) Hiss(2400, 1500, .2, .035, 2.2); } if (Bt < q * 2 + 1 && e >= BITES[q] + .13) { Bt = q * 2 + 1; Spit(f); if (near) Beep(700, .05, .012, "sine", 1300); } }
                 if (!Said && e > .2 && NearCam(C)) { Said = true; Tell("arb1", "Житель постучал по арбузу, разрезал его и ест ломоть: спелый!"); }   // «Житель впервые разрезал арбуз и ел его на лужайке»
                 if (e >= 1) Next("drop", .8);
             }

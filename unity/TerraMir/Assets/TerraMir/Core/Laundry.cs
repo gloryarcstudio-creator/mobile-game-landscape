@@ -115,6 +115,7 @@ namespace TerraMir.Core
             {
                 bool hang = St == "hang"; U += dt; double each = hang ? 1.4 : 1.1; int k0 = (int)Math.Min(4, Math.Max(0, Math.Floor((U - .3) / each))), k = hang ? k0 : 4 - k0; double p = Math.Min(1, Math.Max(0, (U - .3 - k0 * each) / each));
                 double gx = X + c * AT[k] + s * Side * .21, gz = Z + -s * AT[k] + c * Side * .21, mv = Math.Min(1, dt * 6); f.X += (gx - f.X) * mv; f.Z += (gz - f.Z) * mv; f.Rot = Math.Atan2(-s * Side, -c * Side); f.RotX = p > .25 && p < .8 ? -.14 : 0;
+                if (p > .7 && p - dt / each <= .7 && NearCam(C)) Beep(hang ? 1500 : 1250, .03, .003, "square");
                 double q = Math.Min(1, Math.Max(0, (p - .35) / .4)); Hung[k] = hang ? Math.Max(Hung[k], q) : Math.Min(Hung[k], 1 - q);
                 double bs = hang ? -.44 : .44; Basket.Add(M4.Xyz(X + c * bs + s * Side * .26 + TerraMath.Wdx(X, Z), Gy, Z + -s * bs + c * Side * .26 + TerraMath.Wdz(X, Z), 0, Ry, 0));
                 if (!(U > .3 + 5 * each + .2)) return;

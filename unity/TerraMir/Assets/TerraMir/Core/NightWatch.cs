@@ -64,7 +64,7 @@ namespace TerraMir.Core
             if (St == "stop") { f.Wait = 99; U += dt; var b = Round[House]; f.Rot = Math.Atan2(b.I + 1 - f.X, b.J + 1 - f.Z); if (U >= 2.2) { House++; if (!Leg()) { End(); return; } } }
             if ((To -= dt) <= 0)
             {
-                To = St == "stop" ? .45 : 1.2; Swing = 1; Knocks++; if (near) Rand();   // the knock's pitch
+                To = St == "stop" ? .45 : 1.2; Swing = 1; Knocks++; if (near) { double q = 1 + Rand() * .06; Beep(820 * q, .035, .013, "square", 560); Beep(760 * q, .035, .011, "square", 520, .11); }
                 if (!Said && near && Knocks > 2) { Said = true; Tell("watch1", "Сторож с фонарём обходит дома и стучит колотушкой"); }   // «Ночью по деревне впервые прошёл сторож с колотушкой»
             }
             Swing = Math.Max(0, Swing - dt * 5); Hide(); Hat.Add(M);

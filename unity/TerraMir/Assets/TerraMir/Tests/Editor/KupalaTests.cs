@@ -28,6 +28,7 @@ namespace TerraMir.Tests
                 if (q % 40 == 0 && q <= 400) { var f = rig.folk.People[q / 40 % 5]; if (!s.Holds(f) && s.Wander(f)) due[f] = q + 10; }
             };
             rig.RunCrew(s, Rows, 2401, 10, 600, 100, () => new double[] { s.Let, s.Told ? 1 : 0, s.Wreaths.Count, Sum(s, w => w.X), Sum(s, w => w.Z), Sum(s, w => w.A), Sum(s, w => w.Vx), Sum(s, w => w.Vz), Sum(s, w => w.T), Sum(s, w => w.L), Sum(s, w => w.Ph), s.Band.Count, s.Lights.FindAll(l => l.On).Count, Glow(s) }, -1, -1, 5, new int[0], new int[0]);
+            rig.Heard(90, 0, 30320.5, 0, 36, 0.585, 0, 90);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new WildHoney(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 204); rig.Each = () => { var f = s.F; if (f != null && s.St == "home" && f.State == "walk" && s.W > 1) { f.Path = null; Assert.IsTrue(s.Arrive(f)); } };
             rig.Run(s, Rows, 601, 5, 600, 5, () => new double[] { System.Array.IndexOf(WildHoney.STATES, s.St), s.Cool, s.U, s.Dur, s.W, s.Size, s.Turn, s.Up, s.Hang, s.Gx, s.Gz, s.Open, s.Comb ? 1 : 0, s.Full ? 1 : 0, s.Climb, s.Tied ? 1 : 0, s.PuffT, s.Bees, s.Puffs, s.Hollows.Count }, 19, 930, 0);
+            rig.Heard(15, 0, 3650, 3176, 2.08, 0.086, 0, 27);
             Assert.AreEqual(1, rig.says, "told once, near the view");
             Assert.IsTrue(s.Start(true), "there is another tree"); Assert.AreNotEqual(930, s.C, "one hollow for a tree");
         }

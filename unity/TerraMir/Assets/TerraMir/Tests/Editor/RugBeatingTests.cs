@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new RugBeating(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 333); s.WindA = () => .7;
             rig.Run(s, Rows, 481, 5, 460, 5, () => new double[] { System.Array.IndexOf(RugBeating.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Puffs, s.K, s.Said ? 1 : 0 }, 19, 927, 0);
+            rig.Heard(21, 21, 21840, 8190, 4.2, 1.68, 0, 58.8);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

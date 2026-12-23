@@ -22,6 +22,7 @@ namespace TerraMir.Tests
                 if (s.St == "chat" && s.U >= 9 && s.U < 12) { o.State = "walk"; o.X = s.X - 2 + (s.U - 9) * 1.3; o.Z = s.Z + 1; } else if (o.State == "walk") o.State = "idle";
             };
             rig.RunCrew(s, Rows, 905, 8, 904, 8, () => State(s), 19, 1067, 3, new[] { 2, 0, 4 }, new[] { 1067, 1067, 1067 });
+            rig.Heard(38, 0, 9986.840950224, 3190, 2.88, 0.288, 4.49, 76);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

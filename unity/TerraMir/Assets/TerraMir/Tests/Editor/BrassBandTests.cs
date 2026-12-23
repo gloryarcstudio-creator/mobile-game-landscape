@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new BrassBand(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 316);
             rig.RunCrew(s, Rows, 431, 5, 430, 5, () => new double[] { System.Array.IndexOf(BrassBand.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Rising, s.Hb, s.K, s.Said ? 1 : 0 }, 19, 927, 3, new[] { 0, 4, 2 }, new[] { 927, 927, 927 });
+            rig.Heard(188, 64, 241348, 100000, 52.76, 2.866, 0, 441.2);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

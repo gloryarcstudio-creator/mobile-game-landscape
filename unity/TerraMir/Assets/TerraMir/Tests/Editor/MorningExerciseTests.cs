@@ -16,6 +16,7 @@ namespace TerraMir.Tests
             var s = new MorningExercise(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 186); s.Pe = .9;
             rig.RunCrew(s, Rows, 901, 10, 900, 10, () => new double[] { System.Array.IndexOf(MorningExercise.STATES, s.St), s.Cool, s.U, s.X, s.Z, s.Ry, s.Pe, s.Dawn, s.Morning, s.Did ? 1 : 0, s.Ex, s.Beat, s.Reps, s.K, s.Said ? 1 : 0 }, 160, 927, 4, new[] { 0, 4, 2, 3 }, new[] { 997, 928, 927, 926 });
+            rig.Heard(30, 0, 15717, 15248, 2.42, 0.216, 0.3, 84);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

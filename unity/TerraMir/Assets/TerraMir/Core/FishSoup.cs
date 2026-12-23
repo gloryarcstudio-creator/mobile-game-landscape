@@ -99,12 +99,12 @@ namespace TerraMir.Core
                 f.X = R[0]; f.Z = R[1]; tilt = .12 * m; double a = U * 4.2; stir = true; lx = Math.Cos(a) * .03; lz = Math.Sin(a) * .03;
                 if (e >= 1) Next(st == "stir" ? "fish" : "taste", 1.8);
             }
-            else if (st == "fish") { f.X = R[0]; f.Z = R[1]; tilt = .1 * m; fish[0] = SStep(.1, .45, e); fish[1] = SStep(.5, .85, e); if (e >= 1) Next("stir2", 2.5); }
+            else if (st == "fish") { f.X = R[0]; f.Z = R[1]; tilt = .1 * m; fish[0] = SStep(.1, .45, e); fish[1] = SStep(.5, .85, e); if (near && Due(.45 * Dur, dt)) Beep(240, .07, .02, "sine", 140); if (near && Due(.85 * Dur, dt)) Beep(220, .07, .02, "sine", 130); if (e >= 1) Next("stir2", 2.5); }
             else if (st == "taste")
             {
                 f.X = R[0]; f.Z = R[1]; double k = SStep(.1, .35, e) * (1 - SStep(.78, .95, e)); tilt = (.12 * (1 - k) - .08 * k + (e > .5 && e < .78 ? Math.Max(0, Math.Sin((e - .5) / .28 * Math.PI * 2)) * .12 : 0)) * m;
                 if (k > .02) up = k; else stir = true;
-                if (!Said && e > .55 && NearCam(C)) { Said = true; Tell("uha1", "Житель варит на берегу уху"); }   // «Житель впервые варил уху на костре у воды»
+                if (!Said && e > .55 && NearCam(C)) { Said = true; if (near) { Beep(659, .12, .008, "triangle"); Beep(880, .18, .008, "triangle", 0, .12); } Tell("uha1", "Житель варит на берегу уху"); }   // «Житель впервые варил уху на костре у воды»
                 if (e >= 1) Next("sit", 5);
             }
             else if (st == "sit")
@@ -147,7 +147,7 @@ namespace TerraMir.Core
             {
                 var p = new Puff { Y = Gy + .24 }; p.X = pc[0] + (Rand() - .5) * .06; p.Z = pc[1] + (Rand() - .5) * .06; p.Vx = (Rand() - .5) * .06; p.Vz = (Rand() - .5) * .06; puffs.Add(p);
             }
-            if (near && fi > .3 && (Cr -= dt) <= 0) { Cr = .15 + Rand() * .5; Rand(); }   // the crackle's pitch
+            if (near && fi > .3 && (Cr -= dt) <= 0) { Cr = .15 + Rand() * .5; Hiss(3000 + Rand() * 2000, 1800, .05, .02 * fi, 2); }
             for (int q = puffs.Count - 1; q >= 0; q--) { var p = puffs[q]; p.T += dt; p.Y += dt * .16; p.X += p.Vx * dt; p.Z += p.Vz * dt; if (p.T > 2.2) puffs.RemoveAt(q); }
             foreach (var p in puffs) { double s = (.6 + p.T * .9) * (1 - p.T / 2.4) * g; Steam.Add(M4.Xyz(p.X, p.Y, p.Z, 0, 0, 0, s)); }
         }

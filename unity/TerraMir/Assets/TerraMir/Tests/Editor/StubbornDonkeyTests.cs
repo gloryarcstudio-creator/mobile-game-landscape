@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new StubbornDonkey(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 317);
             rig.Run(s, Rows, 481, 5, 470, 5, () => new double[] { System.Array.IndexOf(StubbornDonkey.STATES, s.St), s.Cool, s.U, s.Dur, s.X, s.Z, s.Ry, s.Ph, s.Pdx, s.Amp, s.Step, s.K, s.Said ? 1 : 0 }, 19, 927, 0, 928);
+            rig.Heard(29, 3, 20737.95817821, 13850, 4.35, 0.2886, 0, 78.2);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

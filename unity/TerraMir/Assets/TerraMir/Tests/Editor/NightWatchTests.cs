@@ -18,6 +18,7 @@ namespace TerraMir.Tests
             var s = new NightWatch(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 161); s.Eve = () => .9;
             rig.Run(s, Rows, 161, 2, 160, 2, () => new double[] { System.Array.IndexOf(NightWatch.STATES, s.St), s.Cool, s.U, s.House, s.Round.Count, s.To, s.Knocks, s.Swing, s.Night ? 1 : 0, L(s, s.Glow.X), L(s, s.Glow.Y), L(s, s.Glow.Z), L(s, s.Ball), L(s, s.Glow.Alpha), L(s, s.Pool.Y), L(s, s.Pool.Alpha), s.K, s.Said ? 1 : 0 }, 19, 924, 0);
+            rig.Heard(18, 0, 14593.516762319, 9720, 0.63, 0.216, 0.99, 54);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

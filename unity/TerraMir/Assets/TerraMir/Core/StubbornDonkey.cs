@@ -40,6 +40,7 @@ namespace TerraMir.Core
         }
         protected override void End() { Free(.4, .6); F = null; Arr = false; St = "off"; Cool = 360 + Rand() * 160; Hide(); }
 
+        static readonly double[][] BRAY = { new[] { .06, 720, 560, .016, .3 }, new[] { .24, 300, 235, .018, .42 }, new[] { .5, 700, 540, .016, .3 }, new[] { .68, 290, 225, .018, .45 } };   // when, from, to, how loud, how long
         static readonly double[][] HIP = { new[] { -.04, .1 }, new[] { .04, .1 }, new[] { -.04, -.1 }, new[] { .04, -.1 } };
 
         public override void Update(double dt, double t)
@@ -55,23 +56,25 @@ namespace TerraMir.Core
             else if (st == "balk")
             {
                 ax = -.7; rx = -.2 + .12 * SStep(0, .3, e) - .08 * SStep(.3, .6, e); fb = SStep(.35, .8, e); brace = SStep(0, .25, e); nod = .1 + .35 * SStep(0, .4, e);
-                sag = .03 * (1 - SStep(.2, .35, e)); walk = e < .3 ? 1 : 0;
+                sag = .03 * (1 - SStep(.2, .35, e)); walk = e < .3 ? 1 : 0; if (near && Due(.28 * Dur, dt)) Beep(240, .12, .012, "triangle", 170);
             }
             else if (st == "pull")
             {
-                double p = Math.Pow(Math.Max(0, Math.Sin(u * 4.2)), 2); fb = 1; brace = 1; rx = -.16 + .025 * p; ax = -.7 + .015 * p; lean = -.2 - .14 * p; back = -.1 - .05 * p; nod = .35 + .06 * p;
+                double p = Math.Pow(Math.Max(0, Math.Sin(u * 4.2)), 2); if (near && p > .9 && Math.Pow(Math.Max(0, Math.Sin((u - dt) * 4.2)), 2) <= .9) Beep(150, .18, .008, "sawtooth", 120);
+                fb = 1; brace = 1; rx = -.16 + .025 * p; ax = -.7 + .015 * p; lean = -.2 - .14 * p; back = -.1 - .05 * p; nod = .35 + .06 * p;
                 shake = e > .4 ? Math.Sin(u * 8) * .35 * m * SStep(.4, .5, e) : 0; sag = 0;
             }
             else if (st == "bray")
             {
                 fb = 1; brace = 1 - SStep(.8, 1, e); ax = -.7; rx = -.16 + .06 * SStep(0, .2, e); hop = e < .22 ? Math.Sin(Math.PI * e / .22) * .06 : 0; lean = .1 * Math.Sin(Math.PI * Math.Min(1, e / .25));
                 nod = .35 - 1.25 * SStep(0, .15, e) + 1.25 * SStep(.82, 1, e) - .1 * SStep(.82, 1, e); swish = 1; sag = .05;
+                foreach (var b in BRAY) if (near && Due(b[0] * Dur, dt)) { Beep(b[1], b[4], b[3], "sawtooth", b[2]); Beep(b[1] * .5, b[4], b[3] * .45, "square", b[2] * .5); }
                 if (!Said && near && e > .1) { Said = true; Tell("osl1", "Ослик упёрся: житель выманивает его морковкой"); }   // «Житель впервые уговаривал упрямого ослика»
             }
             else if (st == "think") { fb = 1; ax = -.7; rx = -.1; tilt = .2 * SStep(0, .25, e) * (1 - SStep(.8, 1, e)); nod = .3; sag = .05; }
             else if (st == "carrot") { fb = 1; ax = -.7; rx = -.1 - .11 * SStep(.2, 1, e); carrot = SStep(0, .4, e); nod = .3 - .35 * SStep(.3, 1, e); swish = SStep(.5, 1, e); sag = .06; }
             else if (st == "follow") { fb = 1; rx = -.21 + .9 * e; ax = rx - .49; carrot = 1; nod = -.05 + .04 * Math.Sin(u * 6) * m; swish = 1; sag = .06; walk = 1; }
-            else if (st == "eat") { fb = 1; rx = .69; ax = .2 + .06 * SStep(0, .3, e); carrot = 1 - Math.Min(3, Math.Floor(e / .28)) / 3; nod = .12 + .08 * Math.Sin(u * 9) * m * SStep(.3, .4, e); swish = 1; sag = .06; }
+            else if (st == "eat") { if (near && (Due(.28 * Dur, dt) || Due(.56 * Dur, dt) || Due(.84 * Dur, dt))) Hiss(2200, 1300, .13, .03, 1.4); fb = 1; rx = .69; ax = .2 + .06 * SStep(0, .3, e); carrot = 1 - Math.Min(3, Math.Floor(e / .28)) / 3; nod = .12 + .08 * Math.Sin(u * 9) * m * SStep(.3, .4, e); swish = 1; sag = .06; }
             else if (st == "leave") { fb = 1 - SStep(0, .25, e); rx = .69 + .55 * SStep(.15, 1, e); ax = Math.Max(.26, rx - .5); grow = 1 - SStep(.5, 1, e); sag = .04; walk = e > .15 ? 1 : 0; }
 
             var T = In(rx, 0); var w = KnW(1, 0, 0, 0, Ry); double y0 = Math.Atan2(w[0], w[1]), d = Wrap(y0 + Math.PI * fb - f.Rot);
@@ -82,7 +85,7 @@ namespace TerraMir.Core
 
             // the donkey: the legs go by the distance moved and brace when it balks
             double moved = Math.Abs(ax - Pdx); Pdx = ax; Ph += moved / .045; Amp += ((moved > 1e-4 ? 1 : 0) - Amp) * Math.Min(1, dt * 6);
-            int step = (int)Math.Floor(Ph / Math.PI); if (step != Step) { Step = step; if (near && Amp > .3) Rand(); }   // a hoof's pitch
+            int step = (int)Math.Floor(Ph / Math.PI); if (step != Step) { Step = step; if (near && Amp > .3) Beep(560 * (1 + Rand() * .1), .03, .004, "triangle", 400); }
             var D = Ground(In(ax, 0)); double dy = D[1] + (Amp > .1 ? Math.Abs(Math.Sin(Ph)) * .012 * Amp * m : 0) - .014 * brace; Hide();
             var body = M4.Yxz(D[0], dy, D[2], back * m, y0, 0, Math.Max(.001, grow)); Trunk.Add(body);
             for (int l = 0; l < 4; l++)

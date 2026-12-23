@@ -42,6 +42,21 @@ namespace TerraMir.Tests
             var s = new Synth(RATE); s.Note(392, .1, 1.7, .4, "triangle", .012); s.Note(1568, .5, .4, .4, "triangle", .012); Same("music", Run(s, 2));
         }
 
+        // scyNoise (step U629) in Web Audio at 44100, sixty times: the loudness of each quarter of the rustle
+        [TestCase(2600, 1500, .5, .1, .8, 7.52e-3, 9.85e-3, 1.061e-3, 9.5e-5)]
+        [TestCase(900, 300, .4, .1, 3, 6.78e-3, 9.02e-3, 9.66e-4, 8.92e-5)]
+        [TestCase(1800, 2600, .3, .1, 1.2, 6.78e-3, 8.45e-3, 8.42e-4, 6.85e-5)]
+        public void Rustles(double f, double to, double dur, double vol, double band, double a, double b, double c, double d)
+        {
+            var s = new Synth(RATE); var sum = new double[4]; int n = (int)(dur * RATE / 4);
+            for (int k = 0; k < 40; k++)
+            {
+                s.Hiss(f, to, dur, vol, band); var part = Run(s, dur + .05); for (int i = 0; i < 4 * n; i++) sum[i / n] += part[i] * part[i];
+                for (int i = 4 * n + 2205; i < part.Length; i++) Assert.AreEqual(0, part[i], "it ends");
+            }
+            double[] web = { a, b, c, d }; for (int i = 0; i < 4; i++) { double loud = Math.Sqrt(sum[i] / 40 / n); Assert.AreEqual(web[i] * .6, loud, web[i] * .6 * .15, "quarter " + i); }
+        }
+
         static void Same(string name, float[] a) { var w = LOUD[name]; for (int k = 0; k < w.Length; k++) Assert.AreEqual(w[k], Loud(a, k * WINDOW), .004, name + " " + k); }
 
         [Test]

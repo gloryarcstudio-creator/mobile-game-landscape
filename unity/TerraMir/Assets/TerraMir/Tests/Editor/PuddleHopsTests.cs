@@ -24,6 +24,7 @@ namespace TerraMir.Tests
                 for (int k = 0; k < 2; k++) if (two[k].St == "play") { two[k].Tilt = 0; kids.Pose(two[k], now, out _, out hop[k]); }
             };
             rig.RunCrew(s, Rows, 841, 10, 9999, 10, () => new double[] { s.Hops, s.List.Count, s.List.Count > 0 ? s.List[0].S : 0, s.Splashes, s.Rings.Count, s.Bits.Count, 0, two[0].X, two[0].Z, two[0].Rot, two[0].Tilt, hop[0], two[0].LuzK, two[1].X, two[1].Z, two[1].Rot, two[1].Tilt, hop[1], two[1].LuzK }, -1, -1, 1, new int[0], new int[0]);
+            rig.Heard(57, 0, 81855.836559698, 102600, 5.7, 0.228, 2.85, 57);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 
