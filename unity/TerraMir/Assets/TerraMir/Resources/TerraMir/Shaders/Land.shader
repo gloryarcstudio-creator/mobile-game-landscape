@@ -22,6 +22,7 @@ Shader "TerraMir/Land"
   #pragma surface surf ThreeLambert vertex:vert fullforwardshadows addshadow
   #pragma target 3.0
   #include "ThreeLambert.cginc"
+  #include "Meadow.cginc"
   sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving;
   float4 _MapScale;
   float _Ink, _ReefClear;
@@ -30,12 +31,6 @@ Shader "TerraMir/Land"
   void vert(inout appdata_full v, out Input o)
   {
    UNITY_INITIALIZE_OUTPUT(Input,o); o.layer=v.texcoord.x; o.paving=v.texcoord.y;
-  }
-  float hash452(float2 p) { p=frac(p*float2(.1031,.11369)); p+=dot(p,p.yx+19.19);return frac(p.x*p.y); }
-  float noise452(float2 p)
-  {
-   float2 i=floor(p),f=frac(p); f=f*f*(3.-2.*f);
-   return lerp(lerp(hash452(i),hash452(i+float2(1,0)),f.x),lerp(hash452(i+float2(0,1)),hash452(i+1.),f.x),f.y);
   }
   void surf(Input IN,inout SurfaceOutput o)
   {
@@ -57,7 +52,7 @@ Shader "TerraMir/Land"
    // Different scales and rotated axes break repeat recognition, while mipmaps retain calm distance views.
    float3 turf=lerp(tex2D(_Grass,uv*.43).rgb,tex2D(_Grass,float2(-uv.y,uv.x)*.187+float2(.31,.67)).rgb,.28);
    turf=lerp(float3(.14,.49,.082),turf, .68+.32*detail);
-   turf*=lerp(float3(1.02,1.11,.96),float3(.68,1.08,1.10),jungle);
+   turf*=Meadow(uv,jungle);                             // step U739
    turf=lerp(turf,mineral*float3(.74,.82,.77),rock*.82);
    float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock);
    // A warm sediment band along the lower terraces and cooler stone on the upper headlands.

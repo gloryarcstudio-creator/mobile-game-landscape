@@ -1,0 +1,83 @@
+// Step U739: draws the blades of grass and the flowers of Core/Lawn: a mesh for every patch of six by six cells, made when the camera first comes near it, one a frame. Where something is built,
+// felled or raised the grass is gone at once, and what is new grows up from the ground when that has come to rest. Far off the blades sink into the ground (Shaders/Lawn), farther still they are not drawn.
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TerraMir
+{
+    public sealed class LawnView : MonoBehaviour
+    {
+        const float GROWS = 1.1f, SETTLES = .6f;       // seconds: until it has grown, until the ground is taken to be at rest
+        const int CHECKS = 6;                          // patches looked at in a frame
+
+        public LandView View;
+        sealed class Patch { public Mesh Mesh; public Bounds Box; public bool Made, Near; public float Grown = GROWS, Calm; public readonly int[] Now = new int[Lawn.SIDE * Lawn.SIDE], Drawn = new int[Lawn.SIDE * Lawn.SIDE]; }
+        Lawn lawn; Patch[] patches; Material mat; MaterialPropertyBlock growing; int next;
+        readonly List<Lawn.Sprig> sprigs = new List<Lawn.Sprig>();
+        readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>(); readonly List<Color> col = new List<Color>(); readonly List<Vector4> root = new List<Vector4>(); readonly List<int> tri = new List<int>();
+        static readonly int GrowId = Shader.PropertyToID("_Grow"), NearId = Shader.PropertyToID("_Near");
+        static readonly Color[] PETALS = { default, new Color(1, .98f, .93f).linear, new Color(1, .84f, .16f).linear, new Color(.93f, .55f, .74f).linear, new Color(.55f, .56f, .95f).linear };
+        static readonly Color HEART = new Color(1, .76f, .12f).linear;
+
+        void Start()
+        {
+            var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
+            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden); patches = new Patch[lawn.Wide * lawn.Deep];
+            for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
+        }
+
+        // how far the grass is seen: a slow phone shows only what is near (step U736)
+        static float Far => IslandQuality.High ? 46 : IslandQuality.Auto ? (IslandQuality.Keeper.Taken & Easing.Shadows) == 0 ? 40 : 27 : 22;
+
+        void LateUpdate()
+        {
+            var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; mat.SetVector(NearId, new Vector4(far * .62f, far, 0, 0)); Patch first = null; int which = -1;
+            for (int k = 0; k < patches.Length; k++)
+            {
+                var p = patches[k]; float d = p.Box.SqrDistance(eye); p.Near = d < far * far; if (!p.Near) continue;
+                if (d < nearest && (!p.Made || p.Calm > 0 && now >= p.Calm)) { nearest = d; first = p; which = k; }
+                if (p.Mesh == null || p.Mesh.vertexCount == 0) continue;
+                if (p.Grown < GROWS) { p.Grown += dt; float g = Mathf.Clamp01(p.Grown / GROWS); growing.SetFloat(GrowId, g * (2 - g)); }
+                Draws.One(p.Mesh, Matrix4x4.identity, mat, 0, null, 0, p.Grown < GROWS ? growing : null, ShadowCastingMode.Off, true);
+            }
+            if (first != null) { bool fresh = !first.Made; if (fresh) lawn.State(which, first.Now); first.Calm = 0; Make(first, which, true, fresh); }
+            for (int k = 0, n = 0; k < patches.Length && n < CHECKS; k++)      // what has changed since
+            {
+                next = (next + 1) % patches.Length; var p = patches[next]; if (!p.Near || !p.Made) continue; n++;
+                if (lawn.State(next, p.Now)) { Make(p, next, false, false); p.Calm = now + SETTLES; }
+            }
+        }
+
+        // all: also the cells that have changed since the mesh was made (they grow up), else these are left bare
+        void Make(Patch p, int which, bool all, bool fresh)
+        {
+            p.Made = true; lawn.Fill(which, sprigs); pos.Clear(); nor.Clear(); col.Clear(); root.Clear(); tri.Clear(); bool grows = false;
+            foreach (var s in sprigs) { bool same = fresh || p.Now[s.Cell] == p.Drawn[s.Cell]; if (!same && !all) continue; grows |= !same; Plant(s, same ? 0 : 2); }
+            for (int k = 0; k < p.Now.Length; k++) if (all) p.Drawn[k] = p.Now[k]; else if (p.Drawn[k] != p.Now[k]) p.Drawn[k] = -1;
+            if (pos.Count == 0) { if (p.Mesh != null) p.Mesh.Clear(); return; }
+            if (p.Mesh == null) p.Mesh = new Mesh { name = "Meadow grass" }; else p.Mesh.Clear();
+            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); if (grows) p.Grown = 0;
+        }
+
+        void Plant(Lawn.Sprig s, float young)
+        {
+            Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young); bool flower = s.Kind != Lawn.GRASS;
+            void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, young + own)); }
+            int blades = flower ? 2 : 5;
+            for (int k = 0; k < blades; k++)
+            {
+                float a = turn + k * 2.4f, own = Mathf.Repeat(turn * 3.7f + k * .37f, 1), h = (.15f + .10f * own) * size, lean = (.05f + .04f * (k % 3)) * size, wide = .025f * (.8f + .4f * size); var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = new Vector3(-dir.z, 0, dir.x) * wide; var foot = at + dir * (.03f * size); var c = new Color((float)s.Wood, own, 0);
+                int t = pos.Count; Corner(foot - side, c, 0, 0); Corner(foot + side, c, 0, 0); Corner(foot + dir * lean + Vector3.up * h, c, 1, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2);
+            }
+            if (!flower) return;
+            float tall = (.17f + .07f * Mathf.Repeat(turn * 1.9f, 1)) * size, r = (s.Kind == Lawn.CLOVER ? .040f : s.Kind == Lawn.BELL ? .046f : .056f) * (.8f + .3f * size); var top = at + Vector3.up * tall + new Vector3(Mathf.Cos(turn), 0, Mathf.Sin(turn)) * .02f; var petal = PETALS[s.Kind];
+            { int t = pos.Count; var c = new Color((float)s.Wood, .2f, 0); Corner(at + new Vector3(.006f, 0, 0), c, 0, 0); Corner(at - new Vector3(.006f, 0, 0), c, 0, 0); Corner(top, c, .8f, 0); tri.Add(t); tri.Add(t + 1); tri.Add(t + 2); }
+            int n = s.Kind == Lawn.CLOVER ? 6 : 5, m = pos.Count; float cup = s.Kind == Lawn.BELL || s.Kind == Lawn.BUTTERCUP ? .014f : s.Kind == Lawn.CLOVER ? -.018f : .004f; Corner(top, s.Kind == Lawn.DAISY ? HEART : petal * .82f, .85f, 1);
+            for (int k = 0; k < n * 2; k++) { float a = turn + Mathf.PI * k / n, l = k % 2 == 0 ? r : r * (s.Kind == Lawn.CLOVER ? .92f : .62f); Corner(top + new Vector3(Mathf.Cos(a) * l, cup, Mathf.Sin(a) * l), petal, .85f, 1); tri.Add(m); tri.Add(m + 1 + k); tri.Add(m + 1 + (k + 1) % (n * 2)); }
+        }
+
+        void OnDestroy() { if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
+    }
+}

@@ -124,7 +124,7 @@ namespace UnityEngine
         public static Matrix4x4 Perspective(float fov, float asp, float n, float f) { float t = 1 / Mathf.Tan(fov * Mathf.Deg2Rad / 2); return new Matrix4x4 { m00 = t / asp, m11 = t, m22 = -(f + n) / (f - n), m23 = -2 * f * n / (f - n), m32 = -1 }; }
         public float[] Flat() => new[] { m00, m10, m20, m30, m01, m11, m21, m31, m02, m12, m22, m32, m03, m13, m23, m33 };
     }
-    public struct Bounds { public Vector3 center { get; set; } public Vector3 extents { get; set; } public Vector3 size => extents * 2; public Vector3 min => center - extents; public Vector3 max => center + extents; public Bounds(Vector3 c, Vector3 s) { center = c; extents = s * .5f; } }
+    public struct Bounds { public float SqrDistance(Vector3 p) { var a = min; var b = max; float x = Math.Max(0, Math.Max(a.x - p.x, p.x - b.x)), y = Math.Max(0, Math.Max(a.y - p.y, p.y - b.y)), z = Math.Max(0, Math.Max(a.z - p.z, p.z - b.z)); return x * x + y * y + z * z; } public Vector3 center { get; set; } public Vector3 extents { get; set; } public Vector3 size => extents * 2; public Vector3 min => center - extents; public Vector3 max => center + extents; public Bounds(Vector3 c, Vector3 s) { center = c; extents = s * .5f; } }
     public struct Plane { public Vector3 normal; public float distance; }
     public struct Ray { public Vector3 origin { get; set; } public Vector3 direction { get; set; } public Ray(Vector3 o, Vector3 d) { origin = o; direction = d.normalized; } }
     public struct Rect : IEquatable<Rect>
