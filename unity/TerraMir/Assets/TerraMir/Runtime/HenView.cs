@@ -305,7 +305,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
-        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
+        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneFlutterMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
         Mesh wishMark;
         internal Mesh SceneMesh(string name) => sceneMesh.TryGetValue(name, out var m) ? m : null; readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
@@ -3511,8 +3511,8 @@ namespace TerraMir
             for (int k = 0; k < n; k++) { var c = p.Tint[k]; sceneC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)p.Alpha); sceneM[k] = ThreeM(p.M[k]); }
             if (p.Sheet)   // step U566: a sheet, without light, from both sides
             {
-                if (sceneSheetMat == null) { var wing = Shader.Find("TerraMir/Wing"); if (wing == null) return; sceneSheetMat = new Material(wing) { enableInstancing = true }; }
-                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
+                if (sceneSheetMat == null) { var wing = Shader.Find("TerraMir/Wing"); if (wing == null) return; sceneSheetMat = new Material(wing) { enableInstancing = true }; sceneFlutterMat = new Material(wing) { enableInstancing = true }; sceneFlutterMat.SetFloat("_Painted", 1); }
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, TerraMir.Core.Flutter.Is(p.Mesh) ? sceneFlutterMat : sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
             }
             if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
             for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Draws.One(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }

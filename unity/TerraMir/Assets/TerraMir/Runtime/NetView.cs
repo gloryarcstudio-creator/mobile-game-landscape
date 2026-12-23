@@ -141,6 +141,7 @@ namespace TerraMir
             wings.RecalculateBounds();
             mat = new Material(smooth) { enableInstancing = true };
             wingMat = new Material(wing) { enableInstancing = true };
+            if (View.Land.ArtRevision >= 455) { wings = BuildingView.Fly(.1, .06, .05, gamma); wings.name = "Butterfly"; wingMat.SetFloat("_Painted", 1); }   // step U745
             for (int k = 0; k < Nets.MAX; k++) flyC[k] = Lin(Nets.FLY_COL[k % 4]);
             planeMat = new Material(tinted) { enableInstancing = true };
             for (int k = 0; k < Kids.PL_N; k++) planeC[k] = Lin(Kids.PL_COL[k % 3]);

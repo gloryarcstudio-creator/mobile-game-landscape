@@ -132,7 +132,13 @@ namespace TerraMir
         static Mesh Wing(BuildingMesh b, bool gamma)
         {
             var p = new List<double>(b.N * 3); var c = new List<double>(b.N * 3); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Plumage.Shape(p, c, pos, nor, col, tri) ? Made(b.Type, pos, nor, col, tri, gamma) : null;
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return (Flutter.Is(b.Type) ? Flutter.Shape(b.Type, p, c, pos, nor, col, tri) : Plumage.Shape(p, c, pos, nor, col, tri)) ? Made(b.Type, pos, nor, col, tri, gamma) : null;
+        }
+        // step U745: both wings of a butterfly, white with grey veins, as large as this triangle on either side
+        public static Mesh Fly(double length, double before, double behind, bool gamma)
+        {
+            var p = new[] { 0, 0, 0, length, 0, before, length, 0, -behind, 0, 0, 0, -length, 0, before, -length, 0, -behind }; var c = new double[p.Length]; System.Array.Fill(c, 1); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>();
+            Flutter.Shape("rs_bfl_wings", p, c, pos, nor, col, tri); return Made("rs_bfl_wings", pos, nor, col, tri, gamma);
         }
         static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {
@@ -160,7 +166,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) ? Bloom(b.Type, gamma) : null) is Mesh wing) return wing;   // steps U733, U734 and U740
+            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740 and U745
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
