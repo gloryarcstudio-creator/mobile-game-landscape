@@ -960,6 +960,7 @@ namespace TerraMir
             Scenes.Add(new ShepherdHorn(Land, Lands, Sites, Folk, Flock));   // step U596
             Scenes.Add(new Badminton(Land, Lands, Sites, Folk));   // step U597
             Scenes.Add(new PramWalk(Land, Lands, Sites, Folk));   // step U598
+            Scenes.Add(new CrayfishCatcher(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U599
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
