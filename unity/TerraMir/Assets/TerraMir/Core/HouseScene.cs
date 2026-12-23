@@ -28,28 +28,17 @@ namespace TerraMir.Core
         {
             if (St != "off" || !any && !Ok()) return false;
             var u = ToCam(); double px = CamPX(), pz = CamPZ(), tx = CamX(), tz = CamZ(), ry = Math.Atan2(u[0], u[1]), sn = Math.Sin(ry), cs = Math.Cos(ry); var L = new List<Site>();
-            var halls = sites.List.FindAll(b => (b.T == "hall" || b.T == "nhall") && b.Done);
-            foreach (var b in sites.List)
+            foreach (int c in RingCells(any, 12))
             {
-                if (b.T != "house" || !b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J)) || !(Hyp(b.I + 1 - tx, b.J + 1 - tz) < 12)) continue;
-                if (!any && !OnView(b.I + 1, land.StandY(b.I + 1, b.J + 1), b.J + 1, .85, .85)) continue;
-                for (int j = b.J - 1; j <= b.J + 2; j++)
-                    for (int i = b.I - 1; i <= b.I + 2; i++)
-                    {
-                        if (!land.Inb(i, j)) continue;
-                        int c = land.Idx(i, j); if (!sites.InRing(c, b) || j == b.J + 2 && (i == b.I || i == b.I + 1) || !PlCell(c) || L.Exists(q => q.C == c)) continue;
-                        double cx = i + .5, cz = j + .5; if (halls.Exists(h => { int g = Construction.Big(h.T) ? 2 : 1; return Hyp(cx - h.I - g, cz - h.J - g) < 3.2; })) continue;
-                        double y0 = land.StandY(cx, cz); double Off(double lx, double lz) => Math.Abs(land.StandY(cx + lx * cs + lz * sn, cz - lx * sn + lz * cs) - y0);
-                        var S = new Site { C = c }; if (!Fits(S, Off)) continue;
-                        double k = Hyp(cx - px, cz - pz) * .3 + Hyp(cx - tx, cz - tz) * .6 + (Seen(c, u[0], u[1]) ? 0 : 6) + Crowd(cx, cz, 1.2) * 1.5;
-                        foreach (var p in Props) if (Off(p[0] * S.Mx + S.Ox, p[1]) > .03) k += 2;
-                        k += Math.Abs(S.Ox) * 5;
-                        for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(i + di, j + dj) && land.Obj[land.Idx(i + di, j + dj)] == Flora.T_TREE) k += 3;
-                        k += Bonus(i, j);
-                        if (Shut) { if (!Before(cx, cz, u, ref k)) continue; }
-                        else for (double st = .7; st <= 3.2; st += .5) { int q = CellAt(cx + u[0] * st, cz + u[1] * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] != 0) k += 4; }
-                        S.K = k; L.Add(S);
-                    }
+                int i = c % land.W, j = c / land.W; double cx = i + .5, cz = j + .5, y0 = land.StandY(cx, cz); double Off(double lx, double lz) => Math.Abs(land.StandY(cx + lx * cs + lz * sn, cz - lx * sn + lz * cs) - y0);
+                var S = new Site { C = c }; if (!Fits(S, Off)) continue;
+                double k = Hyp(cx - px, cz - pz) * .3 + Hyp(cx - tx, cz - tz) * .6 + (Seen(c, u[0], u[1]) ? 0 : 6) + Crowd(cx, cz, 1.2) * 1.5;
+                foreach (var p in Props) if (Off(p[0] * S.Mx + S.Ox, p[1]) > .03) k += 2;
+                k += Math.Abs(S.Ox) * 5;
+                for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(i + di, j + dj) && land.Obj[land.Idx(i + di, j + dj)] == Flora.T_TREE) k += 3;
+                k += Bonus(i, j);
+                if (!Shut) k = Toward(cx, cz, u, k); else if (!Before(cx, cz, u, ref k)) continue;
+                S.K = k; L.Add(S);
             }
             Sort(L, (a, b) => a.K - b.K);
             for (int s = 0; s < Math.Min(5, L.Count); s++)

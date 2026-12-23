@@ -42,9 +42,13 @@ namespace TerraMir.Core
                 if (got == null) break; Band.Add(got);
             }
             if (Band.Count < least) { Band.Clear(); return false; }
+            SetOff(ways); return true;
+        }
+        // the residents of Band set off, each its way
+        protected void SetOff(List<List<int>> paths)
+        {
             Here = new bool[Band.Count]; St = "go"; F = null; Arr = false; U = 0; Dur = 1; W = 0; Said = false; K++;
-            for (int k = 0; k < Band.Count; k++) folk.Send(Band[k], ways[k], Hook);
-            return true;
+            for (int k = 0; k < Band.Count; k++) folk.Send(Band[k], paths[k], Hook);
         }
         protected virtual bool Moved => false;         // a resident who already stands on the spot is passed over (step U576)
         // on a level patch xs × zs: the spots lie at sx, sz of its frame

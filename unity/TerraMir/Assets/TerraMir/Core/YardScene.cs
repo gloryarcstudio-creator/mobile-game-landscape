@@ -12,6 +12,7 @@ namespace TerraMir.Core
     {
         public Func<bool> YardFree;                    // no other yard scene is at work (null: yes)
         public Func<double, double, bool> BeastNear;   // the bear or a wild horse too near a point (null: none)
+        public Func<double, double, double, bool> BearNear;      // the bear within a distance of a point (step U583; null: none)
         protected readonly List<Folk.Person> close = new List<Folk.Person>();
 
         protected YardScene(LandShape land, Lands lands, Construction sites, Folk folk, int seed) : base(land, lands, sites, folk, seed) { }

@@ -45,20 +45,6 @@ namespace TerraMir.Core
             for (double st = .7; st <= 3.2; st += .5) { int q = CellAt(c % land.W + .5 + ux * st, c / land.W + .5 + uz * st); if (land.Bld[q] != 0 || land.Obj[q] == Flora.T_TREE || land.Rock[q] != 0) return false; }
             return true;
         }
-        // gagSeen: nor within 5 of a point
-        bool InSight(double x, double z, double ux, double uz)
-        {
-            for (double st = .5; st <= 5.01; st += .5) { int q = CellAt(x + ux * st, z + uz * st); if (q < 0) continue; int o = land.Obj[q]; if (land.Bld[q] != 0 || o == Flora.T_TREE || Array.IndexOf(TALL, o) >= 0) return false; }
-            return true;
-        }
-        // entLand: free dry land within .35 of y0
-        bool Dry(double x, double z, double y0)
-        {
-            int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
-            int c = land.Idx(i, j);
-            return land.Heights[c] >= 2 && !sites.WaterAt(c) && land.Bld[c] == 0 && land.Rock[c] == 0 && land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)
-                && Math.Abs(land.StandY(x, z) - y0) < .35;
-        }
         bool Water(int i, int j) => land.Inb(i, j) && sites.WaterAt(land.Idx(i, j));
 
         sealed class Site { public int C, Q0, Q1, Bs; public double Es, K; }

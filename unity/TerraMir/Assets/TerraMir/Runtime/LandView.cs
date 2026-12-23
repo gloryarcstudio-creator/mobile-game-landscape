@@ -941,6 +941,8 @@ namespace TerraMir
             var grinder = new OrganGrinder(Land, Lands, Sites, Folk) { CallKid = (x, z) => Kids.CallOrgan(x, z) }; Kids.Grinder = grinder; Scenes.Add(grinder);   // step U578
             Scenes.Add(new NightWatch(Land, Lands, Sites, Folk));   // step U579
             Scenes.Add(new Juggler(Land, Lands, Sites, Folk));   // step U580
+            Scenes.Add(new Photographer(Land, Lands, Sites, Folk));   // step U581
+            Scenes.Add(new BenchTalk(Land, Lands, Sites, Folk));   // step U582
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -959,6 +961,7 @@ namespace TerraMir
                 if (scene is YardScene yard)
                 {
                     yard.YardFree = () => !Scenes.Exists(s => s != scene && s is YardScene && s.St != "off");
+                    yard.BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r;
                     yard.BeastNear = (x, z) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < 6;
                 }
             }

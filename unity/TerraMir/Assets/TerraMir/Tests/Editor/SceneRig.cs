@@ -97,8 +97,8 @@ namespace TerraMir.Tests
                 {
                     var f = One(k); double[] b = f != null ? new[] { f.X, f.Z, f.Rot, f.RotX, f.RotZ, f.SitY } : new double[6]; for (int i = 0; i < 6; i++) Same(b[i], "resident " + k + " " + i);
                 }
-                foreach (var p in s.Parts) Same(p.N, p.Mesh);
-                if (q % (step * 4) == 0) foreach (var p in s.Parts) for (int k = 0; k < p.N; k++) for (int i = 0; i < 16; i++) Same(p.M[k][i], p.Mesh + " " + k + " " + i);
+                foreach (var p in s.Parts) if (p.Clear == null) Same(p.N, p.Mesh);   // the page has sprites for the pictures: the tests check the scene's numbers
+                if (q % (step * 4) == 0) foreach (var p in s.Parts) if (p.Clear == null) for (int k = 0; k < p.N; k++) for (int i = 0; i < 16; i++) Same(p.M[k][i], p.Mesh + " " + k + " " + i);
                 Assert.AreEqual(r.Length, at, "all of the row " + q);
             }
             Assert.IsTrue(called, "the scene came"); Assert.AreEqual(rows.Length, row);

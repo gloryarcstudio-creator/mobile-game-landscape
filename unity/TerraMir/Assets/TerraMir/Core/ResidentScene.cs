@@ -14,6 +14,8 @@ namespace TerraMir.Core
         {
             public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+            public double[] Clear;                     // a picture in its own colours over all that is there, each one so clear, 0..1 (step U582; null: none)
+            public void Show(double[] m, double a) { if (N < M.Length) { Clear[N] = a; M[N++] = m; } }
             public bool Sheet;                         // a flat sheet seen from both sides, each in its own colour, without light (step U566)
             public double[][] Tint;                    // each one's own linear colour over the white mesh (step U562; null: none)
             public void Add(double[] m, double[] c) { if (N < M.Length) { Tint[N] = c; M[N++] = m; } }
@@ -26,6 +28,7 @@ namespace TerraMir.Core
         }
         // a part with a colour for each instance; alpha under 1: drawn see-through, without light
         protected Part NewTinted(string mesh, int max, bool shadow, double alpha = 1) { var p = NewPart(mesh, max, shadow, -1, alpha); p.Tint = new double[max][]; return p; }
+        protected Part NewPicture(string mesh, int max) { var p = NewPart(mesh, max, false); p.Clear = new double[max]; return p; }
         protected Part NewSheet(string mesh, int max) { var p = NewTinted(mesh, max, false); p.Sheet = true; return p; }
         // a soft glow (glowTex, added to what is behind): facing the camera, Size as the three.js point's; or flat on the water, Wide by Long,
         // turned Ry (step U565)
@@ -122,6 +125,21 @@ namespace TerraMir.Core
             return true;
         }
 
+        // gagSeen: nothing tall within 5 of a point toward the camera
+        protected bool InSight(double x, double z, double ux, double uz)
+        {
+            for (double st = .5; st <= 5.01; st += .5) { int q = CellAt(x + ux * st, z + uz * st); if (q < 0) continue; int o = land.Obj[q]; if (land.Bld[q] != 0 || o == Flora.T_TREE || Array.IndexOf(TALL, o) >= 0) return false; }
+            return true;
+        }
+        // entLand: free dry land within .35 of y0
+        protected bool Dry(double x, double z, double y0)
+        {
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j)) return false;
+            int c = land.Idx(i, j);
+            return land.Heights[c] >= 2 && !sites.WaterAt(c) && land.Bld[c] == 0 && land.Rock[c] == 0 && land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)
+                && Math.Abs(land.StandY(x, z) - y0) < .35;
+        }
+
         // open dry land, a path too, level with y0
         protected bool Level(double x, double z, double y0, double tol = .05)
         {
@@ -148,6 +166,33 @@ namespace TerraMir.Core
                 if (land.Bld[q] != 0 && st < 2.8 || land.Obj[q] == Flora.T_TREE && st < 1.8) open = false; else if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] != 0) k += 4;
             }
             return open;
+        }
+        // k and what stands toward the camera: +8 a building, +4 an object
+        protected double Toward(double cx, double cz, double[] u, double k)
+        {
+            for (double st = .7; st <= 3.2; st += .5) { int q = CellAt(cx + u[0] * st, cz + u[1] * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] != 0) k += 4; }
+            return k;
+        }
+
+        // the free open cells of the rings round the finished houses within `reach` of the view and on screen, in order, not before a door, not
+        // within 3.2 of a hall (step U582)
+        protected List<int> RingCells(bool any, double reach)
+        {
+            var L = new List<int>(); double tx = CamX(), tz = CamZ(); var halls = sites.List.FindAll(b => (b.T == "hall" || b.T == "nhall") && b.Done);
+            foreach (var b in sites.List)
+            {
+                if (b.T != "house" || !b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J)) || !(Hyp(b.I + 1 - tx, b.J + 1 - tz) < reach)) continue;
+                if (!any && !OnView(b.I + 1, land.StandY(b.I + 1, b.J + 1), b.J + 1, .85, .85)) continue;
+                for (int j = b.J - 1; j <= b.J + 2; j++)
+                    for (int i = b.I - 1; i <= b.I + 2; i++)
+                    {
+                        if (!land.Inb(i, j)) continue;
+                        int c = land.Idx(i, j); if (!sites.InRing(c, b) || j == b.J + 2 && (i == b.I || i == b.I + 1) || !PlCell(c) || L.Contains(c)) continue;
+                        double cx = i + .5, cz = j + .5; if (halls.Exists(h => { int g = Construction.Big(h.T) ? 2 : 1; return Hyp(cx - h.I - g, cz - h.J - g) < 3.2; })) continue;
+                        L.Add(c);
+                    }
+            }
+            return L;
         }
 
         // the frame most scenes use: a point lx across, lz toward the camera when Ry is the way to it

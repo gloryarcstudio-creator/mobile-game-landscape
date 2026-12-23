@@ -305,8 +305,8 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
-        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat;   // step U565: the scenes' glows; U566: their sheets
-        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint;   // step U556 and on: the resident scenes' props
+        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
+        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)
@@ -3412,6 +3412,7 @@ namespace TerraMir
                 {
                     if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh)) continue;
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }
                     if (p.N == 1) { Graphics.DrawMesh(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
                     int n = Mathf.Min(p.N, sceneM.Length);
@@ -3431,6 +3432,16 @@ namespace TerraMir
             var m = l.Flat ? Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)(l.Ry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(90, Vector3.right), new Vector3((float)l.Wide, (float)l.Long, 1))
                            : Matrix4x4.TRS(at, Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity, Vector3.one * (float)(l.Size * .2867));
             Graphics.DrawMesh(sceneDisc, m, bogGlowMat, 0, null, 0, sceneGlow, ShadowCastingMode.Off, false);
+        }
+        // the pictures of a part, over all that is there (step U582: the speech bubbles, the prototype's sprites with depthTest false)
+        void Pictures(ResidentScene.Part p, Mesh mesh)
+        {
+            if (sceneOverMat == null)
+            {
+                var sprite = Shader.Find("TerraMir/Sprite"); if (sprite == null) return;
+                sceneOverMat = new Material(sprite) { renderQueue = 3010 }; sceneOverMat.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always); scenePicture = new MaterialPropertyBlock();
+            }
+            for (int k = 0; k < p.N; k++) { scenePicture.SetVector(ColorId, new Vector4(1, 1, 1, (float)p.Clear[k])); Graphics.DrawMesh(mesh, ThreeM(p.M[k]), sceneOverMat, 0, null, 0, scenePicture, ShadowCastingMode.Off, false); }
         }
         // a part with a colour for each instance (step U562): lit all at once, or see-through one by one
         void Tinted(ResidentScene.Part p, Mesh mesh, ShadowCastingMode shadow)
