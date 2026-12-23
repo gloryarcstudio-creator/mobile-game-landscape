@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U646";
+        public const string Cycle = "U647";
 
         public LandView View;
         public CameraRig Rig;
@@ -875,6 +875,7 @@ namespace TerraMir
             LaterToasts();
             FullTillWatch();
             PhotoTurn();                                     // step U646
+            BackKey();                                       // step U647
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;

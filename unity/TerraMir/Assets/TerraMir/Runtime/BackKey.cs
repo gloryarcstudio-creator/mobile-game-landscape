@@ -1,0 +1,55 @@
+// Android's «Back» (step U647; Escape on a computer): it closes the sheet on top, then drops what waits for «Готово», then leaves the tool,
+// then closes the panel; with nothing left to close a second press within 2.5 s saves the valley and leaves the game.
+using UnityEngine;
+using TerraMir.Core;
+
+namespace TerraMir
+{
+    public sealed partial class EarthTool
+    {
+        const string LEAVE = "Нажмите «Назад» ещё раз, чтобы выйти из игры. Долина сохранится";
+        float leaveUntil = -1;
+
+        void BackKey()
+        {
+            if (!Input.GetKeyDown(KeyCode.Escape)) return;
+            if (Back()) { leaveUntil = -1; SoundView.Now?.Sounds.Tap(); return; }
+            if (Application.platform != RuntimePlatform.Android) return;
+            if (Time.unscaledTime < leaveUntil) { View.SaveNow(); Application.Quit(); return; }
+            leaveUntil = Time.unscaledTime + 2.5f; Toast(LEAVE, false, 2.5f);
+        }
+
+        // true: something was closed
+        bool Back()
+        {
+            if (View.Photo) { SetPhoto(false); return true; }
+            if (finaleOpen) { if (finaleNaming) finaleNaming = false; else finaleOpen = false; return true; }
+            if (campaignOpen) { campaignOpen = false; return true; }
+            if (shopOpen) { shopOpen = false; return true; }
+            if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }
+            if (journalOpen)
+            {
+                if (naming) naming = false; else if (chronOpen) chronOpen = false; else if (bookOpen) bookOpen = false; else journalOpen = false;
+                return true;
+            }
+            if (tradeOpen) { tradeOpen = false; return true; }
+            if (shipOpen) { shipOpen = false; return true; }
+            if (decorOpen) { decorOpen = false; return true; }
+            if (demolishB != null) { demolishB = null; return true; }
+            if (Works.Op != null) { fingerDown = false; Works.Rollback(); Works.Cancel(); return true; }
+            if (Placing) { CancelPlace(); return true; }
+            if (brOp != null) { CancelBridge(); return true; }
+            if (stOp != null) { CancelStair(); return true; }
+            if (pathMode) { SetPath(false); return true; }
+            if (bridgeMode) { SetBridge(false); return true; }
+            if (stairMode) { SetStair(false); return true; }
+            if (moveMode) { SetMove(false); return true; }
+            if (decorKind != null) { decorKind = null; return true; }
+            if (earthMode) { SetEarth(false); return true; }
+            if (clearMode) { clearMode = false; return true; }
+            if (buildMode) { SetBuild(false); return true; }
+            if (selB != null || View.Picked != null) { selB = null; View.Picked = null; return true; }
+            return false;
+        }
+    }
+}
