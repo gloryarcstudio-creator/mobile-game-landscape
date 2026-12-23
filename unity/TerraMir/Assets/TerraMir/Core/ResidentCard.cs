@@ -60,6 +60,6 @@ namespace TerraMir.Core
 
         void Add(Do what, string text, bool first, Building at = null) => Acts.Add(new Act { What = what, Text = text, First = first, At = at });
         static string Low(string s) => s == "" ? s : char.ToLowerInvariant(s[0]) + s.Substring(1);
-        static string Upper(string s) => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
+        public static string Upper(string s) => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1);
     }
 }

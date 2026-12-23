@@ -45,6 +45,7 @@ namespace TerraMir.Core
         public const int NOW = 3;
         const double HOLD = 1.3, STEADY = 2;
         static readonly HashSet<string> SKY = new HashSet<string> { "eclipse243", "comet178", "moon90", "storm76", "heatflash", "rainbow", "murmur", "star", "cloudsh245", "brk323" };
+        public static bool OfSky(string key) => SKY.Contains(key);
         public Func<double, double, double, bool> Reach = (x, y, z) => true;   // whether the place is on open land or in its waters, not under them
         public double AimX, AimZ;                              // where the camera looks
         readonly double[] spotX, spotY, spotZ, spotT, since; double clock;
@@ -203,11 +204,11 @@ namespace TerraMir.Core
         }
 
         // obsMark(k)
-        public void Mark(int k)
+        public void Mark(int k, bool tell = true)                // tell: with a message; not when its card is open (step U721)
         {
             if (When[k] >= 0) return;
             When[k] = (int)Math.Floor(Math.Max(0, PlayT()) + .5); Count++;
-            if (Open) news.Add(k);
+            if (Open && tell) news.Add(k);
             if (Count >= 10) Folk?.ChronOnce(TEN);
         }
 

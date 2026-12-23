@@ -245,11 +245,16 @@ namespace TerraMir
         void DrawPicked()
         {
             var f = View.Picked; var h = f == null ? View.PickedKid : null; if (f == null && (h == null || !h.Shown)) return;
-            if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
             double x, y, z; float size = f != null ? .26f : .2f;
             if (f != null) { Folk.Drawn(f, out x, out _, out z); y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; }
             else { x = h.X + h.Wx; z = h.Z + h.Wz; y = System.Math.Min(h.Gy, h.Y); }
-            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(size, 1, size)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Ring(x, y, z, size);
+        }
+
+        public void Ring(double x, double y, double z, float size)
+        {
+            if (markMat == null) return; if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
+            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(size, 1, size)), ringMat, 0, Camera.main, 0, null, ShadowCastingMode.Off, false);   // not in the photographs of the album
         }
 
         void DrawMarked(float t)

@@ -49,7 +49,7 @@ namespace TerraMir
             foreach (int k in book.Told)
             {
                 if (n == 0) return; if (!al.Has(k)) continue; n--; var r = new Rect(x, plate.yMax + 8 * u, side, side); x += side + gap; drawn.Add(r); Print(r, al.Photo(k), 5 * u);
-                if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) continue; OpenJournal(); bookOpen = true; book.Offer(true); bookScroll = Vector2.zero; bookGroup = book.List[k].g; albumKey = null; groupScroll = Vector2.zero; albumBig = k; toastUntil = 0; return;
+                if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) continue; OpenEntry(k); return;
             }
         }
 

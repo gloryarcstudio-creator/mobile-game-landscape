@@ -53,7 +53,7 @@ namespace TerraMir
             if (clearMode) { clearMode = false; return true; }
             if (buildMode) { SetBuild(false); return true; }
             if (selB != null || View.Picked != null || View.PickedKid != null) { selB = null; View.Picked = null; View.PickedKid = null; return true; }
-            return false;
+            return CloseSight();
         }
     }
 }

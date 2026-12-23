@@ -30,7 +30,26 @@ namespace TerraMir
                 if (book.Shot >= 0 && album != null) album.Take(book.Shot, book.ShotX, book.ShotY, book.ShotZ, book.ShotS);   // step U715: in this same frame
             }
             else if ((next -= Time.deltaTime) <= 0) { Draws.Watching = cam != null; book.Shot = -1; }
-            book.Update(Mathf.Min(Time.deltaTime, .1f));
+            book.Update(Mathf.Min(Time.deltaTime, .1f)); Touched(cam);
+        }
+
+        // step U721: what is under the finger is looked for in one whole frame, and what has its card open in every frame
+        FolkView folk;
+        void Touched(Camera cam)
+        {
+            var t = View.Touch; Draws.Touch = null; if (t == null || cam == null) return;
+            if (t.Looking)
+            {
+                foreach (var p in places) { int k = book.Index(p.Key); if (t.Wants(k)) p.Value((x, y, z) => t.Thing(k, x, y, z)); }
+                t.End(Time.deltaTime);
+            }
+            if (t.K >= 0 && t.Gone == 0)                       // the ring lies on the ground or the water, or hangs under what flies
+            {
+                if (folk == null) folk = FindFirstObjectByType<FolkView>(); double y = t.Y - t.Size * .3, low = View.Land.Inb((int)t.X, (int)t.Z) ? System.Math.Max(View.Land.SampleY(t.X, t.Z), LandShape.WATER) : LandShape.WATER;
+                if (folk != null) folk.Ring(t.X, y < low + .6 ? low : y, t.Z, Mathf.Clamp((float)t.Size * .42f, .16f, 1.2f));
+            }
+            if (t.K >= 0 && t.Gone == 0 && album != null && book.Bare != null && book.Bare[t.K] && (book.List[t.K].f != 0 || !book.Hidden(t.K, t.X, t.Y, t.Z, t.Size))) album.Take(t.K, t.X, t.Y, t.Z, t.Size);   // touched from afar: its photograph is taken now
+            if (t.Begin()) Draws.Touch = t;
         }
 
         void OnDisable() => Draws.Tell(null);

@@ -11,13 +11,20 @@ namespace TerraMir
     {
         public static Notebook Book { get; private set; }
         public static bool Watching;
+        public static SightTouch Touch;                        // step U721: looks for what is under the finger, or goes with it; null on all other frames
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; wanted.Clear(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); }
 
         // the entries the mesh is drawn for that are not noted yet, or null
         static List<int> Wanted(Mesh mesh)
+        {
+            var l = Entries(mesh);
+            return l != null && Book.Wanted(l) ? l : null;
+        }
+
+        static List<int> Entries(Mesh mesh)
         {
             if (Book == null || mesh == null) return null;
             if (!wanted.TryGetValue(mesh, out var l))
@@ -26,7 +33,14 @@ namespace TerraMir
                 foreach (var f in FROM) if (n.StartsWith(f, System.StringComparison.Ordinal)) { l = Book.Of(n.Substring(f.Length)); break; }
                 wanted[mesh] = l;
             }
-            return l != null && Book.Wanted(l) ? l : null;
+            return l;
+        }
+
+        static void Ask(List<int> l, Mesh mesh, in Matrix4x4 m)
+        {
+            float size2 = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; if (size2 < 1e-4f) return;
+            var b = mesh.bounds; double size = b.size.magnitude * Mathf.Sqrt(size2); if (size > Album.HUGE) { Touch.Thing(l, m.m03, m.m13, -m.m23, 0); return; }
+            var c = m.MultiplyPoint3x4(b.center); Touch.Thing(l, c.x, c.y, -c.z, size);
         }
 
         static bool Look(List<int> l, Mesh mesh, in Matrix4x4 m)
@@ -46,6 +60,7 @@ namespace TerraMir
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             if (Watching) Note(mesh, at, n);
+            if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, n, props, cast, receive);
         }
 
@@ -53,6 +68,7 @@ namespace TerraMir
         {
             var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
+            if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
         }
 
@@ -63,6 +79,7 @@ namespace TerraMir
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
+            if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
         }
     }

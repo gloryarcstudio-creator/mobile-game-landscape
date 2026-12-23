@@ -68,6 +68,7 @@ namespace TerraMir
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)
+        public SightTouch Touch;                                  // or the animal (step U721), from ArtRevision 455
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
@@ -1399,7 +1400,7 @@ namespace TerraMir
             else Chronicle = new Chronicle(JsonUtility.FromJson<ChronicleTexts>(texts.text), Land, Lands, Sites, Folk) { Decor = Decor };   // step U643
             Doings = new Doings(Land, Sites, Folk, Kids)              // step U645
                 { SceneOf = f => f == MushroomString.F ? MushroomString : f == TreeHammock.F ? TreeHammock : f == BedWatering.F ? BedWatering : f == TightRope.F ? TightRope : (object)Scenes.Find(s => s.Holds(f)) };
-            Picked = null; PickedKid = null;
+            Picked = null; PickedKid = null; Touch = null;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes;
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
@@ -1413,6 +1414,10 @@ namespace TerraMir
                     int i = Mathf.FloorToInt((float)x), j = Mathf.FloorToInt((float)z);
                     return Land.Inb(i, j) && !Lands.Hidden(Land.Idx(i, j)) && y > Land.SampleY(x, z) - .5 && y < 40;
                 }
+            };
+            if (Notebook != null && Land.ArtRevision >= 455) Touch = new SightTouch(Notebook)   // step U721
+            {
+                Clear = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; return v.Between(x, y, z, p.x, p.y, -p.z, .1); }
             };
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
