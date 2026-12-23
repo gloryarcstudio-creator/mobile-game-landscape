@@ -35,5 +35,25 @@ namespace TerraMir.Tests
             }
             Assert.AreEqual(4, crowns); Assert.AreEqual(12, holes); Assert.AreEqual(4, antlers);
         }
+
+        // Step U753: the green balls beside the ruins, restored places and decorations are leafy bushes; nothing else of them is touched
+        [Test]
+        public void BushesTakeThePlaceOfGreenBalls()
+        {
+            var with = new List<string>(); int most = 0;
+            foreach (string file in new[] { "buildings448", "restored", "decormesh" })
+                foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
+                {
+                    var rest = new List<int>(); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>();
+                    if (!Crowns.Strip(b.Pos, b.Col, rest, p, n, c, t)) { Assert.AreEqual(b.N, rest.Count, b.Type); continue; }
+                    with.Add(file + " " + b.Type); most = Math.Max(most, t.Count / 3); int gone = (b.N - rest.Count) / 3; Assert.Greater(gone, 0); Assert.AreEqual(0, gone % 20, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
+                    foreach (int k in t) Assert.IsTrue(k >= 0 && k < p.Count / 3); foreach (double v in p) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in c) Assert.IsTrue(v >= 0 && v <= 1);
+                    var kept = new HashSet<int>(rest); var left = Enumerable.Range(0, b.N).Where(k => !kept.Contains(k)).ToList();
+                    for (int i = 0; i < 3; i++) { Assert.AreEqual(left.Min(k => b.Pos[k * 3 + i]), Enumerable.Range(0, p.Count / 3).Min(k => p[k * 3 + i]), .1, b.Type + " " + i); Assert.AreEqual(left.Max(k => b.Pos[k * 3 + i]), Enumerable.Range(0, p.Count / 3).Max(k => p[k * 3 + i]), .1, b.Type + " " + i); }
+                }
+            Console.WriteLine(most + " " + string.Join(", ", with));
+            foreach (string s in new[] { "buildings448 garden", "buildings448 fort", "restored apiary", "restored manor", "decormesh dec_56" }) Assert.Contains(s, with);
+            CollectionAssert.DoesNotContain(with, "buildings448 mill"); Assert.LessOrEqual(most, 9000);
+        }
     }
 }

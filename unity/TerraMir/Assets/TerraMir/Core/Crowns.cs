@@ -19,6 +19,13 @@ namespace TerraMir.Core
             return tri.Count > 0;
         }
 
+        // step U753: the green balls that stand for bushes and crowns in a building, a ruin or a decoration; rest: the corners of all the other triangles. False: there are none
+        public static bool Strip(IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (Ball(q)) Clump(m, q, seed); else rest.AddRange(q.At); } return tri.Count > 0;
+        }
+        static bool Ball(Sculpt.Part q) { double most = Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2))), least = Math.Min(q.Half(0), Math.Min(q.Half(1), q.Half(2))); return (q.Faces == 80 && most > .075 || q.Faces == 20 && most > .065) && least > .32 * most && Math.Abs(q.Half(0) - q.Half(2)) < .25 * most && Green(q.Col); }
+
         // a single leaf in the place of a flat little box
         static void Leaf(Sculpt m, Sculpt.Part q, int seed)
         {
@@ -27,12 +34,12 @@ namespace TerraMir.Core
 
         static void Clump(Sculpt m, Sculpt.Part q, int seed)
         {
-            double[] mid = { q.Mid(0), q.Mid(1), q.Mid(2) }, half = { q.Half(0), q.Half(1), q.Half(2) }; double wide = Math.Sqrt(half[0] * half[2]), leaf = Math.Max(.045, Math.Min(.085, wide * .42)), flat = Math.Max(half[1], leaf * .45);
+            double[] mid = { q.Mid(0), q.Mid(1), q.Mid(2) }, half = { q.Half(0), q.Half(1), q.Half(2) }; double wide = Math.Sqrt(half[0] * half[2]), leaf = Math.Max(.045, Math.Min(.085, wide * .42)) + .11 * Math.Max(0, wide - .3), flat = Math.Max(half[1], leaf * .45);
             // the heart
             const int AROUND = 9, UP = 5; int from = m.Count; for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * u / UP, w = 2 * Math.PI * (k + u * .5) / AROUND; double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; double r = u == 0 || u == UP ? .9 : .86 + .08 * Sculpt.Dice(k + seed * 7, u); m.Corner(On(mid, half, d, r), Out(half, d), q.Col, .55 + .25 * (d[1] + 1) / 2); }
             for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, b = from + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); }
             // the leaves, evenly spread, none right below
-            double area = 4 * Math.PI * Math.Pow((Math.Pow(half[0] * flat, 1.6) + Math.Pow(half[2] * flat, 1.6) + Math.Pow(half[0] * half[2], 1.6)) / 3, 1 / 1.6); int n = (int)Math.Max(26, Math.Min(150, area / (leaf * leaf * .62)));
+            double area = 4 * Math.PI * Math.Pow((Math.Pow(half[0] * flat, 1.6) + Math.Pow(half[2] * flat, 1.6) + Math.Pow(half[0] * half[2], 1.6)) / 3, 1 / 1.6); int n = (int)Math.Max(26, Math.Min(210, area / (leaf * leaf * .62)));
             for (int k = 0; k < n; k++)
             {
                 double y = 1 - (2 * k + 1.0) / n; if (y < -.62) break; double w = k * 2.39996 + seed, s = Math.Sqrt(1 - y * y); double[] d = { s * Math.Cos(w), y, s * Math.Sin(w) }, g = Out(half, d); double turn = Sculpt.Dice(k, seed) * 6.283;

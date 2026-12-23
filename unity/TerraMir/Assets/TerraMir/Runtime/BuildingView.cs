@@ -48,7 +48,7 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Clad(own, gamma); Round(own); }
+                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); }
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
@@ -94,7 +94,7 @@ namespace TerraMir
         // the same for a finished model with boards, thatch and stone on it (SiteView.Clad, which wants single triangles and so comes first)
         internal static void Round(Mesh m)
         {
-            const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetUVs(1, on); if (uv.Length != v.Length || on.Count != v.Length) return;
+            const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetUVs(1, on); if (v.Length == 0 || uv.Length != v.Length || on.Count != v.Length) return;
             loose.Clear(); foreach (int k in m.triangles) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); loose.Add(col[k].a); loose.Add(uv[k].x); loose.Add(uv[k].y); loose.Add(on[k].x); loose.Add(on[k].y); loose.Add(on[k].z); loose.Add(on[k].w); }
             joined.Clear(); ends.Clear(); Curves.Shape(loose, S, Rounding.MADE, 9, joined, ends, 14); int n = joined.Count / S; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; uv = new Vector2[n]; on.Clear();
             for (int k = 0, a = 0; k < n; k++, a += S) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], joined[a + 9]); uv[k] = new Vector2(joined[a + 10], joined[a + 11]); on.Add(new Vector4(joined[a + 12], joined[a + 13], joined[a + 14], joined[a + 15])); }

@@ -48,7 +48,7 @@ namespace TerraMir
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
             if (clad == null) return; clads = true;
             mat = new Material(clad) { mainTexture = art.Surface.mainTexture, enableInstancing = true };
-            foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; SiteView.Clad(k.Mesh, gamma, FINE, roof); if (k.Whole != k.Mesh) SiteView.Clad(k.Whole, gamma, FINE, roof); BuildingView.Round(k.Mesh); if (k.Whole != k.Mesh) BuildingView.Round(k.Whole); }   // step U728: round after that
+            foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; Dress(k.Mesh); if (k.Whole != k.Mesh) Dress(k.Whole); void Dress(Mesh m) { var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m); SiteView.Leaf(m, bushes); } }   // step U728: round after that
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>

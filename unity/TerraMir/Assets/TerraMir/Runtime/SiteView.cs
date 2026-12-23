@@ -83,7 +83,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var bushes = field == null ? Plant(m) : null; Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) Clad(blades, gamma);
                 clads = true;
             }
@@ -107,6 +107,25 @@ namespace TerraMir
                 v.Add(LandView.ToWorld(field.Pos[k * 3], field.Pos[k * 3 + 1], field.Pos[k * 3 + 2])); nr.Add(LandView.ToWorld(field.Nor[k * 3], field.Nor[k * 3 + 1], field.Nor[k * 3 + 2])); var c = new Color((float)field.Col[k * 3], (float)field.Col[k * 3 + 1], (float)field.Col[k * 3 + 2], 1); if (gamma) c = c.gamma; c.a = 0; col.Add(c); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (float)field.Sway[k]));
             }
             for (int t = 0; t + 2 < field.Tri.Count; t += 3) { tri.Add(first + field.Tri[t]); tri.Add(first + field.Tri[t + 2]); tri.Add(first + field.Tri[t + 1]); }      // the space is mirrored
+            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
+        }
+
+        // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
+        // corners of its own; Leaf: after it, when the edges are round
+        internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); }
+        internal static Bushes Plant(Mesh m)
+        {
+            var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
+            var rest = new List<int>(); var b = new Bushes(); if (!Crowns.Strip(p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();
+            int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
+            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
+        }
+        internal static void Leaf(Mesh m, Bushes b)
+        {
+            if (b == null) return; var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = v.Count == 0 ? new List<Vector2>() : new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on);   // a tree's crown may be nothing but leaves
+            var tri = new List<int>(m.triangles); int first = v.Count;
+            for (int k = 0; k < b.Pos.Count; k += 3) { v.Add(LandView.ToWorld(b.Pos[k], b.Pos[k + 1], b.Pos[k + 2])); nr.Add(LandView.ToWorld(b.Nor[k], b.Nor[k + 1], b.Nor[k + 2])); col.Add(new Color((float)b.Col[k], (float)b.Col[k + 1], (float)b.Col[k + 2], 0)); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1)); }
+            for (int t = 0; t + 2 < b.Tri.Count; t += 3) { tri.Add(first + b.Tri[t]); tri.Add(first + b.Tri[t + 2]); tri.Add(first + b.Tri[t + 1]); }      // the space is mirrored
             m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
 
