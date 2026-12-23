@@ -22,6 +22,7 @@ namespace TerraMir.Core
         public readonly Part Blade, Stone, Bits;
         sealed class Bit { public double X, Y, Z, Gy, Vx, Vy, Vz, T, R; }
         readonly List<Bit> bits = new List<Bit>();
+        public int Cut => bits.Count;                  // the bits of grass in the air
 
         public Scythe(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 278) : base(land, lands, sites, folk, seed)
         {

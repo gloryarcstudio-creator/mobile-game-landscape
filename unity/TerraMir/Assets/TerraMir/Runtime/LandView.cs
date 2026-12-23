@@ -924,6 +924,7 @@ namespace TerraMir
             Scenes.Add(new RugBeating(Land, Lands, Sites, Folk));   // step U561
             Scenes.Add(new ClothDyeing(Land, Lands, Sites, Folk));   // step U562
             Scenes.Add(new Strongman(Land, Lands, Sites, Folk));   // step U563
+            Scenes.Add(new StubbornDonkey(Land, Lands, Sites, Folk));   // step U564
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

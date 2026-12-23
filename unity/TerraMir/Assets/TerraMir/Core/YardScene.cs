@@ -39,7 +39,7 @@ namespace TerraMir.Core
                     int c = land.Idx(i, j), h = land.Heights[c]; double cx = i + .5, cz = j + .5; if (h < 2 || !Yard(c, h) || Hyp(cx - tx, cz - tz) > R) continue;
                     if (halls.Exists(b => { int g = Construction.Big(b.T) ? 2 : 1; return Hyp(cx - b.I - g, cz - b.J - g) < 3.2; })) continue;
                     if (SceneNear != null && SceneNear(cx, cz, 3) || BeastNear != null && BeastNear(cx, cz)) continue;
-                    if (!any && !OnView(cx, land.StandY(cx, cz) + .25, cz, .8, .8)) continue;
+                    if (!any && !OnView(cx, land.StandY(cx, cz) + LookY, cz, .8, .8)) continue;
                     double ry = Math.Atan2(-dz, dx) + Math.PI / 2 + (Rand() - .5) * jitter; bool ok = true;
                     foreach (double lx in xs) { foreach (double lz in zs) { var p = KnW(lx, lz, cx, cz, ry); if (!Yard(CellAt(p[0], p[1]), h)) { ok = false; break; } } if (!ok) break; }
                     if (!ok) continue;
@@ -57,17 +57,20 @@ namespace TerraMir.Core
                 {
                     var way = folk.BfsPath(folk.CellOf(f), x => x == goal); if (way == null) continue;   // cut off: does not count among the six
                     if (way.Count <= 40) { X = S.X; Z = S.Z; Ry = S.Ry; Gy = land.StandY(X, Z); Call(f, way, S.C); return true; }
-                    if (++tried == 6) break;
+                    if (++tried == Tries) break;
                 }
             }
             return false;
         }
         protected virtual double Worse(double cx, double cz) => 0;
+        protected virtual double LookY => .25;         // the height of the point that must be on screen
+        protected virtual int Tries => 6;              // how many of the nearest residents are asked
+        protected virtual double Again => 30;          // to the next try after a failed one
 
         // what each frame of such a scene starts with: true when there is nothing more to do in it; first: the state after the walk
         protected bool Walking(double dt, string first, double dur)
         {
-            if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 30; if (Ok() && Start(false)) Cool = 300; } return true; }
+            if (St == "off") { if ((Cool -= dt) <= 0) { Cool = Again; if (Ok() && Start(false)) Cool = 300; } return true; }
             if (St == "go") { if (Lost(dt)) { End(); return true; } Hide(); if (!Arr) return true; Sx = F.X; Sz = F.Z; Next(first, dur); }
             return false;
         }

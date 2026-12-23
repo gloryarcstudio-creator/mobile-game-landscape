@@ -35,6 +35,9 @@ namespace TerraMir.Core
             return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z * h, (1 - 2 * (x * x + z * z)) * h, 2 * w * x * h, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, a[0] - dx * back, a[1] - dy * back, a[2] - dz * back, 1 };
         }
 
+        // the same for a stick with its middle at the origin (step U564)
+        public static double[] Rod(double[] a, double[] b) { var m = Stick(a, b); for (int i = 0; i < 3; i++) m[12 + i] = (a[i] + b[i]) * .5; return m; }
+
         // from a to b by k, as Matrix4.decompose, lerp, slerp and compose give it (step U558); neither is mirrored
         public static double[] Blend(double[] a, double[] b, double k)
         {
