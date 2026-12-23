@@ -1693,6 +1693,7 @@ namespace TerraMir
                 tklSteamMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; tklSteamMat.SetVector(ColorId, new Vector4(1, 1, 1, .3f));
                 var bc = Lin(0xeafffc); tklBubbleMat = new Material(blob) { enableInstancing = true }; tklBubbleMat.SetVector(ColorId, new Vector4(bc.r, bc.g, bc.b, 1));
             }
+            if (View.Land.ArtRevision >= 455 && Shader.Find("TerraMir/Lava") is Shader lava) lavaMat = new Material(lava) { renderQueue = 3001 };   // step U752
             if (halo != null) lvrGlowMat = new Material(halo) { enableInstancing = true, renderQueue = 3003 };   // step U293: the brook's glow (renderOrder 3)
             if (blob != null) { var lc = Lin(FieryBrook.SPARK); lvrSparkMat = new Material(blob) { enableInstancing = true }; lvrSparkMat.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, 1)); }   // step U293: its sparks
             if (blob != null)   // step U294: the chameleon's pupils and tongue
@@ -4412,18 +4413,37 @@ namespace TerraMir
             var cc = Lin(FieryBrook.CRUST); float ga = (float)lv.GlowA;
             for (int k = 0; k < lv.NSeg; k++)
             {
-                lvrCM[k] = SegPose(lv.CrustAt[k]); lvrCC[k] = new Vector4(cc.r, cc.g, cc.b, 1);
+                lvrCM[k] = SegPose(lv.CrustAt[k]); if (lavaMat != null) continue; lvrCC[k] = new Vector4(cc.r, cc.g, cc.b, 1);
                 lvrGM[k] = SegPose(lv.GlowAt[k]); var g = lv.GlowCol[k]; lvrGC[k] = new Vector4((float)g[0], (float)g[1], (float)g[2], ga);
             }
-            lvrCProps.Clear(); lvrCProps.SetVectorArray(ColorId, lvrCC);
-            Draws.Instanced(lvrCrustMesh, 0, mzvMat, lvrCM, lv.NSeg, lvrCProps, ShadowCastingMode.Off, true);
-            if (lvrGlowMat != null)
+            if (lavaMat != null)   // step U752: one tongue of lava (Core/LavaBed, Shaders/Lava)
+            {
+                int key = lv.Paths * 1000 + (View.WarmSpring != null ? View.WarmSpring.Sites : 0); if (lavaPath != key) { lavaPath = key; LavaTongue(lv); }
+                lavaMat.SetFloat("_Flow", (float)lv.Tt); lavaMat.SetFloat("_Glow", (float)lv.GlowA); lavaMat.SetFloat("_Dusk", (float)EveningView.Eve); lavaMat.SetFloat("_Whole", (float)lv.K);
+                Draws.One(lavaMesh, Matrix4x4.identity, lavaMat, 0, null, 0, null, ShadowCastingMode.Off, false); Draws.Seen(lvrCrustMesh, lvrCM, lv.NSeg);
+            }
+            else
+            {
+                lvrCProps.Clear(); lvrCProps.SetVectorArray(ColorId, lvrCC);
+                Draws.Instanced(lvrCrustMesh, 0, mzvMat, lvrCM, lv.NSeg, lvrCProps, ShadowCastingMode.Off, true);
+            }
+            if (lvrGlowMat != null && lavaMat == null)
             {
                 lvrGProps.Clear(); lvrGProps.SetVectorArray(ColorId, lvrGC);
                 Draws.Instanced(lvrGlowMesh, 0, lvrGlowMat, lvrGM, lv.NSeg, lvrGProps, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < lv.NSpark; k++) { var o = lv.SparkAt[k]; lvrSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
             if (lv.NSpark > 0) Draws.Instanced(lvrSparkMesh, 0, lvrSparkMat != null ? lvrSparkMat : mat, lvrSM, lv.NSpark, null, ShadowCastingMode.Off, false);
+        }
+
+        Mesh lavaMesh; Material lavaMat; int lavaPath = -1;   // step U752
+        void LavaTongue(FieryBrook lv)
+        {
+            var pos = new List<double>(); var uv = new List<double>(); var tri = new List<int>(); var way = lv.Pts; double[] pool = View.WarmSpring?.C; int end = pool == null ? -1 : way.FindIndex(q => (q[0] - pool[0]) * (q[0] - pool[0]) + (q[1] - pool[1]) * (q[1] - pool[1]) < .42);   // it stops at the stones of the warm spring
+            LavaBed.Make(end < 4 ? way : way.GetRange(0, end), View.Land.SampleY, pos, uv, tri); int n = pos.Count / 3; var v = new Vector3[n]; var t = new Vector2[n];
+            for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); t[k] = new Vector2((float)uv[k * 2], (float)uv[k * 2 + 1]); }
+            for (int k = 0; k + 2 < tri.Count; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]);   // the space is mirrored
+            if (lavaMesh == null) { lavaMesh = new Mesh { name = "lava" }; lavaMesh.MarkDynamic(); } lavaMesh.Clear(); lavaMesh.vertices = v; lavaMesh.uv = t; lavaMesh.triangles = tri.ToArray(); lavaMesh.RecalculateNormals(); lavaMesh.RecalculateBounds();
         }
 
         // [x, y, z, turn about y, then about x, width, height, length] (YXZ), z mirrored: turned about y and x the other way

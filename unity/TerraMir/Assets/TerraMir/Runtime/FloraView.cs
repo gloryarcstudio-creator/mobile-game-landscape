@@ -64,7 +64,17 @@ namespace TerraMir
             }
             if (headland != null && headland.Meshes.TryGetValue("rockGroup",out var granite))
                 kinds["graniteBoulder"] = new Kind { Mesh = granite, Mat = headland.Of("rockGroup") };
+            if (headland != null && View.Land.ArtRevision >= 455)   // step U752: palms with feathered fronds, here and in the gardens
+            {
+                if (kinds.TryGetValue("sand", out var palm)) { Destroy(palm.Mesh); if (palm.LowMesh != null) Destroy(palm.LowMesh); palm.Mesh = Palm(1, false, gamma); palm.LowMesh = Palm(1, true, gamma); palm.Mat = foliage; }
+                headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
+            }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
+        }
+
+        static Mesh Palm(int seed, bool far, bool gamma)
+        {
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Palms.Make(seed, far, pos, nor, col, tri); return BuildingView.Made("palm" + seed + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
         }
 
         // step U526: the boulder as it is drawn, back in the prototype's space (z mirrored again, each triangle turned back to
