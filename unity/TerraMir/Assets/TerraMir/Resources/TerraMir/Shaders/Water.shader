@@ -9,6 +9,8 @@ Shader "TerraMir/Water"
         _Shallow ("Lagoon", Color) = (0.105, 0.87, 0.78, 0.40)
         _Deep ("Open sea", Color) = (0.075, 0.385, 0.69, 0.985)
         _DepthRange ("Optical depth", Range(1, 15)) = 2.05
+        _Reef ("Clear water over the reef: centre, half size", Vector) = (0,0,0,0)
+        _ReefClear ("How clear it is", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -30,6 +32,8 @@ Shader "TerraMir/Water"
             sampler2D _Ripples;
             float4 _Shallow, _Deep;
             float _DepthRange;
+            float4 _Reef;
+            float _ReefClear;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -60,8 +64,12 @@ Shader "TerraMir/Water"
                 float t=_Time.y;
                 float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)).rgb;
                 float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)).rgb;
+                float reef=_ReefClear*(1.-smoothstep(0.,2.4,length(max(abs(wp-_Reef.xy)-_Reef.zw,0.))));
                 float4 c=ShadeCoast(wp,t,depth,saturate(view.y),detail,zones.r,zones.b,
-                                    swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange);
+                                    swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
+                // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
+                c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
+                c.a*=1.-.44*reef;
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
                 // quad's corners behind the camera would push the fog onto the near water.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)

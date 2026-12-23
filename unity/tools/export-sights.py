@@ -6,10 +6,11 @@
 # bld a building, none of them: Core/Notebook's own places. The page's groups are the seasons; this game keeps the summer, so
 # they are places here, the hints speak of summer, and what only comes in another season or another look of the valley is left out.
 import json, os, re, sys
+from cove import cove
 
 HERE = os.path.dirname(os.path.abspath(__file__)); page = open(sys.argv[1], encoding='utf8').read(); tools = open(os.path.join(HERE, 'export-world.js'), encoding='utf8').read()
 OUT = os.path.join(HERE, '../TerraMir/Assets/TerraMir/Resources/TerraMir/sights.json')
-GROUPS = ['Звери, птицы и погода долины', 'Жители и дети', 'Вечер и ночь', 'Острова и южные берега', 'Дальняя земля', 'Птичий остров', 'Тёплая земля', 'Коралловый атолл']
+GROUPS = ['Звери, птицы и погода долины', 'Жители и дети', 'Вечер и ночь', 'Острова и южные берега', 'Дальняя земля', 'Птичий остров', 'Тёплая земля', 'Коралловый риф и атолл']
 
 NOT_HERE = set('''geese floe snowdrop srl318 lnk287 kls276 hock255 pozem251 valenok249 flake244 diamond238 iceyacht235 tits223 fir221 sap217
 eggs197 roof195 firstsnow192 icecut143 leafsmoke135 glide134 umbrella127 ermine123
@@ -99,6 +100,7 @@ for l in rows[a + 1:b + 1]:
     t = name + ' ' + hint
     e['g'] = 7 if re.search('атолл', t) else 6 if re.search(r'Тёпл\w+ земл|Дымной гор', t, re.I) else 5 if re.search(r'Птичь\w+ остров', t) else 4 if re.search(r'Дальн\w+ земл', t) else 3 if re.search(r'Больш\w+ остров|Южн\w+ земл|Лесн\w+ остров|Горн\w+ остров|южн\w+ (земел|земл|берег)', t, re.I) \
         else 1 if 'kid' in e or 'man' in e or re.search(r'\b(жител|дет(и|ей|ям)\b|дево|мальч|сосед|кузнец|рыбак|старик|бабушк|пастух|косар|хозя|молод)', t, re.I) else 2 if season == 'Вечер' or re.search('вечер|ноч', hint) else 0
+    e['h'] = cove(e['h'])   # the reef's place on this island; its entries stay in the atoll's group
     if k in seen: sys.exit('twice: ' + k)
     seen.add(k); out.append(e)
 for k in list(MESH) + list(KID) + list(MAN) + list(HINT):

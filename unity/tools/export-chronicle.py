@@ -4,6 +4,7 @@
 #   python3 export-chronicle.py terraces-v540.html
 # A key is taken when the game's own code has it as a string. This game keeps the summer, so the texts name no other season.
 import glob, json, os, re, sys
+from cove import cove
 
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '../TerraMir/Assets/TerraMir'); page = open(sys.argv[1], encoding='utf8').read()
 code = ''.join(open(p, encoding='utf8').read() for p in glob.glob(GAME + '/Core/*.cs') + glob.glob(GAME + '/Runtime/*.cs')); here = set(re.findall(r'"([^"\n]+)"', code))
@@ -22,6 +23,7 @@ m = re.search(r'const LANDS=\[null.*?\n\s*(\{name:.*?)\];', page, re.S)
 for k, n in enumerate(re.findall(r"\{name:'([^']+)'", m[1])): out['land%d' % (k + 1)] = 'Корабль с верфи открыл новую землю: ' + n
 m = re.search(r'const CHRON_B=\{(.*?)\};', page, re.S)
 for k, t in re.findall(r"(\w+):'((?:[^'\\]|\\.)*)'", m[1]): out['b:' + k] = t
+out = {k: cove(t) for k, t in out.items()}   # step U672: the reef's place on this island
 for k, t in out.items():
     if re.search('осен|весн|зим', t, re.I) and not re.search('зимород', t): print('a season:', k, t)
 json.dump({'k': list(out), 't': list(out.values())}, open(GAME + '/Resources/TerraMir/chronicle.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))

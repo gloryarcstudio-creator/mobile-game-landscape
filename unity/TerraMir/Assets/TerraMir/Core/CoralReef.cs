@@ -15,7 +15,7 @@ namespace TerraMir.Core
     public sealed class CoralReef
     {
         public const string CHRON = "krl413";       // «В лагуне Кораллового атолла среди кораллов снуют стайки ярких рыбок»
-        public const string SEEN_T = "В лагуне атолла среди кораллов снуют яркие рыбки";
+        public const string SEEN_T = "В бухте у Дымной горы среди кораллов снуют яркие рыбки";
         public const int MAXC = 150, PH3 = 100;     // KRL_MAXC; the warm lands' first row
         public static readonly int[] COL = { 0xff7fa8, 0xff9a4a, 0xb27ad8, 0xffd34a, 0x4fd1c5, 0xff6b6b };   // KRL_COL
         public static readonly int[] FISH = { 0xffd23f, 0x3f8cff };   // KRL_FC
@@ -56,10 +56,20 @@ namespace TerraMir.Core
         // landF(8, x, z): how far inside the atoll
         public static double LandF8(double x, double z) => 1 - TerraMath.JsHypot((x - 61.5) / 5.8, (z - 116) / 7) + (TerraMath.Fbm(x * .16 + 8 * 13.7, z * .16 + 8 * 5.3) - .5) * .34;
 
+        // Step U672: the island U455 has no lagoon in its atoll (the middle is dry land), so the reef lies in the cove between the volcano
+        // and the sand spit, the widest shallow water of the warm land. Null: the page's lagoon.
+        public Func<int, bool> Bay;
+        public static bool Cove(LandShape land, int c)
+        {
+            int i = c % land.W, j = c / land.W;
+            return i >= 34 && i <= 50 && j >= 121 && j <= 126 && (land.Region[c] == 7 || land.Region[c] == 0) && land.Heights[c] < 2;
+        }
+
         // krlLagoon(c)
         public bool Lagoon(int c)
         {
             int w = land.W, i = c % w, j = c / w;
+            if (Bay != null) return Bay(c) && land.BridgeAt[c] == 0 && land.Bld[c] == 0;
             return land.Region[c] == 8 && land.Heights[c] < 2 && land.BridgeAt[c] == 0 && land.Bld[c] == 0 && LandF8(i + .5, j + .5) > .46;
         }
 

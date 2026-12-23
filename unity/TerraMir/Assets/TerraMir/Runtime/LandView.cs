@@ -1140,6 +1140,7 @@ namespace TerraMir
             Harpy.SlothAt = () => Sloth.Tree >= 0 ? new[] { Sloth.X, Sloth.Z } : null;   // the nest keeps 3 from the sloth's tree
             SmokingHill = new SmokingHill(Land, Lands) { Eve = () => EveningView.Eve, WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U289
             CoralReef = new CoralReef(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U290
+            if (Land.ArtRevision >= 455) CoralReef.Bay = c => CoralReef.Cove(Land, c);   // step U672
             WarmSpring = new WarmSpring(Land, Lands) { WindA = () => Tables.Wind.A, WindS = () => Tables.Wind.S, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U291
             HermitCrabs = new HermitCrabs(Land, Lands) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U292
             FieryBrook = new FieryBrook(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U293
@@ -1292,7 +1293,7 @@ namespace TerraMir
             Kudu = new Kudu(Land, Lands, Meerkats, Agamas, Elephants, FishEagle, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Roller, GroundSquirrels, Lioness, Hyenas, Caracal, Sengis, Hamerkop, Queleas) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U414
-            SeaHare = new SeaHare(Land, CoralReef, ReefShark, Parrotfish, Cassiopea, SpinyLobsters, EagleRay, SeaCucumber) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
+            SeaHare = new SeaHare(Land, CoralReef, ReefShark, Parrotfish, Cassiopea, SpinyLobsters, EagleRay, SeaCucumber) { Narrow = Land.ArtRevision >= 455, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U415
             WildDogs = new WildDogs(Land, Lands, Meerkats, Agamas, Elephants, Mongooses, Aardvark, NileMonitor, Cheetahs, Gazelles, Guineafowl, FiscalShrike, Baobab,
                 Roller, GroundSquirrels, Lioness, Hyenas, Caracal, Sengis, Hamerkop, Queleas, Kudu) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
@@ -1512,8 +1513,19 @@ namespace TerraMir
         }
 
         double chapterCheck;
+        // Step U672: the water over the reef's cove is clear, so its corals and fish are seen from above; it turns clear with the reef itself.
+        float reefClear;
+        void ClearReef()
+        {
+            float to = CoralReef != null && CoralReef.Bay != null && CoralReef.Cells.Count > 0 ? 1 : 0;
+            if (waterMat == null || reefClear == to) return;
+            reefClear = Mathf.MoveTowards(reefClear, to, Time.deltaTime / 3);
+            foreach (var m in new[] { waterMat, landMat }) { m.SetVector("_Reef", new Vector4(42.5f, -124, 7.2f, 2.2f)); m.SetFloat("_ReefClear", reefClear); }
+        }
+
         void Update()
         {
+            ClearReef();
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643

@@ -105,8 +105,9 @@ namespace TerraMir.Core
             return true;
         }
 
-        static readonly int[] LVS = { 0, 1, 1 };
-        static readonly double[] RS = { .3, .3, .22 };
+        static readonly int[] LVS = { 0, 1, 1, 1 };
+        static readonly double[] RS = { .3, .3, .22, .15 };
+        public bool Narrow;   // step U672: a fourth look, for a ring of .15 (the cove's sand lies in small patches)
 
         // aplSite(): false with no place («Нет места для морского зайца»)
         public bool Site()
@@ -114,7 +115,7 @@ namespace TerraMir.Core
             Sites++;
             var Y3 = Why = new int[3];
             bool found = false; double bs = 1e9, bx = 0, bz = 0, br = 0; int bl = 0;
-            for (int pass = 0; pass < 3; pass++)
+            for (int pass = 0; pass < (Narrow ? 4 : 3); pass++)
             {
                 int lv = LVS[pass]; double R0 = RS[pass];
                 foreach (int c in reef.Cells)

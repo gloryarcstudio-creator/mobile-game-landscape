@@ -11,6 +11,8 @@ Shader "TerraMir/Land"
   _Seabed ("Coastal sand", 2D) = "white" {}
   _Paving ("Lanes", 2D) = "white" {}
   _Ink ("Terrace definition", Range(0,1)) = .25
+  _Reef ("Clear water over the reef: centre, half size", Vector) = (0,0,0,0)
+  _ReefClear ("How clear it is", Range(0,1)) = 0
  }
  SubShader
  {
@@ -22,7 +24,8 @@ Shader "TerraMir/Land"
   #include "ThreeLambert.cginc"
   sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving;
   float4 _MapScale;
-  float _Ink;
+  float _Ink, _ReefClear;
+  float4 _Reef;
   struct Input { float4 color:COLOR; float layer; float paving; float3 worldPos; float3 worldNormal; };
   void vert(inout appdata_full v, out Input o)
   {
@@ -77,6 +80,10 @@ Shader "TerraMir/Land"
    ground*=lerp(float3(1,1,1),float3(.79,.87,.88),wet);
    float depth=max(0.,.93-p.y);
    ground=lerp(ground,float3(.058,.253,.227),smoothstep(.5,3.8,depth)*.58);
+   // Step U672: the reef's floor is pale coral sand seen through clear water, which takes the red out of it and leaves turquoise.
+   float reef=_ReefClear*wet*(1.-smoothstep(2.6,6.5,length(max(abs(p.xz-_Reef.xy)-_Reef.zw,0.))));
+   float3 coralSand=dot(sand,float3(.34,.46,.20))*float3(.46,1.34,1.42);
+   ground=lerp(ground,coralSand*exp(-depth*float3(.55,.12,.07)),reef*.86);
    float lane=smoothstep(.57,.88,IN.paving)*(1.-face)*(1.-shore);
    ground=lerp(ground,tex2D(_Paving,uv*.80).rgb,lane*.93);
    float phase=frac(IN.layer), aa=clamp(fwidth(IN.layer),.015,.15);

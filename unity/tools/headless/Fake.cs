@@ -48,6 +48,7 @@ namespace UnityEngine
         public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Cos(float a) => (float)Math.Cos(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Tan(float a) => (float)Math.Tan(a); public static float Exp(float a) => (float)Math.Exp(a); public static float Sqrt(float a) => (float)Math.Sqrt(a); public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Atan2(float a, float b) => (float)Math.Atan2(a, b);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); public static int Max(int a, int b) => a > b ? a : b; public static float Max(float a, float b) => a > b ? a : b; public static int Min(int a, int b) => a < b ? a : b; public static float Min(float a, float b) => a < b ? a : b;
+        public static float MoveTowards(float a, float b, float d) => Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d;
         public static float Floor(float a) => (float)Math.Floor(a); public static float Repeat(float t, float l) => Clamp(t - Floor(t / l) * l, 0, l); public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); t = -2 * t * t * t + 3 * t * t; return b * t + a * (1 - t); }
     }
     public struct Vector2

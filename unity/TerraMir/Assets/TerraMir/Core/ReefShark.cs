@@ -13,7 +13,7 @@ namespace TerraMir.Core
     public sealed class ReefShark
     {
         public const string CHRON = "akl418";       // «В лагуне атолла показалась рифовая акула, и стайки рыбок бросились врассыпную»
-        public const string SEEN_T = "В лагуне рифовая акула: рыбки бросились врассыпную";
+        public const string SEEN_T = "В бухте рифовая акула: рыбки бросились врассыпную";
         public const double SIZE = 1.3;             // AKL_S
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist

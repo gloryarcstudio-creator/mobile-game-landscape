@@ -13,7 +13,7 @@ namespace TerraMir.Core
     public sealed class MorayEel
     {
         public const string CHRON = "mrn423";       // «В рифе атолла из норки в камне выглядывает мурена»
-        public const string SEEN_T = "Из камня в лагуне выглянула мурена!";
+        public const string SEEN_T = "Из камня в бухте выглянула мурена!";
         public const double SIZE = 1.4;             // MRN_S
         public const int NN = 8;                    // mrnN's neck balls
         public static readonly int[] COL = { 0x5e7a2e, 0x748c34, 0x4c6624, 0x6a8030, 0x56702a, 0x80963c, 0x506a26, 0x6a8030 };   // MRN_COL

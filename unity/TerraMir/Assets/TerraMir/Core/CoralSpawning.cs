@@ -17,7 +17,7 @@ namespace TerraMir.Core
     public sealed class CoralSpawning
     {
         public const string CHRON = "knr486";       // «В сумерках кораллы в лагуне атолла разом выпустили тысячи крошечных розовых шариков: они поднялись к поверхности, как снег наоборот, и растеклись по воде розовой дорожкой»
-        public const string SEEN_T = "Нерест кораллов в лагуне";
+        public const string SEEN_T = "Нерест кораллов в бухте";
         public const int BN = 200, SN = 260;        // KNR_BN, KNR_SN
         public static readonly int[] COL = { 0xff3d7f, 0xff6a3d, 0xff5fa2, 0xffb03a };   // KNR_COL
         public static int BundleCol(int k) => COL[k % 4];                                   // knrB's colour k
