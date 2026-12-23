@@ -49,6 +49,7 @@ namespace TerraMir.Core
             public double OX, OZ;        // own small offset inside a cell, so people do not stand on one spot
             public double Rot;           // facing: atan2(dx, dz), three.js rotation.y
             public double Wait, Ph;
+            public string Stroll;        // where a walk of its own goes, in words (step U677, Core/HomeWalks)
             public double Y;             // ground height + hop, set by Update
             public string State = "idle";
             public List<int> Path;
@@ -305,6 +306,7 @@ namespace TerraMir.Core
         public bool SceneFree(Person f) => f.Role == null && f.State == "idle" && f.CarryR == null && !f.Load && f.JobKind == null && !f.Rest && !f.Hw && !f.Ham
             && !(SceneHolds != null && SceneHolds(f));
         public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
+        public Func<Person, bool> Strolls;       // a walk of its own for one with nothing to do: true when it has set off (step U677; null: none)
         public Func<Person, bool> SceneWander;   // a resident with nothing to do: true when a scene has sent it somewhere (step U605; null: none)
 
         void Arrive(Person f)
@@ -343,6 +345,7 @@ namespace TerraMir.Core
                 if (HwB != null) f.Rot = Math.Atan2(HwB.I + 1 - f.X, HwB.J + 1 - f.Z) + (R() - .5) * .5;
                 HwArrive();
             }
+            else if (f.Next == HomeWalks.NEXT) { f.State = "idle"; f.Next = "idle"; f.Wait = 2 + R() * 4; }   // step U677
             else f.State = "idle";
         }
 
@@ -977,6 +980,7 @@ namespace TerraMir.Core
             if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
             if (f.Role == null && f.CarryR == null && SceneWander != null && SceneWander(f)) return;   // to a scene that takes those who have nothing to do (step U605)
             if ((RestN() > 0 || MusB() != null) && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48), or the museum (U88)
+            if (f.Role == null && f.CarryR == null && Strolls != null && Strolls(f)) return;   // home, to the neighbours (step U677)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);
             for (int d = 0; d < 4; d++)

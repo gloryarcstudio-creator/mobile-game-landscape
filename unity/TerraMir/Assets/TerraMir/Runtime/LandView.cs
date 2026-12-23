@@ -68,6 +68,7 @@ namespace TerraMir
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
+        public HomeWalks Walks { get; private set; }               // step U677: the free residents' walks home and to the neighbours
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
         public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
@@ -1077,6 +1078,8 @@ namespace TerraMir
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
             bool HeldBy(Folk.Person f) { foreach (var s in Scenes) if (s.Holds(f)) return true; return false; }   // step U676: asked for every resident whenever a scene looks for one
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || HeldBy(f);
+            Walks = new HomeWalks(Land, Lands, Sites, Folk) { Rain = () => Weather.Cur == "rain" || Weather.Cur == "storm", Eve = () => EveningView.Eve };
+            Folk.Strolls = Walks.Stroll;               // step U677
             Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
             Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
@@ -1407,6 +1410,7 @@ namespace TerraMir
                 Notebook?.Load(save);                             // step U642
                 Chronicle?.Load(save);                            // step U643
                 Wishes.Load(save);                                // step U644
+                Walks.AtHome();                                   // step U677
                 Surface.RebuildAll();
             }
             else
@@ -1536,7 +1540,7 @@ namespace TerraMir
 
         void Update()
         {
-            ClearReef();
+            ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643

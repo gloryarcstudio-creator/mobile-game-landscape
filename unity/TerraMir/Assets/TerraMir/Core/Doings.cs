@@ -110,6 +110,7 @@ namespace TerraMir.Core
                 return (JOB.TryGetValue(f.JobKind, out string j) ? j : "работает") + (f.JobKind == "build" && f.JobB != null ? ": " + Low(Construction.Kinds[f.JobB.T].Name) : "");
             if (walks && f.Next == "rest") return "идёт отдохнуть";
             if (walks && f.Next == "fest") return f.FN ? "идёт на праздник к Народному дому" : "идёт на праздник к ратуше";
+            if (walks && f.Next == HomeWalks.NEXT && f.Stroll != null) return f.Stroll;   // step U677
             if (walks && f.Next == "wdg") return "идёт на свадьбу";
             if (f.Wd) return "гуляет на свадьбе";
             if (walks && f.Next == "hw") return "идёт на новоселье";
