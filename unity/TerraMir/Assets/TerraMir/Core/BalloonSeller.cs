@@ -79,7 +79,7 @@ namespace TerraMir.Core
             var H = Hand(); var s = Slot(H, Left - 1, t); h.BlnG = true; h.BlnU = u; h.Pt = Math.Min(h.Pt, 3.2 + Rand());
             double life = 50 + Rand() * 30, slip = Rand() < .3 ? 6 + Rand() * 14 : -1;
             h.Bln = new Balloon { Col = COL[Left - 1], Life = life, Slip = slip, Sx = s[0], Sy = s[1], Sz = s[2], Hx = H[0], Hy = H[1], Hz = H[2], Ph = Rand() * 6, X = s[0], Y = s[1], Z = s[2] };
-            Left--; Given++; To = h; Served = 0; if (NearCam(C) && CamDist() < 36) Rand();   // the note's pitch
+            Left--; Given++; To = h; Served = 0; if (NearCam(C) && CamDist() < 36) Beep(1150 + Rand() * 200, .06, .006, "sine", 1500);
             if (!Said && NearCam(C)) { Said = true; Tell("bln1", "Пришёл продавец шариков, дети бегут за шариками"); }   // «К домам впервые пришёл продавец воздушных шариков»
         }
 

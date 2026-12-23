@@ -80,8 +80,9 @@ namespace TerraMir.Core
             double dx = Bx - h.X, dz = Bz - h.Z, d = Hyp(dx, dz); if (d == 0) d = 1;
             double a0 = Math.Atan2(dx / d, dz / d) + (Rand() - .5) * .6, a = a0, far = .6; bool found = false;
             foreach (double l in FAR) { foreach (double s in SIDE) if (Room(a0 + s, l)) { a = a0 + s; far = l; found = true; break; } if (found) break; }
-            double sp = far * 2.2 * (.95 + Rand() * .15); Vx = Math.Sin(a) * sp; Vz = Math.Cos(a) * sp; Bats++;
+            double sp = far * 2.2 * (.95 + Rand() * .15); Vx = Math.Sin(a) * sp; Vz = Math.Cos(a) * sp; Bats++; if (NearCam(C) && CamDist() < 36) Beep(900, .04, .004, "triangle", 600);
         }
+        double click;                                  // VZ.ck: the needles
 
         // ctYarn: the cat's frame, called by Cats: lift, pitch, height, tail x, tail y, turn (null: it does not play)
         public double[] Play(Cat h, double dt, double t)
@@ -105,7 +106,11 @@ namespace TerraMir.Core
             {
                 double k = Math.Min(1, Cu / .35), fw = Math.Min(.1, d * .6) * dt / .35, x = h.X + Math.Sin(h.Rot) * fw, z = h.Z + Math.Cos(h.Rot) * fw; if (cats.Land(CellAt(x, z), h.B)) { h.X = x; h.Z = z; }
                 h.Tx = h.X; h.Tz = h.Z; if (!hit && Cu >= .15) { hit = true; Bat(h); }
-                if (Cu >= .35) { Game = Bats >= MaxB ? "sit" : "chase"; Cu = 0; }
+                if (Cu >= .35)
+                {
+                    Game = Bats >= MaxB ? "sit" : "chase"; Cu = 0;
+                    if (Game == "sit" && NearCam(C) && CamDist() < 36) { Beep(620, .08, .004, "triangle", 820); Beep(820, .22, .004, "triangle", 560, .08); }
+                }
                 return new[] { Math.Sin(Math.PI * k) * .07, -.25 * Math.Sin(Math.PI * k), 1, 1.1, 0, 0 };
             }
             if (Game == "sit") { Cats.TurnTo(h, dx, dz, dt * 4); if (Cu >= 2.5 && St == "knit") enough = true; return new[] { -.01, -.08, .9, -.35, .7 + Math.Sin(t * 2.2) * .5, 0 }; }
@@ -122,7 +127,7 @@ namespace TerraMir.Core
             if (St == "sit") { Sc = Math.Min(1, U / .6); f.SitY = .09 * Sc; if (U >= .6) { St = "knit"; U = 0; } }
             else if (St == "knit")
             {
-                f.SitY = .09; Scarf = Math.Min(.16, Scarf + dt * .004); if (Math.Floor(U / .32) != Math.Floor((U - dt) / .32) && NearCam(C) && CamDist() < 36) Beep(3400, .012, .0015, "square", 3000);
+                f.SitY = .09; Scarf = Math.Min(.16, Scarf + dt * .004); if ((click -= dt) <= 0) { click = .32; if (NearCam(C) && CamDist() < 36) Beep(3400, .012, .0015, "square", 3000); }
                 if (h != null && Game == "" && Bats == 0 && U >= CatAt) { if (h.Ok && h.B == house && h.Hunt == null) { h.Yarn = true; Game = "go"; Cu = 0; } else { cat = null; After = 10; } }
                 if (h != null && Game != "")
                 {

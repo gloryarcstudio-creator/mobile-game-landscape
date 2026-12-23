@@ -78,7 +78,7 @@ namespace TerraMir.Core
             }
             else if (st == "lap")
             {
-                hog = true; hx = tx; hz = tz; hyaw = yIn; double v = U * 3.2, w = v - Math.Floor(v); hp = .08 + (.26 + .07 * Math.Sin(w * Math.PI * 2) * (1 - SStep(.9, 1, e))) * SStep(0, .1, e); Lvl = 1 - .85 * e; if (near && Math.Floor(v) != Math.Floor((U - dt) * 3.2)) Beep(2600, .03, .007, "sine", 2100);
+                hog = true; hx = tx; hz = tz; hyaw = yIn; double v = U * 3.2, w = v - Math.Floor(v); hp = .08 + (.26 + .07 * Math.Sin(w * Math.PI * 2) * (1 - SStep(.9, 1, e))) * SStep(0, .1, e); Lvl = 1 - .85 * e; if (near && (U < dt + 1e-9 || Math.Floor(v) != Math.Floor((U - dt) * 3.2))) Beep(2600, .03, .007, "sine", 2100);
                 if (!Said && e > .2 && NearCam(C)) { Said = true; Tell("mlk1", "Ёжик прибежал полакать молока из блюдца"); }   // «Житель впервые поставил ёжику блюдце с молоком»
                 if (e >= 1) Next("look", 1.2);
             }

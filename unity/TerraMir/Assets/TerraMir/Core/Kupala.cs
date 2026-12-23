@@ -72,7 +72,7 @@ namespace TerraMir.Core
             for (int k = 0; k < folk.People.Count; k++)
             {
                 var g = (Girl)Of(folk.People[k]); if (g == null) continue; double y = .418, z = 0;
-                if (g.There) { Act(g, dt, on); if (g.Gone) continue; sing++; sx = g.F.X; sz = g.F.Z; double e = Math.Min(1, Math.Max(0, (g.T - .25) / .7)); y = .418 - .3 * e; z = .26 * e; }
+                if (g.There) { Act(g, dt, on); sing++; sx = g.F.X; sz = g.F.Z; if (g.Gone) continue; double e = Math.Min(1, Math.Max(0, (g.T - .25) / .7)); y = .418 - .3 * e; z = .26 * e; }
                 Head.Add(M4.Mul(bodies[k], M4.T(0, y, z)));
             }
             if (sing >= 2 && Hyp(sx - CamX(), sz - CamZ()) < 12 && CamDist() < 45 && (rest -= dt) <= 0)   // two or more sing
