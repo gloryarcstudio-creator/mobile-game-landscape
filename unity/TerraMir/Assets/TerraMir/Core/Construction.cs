@@ -167,7 +167,8 @@ namespace TerraMir.Core
         public int[,] HomeLots => Land.ArtRevision >= 448 ? StraitLots : StarterLots;
 
         public const int SealInterval = 1800;
-        public Func<long> NowSeconds = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        public static Func<long> Clock = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();   // the wall clock; the headless stand sets its own before the game is loaded
+        public Func<long> NowSeconds = () => Clock();
         public long BankSince;
         public int ReadySeals(long now)
         {

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U709";
+        public const string Cycle = "U710";
 
         public LandView View;
         public CameraRig Rig;
@@ -430,7 +430,7 @@ namespace TerraMir
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
@@ -443,7 +443,7 @@ namespace TerraMir
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
             if (LandView.PendingToast != null) { Toast(LandView.PendingToast, false); LandView.PendingToast = null; }
-            if (View.Loaded) AwayToast(0, toastMsg == null ? 0 : 4, true);   // step U464: what the tills earned while the game was closed
+            if (View.Loaded && !Welcome(View.Welcome)) AwayToast(0, toastMsg == null ? 0 : 4, true);   // step U464: what the tills earned while the game was closed
         }
 
         // step U476: once a second, a till that has just filled up during play is pointed out
@@ -481,12 +481,14 @@ namespace TerraMir
         void OnApplicationPause(bool paused)
         {
             if (View == null || View.Sites == null || !View.Sites.Campaign.Active) return;
-            if (paused) awayHeld = View.Sites.Campaign.Waiting(View.Sites.NowSeconds());
-            else if (awayHeld >= 0) { AwayToast(awayHeld, .5f, false); awayHeld = -1; }
+            long now = View.Sites.NowSeconds(); var trip = View.Voyage;
+            if (paused) { awayHeld = View.Sites.Campaign.Waiting(now); pausedAt = now; }
+            else if (awayHeld >= 0) { if (!Welcome(Away.Of(View.Sites, trip.Exploring && trip.LeftSeconds <= 0 ? trip.Goal : 0, now - pausedAt))) AwayToast(awayHeld, .5f, false); awayHeld = -1; }   // step U710
         }
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
+            if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             toastMsg = msg; toastBad = bad; toastUntil = Time.unscaledTime + seconds;
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
@@ -893,7 +895,7 @@ namespace TerraMir
 
         void Update()
         {
-            LaterToasts();
+            LaterToasts(); SayHeld();
             FullTillWatch();
             PhotoTurn();                                     // step U646
             BackKey();                                       // step U647
@@ -1161,7 +1163,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen) return true;
+            if(campaignOpen || welcomeOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1236,6 +1238,7 @@ namespace TerraMir
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
             // top left: build name and the store
             var st = View.Stock;
+            if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             if (Button(new Rect(left, top, 132*u, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen))
             { stocksOpen = !stocksOpen; settingsOpen = false; }

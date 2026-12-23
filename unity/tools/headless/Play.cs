@@ -9,6 +9,7 @@ static class Play
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
         if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
+        if (Opt(a, "robot", "") is string how && how != "") { long at = Robot.Begins(how, Math.Max(0, (int)Num(Opt(a, "session", "0")))); Construction.Clock = () => at; }   // the save is read by the robot's clock
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;

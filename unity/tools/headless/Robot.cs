@@ -51,10 +51,13 @@ static class Robot
         if (K.Coins >= 14 + (next != 0 ? v.Voyage.Fare(next) : 0)) { var b = S.List.Find(q => IslandCampaign.Venue(q.T) != null && q.Done && q.Lvl == 1); if (b != null && C.Improve(b)) Say("improves " + b.T); }
         if (wait == "" && C.Stage < 4) wait = C.Missing(); if (wait == "" && C.Stage == 4) wait = C.FestivalGoal();
     }
+    // when the session-th time of all begins: the game is loaded by this clock (Play.Main)
+    const long START = 1800000000L / 86400 * 86400 + 6 * 3600;
+    public static long Begins(string how, int session) { var q = how.Split(',').Select(int.Parse).ToArray(); int times = q.Length > 2 ? q[2] : 4; return START + session / times * 86400L + session % times * (15L * 3600 / Math.Max(1, times)); }
     public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all)
     {
         var q = how.Split(',').Select(int.Parse).ToArray(); int days = q[0], minutes = q.Length > 1 ? q[1] : 10, times = q.Length > 2 ? q[2] : 4;
-        v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = 1800000000L / 86400 * 86400 + 6 * 3600; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
+        v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = START; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
         S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;
         if (!all) foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
         for (day = 0; day < days && !C.FestivalHeld; day++) for (int s = 0; s < times && !C.FestivalHeld; s++)

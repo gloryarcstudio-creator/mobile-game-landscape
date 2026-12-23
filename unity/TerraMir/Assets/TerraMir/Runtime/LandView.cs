@@ -431,6 +431,7 @@ namespace TerraMir
         public int StartBuildings { get; private set; }   // the hall and the ruins; the player's buildings follow
         public Stock Stock => Works.Stock;
         public bool Loaded { get; private set; }          // the game came from a save
+        public Away Welcome { get; private set; }         // step U710: what went on while the game was closed, null: nothing to tell
         public static string PendingToast;                // said by the next EarthTool, after «Начать мир заново»
 
         float saveT; string lastSave; bool saveOff;
@@ -1442,6 +1443,7 @@ namespace TerraMir
                 Chronicle?.Load(save);                            // step U643
                 Wishes.Load(save);                                // step U644
                 Walks.AtHome();                                   // step U677
+                if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
                 Surface.RebuildAll();
             }
             else
@@ -1663,6 +1665,7 @@ namespace TerraMir
             var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
             data.charter=Voyage!=null && Voyage.SaveK>0 && Voyage.Charter;
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
+            data.seen = Sites.NowSeconds();                 // step U710
             data.vyDue = data.vy > 0 ? Voyage.Due : 0;     // step U700
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626

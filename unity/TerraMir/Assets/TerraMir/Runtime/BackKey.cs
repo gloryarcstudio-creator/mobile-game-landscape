@@ -32,6 +32,7 @@ namespace TerraMir
                 if (naming) naming = false; else if (chronOpen) chronOpen = false; else if (bookOpen) bookOpen = false; else journalOpen = false;
                 return true;
             }
+            if (welcomeOpen) { welcomeOpen = false; return true; }
             if (tradeOpen) { tradeOpen = false; return true; }
             if (shipOpen) { shipOpen = false; return true; }
             if (decorOpen) { decorOpen = false; return true; }
