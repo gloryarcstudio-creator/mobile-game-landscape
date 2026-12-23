@@ -81,6 +81,27 @@ namespace TerraMir
             Creases.Soften(p, q, angle, most); for (int k = 0; k < n; k++) nr[k] = new Vector3(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]);
         }
 
+        // step U727: the boxes of a model get round edges (Core/Rounding), the rest its soft light as before; Living: the models read now are animals, whose edges are rounder
+        internal static bool Living;
+        static readonly List<float> boxP = new List<float>(), boxN = new List<float>(); static readonly List<int> boxT = new List<int>();
+        static void RoundEdges(string type, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri, double angle)
+        {
+            int n = v.Length - v.Length % 3; var p = new float[n * 3]; for (int k = 0; k < n; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = v[k].z; }
+            double share = !Living || type.StartsWith("rs_") || type.StartsWith("kb_") ? Rounding.MADE : type == "boar_pig" ? Rounding.STRIPED : Rounding.LIVING; double[] o = new double[3], a = new double[3], c = new double[3], d = new double[3];
+            var rest = new List<int>(); var boxes = new List<Vector3>(); var light = new List<Vector3>(); var paint = new List<Color>(); var ends = new List<int>();
+            for (int k = 0; k < n;)
+            {
+                if (!Rounding.Box(p, k, o, a, c, d) || Rounding.Least(a, c, d) < Rounding.LEAST) { rest.Add(k); rest.Add(k + 1); rest.Add(k + 2); k += 3; continue; }
+                boxP.Clear(); boxN.Clear(); boxT.Clear(); Rounding.Make(o, a, c, d, share, false, boxP, boxN, boxT); int at = boxes.Count; foreach (int q in boxT) ends.Add(at + q);
+                for (int q = 0; q < boxP.Count; q += 3) { boxes.Add(new Vector3(boxP[q], boxP[q + 1], boxP[q + 2])); light.Add(new Vector3(boxN[q], boxN[q + 1], boxN[q + 2])); paint.Add(col[k]); }
+                k += Rounding.CORNERS;
+            }
+            if (boxes.Count == 0) { Soften(v, nr, n, angle); return; }
+            int r = rest.Count; var V = new Vector3[r + boxes.Count]; var N = new Vector3[V.Length]; var C = new Color[V.Length]; var T = new int[r + ends.Count];
+            for (int k = 0; k < r; k++) { V[k] = v[rest[k]]; N[k] = nr[rest[k]]; C[k] = col[rest[k]]; } for (int k = 0; k + 2 < r; k += 3) { T[k] = k; T[k + 1] = k + 2; T[k + 2] = k + 1; }
+            if (r > 0) Soften(V, N, r, angle); boxes.CopyTo(V, r); light.CopyTo(N, r); paint.CopyTo(C, r); for (int k = 0; k < ends.Count; k++) T[r + k] = r + ends[k]; v = V; nr = N; col = C; tri = T;
+        }
+
         // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
         public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
@@ -100,9 +121,10 @@ namespace TerraMir
                 f = f.sqrMagnitude > 0 ? f.normalized : Vector3.up;
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
-            if (Soft) Soften(v, nr, n - n % 3, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE, most);
+            if (Soft && most == double.MaxValue) RoundEdges(b.Type, ref v, ref nr, ref col, ref tri, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE);
+            else if (Soft) Soften(v, nr, n - n % 3, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE, most);
             var m = new Mesh { name = "Building " + b.Type };
-            if (n > 65535) m.indexFormat = IndexFormat.UInt32;
+            if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
             return m;

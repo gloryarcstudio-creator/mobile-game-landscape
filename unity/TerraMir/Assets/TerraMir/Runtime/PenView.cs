@@ -23,6 +23,7 @@ namespace TerraMir
             var smooth = Shader.Find("TerraMir/Smooth");
             if (bytes == null || smooth == null) { Debug.LogError("TerraMir: penmesh.bytes or the Smooth shader is missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            BuildingView.Living = true;                                  // step U727
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
                 if (b.Type == "goatbody") goat = BuildingView.ToMesh(b, gamma);
@@ -30,6 +31,7 @@ namespace TerraMir
                 else if (b.Type == "rope") rope = BuildingView.ToMesh(b, gamma);
                 else if (b.Type.StartsWith("rabbit")) { int k = b.Type[6] - '0'; if (k >= 0 && k < 4) rabbit[k] = BuildingView.ToMesh(b, gamma); }
             }
+            BuildingView.Living = false;
             if (goat == null || head == null || rope == null || rabbit[0] == null || rabbit[1] == null || rabbit[2] == null || rabbit[3] == null)
             { Debug.LogError("TerraMir: penmesh.bytes lacks the goat, its rope or a rabbit"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };

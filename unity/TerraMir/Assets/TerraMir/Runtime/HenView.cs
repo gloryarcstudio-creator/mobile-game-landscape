@@ -495,12 +495,13 @@ namespace TerraMir
             for (int k = 0; k < 2; k++) { var rgc = Lin(BoatRace.COL[k]); rgtProps[k] = new MaterialPropertyBlock(); rgtProps[k].SetVector(ColorId, new Vector4(rgc.r, rgc.g, rgc.b, 1)); }   // step U547
             for (int k = 0; k < 2; k++) { var kc = Lin(GoatKids.COL[k]); kztProps[k] = new MaterialPropertyBlock(); kztProps[k].SetVector(ColorId, new Vector4(kc.r, kc.g, kc.b, 1)); }   // step U527
             var pens = Resources.Load<TextAsset>("TerraMir/penmesh");
-            if (pens != null)
+            BuildingView.Living = true; if (pens != null)
                 foreach (var b in BuildingMesh.Read(pens.bytes))
                 {
                     if (b.Type == "goatbody") kztBodyMesh = BuildingView.ToMesh(b, QualitySettings.activeColorSpace == ColorSpace.Gamma);
                     else if (b.Type == "goathead") kztHeadMesh = BuildingView.ToMesh(b, QualitySettings.activeColorSpace == ColorSpace.Gamma);
                 }
+            BuildingView.Living = false;
             derAProps = new MaterialPropertyBlock();
             bclProps = new MaterialPropertyBlock();
         }
@@ -512,6 +513,7 @@ namespace TerraMir
             if (shader == null || bytes == null) { Debug.LogError("TerraMir: shader TerraMir/Smooth or Resources/TerraMir/critters.bytes is missing"); enabled = false; return; }
             mat = new Material(shader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            BuildingView.Living = true;                                  // step U727
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
                 if (b.Type == "hen") mesh = BuildingView.ToMesh(b, gamma);
@@ -1592,6 +1594,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
+            BuildingView.Living = false;
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
             var hc = Lin(Hares.SUMMER);

@@ -1,0 +1,25 @@
+// zoo=N (or zoo=cow,pig,…): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all.
+using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using TerraMir; using TerraMir.Core; using UnityEngine; using UnityEngine.Rendering;
+sealed class Zoo : MonoBehaviour
+{
+    public static string What = ""; List<Mesh> list; Material mat;
+    public static void Begin(LandView v, string what) { What = what; v.gameObject.AddComponent<Zoo>(); }
+    void LateUpdate()
+    {
+        var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var cam = Camera.main; if (v == null || cam == null) return; const BindingFlags ALL = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        if (list == null)
+        {
+            var hen = UnityEngine.Object.FindFirstObjectByType<HenView>(); mat = typeof(HenView).GetField("mat", ALL).GetValue(hen) as Material;
+            var all = typeof(HenView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(hen) as Mesh).Where(m => m != null && m.name.StartsWith("Building ")).GroupBy(m => m.name).Select(g => g.First()).ToList(); double big(Mesh m) => m.bounds.size.x * m.bounds.size.y * m.bounds.size.z;
+            if (char.IsDigit(What[0])) { var q = What.Split(':'); int n = int.Parse(q[0]), p = q.Length > 1 ? int.Parse(q[1]) : 0; list = all.Where(m => m.vertexCount > 300 && big(m) > .0005).Skip(n * p).Take(n).ToList(); }
+            else list = What.Split(',').Select(w => all.Find(m => m.name == "Building " + w)).Where(m => m != null).ToList();
+            Console.WriteLine("zoo: " + string.Join(" ", list.Select(m => m.name.Substring(9))));
+        }
+        int cols = (int)Math.Ceiling(Math.Sqrt(list.Count * 1.9)), rows = (list.Count + cols - 1) / cols; var t = cam.transform; float far = 9, w = far * 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * .92f, step = Mathf.Min(w / rows, w * 1.9f / cols);
+        for (int k = 0; k < list.Count; k++)
+        {
+            var m = list[k]; var b = m.bounds; float size = step * .8f / Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)); var at = t.position + t.forward * far + t.right * ((k % cols - (cols - 1) * .5f) * step) - t.up * ((k / cols - (rows - 1) * .5f) * step);
+            var turn = Quaternion.AngleAxis(Mathf.Atan2(t.forward.x, t.forward.z) * Mathf.Rad2Deg + 145, Vector3.up); Graphics.DrawMesh(m, Matrix4x4.TRS(at, turn, Vector3.one * size) * Matrix4x4.Translate(-b.center), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+    }
+}
