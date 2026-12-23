@@ -1012,6 +1012,10 @@ namespace TerraMir
             Scenes.Add(new BisonHerd(Land, Lands, Sites, Folk));   // step U639
             Scenes.Add(new CraneDance(Land, Lands, Sites, Folk));   // step U640
             Scenes.Add(new PeakEagles(Land, Lands, Sites, Folk));   // step U641
+            SiteView seen = null; SiteView houses() => seen != null ? seen : seen = GetComponent<SiteView>();   // it draws the houses; added after this view
+            Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U649
+            Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U650
+            Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null });   // step U651
             Scenes.Add(FallingStars = new FallingStars(Land, Lands, Sites, Folk)   // step U626
             {
                 CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24, Aspect = () => Camera.main != null ? Camera.main.aspect : 1.6,
@@ -1022,7 +1026,7 @@ namespace TerraMir
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
                 scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S; scene.WindA = () => Tables.Wind.A; scene.WaterY = () => Waterwheel.WaterY(Time.time);
                 scene.CamX = () => Tables.CamX; scene.CamZ = () => Tables.CamZ; scene.CamDist = () => Tables.CamDist;
-                scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
+                scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1; scene.CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.Takes(c));

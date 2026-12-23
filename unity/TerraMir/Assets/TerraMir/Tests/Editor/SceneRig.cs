@@ -51,7 +51,7 @@ namespace TerraMir.Tests
         {
             seed = from; says = 0; chron = 0;
             s.Rand = Lehmer; s.Eve = () => .1; s.WetK = () => 0; s.WindS = () => .4; s.CamX = () => 17.45; s.CamZ = () => 13.95; s.CamDist = () => 35;
-            s.CamPX = () => 22.41948197348931; s.CamPZ = () => 39.789674350062526; s.Project = Project; s.CamQ = () => new[] { -0.3506857909776887, 0.08877652282816441, 0.033415736351384576, 0.9316767645299457 }; s.ChronOnce = key => chron++ == 0; s.Cool = 1;
+            s.CamPX = () => 22.41948197348931; s.CamPZ = () => 39.789674350062526; s.CamPY = () => -(VM[4] * VM[12] + VM[5] * VM[13] + VM[6] * VM[14]); s.Project = Project; s.CamQ = () => new[] { -0.3506857909776887, 0.08877652282816441, 0.033415736351384576, 0.9316767645299457 }; s.ChronOnce = key => chron++ == 0; s.Cool = 1;
             folk.SceneArrive = s.Arrive; folk.SceneHolds = s.Holds; s.Toast += (m, secs) => says++;
             Array.Clear(heard, 0, heard.Length);
             s.Tone = (f, dur, vol, wave, to, delay) => Hear(0, f, to, dur, vol, delay, wave == "sine" ? 1 : wave == "triangle" ? 2 : wave == "square" ? 3 : wave == "sawtooth" ? 4 : 1e6);

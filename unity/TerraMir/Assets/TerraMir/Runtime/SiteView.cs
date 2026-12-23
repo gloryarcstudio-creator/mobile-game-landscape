@@ -123,6 +123,19 @@ namespace TerraMir
             return Construction.MeshName(t, i, j, lvl, style);
         }
 
+        // a house's mesh round its origin in the prototype's coordinates, three vertices a triangle, for the scenes that lean on its walls (step U651)
+        readonly Dictionary<string, float[]> walls = new Dictionary<string, float[]>();
+        public float[] Walls(Building b)
+        {
+            string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (walls.TryGetValue(n, out var w)) return w;
+            if (!meshes.TryGetValue(n, out var m) || !m.isReadable) return null;
+            var v = m.vertices; var t = m.triangles; w = new float[t.Length * 3];
+            for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
+            return walls[n] = w;
+        }
+        // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
+        public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style).StartsWith("bld_house");
+
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
         {

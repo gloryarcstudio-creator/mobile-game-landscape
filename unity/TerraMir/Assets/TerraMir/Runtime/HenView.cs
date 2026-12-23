@@ -529,7 +529,7 @@ namespace TerraMir
                 else if (b.Type == "duck") duckMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dove") doveMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "squirrel") sqMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "swallow") swMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "swallow") sceneMesh[b.Type] = swMesh = BuildingView.ToMesh(b, gamma);   // the nest's too (step U651)
                 else if (b.Type == "heron") heronMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "heron_wings") heronWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dragonfly") dfMesh = BuildingView.ToMesh(b, gamma);
@@ -1590,7 +1590,7 @@ namespace TerraMir
                 else if (b.Type == "ah_ant") ahAntMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ah_needle") ahNeedleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
-                else if (b.Type.StartsWith("rs_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
+                else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };

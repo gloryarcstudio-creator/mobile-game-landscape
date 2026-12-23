@@ -53,6 +53,7 @@ namespace TerraMir.Core
         public Func<double> WindA = () => 0;           // wind.a (step U561)
         public Func<double> WaterY = () => LandShape.WATER;      // water.position.y (step U565)
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
+        public Func<double> CamPY = () => 24;          // camera.position.y (step U649)
         public Func<double, double, double, double[]> Project;   // a point to the screen
         public Func<double[]> CamQ = () => new double[] { 0, 0, 0, 1 };   // camera.quaternion x, y, z, w, as three.js has it (step U566)
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
