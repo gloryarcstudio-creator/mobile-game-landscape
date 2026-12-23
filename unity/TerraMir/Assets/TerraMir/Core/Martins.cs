@@ -14,8 +14,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Martins
+    public sealed class Martins : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "martin1";      // «В крутом берегу поселились береговушки»
         public const string SAID_T = "В крутом берегу у воды поселились береговушки";
         public const int N_BIRDS = 7, N_HOLES = 12; // BGV_N; bgvHole's instances
@@ -174,7 +175,7 @@ namespace TerraMir.Core
                 {
                     On = true;
                     bool near = TerraMath.JsHypot(s.Cx - CamX(), s.Cz - CamZ()) < 12 && CamDist() < 40, m = !ReducedMotion;
-                    if (near && Rand() < dt * 1.6) { Rand(); Rand(); Chirps++; }   // tone(3000 + R * 900, .03, .003, 'square', 3500 + R * 600)
+                    if (near && Rand() < dt * 1.6) { this.Beep(3000 + Rand() * 900, .03, .003, "square", 3500 + Rand() * 600); Chirps++; }
                     if (near && !Said && CamDist() < 30)
                     {
                         Said = true;

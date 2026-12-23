@@ -14,8 +14,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class SquirrelTag
+    public sealed class SquirrelTag : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "bgd1";         // «Белки впервые гонялись друг за другом вокруг дерева»
         public const string TAG_T = "Белки играют в догонялки";
         public static readonly string[] SEQ = { "run", "climb", "up", "down", "peek", "loop", "crown", "gone" };   // BGD_SEQ
@@ -228,8 +230,8 @@ namespace TerraMir.Core
             bool near = TerraMath.JsHypot(Px - CamX(), Pz - CamZ()) < 14 && CamDist() < 36 && !ReducedMotion;
             if (near)
             {
-                if ((st == "peek" || st == "loop") && (Ch -= dt) <= 0) { Ch = .35 + Rand() * .5; Rand(); }
-                if ((st == "up" || st == "down" || st == "crown") && (Sc -= dt) <= 0) Sc = .3 + Rand() * .3;
+                if ((st == "peek" || st == "loop") && (Ch -= dt) <= 0) { Ch = .35 + Rand() * .5; double f0 = 2100 + Rand() * 500; for (int q = 0; q < 3; q++) this.Beep(f0, .025, .006, "square", f0 * .8, q * .07); }
+                if ((st == "up" || st == "down" || st == "crown") && (Sc -= dt) <= 0) { Sc = .3 + Rand() * .3; this.Hiss(3200, 2200, .12, .008, 1.2); }
             }
             if (!Said && st == "up" && U > .5 && near)
             {

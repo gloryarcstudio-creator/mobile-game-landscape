@@ -16,8 +16,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class MushroomString
+    public sealed class MushroomString : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const int N = 8;                        // GRB_N
         public const string NEXT = "mushstr258";       // f.next while walking there
         public const string CHRON = "mushstr1";        // «Житель впервые повесил сушиться связку грибов»
@@ -201,14 +202,14 @@ namespace TerraMir.Core
             {
                 f.X = R[0]; f.Z = R[1]; face = fa; double q = e * N; cur = Math.Min(N - 1, (int)Math.Floor(q)); cp = q - cur; done = cur;
                 tilt = (cp < .4 ? .3 * Math.Sin(Math.PI * cp / .4) : 0) * m; if (cp > .4 && cp < .62) tilt = -.05 * m;
-                if (Th <= cur && cp >= .62) { Th = cur + 1; if (near) Rand(); }   // the tick's pitch
+                if (Th <= cur && cp >= .62) { Th = cur + 1; if (near) this.Beep(880 + Rand() * 120, .03, .004, "sine", 700); }   // a tick
                 if (e >= 1) { Next("hang", 2.2); done = N; cur = -1; }
             }
             else if (St == "hang")
             {
                 done = N; double k = SStep(.15, .85, e); hb = k; var w = Pt(-.32, -.08);
                 f.X = R[0] + (w[0] - R[0]) * SStep(0, .3, e); f.Z = R[1] + (w[1] - R[1]) * SStep(0, .3, e); face = Ry + 1.93; tilt = -.12 * Math.Sin(Math.PI * e) * m;
-                if (e >= 1) Next("show", 1.2);
+                if (e >= 1) { Next("show", 1.2); if (near) this.Beep(520, .08, .006, "sine", 780); }
             }
             else if (St == "show")
             {

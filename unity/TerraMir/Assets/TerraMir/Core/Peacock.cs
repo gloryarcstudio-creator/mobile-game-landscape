@@ -12,8 +12,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Peacock
+    public sealed class Peacock : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "pvl1";         // «Павлин впервые распустил хвост веером перед павой»
         public const string FAN_T = "Павлин распустил хвост пёстрым веером";
         public const double S = 1.6, TE = 30;       // PVL_S, PVL_TE
@@ -205,6 +207,11 @@ namespace TerraMir.Core
                 Q[1][0] = x; Q[1][1] = y; Q[1][2] = z;
             }
             Shown = true;
+            if (dt > 0 && NearCam != null && NearCam(Guide.CellAt(land, Px, Pz)))   // pvlSnd
+            {
+                if (Cross(t0, t, 3.2) || Cross(t0, t, 22.8)) { this.Beep(1150, .38, .028, "sawtooth", 700); this.Beep(1180, .42, .028, "sawtooth", 720, .5); }
+                if (Cross(t0, t, 9) || Cross(t0, t, 14.5) || Cross(t0, t, 18)) this.Hiss(4200, 2600, 1.4, .03, .4);
+            }
             if (!Said && Cross(t0, t, 8.2) && NearCam != null && NearCam(Guide.CellAt(land, Px, Pz)) && CamDist() < 40)
             {
                 Said = true;

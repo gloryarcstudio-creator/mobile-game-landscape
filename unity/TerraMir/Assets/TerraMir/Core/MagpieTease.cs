@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class MagpieTease
+    public sealed class MagpieTease : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "mgd1";         // «Сорока впервые утащила кость у собаки»
         public const string GRAB_T = "Сорока утащила у собаки кость";
         public const double DOG_S = 1.5, MAG_S = 1.1;   // MGD_DS, MGD_MS
@@ -343,10 +344,10 @@ namespace TerraMir.Core
             if (near)
             {
                 if (st == "hop" && (Ch -= dt) <= 0) { Ch = 1.1 + Rand() * .8; Chatter(4 + (int)Math.Floor(Rand() * 3)); }
-                if (st == "tug" && e > .3 && Snd < 1) Snd = 1;
-                if (st == "turn" && e > .3 && Snd < 2) { Snd = 2; Chatter(5); }
-                if (st == "chase" && e > .2 && Snd < 3) Snd = 3;
-                if (st == "chase" && e > .55 && Snd < 4) { Snd = 4; Chatter(4); }
+                if (st == "tug" && e > .3 && Snd < 1) { Snd = 1; this.Beep(900, .06, .012, "triangle", 600); }
+                if (st == "turn" && e > .3 && Snd < 2) { Snd = 2; Bark(); Chatter(5); }
+                if (st == "chase" && e > .2 && Snd < 3) { Snd = 3; Bark(); }
+                if (st == "chase" && e > .55 && Snd < 4) { Snd = 4; Bark(); Chatter(4); }
             }
             if (!Said && st == "grab" && e > .5 && NearCam != null && NearCam(C))
             {
@@ -356,6 +357,7 @@ namespace TerraMir.Core
         }
 
         // chat(q): q chirps, each with its pitch (the sound is not ported)
-        void Chatter(int q) { for (int i = 0; i < q; i++) Rand(); }
+        void Chatter(int q) { for (int i = 0; i < q; i++) this.Beep(1650 + Rand() * 250, .035, .005, "square", 1350, i * .075); }
+        void Bark() { this.Beep(330, .07, .035, "triangle"); this.Beep(280, .09, .035, "triangle", 0, .14); }
     }
 }

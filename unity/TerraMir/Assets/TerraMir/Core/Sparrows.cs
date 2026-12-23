@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Sparrows
+    public sealed class Sparrows : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "sparrow1";     // «На пыльную дорожку впервые слетелись купаться воробьи»
         public const string BATH_T = "Воробьи купаются в пыли";
         public const double SCALE = 1.4;
@@ -185,6 +186,7 @@ namespace TerraMir.Core
                 double a = Az + Math.PI + (Rand() - .5) * 1.2;
                 b.St = "out"; b.U = -k * .15; b.Dur = 1.8; b.Sx = b.X; b.Sy = b.Y; b.Sz = b.Z; b.Tx = b.X + Math.Sin(a) * 6; b.Tz = b.Z + Math.Cos(a) * 6; b.Ty = b.Y + 2; b.Rot = a;
             }
+            if (TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 38) { this.Beep(2900, .04, .007, "square", 2300); this.Beep(3100, .04, .006, "square", 2400, .07); this.Beep(2800, .05, .006, "square", 2200, .15); }
         }
 
         static bool Settled(Bird b) => b.St != "gone" && b.St != "out" && b.St != "in";
@@ -217,7 +219,7 @@ namespace TerraMir.Core
             bool near = TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 36;
             double m = ReducedMotion ? 0 : 1;
             if (Array.Exists(List, Settled) && (T > Life || !Want() || lands.Hidden(C) || Scared())) Out();
-            if (near && Array.Exists(List, Settled) && Rand() < dt * 1.4) { Rand(); Rand(); }   // a chirp's pitch and its slide (not ported)
+            if (near && Array.Exists(List, Settled) && Rand() < dt * 1.4) this.Beep(2700 + Rand() * 900, .035, .005, "square", 2200 + Rand() * 500);   // a chirp
             foreach (var b in List)
             {
                 b.Shown = b.Wing = false;

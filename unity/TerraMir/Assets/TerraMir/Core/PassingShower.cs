@@ -10,8 +10,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class PassingShower
+    public sealed class PassingShower : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "tch1";         // «Мимо долины впервые проплыла тучка с дождиком»
         public const string SHOWER_T = "Мимо проплывает тучка и поливает дождиком";
         public const int N = 220, RN = 28;          // TCH_N, TCH_RN
@@ -161,7 +163,7 @@ namespace TerraMir.Core
             NRings = nr;
             // the hiss's timer and the note
             double dv = TerraMath.JsHypot(cx - CamX(), cz - CamZ());
-            if (dt > 0 && rk > .3 && dv < 6 && CamDist() < 38 && (Hiss -= dt) <= 0) Hiss = 1.1;
+            if (dt > 0 && rk > .3 && dv < 6 && CamDist() < 38 && (Hiss -= dt) <= 0) { Hiss = 1.1; Voice.Hiss(this, 5200, 3600, 1.3, .022 * (1 - dv / 6) * rk, .3); }
             if (!Said && rk > .5 && dv < 7 && CamDist() < 40)
             {
                 Said = true;

@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public int C;
     }
 
-    public sealed class Whirlwind
+    public sealed class Whirlwind : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const int N = 80;                     // VX_N
         public const string CHRON = "whirl1";        // «Над долиной впервые пронёсся вихрь»
         public const string SAY_DUST = "Ветер закрутил вихрь из пыли", SAY_LEAVES = "Ветер закрутил вихрь из листьев";
@@ -104,6 +105,7 @@ namespace TerraMir.Core
                 }
                 On = true; X = x; Z = z; Y = land.StandY(x, z); A = Wind.A; Ph = Rand() * 6; Life = 14 + Rand() * 6; Age = 0; K = 0; Kd = Kind != null ? Kind() : 0;
                 Count++;
+                if (any || TerraMath.JsHypot(Math.Floor(x) + .5 - CamX(), Math.Floor(z) + .5 - CamZ()) < 12 && CamDist() < 40) this.Beep(95, 1.6, .004, "sawtooth", 70);
                 return true;
             }
             return false;

@@ -14,8 +14,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class LogTurtles
+    public sealed class LogTurtles : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "crp1";         // «Черепахи на бревне впервые попрыгали в воду одна за другой»
         public const string BASK_T = "Черепахи выбираются погреться на бревно у берега";
         public const string PLOP_T = "Малышка свалилась с бревна, и все черепахи бултыхнулись за ней";
@@ -262,7 +264,7 @@ namespace TerraMir.Core
                     {
                         double u = U0[k], w = ds * .45, x = Px + dx * u - dz * w, z = Pz + dz * u + dx * w;
                         Ripple?.Invoke(x, z);
-                        if (NearCam != null && NearCam(Guide.CellAt(land, Px, Pz))) Rand();   // the plop's pitch
+                        if (NearCam != null && NearCam(Guide.CellAt(land, Px, Pz))) { this.Beep(300 + Rand() * 60, .12, .035, "sine", 140); this.Hiss(1800, 500, .2, .035, .7); }
                         for (int q = 0; q < 6; q++) sp.Add(new[] { x, z, t, Rand() * 6.283, .08 + Rand() * .2, .6 + Rand() * .5 });
                     }
                     if (Cross(t0, t, e + .35))

@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Puddling
+    public sealed class Puddling : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "glb1";         // «На сырой берег у воды впервые слетелись бабочки»
         public const string SIP_T = "Бабочки пьют воду на сыром берегу";
         public const int COUNT = 11;                // GLB_N
@@ -223,6 +225,7 @@ namespace TerraMir.Core
                 double gy = land.StandY(b.Px, b.Pz), x = p[0] + TerraMath.Wdx(p[0], p[2]), z = p[2] + TerraMath.Wdz(p[0], p[2]), y = Math.Max(gy, land.StandY(p[0], p[2])) + p[1];
                 FlyAt.Add(new[] { x, y + .01 * S, z, p[3], p[4], p[5], S, k });
             }
+            if (St == "flush" && U <= dt * 1.5 && NearCam(C) && CamDist() < 38 && !ReducedMotion) this.Hiss(2400, 1400, .4, .012, 1.5);
             if (!Said && St == "sit" && U > 1 && NearCam(C))
             {
                 Said = true;

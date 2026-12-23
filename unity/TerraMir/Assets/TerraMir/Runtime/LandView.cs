@@ -570,7 +570,7 @@ namespace TerraMir
             Roosters = new Roosters(Hens) { ChronOnce = Folk.ChronOnce };
             Turkeys = new Turkeys(Hens)
             {
-                ChronOnce = Folk.ChronOnce,
+                ChronOnce = Folk.ChronOnce, Talks = true,   // Talks: step U632
                 Walker = (tx, tz) => Folk.People.Exists(f => f.State == "walk" && (f.X - tx) * (f.X - tx) + (f.Z - tz) * (f.Z - tz) < 1.2 * 1.2)
             };
             Hares = new Hares(Land, Lands, Folk) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U144

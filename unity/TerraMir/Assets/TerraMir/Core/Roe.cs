@@ -17,8 +17,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Roe
+    public sealed class Roe : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "roe1";         // «На опушке впервые показалась косуля с косулёнком»
         public const string FAWN_T = "Косуля вывела пятнистого косулёнка на опушку";
         public const double SC = .8, F = .62;       // KSL_SC, KSL_F (the fawn's size)
@@ -261,7 +262,7 @@ namespace TerraMir.Core
                 D.X = Dx; D.Z = Dz; D.S = 1; Turn(D, Side, dt, 3);
                 double up = TerraMath.SStep(0, .25, e);
                 D.Nk = .75 - .5 * up; D.Hd = -.45 + .3 * up; D.Hy = Look(D, Bx, Bz) * up;
-                if (e >= .45 && e - dt / Dur < .45) Calls++;
+                if (e >= .45 && e - dt / Dur < .45) { Calls++; if (near) { this.Beep(1350, .18, .005, "sine", 1120); this.Beep(1350, .18, .005, "sine", 1120, .3); } }
                 double lift = TerraMath.SStep(.55, .95, e);
                 Fw.Lie = 1; Fw.Nk = .45 - .1 * lift; Fw.Hd = -.55 + .15 * lift; Fw.Hy = 1.3 + (Look(Fw, D.X, D.Z) * .8 - 1.3) * lift;
                 if (e >= 1) { St = "rise"; U = 0; Dur = 1; }
@@ -271,7 +272,7 @@ namespace TerraMir.Core
                 D.Rot = Side; D.Nk = .3; D.Hd = -.2; D.Hy = Look(D, Fw.X, Fw.Z);
                 Fw.Lie = 1 - TerraMath.SStep(.15, .8, e); Fw.Pitch = .3 * TerraMath.SStep(.15, .4, e) * (1 - TerraMath.SStep(.55, .85, e));
                 Fw.Nk = .4 + .2 * TerraMath.SStep(.3, .7, e); Fw.Hd = -.4;
-                Turn(Fw, Math.Atan2(Nx - Fw.X, Nz - Fw.Z), dt, 4 * TerraMath.SStep(.6, 1, e));
+                Turn(Fw, Math.Atan2(Nx - Fw.X, Nz - Fw.Z), dt, 4 * TerraMath.SStep(.6, 1, e)); if (near && e >= .5 && e - dt / Dur < .5) this.Beep(2100, .1, .004, "sine", 1800);
                 if (e >= 1) { Fw.Lie = 0; Fw.Sx = Fw.X; Fw.Sz = Fw.Z; St = "run"; U = 0; Dur = Math.Max(.9, TerraMath.JsHypot(Nx - Fw.X, Nz - Fw.Z) / 1.2); }
             }
             else if (St == "run")
@@ -332,7 +333,7 @@ namespace TerraMir.Core
             {
                 double al = TerraMath.SStep(0, .12, e);
                 D.Nk = .55 - .35 * al; D.Hd = -.35 + .2 * al;
-                if (e >= .04 && e - dt / Dur < .04 || e >= .3 && e - dt / Dur < .3) Barks++;
+                if (e >= .04 && e - dt / Dur < .04 || e >= .3 && e - dt / Dur < .3) { Barks++; if (near) { this.Beep(380, .16, .012, "sawtooth", 190); this.Beep(260, .12, .006, "square", 150, .03); } }
                 D.Rf = Math.Max(D.Rf, 1 + .8 * al); Fw.Rf = Math.Max(Fw.Rf, 1 + .8 * TerraMath.SStep(.05, .2, e));
                 if (e > .12)
                 {

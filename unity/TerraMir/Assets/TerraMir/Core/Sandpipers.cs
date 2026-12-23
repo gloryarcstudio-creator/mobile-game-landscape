@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Sandpipers
+    public sealed class Sandpipers : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "sdp1";         // «У самой воды впервые кормилась стайка куликов»
         public const string FEED_T = "Стайка куликов бегает у самой воды";
         public const int N_BIRDS = 9;               // SDP_N
@@ -183,7 +184,7 @@ namespace TerraMir.Core
         }
 
         // sdpPeep(x, z, v)
-        void Peep(double x, double z) { if (TerraMath.JsHypot(x - CamX(), z - CamZ()) < 14 && CamDist() < 40) { Rand(); Peeps++; } }
+        void Peep(double x, double z, double v) { if (TerraMath.JsHypot(x - CamX(), z - CamZ()) < 14 && CamDist() < 40) { this.Beep(3200 + Rand() * 700, .05, v, "sine", 3700); Peeps++; } }
 
         // sdpFly(next)
         void Fly(bool next)
@@ -225,11 +226,11 @@ namespace TerraMir.Core
                     Said = true;
                     if (ChronOnce != null && ChronOnce(CHRON) || ToastT == 0 || t - ToastT > 300) { ToastT = t; Toast?.Invoke(FEED_T, 3.2f); }
                 }
-                if (near && Rand() < dt * .6) { Rand(); Chirps++; }   // tone(2700 + R * 400, ...)
+                if (near && Rand() < dt * .6) { this.Beep(2700 + Rand() * 400, .04, .0025, "sine", 3000); Chirps++; }
             }
             else if (St == "fly")
             {
-                if (near && Rand() < dt * 5) Peep(cp0, cp1);
+                if (near && Rand() < dt * 5) Peep(cp0, cp1, .004);
                 if (e >= 1) { St = "feed"; U = 0; Ft = 22 + Rand() * 13; Uc = Nu; }
             }
             else if (St == "in")
@@ -238,7 +239,7 @@ namespace TerraMir.Core
             }
             else if (St == "out")
             {
-                if (near && Rand() < dt * 4) Peep(cp0, cp1);
+                if (near && Rand() < dt * 4) Peep(cp0, cp1, .003);
                 if (e >= 1) { On = false; St = "off"; NBodies = NWings = NFoam = 0; return; }
             }
             int nb = 0, nw = 0;

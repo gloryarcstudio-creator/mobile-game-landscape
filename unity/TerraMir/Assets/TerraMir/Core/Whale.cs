@@ -9,8 +9,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Whale
+    public sealed class Whale : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const double SPEED = .42;
         public const string CHRON = "whale1";      // «В море у долины проплыл кит»
         public const string BLOW = "В море кит пускает фонтан";
@@ -122,6 +123,7 @@ namespace TerraMir.Core
         void BlowAt(double x, double y, double z, double wl)
         {
             Sp = .001; SpX = x; SpY = y; SpZ = z; Blows++;
+            if (Hyp(x, z) < 20 && (CamDist != null ? CamDist() : 99) < 60) { this.Beep(130, .55, .012, "triangle", 70); this.Beep(640, .4, .003, "sine", 260, .03); }
             if (!ReducedMotion)
                 for (int k = 0; k < 12; k++)
                 {
@@ -198,7 +200,7 @@ namespace TerraMir.Core
                 if (U >= 2.6)
                 {
                     Ph = 3; U = 0;
-                    if (Hyp(x, z) < 20 && (CamDist != null ? CamDist() : 99) < 60) Rand();   // a soft call as it goes down (the sound draws a chance)
+                    if (Hyp(x, z) < 20 && (CamDist != null ? CamDist() : 99) < 60 && Rand() < .6) { this.Beep(260, 1.6, .005, "sine", 390); this.Beep(390, 1.2, .003, "sine", 250, 1.3); }   // a soft call as it goes down
                 }
             }
             else

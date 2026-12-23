@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class TreeHammock
+    public sealed class TreeHammock : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string NEXT = "gmk281";           // f.next while walking there
         public const string CHRON = "gmk1";            // «Житель впервые качался в гамаке между деревьями»
         public const string SAY = "Житель качается в гамаке";
@@ -152,7 +153,7 @@ namespace TerraMir.Core
                 double a = .2 * m * Math.Min(1, U / 1.5) * (1 - SStep(.9, 1, e)), ph = U * 2.1; Sw = a * Math.Sin(ph);
                 px = fx + Nx * Math.Sin(Sw) * .09; pz = fz + Nz * Math.Sin(Sw) * .09; ry = fd; sit = LIEY + (1 - Math.Cos(Sw)) * .09; tilt = LIE;
                 int hc = (int)Math.Floor(ph / Math.PI + .5);
-                if (hc != Cr) { Cr = hc; if (near && a > .05) Rand(); }   // the creak's pitch
+                if (hc != Cr) { Cr = hc; if (near && a > .05) this.Beep(150 + Rand() * 25, .14, .005, "triangle", 128); }   // the creak
                 if (!Said && e > .2 && NearCam(P.Cn)) { Said = true; if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.2f); }
                 if (e >= 1) Next("rise", 1.2);
             }

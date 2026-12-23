@@ -15,8 +15,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Sousliks
+    public sealed class Sousliks : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "sus1";         // «На лугу впервые видели сусликов»
         public const string POST_T = "Суслики встали столбиком";
         public const int COUNT = 4;                 // SUS_N
@@ -288,8 +289,8 @@ namespace TerraMir.Core
             bool near = NearCam(C) && CamDist() < 38 && !ReducedMotion;
             if (near && st == "whistle")
             {
-                if (!W1) W1 = true;
-                if (u > .5 && !W2) W2 = true;
+                if (!W1) { W1 = true; this.Beep(2900, .12, .03, "sine", 2500); }
+                if (u > .5 && !W2) { W2 = true; this.Beep(2950, .14, .03, "sine", 2450); }
             }
             if (!Said && st == "post" && NearCam(C))
             {

@@ -12,8 +12,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Otter
+    public sealed class Otter : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "otter1";       // «У берега впервые показалась выдра»
         public const string EAT_T = "У берега выдра ест рыбу";
         public const double SCALE = 1.6;
@@ -119,7 +120,7 @@ namespace TerraMir.Core
                 double k = Sm(u / 10);
                 x = P0[0] + (P1[0] - P0[0]) * k; z = P0[1] + (P1[1] - P0[1]) * k; A += dt * .35; yaw = A; roll = Math.PI; pitch = -.3;
                 y = wy + .035 + Math.Sin(t * 2.2) * .008; rip = true;
-                if (u > 10) { St = "dive"; U = 0; Rings(x, z); }
+                if (u > 10) { St = "dive"; U = 0; Rings(x, z); if (near) this.Beep(240, .14, .008, "sine", 110); }
             }
             else if (St == "dive")
             {
@@ -129,7 +130,7 @@ namespace TerraMir.Core
             else if (St == "under")
             {
                 show = false;
-                if (u > 2.4) { St = "up"; U = 0; Fish = 1; x = P1[0]; z = P1[1]; Rings(x, z); }
+                if (u > 2.4) { St = "up"; U = 0; Fish = 1; x = P1[0]; z = P1[1]; Rings(x, z); if (near) this.Beep(330, .08, .006, "sine", 200); }
             }
             else if (St == "up")
             {
@@ -151,7 +152,7 @@ namespace TerraMir.Core
                 x = P2[0]; z = P2[1]; yaw = Math.Atan2(P2[0] - Pe[0], P2[1] - Pe[1]) + Math.PI * turn;
                 pitch = -1.1 * Sm(u / .6) + (u > .8 && u < 9.4 ? Math.Sin(t * 9) * .07 : 0); y = gy + .04 + .05 * Sm(u / .6);
                 fish = Math.Max(.25, 1 - .75 * Math.Max(0, u - .8) / 8.6);
-                if (u > .8 && u < 9.4 && (Chew -= dt) <= 0) { Chew = .45 + Rand() * .2; if (near) Rand(); }
+                if (u > .8 && u < 9.4 && (Chew -= dt) <= 0) { Chew = .45 + Rand() * .2; if (near) this.Beep(900 + Rand() * 300, .02, .004, "triangle", 700); }
                 if (!Said && u > 2 && near)
                 {
                     Said = true;
@@ -165,7 +166,7 @@ namespace TerraMir.Core
                 double k = Sm(u / .9), gy = land.StandY(P2[0], P2[1]);
                 x = P2[0] + (Pe[0] - P2[0]) * k; z = P2[1] + (Pe[1] - P2[1]) * k; y = gy + .04 + (wy - .006 - gy - .04) * k;
                 yaw = Math.Atan2(Pe[0] - P2[0], Pe[1] - P2[1]); pitch = .5 * Math.Sin(Math.PI * k);
-                if (u > .9) { St = "away"; U = 0; Rings(x, z); }
+                if (u > .9) { St = "away"; U = 0; Rings(x, z); if (near) this.Beep(200, .16, .01, "sine", 90); }
             }
             else if (St == "away")
             {

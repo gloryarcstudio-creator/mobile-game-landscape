@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Pens
+    public sealed class Pens : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const int T_HUTCH = 65, T_GOAT = 66;
         public static readonly int[] RAB_COL = { 0xf4f2ec, 0x9a948c, 0x8a6a4a, 0xd8c8b0 };
 
@@ -117,7 +118,7 @@ namespace TerraMir.Core
                 if ((g.Bl -= dt) <= 0)
                 {
                     g.Bl = 9 + R() * 14;
-                    if (!rest && NearCam != null && NearCam(c)) { Bleats++; g.St = 2; g.W = 1.6; Bleat?.Invoke(c); }
+                    if (!rest && NearCam != null && NearCam(c)) { Bleats++; g.St = 2; g.W = 1.6; Bleat?.Invoke(c); this.Beep(430, .34, .02, "sawtooth", 360); this.Beep(415, .3, .01, "sawtooth", 350, .06); }
                 }
                 double hdT = g.Lie > .5 ? -.1 : g.St == 0 ? .95 : g.St == 2 ? -.3 : .15;
                 g.Hd += (hdT - g.Hd) * Math.Min(1, dt * 3);

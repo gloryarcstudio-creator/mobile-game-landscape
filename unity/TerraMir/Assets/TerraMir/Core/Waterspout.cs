@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Waterspout
+    public sealed class Waterspout : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "vsm1";         // «Над морем впервые прошёл водяной смерч»
         public const string SPOUT_T = "Над морем водяной смерч!";
         public const int NSEG = 16, NS = 40;        // VSM_N, VSM_S
@@ -224,7 +226,7 @@ namespace TerraMir.Core
                 }
             }
             NClouds = nc;
-            if (near && low < .9 && (Rum -= dt) <= 0) Rum = 1.1;
+            if (near && low < .9 && (Rum -= dt) <= 0) { Rum = 1.1; this.Hiss(320, 190, 1.5, .02 * (1 - low), 1.1); }
             if (!Said && st == "spin" && e > .03 && NearCam != null && NearCam(Guide.CellAt(land, X, Z)))
             {
                 Said = true;

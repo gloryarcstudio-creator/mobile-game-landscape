@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class MooseSwim
+    public sealed class MooseSwim : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "mooseswim1";   // «Лось впервые переплыл воду у поселения»
         public const string SWIM_T = "Лось переплывает воду: над водой только голова и рога";
         public const int DROPS = 60;                // LSW_P
@@ -170,7 +171,7 @@ namespace TerraMir.Core
                 double sv = (.3 - .1 * W) * m;
                 S += sv * dt;
                 if (S >= L) { On = false; St = "off"; Shown = false; return; }
-                if (!Shook && S >= S2 + .55) { Shook = true; St = "shake"; Sh = 0; }
+                if (!Shook && S >= S2 + .55) { Shook = true; St = "shake"; Sh = 0; if (near) this.Beep(220, .35, .006, "triangle", 160); }
             }
             X = X0 + Dx * S; Z = Z0 + Dz * S;
             double s = S, w = TerraMath.SStep(S1 - .05, S1 + .55, s) * (1 - TerraMath.SStep(S2 - .55, S2 + .05, s));
@@ -186,7 +187,7 @@ namespace TerraMir.Core
             if (inW != InW)
             {
                 InW = inW;
-                if (near) Ripple?.Invoke(X + Dx * .3, Z + Dz * .3);
+                if (near) { Ripple?.Invoke(X + Dx * .3, Z + Dz * .3); this.Beep(300, .18, .007, "sine", 140); }
             }
             if (w > .4)
             {

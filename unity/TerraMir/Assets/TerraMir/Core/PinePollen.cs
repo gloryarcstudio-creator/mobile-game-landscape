@@ -13,8 +13,10 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class PinePollen
+    public sealed class PinePollen : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "pyl1";         // «Ветер впервые поднял над хвойными деревьями облака пыльцы»
         public const string POLLEN_T = "Ветер сдувает с хвои жёлтую пыльцу";
         public static readonly string[] SEQ = { "gust", "cloud", "settle" };   // PYL_SEQ
@@ -189,6 +191,7 @@ namespace TerraMir.Core
                 o[0] = q.X + TerraMath.Wdx(q.X, q.Z); o[1] = WL + .006; o[2] = q.Z + TerraMath.Wdz(q.X, q.Z); o[3] = q.R; o[4] = g * q.S;
             }
             NPuffs = n; NSpecks = m;
+            if (St == "gust" && U <= dt * 1.5 && NearCam != null && NearCam(C) && CamDist() < 40) this.Hiss(700, 260, 1.4, .035, .6);
             if (!Said && T > 2.2 && NearCam != null && NearCam(C))
             {
                 Said = true;

@@ -11,8 +11,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Wagtail
+    public sealed class Wagtail : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "wagtail1";     // «У воды впервые видели трясогузку: она качала хвостом и ловила мошек»
         public const string MIDGE_T = "У воды бегает трясогузка и ловит мошек";
         public const double SCALE = 1.5;            // WG_SC
@@ -108,6 +109,7 @@ namespace TerraMir.Core
         {
             double a = Rand() * 6.283;
             St = "out"; U = 0; Dur = 2.6; Sx = X; Sy = Y; Sz = Z; Tx = X + Math.Sin(a) * 7; Tz = Z + Math.Cos(a) * 7; Ty = Y + 2; Rot = a; Mid = false;
+            if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 12 && CamDist() < 40) { this.Beep(3600, .05, .006, "sine", 4400); this.Beep(3600, .05, .006, "sine", 4400, .14); }
         }
 
         // updateWagtail181(dt, t)
@@ -151,7 +153,7 @@ namespace TerraMir.Core
             else if (St == "stop")
             {
                 wag = .42 * Math.Sin(t * 15) * m; pitch = .05 * Math.Sin(t * 15) * m;
-                if (near && Math.Floor(t * 1.2) != Math.Floor((t - dt) * 1.2)) Rand();   // Math.random() < .4: a call (not ported)
+                if (near && Math.Floor(t * 1.2) != Math.Floor((t - dt) * 1.2) && Rand() < .4) this.Beep(4200, .03, .004, "sine", 3600);
                 if (Mid)
                 {
                     double da = Math.Atan2(Mx - X, Mz - Z) - Rot;
@@ -170,7 +172,7 @@ namespace TerraMir.Core
                 lift = Math.Sin(Math.PI * e) * .09 * (m != 0 ? m : .3); wing = true; pitch = -.35 * Math.Sin(Math.PI * e); wag = -.2;
                 if (e > .5 && Mid)
                 {
-                    Mid = false; Snaps++;
+                    Mid = false; Snaps++; if (near) { this.Beep(3400, .04, .007, "sine", 4300); this.Beep(4300, .05, .007, "sine", 3200, .08); }
                     if (near && !Said)
                     {
                         Said = true;

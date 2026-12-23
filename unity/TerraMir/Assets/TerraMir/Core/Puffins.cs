@@ -17,8 +17,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Puffins
+    public sealed class Puffins : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "puffin1";      // «Тупики впервые принесли рыбу к норам»
         public const string FISH_T = "Тупики возвращаются с моря с рыбками поперёк клюва";
         public const double SC = 2.5;               // PFN_SC
@@ -291,7 +292,7 @@ namespace TerraMir.Core
             }
             else if (s.K == "gone") b.Gone = true;
             else if (s.K == "fly") b.Fl++;
-            // a bill: a low growl (no chance drawn)
+            else if (s.K == "bill" && i < s.O && TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 11 && CamDist() < 38) this.Beep(150, .32, .005, "sawtooth", 105);
         }
 
         static void Turn(Bird b, double a, double k) { double d = a - b.Rot; d = Math.Atan2(Math.Sin(d), Math.Cos(d)); b.Rot += d * Math.Min(1, k); }
@@ -346,7 +347,7 @@ namespace TerraMir.Core
                 var p = Ring(e, b.Sg); double WL = WaterY(), th = e * Math.PI * 2, k = TerraMath.SStep(0, .15, e) * (1 - TerraMath.SStep(.85, 1, e)), y0 = land.StandY(Ex, Ez), dip = Math.Max(0, 1 - Math.Abs(e - .47) / .05);
                 b.X = p[0]; b.Z = p[1]; Turn(b, p[2], dt * 12);
                 b.Y = Math.Max(y0 * (1 - k) + (WL + .32 + .08 * Math.Sin(th * 2) - .27 * dip) * k, k > .5 ? land.StandY(b.X, b.Z) + .25 : 0);
-                if (dip > .8 && b.Rp != b.Fl) { b.Rp = b.Fl; Ripple?.Invoke(b.X, b.Z); }
+                if (dip > .8 && b.Rp != b.Fl) { b.Rp = b.Fl; Ripple?.Invoke(b.X, b.Z); if (near) this.Beep(900, .05, .003, "sine", 500); }
                 P.Pitch = 1.35 * TerraMath.SStep(0, .05, e) * (1 - TerraMath.SStep(.95, 1, e)); P.Roll = .3 * b.Sg * k; P.HasWing = true; P.Wing = mo != 0 ? Math.Sin(b.U * 48) * .8 : .3; P.Fish = e > .5;
             }
             return P;

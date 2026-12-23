@@ -10,8 +10,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Whitecaps
+    public sealed class Whitecaps : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "brk1";         // «В сильный ветер на воде впервые побежали белые барашки»
         public const string CAPS_T = "Сильный ветер: по воде бегут белые барашки";
         public const int MAX = 110;                 // BRK_N
@@ -125,7 +127,7 @@ namespace TerraMir.Core
                     Said = true;
                     if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(CAPS_T, 3.2f);
                 }
-                if ((Snd -= dt) <= 0) Snd = 3 + Rand() * 2;
+                if ((Snd -= dt) <= 0) { Snd = 3 + Rand() * 2; this.Hiss(700, 240, 1.4, .01, .5); }
             }
         }
     }

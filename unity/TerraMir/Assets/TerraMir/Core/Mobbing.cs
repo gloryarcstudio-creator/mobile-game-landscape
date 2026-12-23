@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Mobbing
+    public sealed class Mobbing : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "vrk1";         // «Вороны впервые прогнали коршуна»
         public const string MOB_T = "Вороны гонят коршуна";
         public const int COUNT = 5;                 // VRK_N
@@ -191,7 +193,7 @@ namespace TerraMir.Core
             if (near && (St == "mob" || St == "flee" && U < 1.5) && (Caw -= dt) <= 0)
             {
                 Caw = .35 + Rand() * .6;
-                Rand();   // the caw's pitch (the sound is not ported)
+                this.Hiss(900 + Rand() * 250, 520, .18, .016, 2.2);   // a caw
             }
             if (!Said && St == "mob" && U > 1.5 && away < 14 && CamDist() < 40)
             {

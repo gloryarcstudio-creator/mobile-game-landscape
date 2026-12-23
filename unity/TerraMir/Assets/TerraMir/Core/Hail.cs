@@ -15,8 +15,9 @@ namespace TerraMir.Core
         public double X, Y, Z, Vy, G, A, L = 1, R;
     }
 
-    public sealed class Hail
+    public sealed class Hail : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const int N = 320;                     // HL_N
         public const string CHRON = "hail1";          // «Летняя гроза принесла град»
         public const string SAY = "Град! Градины прыгают по земле";
@@ -78,8 +79,8 @@ namespace TerraMir.Core
                 if ((Tick -= dt) <= 0)
                 {
                     Tick = .035 + Rand() * .06;
-                    Rand();                                   // the click's pitch
-                    if (Rand() < .3) Rand();                  // a lower knock's pitch
+                    this.Beep(1700 + Rand() * 1900, .03, .004 * env, "square");
+                    if (Rand() < .3) this.Beep(600 + Rand() * 500, .05, .003 * env, "triangle");
                 }
             }
             int n = 0, live = 0; bool summer = Summer == null || Summer();

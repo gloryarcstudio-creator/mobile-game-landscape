@@ -56,7 +56,11 @@ namespace TerraMir
                 v.Hoopoe, v.Kingfisher, v.Nuthatch, v.Lapwing, v.Pheasant, v.Terns, v.Osprey, v.Loon, v.Frogs, v.Grasshoppers, v.Swans,
                 // the beasts, the ducks and the small scenes among them (step U631)
                 v.Bear, v.Beaver, v.Boar, v.BoatRace, v.Balloon, v.Capercaillie, v.CatHunt, v.CatKittens, v.CatUpTree, v.Catfly, v.Chipmunk, v.Coots, v.Cormorant, v.Crabs, v.CrowFox,
-                v.CuckooChick, v.DeerRut, v.DogHedgehog, v.DogSwim, v.Dolphins, v.DuckDabble, v.FarmPigs, v.FoxCubs, v.FrogTraveller, v.GoatKids, v.Goldeneye, v.Grebes, v.Grouse, v.Stable
+                v.CuckooChick, v.DeerRut, v.DogHedgehog, v.DogSwim, v.Dolphins, v.DuckDabble, v.FarmPigs, v.FoxCubs, v.FrogTraveller, v.GoatKids, v.Goldeneye, v.Grebes, v.Grouse, v.Stable,
+                // the other animals, the weather and the first of the residents' scenes (step U632)
+                v.Hail, v.JayCache, v.LogTurtles, v.MagpieTease, v.Martins, v.Midges, v.Mobbing, v.MooseSwim, v.MushroomString, v.Otter, v.Owlets, v.PassingShower, v.Peacock, v.Pelicans, v.Pens,
+                v.PinePollen, v.Puddling, v.Puffins, v.Raccoon, v.Roe, v.RoosterFight, v.Sandpipers, v.Sousliks, v.Sparrows, v.SquirrelTag, v.TreeHammock, v.Turkeys, v.Wagtail, v.Waterspout,
+                v.Whale, v.Whirlwind, v.Whitecaps
             })
             {
                 if (a != null) a.Tone = t;

@@ -12,8 +12,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Owlets
+    public sealed class Owlets : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "owlet1";       // «Сова впервые принесла мышь совятам на ветку»
         public const string MOUSE_T = "Сова принесла мышь совятам, сидящим рядком на ветке";
         public const double SC = 1.9, RISE = .12;   // SOV_SC, SOV_RISE
@@ -145,7 +146,7 @@ namespace TerraMir.Core
                     mp = tt > 6.3 && tt < 6.8 ? .35 * Math.Sin(Math.PI * (tt - 6.3) / .5) : 0;
                     if (Fed == 0 && tt >= 6.6)
                     {
-                        Fed = 1;
+                        Fed = 1; if (near) this.Beep(330, .3, .006, "sine", 300);
                         if (near && !Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(MOUSE_T, 3.4f); }
                     }
                 }
@@ -185,7 +186,7 @@ namespace TerraMir.Core
             }
             if (!mvis && !(tt >= 6.6 && tt < 9.2)) PreyOn = false;
             int hs = (int)Math.Floor((tt - 4.4) / .8);
-            if (here && hs > Hiss && near) Hiss = hs;
+            if (here && hs > Hiss && near) { Hiss = hs; this.Beep(3200, .22, .0015, "sawtooth", 2500); }
         }
     }
 }

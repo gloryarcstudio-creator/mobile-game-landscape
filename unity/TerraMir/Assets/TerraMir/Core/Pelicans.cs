@@ -15,8 +15,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Pelicans
+    public sealed class Pelicans : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "pelican1";     // «Пеликаны впервые ловили рыбу всей стайкой»
         public const string FISH_T = "Пеликаны встали подковой и разом окунули клювы";
         public const int N = 5;                     // PLK_N
@@ -193,7 +194,7 @@ namespace TerraMir.Core
                     double q = TerraMath.SStep(b.D, b.D + .82, e);
                     b.X = b.Sx + (b.Lx - b.Sx) * q; b.Z = b.Sz + (b.Lz - b.Sz) * q; b.Y = Math.Pow(1 - q, 1.4) * 1; b.P = -.12 * (1 - q); b.Nk = -.25 * (1 - q);
                     b.Wg = 1 - TerraMath.SStep(.9, 1, q); b.Fl = m ? Math.Sin(t * (q < .75 ? 3 : 7) + i * 1.3) * (q < .75 ? .35 : .6) : 0;
-                    if (q > .97 && !b.Wet) { b.Wet = true; Ripple?.Invoke(b.X, b.Z); if (m) Splash(b.X, b.Z, 4); }
+                    if (q > .97 && !b.Wet) { b.Wet = true; Ripple?.Invoke(b.X, b.Z); if (m) Splash(b.X, b.Z, 4); if (near) this.Beep(170, .09, .02, "sine", 90); }
                     if (q > .98) b.Y = bob;
                 }
                 else if (st == "ring")
@@ -248,12 +249,12 @@ namespace TerraMir.Core
             else if (st == "ring" && e >= 1) Set("herd", Rd != 0 ? 2.2 : 3);
             else if (st == "herd")
             {
-                if (near && e > .12 && e < .88 && (Tk -= dt) <= 0) { Tk = .11 + Rand() * .12; Rand(); }
+                if (near && e > .12 && e < .88 && (Tk -= dt) <= 0) { Tk = .11 + Rand() * .12; this.Beep(120 + Rand() * 40, .07, .018, "sine", 70); }
                 if (e >= 1) { foreach (var b in B) b.Wet = false; Set("dip", 1); }
             }
             else if (st == "dip" && e >= 1)
             {
-                Set("lift", 1.5);
+                Set("lift", 1.5); if (near) this.Beep(260, .12, .016, "sine", 150);
                 if (!Said && near)
                 {
                     Said = true;
@@ -261,7 +262,7 @@ namespace TerraMir.Core
                 }
             }
             else if (st == "lift" && e >= 1) Set("gulp", 1.2);
-            else if (st == "gulp") { if (e >= 1) { if (Rd == 0) { Rd = 1; Set("herd", 2.2); } else Set("rest", 1.4); } }
+            else if (st == "gulp") { if (near && U < dt * 1.5) this.Beep(150, .14, .02, "sine", 110, .3); if (e >= 1) { if (Rd == 0) { Rd = 1; Set("herd", 2.2); } else Set("rest", 1.4); } }
             else if (st == "rest" && e >= 1) Set("away", 4.5);
             else if (st == "away" && e >= 1) Set("fly", 3.2);
             else if (st == "fly" && e >= 1) { End(); return; }

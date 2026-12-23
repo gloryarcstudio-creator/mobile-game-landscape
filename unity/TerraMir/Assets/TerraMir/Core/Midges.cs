@@ -12,8 +12,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Midges
+    public sealed class Midges : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "tlk1";         // «Над травой впервые толклись мошки»
         public const string DANCE_T = "Над травой толкутся мошки";
         public const int N = 140;                   // TLK_N
@@ -192,7 +193,7 @@ namespace TerraMir.Core
             double d = TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()), ex = CamPX() - Cx, ey = CamPY() - (Gy + 1.7), ez = CamPZ() - Cz, cd = Math.Sqrt(ex * ex + ey * ey + ez * ez),
                    zk = Math.Max(0, Math.Min(1, (30 - cd) / 20));
             DotSize = 1.9 + .8 * zk; GlintSize = 1.5 + .6 * zk;
-            if (d < 12 && CamDist() < 30 && !ReducedMotion && (St == "dance" || St == "dance2") && (Hum -= dt) <= 0) { Hum = 3 + Rand() * 3; Rand(); Rand(); }
+            if (d < 12 && CamDist() < 30 && !ReducedMotion && (St == "dance" || St == "dance2") && (Hum -= dt) <= 0) { Hum = 3 + Rand() * 3; this.Beep(610 + Rand() * 40, 1.4, .0035, "sine", 600 + Rand() * 30); }
             if (!Said && St == "dance" && U > 1 && d < 14 && CamDist() < 40)
             {
                 Said = true;

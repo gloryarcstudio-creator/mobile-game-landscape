@@ -14,8 +14,10 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Raccoon
+    public sealed class Raccoon : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "ent1";         // «У воды впервые полоскал еду енот»
         public const string WASH_T = "Енот полощет еду у воды";
         public const double SCALE = 1.4;            // ENT_S
@@ -287,7 +289,7 @@ namespace TerraMir.Core
                             Sp.Add(new Drop { X = rx + TerraMath.Wdx(rx, rz), Y = wy + .01, Z = rz + TerraMath.Wdz(rx, rz), Vx = vx, Vz = vz, Vy = vy });
                         }
                 }
-                if (near && (Dab -= dt) <= 0) Dab = .25 + Rand() * .25;
+                if (near && (Dab -= dt) <= 0) { Dab = .25 + Rand() * .25; this.Hiss(2600, 1700, .06, .012, 1.5); }
             }
             if (st == "eat" && !Said && NearCam(C))
             {
@@ -297,7 +299,7 @@ namespace TerraMir.Core
             if (st == "peek" && !Chit && u > .3)
             {
                 Chit = true;
-                if (near) for (int q = 0; q < 5; q++) Rand();   // the chitter's pitches (the sound is not ported)
+                if (near) for (int q = 0; q < 5; q++) this.Beep(1400 + Rand() * 500, .05, .006, "triangle", 1900, q * .08);
             }
             if (st == "wash") Chit = false;
             if (size < .01) { Shown = false; return; }

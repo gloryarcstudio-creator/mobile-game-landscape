@@ -23,8 +23,10 @@ namespace TerraMir.Core
         public double X, Y, Z, Rx, Ry, Rz;   // drawn place (warped) and rotation (YXZ), 1.15 times the size
     }
 
-    public sealed class RoosterFight
+    public sealed class RoosterFight : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "ptb1";              // «У фермы впервые подрались петухи»
         public const string SAY = "Петухи дерутся у фермы";
         public static readonly string[] SEQ = { "come", "face", "jump", "flee", "crow" };
@@ -356,9 +358,21 @@ namespace TerraMir.Core
             bool near = Hyp(Mx - Cx(), Mz - Cz()) < 16 && Cd() < 45;
             if (near)
             {
-                // the chatter's timing and pitch (the sounds themselves are not ported)
-                if (st == "face" && (Ch -= dt) <= 0) { Ch = .5 + Rand() * .5; Rand(); }
-                if (st == "flee" && u < 1.8 && (Ch -= dt) <= 0) { Ch = .16 + Rand() * .12; Rand(); }
+                if (st == "come" && u0 < 1 && u >= 1) { this.Beep(400, .09, .011, "square", 300); this.Beep(380, .12, .011, "square", 280, .14); }
+                if (st == "face" && (Ch -= dt) <= 0) { Ch = .5 + Rand() * .5; this.Beep(300 + Rand() * 50, .07, .009, "square", 230); }
+                if (st == "jump")
+                    for (int j = 0; j < 3; j++)
+                    {
+                        double uc = (j + .45) * JT; if (!(u0 < uc && u >= uc)) continue;
+                        this.Hiss(1300, 500, .25, .035, 1.2); this.Beep(560, .06, .012, "square", 400); this.Beep(480, .05, .01, "square", 360, .08);
+                    }
+                if (st == "crow" && u0 < .35 && u >= .35)
+                {
+                    const double v = .011;
+                    this.Beep(560, .13, v, "sawtooth", 640); this.Beep(720, .13, v, "sawtooth", 780, .15); this.Beep(850, .2, v * 1.1, "sawtooth", 940, .3);
+                    this.Beep(990, .75, v, "sawtooth", 600, .52); this.Beep(1980, .7, v * .25, "square", 1200, .54);
+                }
+                if (st == "flee" && u < 1.8 && (Ch -= dt) <= 0) { Ch = .16 + Rand() * .12; this.Beep(720 + Rand() * 120, .06, .01, "square", 540); }
             }
             if (!Said && st == "jump" && u > .6 && near)
             {

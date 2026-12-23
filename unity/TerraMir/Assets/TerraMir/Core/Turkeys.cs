@@ -19,8 +19,9 @@ namespace TerraMir.Core
         public double Pitch, Hop, Fan, Puff = 1, Wd;   // this frame's head pitch (rotation.x = .6 pitch), hop, fan and wing spread
     }
 
-    public sealed class Turkeys
+    public sealed class Turkeys : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const int N = Roosters.N;
         public const double WALK = .32, SHOW = 5, SCALE = 1.3;
         public const string SHOW_TOAST = "Индюк распустил хвост веером";
@@ -28,6 +29,7 @@ namespace TerraMir.Core
         public int Display = -1, ShowN, Ro, Ak;   // TK.d, TK.n, TK.ro (the rooster's crows seen), TK.ak
         public double E, Cool = 15, Ans;          // TK.e, TK.cool, TK.ans
         public bool Said;                         // TK.said: told this session
+        public bool Talks;                        // TK.gob: the turkeys gobble (its notes draw chances; off in the tests, as in the prototype's run)
         public Func<double, double, bool> Walker;  // a walking resident within 1.2 of x, z
         public Func<string, bool> ChronOnce;
         public event Action<string> Toast;
@@ -137,6 +139,7 @@ namespace TerraMir.Core
                         Said = true;
                         if (ChronOnce == null || ChronOnce("turkey1")) Toast?.Invoke(SHOW_TOAST);
                     }
+                    if (Talks && (se - dt < .7 && se >= .7 || se - dt < 2.9 && se >= 2.9 && hens.Rand() < .6)) Gobble(h, camX, camZ, camDist);
                     if (se > SHOW) { Display = -1; h.Wait = 1 + hens.Rand() * 2; }
                     continue;
                 }
@@ -161,6 +164,13 @@ namespace TerraMir.Core
                     h.Hop = Math.Abs(Math.Sin(t * 7 + h.Ph)) * .016;
                 }
             }
+        }
+
+        // tkGobble(h)
+        void Gobble(Turkey h, double camX, double camZ, double camDist)
+        {
+            if (Dist(h, camX, camZ) > 18 || camDist > 50) return;
+            for (int q = 0; q < 7; q++) this.Beep(330 - q * 14 + hens.Rand() * 30, .055, .01 * (q < 5 ? 1 : .7), "sawtooth", 230 - q * 10, q * .065);
         }
 
         public void Pose(Turkey h, out double x, out double y, out double z) => hens.PoseAt(h.X, h.Z, h.Hop, out x, out y, out z);

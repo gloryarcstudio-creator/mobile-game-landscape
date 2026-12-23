@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public double X, Z, Ry, T, G;
     }
 
-    public sealed class JayCache
+    public sealed class JayCache : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U632
         public const string CHRON = "jay1";        // «Сойка впервые прятала жёлуди на зиму»
         public const string SAY = "Сойка прячет жёлуди на зиму";
         public const int LEAVES = 6;
@@ -152,6 +153,13 @@ namespace TerraMir.Core
             m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
         }
 
+        // jyScreech()
+        void Screech()
+        {
+            if (!(TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 14 && CamDist() < 40)) return;
+            this.Beep(980, .16, .01, "sawtooth", 720); this.Beep(1300, .12, .004, "square", 900, .02); this.Beep(900, .14, .008, "sawtooth", 680, .24);
+        }
+
         // updateJay142(dt, t)
         public void Update(double dt, double t)
         {
@@ -191,6 +199,7 @@ namespace TerraMir.Core
             else if (St == "perch")
             {
                 x = Tx; z = Tz; y = Ty; A += Math.Sin(t * .9) * dt * .5; yaw = A; pitch = Math.Sin(t * 2.5) * .05;
+                if (u > .3 && u - dt <= .3 && N == 0) Screech();
                 if (u > 1.2)
                 {
                     if (!Ok() && N > 0 || !Spot()) { St = "away"; U = 0; Sx = x; Sy = y; Sz = z; }
@@ -239,7 +248,7 @@ namespace TerraMir.Core
                         if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.2f);
                     }
                     Sx = x; Sy = y; Sz = z; U = 0;
-                    if (N >= Want) { St = "away"; A = Rand() * 6.283; } else St = "up";
+                    if (N >= Want) { St = "away"; A = Rand() * 6.283; Screech(); } else St = "up";
                 }
             }
             else
