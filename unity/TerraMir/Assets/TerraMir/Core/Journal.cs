@@ -268,7 +268,7 @@ namespace TerraMir.Core
         }
 
         // the part of updateUI() that follows the goals: a reached goal is told once the fishers have brought their
-        // first basket (bayReady && !bay.deliveries keeps quiet); the finale after the last goal comes later
+        // first basket (bayReady && !bay.deliveries keeps quiet); the last one calls the finale (step U646)
         public void Check()
         {
             int gi = GoalIdx();
@@ -276,8 +276,24 @@ namespace TerraMir.Core
             var bay = folk != null ? folk.Bay : null;
             if ((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && gi > LastGoal && gi < Goals.Length)
                 GoalReached?.Invoke("Цель выполнена: «" + Goals[gi - 1].T + "»");
+            if ((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && LastGoal < Goals.Length && gi >= Goals.Length) Finished?.Invoke();
             LastGoal = gi;
         }
+
+        // openFinale(): what the sheet tells after the last goal (step U646)
+        public event Action Finished;
+        public string FinaleText() => "Все " + Goals.Length + " целей выполнены. Долина обжита: у жителей есть дома, работа и уют, а облака над соседними землями разошлись.";
+        public const string FINALE_AFTER = "Дальше торопиться некуда. Остались дела поселения с подарками и просьбы жителей, а землю можно менять как хочется.";
+        public List<string> FinaleRows()
+        {
+            CheckDeeds(); int decor = 0, done = 0, built = 0;
+            for (int c = 0; c < land.N; c++) if (land.Obj[c] >= 10) decor++;
+            foreach (bool d in DDone) if (d) done++;
+            foreach (var b in sites.List) if (b.Done && !b.Ruin) built++;
+            return new List<string> { "Жителей: " + (folk?.People.Count ?? 0), "Зданий: " + built, "Украшений: " + decor, "Изменено клеток земли: " + LandCnt((h, b) => h != b),
+                                      "Дел поселения сделано: " + done + " из " + DDone.Length, "Времени в игре: " + PlayText(PlayT) };
+        }
+        public static string PlayText(double s) => s < 3600 ? Math.Max(1, Math.Floor(s / 60 + .5)) + " мин" : Math.Floor(s / 3600) + " ч " + Math.Floor(s % 3600 / 60 + .5) + " мин";
 
         // the animation loop's playT += clamp(raw, 0, 1), and the checks that updateUI() makes after each change
         public void Tick(double dt)

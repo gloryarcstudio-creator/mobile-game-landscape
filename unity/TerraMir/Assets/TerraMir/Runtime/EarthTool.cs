@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U645";
+        public const string Cycle = "U646";
 
         public LandView View;
         public CameraRig Rig;
@@ -428,6 +428,7 @@ namespace TerraMir
             View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
             foreach (var scene in View.Scenes) scene.Toast += (msg, secs) => Toast(msg, false, secs);   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
+            View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
             View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
@@ -873,6 +874,7 @@ namespace TerraMir
         {
             LaterToasts();
             FullTillWatch();
+            PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
@@ -961,6 +963,7 @@ namespace TerraMir
             if (moveMode) { if (normal && moved < 9) Toast(View.Decor.AnyPlaced() ? Decor.MOVE_TAP : Decor.MOVE_NONE, false); return; }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
+            if (View.Photo) { if (normal && moved < 9) SetPhoto(false); return; }   // step U646
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
             if (normal) Works.EndStroke(); else Works.Rollback();
@@ -1208,6 +1211,8 @@ namespace TerraMir
             var sa = Screen.safeArea;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
+            if (View.Photo) { DrawToast(u, left, right, top); Finish(); return; }   // step U646
+            if (finaleOpen) { DrawFinale(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
             // top left: build name and the store
             var st = View.Stock;
@@ -1337,8 +1342,10 @@ namespace TerraMir
                 else
                 {
                     GUI.Label(new Rect(px,py,iw,28*u),"Синий пролив",labelBold); py+=36*u;
-                    if(Button(new Rect(px,py,iw,38*u),"Вернуться к поселению"))
-                    { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; } py+=46*u;
+                    if(Button(new Rect(px,py,(iw-8*u)*.5f,38*u),"К поселению"))
+                    { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; }
+                    if(Button(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"Спрятать кнопки")) { SetPhoto(true); Finish(); return; }   // step U646
+                    py+=46*u;
                     GUI.Label(new Rect(px,py,iw,34*u),"Два пальца или колесо мыши меняют масштаб.",label); py+=36*u;
                     if(Button(new Rect(px,py,iw,38*u),"Графика: " + IslandQuality.Label)) IslandQuality.Toggle(); py+=44*u;
                     var sound = SoundView.Now;   // step U628

@@ -63,6 +63,7 @@ namespace TerraMir
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
+        public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings

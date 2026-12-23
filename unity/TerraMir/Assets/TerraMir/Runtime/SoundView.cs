@@ -42,7 +42,7 @@ namespace TerraMir
         void Events()
         {
             View.Works.Dug += (k, gift) => Sounds.Ok(); View.Folk.Gained += (f, what, n) => Sounds.Coin(); View.Sites.Finished += b => Sounds.Done();
-            View.Folk.Journal.Toast += msg => Sounds.Done(); View.Folk.Journal.GoalReached += msg => Sounds.Hello(); View.Wishes.Asked += Sounds.Hello; View.Wishes.Thanked += Sounds.Done; View.Discovery.Toast += msg => Sounds.Found(); View.Folk.Fanfare += Sounds.Fanfare;
+            View.Folk.Journal.Toast += msg => Sounds.Done(); View.Folk.Journal.GoalReached += msg => Sounds.Hello(); View.Folk.Journal.Finished += Sounds.Hello; View.Wishes.Asked += Sounds.Hello; View.Wishes.Thanked += Sounds.Done; View.Discovery.Toast += msg => Sounds.Found(); View.Folk.Fanfare += Sounds.Fanfare;
             View.Bridges.Toast += (msg, bad) => { if (!bad) Sounds.Pop(); }; View.Stairs.Toast += (msg, bad) => { if (!bad) Sounds.Pop(); }; View.Ship.Toast += (msg, bad) => { if (!bad) Sounds.Hello(); };
         }
 

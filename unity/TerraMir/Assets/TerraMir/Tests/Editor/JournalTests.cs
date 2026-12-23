@@ -153,6 +153,22 @@ namespace TerraMir.Tests
             CollectionAssert.AreEqual(new[] { "Цель выполнена: «Постройте жилой дом: Стройка, затем Здания»" }, told);
         }
 
+        // step U646: openFinale()
+        [Test]
+        public void TheLastGoalCallsTheFinale()
+        {
+            int called = 0; jr.Finished += () => called++;
+            for (int k = 0; k < jr.Goals.Length - 1; k++) jr.GDone[k] = true;
+            jr.Ready = true; if (folk.Bay != null) folk.Bay.Deliveries = 1;
+            jr.Check(); Assert.AreEqual(0, called); int last = jr.LastGoal; Assert.AreEqual(jr.Goals.Length - 1, last);
+            jr.GDone[last] = true; jr.Check(); jr.Check();
+            Assert.AreEqual(1, called); Assert.IsEmpty(told, "the finale instead of the toast");
+            jr.PlayT = 3600 * 2 + 60 * 5;
+            CollectionAssert.AreEqual(new[] { "Жителей: 5", "Зданий: 1", "Украшений: 0", "Изменено клеток земли: 0", "Дел поселения сделано: 1 из 37", "Времени в игре: 2 ч 5 мин" }, jr.FinaleRows(), "the one deed: eighteen minutes in the valley");
+            Assert.AreEqual("1 мин", Journal.PlayText(0)); Assert.AreEqual("18 мин", Journal.PlayText(1080));
+            StringAssert.StartsWith("Все 14 целей выполнены.", jr.FinaleText());
+        }
+
         [Test]
         public void EighteenMinutesInTheValley()
         {
