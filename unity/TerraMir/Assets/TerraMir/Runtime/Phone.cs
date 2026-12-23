@@ -1,0 +1,50 @@
+// Step U720: the phone's own messages, through Unity's package Mobile Notifications. Everything of the package is used in this file only, and only in the
+// build for Android. The times are not exact to the minute, which needs no further permission; the messages are gone after the phone is restarted.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using TerraMir.Core;
+#if UNITY_ANDROID && !UNITY_EDITOR && !TERRAMIR_STAND
+using Unity.Notifications.Android;
+#endif
+
+namespace TerraMir
+{
+    public static class Phone
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR && !TERRAMIR_STAND
+        const string CHANNEL = "ready"; static bool begun;
+        public static bool Tells => true;
+
+        static void Begin()
+        {
+            if (begun) return; begun = true;
+            AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel { Id = CHANNEL, Name = "Экспедиции и стройки", Importance = Importance.Default, Description = "Когда закончится то, что идёт по часам" });
+        }
+
+        public static void Plan(string title, List<Reminder> all)
+        {
+            Clear(); if (all.Count == 0) return; Begin();
+            foreach (var r in all) AndroidNotificationCenter.SendNotification(new AndroidNotification { Title = title, Text = r.Text, FireTime = DateTimeOffset.FromUnixTimeSeconds(r.At).LocalDateTime, ShouldAutoCancel = true }, CHANNEL);
+        }
+
+        // what was planned and what is shown already
+        public static void Clear() => AndroidNotificationCenter.CancelAllNotifications();
+
+        // Android 13 asks the player; before it they are allowed from the start
+        public static IEnumerator Ask(Action<bool> told)
+        {
+            Begin(); var ask = new PermissionRequest(); while (ask.Status == PermissionStatus.RequestPending) yield return null; told(ask.Status == PermissionStatus.Allowed);
+        }
+        // the phone's page of this game's messages, for one who has refused them
+        public static void Settings() => AndroidNotificationCenter.OpenNotificationSettings();
+#else
+        public static bool Tells;                              // the headless stand sets it to see the sheet and what would be planned
+        public static List<Reminder> Planned = new List<Reminder>();
+        public static void Plan(string title, List<Reminder> all) => Planned = all;
+        public static void Clear() => Planned = new List<Reminder>();
+        public static IEnumerator Ask(Action<bool> told) { told(true); yield break; }
+        public static void Settings() { }
+#endif
+    }
+}

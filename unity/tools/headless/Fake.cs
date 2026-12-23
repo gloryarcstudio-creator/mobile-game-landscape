@@ -148,7 +148,7 @@ namespace UnityEngine
     }
     public class Component : Object { public GameObject gameObject { get; internal set; } public Transform transform => gameObject.transform; public T GetComponent<T>() where T : class => gameObject.GetComponent<T>(); }
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
-    public class MonoBehaviour : Behaviour { }
+    public class MonoBehaviour : Behaviour { public object StartCoroutine(System.Collections.IEnumerator r) { for (int n = 0; n < 1000 && r.MoveNext(); n++) ; return null; } }   // at once
     public class Transform : Component
     {
         public Transform parent; public Vector3 localPosition { get; set; } public Quaternion localRotation { get; set; } = Quaternion.identity; public Vector3 localScale { get; set; } = Vector3.one; public readonly List<Transform> kids = new List<Transform>();

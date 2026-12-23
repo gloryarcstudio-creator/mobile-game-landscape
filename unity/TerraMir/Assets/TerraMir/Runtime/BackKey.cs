@@ -26,6 +26,7 @@ namespace TerraMir
             if (finaleOpen) { if (finaleNaming) finaleNaming = false; else finaleOpen = false; return true; }
             if (helloOpen) { helloOpen = false; return true; }
             if (stageOpen) { stageOpen = false; return true; }
+            if (remindOpen) { Answer(false); return true; }
             if (campaignOpen) { campaignOpen = false; return true; }
             if (shopOpen) { shopOpen = false; return true; }
             if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }

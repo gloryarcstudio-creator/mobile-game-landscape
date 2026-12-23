@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U719";
+        public const string Cycle = "U720";
 
         public LandView View;
         public CameraRig Rig;
@@ -87,7 +87,7 @@ namespace TerraMir
 
         void Start()
         {
-            cam = Rig.GetComponent<Camera>();
+            cam = Rig.GetComponent<Camera>(); if (Phone.Tells) Phone.Clear();   // step U720
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
@@ -482,14 +482,14 @@ namespace TerraMir
         void OnApplicationPause(bool paused)
         {
             if (View == null || View.Sites == null || !View.Sites.Campaign.Active) return;
-            long now = View.Sites.NowSeconds(); var trip = View.Voyage;
+            long now = View.Sites.NowSeconds(); var trip = View.Voyage; Remember(paused);   // step U720
             if (paused) { awayHeld = View.Sites.Campaign.Waiting(now); pausedAt = now; }
             else if (awayHeld >= 0) { if (!Welcome(Away.Of(View.Sites, trip.Exploring && trip.LeftSeconds <= 0 ? trip.Goal : 0, now - pausedAt))) AwayToast(awayHeld, .5f, false); awayHeld = -1; }   // step U710
         }
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
-            if (stageOpen || helloOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
+            if (stageOpen || helloOpen || remindOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             if (!pressing && Later) { while (heldToasts.Count >= HELD) heldToasts.Dequeue(); heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U718
             toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + seconds; toastTells = pressing;
@@ -900,7 +900,7 @@ namespace TerraMir
         {
             LaterToasts(); SayHeld();
             FullTillWatch();
-            HelloTurn(); StageTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); StageTurn(); RemindTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
@@ -1171,7 +1171,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen || welcomeOpen || stageOpen || helloOpen) return true;
+            if(campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1250,6 +1250,7 @@ namespace TerraMir
             if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
             if (helloOpen) { DrawHello(u,left,right,top,bottom); Finish(); return; }   // step U714
             if (stageOpen) { DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
+            if (remindOpen) { DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             DrawBadges(u);   // step U711: under everything else
             if (Button(new Rect(left, top, 132*u, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen))
@@ -1354,7 +1355,10 @@ namespace TerraMir
                     if(Button(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"Спрятать кнопки")) { SetPhoto(true); Finish(); return; }   // step U646
                     py+=46*u;
                     GUI.Label(new Rect(px,py,iw,34*u),"Два пальца или колесо мыши меняют масштаб.",label); py+=36*u;
-                    if(Button(new Rect(px,py,iw,38*u),"Графика: " + IslandQuality.Label)) IslandQuality.Toggle(); py+=44*u;
+                    bool phone = Phone.Tells && View.Sites.Campaign.Active; float quality = phone ? (iw-8*u)/2 : iw;   // step U720
+                    if(Button(new Rect(px,py,quality,38*u),"Графика: " + IslandQuality.Label)) IslandQuality.Toggle();
+                    if(phone && Button(new Rect(px+quality+8*u,py,quality,38*u),Remind == 1 ? "Напоминать · вкл" : "Напоминать · выкл")) RemindSwitch();
+                    py+=44*u;
                     var sound = SoundView.Now;   // step U628
                     if (sound != null)
                     {

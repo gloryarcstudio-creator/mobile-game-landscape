@@ -19,7 +19,7 @@ namespace TerraMir
         const int HELD = 3; const float LEAST = 2; bool pressing, toastTells; float toastFrom;
         bool Later => View.Land.ArtRevision >= 455 && (Reading || Time.unscaledTime < toastUntil && (toastTells || Time.unscaledTime < toastFrom + LEAST));
         bool Reading => View.Land.ArtRevision >= 455 && (campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen);
-        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || helloOpen || Reading || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
+        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || helloOpen || remindOpen || Reading || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
 
         void DrawWelcome(float u, float left, float right, float top, float bottom) { welcomeSays = true; WelcomeRows(u, left, right, top, bottom); welcomeSays = false; }
         void WelcomeRows(float u, float left, float right, float top, float bottom)

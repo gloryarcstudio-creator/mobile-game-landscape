@@ -9,6 +9,7 @@ static class Play
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
         if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
+        Phone.Tells = Opt(a, "phone", "") != "";   // phone=1: the phone's reminders are there, and the tap #away tells what is planned (step U720)
         if (Opt(a, "robot", "") is string how && how != "") { long at = Robot.Begins(how, Math.Max(0, (int)Num(Opt(a, "session", "0")))); Construction.Clock = () => at; } else EarthTool.Greets = false;   // the save is read by the robot's clock
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
@@ -250,10 +251,15 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
-        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #away: the game goes to the background
         {
             var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var r = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); r.dist = 14;
             if (word[1] == 'c') { var h = v.Kids.List.Where(q => q.B != null && q.Ok).Skip(int.Parse(word.Substring(2))).FirstOrDefault(); if (h == null) { Console.WriteLine("no such child: " + word); return; } r.tx = (float)h.X; r.tz = (float)h.Z; v.PickedKid = h; }
+            else if (word == "#away")
+            {
+                var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var pause = typeof(EarthTool).GetMethod("OnApplicationPause", ALL); pause.Invoke(tool, new object[] { true });
+                Console.WriteLine("planned: " + Phone.Planned.Count); foreach (var q in Phone.Planned) Console.WriteLine("  " + DateTimeOffset.FromUnixTimeSeconds(q.At).ToString("dd HH:mm") + " " + q.Text); pause.Invoke(tool, new object[] { false }); return;
+            }
             else if (word == "#wish") { if (v.Wishes.Now == null || v.Wishes.Now.bt == "") for (int n = 0; n < 40; n++) { var w = v.Wishes.Make(); if (w != null && w.bt != "") { v.Wishes.Set(w); break; } } var q = v.Wishes.Now; if (q == null || q.bt == "") { Console.WriteLine("no wish"); return; } r.tx = q.i + 1; r.tz = q.j - 3; }
             else if (word == "#ship") { for (float t = 0; t < 600 && v.Ship.St != "dock"; t += .1f) { if (v.Ship.St == "away") v.Ship.T = 0; v.Ship.Update(.1); } if (v.Ship.St != "dock") { Console.WriteLine("no ship: " + v.Ship.MarketLine()); return; } r.tx = (float)v.Ship.X; r.tz = (float)v.Ship.Z; }
             else { var f = v.Folk.People[int.Parse(word.Substring(1))]; r.tx = (float)f.X; r.tz = (float)f.Z; v.Picked = f; }
