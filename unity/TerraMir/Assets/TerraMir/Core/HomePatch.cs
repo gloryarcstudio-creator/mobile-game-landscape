@@ -22,6 +22,7 @@ namespace TerraMir.Core
         {
             int i = c % land.W, j = c / land.W; double k = Hyp(i + .5 - CamPX(), j + .5 - CamPZ());
             for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(i + di, j + dj) && land.Obj[land.Idx(i + di, j + dj)] == Flora.T_TREE) k += 4;
+            if (!land.Green(c)) k += 6;                // step U682: rather on grass than on sand
             return k + Beyond(i, j, u);
         }
         // +8 a building, +3 a tree within 3 steps along a direction

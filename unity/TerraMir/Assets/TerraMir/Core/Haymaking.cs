@@ -23,7 +23,7 @@ namespace TerraMir.Core
         }
 
         bool Meadow(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c) && !Held(c)
-                               && !Hays.Exists(h => h.C == c) && Empty(c);   // hayOk
+                               && !Hays.Exists(h => h.C == c) && Empty(c) && land.Green(c);   // hayOk
         bool Open(int c)
         {
             if (!Meadow(c)) return false; int i = c % land.W, j = c / land.W, g = 0;

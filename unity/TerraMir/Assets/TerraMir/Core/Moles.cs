@@ -25,7 +25,7 @@ namespace TerraMir.Core
         bool Digs => Summer < .5;
         bool Grass(int c)                              // hareOk without anything on it, and hareFar
         {
-            if (land.Heights[c] < 2 || land.Rock[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.BridgeAt[c] != 0 || land.Obj[c] != 0 || lands.Hidden(c) || Held(c) || Meadow != null && !Meadow(c)) return false;
+            if (land.Heights[c] < 2 || land.Rock[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.BridgeAt[c] != 0 || land.Obj[c] != 0 || lands.Hidden(c) || Held(c) || Meadow != null && !Meadow(c) || !land.Green(c)) return false;
             int i = c % land.W, j = c / land.W;
             for (int y = j - 2; y <= j + 2; y++) for (int x = i - 2; x <= i + 2; x++) if (land.Inb(x, y) && land.Bld[land.Idx(x, y)] != 0) return false;
             return true;

@@ -487,12 +487,14 @@ namespace TerraMir
             return new double[] { v.x * 2 - 1, v.y * 2 - 1, v.z < cam.nearClipPlane || v.z > cam.farClipPlane ? 1 : 0 };
         }
 
+        Turf turf;
         void Awake()
         {
             var json = Resources.Load<TextAsset>("TerraMir/world-u455");
             if (json == null) { Debug.LogError("TerraMir: Resources/TerraMir/world.json is missing"); enabled = false; return; }
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land);
@@ -960,7 +962,8 @@ namespace TerraMir
             Scenes.Add(new Laundry(Land, Lands, Sites, Folk));   // step U584
             Scenes.Add(new BathBrooms(Land, Lands, Sites, Folk) { TreeTaken = c => Fieldfares.Taken != null && Fieldfares.Taken(c) });   // step U585
             Scenes.Add(new SeineFishing(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Leap = (x, z, x1, z1, h) => { double y = Waterwheel.WaterY(Time.time); FishJumps.Jump(x, z, x1, z1, y, y, .55, h, false); } });   // step U586
-            Scenes.Add(new BerryPicker(Land, Lands, Sites, Folk) { Edge = r => Bear.Spot(r, out _) });   // step U587
+            System.Func<System.Func<double>, int> edge = r => turf == null ? Bear.Spot(r, out _) : turf.Edge(() => Bear.Spot(r, out _));   // step U682
+            Scenes.Add(new BerryPicker(Land, Lands, Sites, Folk) { Edge = edge });   // step U587
             DuckFeeder = new DuckFeeder(Land, Lands, Sites, Folk, Ducks); Scenes.Add(DuckFeeder);   // step U588
             Scenes.Add(new YokeCarrier(Land, Lands, Sites, Folk));   // step U589
             Scenes.Add(new ClothRinser(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U590
@@ -1017,7 +1020,7 @@ namespace TerraMir
             Scenes.Add(new Moles(Land, Lands, Sites, Folk) { Meadow = meadow });   // step U664
             var field = new Ploughing(Land, Lands, Sites, Folk) { BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r }; Scenes.Add(field);   // step U665
             Scenes.Add(new Sower(Land, Lands, Sites, Folk, field));   // step U666
-            Scenes.Add(new Brushwood(Land, Lands, Sites, Folk) { Edge = r => Bear.Spot(r, out _) });   // step U667
+            Scenes.Add(new Brushwood(Land, Lands, Sites, Folk) { Edge = edge });   // step U667
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
             Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625

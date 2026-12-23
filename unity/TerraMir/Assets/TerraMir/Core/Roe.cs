@@ -75,7 +75,7 @@ namespace TerraMir.Core
         // kslCell(c): free ground, not water, the shore or a path, no resident within 3
         bool Cell(int c)
         {
-            if (c < 0 || !Free(c) || sites.WaterAt(c) || folk.IsShore(c) || land.Path[c] != 0) return false;
+            if (c < 0 || !Free(c) || sites.WaterAt(c) || folk.IsShore(c) || land.Path[c] != 0 || !land.Green(c)) return false;
             int i = c % land.W, j = c / land.W;
             return !folk.People.Exists(f => Math.Abs(f.X - i - .5) + Math.Abs(f.Z - j - .5) < 3);
         }

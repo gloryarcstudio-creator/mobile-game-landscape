@@ -18,6 +18,8 @@ namespace TerraMir.Core
         public int ArtRevision;
         public int[] PreviousCells = Array.Empty<int>(), CoastObjects = Array.Empty<int>();
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
+        public Func<int, bool> Turf;                   // step U682: the cells drawn as grass (Core/Turf.cs); null, as on the page: all of them
+        public bool Green(int c) => Turf == null || Turf(c);
         public bool NeighbourAt(int c) => Protected[c] >= 2;
         public string NeighbourName(int c)
         {

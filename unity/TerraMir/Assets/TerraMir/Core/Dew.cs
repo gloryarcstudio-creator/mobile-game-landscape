@@ -45,7 +45,7 @@ namespace TerraMir.Core
         }
 
         // rsaFree(c)
-        public bool Free(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0;
+        public bool Free(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0 && land.Green(c);
 
         // rsaScan(): ring by ring out to 6 from the view's cell
         void Scan()

@@ -41,7 +41,7 @@ namespace TerraMir.Core
         public static double Across(int k) => .25 + .35 * k;                                              // pgO
         public double From(int k) => k % 2 != 0 ? L - EDGE : EDGE;                                       // pgEnds
         public double To(int k) => k % 2 != 0 ? EDGE : L - EDGE;
-        bool Soft(int c, int h) => Yard(c, h) && land.Rock[c] == 0 && land.Path[c] == 0 && !folk.IsShore(c);   // pgCell
+        bool Soft(int c, int h) => Yard(c, h) && land.Rock[c] == 0 && land.Path[c] == 0 && !folk.IsShore(c) && land.Green(c);   // pgCell
 
         public bool Start(bool any)
         {

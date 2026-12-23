@@ -31,6 +31,7 @@ namespace TerraMir.Core
             Cool = 70; Stem = NewPart("rs_wr_stem", 16, false); Ring = NewPart("rs_wr_ring", 2, true); Bloom = NewTinted("rs_wr_bloom", 40, false);
         }
 
+        protected override bool Grassy => true;
         public override bool Ok() => EveNow < .5 && !(Wet > .15) && CamDist() < 40;   // wrOk
 
         public override bool Start(bool any)

@@ -125,7 +125,8 @@ namespace TerraMir.Core
 
         // plCell: open dry ground
         protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
-            && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+            && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c) && (!Grassy || land.Green(c));
+        protected virtual bool Grassy => false;        // step U682: the scene needs grass (LandShape.Green), not any open ground
 
         // knCell: free ground at height h, a path too
         protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);

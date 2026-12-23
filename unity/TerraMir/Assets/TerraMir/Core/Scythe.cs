@@ -17,6 +17,7 @@ namespace TerraMir.Core
         public const int NB = 24;                      // scyBit
         public static readonly string[] STATES = { "off", "go", "set", "whet", "test", "ready", "mow", "shoulder", "home" };
         protected override string Hook => "scythe278";
+        protected override bool Grassy => true;
         public double Sg;
         public int Bs = 1, Zh = -1, Sw = -1;
         public readonly Part Blade, Stone, Bits;

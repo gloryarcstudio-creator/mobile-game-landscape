@@ -50,7 +50,7 @@ namespace TerraMir.Core
 
         // freeGround58(c) && !pathM[c] && !waterAt(c)
         bool Grass(int c) => land.Heights[c] >= 2 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0
-                             && land.Rock[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0;
+                             && land.Rock[c] == 0 && !lands.Hidden(c) && land.Path[c] == 0 && land.Green(c);
 
         // lkStart(): a free cell of grass 4 from the view toward the camera, within 6, with no resident near
         bool Start()

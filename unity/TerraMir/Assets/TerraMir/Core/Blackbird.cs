@@ -54,7 +54,7 @@ namespace TerraMir.Core
         // drCell(c): free lawn, no path, water or shore, no resident within 2
         bool Lawn(int c)
         {
-            if (!Free(c) || land.Path[c] != 0 || folk.IsShore(c)) return false;
+            if (!Free(c) || land.Path[c] != 0 || folk.IsShore(c) || !land.Green(c)) return false;
             int i = c % land.W, j = c / land.W;
             return !folk.People.Exists(f => Math.Abs(f.X - i - .5) + Math.Abs(f.Z - j - .5) < 2);
         }

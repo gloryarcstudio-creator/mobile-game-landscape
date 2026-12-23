@@ -40,7 +40,7 @@ namespace TerraMir.Core
         // mushCell: free, open, not on a path, a bridge or stairs, and next to a tree (decC, the seasonal piece, is not ported)
         public bool Cell(int c)
         {
-            if (land.Heights[c] < 2 || land.Rock[c] != 0 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || lands.Hidden(c) || land.BridgeAt[c] != 0 || land.StairCell[c] != 0) return false;
+            if (land.Heights[c] < 2 || land.Rock[c] != 0 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || lands.Hidden(c) || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || !land.Green(c)) return false;
             int i = c % land.W, j = c / land.W;
             for (int d = 0; d < 4; d++)
             {
