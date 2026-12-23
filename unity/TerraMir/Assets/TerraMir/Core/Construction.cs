@@ -18,6 +18,7 @@ namespace TerraMir.Core
     {
         public long VenueSince;
         public bool LocalCrew;
+        public double Quiet;         // when builders are called again, by the residents' clock (step U701; not saved)
         public long BuildSince;      // step U499: campaign sites run on the clock from the first builder's work, 0 until then
         public string T;             // b.t
         public string Style;         // b.style: "cottage" for a house

@@ -62,6 +62,7 @@ namespace TerraMir.Core
             public string JobKind;       // f.job.kind ("clear" or "build"), null without a job
             public int JobC = -1;        // f.job.c: the cell worked on
             public Building JobB;        // f.job.b: the building site for "build"
+            public double Shift;         // seconds it has built there (step U701)
             public double Wt;            // work time left
             public string CarryR;        // f.carry.r: wood, stone or food; null when empty-handed
             public int CarryN;
@@ -765,6 +766,20 @@ namespace TerraMir.Core
             Go(f, p, "work");
         }
 
+        // Step U701. In the campaign a site is built by the clock, for hours, once somebody has begun it. On the page's rule two builders would stand at
+        // it all that time: with three or four sites the whole village hammered, the next site was not begun and a worker lent to a site did not come
+        // back. So they come for a while, go about their own affairs, and somebody comes again later; a site that is not begun goes first.
+        public bool Shifts;                            // off: as on the page
+        const double START = 6, SHIFT = 45, QUIET = 90, LAST = 60;
+        static bool Going(Building b) => b.BuildSince > 0;
+        bool ShiftOver(Person f, Building b, double dt)
+        {
+            f.Shift += dt; if (!Going(b) || f.Role == null && Sites.LeftSeconds(b) < LAST) return false;     // the last minute is built to the end
+            if (f.Shift <= START) return false; if (f.Role != null || f.Shift > SHIFT) return true;
+            foreach (var x in Sites.List) if (!x.Done && !x.Ruin && !x.LocalCrew && x.Nb == 0 && !Going(x) && Sites.Ring(x.T, x.I, x.J, c => land.Bld[c] == 0 && Reaches(CellOf(f), c))) return true;
+            return false;
+        }
+
         // assignWork(f) for residents without a workplace: bring home what they carry, else clear a mark
         public bool AssignWork(Person f)
         {
@@ -778,9 +793,9 @@ namespace TerraMir.Core
             if (f.Role != null && !f.Load && FreeFolk() == 0 && Sites != null)   // nobody is free: a worker steps away to start a waiting site
                 foreach (var b in Sites.List)
                 {
-                    if (b.Done || b.LocalCrew || b.Nb >= 1) continue;
+                    if (b.Done || b.LocalCrew || b.Nb >= 1 || Shifts && Going(b)) continue;
                     var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
-                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
+                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; f.Shift = 0; Go(f, p, "work"); return true; }
                 }
             if (f.Role != null)
             {
@@ -827,12 +842,19 @@ namespace TerraMir.Core
                 }
                 return false;
             }
+            if (Shifts && Sites != null)   // first of all the site nobody has begun
+                foreach (var b in Sites.List)
+                {
+                    if (b.Done || b.LocalCrew || b.Nb >= 1 || Going(b)) continue;
+                    var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
+                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; f.Shift = 0; Go(f, p, "work"); return true; }
+                }
             if (Sites != null)   // building sites first, at most two builders each
                 foreach (var b in Sites.List)
                 {
-                    if (b.Done || b.LocalCrew || b.Nb >= 2) continue;
+                    if (b.Done || b.LocalCrew || b.Nb >= 2 || Shifts && Going(b) && clock < b.Quiet) continue;
                     var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
-                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
+                    if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; f.Shift = 0; Go(f, p, "work"); return true; }
                 }
             var m = Search(c, x => Mark[x] == 1 && !Reserved.Contains(x), -1, 0);
             if (m != null) { TakeTarget(f, m, "clear"); return true; }
@@ -1544,6 +1566,7 @@ namespace TerraMir.Core
                     {
                         var b = f.JobB;
                         if (b == null || b.Done) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; }
+                        else if (Shifts && ShiftOver(f, b, dt)) { b.Nb = Math.Max(0, b.Nb - 1); b.Quiet = clock + QUIET * (.7 + .6 * f.Ph % 1); f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; }
                         else if (Sites.AddWork(b, dt)) { f.JobKind = null; f.JobB = null; f.State = "idle"; f.Wait = .2; Sites.Finish(b); }
                     }
                     else if ((f.Wt -= dt) <= 0) FinishGather(f);

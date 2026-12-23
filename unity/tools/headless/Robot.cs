@@ -1,7 +1,8 @@
 // robot=days[,minutes,times]: a player who starts a new game and does what the card «Следующий шаг» and the campaign's goals ask for, so many
 // times a day for so many minutes (default 4 times 10 minutes), the game closed in between. It writes down when each thing was built, opened or
 // reached, what it waited for and where it could go no further. Coins buy timber when it is short (timber=0: never); skip=1: coins left over end
-// the building clocks; ads=1: the daily ads take their half hour off the longest clock.
+// the building clocks; ads=1: the daily ads take their half hour off the longest clock. session=n plays only the n-th time of all (from 0) from the
+// save that the one before has left (with save=1 from the second on): robot.sh goes through them one by one, so the game is really closed in between.
 using System; using System.Collections.Generic; using System.Linq; using UnityEngine; using TerraMir; using TerraMir.Core;
 static class Robot
 {
@@ -50,7 +51,7 @@ static class Robot
         if (K.Coins >= 14 + (next != 0 ? v.Voyage.Fare(next) : 0)) { var b = S.List.Find(q => IslandCampaign.Venue(q.T) != null && q.Done && q.Lvl == 1); if (b != null && C.Improve(b)) Say("improves " + b.T); }
         if (wait == "" && C.Stage < 4) wait = C.Missing(); if (wait == "" && C.Stage == 4) wait = C.FestivalGoal();
     }
-    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, float dt)
+    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt)
     {
         var q = how.Split(',').Select(int.Parse).ToArray(); int days = q[0], minutes = q.Length > 1 ? q[1] : 10, times = q.Length > 2 ? q[2] : 4;
         v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = 1800000000L / 86400 * 86400 + 6 * 3600; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
@@ -58,7 +59,9 @@ static class Robot
         foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
         for (day = 0; day < days && !C.FestivalHeld; day++) for (int s = 0; s < times && !C.FestivalHeld; s++)
         {
+            if (only >= 0 && day * times + s != only) continue;
             now = began + day * 86400L + s * (15L * 3600 / Math.Max(1, times)); part = 0; int n = (int)(minutes * 60 / dt); waits.Clear(); double p0 = play;
+            if (only > 0) { play = p0 = v.Folk.Journal.PlayT; Say("opens the game" + (v.Voyage.Exploring ? ", an expedition under way: " + v.Voyage.TripLine() : "")); }
             for (int k = 0; k < n && !C.FestivalHeld; k++)
             {
                 Engine.Frame(dt); play += dt; part += dt; if (part >= 1) { now++; part -= 1; }
@@ -68,5 +71,6 @@ static class Robot
             Say("at work: " + string.Join(", ", S.List.Where(b => b.Done && !b.Ruin && Construction.MaxW(b) > 0).Select(b => $"{b.T} {v.Folk.WorkersOf(b)}/{Construction.MaxW(b)}{(S.IdleWhy(b) is string y && y != "" ? " «" + y + "»" : "")}")) + "; " + string.Join(", ", v.Folk.People.GroupBy(f => f.State + (f.JobKind != null ? " " + f.JobKind : "") + (f.Role != null ? " of " + f.Role.T : "")).Select(g => g.Key + " " + g.Count())));
             Say($"closes the game; most of these {(int)((play - p0) / 60)} min waited for: " + string.Join("; ", waits.OrderByDescending(p => p.Value).Take(3).Select(p => $"«{p.Key}» {(int)(p.Value / 60)} min")));
         }
+        if (only >= 0) { v.SaveNow(); if (C.FestivalHeld) Console.WriteLine("the end"); }
     }
 }
