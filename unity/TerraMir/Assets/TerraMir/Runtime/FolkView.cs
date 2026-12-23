@@ -165,7 +165,7 @@ namespace TerraMir
             Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
             int n = Folk.People.Count;
             if (mats.Length != n) { mats = new Matrix4x4[n]; cols = new Vector4[n]; blobs = new Matrix4x4[n]; }
-            int bn = 0;
+            int bn = 0; if (View.Land.ArtRevision >= 455 && n > 0) Aside(n);
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k];
@@ -205,11 +205,16 @@ namespace TerraMir
         }
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
-        Figures figures; readonly List<string> scenes = new List<string>(); int asked;
+        Figures figures; readonly List<string> scenes = new List<string>(); int asked; Elbows elbows; System.Func<int, bool> still;
+        void Aside(int n)
+        {
+            while (scenes.Count < n) scenes.Add(null); asked = (asked + 1) % n; scenes[asked] = View.Doings?.SceneOf?.Invoke(Folk.People[asked])?.GetType().Name;
+            elbows ??= new Elbows(View.Land); still ??= k => { var f = Folk.People[k]; return scenes[k] != null || f.Rest || f.State == "work" || f.SitY != 0; };
+            elbows.Update(Mathf.Min(Time.deltaTime, .1f), Folk.People, still);
+        }
         void People(int n)
         {
-            figures ??= new Figures(128, false); while (scenes.Count < n) scenes.Add(null);
-            float dt = Mathf.Min(Time.deltaTime, .1f), t = Time.time; asked = (asked + 1) % n; scenes[asked] = View.Doings?.SceneOf?.Invoke(Folk.People[asked])?.GetType().Name;
+            figures ??= new Figures(128, false); float dt = Mathf.Min(Time.deltaTime, .1f), t = Time.time;
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
@@ -231,8 +236,8 @@ namespace TerraMir
         {
             var f = View.Picked; if (f == null) return;
             if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
-            double y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3);
-            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(f.X + TerraMath.Wdx(f.X, f.Z), y + .04, f.Z + TerraMath.Wdz(f.X, f.Z)), Quaternion.identity, new Vector3(.26f, 1, .26f)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Folk.Drawn(f, out double x, out _, out double z); double y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY;
+            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(.26f, 1, .26f)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         void DrawMarked(float t)

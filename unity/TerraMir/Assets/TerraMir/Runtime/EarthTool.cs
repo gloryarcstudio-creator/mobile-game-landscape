@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U690";
+        public const string Cycle = "U691";
 
         public LandView View;
         public CameraRig Rig;
@@ -1098,7 +1098,7 @@ namespace TerraMir
                 return p.z <= 0 ? float.MaxValue : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
             }
             float near = 24 * U * 24 * U, fd = near, dd = near, cd = near; Folk.Person who = null; Dog dog = null; Kids.Kid kid = null;
-            foreach (var f in View.Folk.People) if (!View.Lands.Hidden(View.Folk.CellOf(f))) { float d = On(f.X, View.Land.StandY(f.X, f.Z) + .22, f.Z); if (d < fd) { fd = d; who = f; } }
+            foreach (var f in View.Folk.People) if (!View.Lands.Hidden(View.Folk.CellOf(f))) { float d = On(f.X + f.DX, View.Land.StandY(f.X, f.Z) + .22, f.Z + f.DZ); if (d < fd) { fd = d; who = f; } }
             if (who == null)
             {
                 foreach (var q in View.Dogs.List) if (q.C >= 0 && q.Ok && q.Grow > .5 && !View.Lands.Hidden(q.C)) { float d = On(q.X, q.Y + .15, q.Z); if (d < dd) { dd = d; dog = q; } }

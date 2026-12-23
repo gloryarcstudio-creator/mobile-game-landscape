@@ -37,4 +37,4 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 
 `swipe=x0,y0,x1,y1[,seconds]` draws a finger over the picture and tells where the camera goes after it is lifted; among the taps `~x0,y0,x1,y1` draws a list along.
 `who=Sit` (or `Up`, `Lie`, `Ground` …: Core/Figure's stances and hands; `who=Sit:3` the third such place; `who=kid27` a child at that game) ends the run with the camera close to such a resident;
-`row=1` puts residents in three rows before the camera; `hold=N` with `catch=Class:state` waits N seconds more in that state.
+`row=1` puts residents in three rows before the camera; `hold=N` with `catch=Class:state` waits N seconds more in that state. `crowd=1` counts the residents drawn in each other (`crowd=page`: without Core/Elbows).

@@ -47,6 +47,7 @@ namespace TerraMir.Core
         {
             public double X, Z;          // position in cells
             public double OX, OZ;        // own small offset inside a cell, so people do not stand on one spot
+            public double DX, DZ, DY;    // drawn so far aside, for others stand there (step U691, Core/Elbows; the page: 0)
             public double Rot;           // facing: atan2(dx, dz), three.js rotation.y
             public double Wait, Ph;
             public string Stroll;        // where a walk of its own goes, in words (step U677, Core/HomeWalks)
@@ -1645,7 +1646,7 @@ namespace TerraMir.Core
         // where the figure stands on the drawn ground (the ground mesh is warped like this)
         public static void Drawn(Person f, out double x, out double y, out double z)
         {
-            x = f.X + Wdx(f.X, f.Z); y = f.Y; z = f.Z + Wdz(f.X, f.Z);
+            double px = f.X + f.DX, pz = f.Z + f.DZ; x = px + Wdx(px, pz); y = f.Y + f.DY; z = pz + Wdz(px, pz);
         }
     }
 }
