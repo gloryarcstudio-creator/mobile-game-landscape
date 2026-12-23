@@ -77,7 +77,7 @@ namespace TerraMir.Core
             var L = folk.People.FindAll(w => w != F && folk.SceneFree(w) && folk.CellOf(w) != c && Hyp(w.X - X, w.Z - Z) < 9); Sort(L, (p, q) => Hyp(p.X - X, p.Z - Z) - Hyp(q.X - X, q.Z - Z));
             for (int s = 0; s < Math.Min(3, L.Count); s++)
             {
-                var way = folk.BfsPath(folk.CellOf(L[s]), x => x == c); if (way == null || way.Count == 0 || way.Count > 25) continue;
+                var way = folk.PathTo(folk.CellOf(L[s]), c, 25); if (way == null || way.Count == 0 || way.Count > 25) continue;
                 o.F = L[s]; Viewers.Add(o); folk.Send(o.F, way, WATCH); return;
             }
         }

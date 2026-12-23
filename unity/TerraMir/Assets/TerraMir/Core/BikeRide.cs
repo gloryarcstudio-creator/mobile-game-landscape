@@ -62,12 +62,12 @@ namespace TerraMir.Core
                 Sort(D, (a, b) => Off(b, px, pz) - Off(a, px, pz));
                 for (int tr = 0; tr < 4; tr++)
                 {
-                    int c = D[(int)Math.Floor(Rand() * Math.Ceiling(D.Count / 2.0))]; var p = folk.BfsPath(cur, y => y == c);
+                    int c = D[(int)Math.Floor(Rand() * Math.Ceiling(D.Count / 2.0))]; var p = folk.PathTo(cur, c);
                     if (p != null && p.Count > 0 && p.Count <= 24 && Route.Count + p.Count <= 70) { Route.AddRange(p); used.Add(c); cur = c; px = c % land.W + .5; pz = c / land.W + .5; break; }
                 }
             }
             if (Route.Count == 0) return false;
-            var back = folk.BfsPath(cur, y => y == home); if (back == null) return false;
+            var back = folk.PathTo(cur, home); if (back == null) return false;
             Route.AddRange(back); Leg = 0; return true;
         }
 

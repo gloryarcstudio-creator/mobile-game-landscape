@@ -39,7 +39,7 @@ namespace TerraMir.Core
         public override bool Start(bool any)
         {
             var hb = sites.Hall; if (hb == null || !hb.Done || St != "off") return false;
-            double hx = hb.I + 1, hz = hb.J + 1; var L = new List<Folk.Person>(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - hx, f.Z - hz) < 30) L.Add(f);
+            double hx = hb.I + 1, hz = hb.J + 1; var L = new List<Folk.Person>(); foreach (var f in folk.People) if (Hyp(f.X - hx, f.Z - hz) < 30 && folk.SceneFree(f)) L.Add(f);
             Sort(L, (a, c) => Hyp(a.X - hx, a.Z - hz) - Hyp(c.X - hx, c.Z - hz)); if (L.Count < 4) return false;
             bool Front(int x) => Folk.FestNear(land, hb, x, true) && land.Heights[x] >= 2 && !Blocked(land, x);
             List<int> Way(Folk.Person f, Func<int, bool> goal) { var p = folk.BfsPath(folk.CellOf(f), goal); return p == null || p.Count > 34 ? null : p; }

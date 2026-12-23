@@ -61,7 +61,7 @@ namespace TerraMir.Core
             foreach (var S in L)
             {
                 if (used.Count >= 5) break; if (used.Contains(S.C)) continue;
-                used.Add(S.C); double ex = S.C % land.W + .5, ez = S.C / land.W + .5; var f = Nearest(ex, ez); if (f == null) return false;
+                used.Add(S.C); double ex = S.C % land.W + .5, ez = S.C / land.W + .5; var f = Nearest(ex, ez); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, S.C); if (way == null) continue;
                 double[] q = S.Q, a = Turned(q, 1.9 * S.Side), b = Turned(q, -1.6 * S.Side);
                 X = ex; Z = ez; Gy = land.StandY(ex, ez); Q = q; Side = S.Side; Falls = S.Falls; I = -1; Sits = new[] { ex + q[0] * .42, ez + q[1] * .42 };

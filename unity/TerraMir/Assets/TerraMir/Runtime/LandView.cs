@@ -1041,6 +1041,14 @@ namespace TerraMir
                 Tan = () => Camera.main != null ? System.Math.Tan(Camera.main.fieldOfView * System.Math.PI / 360) : .2867
             });
             bool Bulky(ResidentScene s) => s is RugBeating || s is ClothDyeing || s is Strongman;
+            // another scene at work holds the cell or is within r of a point; asked for hundreds of cells when a scene looks for a place, so without
+            // anything new in memory (step U676)
+            bool Taken(ResidentScene not, int c) { foreach (var s in Scenes) if (s != not && s.St != "off" && s.Takes(c)) return true; return false; }
+            bool Near(ResidentScene not, double x, double z, double r) { foreach (var s in Scenes) if (s != not && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r) return true; return false; }
+            Folk.Zones = true; Folk.Eye = () => Guide.CellAt(Land, Tables.CamX, Tables.CamZ);   // step U676
+            // every scene looks for a place ten to forty seconds after its last try, so most of them did in the same frame, which could take thirty
+            // times as long as any other: now each has a moment of its own
+            for (int k = 0; k < Scenes.Count; k++) Scenes[k].Cool += k * 7 % 97 * .1;
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -1049,14 +1057,14 @@ namespace TerraMir
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1; scene.CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
-                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.Takes(c));
+                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c);
                 scene.KidAt = c => Kids.At(c, null);
-                scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
-                scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
+                scene.KidsNear = (x, z, r) => { int n = 0; foreach (var k in Kids.List) if (TerraMath.JsHypot(k.X - x, k.Z - z) < r) n++; return n; };
+                scene.SceneNear = (x, z, r) => Near(scene, x, z, r);
                 scene.BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
                                             || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5;
                 scene.Clod = Clods.Bit; scene.HomeReach = 4;   // step U670
-                scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
+                scene.DogsNear = (x, z, r) => { int n = 0; foreach (var d in Dogs.List) if (TerraMath.JsHypot(d.X - x, d.Z - z) < r) n++; return n; };
                 if (scene is YardScene yard)
                 {
 // polOk, kraOk, slcOk: the rug, the dyeing and the strongman wait for one another (step U669: until then every yard scene waited
@@ -1067,7 +1075,8 @@ namespace TerraMir
                 }
             }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
-            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.Holds(f));
+            bool HeldBy(Folk.Person f) { foreach (var s in Scenes) if (s.Holds(f)) return true; return false; }   // step U676: asked for every resident whenever a scene looks for one
+            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || HeldBy(f);
             Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
             Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);

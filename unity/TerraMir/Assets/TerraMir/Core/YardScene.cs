@@ -56,12 +56,12 @@ namespace TerraMir.Core
             for (int s = 0; s < Math.Min(4, L.Count); s++)
             {
                 var S = L[s]; var p = KnW(sx, sz, S.X, S.Z, S.Ry); int goal = CellAt(p[0], p[1]), tried = 0;
-                close.Clear(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - S.X, f.Z - S.Z) < 25) close.Add(f);
+                close.Clear(); foreach (var f in folk.People) if (Hyp(f.X - S.X, f.Z - S.Z) < 25 && Comes(f, S.X, S.Z) && folk.SceneFree(f)) close.Add(f);
                 Sort(close, (a, b) => Hyp(a.X - S.X, a.Z - S.Z) - Hyp(b.X - S.X, b.Z - S.Z));
                 foreach (var f in close)
                 {
-                    var way = folk.BfsPath(folk.CellOf(f), x => x == goal); if (way == null) continue;   // cut off: does not count among the six
-                    if (way.Count <= 40) { X = S.X; Z = S.Z; Ry = S.Ry; Gy = land.StandY(X, Z); Call(f, way, S.C); return true; }
+                    var way = folk.PathTo(folk.CellOf(f), goal, 40); if (way == null && !(folk.Zones && folk.Reaches(folk.CellOf(f), goal))) continue;   // cut off: does not count among the six
+                    if (way != null && way.Count <= 40) { X = S.X; Z = S.Z; Ry = S.Ry; Gy = land.StandY(X, Z); Call(f, way, S.C); return true; }
                     if (++tried == Tries) break;
                 }
             }

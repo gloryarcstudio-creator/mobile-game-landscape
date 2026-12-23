@@ -60,7 +60,7 @@ namespace TerraMir.Core
             Sort(L, (a, b) => a.K - b.K);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
-                var S = L[s]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5; var f = Nearest(cx, cz); if (f == null) return false;
+                var S = L[s]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5; var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, CellAt(cx - S.Ax * .85 + S.Wx * ROW, cz - S.Az * .85 + S.Wz * ROW)); if (way == null) continue;
                 X = cx; Z = cz; Gy = land.StandY(cx, cz); Ax = S.Ax; Az = S.Az; Wx = S.Wx; Wz = S.Wz; Bs = S.Az * u[0] - S.Ax * u[1] < 0 ? -1 : 1; Stop = 0; Got = 0; Ph = 0; Age = 0; G = 1; Bg = 0; Told = false;
                 Call(f, way, S.C); return true;

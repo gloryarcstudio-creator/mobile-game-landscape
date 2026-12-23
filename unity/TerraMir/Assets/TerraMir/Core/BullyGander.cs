@@ -76,7 +76,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 5 && L.Count > 0; n++)
             {
                 var s = L[0]; foreach (var o in L) if (o.K < s.K) s = o;   // the cheapest, the first of equals
-                L.Remove(s); var f = Nearest(s.Sx, s.Sz); if (f == null) return false;
+                L.Remove(s); var f = Nearest(s.Sx, s.Sz); if (f == null) { if (folk.Zones) continue; return false; }
                 int cell = CellAt(s.Sx, s.Sz); var way = WayTo(f, cell); if (way == null) continue;
                 geese.Bully = s.G; Gx = X = s.G.X; Gz = Z = s.G.Z; Gy = s.Y0; Dx = s.Dx; Dz = s.Dz; Sl = s.Sl; Q = s.Q; Ql = s.Ql; R0 = Rot = s.G.Rot; Neck = 2.2; done.Clear();
                 Call(f, way, cell); return true;

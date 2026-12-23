@@ -137,9 +137,9 @@ namespace TerraMir.Core
             {
                 var S = L[s]; int c = S.C, i = c % land.W, j = c / land.W, n1 = land.Idx(i + S.Dn[0], j + S.Dn[1]); double cx = i + .5, cz = j + .5;
                 Folk.Person w = null;   // the first of the nearest, as the stable sort gives
-                foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 25 && (w == null || Hyp(f.X - cx, f.Z - cz) - Hyp(w.X - cx, w.Z - cz) < 0)) w = f;
-                if (w == null) return false;
-                var path = folk.BfsPath(folk.CellOf(w), x => x == n1);
+                foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && (w == null || Hyp(f.X - cx, f.Z - cz) - Hyp(w.X - cx, w.Z - cz) < 0) && !folk.CutOff(folk.CellOf(f), n1) && folk.SceneFree(f)) w = f;
+                if (w == null) { if (folk.Zones) continue; return false; }
+                var path = folk.PathTo(folk.CellOf(w), n1, 40);
                 if (path == null || path.Count > 40) continue;
                 St = "go"; F = w; Arr = false; C = c; X = cx; Z = cz; Gy = land.CurY[c]; D1 = S.S1; Dn = S.Dn; U = 0; Dur = 1; W = 0; Said = false; Pours = 0; Tau = 0; Emit = 0; K++;
                 folk.Send(w, path, NEXT);

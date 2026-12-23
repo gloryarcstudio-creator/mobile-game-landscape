@@ -630,7 +630,8 @@ namespace TerraMir.Core
         void Swap(int a, int b) { double td = heapD[a]; heapD[a] = heapD[b]; heapD[b] = td; int tc = heapC[a]; heapC[a] = heapC[b]; heapC[b] = tc; }
 
         public double Far(int c) => distA[c];   // dist[c]: how far the last search went to a cell, 3 a step on a path, 5 off it (step U566)
-        public List<int> BfsPath(int s, Func<int, bool> goal)
+        // far: the search ends at that distance (step U676): what is beyond is not found, and Far tells less than that only of cells within it
+        public List<int> BfsPath(int s, Func<int, bool> goal, double far = double.MaxValue)
         {
             int n = land.N;
             if (parA == null || parA.Length != n) { parA = new int[n]; distA = new double[n]; }
@@ -642,6 +643,7 @@ namespace TerraMir.Core
             {
                 HPop(out double d, out int c);
                 if (d > distA[c]) continue;
+                if (d > far) break;
                 if (goal(c)) { g = c; break; }
                 int i = c % land.W, j = c / land.W;
                 for (int q = 0; q < 4; q++)
@@ -659,6 +661,67 @@ namespace TerraMir.Core
             for (int c = g; c != s; c = parA[c]) p.Add(c);
             p.Reverse();
             return p;
+        }
+
+        // The way to one cell. The game's land goes in steps, and most of the scenes' tries for a place ended after searching everything a resident
+        // can reach for a cell it cannot; with Zones on (the game; off as on the page) the cells are first told apart by the piece of land they
+        // are on (step U676). The answer is the same.
+        public bool Zones;
+        // most: a way of more steps is of no use to who asks and need not be found (with Zones; null then)
+        public List<int> PathTo(int s, int goal, int most = int.MaxValue) =>
+            Zones && s != goal && !Reaches(s, goal) ? null : BfsPath(s, x => x == goal, Zones && most < 1000 ? most * 5.0 : double.MaxValue);
+        int[] zone; double clock, zoneAt = -1e9; int zoneSites, zoneStairs, zoneBridges;
+        readonly List<int> zoneQ = new List<int>();
+        bool Enters(int c) => Walkable(c) && land.Bld[c] == 0 && !lands.Hidden(c);
+        // whether a resident on cell s could walk to a cell, as the land was up to five seconds ago
+        public bool Reaches(int s, int goal)
+        {
+            if (NoStair) return true;                  // the stable's cart: other ways
+            int at = Sites != null ? Sites.Version : 0;
+            if (zone == null || zone.Length != land.N || clock - zoneAt > 5 || at != zoneSites || land.StairVersion != zoneStairs || land.BridgeVersion != zoneBridges)
+            { zoneAt = clock; zoneSites = at; zoneStairs = land.StairVersion; zoneBridges = land.BridgeVersion; Divide(); }
+            int z = zone[goal]; if (z == 0) return false;
+            if (zone[s] != 0) return zone[s] == z;
+            int i = s % land.W, j = s / land.W;        // it stands where nobody can walk to: any neighbour it can step to
+            for (int q = 0; q < 4; q++) { int ni = i + DX[q], nj = j + DZ[q]; if (land.Inb(ni, nj)) { int n = land.Idx(ni, nj); if (zone[n] == z && CanStep(s, n)) return true; } }
+            return false;
+        }
+        public bool CutOff(int s, int goal) => Zones && s != goal && (!Reaches(s, goal) && zone[goal] != 0 || TooFar(s, goal));   // it cannot get there though others can, or not in forty steps
+
+        // Forty steps are the most a scene asks of a resident, and the nearest one is often across the water, a long way round by the bridge. The
+        // distances from the cell in the middle of the view tell so at once: from a to b it is at least as far as from the middle to a less that to b.
+        public Func<int> Eye;                          // the cell the view is on, −1 outside the map (null: none)
+        const double AROUND = 320, FORTY = 40 * 5 + 4;
+        double[] eyeD; int eyeAt = -1; double eyeT = -1e9;
+        bool TooFar(int s, int goal)
+        {
+            if (Eye == null || zone[s] == 0) return false;
+            int e = Eye(); if (eyeD == null || eyeD.Length != land.N || clock - eyeT > 6 || e != eyeAt && clock - eyeT > 2)
+            {
+                eyeT = clock; eyeAt = e; if (eyeD == null || eyeD.Length != land.N) eyeD = new double[land.N];
+                int from = -1; double least = 1e9; if (e >= 0) for (int dj = -7; dj <= 7; dj++) for (int di = -7; di <= 7; di++)
+                { int i = e % land.W + di, j = e / land.W + dj; if (!land.Inb(i, j)) continue; int c = land.Idx(i, j); double d = di * di + dj * dj; if (d < least && zone[c] != 0) { least = d; from = c; } }
+                if (from < 0) for (int c = 0; c < eyeD.Length; c++) eyeD[c] = 1e9; else { BfsPath(from, x => false, AROUND); Array.Copy(distA, eyeD, eyeD.Length); }
+            }
+            double g = eyeD[goal]; return g < AROUND && Math.Min(eyeD[s], AROUND) > g + FORTY;
+        }
+        void Divide()                                  // a step that can be made can be made back, so the pieces are what one flood reaches
+        {
+            int n = land.N, k = 0; if (zone == null || zone.Length != n) zone = new int[n]; else Array.Clear(zone, 0, n);
+            for (int c0 = 0; c0 < n; c0++)
+            {
+                if (zone[c0] != 0 || !Enters(c0)) continue;
+                zone[c0] = ++k; zoneQ.Clear(); zoneQ.Add(c0);
+                for (int h = 0; h < zoneQ.Count; h++)
+                {
+                    int c = zoneQ[h], i = c % land.W, j = c / land.W;
+                    for (int q = 0; q < 4; q++)
+                    {
+                        int ni = i + DX[q], nj = j + DZ[q]; if (!land.Inb(ni, nj)) continue;
+                        int nc = land.Idx(ni, nj); if (zone[nc] == 0 && CanStep(c, nc)) { zone[nc] = k; zoneQ.Add(nc); }
+                    }
+                }
+            }
         }
 
         static int Cheb(int c, int w, int bi, int bj) => Math.Max(Math.Abs(c % w - bi), Math.Abs(c / w - bj));
@@ -1420,6 +1483,7 @@ namespace TerraMir.Core
         // updateFolk(dt,t), the parts a new game uses
         public void Update(double dt, double t)
         {
+            clock += dt;
             for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
             if (FestT > 0) FestT -= dt;
             if (HwT > 0) { HwT -= dt; if (HwT <= 0) { HwB = null; HwArr = false; } }   // updateHouse89

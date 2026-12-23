@@ -306,15 +306,18 @@ namespace TerraMir.Core
             for (int a = 1; a < L.Count; a++) { var v = L[a]; int p = a - 1; while (p >= 0 && cmp(L[p], v) > 0) { L[p + 1] = L[p]; p--; } L[p + 1] = v; }
         }
 
+        // whether a resident can walk to the cell of a point: those on another piece of land are not asked at all (step U676; Folk.Zones, off as on the page:
+        // there the nearest was asked and the scene did not come about)
+        protected bool Comes(Folk.Person f, double x, double z) { int c = CellAt(x, z); return c < 0 || !folk.CutOff(folk.CellOf(f), c); }
         // the free resident nearest to a point (within 25), the first of equals as the stable sort gives; null: none
         protected Folk.Person Nearest(double x, double z, double within = 25)
         {
-            Folk.Person w = null;
-            foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - x, f.Z - z) < within && (w == null || Hyp(f.X - x, f.Z - z) - Hyp(w.X - x, w.Z - z) < 0)) w = f;
+            Folk.Person w = null; double least = 0;
+            foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < within && (w == null || d - least < 0) && Comes(f, x, z) && folk.SceneFree(f)) { w = f; least = d; } }
             return w;
         }
         // its way to a cell, null when it is longer than 40 steps
-        protected List<int> WayTo(Folk.Person f, int goal) { var p = folk.BfsPath(folk.CellOf(f), x => x == goal); return p == null || p.Count > 40 ? null : p; }
+        protected List<int> WayTo(Folk.Person f, int goal) { var p = folk.PathTo(folk.CellOf(f), goal, 40); return p == null || p.Count > 40 ? null : p; }
 
         // what every start sets, then the resident is sent off
         protected void Call(Folk.Person f, List<int> path, int c)

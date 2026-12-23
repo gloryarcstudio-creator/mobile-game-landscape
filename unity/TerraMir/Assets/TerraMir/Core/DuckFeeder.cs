@@ -40,7 +40,7 @@ namespace TerraMir.Core
             for (int k = 0; k < B.Count && k < 6; k++)
             {
                 int c = (int)B[k][1]; double a = Sandpipers.WaterRot(land, sites, c), cx = c % land.W + .5, cz = c / land.W + .5; if (!ducks.Water(CellAt(cx + Math.Sin(a) * .9, cz + Math.Cos(a) * .9))) continue;
-                var f = Nearest(cx, cz, 30); if (f == null) return false;
+                var f = Nearest(cx, cz, 30); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, c); if (way == null) continue;
                 A = a; X = cx; Z = cz; sx = cx + Math.Sin(a) * .22; sz = cz + Math.Cos(a) * .22; Thrown = Eaten = 0; Nt = .6; Crumbs.Clear(); Call(f, way, c); return true;
             }

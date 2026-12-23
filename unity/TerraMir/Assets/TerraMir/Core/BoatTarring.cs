@@ -64,7 +64,7 @@ namespace TerraMir.Core
             Sort(L, (p, q) => p.K - q.K);
             for (int n = 0; n < L.Count && n < 8; n++)
             {
-                var S = L[n]; var f = Nearest(S.X, S.Z); if (f == null) return false;
+                var S = L[n]; var f = Nearest(S.X, S.Z); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, S.C); if (way == null) continue;
                 X = S.X; Z = S.Z; Gy = land.StandY(X, Z); Ry = S.A; Side = S.Side; G = Age = Fl = puff = 0; Done = 0; Array.Clear(Tarred, 0, 5); Call(f, way, S.C); return true;
             }

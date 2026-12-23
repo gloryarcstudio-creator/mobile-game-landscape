@@ -79,7 +79,7 @@ namespace TerraMir.Core
         // the nearest of four free residents within 25 with a way of at most 40 steps
         public bool Caller(double[] p, int c, out Folk.Person who, out List<int> way)
         {
-            var fs = folk.People.FindAll(f => folk.SceneFree(f) && Hyp(f.X - p[0], f.Z - p[1]) < 25); Sort(fs, (a, b) => Hyp(a.X - p[0], a.Z - p[1]) - Hyp(b.X - p[0], b.Z - p[1]));
+            var fs = folk.People.FindAll(f => Hyp(f.X - p[0], f.Z - p[1]) < 25 && Comes(f, p[0], p[1]) && folk.SceneFree(f)); Sort(fs, (a, b) => Hyp(a.X - p[0], a.Z - p[1]) - Hyp(b.X - p[0], b.Z - p[1]));
             for (int k = 0; k < fs.Count && k < 4; k++) { way = WayTo(fs[k], c); if (way != null) { who = fs[k]; return true; } }
             who = null; way = null; return false;
         }

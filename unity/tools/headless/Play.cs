@@ -24,6 +24,7 @@ static class Play
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
+        if (Opt(a, "zones", "") != "") Zones(view);
         if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
         if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(to); return; }
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
@@ -100,6 +101,39 @@ static class Play
         }
         S.Settle(); Console.WriteLine("mid: " + no + " built, not: " + miss);
     }
+    // bridges, as a player lays them: from the residents' piece of land to the nearest others of sixty cells and more, one after another
+    static void Bridge(LandView v)
+    {
+        var F = v.Folk; var L = v.Land; var S = v.Sites; int laid = 0; var no = new HashSet<string>();
+        for (int round = 0; round < 14; round++)
+        {
+            for (int k = 0; k < 2; k++) Step(.05f); F.Zones = true; S.Version++; F.Reaches(0, 1); var z = (int[])typeof(Folk).GetField("zone", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(F);
+            int home = F.People.Select(f => z[F.CellOf(f)]).Where(q => q > 0).GroupBy(q => q).OrderByDescending(g => g.Count()).First().Key; var size = new Dictionary<int, int>(); foreach (int q in z) size[q] = size.TryGetValue(q, out int n0) ? n0 + 1 : 1;
+            BridgeCheck best = null; int len = 99; var D = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+            for (int c = 0; c < L.N; c++)
+            {
+                if (z[c] != home) continue; int i = c % L.W, j = c / L.W;
+                foreach (var (dx, dz) in D) for (int n = 2; n < len && n < 16; n++)
+                {
+                    int bi = i + dx * n, bj = j + dz * n; if (!L.Inb(bi, bj)) break; int q = z[L.Idx(bi, bj)]; if (q == home) break; if (q == 0 || size[q] < 60) continue;
+                    S.Stock.Wood = 900; var r = v.Bridges.Check(i, j, bi, bj); if (r.Ok) { best = r; len = n; } else no.Add(r.Why); break;
+                }
+            }
+            if (best == null || !v.Bridges.Build(best)) break; laid++;
+        }
+        Console.WriteLine("bridges: " + laid + "; " + string.Join("; ", no.Take(6)));
+    }
+    // zones=1: the pieces of land the residents can walk about in: cells, residents, houses beside them, and the free residents
+    static void Zones(LandView v)
+    {
+        var F = v.Folk; var L = v.Land; F.Reaches(0, 1); var z = (int[])typeof(Folk).GetField("zone", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(F);
+        foreach (var g in Enumerable.Range(0, L.N).Where(c => z[c] > 0).GroupBy(c => z[c]).OrderByDescending(g => g.Count()).Take(14))
+        {
+            var men = F.People.Where(f => z[F.CellOf(f)] == g.Key).ToList();
+            Console.WriteLine($"zone {g.Key}: {g.Count()} cells, i {g.Min(c => c % L.W)}..{g.Max(c => c % L.W)}, j {g.Min(c => c / L.W)}..{g.Max(c => c / L.W)}, heights {g.Min(c => L.Heights[c])}..{g.Max(c => L.Heights[c])}; residents {men.Count}, free {men.Count(F.SceneFree)}; houses {v.Sites.List.Count(b => b.T == "house" && b.Done && g.Any(c => v.Sites.InRing(c, b)))}");
+        }
+        Console.WriteLine("zones " + z.Max() + "; residents in none " + F.People.Count(f => z[F.CellOf(f)] == 0) + "; roles: " + string.Join(" ", F.People.GroupBy(f => f.Role?.T ?? "-").Select(g => g.Key + " " + g.Count())) + "; states: " + string.Join(" ", F.People.GroupBy(f => f.State + "/" + (f.JobKind ?? f.Next ?? "") + (f.Rest ? "/rest" : "")).OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count())));
+    }
     static void Late(LandView v)
     {
         for (int k = 0; k < v.Lands.Open.Length; k++) v.Lands.Open[k] = true; v.Lands.Found = v.Lands.FoundC = v.Lands.FoundD = true; for (int k = 0; k < 40; k++) Step(.05f);
@@ -107,6 +141,6 @@ static class Play
         void Rich() { S.Stock.Wood = S.Stock.Planks = S.Stock.Stone = S.Stock.Food = 900; }
         foreach (var b in S.List.ToArray()) if (b.Ruin) { b.Ruin = false; S.Finish(b); }
         for (int round = 0; round < 5; round++) foreach (var kind in Construction.Kinds.Keys.Concat(Construction.Designs.Keys)) { if (kind == "hall") continue; Rich(); string why = S.LockReason(kind); if (why == "" && !S.SuggestSpot(kind, out int i, out int j)) why = "no spot"; else if (why == "") { S.SuggestSpot(kind, out i, out j); var b = S.Place(i, j, kind); if (b != null) { S.Finish(b); no++; Step(.05f); continue; } why = "refused"; } miss.Add(kind + ": " + why); }
-        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); int hs = 0; foreach (var b in S.List) if (b.T == "house" && b.Done) b.Lvl = 1 + hs++ % 3; S.Settle(); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
+        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); int hs = 0; foreach (var b in S.List) if (b.T == "house" && b.Done) b.Lvl = 1 + hs++ % 3; S.Settle(); Bridge(v); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
     }
 }

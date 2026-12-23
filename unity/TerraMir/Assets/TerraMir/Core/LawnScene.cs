@@ -44,7 +44,7 @@ namespace TerraMir.Core
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 var S = L[s]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5;
-                var f = Nearest(cx, cz); if (f == null) return false;
+                var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, S.C); if (way == null) continue;
                 X = cx; Z = cz; Gy = land.StandY(cx, cz); Fx = S.Fx; Fz = S.Fz; Rx = S.Rx; Rz = S.Rz; Age = 0; G = 1;
                 Call(f, way, S.C); return true;

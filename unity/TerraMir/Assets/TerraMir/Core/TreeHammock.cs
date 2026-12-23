@@ -83,10 +83,10 @@ namespace TerraMir.Core
                 double mx = (S.Ax + S.Bx) / 2, mz = (S.Az + S.Bz) / 2, sx = mx + nx * .3, sz = mz + nz * .3; int sc = pairs.CellAt(sx, sz);
                 if (sc < 0 || land.Bld[sc] != 0 || land.Obj[sc] != 0 && sc != S.C1 && sc != S.C2 || land.Rock[sc] != 0 || sites.WaterAt(sc) || lands.Hidden(sc)
                     || Math.Abs(land.StandY(sx, sz) - S.Y0) > .06) continue;
-                var fs = new List<Folk.Person>(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 25) fs.Add(f);
-                if (fs.Count == 0) return false;
+                var fs = new List<Folk.Person>(); foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && !folk.CutOff(folk.CellOf(f), S.Cn) && folk.SceneFree(f)) fs.Add(f);
+                if (fs.Count == 0) { if (folk.Zones) continue; return false; }
                 var w = fs[0]; foreach (var f in fs) if (Hyp(f.X - cx, f.Z - cz) - Hyp(w.X - cx, w.Z - cz) < 0) w = f;   // the first of the nearest, as the stable sort gives
-                int goal = S.Cn; var path = folk.BfsPath(folk.CellOf(w), x => x == goal);
+                int goal = S.Cn; var path = folk.PathTo(folk.CellOf(w), goal, 40);
                 if (path == null || path.Count > 40) continue;
                 St = "go"; F = w; Arr = false; P = S; Nx = nx; Nz = nz; Mx = mx; Mz = mz; U = 0; Dur = 1; W = 0; Gl = 0; Sw = 0; Said = false; Cr = -1; K++;
                 folk.Send(w, path, NEXT);

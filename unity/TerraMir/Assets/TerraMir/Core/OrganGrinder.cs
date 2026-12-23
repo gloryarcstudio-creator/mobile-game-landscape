@@ -38,7 +38,7 @@ namespace TerraMir.Core
             double Off(int c) => Hyp(c % land.W + .5 - tx, c / land.W + .5 - tz); Sort(L, (a, b) => Off(a) - Off(b));
             for (int s = 0; s < Math.Min(4, L.Count); s++)
             {
-                int c = L[s]; double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz, 30); if (f == null) return false;
+                int c = L[s]; double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz, 30); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, c); if (way == null) continue;
                 X = cx; Z = cz; Notes = 0; Note = 0; Bt = 0; Rep = 0; Until = 0; Kt = 1; Call(f, way, c); return true;
             }

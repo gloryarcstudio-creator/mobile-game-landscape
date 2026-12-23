@@ -133,10 +133,10 @@ namespace TerraMir.Core
             for (int s = 0; s < Math.Min(5, order.Count); s++)
             {
                 int c = L[order[s]]; double cx = c % land.W + .5, cz = c / land.W + .5;
-                var fs = new List<Folk.Person>(); foreach (var f in folk.People) if (Free(f) && Hyp(f.X - cx, f.Z - cz) < 25) fs.Add(f);
+                var fs = new List<Folk.Person>(); foreach (var f in folk.People) if (Free(f) && Hyp(f.X - cx, f.Z - cz) < 25 && !folk.CutOff(folk.CellOf(f), c)) fs.Add(f);
                 for (int a = 1; a < fs.Count; a++) { var v = fs[a]; int p = a - 1; double dv = Hyp(v.X - cx, v.Z - cz); while (p >= 0 && Hyp(fs[p].X - cx, fs[p].Z - cz) - dv > 0) { fs[p + 1] = fs[p]; p--; } fs[p + 1] = v; }
-                if (fs.Count == 0) return false;
-                int goal = c; var path = folk.BfsPath(folk.CellOf(fs[0]), x => x == goal);
+                if (fs.Count == 0) { if (folk.Zones) continue; return false; }
+                int goal = c; var path = folk.PathTo(folk.CellOf(fs[0]), goal, 40);
                 if (path == null || path.Count > 40) continue;
                 St = "go"; F = fs[0]; Arr = false; C = c; X = cx; Z = cz; Gy = land.StandY(cx, cz); Ry = ry0; U = 0; Dur = 1; W = 0; Th = 0; Age = 0; G = 1; Said = false; K++;
                 folk.Send(fs[0], path, NEXT);

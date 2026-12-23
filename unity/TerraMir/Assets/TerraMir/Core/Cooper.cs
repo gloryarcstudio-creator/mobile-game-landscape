@@ -51,7 +51,7 @@ namespace TerraMir.Core
             Sort(L, (a, b) => cost[a] - cost[b]);
             for (int s = 0; s < Math.Min(12, L.Count); s++)
             {
-                int c = L[s], i = c % land.W, j = c / land.W; var f = Nearest(i + .5, j + .5); if (f == null) return false;
+                int c = L[s], i = c % land.W, j = c / land.W; var f = Nearest(i + .5, j + .5); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, c); if (way == null) continue;
                 if (Barrels.Count >= 3) Barrels.RemoveAt(0);
                 X = i + .5; Z = j + .5; Ry = Math.Atan2(u[0], u[1]); Barrels.Add(cur = new Barrel { C = c, X = X, Z = Z, Ry = Ry, Turn = TerraMath.Hash(i, j) * 6.283 }); Call(f, way, c); return true;

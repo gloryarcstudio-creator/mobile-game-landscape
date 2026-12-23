@@ -80,9 +80,9 @@ namespace TerraMir.Core
             {
                 var S = list[s]; double cx = S.Cn % land.W + .5, cz = S.Cn / land.W + .5;
                 Folk.Person w = null;   // the first of the nearest, as the stable sort gives
-                foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 25 && (w == null || Hyp(f.X - cx, f.Z - cz) - Hyp(w.X - cx, w.Z - cz) < 0)) w = f;
-                if (w == null) return false;
-                int goal = S.Cn; var path = folk.BfsPath(folk.CellOf(w), x => x == goal);
+                foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && (w == null || Hyp(f.X - cx, f.Z - cz) - Hyp(w.X - cx, w.Z - cz) < 0) && !folk.CutOff(folk.CellOf(f), S.Cn) && folk.SceneFree(f)) w = f;
+                if (w == null) { if (folk.Zones) continue; return false; }
+                int goal = S.Cn; var path = folk.PathTo(folk.CellOf(w), goal, 40);
                 if (path == null || path.Count > 40) continue;
                 Ax = S.Ax + S.Dx * (S.R1 + .12); Az = S.Az + S.Dz * (S.R1 + .12); Bx = S.Bx - S.Dx * (S.R2 + .12); Bz = S.Bz - S.Dz * (S.R2 + .12);
                 St = "go"; F = w; Arr = false; P = S; L = Hyp(Bx - Ax, Bz - Az); At = 0; U = 0; Dur = 1; Gl = 0; Roll = 0; Sc = 0; Scared = false; Said = false; W = 0; K++;

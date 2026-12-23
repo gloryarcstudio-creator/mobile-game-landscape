@@ -67,9 +67,9 @@ namespace TerraMir.Core
                         racks.Add(new Spot { C = c, K = k });
                     }
                 Sort(racks, (a, b) => a.K - b.K); int rack = -1; List<int> on = null;
-                for (int k = 0; k < Math.Min(4, racks.Count) && rack < 0; k++) { int goal = racks[k].C; on = folk.BfsPath(S.Q, x => x == goal); if (on != null && on.Count > 0 && on.Count <= 8) rack = goal; }
+                for (int k = 0; k < Math.Min(4, racks.Count) && rack < 0; k++) { int goal = racks[k].C; on = folk.PathTo(S.Q, goal, 8); if (on != null && on.Count > 0 && on.Count <= 8) rack = goal; }
                 if (rack < 0) continue;
-                var f = Nearest(S.X, S.Z); if (f == null) return false;
+                var f = Nearest(S.X, S.Z); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, S.Q); if (way == null) continue;
                 X = S.X; Z = S.Z; Gy = land.StandY(X, Z); Tx = S.P[0]; Tz = S.P[1]; Ts = S.P[2]; Ty = land.CurY[S.C]; R = rack; Rx = rack % land.W + .5; Rz = rack / land.W + .5; Ry = Math.Atan2(u[0], u[1]);
                 way2 = on; Twigs = 0; G = 1; Age = 0; Call(f, way, S.C); return true;

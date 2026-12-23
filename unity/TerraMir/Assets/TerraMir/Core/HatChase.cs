@@ -65,7 +65,7 @@ namespace TerraMir.Core
         }
         bool Run()                                     // htChase: after the hat; false when there is no way to it
         {
-            int c = CellAt(Hx, Hz); var way = folk.BfsPath(folk.CellOf(F), x => x == c); if (way == null || way.Count > 30) { Finish(false); return false; }
+            int c = CellAt(Hx, Hz); var way = folk.PathTo(folk.CellOf(F), c, 30); if (way == null || way.Count > 30) { Finish(false); return false; }
             Arr = false; folk.Send(F, way, Hook); return true;
         }
         static double Sm(double k) => SStep(0, 1, k);

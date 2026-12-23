@@ -18,3 +18,8 @@
 - В конце печатается, какой текст не помещается на своём месте.
 
 Шрифт и сглаживание не те, что на телефоне; постобработка (`IslandLook`) повторена приблизительно.
+
+More options: `kids=1` counts the children's games; `zones=1` lists the pieces of land the residents can walk about in and who is on them; `guimem=1`
+tells how much garbage each menu button and label leaves in a frame; `save=1` starts from the save the last run left in UNITY_SAVE. `late` lays bridges
+to the other islands as a player would. The report's «5th worst» leaves out most of what only happens once (the first run of a method is slow here, not
+in the built game).

@@ -39,7 +39,7 @@ namespace TerraMir.Core
             foreach (var b in sites.List) { if (b.T != "house" || !b.Done || lands.Hidden(land.Idx(b.I, b.J))) continue; double d = Hyp(b.I + 1 - ci, b.J + 1 - cj); if (d < hd && d < 25) { hd = d; hb = b; } }
             if (hb == null) return false;
             var f = Nearest(ci + .5, cj + .5, 30); if (f == null) return false;
-            var way = folk.BfsPath(folk.CellOf(f), x => x == c); if (way == null || way.Count > 45) return false;
+            var way = folk.PathTo(folk.CellOf(f), c, 45); if (way == null || way.Count > 45) return false;
             double tx = 0, tz = 0; for (int j = cj - 1; j <= cj + 1; j++) for (int i = ci - 1; i <= ci + 1; i++) if (land.Inb(i, j) && land.Obj[land.Idx(i, j)] == Flora.T_TREE) { tx += i - ci; tz += j - cj; }
             double l = Hyp(tx, tz); if (l == 0) l = 1;
             house = hb; Px = ci + .5 - tx / l * .06; Pz = cj + .5 - tz / l * .06; X = ci + .5; Z = cj + .5; Sub = ""; Now = -1; Got = 0; Fill = 0; Left = 0; Patches.Clear(); Berries.Clear(); double a0 = Rand() * 6.283;

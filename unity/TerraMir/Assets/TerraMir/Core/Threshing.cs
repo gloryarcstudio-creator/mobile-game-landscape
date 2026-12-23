@@ -67,7 +67,7 @@ namespace TerraMir.Core
             var L = Spots(any); var u = ToCam();
             for (int s = 0; s < Math.Min(6, L.Count); s++)
             {
-                int c = L[s].C; double x = c % land.W + .5, z = c / land.W + .5; var free = folk.People.FindAll(f => folk.SceneFree(f) && Hyp(f.X - x, f.Z - z) < 25); Sort(free, (p, q) => Hyp(p.X - x, p.Z - z) - Hyp(q.X - x, q.Z - z));
+                int c = L[s].C; double x = c % land.W + .5, z = c / land.W + .5; var free = folk.People.FindAll(f => Hyp(f.X - x, f.Z - z) < 25 && Comes(f, x, z) && folk.SceneFree(f)); Sort(free, (p, q) => Hyp(p.X - x, p.Z - z) - Hyp(q.X - x, q.Z - z));
                 if (free.Count < 2) return false;
                 List<int> a = WayTo(free[0], c), b = WayTo(free[1], c); if (a == null || b == null) continue;
                 Band.Clear(); Band.Add(free[0]); Band.Add(free[1]); C = c; X = x; Z = z; Gy = land.StandY(x, z); Ry = Math.Atan2(u[0], u[1]);

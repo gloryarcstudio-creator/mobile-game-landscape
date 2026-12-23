@@ -48,7 +48,7 @@ namespace TerraMir.Core
             {
                 double cx = L[s].C % land.W + .5, cz = L[s].C / land.W + .5; if (BearNear != null && BearNear(cx, cz, 7)) continue;
                 int ga = CellAt(cx + ZS[0] * sn, cz + ZS[0] * cs), gb = CellAt(cx + ZS[1] * sn, cz + ZS[1] * cs);
-                close.Clear(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 25) close.Add(f);
+                close.Clear(); foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && Comes(f, cx, cz) && folk.SceneFree(f)) close.Add(f);
                 if (close.Count < 2) return false;
                 Sort(close, (a, b) => Hyp(a.X - cx, a.Z - cz) - Hyp(b.X - cx, b.Z - cz));
                 List<int> wa = WayTo(close[0], ga), wb = WayTo(close[1], gb); if (wa == null || wb == null) continue;

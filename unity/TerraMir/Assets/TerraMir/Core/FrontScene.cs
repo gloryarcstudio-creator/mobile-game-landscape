@@ -63,7 +63,7 @@ namespace TerraMir.Core
         // the three free residents nearest to a point, not on the cell itself, within 30
         protected List<Folk.Person> Near(double x, double z, int not)
         {
-            var L = folk.People.FindAll(f => folk.SceneFree(f) && folk.CellOf(f) != not && Hyp(f.X - x, f.Z - z) < 30);
+            var L = folk.People.FindAll(f => folk.SceneFree(f) && folk.CellOf(f) != not && Hyp(f.X - x, f.Z - z) < 30 && Comes(f, x, z));
             Sort(L, (p, q) => Hyp(p.X - x, p.Z - z) - Hyp(q.X - x, q.Z - z)); if (L.Count > 3) L.RemoveRange(3, L.Count - 3); return L;
         }
 

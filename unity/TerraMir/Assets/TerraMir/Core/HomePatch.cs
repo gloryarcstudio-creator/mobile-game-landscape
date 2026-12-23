@@ -51,10 +51,11 @@ namespace TerraMir.Core
                         if (!land.Inb(i, j) || j == b.J + 2 && (i == b.I || i == b.I + 1)) continue;
                         int c = land.Idx(i, j); if (ByHouse(c, b) && PlCell(c) && !folk.IsShore(c) && Flat(c) && Spare(c) && Seen(c, u[0], u[1])) L.Add(c);
                     }
-                Sort(L, (p, q) => Score(p, u) + FromHouse(p, b) * 3 - Score(q, u) - FromHouse(q, b) * 3);
+                var score = new Dictionary<int, double>(); foreach (int c in L) score[c] = Score(c, u) + FromHouse(c, b) * 3;   // step U676: each once, not for every pair
+                Sort(L, (p, q) => score[p] - score[q]);
                 foreach (int c in L)
                 {
-                    double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz); if (f == null) return false;
+                    double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }
                     var way = WayTo(f, c); if (way == null) continue;
                     X = cx; Z = cz; Gy = land.StandY(cx, cz); C = c; Home = b; Taken(u); Call(f, way, c); return true;
                 }

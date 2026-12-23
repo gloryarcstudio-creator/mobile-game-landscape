@@ -49,9 +49,9 @@ namespace TerraMir.Core
             Sort(L, (a, b) => a[0] - b[0]);
             for (int s = 0; s < L.Count && s < 6; s++)
             {
-                int c = (int)L[s][1]; double cx = c % land.W + .5, cz = c / land.W + .5; close.Clear(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 25) close.Add(f);
+                int c = (int)L[s][1]; double cx = c % land.W + .5, cz = c / land.W + .5; close.Clear(); foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && Comes(f, cx, cz) && folk.SceneFree(f)) close.Add(f);
                 Sort(close, (a, b) => Hyp(a.X - cx, a.Z - cz) - Hyp(b.X - cx, b.Z - cz)); Band.Clear(); var paths = new List<List<int>>();
-                for (int k = 0; k < close.Count && k < 8 && Band.Count < 2; k++) { var way = folk.BfsPath(folk.CellOf(close[k]), x => x == c); if (way != null && way.Count >= 1 && way.Count <= 40) { Band.Add(close[k]); paths.Add(way); } }
+                for (int k = 0; k < close.Count && k < 8 && Band.Count < 2; k++) { var way = folk.PathTo(folk.CellOf(close[k]), c, 40); if (way != null && way.Count >= 1 && way.Count <= 40) { Band.Add(close[k]); paths.Add(way); } }
                 if (Band.Count < 2) { Band.Clear(); continue; }
                 C = c; X = cx; Z = cz; vx = u[0]; vz = u[1]; Woven = 0; Left = 0; worn.Clear();
                 for (int k = 0; k < 2; k++) { double side = k == 0 ? -.2 : .2; Sx2[k] = cx + vz * side; Sz2[k] = cz - vx * side; Picked[k] = 0; Now[k] = -1; Pu[k] = k == 0 ? 0 : -.4; }

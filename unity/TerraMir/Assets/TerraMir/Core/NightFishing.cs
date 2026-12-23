@@ -78,7 +78,7 @@ namespace TerraMir.Core
             for (int n = 0; n < Math.Min(5, L.Count); n++)
             {
                 var S = L[n]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5;
-                var f = Nearest(cx, cz); if (f == null) return false;
+                var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, S.C); if (way == null) continue;
                 I = -1; Qx = S.Q0; Qz = S.Q1; X = cx + Qx * S.Es; Z = cz + Qz * S.Es; Bx = X - Qx * .25 + Qz * S.Bs * .22; Bz = Z - Qz * .25 - Qx * S.Bs * .22; Gy = land.StandY(X, Z);
                 Catch = 0; Spl = false; Hs = false; Fire = 0; Cr = 0; drops.Clear(); smoke.Clear();

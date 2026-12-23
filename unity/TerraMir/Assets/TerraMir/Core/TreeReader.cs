@@ -76,7 +76,7 @@ namespace TerraMir.Core
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 var S = L[s]; int sc = CellAt(S.Sx, S.Sz);
-                var f = Nearest(S.Sx, S.Sz); if (f == null) return false;
+                var f = Nearest(S.Sx, S.Sz); if (f == null) { if (folk.Zones) continue; return false; }
                 var way = WayTo(f, sc); if (way == null) continue;
                 Sc = sc; X = S.Sx; Z = S.Sz; Gy = S.Y0; Dx = S.Dx; Dz = S.Dz; Tsc = S.Tsc; Age = 0; G = 1;
                 Call(f, way, S.C); return true;

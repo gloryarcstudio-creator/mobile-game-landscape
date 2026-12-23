@@ -49,7 +49,7 @@ namespace TerraMir.Core
                 Sort(L, (p, q) => cost[p] - cost[q]);
                 foreach (int c in L)
                 {
-                    int i = c % land.W, j = c / land.W; var free = folk.People.FindAll(f => folk.SceneFree(f) && Hyp(f.X - i - .5, f.Z - j - .5) < 25); if (free.Count < 2) continue;
+                    int i = c % land.W, j = c / land.W; var free = folk.People.FindAll(f => Hyp(f.X - i - .5, f.Z - j - .5) < 25 && Comes(f, i + .5, j + .5) && folk.SceneFree(f)); if (free.Count < 2) continue;
                     Sort(free, (p, q) => Hyp(p.X - i, p.Z - j) - Hyp(q.X - i, q.Z - j)); List<int> one = WayTo(free[0], c), two = WayTo(free[1], c); if (one == null || two == null) continue;
                     Band.Clear(); Band.Add(free[0]); Band.Add(free[1]); C = c; X = i + .5; Z = j + .5; Gy = land.StandY(X, Z); Ry = Math.Atan2(-(tz - CamPZ()), tx - CamPX()) + (Rand() - .5) * .5;
                     Cuts = 0; From = -.4; To = .4; Till = Grit = 0; SetOff(new List<List<int>> { one, two }); return true;

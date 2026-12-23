@@ -56,7 +56,7 @@ namespace TerraMir.Core
                 Sort(lawns, (p, q) => p.Key - q.Key);
                 for (int s = 0; s < Math.Min(3, lawns.Count); s++)
                 {
-                    int lc = lawns[s].Value; var back = folk.BfsPath(lc, x => x == H.Fc); if (back == null || back.Count > 30) continue;
+                    int lc = lawns[s].Value; var back = folk.PathTo(lc, H.Fc, 30); if (back == null || back.Count > 30) continue;
                     var near = Near(lc % W, lc / W, lc); if (near.Count == 0) return false;
                     foreach (var f in near)
                     {

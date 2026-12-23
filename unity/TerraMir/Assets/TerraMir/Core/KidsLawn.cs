@@ -330,14 +330,14 @@ namespace TerraMir.Core
             if (B < 0) return false;
             double bx = B % land.W + .5, bz = B / land.W + .5;
             var team = new List<Kid> { h }; var paths = new List<List<int>>();
-            var p0 = folk.BfsPath(CellAt(h.X, h.Z), x => x == B);
+            var p0 = folk.PathTo(CellAt(h.X, h.Z), B, 24);
             if (p0 == null || p0.Count > 24) return false;
             paths.Add(p0);
             foreach (var o in List)
             {
                 if (team.Count >= 1 + Math.Min(3, S.Count)) break;
                 if (o == h || o.B == null || !o.Ok || o.St != "home" || Hyp(o.X - bx, o.Z - bz) > 9) continue;
-                var p = folk.BfsPath(CellAt(o.X, o.Z), x => x == B);
+                var p = folk.PathTo(CellAt(o.X, o.Z), B, 24);
                 if (p != null && p.Count <= 24) { team.Add(o); paths.Add(p); }
             }
             if (team.Count < 3) return false;

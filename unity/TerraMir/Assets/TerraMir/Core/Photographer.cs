@@ -52,9 +52,9 @@ namespace TerraMir.Core
                             var stand = KnW(-.8, .5 * g, cx, cz, ry); if (ok && Ground(CellAt(stand[0], stand[1]), h)) side = g;
                         }
                         if (side == 0) continue;
-                        close.Clear(); foreach (var f in folk.People) if (folk.SceneFree(f) && Hyp(f.X - cx, f.Z - cz) < 30) close.Add(f);
+                        close.Clear(); foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 30 && Comes(f, cx, cz) && folk.SceneFree(f)) close.Add(f);
                         Sort(close, (a, q) => Hyp(a.X - cx, a.Z - cz) - Hyp(q.X - cx, q.Z - cz)); if (close.Count < 4) continue;
-                        ways.Clear(); for (int k = 0; k < 4; k++) { int goal = goals[k]; var way = folk.BfsPath(folk.CellOf(close[k]), x => x == goal); if (way == null || way.Count > 40) break; ways.Add(way); }
+                        ways.Clear(); for (int k = 0; k < 4; k++) { int goal = goals[k]; var way = folk.PathTo(folk.CellOf(close[k]), goal, 40); if (way == null || way.Count > 40) break; ways.Add(way); }
                         if (ways.Count < 4) continue;
                         C = c; X = cx; Z = cz; Gy = land.StandY(cx, cz); Ry = ry; Side = side; Lit = 9; Band.Clear(); Band.AddRange(close.GetRange(0, 4)); SetOff(ways); return true;
                     }

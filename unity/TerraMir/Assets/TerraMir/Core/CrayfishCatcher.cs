@@ -48,7 +48,7 @@ namespace TerraMir.Core
             Sort(L, (p, q) => p.K - q.K);
             for (int n = 0; n < L.Count && n < 4; n++)
             {
-                int c = L[n].C; double bx = c % land.W + .5, bz = c / land.W + .5; folk.BfsPath(c, x => false);
+                int c = L[n].C; double bx = c % land.W + .5, bz = c / land.W + .5; folk.BfsPath(c, x => false, 200);
                 var fs = folk.People.FindAll(f => folk.SceneFree(f) && folk.Far(folk.CellOf(f)) <= 200 && Hyp(f.X - bx, f.Z - bz) < 25); Sort(fs, (p, q) => Hyp(p.X - bx, p.Z - bz) - Hyp(q.X - bx, q.Z - bz));
                 for (int k = 0; k < fs.Count && k < 6; k++)
                 {

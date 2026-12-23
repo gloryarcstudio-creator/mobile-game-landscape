@@ -137,7 +137,7 @@ namespace TerraMir.Core
             if (g.St == "in") { Loc(p, DOOR[0], DOOR[1], out g.X, out g.Z); g.K = 0; }
             else if (land.Bld[cc] != own)
             {
-                var q = pc >= 0 ? folk.BfsPath(cc, x => x == pc) : null;
+                var q = pc >= 0 ? folk.PathTo(cc, pc) : null;
                 if (q != null && q.Count <= 90) { g.Q = Cs(q); g.St = g.Q.Count > 0 ? "go" : "out"; }
                 else { g.Q.Clear(); g.St = "out"; }
                 return;
@@ -146,7 +146,7 @@ namespace TerraMir.Core
             if (pc >= 0)
                 foreach (int c in gates)
                 {
-                    var q = c == pc ? new List<int>() : folk.BfsPath(c, x => x == pc);
+                    var q = c == pc ? new List<int>() : folk.PathTo(c, pc);
                     if (q != null && q.Count <= 90 && (path == null || q.Count < path.Count)) { path = q; gate = c; }
                 }
             int st = g.Seat, e = Side(st);
