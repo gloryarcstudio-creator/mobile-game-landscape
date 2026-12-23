@@ -30,7 +30,7 @@ namespace TerraMir.Core
         // the places where the patch xs × zs is free, the best first
         protected List<Site> Patches(bool any, double[] xs, double[] zs, double jitter)
         {
-            double tx = CamX(), tz = CamZ(), px = CamPX(), pz = CamPZ(), dx = tx - px, dz = tz - pz; int ci = (int)Math.Floor(tx), cj = (int)Math.Floor(tz), R = any ? 10 : 7; var L = new List<Site>();
+            double tx = CamX(), tz = CamZ(), px = CamPX(), pz = CamPZ(); int ci = (int)Math.Floor(tx), cj = (int)Math.Floor(tz), R = any ? 10 : 7; var L = new List<Site>();
             var halls = sites.List.FindAll(b => (b.T == "hall" || b.T == "nhall") && b.Done);
             for (int j = cj - R; j <= cj + R; j++)
                 for (int i = ci - R; i <= ci + R; i++)
@@ -40,7 +40,7 @@ namespace TerraMir.Core
                     if (Choosy && halls.Exists(b => { int g = Construction.Big(b.T) ? 2 : 1; return Hyp(cx - b.I - g, cz - b.J - g) < 3.2; })) continue;
                     if (SceneNear != null && SceneNear(cx, cz, 3) || BeastNear != null && BeastNear(cx, cz)) continue;
                     if (Choosy && !any && !OnView(cx, land.StandY(cx, cz) + LookY, cz, .8, .8)) continue;
-                    double ry = Math.Atan2(-dz, dx) + Math.PI / 2 + (Rand() - .5) * jitter; bool ok = true;
+                    double ry = Heading(cx, cz) + (Rand() - .5) * jitter; bool ok = true;
                     foreach (double lx in xs) { foreach (double lz in zs) { var p = KnW(lx, lz, cx, cz, ry); if (!Yard(CellAt(p[0], p[1]), h)) { ok = false; break; } } if (!ok) break; }
                     if (!ok) continue;
                     double k = Hyp(cx - tx, cz - tz) * .6, l = Hyp(px - cx, pz - cz); if (l == 0) l = 1;
@@ -71,6 +71,8 @@ namespace TerraMir.Core
         protected virtual double Worse(double cx, double cz) => 0;
         protected virtual bool Choosy => true;         // on screen and not by a hall (step U569)
         protected virtual double LookY => .25;         // the height of the point that must be on screen
+        // the way the frame's +z points for a place: away from the camera, the same all over the view (step U575)
+        protected virtual double Heading(double cx, double cz) => Math.Atan2(-(CamZ() - CamPZ()), CamX() - CamPX()) + Math.PI / 2;
         protected virtual int Tries => 6;              // how many of the nearest residents are asked
         protected virtual double Again => 30;          // to the next try after a failed one
 

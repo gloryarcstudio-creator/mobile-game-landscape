@@ -931,6 +931,12 @@ namespace TerraMir
             Scenes.Add(new BucketChain(Land, Lands, Sites, Folk));   // step U568
             Scenes.Add(new TugOfWar(Land, Lands, Sites, Folk));   // step U569
             Scenes.Add(new ShellSeeker(Land, Lands, Sites, Folk));   // step U570
+            Scenes.Add(new ButterChurn(Land, Lands, Sites, Folk));   // step U571
+            Scenes.Add(new SpoonCarver(Land, Lands, Sites, Folk));   // step U572
+            Scenes.Add(new NetMender(Land, Lands, Sites, Folk));   // step U573
+            Scenes.Add(new Cooper(Land, Lands, Sites, Folk));   // step U574
+            Scenes.Add(new MorningExercise(Land, Lands, Sites, Folk));   // step U575
+            Scenes.Add(new Picnic(Land, Lands, Sites, Folk));   // step U576
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

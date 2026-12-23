@@ -36,7 +36,7 @@ namespace TerraMir.Core
                 int goal = CellAt(p[0], p[1]); Folk.Person got = null;
                 foreach (var f in close)
                 {
-                    if (Band.Contains(f)) continue;
+                    if (Band.Contains(f) || Moved && folk.CellOf(f) == goal) continue;
                     var way = folk.BfsPath(folk.CellOf(f), x => x == goal); if (way != null && way.Count <= 40) { got = f; ways.Add(way); break; }
                 }
                 if (got == null) break; Band.Add(got);
@@ -46,6 +46,7 @@ namespace TerraMir.Core
             for (int k = 0; k < Band.Count; k++) folk.Send(Band[k], ways[k], Hook);
             return true;
         }
+        protected virtual bool Moved => false;         // a resident who already stands on the spot is passed over (step U576)
         // on a level patch xs × zs: the spots lie at sx, sz of its frame
         protected bool Muster(bool any, double[] xs, double[] zs, double[] sx, double[] sz, int least, int ask, double jitter = .3)
         {
