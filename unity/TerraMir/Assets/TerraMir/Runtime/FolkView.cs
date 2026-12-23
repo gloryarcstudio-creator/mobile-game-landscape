@@ -205,12 +205,14 @@ namespace TerraMir
         }
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
-        Figures figures; readonly List<string> scenes = new List<string>(); int asked; Elbows elbows; System.Func<int, bool> still;
+        Figures figures; readonly List<string> scenes = new List<string>(); int asked; Elbows elbows; System.Func<int, bool> still, idle; readonly Manners manners = new Manners();
         void Aside(int n)
         {
             while (scenes.Count < n) scenes.Add(null); asked = (asked + 1) % n; scenes[asked] = View.Doings?.SceneOf?.Invoke(Folk.People[asked])?.GetType().Name;
             elbows ??= new Elbows(View.Land); still ??= k => { var f = Folk.People[k]; return scenes[k] != null || f.Rest || f.State == "work" || f.SitY != 0; };
             elbows.Update(Mathf.Min(Time.deltaTime, .1f), Folk.People, still);
+            var cam = Camera.main; var way = cam != null ? cam.transform.forward : Vector3.forward; idle ??= k => Folk.People[k].State == "idle" && !still(k) && !Folk.People[k].Cheer && !Folk.People[k].Hw && !Folk.People[k].Wd;
+            manners.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People, idle, View.Picked, Mathf.Atan2(-way.x, way.z));
         }
         void People(int n)
         {
@@ -218,6 +220,7 @@ namespace TerraMir
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
+                if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
                 figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); figures.Add(k, mats[k], mats[k], f.Col);
             }
             figures.Draw();

@@ -8,11 +8,11 @@ namespace TerraMir.Core
     public sealed class Figure
     {
         public enum Stance { Stand, Sit, Ground, Ride, Lie, Swim }     // on a seat; on the ground; on the saddle of a bicycle
-        public enum Hands { Down, Hold, Work, Up, Knees }
+        public enum Hands { Down, Hold, Work, Up, Knees, Talk, Wave }   // Talk, Wave: step U693
 
-        // radians forward from hanging straight down; Out: how far the arms stand off; Hip: how much higher the legs turn; Drop: how much lower the figure is
-        public double LegL, LegR, ArmL, ArmR, Out, Hip, Drop;
-        double leg, arm, going, work, px = double.NaN, pz; bool swam;
+        // radians forward from hanging straight down; Out: how far the arms stand off; Hip: how much higher the legs turn; Drop: how much lower the figure is; Swing: the waving arm to the side
+        public double LegL, LegR, ArmL, ArmR, Out, Hip, Drop, Swing;
+        double talk, say, wave, leg, arm, going, work, px = double.NaN, pz; bool swam;
 
         // lift: how high it sits (Folk.Person.SitY); beat: the time of its steps, half a turn to each
         public void Update(double dt, double x, double z, double lift, double beat, Stance s, Hands h)
@@ -21,13 +21,16 @@ namespace TerraMir.Core
             going += ((s != Stance.Stand && s != Stance.Ride || v > 6 ? 0 : Math.Min(1, v / .5)) - going) * k; work += ((h == Hands.Work ? 1 : 0) - work) * k;
             leg += ((s == Stance.Sit ? 1.32 : s == Stance.Ground ? 1.48 : s == Stance.Ride ? .8 : 0) - leg) * k;
             arm += ((s == Stance.Lie ? .25 : h == Hands.Hold ? 1 : h == Hands.Work ? .6 : h == Hands.Up ? 2.65 : h == Hands.Knees ? .62 : 0) - arm) * k;
-            Out += ((h == Hands.Down ? .13 : h == Hands.Up ? .34 : h == Hands.Knees ? 0 : -.2) - Out) * k;
+            Out += ((h == Hands.Down ? .13 : h == Hands.Up ? .34 : h == Hands.Knees ? 0 : h == Hands.Talk ? .04 : h == Hands.Wave ? .13 : -.2) - Out) * k;
             Hip += ((s == Stance.Ground ? -lift - .05 : s == Stance.Sit ? -.02 : lift < 0 && s == Stance.Stand ? Math.Min(.1, -lift) : 0) - Hip) * k; Drop += ((s == Stance.Sit ? .03 : 0) - Drop) * k;
             double step = going * (s == Stance.Ride ? .45 : .62) * c, chop = work * 1.45 * Math.Abs(Math.Sin(beat)), hang = Math.Max(0, 1 - arm), idle = Math.Sin(beat * .13);
             LegL = leg + step; LegR = leg - step; ArmL = arm - step * hang * .9 + chop; ArmR = arm + step * hang * .9 + chop;
             if (h == Hands.Hold && s != Stance.Lie) { ArmL += .1 * Math.Sin(beat * .42) * arm; ArmR += .1 * Math.Sin(beat * .42 + 2.2) * arm; }
             else if (h == Hands.Up) { ArmL += .22 * c; ArmR -= .22 * c; }
             else { ArmL += .04 * idle * hang; ArmR -= .04 * idle * hang; }
+            if (h == Hands.Talk) { double q = beat * .17; talk += (1 - talk) * k; say = q; } else talk -= talk * k;
+            if (talk > .01) { ArmL += talk * (.75 + .45 * Math.Sin(say * 1.9)); ArmR += talk * (.55 + .5 * Math.Sin(say * 1.3 + 1.7)); }
+            wave += ((h == Hands.Wave ? 1 : 0) - wave) * k; if (wave > .01) { ArmR += wave * (2.75 - ArmR); Swing = wave * (.3 + .38 * Math.Sin(beat * .9)); } else Swing = 0;
             if (s == Stance.Swim) { double a = beat * .45 % (2 * Math.PI); ArmL = a; ArmR = a + Math.PI; LegL = .3 * Math.Sin(beat * 1.4); LegR = -LegL; Out = .1; }
         }
 

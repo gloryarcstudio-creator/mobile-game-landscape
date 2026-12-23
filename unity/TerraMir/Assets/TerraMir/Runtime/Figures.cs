@@ -45,7 +45,7 @@ namespace TerraMir
             for (int q = -1; q <= 1; q += 2)
             {
                 leg.Add(body * At(q * FigureShape.HIP_X, FigureShape.HIP_Y + f.Hip, q < 0 ? f.LegL : f.LegR, 0), c[2]);
-                var a = body * At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out); arm.Add(a, cloth); hand.Add(a, c[0]);
+                var a = body * At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out + (q > 0 ? f.Swing : 0)); arm.Add(a, cloth); hand.Add(a, c[0]);
             }
         }
         // a limb hanging from a point of the body, swung forward and out to the side (z is mirrored, see LandView.ToWorld)

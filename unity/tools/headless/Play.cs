@@ -161,7 +161,9 @@ static class Play
     static bool Who(LandView v, CameraRig rig, string what)
     {
         if (what == "") return false; double x = 0, z = 0, t = Time.time; object at = null; var places = new HashSet<int>(); int nth = what.Contains(':') ? (int)Num(what.Split(':')[1]) : 1; string kind = what.Split(':')[0];
-        if (kind.StartsWith("kid")) foreach (var h in v.Kids.List) { if (h.Shown && h.St == "play" && h.Pk == (int)Num(kind.Substring(3)) && (at == null || h == whom)) { at = h; x = h.X; z = h.Z; } }
+        var man = (Manners)typeof(FolkView).GetField("manners", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<FolkView>()); if (kind == "Wave") { if (whom != null) v.Picked = whom as Folk.Person; else kind = "Talk"; }
+        if (kind == "Talk" || kind == "Wave") { for (int k = 0; k < v.Folk.People.Count; k++) { var f = v.Folk.People[k]; if (f == whom || at == null && man.Speaks(k)) { at = f; x = f.X + f.DX; z = f.Z + f.DZ; } } }
+        else if (kind.StartsWith("kid")) foreach (var h in v.Kids.List) { if (h.Shown && h.St == "play" && h.Pk == (int)Num(kind.Substring(3)) && (at == null || h == whom)) { at = h; x = h.X; z = h.Z; } }
         else foreach (var f in v.Folk.People)
         {
             Figure.Of(f, v.Doings.SceneOf(f)?.GetType().Name, v.Folk.FestT > 0, v.Folk.HwT > 0, t, out var s, out var h, out _); if (s.ToString() != kind && h.ToString() != kind) continue; int c = f.RestC >= 0 ? v.Land.Obj[f.RestC] : -1; places.Add(c);
