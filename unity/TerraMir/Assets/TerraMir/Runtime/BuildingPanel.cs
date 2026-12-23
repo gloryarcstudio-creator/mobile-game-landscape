@@ -21,7 +21,7 @@ namespace TerraMir
             var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew;
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
             // the buttons, in as many rows as they need
-            float inner = bw - 2 * pad, x = 0; int rows = c.Acts.Count > 0 ? 1 : 0; foreach (var a in c.Acts) { float w = Mathf.Min(inner, W(a.Text)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
+            float inner = bw - 2 * pad, x = 0; int rows = c.Acts.Count > 0 ? 1 : 0; foreach (var a in c.Acts) { float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
             float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
             if (tex != null) GUI.DrawTexture(new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic), tex);
             float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, labelBold); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
@@ -35,10 +35,19 @@ namespace TerraMir
             x = 0; y = by + pad + body + 4 * u;
             foreach (var a in c.Acts)
             {
-                float w = Mathf.Min(inner, W(a.Text)); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
-                if (Button(new Rect(left + pad + x, y, w, 40 * u), a.Text, a.First, a.Can)) { bcardNext = 0; Do(a.What); break; } x += w + gap;
+                float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
+                if (a.Price == null || !Pictured ? Button(new Rect(left + pad + x, y, w, 40 * u), a.Text, a.First, a.Can) : Priced(new Rect(left + pad + x, y, w, 40 * u), a)) { bcardNext = 0; Do(a.What); break; } x += w + gap;
             }
             above = by - gap;
+        }
+
+        // step U732: the price of an upgrade, of a site finished at once, what a till holds: pictures with numbers after the words
+        void PriceOf(BuildingCard.Act a) { price.Clear(); foreach (var q in a.Price) price.Add(new Cost { Glyph = q.Glyph, Text = q.Text, Tone = q.Lack ? 1 : 0 }); }
+        float ActW(BuildingCard.Act a) { if (a.Price == null || !Pictured) return W(a.Text); GlyphStyles(U); PriceOf(a); return WordW(a.Word) + PricesW(9 * U) + 32 * U; }
+        bool Priced(Rect r, BuildingCard.Act a)
+        {
+            float u = U; GlyphStyles(u); drawn.Add(r); bool was = GUI.enabled; GUI.enabled = was && a.Can; bool hit = GUI.Button(r, a.Word, a.First ? wordBtnOn : wordBtn); GUI.enabled = was;
+            float x = r.x + 20 * u + WordW(a.Word); PriceOf(a); Prices(new Rect(x, r.y, r.xMax - x - 8 * u, r.height), false, a.Can ? 1 : .7f, a.First); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
 
         GUIStyle crewCount, crewWord;
@@ -55,7 +64,7 @@ namespace TerraMir
             {
                 case BuildingCard.Do.Finish: if (town.Skip(b)) { Toast("Стройка завершена за монеты", false); View.SaveNow(); } break;
                 case BuildingCard.Do.Hurry: if (town.AdBoost(b)) { Toast(b.Done ? "Стройка завершена" : "Стройка ускорена на 30 минут", false); View.SaveNow(); } break;
-                case BuildingCard.Do.Collect: int got = town.Campaign.Collect(b); if (got > 0) { if (sites != null && sites.Above(b, out var top)) rising.Add((top, "+" + got + " " + IslandCampaign.CoinWord(got), Time.unscaledTime)); View.SaveNow(); } break;
+                case BuildingCard.Do.Collect: int got = town.Campaign.Collect(b); if (got > 0) { if (sites != null && sites.Above(b, out var top)) { if (Pictured) Rise(top, got, "coin"); else rising.Add((top, "+" + got + " " + IslandCampaign.CoinWord(got), null, Time.unscaledTime)); } View.SaveNow(); } break;
                 case BuildingCard.Do.Improve: if (town.Campaign.Improve(b)) { Toast("Доход удвоен", false); View.SaveNow(); } break;
                 case BuildingCard.Do.Leisure: OpenCampaign(1); break;
                 case BuildingCard.Do.Aims: OpenCampaign(0); break;

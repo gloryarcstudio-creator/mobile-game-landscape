@@ -35,6 +35,22 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void APriceIsAlsoSaidWithPictures()   // step U732
+        {
+            foreach (string kind in new[] { "house", "lumber", "quarry", "store", "sawmill", "songcourt" })
+            {
+                var b = Add(kind); foreach (var a in Card(b).Acts)
+                {
+                    if (a.Price == null) { StringAssert.DoesNotContain("Улучшить", a.Text); continue; }
+                    Assert.Greater(a.Price.Count, 0, a.Text); StringAssert.StartsWith(a.Word, a.Text); foreach (var q in a.Price) { CollectionAssert.Contains(Glyphs.Names, q.Glyph); StringAssert.Contains(q.Glyph == "seal" ? "марк" : "", a.Text); }
+                    if (a.What == BuildingCard.Do.Upgrade) Assert.AreEqual(a.Can, !a.Price.Any(q => q.Lack), a.Text);
+                }
+                town.List.Remove(b);
+            }
+            var w = Add("quarry"); town.Stock.Wood = town.Stock.Planks = town.Stock.Stone = 99; var up = Act(Card(w), BuildingCard.Do.Upgrade); Assert.IsTrue(up.Can); CollectionAssert.AreEqual(new[] { "stone" }, up.Price.Select(q => q.Glyph)); Assert.AreEqual("8", up.Price[0].Text); Assert.IsFalse(up.Price[0].Lack);
+        }
+
+        [Test]
         public void AWorkplaceNamesItsGoodAndItsTrouble()
         {
             var b = Add("quarry"); var c = Card(b); Assert.AreEqual("Камень: 0 из " + town.StoreCap(), c.Line); Assert.AreEqual(0, c.Workers); Assert.AreEqual(2, c.Places); StringAssert.Contains("«+»", c.Note);

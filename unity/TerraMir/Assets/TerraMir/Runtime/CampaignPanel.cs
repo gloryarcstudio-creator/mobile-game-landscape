@@ -15,11 +15,12 @@ namespace TerraMir
             stocksOpen=settingsOpen=journalOpen=false;
         }
 
+        readonly float[] campaignHigh=new float[2];   // how high the words of a tab are
         void DrawCampaign(float left,float right,float top,float bottom,float u)
         {
             var full=new Rect(0,0,Screen.width,Screen.height);drawn.Add(full);
             var col=GUI.color;GUI.color=new Color(.14f,.22f,.23f,.65f);GUI.DrawTexture(full,Texture2D.whiteTexture);GUI.color=col;
-            float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top-34*u,510*u);
+            float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top-34*u,510*u);if(campaignTab<2&&campaignHigh[campaignTab]>0&&Pictured) h=Mathf.Min(h,campaignHigh[campaignTab]+(46+46+10+22)*u);   // step U732: no higher than what it says
             var panel=new Rect((left+right-w)/2,top+30*u,w,h);GUI.Box(panel,GUIContent.none,box);
             var town=View.Sites;var campaign=town.Campaign;
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
@@ -55,6 +56,7 @@ namespace TerraMir
             {
                 IslandsTab(contentWidth,u,Line,Action);
             }
+            if(campaignTab<2) { var end=GUILayoutUtility.GetRect(1,1);if(Event.current.type==EventType.Repaint) campaignHigh[campaignTab]=end.yMax; }
             GUILayout.EndScrollView();GUILayout.EndArea();
         }
     }

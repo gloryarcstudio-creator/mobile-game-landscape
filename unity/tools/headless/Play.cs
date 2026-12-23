@@ -23,6 +23,7 @@ static class Play
         poke = Opt(a, "poke", "") != ""; int stay = (int)(Num(Opt(a, "stay", "60")) / dt), step = (int)Num(Opt(a, "step", "12")); float homeX = rig.tx, homeZ = rig.tz; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 5; j < view.Land.H; j += step) for (int i = 5; i < view.Land.W; i += step) tour.Add((i, j));
         if (Opt(a, "stage", "") is string sg && sg != "") { view.Sites.Campaign.Stage = int.Parse(sg); view.Stock.Coins = 200; view.Stock.Food = 50; }
         if (Opt(a, "robot", "") is string rb && rb != "") { Robot.Run(view, rb, Opt(a, "timber", "1") != "0", Opt(a, "skip", "") != "", Opt(a, "ads", "") != "", (int)Num(Opt(a, "session", "-1")), dt, Opt(a, "shot", "") != ""); if (Opt(a, "shot", "") is string rs && rs != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(rs); } return; }
+        if (Opt(a, "stock", "") is var sk && sk != "") { var q = view.Stock; q.Wood = q.Stone = q.Planks = q.Food = int.Parse(sk); }   // stock=N: so much of everything in the store
         if (Opt(a, "weather", "") is var we && we != "" && view.Weather != null) { view.Weather.Kind = view.Weather.Cur = we; view.Weather.K = we == "clear" ? 0 : 1; view.Weather.Left = 1e9; }   // weather=fog|rain|clear: such weather all the time
         for (double t = 0; t < warm; t += dt) Step(dt);
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
@@ -264,6 +265,11 @@ static class Play
                 Console.WriteLine("planned: " + Phone.Planned.Count); foreach (var q in Phone.Planned) Console.WriteLine("  " + DateTimeOffset.FromUnixTimeSeconds(q.At).ToString("dd HH:mm") + " " + q.Text); pause.Invoke(tool, new object[] { false }); return;
             }
             else if (word == "#wish") { if (v.Wishes.Now == null || v.Wishes.Now.bt == "") for (int n = 0; n < 40; n++) { var w = v.Wishes.Make(); if (w != null && w.bt != "") { v.Wishes.Set(w); break; } } var q = v.Wishes.Now; if (q == null || q.bt == "") { Console.WriteLine("no wish"); return; } r.tx = q.i + 1; r.tz = q.j - 3; }
+            else if (word.StartsWith("#b:"))   // #b:KIND: the panel of the first building of that kind (#b:KIND?: one that is still being built)
+            {
+                bool site = word.EndsWith("?"); string kind = word.Substring(3).TrimEnd('?'); var b = v.Sites.List.Find(q => q.T == kind && !q.Ruin && q.Done == !site); if (b == null) { Console.WriteLine("no such building: " + word); return; }
+                r.tx = b.I + 1; r.tz = b.J + 1; typeof(EarthTool).GetField("selB", ALL).SetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), b);
+            }
             else if (word == "#ship") { for (float t = 0; t < 600 && v.Ship.St != "dock"; t += .1f) { if (v.Ship.St == "away") v.Ship.T = 0; v.Ship.Update(.1); } if (v.Ship.St != "dock") { Console.WriteLine("no ship: " + v.Ship.MarketLine()); return; } r.tx = (float)v.Ship.X; r.tz = (float)v.Ship.Z; }
             else { var f = v.Folk.People[int.Parse(word.Substring(1))]; r.tx = (float)f.X; r.tz = (float)f.Z; v.Picked = f; }
             for (float t = 0; t < .5f; t += dt) Step(dt); return;

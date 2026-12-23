@@ -10,7 +10,7 @@ namespace TerraMir
     public sealed partial class EarthTool
     {
         const float BADGE_FAR = 48; const string BADGES = "TerraMir.Badges";
-        readonly List<Badge> badges = new List<Badge>(); readonly List<Rect> badgeHud = new List<Rect>(), badgeAt = new List<Rect>(); readonly List<(Vector3 at, string text, float from)> rising = new List<(Vector3, string, float)>();
+        readonly List<Badge> badges = new List<Badge>(); readonly List<Rect> badgeHud = new List<Rect>(), badgeAt = new List<Rect>(); readonly List<(Vector3 at, string text, string glyph, float from)> rising = new List<(Vector3, string, string, float)>();
         float badgeNext; int badgeN; GUIStyle badgeText, badgeCoin, badgeSeal; float badgeU; bool? badgesOn;
         bool BadgesOn { get => badgesOn ??= PlayerPrefs.GetInt(BADGES, 1) != 0; set { badgesOn = value; PlayerPrefs.SetInt(BADGES, value ? 1 : 0); PlayerPrefs.Save(); } }
 
@@ -40,8 +40,14 @@ namespace TerraMir
             }
             for (int k = rising.Count - 1; k >= 0; k--)
             {
-                float t = (now - rising[k].from) / 1.1f; if (t >= 1) { rising.RemoveAt(k); continue; } var p = cam.WorldToScreenPoint(rising[k].at); if (p.z <= 0) continue;
-                var was = GUI.color; GUI.color = new Color(1, 1, 1, 1 - t * t); GUI.Label(new Rect(p.x - 60 * u, Screen.height - p.y - (30 + 46 * t) * u, 120 * u, 24 * u), rising[k].text, badgeSeal); GUI.color = was;
+                float t = (now - rising[k].from) / (rising[k].glyph != null ? 1.6f : 1.1f); if (t >= 1) { rising.RemoveAt(k); continue; } var p = cam.WorldToScreenPoint(rising[k].at); if (p.z <= 0) continue;
+                var was = GUI.color; GUI.color = new Color(1, 1, 1, 1 - t * t);
+                if (rising[k].glyph != null)   // step U732: what a resident has brought, on a small plate
+                {
+                    GlyphStyles(u); Tones(u); float w = 36 * u + PriceW(rising[k].text); var r = new Rect(p.x - w * .5f, Screen.height - p.y - (26 + 40 * t) * u, w, 26 * u); if (Rig.dist <= BADGE_FAR && !Meets(badgeHud, r)) { GUI.Box(r, GUIContent.none, hintStyle); if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.x + 5 * u, r.y + 3 * u, COIN * u, COIN * u), rising[k].glyph, false, 1 - t * t); GUI.Label(new Rect(r.x + 28 * u, r.y, w, r.height), rising[k].text, tones[0]); }
+                    GUI.color = was; continue;
+                }
+                GUI.Label(new Rect(p.x - 60 * u, Screen.height - p.y - (30 + 46 * t) * u, 120 * u, 24 * u), rising[k].text, badgeSeal); GUI.color = was;
             }
         }
         static bool Meets(List<Rect> rects, Rect r) { foreach (var q in rects) if (q.Overlaps(r)) return true; return false; }
@@ -66,10 +72,22 @@ namespace TerraMir
             if (b.Kind == Badge.Of.Ship) { View.Picked = null; shipOpen = true; } else if (b.Who >= 0) { View.Picked = View.Folk.People[b.Who]; rcardNext = 0; } else ShowWish();
         }
 
+        // Step U732: a resident puts something into the store (the page's floatText): the picture and «+2» rise over their head, and the number on top gives a jump
+        readonly Dictionary<string, float> jumps = new Dictionary<string, float>();
+        void Brought(Folk.Person f, string what, int n)
+        {
+            if (f == null || n <= 0 || !Pictured) return; Folk.Drawn(f, out double x, out double y, out double z); Rise(LandView.ToWorld(x, y + 1.1, z), n, what);
+        }
+        void Rise(Vector3 at, int n, string what)
+        {
+            jumps[what] = Time.unscaledTime; if (!BadgesOn) return; for (int k = rising.Count - 1; k >= 0; k--) if (Time.unscaledTime - rising[k].from > 1.6f) rising.RemoveAt(k);
+            if (rising.Count >= 12) rising.RemoveAt(0); rising.Add((at, "+" + Num(n), what, Time.unscaledTime));
+        }
+
         void Gain(Badge b, Vector3 top)
         {
             int got = b.Kind == Badge.Of.Coins ? View.Sites.Campaign.Collect(b.B) : View.Sites.CollectSeals(); if (got <= 0) return;
-            rising.Add((top, b.Kind == Badge.Of.Coins ? "+" + got + " " + IslandCampaign.CoinWord(got) : b.Text, Time.unscaledTime)); SoundView.Now?.Sounds.Tap(); View.SaveNow();
+            if (Pictured) Rise(top, got, b.Kind == Badge.Of.Coins ? "coin" : "seal"); else rising.Add((top, b.Kind == Badge.Of.Coins ? "+" + got + " " + IslandCampaign.CoinWord(got) : b.Text, null, Time.unscaledTime)); SoundView.Now?.Sounds.Tap(); View.SaveNow();
         }
     }
 }

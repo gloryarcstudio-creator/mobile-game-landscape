@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U731";
+        public const string Cycle = "U732";
 
         public LandView View;
         public CameraRig Rig;
@@ -91,7 +91,7 @@ namespace TerraMir
             paths = new PathStroke(View.Land, View.Lands, View.Surface);
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
-            sites = View.GetComponent<SiteView>();
+            sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
             View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);

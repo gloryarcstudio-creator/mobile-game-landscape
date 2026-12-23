@@ -9,7 +9,7 @@ namespace TerraMir
     public sealed partial class EarthTool
     {
         const float SIDE = 24, TALL = 56;              // a picture beside the words; how high a button with the picture over them is
-        GUIStyle sideBtn, sideBtnOn, tallBtn, tallBtnOn, wideBtn, wideBtnOn, taskPic; GUIStyle glyphOf; readonly Dictionary<string, float> tallWide = new Dictionary<string, float>(), sideWide = new Dictionary<string, float>();
+        GUIStyle sideBtn, sideBtnOn, tallBtn, tallBtnOn, wideBtn, wideBtnOn, wordBtn, wordBtnOn, taskPic; GUIStyle glyphOf; readonly Dictionary<string, float> tallWide = new Dictionary<string, float>(), sideWide = new Dictionary<string, float>();
         bool Pictured => View.Land.ArtRevision >= 455;
 
         void GlyphStyles(float u)
@@ -17,12 +17,16 @@ namespace TerraMir
             if (glyphOf == btn) return; glyphOf = btn; tallWide.Clear(); sideWide.Clear(); int near = (int)(9 * u), beside = (int)((9 + SIDE + 6) * u);
             GUIStyle Of(GUIStyle from, TextAnchor at, int left, int right, float size, int low) { var s = new GUIStyle(from) { alignment = at, fontSize = Mathf.RoundToInt(size * u) }; s.padding = new RectOffset(left, right, (int)(5 * u), low); return s; }
             sideBtn = Of(btn, TextAnchor.MiddleLeft, beside, near, 15, (int)(5 * u)); sideBtnOn = Of(btnOn, TextAnchor.MiddleLeft, beside, near, 15, (int)(5 * u)); wideBtn = Of(btn, TextAnchor.MiddleCenter, beside, near, 15, (int)(5 * u)); wideBtnOn = Of(btnOn, TextAnchor.MiddleCenter, beside, near, 15, (int)(5 * u));
+            wordBtn = Of(btn, TextAnchor.MiddleLeft, (int)(12 * u), 2, 15, (int)(5 * u)); wordBtnOn = Of(btnOn, TextAnchor.MiddleLeft, (int)(12 * u), 2, 15, (int)(5 * u)); wordWide.Clear();
             tallBtn = Of(btn, TextAnchor.LowerCenter, (int)(4 * u), (int)(4 * u), 13, (int)(5 * u)); tallBtnOn = Of(btnOn, TextAnchor.LowerCenter, (int)(4 * u), (int)(4 * u), 13, (int)(5 * u)); taskPic = new GUIStyle(taskStyle); taskPic.padding = new RectOffset((int)(60 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
         }
 
         // how wide a button of these words is with the picture beside or over them
         float SideW(string text) { if (!Pictured) return W(text); GlyphStyles(U); if (!sideWide.TryGetValue(text, out float w)) { if (sideWide.Count > 200) sideWide.Clear(); var t = new GUIContent(text); sideWide[text] = w = Mathf.Ceil(Mathf.Max(sideBtn.CalcSize(t).x, sideBtnOn.CalcSize(t).x)) + 2 * U; } return w; }
         float TallW(string text) { if (!Pictured) return W(text); GlyphStyles(U); if (!tallWide.TryGetValue(text, out float w)) { if (tallWide.Count > 200) tallWide.Clear(); var t = new GUIContent(text); tallWide[text] = w = Mathf.Max(64 * U, Mathf.Ceil(Mathf.Max(tallBtn.CalcSize(t).x, tallBtnOn.CalcSize(t).x)) + 6 * U); } return w; }
+
+        readonly Dictionary<string, float> wordWide = new Dictionary<string, float>();
+        float WordW(string text) { GlyphStyles(U); if (!wordWide.TryGetValue(text, out float w)) { var t = new GUIContent(text); wordWide[text] = w = Mathf.Ceil(Mathf.Max(wordBtn.CalcSize(t).x, wordBtnOn.CalcSize(t).x)) - (int)(12 * U) - 2; } return w; }
 
         // middle: the words stand in the middle of a wide button; tip: what the button is called where the picture says it
         bool Key(Rect r, string glyph, string text, bool on = false, bool enabled = true, bool middle = false, string tip = null)
@@ -38,10 +42,10 @@ namespace TerraMir
             GUI.enabled = was; if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
 
-        void Glyph(Rect at, string glyph, bool bright = false, float seen = 1)
+        void Glyph(Rect at, string glyph, bool bright = false, float seen = 1, float big = 1)
         {
             at.x = Mathf.Round(at.x); at.y = Mathf.Round(at.y); var tex = IslandUI.Glyph(glyph, Mathf.RoundToInt(at.width), bright); if (tex == null) return;
-            at.width = at.height = tex.width; if (seen >= 1) { GUI.DrawTexture(at, tex); return; } var was = GUI.color; GUI.color = new Color(1, 1, 1, seen); GUI.DrawTexture(at, tex); GUI.color = was;
+            at.width = at.height = tex.width; if (big != 1) { float more = tex.width * (big - 1) * .5f; at = new Rect(at.x - more, at.y - more, tex.width * big, tex.width * big); } if (seen >= 1) { GUI.DrawTexture(at, tex); return; } var was = GUI.color; GUI.color = new Color(1, 1, 1, seen); GUI.DrawTexture(at, tex); GUI.color = was;
         }
 
         // Step U731: what something costs as pictures with numbers, red where the store has not got so much. Fill the list with Ask (or by hand), then draw it.
@@ -60,10 +64,10 @@ namespace TerraMir
         }
         float PricesW(float far) { Tones(U); float wide = -far; foreach (var q in price) wide += (COIN + 4) * U + PriceW(q.Text) + far; return wide; }
         // middle: in the middle of the place, otherwise at its left; bright: on a pressed button
-        void Prices(Rect r, bool middle = false, float seen = 1, bool bright = false, float apart = 9)
+        void Prices(Rect r, bool middle = false, float seen = 1, bool bright = false, float apart = 9, bool jump = false)
         {
             float u = U, s = COIN * u, near = 4 * u, far = apart * u, wide = PricesW(far); if (wide > r.width && price.Count > 1) { far = Mathf.Max(3 * u, far - (wide - r.width) / (price.Count - 1)); wide = PricesW(far); }
-            float x = middle ? r.x + Mathf.Max(0, (r.width - wide) * .5f) : r.x; foreach (var q in price) { float w = PriceW(q.Text); if (Event.current.type == EventType.Repaint) { Glyph(new Rect(x, r.y + (r.height - s) * .5f, s, s), q.Glyph, false, seen); GUI.Label(new Rect(x + s + near, r.y, w + 2 * u, r.height), q.Text, tones[bright ? 3 : q.Tone]); } x += s + near + w + far; }
+            float x = middle ? r.x + Mathf.Max(0, (r.width - wide) * .5f) : r.x; foreach (var q in price) { float w = PriceW(q.Text); if (Event.current.type == EventType.Repaint) { Glyph(new Rect(x, r.y + (r.height - s) * .5f, s, s), q.Glyph, false, seen, jump && jumps.TryGetValue(q.Glyph, out float from) && Time.unscaledTime - from < .45f ? 1 + .35f * Mathf.Sin((Time.unscaledTime - from) / .45f * Mathf.PI) : 1); GUI.Label(new Rect(x + s + near, r.y, w + 2 * u, r.height), q.Text, tones[bright ? 3 : q.Tone]); } x += s + near + w + far; }
         }
 
         // the purse on top: coins and what is in the store, always in sight (planks once there is a sawmill or a plank)
@@ -76,7 +80,7 @@ namespace TerraMir
         static readonly System.Predicate<Building> Saws = b => b.T == "sawmill" && b.Done;
         bool Purse(Rect r, bool on)
         {
-            float u = U; GlyphStyles(u); drawn.Add(r); bool hit = GUI.Button(r, PURSE, on ? sideBtnOn : sideBtn); Stores(); Prices(new Rect(r.x + 9 * u, r.y, r.width - 28 * u, r.height), false, 1, on, APART);
+            float u = U; GlyphStyles(u); drawn.Add(r); bool hit = GUI.Button(r, PURSE, on ? sideBtnOn : sideBtn); Stores(); Prices(new Rect(r.x + 9 * u, r.y, r.width - 28 * u, r.height), false, 1, on, APART, true);
             if (Event.current.type == EventType.Repaint) GUI.Label(new Rect(r.xMax - 21 * u, r.y, 16 * u, r.height), "▾", tones[on ? 3 : 0]); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
         static readonly GUIContent PURSE = new GUIContent("", "Монеты");

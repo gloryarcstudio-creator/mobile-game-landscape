@@ -9,7 +9,8 @@ namespace TerraMir.Core
     public sealed class BuildingCard
     {
         public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims }
-        public struct Act { public Do What; public string Text; public bool Can, First; }   // First: the one in the strong colour
+        public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
+        public struct Sum { public string Glyph, Text; public bool Lack; }
 
         public string Name, Line = "", Note = "";
         public double Part = -1;                       // how far or how full, 0..1; below 0 there is no bar
@@ -24,7 +25,7 @@ namespace TerraMir.Core
             if (!b.Done)
             {
                 c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) c.Note = Upper(town.SiteWhy(b));
-                int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b));
+                int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b)); c.Said("Готово сейчас", "coin", cost.ToString(), cost > st.Coins);
                 c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); return c;
             }
             var venue = IslandCampaign.Venue(b.T);
@@ -32,8 +33,8 @@ namespace TerraMir.Core
             {
                 int n = town.Campaign.Batches(b, now), coins = n * venue.Coins * b.Lvl; c.Line = venue.Offer + (b.Lvl == 2 ? " · доход двойной" : ""); c.Part = town.Campaign.Filled(b, now) / 3;
                 int next = town.Campaign.NextIn(b, now); c.Note = n >= 3 ? "Касса полна, доход стоит" : "В кассе праздников: " + n + " из 3" + (next > 0 ? ", следующий через " + next + " мин" : "");
-                if (coins > 0) c.Add(Do.Collect, "Забрать +" + coins, true, true);
-                if (b.Lvl == 1) c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade);
+                if (coins > 0) { c.Add(Do.Collect, "Забрать +" + coins, true, true); c.Said("Забрать", "coin", "+" + coins, false); }
+                if (b.Lvl == 1) { c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade); c.Said("Двойной доход", "coin", IslandCampaign.FestivalUpgrade.ToString(), st.Coins < IslandCampaign.FestivalUpgrade); }
                 c.Add(Do.Leisure, "Весь досуг", true); return c;
             }
             string info = town.Info(b); int dot = info.IndexOf(". ", StringComparison.Ordinal); c.Line = dot > 0 ? info.Substring(0, dot) : info; c.Note = dot > 0 ? info.Substring(dot + 2) : "";
@@ -52,9 +53,9 @@ namespace TerraMir.Core
             else if (b.T == "portbank")
             {
                 int ready = town.ReadySeals(now); double run = ready >= 2 || town.BankSince <= 0 ? ready : Math.Max(0, (now - town.BankSince) / (double)Construction.SealInterval); c.Part = Math.Min(1, run / 2); c.Line = "Марка каждые " + Construction.SealInterval / 60 + " мин, в запасах " + st.Seals;
-                c.Note = ready >= 2 ? "Касса полна, банк ждёт" : "В кассе " + ready + " из 2, следующая через " + Construction.LeftText((int)Math.Max(1, Construction.SealInterval - Math.Max(0, now - town.BankSince) % Construction.SealInterval)); if (ready > 0) c.Add(Do.Seals, "Забрать " + ready + (ready == 1 ? " марку" : " марки"), true, true);
+                c.Note = ready >= 2 ? "Касса полна, банк ждёт" : "В кассе " + ready + " из 2, следующая через " + Construction.LeftText((int)Math.Max(1, Construction.SealInterval - Math.Max(0, now - town.BankSince) % Construction.SealInterval)); if (ready > 0) { c.Add(Do.Seals, "Забрать " + ready + (ready == 1 ? " марку" : " марки"), true, true); c.Said("Забрать", "seal", "+" + ready, false); }
             }
-            else if (b.T == "teahouse") { c.Line = b.Lvl >= 2 ? "Летняя терраса открыта, уют +5" : "Уют +2"; c.Note = b.Lvl >= 2 ? "" : "Летняя терраса даст ещё 3 уюта. Марки дают портовый банк и памятники"; if (b.Lvl == 1) c.Add(Do.Terrace, st.Seals > 0 ? "Открыть террасу · 1 марка" : "Терраса · нет марок", st.Seals > 0, st.Seals > 0); }
+            else if (b.T == "teahouse") { c.Line = b.Lvl >= 2 ? "Летняя терраса открыта, уют +5" : "Уют +2"; c.Note = b.Lvl >= 2 ? "" : "Летняя терраса даст ещё 3 уюта. Марки дают портовый банк и памятники"; if (b.Lvl == 1) { c.Add(Do.Terrace, st.Seals > 0 ? "Открыть террасу · 1 марка" : "Терраса · нет марок", st.Seals > 0, st.Seals > 0); c.Said("Открыть террасу", "seal", "1", st.Seals < 1); } }
             else if (d.Max > 0 && !(b.T == "explorer" && town.Lands.FoundC)) Workplace(c, b, town);
             if (b.T == "museum") c.Add(Do.Finds, "Коллекции", true, true); if (b.T == "market") c.Add(Do.Trade, "Торговать", true, true); if (sail) c.Add(Do.Voyage, "Снарядить плавание", true, true);
             if (b.T == "pier")
@@ -82,7 +83,11 @@ namespace TerraMir.Core
         void Pay(Do what, string text, int[] cost, Stock st)
         {
             string lack = Short(cost, st); Add(what, text + " · " + (lack == "" ? Construction.CostText(cost[0], cost[1], cost[2]) : lack), lack == "", lack == "" && Acts.Count == 0);
+            Said(text, cost[0] > 0 ? "wood" : "", cost[0].ToString(), cost[0] > st.Wood); if (cost[1] > 0) Also("planks", cost[1].ToString(), cost[1] > st.Planks); if (cost[2] > 0) Also("stone", cost[2].ToString(), cost[2] > st.Stone);
         }
+        // the last button said with pictures: the words, then a picture with a number, red (lack) where there is not enough
+        void Said(string word, string glyph, string text, bool lack) { var a = Acts[Acts.Count - 1]; a.Word = word; a.Price = new List<Sum>(); Acts[Acts.Count - 1] = a; if (glyph != "") Also(glyph, text, lack); }
+        void Also(string glyph, string text, bool lack) => Acts[Acts.Count - 1].Price.Add(new Sum { Glyph = glyph, Text = text, Lack = lack });
         // «нужно ещё 3 камня, 2 доски»
         static string Short(int[] cost, Stock st)
         {
