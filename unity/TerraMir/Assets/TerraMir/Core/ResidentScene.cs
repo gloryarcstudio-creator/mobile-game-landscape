@@ -25,6 +25,11 @@ namespace TerraMir.Core
         }
         // a part with a colour for each instance; alpha under 1: drawn see-through, without light
         protected Part NewTinted(string mesh, int max, bool shadow, double alpha = 1) { var p = NewPart(mesh, max, shadow, -1, alpha); p.Tint = new double[max][]; return p; }
+        // a soft glow (glowTex, added to what is behind): facing the camera, Size as the three.js point's; or flat on the water, Wide by Long,
+        // turned Ry (step U565)
+        public sealed class Light { public int Colour; public bool Flat, On; public double X, Y, Z, Size, Ry, Wide, Long, Alpha; }
+        public readonly List<Light> Lights = new List<Light>();
+        protected Light NewLight(int colour, bool flat) { var l = new Light { Colour = colour, Flat = flat }; Lights.Add(l); return l; }
         protected void Hide() { foreach (var p in Parts) p.N = 0; }
 
         // the game's hooks
@@ -32,6 +37,7 @@ namespace TerraMir.Core
         public Func<double> Phase;                     // how far the summer is, 0..1 (null: .5); the game keeps the summer all year
         public Func<double> Eve, WetK, WindS;          // eve; weather.k in rain or a storm, else 0; wind.s
         public Func<double> WindA = () => 0;           // wind.a (step U561)
+        public Func<double> WaterY = () => LandShape.WATER;      // water.position.y (step U565)
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
         public Func<double, double, double, double[]> Project;   // a point to the screen
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)

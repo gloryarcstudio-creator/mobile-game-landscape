@@ -305,6 +305,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
+        Mesh sceneDisc; MaterialPropertyBlock sceneGlow;   // step U565: the scenes' glows
         readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
@@ -3417,7 +3418,19 @@ namespace TerraMir
                     for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
                     Graphics.DrawMeshInstanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
+                foreach (var l in scene.Lights) if (l.On) SceneLight(l);
             }
+        }
+        // a glow of a scene (step U565): glowTex as a disc one unit across; a three.js point of size 1 is .2867 across under the 32° view
+        void SceneLight(ResidentScene.Light l)
+        {
+            if (bogGlowMat == null) return;
+            if (sceneDisc == null) { sceneDisc = FireView.Disc(.5f, 20); sceneGlow = new MaterialPropertyBlock(); }
+            var c = Lin(l.Colour); float a = (float)l.Alpha; sceneGlow.SetVector(ColorId, new Vector4(c.r * a, c.g * a, c.b * a, 1));
+            var at = LandView.ToWorld(l.X, l.Y, l.Z);
+            var m = l.Flat ? Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)(l.Ry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(90, Vector3.right), new Vector3((float)l.Wide, (float)l.Long, 1))
+                           : Matrix4x4.TRS(at, Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity, Vector3.one * (float)(l.Size * .2867));
+            Graphics.DrawMesh(sceneDisc, m, bogGlowMat, 0, null, 0, sceneGlow, ShadowCastingMode.Off, false);
         }
         // a part with a colour for each instance (step U562): lit all at once, or see-through one by one
         void Tinted(ResidentScene.Part p, Mesh mesh, ShadowCastingMode shadow)

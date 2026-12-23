@@ -925,10 +925,16 @@ namespace TerraMir
             Scenes.Add(new ClothDyeing(Land, Lands, Sites, Folk));   // step U562
             Scenes.Add(new Strongman(Land, Lands, Sites, Folk));   // step U563
             Scenes.Add(new StubbornDonkey(Land, Lands, Sites, Folk));   // step U564
+            Scenes.Add(new NightFishing(Land, Lands, Sites, Folk)       // step U565
+            {
+                Ripple = FishJumps.Ripple,
+                BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
+                                      || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5
+            });
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
-                scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S; scene.WindA = () => Tables.Wind.A;
+                scene.Eve = () => EveningView.Eve; scene.WetK = () => Weather.Cur == "rain" || Weather.Cur == "storm" ? Weather.K : 0; scene.WindS = () => Tables.Wind.S; scene.WindA = () => Tables.Wind.A; scene.WaterY = () => Waterwheel.WaterY(Time.time);
                 scene.CamX = () => Tables.CamX; scene.CamZ = () => Tables.CamZ; scene.CamDist = () => Tables.CamDist;
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
