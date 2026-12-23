@@ -167,6 +167,8 @@ namespace TerraMir
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
 
+            new GameObject("Sound").AddComponent<SoundView>().View = view;   // step U628: tones, wind, rain, the sea and music
+
             var tool = view.gameObject.AddComponent<EarthTool>();
             tool.View = view; tool.Rig = rig; tool.Look = look;
         }

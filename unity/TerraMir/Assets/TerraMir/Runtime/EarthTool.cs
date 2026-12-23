@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U627";
+        public const string Cycle = "U628";
 
         public LandView View;
         public CameraRig Rig;
@@ -479,6 +479,7 @@ namespace TerraMir
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
             toastMsg = msg; toastBad = bad; toastUntil = Time.unscaledTime + seconds;
+            if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
         static float U => Mathf.Clamp(Mathf.Min(Screen.safeArea.width / 960f, Screen.safeArea.height / 540f), .65f, 2.4f);
@@ -1030,7 +1031,7 @@ namespace TerraMir
         // selectAt(sx,sy): the building nearest to the finger within 46 dp, or nothing (closes the panel)
         void SelectAt(Vector2 screen)
         {
-            if (View.FallingStars.Tap(screen.x / U, (Screen.height - screen.y) / U, Screen.width / U, Screen.height / U)) return;   // a wish (step U626)
+            if (View.FallingStars.Tap(screen.x / U, (Screen.height - screen.y) / U, Screen.width / U, Screen.height / U)) { SoundView.Now?.Sounds.Wish(); return; }   // a wish (step U626)
             if (ShipNear(screen)) { selB = null; shipOpen = true; return; }   // the waiting trade ship (step U91)
             if (PickCell(screen, out int i, out int j))
             {
@@ -1117,7 +1118,7 @@ namespace TerraMir
             int pad = Mathf.RoundToInt(r.height - 4 * U) + btn.padding.left;
             iconBtn.padding.left = pad; iconBtnOn.padding.left = pad;
             drawn.Add(r);
-            bool hit = GUI.Button(r, text, on ? iconBtnOn : iconBtn);
+            bool hit = GUI.Button(r, text, on ? iconBtnOn : iconBtn); if (hit) SoundView.Now?.Sounds.Tap();
             float s = r.height - 6 * U;
             GUI.DrawTexture(new Rect(r.x + 3 * U, r.y + 3 * U, s, s), pic, ScaleMode.ScaleToFit, true);
             return hit;
@@ -1128,7 +1129,7 @@ namespace TerraMir
             drawn.Add(r);
             bool was = GUI.enabled; GUI.enabled = was && enabled;
             bool hit = GUI.Button(r, text, on ? btnOn : btn);
-            GUI.enabled = was;
+            GUI.enabled = was; if (hit) SoundView.Now?.Sounds.Tap();   // step U628
             return hit;
         }
 
@@ -1223,7 +1224,7 @@ namespace TerraMir
             {
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
-                float pw = Mathf.Min(420*u,right-left), ph = Mathf.Min(390*u,bottom-top-58*u);
+                float pw = Mathf.Min(420*u,right-left), ph = Mathf.Min((settingsOpen && !stocksOpen ? 434 : 390)*u,bottom-top-58*u);
                 var panel = new Rect(left,top+50*u,pw,ph); GUI.Box(panel,"",box);
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 if(stocksOpen)
@@ -1273,6 +1274,14 @@ namespace TerraMir
                     { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; } py+=46*u;
                     GUI.Label(new Rect(px,py,iw,34*u),"Два пальца или колесо мыши меняют масштаб.",label); py+=36*u;
                     if(Button(new Rect(px,py,iw,38*u),"Графика: " + IslandQuality.Label)) IslandQuality.Toggle(); py+=44*u;
+                    var sound = SoundView.Now;   // step U628
+                    if (sound != null)
+                    {
+                        float half = (iw-8*u)/2;
+                        if(Button(new Rect(px,py,half,38*u),sound.On ? "Звук · вкл" : "Звук · выкл")) { sound.On = !sound.On; sound.Sounds.Tap(); }
+                        if(Button(new Rect(px+half+8*u,py,half,38*u),sound.On && sound.Music ? "Музыка · вкл" : "Музыка · выкл", false, sound.On)) sound.Music = !sound.Music;
+                        py+=44*u;
+                    }
                     bool ready = Look != null && Look.Available;
                     string lookLabel = ready ? (Look.IsEnhanced ? "Цвет и свет · вкл" : "Цвет и свет · выкл") : "Цвет и свет · недоступно";
                     if(Button(new Rect(px,py,iw,38*u),lookLabel, false, ready)) { Look.Toggle(); settingsOpen=false; }

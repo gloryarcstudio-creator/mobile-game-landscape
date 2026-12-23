@@ -1,0 +1,85 @@
+// What the game sounds like (step U628), the prototype's SFX, updateAudio, updateMusic and musicBar: every sound is a few synthesised tones, no audio
+// files. The wind is always there, rain and the sea when they are near; birds call by day, crickets in the evening. The music composes itself: over two
+// long soft notes a melody of five tones walks up and down, a bar of 4.8 s at a time, calmer in the evening and in rain, every eighth bar silent.
+// Tone and Note hand the tones to the synthesiser (Core/Synth).
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Sound
+    {
+        public const double BAR = 4.8;                 // MUS_BAR
+        static readonly int[] SCALE = { 0, 2, 4, 7, 9 }, ROOTS = { 12, 9, 5, 7 }, STEPS = { -2, -1, -1, 1, 1, 2 };
+
+        public Func<double> Rand, Now = () => 0;       // Math.random; the synthesiser's clock
+        public Func<double> Eve = () => 0, WeatherK = () => 0, CamX = () => 0, CamZ = () => 0, CamDist = () => 35;
+        public Func<bool> Raining = () => false, MusicOn = () => true;
+        public Action<double, double, double, string, double, double> Tone;   // tone(f, dur, vol, type, end f, delay)
+        public Action<double, double, double, double, string, double> Note;   // mNote: f, when, dur, vol, type, how long it swells
+
+        public double Rain, Wind, Sea;                 // rainGain, windGain, seaGain
+        public double Shore, BirdT = 6, CrickT = 3, NextBar;   // seaK, birdT, crickT, musNext
+        public int Bar, Degree = 5;                    // musBar, musDeg
+        double shoreT, cellAt = -1, coinAt = -1;
+        readonly LandShape land; readonly Lands lands;
+
+        public Sound(LandShape land, Lands lands, int seed = 630) { this.land = land; this.lands = lands; var r = new Random(seed); Rand = r.NextDouble; }
+
+        void T(double f, double dur, double vol, string type, double to = 0, double delay = 0) => Tone?.Invoke(f, dur, vol, type, to, delay);
+
+        // SFX
+        public void Tap() => T(620, .05, .05, "triangle");
+        public void Pop() => T(420, .09, .09, "sine", 640);
+        public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; T(170 + Rand() * 50, .08, .1, "sine", 110); }
+        public void Ok() { T(120, .2, .28, "sine", 52); T(240, .1, .06, "triangle", 160, .02); }
+        public void Bad() => T(190, .13, .09, "triangle", 130);
+        public void Coin() { double n = Now(); if (coinAt >= 0 && n - coinAt < .14) return; coinAt = n; T(880, .09, .035, "sine", 1250); }
+        public void Done() { T(523, .2, .1, "triangle"); T(659, .2, .1, "triangle", 0, .11); T(784, .34, .1, "triangle", 0, .22); }
+        public void Hello() { T(587, .14, .07, "sine"); T(880, .2, .07, "sine", 0, .12); }
+        public void Found() { double[] f = { 523, 659, 784, 1047, 1319 }; for (int i = 0; i < f.Length; i++) T(f[i], .45, .09, "triangle", 0, i * .13); }
+        public void Wish() { double[] f = { 1175, 1568, 2093 }; for (int i = 0; i < f.Length; i++) T(f[i], .6, .045, "sine", 0, i * .12); }   // starTap
+        public void Cricket() { double b = 4000 + Rand() * 600; int n = 3 + (int)(Rand() * 4); for (int i = 0; i < n; i++) T(b, .03, .009, "sine", b * 1.015, i * .052); }
+        public void Bird() { double b = 2300 + Rand() * 900; for (int i = 0; i < 2 + (int)(Rand() * 3); i++) T(b, .07, .018, "sine", b * 1.25, i * .11); }   // the page draws anew each time round
+
+        static double Hz(double semi) => 130.81 * Math.Pow(2, semi / 12);
+
+        // musicBar: one bar from `at` on
+        void Compose(double at, int bar, bool calm)
+        {
+            int root = ROOTS[bar % 4]; Note?.Invoke(Hz(root), at, BAR * 1.2, .034, "triangle", 1.5); Note?.Invoke(Hz(root + 7), at + .35, BAR * 1.1, .022, "sine", 1.7);
+            if (bar % 8 == 7) return;
+            int want = calm ? 1 + (int)(Rand() * 2) : 2 + (int)(Rand() * 3); var slots = new List<int>();
+            while (slots.Count < want) { int q = (int)(Rand() * 8); if (!slots.Contains(q)) slots.Add(q); }
+            slots.Sort();
+            foreach (int q in slots)
+            {
+                Degree = Math.Max(0, Math.Min(9, Degree + STEPS[(int)(Rand() * 6)])); int semi = SCALE[Degree % 5] + 12 * (Degree / 5) + 12;
+                double when = at + q * BAR / 8 + Rand() * .03; Note?.Invoke(Hz(semi), when, 1.7, .04, "triangle", .012);
+            }
+        }
+
+        // shoreNear: how much water is around the point the camera looks at, quieter from far away
+        double Near()
+        {
+            int ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()), w = 0, n = 0;
+            for (int j = cj - 4; j <= cj + 4; j++)
+                for (int i = ci - 4; i <= ci + 4; i++) { n++; if (!land.Inb(i, j)) { w++; continue; } int c = land.Idx(i, j); if (land.Heights[c] <= 1 && !lands.Hidden(c)) w++; }
+            return Math.Max(0, Math.Min(1, ((double)w / n - .12) / .45)) * Math.Max(.2, Math.Min(1, (30 - CamDist()) / 16));
+        }
+
+        public void Update(double dt)
+        {
+            bool rain = Raining(); double k = WeatherK(), eve = Eve(), now = Now(); Rain = rain ? k * .085 : 0; Wind = .03 + (rain ? k * .02 : 0);
+            if (MusicOn())
+            {
+                if (NextBar < now - .5) NextBar = now + .6;
+                if (now > NextBar - .35) { Compose(Math.Max(NextBar, now + .05), Bar++, eve > .4 || rain); NextBar += BAR; }
+            }
+            if ((BirdT -= dt) <= 0) { BirdT = 5 + Rand() * 10; if (k < .3 && eve < .6) Bird(); }
+            if (eve > .35 && !rain && (CrickT -= dt) <= 0) { CrickT = .7 + Rand() * 2.4; Cricket(); }
+            if ((shoreT -= dt) <= 0) { shoreT = .5; Shore = Near(); }
+            double swell = Math.Max(0, Math.Sin(now * .83) + Math.Sin(now * .31 + 1) * .6); Sea = Shore * (.006 + .02 * swell * swell);
+        }
+    }
+}
