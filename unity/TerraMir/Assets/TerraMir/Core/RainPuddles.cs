@@ -2,7 +2,9 @@
 // random flat cell within 9 of the view, a path three times as likely as grass, .9 from the others, up to 9 near the view and 14 in all. It fills in some
 // 14 s of full rain and dries in 50 s. The drops draw rings on it; a resident or a child that walks through one splashes, at most every .45 s, and near the
 // view the first time goes in the chronicle, with a message, then once in 200 s. They have the colour of the sky. The sound is not ported (its random is
-// drawn). These are the small ones all over the place; those the children jump in are Core/Puddles. Looks only.
+// drawn). These are the small ones all over the place; the big ones are Core/Puddles.
+// Step U621: children jump in them (the prototype's kidLuz and luzPose): once the rain is nearly over one or two children (Core/Kids) go to a puddle more
+// than half full, stand in it facing the camera, crouch, jump and land with a splash every 1.3 s, the second half a jump later, until it dries below .25.
 using System;
 using System.Collections.Generic;
 
@@ -29,9 +31,30 @@ namespace TerraMir.Core
 
         public RainPuddles(LandShape land, Lands lands, Construction sites, Folk folk, Kids kids, int seed = 177) : base(land, lands, sites, folk, seed)
         {
-            this.kids = kids; X = Z = -1e3; Water = NewSheet("rs_lu_puddle", MAX); Circles = NewSheet("rs_lu_ring", BITS); Drops = NewPart("rs_lu_drop", BITS, false, DROP);
+            this.kids = kids; if (kids != null) kids.Rainy = this; X = Z = -1e3; Water = NewSheet("rs_lu_puddle", MAX); Circles = NewSheet("rs_lu_ring", BITS); Drops = NewPart("rs_lu_drop", BITS, false, DROP);
         }
         public double Till => next;                     // LU.t: how long until the next one may come
+
+        public int Hops;                                // luzN: jumps with a splash (step U621)
+        bool hopTold;                                   // LUZ.said
+        public bool JumpOk => EveNow < .6 && Wet < .4;  // luzOk
+        public Puddle Here(int c) => List.Find(p => p.C == c);   // luzPud
+
+        // luzPose: a child jumping in its puddle
+        public void Pose(Kids.Kid h, double t, double cx, double cz, out double hop)
+        {
+            var p = Here(h.Play); hop = 0; if (p == null) { h.X = cx; h.Z = cz; return; }
+            double m = Reduced ? .4 : 1, u0 = t - h.T0 + h.Slot % 2 * .65, u = u0 % 1.3; int turn = (int)Math.Floor(u0 / 1.3), sd = h.Slot % 2 == 1 ? 1 : -1;
+            double cr = Math.Atan2(CamPX() - p.X, CamPZ() - p.Z), off = kids.At(h.Play, h) > 0 ? .1 : 0; h.X = p.X + Math.Cos(cr) * off * sd; h.Z = p.Z - Math.Sin(cr) * off * sd; h.Tilt = 0; h.Rot = cr + sd * .35;
+            if (u < .3) h.Tilt = .3 * SStep(0, .3, u) * m;
+            else if (u < .8) { double k = (u - .3) / .5; hop = 4 * k * (1 - k) * .11 * m; h.Tilt = .3 * (1 - SStep(.3, .45, u)) * m - .1 * Math.Sin(Math.PI * k) * m; }
+            else if (u < .95) h.Tilt = .15 * Math.Sin(Math.PI * (u - .8) / .15) * m;
+            if (u < .8 || h.LuzK == turn || h.Grow <= .5) return;
+            h.LuzK = turn; Hops++; double wx = h.X + TerraMath.Wdx(h.X, h.Z), wz = h.Z + TerraMath.Wdz(h.X, h.Z); Splash(wx, p.Y, wz, t); Splash(wx, p.Y, wz, t);
+            if (!NearCam(h.Play)) return;
+            if (CamDist() < 38 && !Reduced) Rand();   // the squeal's pitch
+            if (!hopTold) { hopTold = true; if (ChronOnce == null || ChronOnce("luzha1")) Say("Дети прыгают по лужам — брызги во все стороны"); }
+        }
 
         bool Flat(int c)   // luCellOk
         {

@@ -46,6 +46,8 @@ namespace TerraMir.Core
         public OrganGrinder Grinder;                     // null: none
         public const int PK_BALLOON = 1043;              // h.pk 'bln': at the balloon seller's (step U612)
         public BalloonSeller Seller;                     // null: none
+        public const int PK_LUZ = 1044;                  // h.pk 'luz': jumping in the puddles the rain has left (step U621)
+        public RainPuddles Rainy;                        // null: none
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -109,6 +111,7 @@ namespace TerraMir.Core
             public int TdpPh = -1;                       // h.tdp[0]: its phase at the tadpoles (TDP_SCOOP..TDP_REST; -1 not posed yet) (step U139)
             public double TdpE, TdE;                     // h.tdp[1]: how far in the phase; h.tdE: from it to the water's edge
             public BalloonSeller.Balloon Bln;            // h.bln: the balloon it carries (step U612)
+            public int LuzK = -1;                        // h.luzK: the last jump that has splashed (step U621)
             public bool BlnG; public double BlnU;        // h.blnG, h.blnU: it has got one from the seller, how long after it came
             public string St = "home", Next = "";
             public List<int> Path;
@@ -126,6 +129,7 @@ namespace TerraMir.Core
         public Rides Rides;                              // the rocking horses and swing boats they ride (step U76)
         public Strides Strides;                          // the giant strides they fly on, the stilts they walk on (step U77)
         public RingToss RingToss;                        // the ring toss they play (step U78)
+        public RopeSwings RopeSwings;                    // the rope swings over the ponds (step U620; null: nobody plays there)
         public Bubbles Bubbles;                          // the soap bubbles they blow (step U102)
         public Wind Wind;                                // wind.a: they blow with it
         public Hops Hops;                                // the hopscotch they chalk (step U103)
@@ -271,6 +275,7 @@ namespace TerraMir.Core
                 int q = 0; while (used.Contains(q)) q++;
                 h.Slot = q;
                 if (h.Pk == PK_BALLOON) h.Pt = 6;
+                if (h.Pk == PK_LUZ) h.Pt += 8;
                 if (h.Pk == 88) h.Pt += 12;
                 if (h.Pk == 89) h.Pt += 10;
                 if (h.Pk == PK_SACK) h.Pt += 16;
@@ -310,6 +315,7 @@ namespace TerraMir.Core
             int k = land.Obj[c];
             if (k == 27 || k == 28 || k == 29 || k == 33 || k == 35 || k == 47 || k == 48 || k == 61 || k == 65 || k == 66 || k == 82 || k == 83 || k == 87 || k == 90 || k == 92) return k;
             if (k == 88) return folk.People.Exists(f => f.Rest && f.Story && f.RestC == c) ? 88 : 0;   // storyOn
+            if (k == 89) return RopeSwings != null && RopeSwings.Warm() ? 89 : 0;   // swimOk
             return 0;
         }
 
@@ -579,6 +585,12 @@ namespace TerraMir.Core
         {
             if (Seller == null || Seller.St != "sell" || h.Bln != null || h.Grow < .9 || !Go(h, x => x == Seller.C, "play", 16)) return false;
             h.Play = Seller.C; h.Pk = PK_BALLOON; h.BlnG = false; return true;
+        }
+        // kidLuz(h): after the rain to a puddle more than half full with room for two (step U621)
+        public bool Luz(Kid h)
+        {
+            if (Rainy == null || !Rainy.JumpOk || !Rainy.List.Exists(p => p.S > .5) || !Go(h, x => { var p = Rainy.Here(x); return p != null && p.S > .5 && At(x, h) < 2; }, "play", 14)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_LUZ; h.LuzK = -1; return true;
         }
 
         // hpPose: round the cell's middle (.42 out, one way or the other by the cell's hash), the hoop .38 rad ahead on the same
@@ -994,7 +1006,8 @@ namespace TerraMir.Core
             if (PlayLap && R() < .3 && Lap(h)) return true;             // step U130
             if (PlayGrl && R() < .3 && Grl(h)) return true;             // step U131
             if (PlayZay && R() < .35 && Zay(h)) return true;            // step U132
-            if (PlayVyb && R() < .3 && Vyb(h)) return true;             // step U133 (kidLuz before it needs the v177 puddles, not ported)
+            if (Rainy != null && R() < .6 && Luz(h)) return true;       // step U621
+            if (PlayVyb && R() < .3 && Vyb(h)) return true;             // step U133
             if (PlayMel && R() < .3 && Mel(h)) return true;             // step U134 (kidTsg before it is a winter game)
             if (PlayHut && R() < .25 && Hut(h)) return true;            // step U135
             if (PlayLsh && R() < .3 && Lsh(h)) return true;             // step U136
@@ -1106,6 +1119,7 @@ namespace TerraMir.Core
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
             if (h.Pk == PK_ORGAN && Grinder != null) { Grinder.Dance(h.Slot, t - h.T0, t, cx, cz, out h.X, out h.Z, out h.Rot, out hop); return; }   // step U578
             if (h.Pk == PK_BALLOON && Seller != null) { Seller.Pose(h, t, cx, cz, out hop); return; }   // step U612
+            if (h.Pk == PK_LUZ && Rainy != null) { Rainy.Pose(h, t, cx, cz, out hop); return; }         // step U621
             if (h.Pk == PK_HOOP) { HoopPose(h, t, i, j, cx, cz, u, out lift, out hop); return; }   // step U109
             if (h.Pk == PK_TOP) { TopPose(h, t, i, j, cx, cz, out lift, out hop); return; }        // step U110
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
@@ -1188,6 +1202,7 @@ namespace TerraMir.Core
                 h.X = cx + Math.Sin(a) * .42; h.Z = cz + Math.Cos(a) * .42; h.Rot = a + Math.PI / 2;
                 hop = Math.Abs(Math.Sin(t * 5 + h.Ph)) * .14; return;
             }
+            if (h.Pk == 89 && RopeSwings != null) { RopeSwings.Pose(h, t, out lift, out hop); return; }
             double r = Decor.QuarterTurns(i, j) * Math.PI / 2, cs = Math.Cos(r), sn = Math.Sin(r);
             void P(double lx, double lz) { h.X = cx + lx * cs + lz * sn; h.Z = cz - lx * sn + lz * cs; }
             void F(double a) { h.Rot = a + r; }
@@ -1408,6 +1423,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_LEAP ? LfStay(h, t)
                             : h.Pk == PK_ORGAN ? Grinder != null && Grinder.St == "play" && Grinder.Rep < 3 && h.Play == Grinder.C
                             : h.Pk == PK_BALLOON ? Seller != null && Seller.Stays(h)
+                            : h.Pk == PK_LUZ ? Rainy != null && Rainy.JumpOk && Rainy.Here(h.Play) is RainPuddles.Puddle left && left.S > .25
                             : h.Pk == PK_HOOP ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_TOP ? TopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
