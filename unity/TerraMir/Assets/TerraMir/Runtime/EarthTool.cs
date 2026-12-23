@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U706";
+        public const string Cycle = "U707";
 
         public LandView View;
         public CameraRig Rig;
@@ -1320,48 +1320,15 @@ namespace TerraMir
             {
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
-                float pw = Mathf.Min(420*u,right-left), ph = Mathf.Min((settingsOpen && !stocksOpen ? 434 : 390)*u,bottom-top-58*u);
+                float pw = Mathf.Min((stocksOpen ? 540 : 420)*u,right-left), ph = Mathf.Min((stocksOpen ? 640 : 434)*u,bottom-top-58*u);
                 var panel = new Rect(stocksOpen ? left : right-pw,top+50*u,pw,ph); GUI.Box(panel,"",box);   // step U671: the menu opens under its own button
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 if(stocksOpen)
                 {
                     GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",labelBold); py+=29*u;
-                    int stockTill = View.Sites.Campaign.Active ? View.Sites.Campaign.Waiting(View.Sites.NowSeconds()) : 0;   // step U469: coins still in the leisure tills
-                    int bankSeals = View.Sites.ReadySeals(View.Sites.NowSeconds());   // step U480: seals waiting in the port bank
-                    string[] names={stockTill>0 ? "Монеты (+"+stockTill+" в кассах)" : "Монеты","Дерево","Камень","Еда","Доски","Мебель","Ткань",bankSeals>0 ? "Портовые марки (+"+bankSeals+" в банке)" : "Портовые марки"};
-                    int[] values={st.Coins,st.Wood,st.Stone,st.Food,st.Planks,st.Furn,st.Cloth,st.Seals};
-                    if(View.Sites.Campaign.Active)   // step U511: amber has its own row under the coins
-                    {
-                        var nl=new System.Collections.Generic.List<string>(names);nl.Insert(1,"Янтарь (лавка купца)");names=nl.ToArray();
-                        var vl=new System.Collections.Generic.List<int>(values);vl.Insert(1,st.Amber);values=vl.ToArray();
-                    }
-                    float rowHeight = 28*u;
-                    float innerWidth = iw-20*u;
-                    var clip = new Rect(px,py,iw,panel.yMax-52*u-py);
-                    bool boostRows = View.Sites.Campaign.Active;   // step U501: double output for coins or an ad
-                    var content = new Rect(0,0,innerWidth,names.Length*rowHeight+42*u+(boostRows?112*u:0));
+                    var clip = new Rect(px,py,iw,panel.yMax-52*u-py); var content = new Rect(0,0,iw-20*u,StocksHigh(u));   // step U707: Runtime/SuppliesPanel.cs
                     Draw(clip, ref stockScroll, 0, content.height);
-                    stockScroll = GUI.BeginScrollView(clip,stockScroll,content);
-                    for(int n=0;n<names.Length;n++)
-                    {
-                        GUI.Label(new Rect(0,n*rowHeight,innerWidth*.7f,rowHeight),names[n],label);
-                        GUI.Label(new Rect(innerWidth*.7f,n*rowHeight,innerWidth*.3f,rowHeight),values[n].ToString(),countStyle);
-                    }
-                    bool wasEnabled = GUI.enabled;
-                    GUI.enabled = wasEnabled && st.Coins>=5 && st.Wood+5<=View.Sites.StoreCap();
-                    if(GUI.Button(new Rect(0,names.Length*rowHeight+3*u,innerWidth,35*u),"5 брёвен за 5 монет",btn) && View.Sites.Campaign.BuyTimber())
-                        View.SaveNow();
-                    GUI.enabled=wasEnabled;
-                    if(boostRows)
-                    {
-                        var s0=View.Sites; float by0=names.Length*rowHeight+42*u;
-                        GUI.Label(new Rect(0,by0,innerWidth,28*u),s0.OutputBoosted ? "Двойная добыча · осталось "+Construction.LeftText(s0.OutputBoostLeft) : "Двойная добыча на 1 ч: дерево, камень, еда, доски",label);
-                        GUI.enabled = wasEnabled && s0.CanBoostOutput && st.Coins>=Construction.OutputBoostCoins;
-                        if(GUI.Button(new Rect(0,by0+30*u,innerWidth,35*u),"+1 ч за "+Construction.OutputBoostCoins+" монет"+(s0.CanBoostOutput ? s0.Campaign.CoinsShort(Construction.OutputBoostCoins) : " · уже 4 ч"),btn) && s0.BuyOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
-                        GUI.enabled = wasEnabled && s0.CanBoostOutput && s0.AdsLeft>0;
-                        if(GUI.Button(new Rect(0,by0+70*u,innerWidth,35*u),"+1 ч за рекламу · "+s0.AdsLeft+" из "+Construction.AdsPerDay,btn) && s0.AdOutputBoost()) { Toast("Двойная добыча на 1 ч",false); View.SaveNow(); }
-                        GUI.enabled=wasEnabled;
-                    }
+                    stockScroll = GUI.BeginScrollView(clip,stockScroll,content); StocksSheet(content.width,u);
                     GUI.EndScrollView();
                 }
                 else
