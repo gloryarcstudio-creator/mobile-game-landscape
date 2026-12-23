@@ -100,7 +100,7 @@ namespace TerraMir.Core
 
         // waterRot(c): toward the first water below, right, above or left of it; else a quarter turn from the cell's hash
         double WaterRot(int c) => WaterRot(land, sites, c);
-        internal static double WaterRot(LandShape land, Construction sites, int c)
+        public static double WaterRot(LandShape land, Construction sites, int c)
         {
             int i = c % land.W, j = c / land.W;
             int[] di = { 0, 1, 0, -1 }, dj = { 1, 0, -1, 0 };

@@ -991,6 +991,9 @@ namespace TerraMir
             Scenes.Add(new RopeSwings(Land, Lands, Sites, Folk, Kids) { Ripple = FishJumps.Ripple, Warm = () => jettySwim.Fine });   // step U620
             Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
+            Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
+            Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
+            Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
