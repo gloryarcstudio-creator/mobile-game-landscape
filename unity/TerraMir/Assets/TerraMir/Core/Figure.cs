@@ -35,7 +35,7 @@ namespace TerraMir.Core
         }
 
         // the scenes whose residents sit on something, and those that hold their arms up
-        static readonly HashSet<string> SEATS = new HashSet<string> { "BenchTalk", "SpoonCarver", "Knitter" }, FLOOR = new HashSet<string> { "Picnic", "TreeReader", "FishSoup" }, ARMS_UP = new HashSet<string> { "MorningExercise", "KiteFest" };
+        static readonly HashSet<string> SEATS = new HashSet<string> { "BenchTalk", "SpoonCarver", "Knitter", "FarmMilking" }, FLOOR = new HashSet<string> { "Picnic", "TreeReader", "FishSoup" }, ARMS_UP = new HashSet<string> { "MorningExercise", "KiteFest" };
         static readonly HashSet<string> BY_HAND = new HashSet<string> { "pick", "bake", "weave", "explore", "fish" };
 
         // what a resident does now: scene: the name of the scene that has it (null: none); fest, party: the festival and the housewarming go on
@@ -56,7 +56,7 @@ namespace TerraMir.Core
             }
             if (scene == null) { if (f.SitY < -.085) { s = Stance.Ground; h = Hands.Hold; } return; }   // at the cow, which is no scene of LandView's list
             h = ARMS_UP.Contains(scene) ? Hands.Up : Hands.Hold;
-            if (scene == "BikeRide" && f.SitY > .05) s = Stance.Ride; else if (SEATS.Contains(scene) && f.SitY > .05) s = Stance.Sit; else if (FLOOR.Contains(scene) && f.SitY < -.05) s = Stance.Ground;
+            if (scene == "BikeRide" && f.SitY > .05) s = Stance.Ride; else if (SEATS.Contains(scene) && f.SitY > .03) s = Stance.Sit; else if (FLOOR.Contains(scene) && f.SitY < -.05) s = Stance.Ground;
         }
 
         static readonly HashSet<int> KID_SEATS = new HashSet<int> { Kids.T_CAROUSEL, Kids.T_SEESAW, Rides.T_HORSE, Rides.T_SWINGBOAT, 33 };

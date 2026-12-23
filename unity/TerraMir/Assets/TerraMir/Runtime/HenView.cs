@@ -3425,7 +3425,7 @@ namespace TerraMir
                 scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
                 foreach (var p in scene.Parts)
                 {
-                    if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh)) continue;
+                    if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }

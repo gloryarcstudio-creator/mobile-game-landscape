@@ -95,7 +95,7 @@ namespace TerraMir.Tests
         public void ItKnowsTheScenesByName()
         {
             foreach (string field in new[] { "SEATS", "FLOOR", "ARMS_UP" })
-                foreach (string s in (HashSet<string>)typeof(Figure).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null)) Assert.IsTrue(Doings.SCENE.ContainsKey(s), s);
+                foreach (string s in (HashSet<string>)typeof(Figure).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null)) Assert.IsTrue(typeof(ResidentScene).IsAssignableFrom(typeof(Figure).Assembly.GetType("TerraMir.Core." + s)), s);   // not Doings.SCENE: a scene with words of its own (FarmMilking) is not in it
         }
 
         [Test]

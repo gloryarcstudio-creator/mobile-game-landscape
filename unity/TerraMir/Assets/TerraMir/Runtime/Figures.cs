@@ -36,6 +36,29 @@ namespace TerraMir
             get { while (all.Count <= k) { var o = Figure.Of(all.Count, children); all.Add(new Figure()); kinds.Add(o); looks.Add(new[] { Lin(o.Skin), Lin(o.HairCol), Lin(o.Legs) }); } return all[k]; }
         }
 
+        // step U726: a hand that holds a thing goes to it and stays there; the arm is stretched a little, or shortened, to reach it
+        sealed class Grasp { public float K; public Vector3 At; }
+        readonly List<Grasp> grasps = new List<Grasp>();
+        // the right hand's and the left hand's places of the k-th person, from the feet, turned as they are (null: that hand is free); before Add
+        public void Hold(int k, Grips.At? right, Grips.At? left, float dt)
+        {
+            while (grasps.Count < k * 2 + 2) grasps.Add(new Grasp());
+            for (int q = 0; q < 2; q++)
+            {
+                var g = grasps[k * 2 + q]; var to = q == 0 ? right : left; if (!(to is Grips.At p)) { g.K = Mathf.Max(0, g.K - dt * 5); continue; }
+                var at = new Vector3((float)p.X, (float)p.Y, -(float)p.Z); g.At = g.K <= 0 ? at : Vector3.Lerp(g.At, at, Mathf.Min(1, dt * 16)); g.K = Mathf.Min(1, g.K + dt * 5);
+            }
+        }
+
+        // the arm a (from the shoulder s of the body) turned and stretched to the hand's place
+        static Matrix4x4 Reach(in Matrix4x4 a, Vector3 s, Grasp g, out Matrix4x4 end)
+        {
+            const float LONG = (float)FigureShape.ARM; Vector3 free = a.MultiplyPoint3x4(new Vector3(0, -LONG, 0)), to = Vector3.Lerp(free, g.At, g.K * g.K * (3 - 2 * g.K)), way = to - s; float far = Mathf.Max(way.magnitude, .02f), size = Mathf.Max(far, LONG * .72f) / LONG;
+            Vector3 y = way * (-1 / far), x = Vector3.right - y * y.x; x = x.sqrMagnitude > .01f ? x.normalized : Vector3.Cross(y, Vector3.forward).normalized; var z = Vector3.Cross(x, y); var m = Matrix4x4.identity;
+            m.m00 = x.x; m.m10 = x.y; m.m20 = x.z; m.m01 = y.x; m.m11 = y.y; m.m21 = y.z; m.m02 = z.x; m.m12 = z.y; m.m22 = z.z; m.m03 = s.x; m.m13 = s.y; m.m23 = s.z;
+            end = m * Matrix4x4.Translate(new Vector3(0, -LONG * (size - 1), 0)); m.m01 *= size; m.m11 *= size; m.m21 *= size; return m;
+        }
+
         // body, top: where the page draws the body and the head
         public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour)
         {
@@ -45,7 +68,8 @@ namespace TerraMir
             for (int q = -1; q <= 1; q += 2)
             {
                 leg.Add(body * At(q * FigureShape.HIP_X, FigureShape.HIP_Y + f.Hip, q < 0 ? f.LegL : f.LegR, 0), c[2]);
-                var a = body * At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out + (q > 0 ? f.Swing : 0)); arm.Add(a, cloth); hand.Add(a, c[0]);
+                var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out + (q > 0 ? f.Swing : 0)); var g = grasps.Count > k * 2 + 1 ? grasps[k * 2 + (q < 0 ? 0 : 1)] : null; var end = a;
+                if (g != null && g.K > 0) a = Reach(a, new Vector3(q * (float)FigureShape.ARM_X, (float)FigureShape.ARM_Y, 0), g, out end); arm.Add(body * a, cloth); hand.Add(body * end, c[0]);
             }
         }
         // a limb hanging from a point of the body, swung forward and out to the side (z is mirrored, see LandView.ToWorld)

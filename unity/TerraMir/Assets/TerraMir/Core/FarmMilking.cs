@@ -96,7 +96,8 @@ namespace TerraMir.Core
         {
             var f = F; U += dt; double e = U, k = Math.Min(1, e / .5), sk = k * k * (3 - 2 * k);
             f.X = Sx + (ax - Sx) * sk; f.Z = Sz + (az - Sz) * sk; f.Rot = face; f.SitY = -.1 * sk; f.RotX = e > .6 && e < 14.4 ? .28 : 0;
-            Hide(); Stool.Add(M4.Yxz(f.X - Math.Sin(face) * .07 + TerraMath.Wdx(f.X, f.Z), land.StandY(f.X, f.Z), f.Z - Math.Cos(face) * .07 + TerraMath.Wdz(f.X, f.Z), 0, face, 0));
+            bool legs = land.ArtRevision >= 455; double back = .07; if (legs) { f.X += Math.Sin(face) * .05 * sk; f.Z += Math.Cos(face) * .05 * sk; f.SitY = .035 * sk; back = 0; }   // step U726: people with legs sit on a low stool, a little nearer
+            var seat = M4.Yxz(f.X - Math.Sin(face) * back + TerraMath.Wdx(f.X, f.Z), land.StandY(f.X, f.Z), f.Z - Math.Cos(face) * back + TerraMath.Wdz(f.X, f.Z), 0, face, 0); Hide(); Stool.Add(legs ? M4.Mul(seat, M4.S(1, .55, 1)) : seat);
             double px = qx + TerraMath.Wdx(qx, qz), pz = qz + TerraMath.Wdz(qx, qz), py = land.StandY(qx, qz); Pail.Add(M4.Yxz(px, py, pz, 0, face, 0));
             int teat = 0;
             if (e > .8 && e < 14.2)
