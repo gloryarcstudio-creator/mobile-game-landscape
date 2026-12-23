@@ -1,0 +1,92 @@
+// Step U740: the dandelions of the meadow. The page's clock is a white ball on a stick with three boards for leaves; here it is a head of small parachutes one can see between, on a stem that
+// leans a little, over a rosette of toothed leaves. Runtime/BuildingView takes these shapes in place of the exported ones; the sizes are the same, so that Core/Dandelions needs no change.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static class Blooms
+    {
+        public const string CLOCK = "rs_dn_clock", STEM = "rs_dn_stem", YELLOW = "rs_dn_yellow", SEED = "rs_dn_seed";
+        public const double TOP = .15, R = .048;       // where the middle of the clock is, how wide
+        const int SEEDS = 64, LEAVES = 7;
+        public static bool Is(string type) => type == CLOCK || type == STEM || type == YELLOW || type == SEED;
+
+        // corners (three numbers each), their light and colour (linear), and the triangles, which look outward
+        public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            if (type == CLOCK) Clock(pos, nor, col, tri); else if (type == STEM) Stem(pos, nor, col, tri); else if (type == YELLOW) Yellow(pos, nor, col, tri); else if (type == SEED) Seed(pos, nor, col, tri); else return false; return true;
+        }
+
+        static int Corner(List<double> pos, List<double> nor, List<double> col, double x, double y, double z, double nx, double ny, double nz, double[] c, double light = 1)
+        {
+            double l = Math.Sqrt(nx * nx + ny * ny + nz * nz); pos.Add(x); pos.Add(y); pos.Add(z); nor.Add(nx / l); nor.Add(ny / l); nor.Add(nz / l); for (int q = 0; q < 3; q++) col.Add(Math.Min(1, c[q] * light)); return pos.Count / 3 - 1;
+        }
+        static void Both(List<int> tri, int a, int b, int c) { tri.Add(a); tri.Add(b); tri.Add(c); tri.Add(a); tri.Add(c); tri.Add(b); }
+
+        // a point of a ball, evenly spread
+        static double[] Way(int k, int n) { double y = 1 - 2 * (k + .5) / n, r = Math.Sqrt(1 - y * y), a = k * 2.399963; return new[] { r * Math.Cos(a), y, r * Math.Sin(a) }; }
+
+        static readonly double[] WHITE = { .96, .96, .93 }, CORE = { .52, .50, .36 }, LEAF = { .13, .36, .045 }, STALK = { .30, .50, .14 }, GOLD = { 1, .66, .02 };
+
+        static void Clock(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            Ball(pos, nor, col, tri, TOP, .017, CORE);
+            for (int k = 0; k < SEEDS; k++)
+            {
+                var d = Way(k, SEEDS); double turn = k * 1.7, size = R * .40, thin = R * .074; var u = Math.Abs(d[1]) < .9 ? new[] { -d[2], 0, d[0] } : new[] { 0, d[2], -d[1] }; double l = Math.Sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]); for (int q = 0; q < 3; q++) u[q] /= l; var v = new[] { d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0] };
+                double far = R * (.88 + .12 * ((k * 7) % 5) / 4), shade = .90 + .10 * (d[1] * .5 + .5);
+                int Put(double out1, double x, double y, double light) => Corner(pos, nor, col, d[0] * out1 + u[0] * x + v[0] * y, TOP + d[1] * out1 + u[1] * x + v[1] * y, d[2] * out1 + u[2] * x + v[2] * y, d[0] * .7, d[1] * .7 + .8, d[2] * .7, WHITE, light);
+                for (int i = 0; i < 3; i++)                                     // the three rays of its parachute
+                {
+                    double a = turn + i * Math.PI * 2 / 3, x = Math.Cos(a), y = Math.Sin(a); Both(tri, Put(far, -y * thin - x * thin, x * thin - y * thin, shade), Put(far, y * thin - x * thin, -x * thin - y * thin, shade), Put(far * 1.04, x * size, y * size, shade));
+                }
+                if (k % 3 == 0) Both(tri, Put(R * .3, 0, 0, .5), Put(far, -thin, 0, .8), Put(far, thin, 0, .8));       // the beam below some of them
+            }
+        }
+
+        static void Ball(List<double> pos, List<double> nor, List<double> col, List<int> tri, double y0, double r, double[] c)
+        {
+            const int N = 6, M = 3; int first = pos.Count / 3; for (int j = 0; j <= M; j++) for (int i = 0; i < N; i++) { double b = Math.PI * j / M, a = Math.PI * 2 * i / N, x = Math.Sin(b) * Math.Cos(a), y = Math.Cos(b), z = Math.Sin(b) * Math.Sin(a); Corner(pos, nor, col, x * r, y0 + y * r, z * r, x, y, z, c); }
+            for (int j = 0; j < M; j++) for (int i = 0; i < N; i++) { int a = first + j * N + i, b = first + j * N + (i + 1) % N; if (j > 0) { tri.Add(a); tri.Add(b); tri.Add(a + N); } if (j < M - 1) { tri.Add(b); tri.Add(b + N); tri.Add(a + N); } }
+        }
+
+        static void Stem(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            const int SIDES = 4, RINGS = 4; int first = pos.Count / 3;
+            for (int j = 0; j < RINGS; j++) { double t = j / (RINGS - 1.0), lean = .010 * Math.Sin(t * Math.PI), r = .0055 - .0015 * t; for (int i = 0; i < SIDES; i++) { double a = Math.PI * 2 * i / SIDES; Corner(pos, nor, col, lean + Math.Cos(a) * r, t * (TOP - .012), Math.Sin(a) * r, Math.Cos(a), .3, Math.Sin(a), STALK, .7 + .4 * t); } }
+            for (int j = 0; j + 1 < RINGS; j++) for (int i = 0; i < SIDES; i++) { int a = first + j * SIDES + i, b = first + j * SIDES + (i + 1) % SIDES; tri.Add(a); tri.Add(a + SIDES); tri.Add(b); tri.Add(b); tri.Add(a + SIDES); tri.Add(b + SIDES); }
+            for (int k = 0; k < LEAVES; k++)                                    // toothed leaves, which rise and hang over
+            {
+                double a = Math.PI * 2 * k / LEAVES + .5 * Math.Sin(k * 2.7), cos = Math.Cos(a), sin = Math.Sin(a), l = .082 + .026 * ((k * 3) % 4) / 3; double[] on = { .06, .34, .46, .66, .76, 1 }, wide = { .0035, .0125, .0075, .0155, .0085, 0 }; int[] left = new int[6], right = new int[6]; int mid = -1, was = -1;
+                for (int i = 0; i < 6; i++)
+                {
+                    double t = on[i], x = t * l, y = .006 + .034 * Math.Sin(t * Math.PI * .92) * (l / .1), w = wide[i], light = .80 + .75 * t; was = mid; mid = Corner(pos, nor, col, cos * x, y - .003 * (w > 0 ? 1 : 0), sin * x, cos * .25, 1, sin * .25, LEAF, light * .86);
+                    left[i] = Corner(pos, nor, col, cos * x - sin * w, y + .002, sin * x + cos * w, cos * .25 - sin * .3, 1, sin * .25 + cos * .3, LEAF, light); right[i] = Corner(pos, nor, col, cos * x + sin * w, y + .002, sin * x - cos * w, cos * .25 + sin * .3, 1, sin * .25 - cos * .3, LEAF, light);
+                    if (i == 0) continue; Both(tri, was, left[i - 1], left[i]); Both(tri, was, left[i], mid); Both(tri, was, right[i], right[i - 1]); Both(tri, was, mid, right[i]);
+                }
+            }
+        }
+
+        // one of its parachutes on the wind: rays that rise a little, and the beam with the seed
+        static void Seed(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            const double Y = .019, L = .018, W = .0016; const int RAYS = 7; int mid = Corner(pos, nor, col, 0, Y, 0, 0, 1, 0, WHITE);
+            for (int k = 0; k < RAYS; k++) { double a = Math.PI * 2 * k / RAYS, x = Math.Cos(a), z = Math.Sin(a); Both(tri, Corner(pos, nor, col, -z * W, Y, x * W, 0, 1, 0, WHITE), Corner(pos, nor, col, x * L, Y + .005, z * L, 0, 1, 0, WHITE), Corner(pos, nor, col, z * W, Y, -x * W, 0, 1, 0, WHITE)); }
+            Both(tri, mid, Corner(pos, nor, col, -W * .8, 0, 0, 0, 1, 0, CORE), Corner(pos, nor, col, W * .8, 0, 0, 0, 1, 0, CORE));
+        }
+
+        static void Yellow(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            for (int ring = 0; ring < 3; ring++)
+            {
+                int n = 11 - ring * 3; double r = .030 - .008 * ring, up = .004 + .006 * ring, y0 = TOP - .014 + .003 * ring;
+                for (int k = 0; k < n; k++)
+                {
+                    double a = Math.PI * 2 * (k + ring * .5) / n, w = Math.PI / n * .95; int m = Corner(pos, nor, col, 0, y0, 0, 0, 1, 0, GOLD, .72), p = Corner(pos, nor, col, Math.Cos(a - w) * r * .8, y0 + up * .8, Math.Sin(a - w) * r * .8, Math.Cos(a) * .4, 1, Math.Sin(a) * .4, GOLD, .92), t = Corner(pos, nor, col, Math.Cos(a) * r, y0 + up, Math.Sin(a) * r, Math.Cos(a) * .4, 1, Math.Sin(a) * .4, GOLD), q = Corner(pos, nor, col, Math.Cos(a + w) * r * .8, y0 + up * .8, Math.Sin(a + w) * r * .8, Math.Cos(a) * .4, 1, Math.Sin(a) * .4, GOLD, .92);
+                    Both(tri, m, p, t); Both(tri, m, t, q);
+                }
+            }
+        }
+    }
+}
