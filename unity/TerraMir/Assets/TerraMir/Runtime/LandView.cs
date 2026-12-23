@@ -1004,6 +1004,12 @@ namespace TerraMir
             Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             Scenes.Add(new AppleTrees(Land, Lands, Sites, Folk));   // step U654
+            Scenes.Add(new SheepShearing(Land, Lands, Sites, Folk, Flock));   // step U655
+            Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U656
+            Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U658
+            Scenes.Add(new WattleFence(Land, Lands, Sites, Folk));   // step U659
+            Scenes.Add(new BedDigging(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U660
+            Scenes.Add(new PotatoDigging(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U661
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
             Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
@@ -1017,6 +1023,7 @@ namespace TerraMir
             SiteView seen = null; SiteView houses() => seen != null ? seen : seen = GetComponent<SiteView>();   // it draws the houses; added after this view
             Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U649
             Scenes.Add(new WindowWasher(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b) });   // step U650
+            Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b) });   // step U657
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null });   // step U651
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);

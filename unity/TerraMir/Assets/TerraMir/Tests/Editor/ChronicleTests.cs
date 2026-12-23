@@ -19,7 +19,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheTexts()
         {
-            var t = Texts(); Assert.AreEqual(t.k.Length, t.t.Length); Assert.AreEqual(557, t.k.Length); CollectionAssert.AllItemsAreUnique(t.k);
+            var t = Texts(); Assert.AreEqual(t.k.Length, t.t.Length); Assert.AreEqual(564, t.k.Length); CollectionAssert.AllItemsAreUnique(t.k);
             foreach (var s in t.t) { Assert.IsNotEmpty(s); Assert.IsFalse(s.EndsWith("."), s); }
             foreach (var k in new[] { "hw1", "moon1", "obs10", "obsAll", "tel1", Kids.TEL_CHRON, BedWatering.CHRON, "water1", "land1", "land8", "b:house", "b:nhall" }) CollectionAssert.Contains(t.k, k);
         }

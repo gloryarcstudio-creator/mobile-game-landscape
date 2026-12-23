@@ -410,7 +410,7 @@ namespace TerraMir
         readonly Matrix4x4[] sqM = new Matrix4x4[Squirrels.N];
         readonly Matrix4x4[] doveM = new Matrix4x4[Pigeons.N];
         readonly Matrix4x4[] duckM = new Matrix4x4[Ducks.N];
-        readonly Matrix4x4[] sheepM = new Matrix4x4[Flock.N];
+        readonly Matrix4x4[] sheepM = new Matrix4x4[Flock.N], shornM = new Matrix4x4[Flock.N];
         readonly Matrix4x4[] catM = new Matrix4x4[Cats.N], catTM = new Matrix4x4[Cats.N];
         readonly Vector4[] catC = new Vector4[Cats.N];
         MaterialPropertyBlock catProps;
@@ -9845,15 +9845,17 @@ namespace TerraMir
             var flock = View.Flock;
             if (flock == null || sheepMesh == null) return;
             flock.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            int n = 0;
+            int n = 0, bare = 0; sceneMesh.TryGetValue("rs_sh_sheep", out var shorn);
             foreach (var h in flock.List)
             {
                 if (h.B == null || !h.Ok) continue;
                 flock.Pose(h, out double x, out double y, out double z);
                 var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
-                sheepM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
+                var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
+                if (h.Shorn > 0 && shorn != null) shornM[bare++] = at; else sheepM[n++] = at;   // without its wool (step U655)
             }
             if (n > 0) Draws.Instanced(sheepMesh, 0, mat, sheepM, n, null, ShadowCastingMode.On, true);
+            if (bare > 0) Draws.Instanced(shorn, 0, mat, shornM, bare, null, ShadowCastingMode.On, true);
         }
 
         // updateCats' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0) (step U523: while hunting the butterfly (ht, rot + ht[5], 0), its height times ht[2]), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the

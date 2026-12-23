@@ -1,8 +1,8 @@
 // The sheep by the weaver's and the farms (step U147), the prototype's updateSheep: ten sheep, three at the weaver's and two
 // at each farm (homeOut every 2 s over the finished buildings, the weaver's first: a sheep keeps its home while it stands, the
 // others take one with room). A sheep comes out on free level ground in the 6 × 6 cells round its home, grazes (its head down
-// while the slow wave is up) and now and then ambles (.32 a second) to a spot within 2.2. Shearing (shorn sheep, v100) is not
-// ported. Mood only: not saved.
+// while the slow wave is up) and now and then ambles (.32 a second) to a spot within 2.2. Shearing is
+// Core/SheepShearing (step U655). Mood only: not saved.
 using System;
 using System.Collections.Generic;
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         public double X, Z, Tx, Tz, Wait, Rot, Ph, Grow, Tl;   // tl: the head's tilt (rotation.x)
         public bool Ok;
         public double Y;                      // this frame's bob
+        public double Shorn;                  // h.shorn: shorn just now 1, 0 when its wool has grown back (step U655, Core/SheepShearing)
     }
 
     public sealed class Flock

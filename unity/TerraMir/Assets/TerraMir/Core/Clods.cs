@@ -71,6 +71,12 @@ namespace TerraMir.Core
             Live = Math.Max(Live, .7);
         }
 
+        // one bit of a resident's work (step U656: a chip of wood), as the scene throws it
+        public void Bit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int colour)
+        {
+            var pt = Next(); pt.X = x; pt.Y = y; pt.Z = z; pt.Vx = vx; pt.Vy = vy; pt.Vz = vz; pt.A = 0; pt.L = life; pt.S = size; pt.Col = colour; Live = Math.Max(Live, 1);
+        }
+
         // updateClods(dt): false when none is flying
         public bool Update(double dt)
         {
