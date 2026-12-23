@@ -508,6 +508,7 @@ namespace TerraMir
             if (json == null) { Debug.LogError("TerraMir: Resources/TerraMir/world.json is missing"); enabled = false; return; }
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
+            BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
             if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land);
             Surface.RebuildAll();

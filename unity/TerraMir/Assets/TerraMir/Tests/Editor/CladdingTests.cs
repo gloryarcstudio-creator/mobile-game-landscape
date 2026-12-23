@@ -16,9 +16,10 @@ namespace TerraMir.Tests
         [TestCase(0x7d6aa8, .7, Cladding.TILES)] [TestCase(0x6f7f86, .7, Cladding.TILES)] [TestCase(0x7f5a3c, .7, Cladding.TILES)] [TestCase(0x5a6370, .6, Cladding.TILES)] [TestCase(0x4f7d5a, .7, Cladding.TILES)] [TestCase(0x6f9a62, .7, Cladding.TILES)]
         [TestCase(0xd9b65a, .7, Cladding.THATCH)] [TestCase(0xc2a462, .7, Cladding.THATCH)] [TestCase(0xa07a55, 0, Cladding.BOARDS)] [TestCase(0xa5503a, 0, Cladding.BOARDS)] [TestCase(0x8f5f36, .8, Cladding.BOARDS)] [TestCase(0xe6ca93, 0, Cladding.BOARDS)]
         [TestCase(0xefe4cf, 0, Cladding.PLASTER)] [TestCase(0xf3efe6, 0, Cladding.PAINTED)] [TestCase(0xc8553d, 0, Cladding.PAINTED)] [TestCase(0xb7bcb6, 0, Cladding.STONE)] [TestCase(0xaaa597, 0, Cladding.STONE)] [TestCase(0x8f8a7e, 1, Cladding.FLAGS)] [TestCase(0xb9b4a4, .5, Cladding.FLAGS)]
-        [TestCase(0x9cbfcc, 0, Cladding.SIDING)] [TestCase(0x8fbf5a, 0, Cladding.LEAVES)] [TestCase(0xd9c25a, 0, Cladding.THATCH)] [TestCase(0x86b552, .5, Cladding.LEAVES)] [TestCase(0x4f86c6, 0, Cladding.CLOTH)] [TestCase(0xe8e2f0, 0, Cladding.CLOTH)] [TestCase(0xe8dcc0, .6, Cladding.NONE)]
+        [TestCase(0x9cbfcc, 0, Cladding.SIDING)] [TestCase(0x8fbf5a, 0, Cladding.LEAVES)] [TestCase(0xd9c25a, 0, Cladding.THATCH)] [TestCase(0x86b552, .5, Cladding.LEAVES)] [TestCase(0x4f86c6, 0, Cladding.CLOTH)] [TestCase(0xe8e2f0, 0, Cladding.CLOTH)] [TestCase(0xe8dcc0, .6, Cladding.CLOTH)] [TestCase(0x7f5a3c, .3, Cladding.BOARDS)]
         public void EachColourHasItsStuff(int rgb, double up, int want)
         {
+            if (rgb == 0xe8dcc0) Assert.AreEqual(Cladding.NONE, Of(rgb, up, .4, .3), "a clay oven, not a tent");
             Assert.AreEqual(want, Of(rgb, up)); Assert.AreEqual(Cladding.NONE, Of(rgb, up, .1, .1), "too small"); Assert.AreEqual(Cladding.NONE, Of(rgb, up, 1, .03), "too thin"); Assert.AreEqual(Cladding.NONE, Of(rgb, -.9), "from below");
         }
 

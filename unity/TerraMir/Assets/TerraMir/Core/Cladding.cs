@@ -21,13 +21,14 @@ namespace TerraMir.Core
         // tree's crown and whose white is paper or linen (step U695)
         public static int Of(double r, double g, double b, double up, double wide, double high, bool little = false)
         {
-            double big = Math.Max(wide, high), small = Math.Min(wide, high); if (big < .2 || small < .065) return NONE;
+            double big = Math.Max(wide, high), small = Math.Min(wide, high); if (big < .12 || small < .04) return NONE;
             double v = Math.Max(r, Math.Max(g, b)), d = v - Math.Min(r, Math.Min(g, b)), s = v > 0 ? d / v : 0, h = d <= 0 ? 0 : v == r ? 60 * ((g - b) / d) : v == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (h < 0) h += 360;
             bool wood = h >= 4 && h <= 46 && s > .27 && v < (h < 18 ? .7 : .92), straw = h > 38 && h < 64 && s > .46 && v > .7, leaf = h >= 62 && h <= 118 && s > .42, grey = s < .2 && v < .82, warm = h > 25 && h < 80;
+            if ((big < .2 || small < .065) && !leaf) return NONE;   // the crown of a little tree has small faces
             if (little) { if (h >= 62 && h <= 172 && s > .25) return LEAVES; if (s < .14 && v > .72) return NONE; }
             if (up < -.25) return NONE;
             if (up > .93) return straw ? THATCH : leaf ? big > 1.3 ? NONE : LEAVES : wood && !(big > 1.8 && v > .6) ? BOARDS : s < .36 && (v < .8 || !little && warm && s > .12 && v < .92 && big > .5) ? FLAGS : NONE;
-            if (up > .2) return straw ? THATCH : leaf ? LEAVES : s < .3 && v > .75 && warm ? NONE : grey && (warm || s < .05) ? FLAGS : wood && (v > .75 || small < .3 || s > .6 && h > 20) ? BOARDS : TILES;   // sawn boards, steps and ramps
+            if (up > .2) return straw ? THATCH : leaf ? LEAVES : s < .3 && v > .75 && warm ? big > .9 ? CLOTH : NONE : grey && (warm || s < .05) ? FLAGS : wood && (v > .75 || small < .3 || s > .6 && h > 20 || up < .4) ? BOARDS : TILES;   // a tent; sawn boards, steps, ramps and props
             return straw ? THATCH : leaf ? LEAVES : wood ? BOARDS : grey && s < .12 ? STONE : h > 170 && h < 230 && s < .3 ? SIDING : h > 230 && h < 330 || s > .35 && !(h < 18 && v < .82) ? CLOTH : s < .12 || h < 18 && s > .5 ? PAINTED : PLASTER;
         }
 

@@ -47,7 +47,7 @@ namespace TerraMir
                 // the export's names and sizes of the boat (neighborBoat), its crates and the mended boardwalk
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
-                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma);
+                go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
                 if (clad != null) SiteView.Clad(go.GetComponent<MeshFilter>().sharedMesh, gamma);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
@@ -71,8 +71,18 @@ namespace TerraMir
             UpdateVisible();
         }
 
-        // world positions baked in, z mirrored, triangle order turned round, one normal per triangle
-        public static Mesh ToMesh(BuildingMesh b, bool gamma)
+        // step U696: soft light on what is round (Core/Creases); LandView turns it on for the U455 island
+        public static bool Soft;
+        internal const double ROOF = .9;               // a longer face of a building is the slope of a roof or a wall: it keeps its own light
+        internal static void Soften(Vector3[] v, Vector3[] nr, int n, double angle, double most = double.MaxValue)
+        {
+            var p = new float[n * 3]; var q = new float[n * 3];
+            for (int k = 0; k < n; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = v[k].z; q[k * 3] = nr[k].x; q[k * 3 + 1] = nr[k].y; q[k * 3 + 2] = nr[k].z; }
+            Creases.Soften(p, q, angle, most); for (int k = 0; k < n; k++) nr[k] = new Vector3(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]);
+        }
+
+        // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
+        public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
@@ -90,6 +100,7 @@ namespace TerraMir
                 f = f.sqrMagnitude > 0 ? f.normalized : Vector3.up;
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
+            if (Soft) Soften(v, nr, n - n % 3, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE, most);
             var m = new Mesh { name = "Building " + b.Type };
             if (n > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
@@ -115,6 +126,7 @@ namespace TerraMir
                 f = f.sqrMagnitude > 0 ? f.normalized : Vector3.up;
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
+            if (Soft) Soften(v, nr, n - n % 3, Creases.ANGLE, ROOF);
             var m = new Mesh { name = "Boat " + b.Type };
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
