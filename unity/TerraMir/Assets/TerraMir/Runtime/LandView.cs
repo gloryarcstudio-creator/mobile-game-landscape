@@ -970,6 +970,7 @@ namespace TerraMir
             Scenes.Add(new Kupala(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Will = () => Sites.Hall != null && Sites.Hall.Done && (Sites.Campaign.Active ? Sites.Campaign.Stage >= 1 : Folk.Journal != null && Folk.Journal.GoalIdx() >= 3) });   // step U605
             Scenes.Add(new Haymaking(Land, Lands, Sites, Folk));   // step U606
             Scenes.Add(new BeeSwarm(Land, Lands, Sites, Folk) { Hives = () => Bees.Hives });   // step U607
+            Scenes.Add(new HiveKeeper(Land, Lands, Sites, Folk) { Hives = () => Bees.Hives, Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U608
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
