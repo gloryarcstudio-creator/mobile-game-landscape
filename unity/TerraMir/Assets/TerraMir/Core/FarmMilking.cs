@@ -50,7 +50,7 @@ namespace TerraMir.Core
                 if (rooms.Count == 0) continue;
                 Folk.Person f = null; double fd = 30; foreach (var p in folk.People) { if (!folk.SceneFree(p)) continue; double d = Hyp(p.X - h.X, p.Z - h.Z); if (d < fd) { fd = d; f = p; } }
                 if (f == null) return false;
-                var way = folk.BfsPath(folk.CellOf(f), x => rooms.ContainsKey(x)); if (way == null || way.Count > 40) continue;
+                var way = folk.Search(folk.CellOf(f), x => rooms.ContainsKey(x), land.Idx((int)h.X, (int)h.Z), 6); if (way == null || way.Count > 40) continue;
                 if (!rooms.TryGetValue(way.Count > 0 ? way[way.Count - 1] : folk.CellOf(f), out var room)) continue;
                 Cow = h; Mx = room.C % land.W + .5; Mz = room.C / land.W + .5; Lvl = 0; h.Milk = 1; h.Tx = room.Tx; h.Tz = room.Tz; Call(f, way, room.C); return true;
             }

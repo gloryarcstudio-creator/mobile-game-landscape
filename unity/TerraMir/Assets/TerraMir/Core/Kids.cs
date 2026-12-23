@@ -265,7 +265,7 @@ namespace TerraMir.Core
         // kidGo(h, goal, next, max)
         bool Go(Kid h, Func<int, bool> goal, string next, int max)
         {
-            var p = folk.BfsPath(CellAt(h.X, h.Z), goal);
+            var p = folk.BfsPath(CellAt(h.X, h.Z), goal, folk.Steps(max));
             if (p == null || p.Count > max) return false;
             h.Path = folk.Ways != null ? folk.Ways.Pull(h.X, h.Z, CellAt(h.X, h.Z), p) : p; h.Pi = 0; h.Next = next; h.St = "walk";
             return true;

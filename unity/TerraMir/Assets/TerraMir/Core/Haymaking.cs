@@ -34,7 +34,7 @@ namespace TerraMir.Core
         public override bool Wander(Folk.Person f)   // seekHay
         {
             if (EveNow > .5 || Wet > .3 || Rand() >= .1 || Goers.Count >= 2 || Hays.Count >= 28) return false;
-            var p = folk.BfsPath(folk.CellOf(f), Open); if (p == null || p.Count < 2 || p.Count > 14) return false;
+            var p = folk.BfsPath(folk.CellOf(f), Open, folk.Steps(14)); if (p == null || p.Count < 2 || p.Count > 14) return false;
             SetOut(new Goer(), f, p); return true;
         }
 

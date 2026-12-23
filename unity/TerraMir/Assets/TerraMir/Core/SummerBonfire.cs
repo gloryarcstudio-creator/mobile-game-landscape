@@ -56,7 +56,7 @@ namespace TerraMir.Core
         public override bool Wander(Folk.Person f)   // seekDec
         {
             if (!Shown || Rand() >= (EveNow > .35 ? .55 : 0) || Goers.Count >= ROUND) return false;
-            var way = folk.BfsPath(folk.CellOf(f), c => Near(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2 && Empty(c)); if (way == null || way.Count > 18) return false;
+            var way = folk.BfsPath(folk.CellOf(f), c => Near(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2 && Empty(c), folk.Steps(18)); if (way == null || way.Count > 18) return false;
             SetOut(new Goer(), f, way); return true;
         }
         protected override bool Settle(Goer g)

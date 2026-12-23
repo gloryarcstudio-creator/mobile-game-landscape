@@ -365,7 +365,7 @@ namespace TerraMir.Core
             foreach (var f in People)
             {
                 if (f.Role != null || f.JobKind != null || f.CarryR != null || f.State != "idle" || f.Hw || f.Rest) continue;
-                var path = BfsPath(CellOf(f), c => Sites.InRing(c, pier));
+                var path = Search(CellOf(f), c => Sites.InRing(c, pier), land.Idx(pier.I, pier.J), RING);
                 if (path == null) continue;
                 f.JobKind = "bayCargo"; Go(f, path, "bayCargo");
                 return;
@@ -442,8 +442,8 @@ namespace TerraMir.Core
             int c0 = CellOf(f);
             foreach (var h in hs)
             {
-                var p = BfsPath(c0, x => FestNear(land, h, x, true));
-                if (p == null || p.Count > 26) p = BfsPath(c0, x => FestNear(land, h, x, false));
+                var p = BfsPath(c0, x => FestNear(land, h, x, true), Steps(26));
+                if (p == null || p.Count > 26) p = BfsPath(c0, x => FestNear(land, h, x, false), Steps(26));
                 if (p != null && p.Count <= 26) { f.FN = h == nb; Go(f, p, "fest"); return true; }
             }
             return false;
@@ -478,8 +478,8 @@ namespace TerraMir.Core
             {
                 if (n >= 4) break;
                 int c0 = CellOf(f);
-                var p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, true) && land.Heights[x] >= 2);
-                if (p == null || p.Count > 30) p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, false) && land.Heights[x] >= 2);
+                var p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, true) && land.Heights[x] >= 2, Steps(30));
+                if (p == null || p.Count > 30) p = BfsPath(c0, x => !taken.Contains(x) && FestNear(land, b, x, false) && land.Heights[x] >= 2, Steps(30));
                 if (p == null || p.Count > 30) continue;
                 taken.Add(p.Count > 0 ? p[p.Count - 1] : c0);
                 Go(f, p, "hw"); n++;
@@ -667,13 +667,28 @@ namespace TerraMir.Core
             return p;
         }
 
+        // The most a way of n steps costs: a search for no more than n may end there (step U687)
+        public double Steps(int n) => n * (Ways != null ? 5 + Wayfinder.AROUND : 5);
+        // BfsPath for a goal known to be within r cells of cell at, each way (at < 0: anywhere). A search that finds nothing goes over all the land one
+        // can walk to, and the residents at leisure asked for one every second or so: for a mark to clear, a free seat. So first the cells there are
+        // looked at, and with Zones whether anything in them can be reached. The answer is the same (step U687).
+        public List<int> Search(int s, Func<int, bool> goal, int at, int r)
+        {
+            int w = land.W, i0 = 0, i1 = w - 1, j0 = 0, j1 = land.H - 1;
+            if (at >= 0) { i0 = Math.Max(0, at % w - r); i1 = Math.Min(w - 1, at % w + r); j0 = Math.Max(0, at / w - r); j1 = Math.Min(land.H - 1, at / w + r); }
+            for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++) { int c = j * w + i; if (goal(c) && (c == s || !Zones || Reaches(s, c))) return BfsPath(s, goal); }
+            return null;
+        }
+        const int RING = 4;                            // a building with the cells round it, from its first cell
+
         // The way to one cell. The game's land goes in steps, and most of the scenes' tries for a place ended after searching everything a resident
         // can reach for a cell it cannot; with Zones on (the game; off as on the page) the cells are first told apart by the piece of land they
         // are on (step U676). The answer is the same.
         public bool Zones;
         // most: a way of more steps is of no use to who asks and need not be found (with Zones; null then)
         public List<int> PathTo(int s, int goal, int most = int.MaxValue) =>
-            Zones && s != goal && !Reaches(s, goal) ? null : BfsPath(s, x => x == goal, Zones && most < 1000 ? most * 5.0 : double.MaxValue);
+            Zones && s != goal && !Reaches(s, goal) ? null : BfsPath(s, x => x == goal, Zones && most < 1000 ? Steps(most) : double.MaxValue);
         int[] zone; double clock, zoneAt = -1e9; int zoneSites, zoneStairs, zoneBridges;
         readonly List<int> zoneQ = new List<int>();
         bool Enters(int c) => Walkable(c) && land.Bld[c] == 0 && !lands.Hidden(c);
@@ -755,7 +770,7 @@ namespace TerraMir.Core
                 foreach (var b in Sites.List)
                 {
                     if (b.Done || b.LocalCrew || b.Nb >= 1) continue;
-                    var p = BfsPath(c, x => Sites.InRing(x, b));
+                    var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
                     if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
                 }
             if (f.Role != null)
@@ -765,16 +780,16 @@ namespace TerraMir.Core
                 if (FullOf(b.T) && !f.Load) return false;
                 int far = b.T == "lumber" || b.T == "gather" ? 10 : 7, w = land.W;
                 List<int> p = null; string kind = ""; bool stand = false;
-                if (b.T == "lumber") { kind = "chop"; p = BfsPath(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
-                else if (b.T == "gather") { kind = "pick"; p = BfsPath(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }
-                else if (b.T == "fisher") { kind = "fish"; stand = true; p = BfsPath(c, x => IsShore(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }   // step U35
-                else if (b.T == "farm" && Sites != null) { kind = "farm"; stand = true; p = BfsPath(c, x => Sites.InRing(x, b) && !Reserved.Contains(x)); }   // step U36
-                else if (b.T == "quarry") { kind = "mine"; stand = true; p = BfsPath(c, x => IsRockSide(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far); }   // step U34
+                if (b.T == "lumber") { kind = "chop"; p = Search(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }
+                else if (b.T == "gather") { kind = "pick"; p = Search(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }
+                else if (b.T == "fisher") { kind = "fish"; stand = true; p = Search(c, x => IsShore(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }   // step U35
+                else if (b.T == "farm" && Sites != null) { kind = "farm"; stand = true; p = Search(c, x => Sites.InRing(x, b) && !Reserved.Contains(x), land.Idx(b.I, b.J), RING); }   // step U36
+                else if (b.T == "quarry") { kind = "mine"; stand = true; p = Search(c, x => IsRockSide(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }   // step U34
                 else if (PROC.TryGetValue(b.T, out var pr))
                 {
                     if (f.Load)   // with the raw stuff: work it by the workshop
                     {
-                        var q = BfsPath(c, x => Sites.InRing(x, b));
+                        var q = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
                         if (q != null) { f.JobKind = pr.Job; f.JobPr = b.T; f.JobC = -1; Go(f, q, "work"); return true; }
                     }
                     else if (!(pr.Full != null && pr.Full(this)) && Stock.Get(pr.In) >= pr.Keep)   // fetch it from the store
@@ -785,7 +800,7 @@ namespace TerraMir.Core
                 }
                 else if (b.T == "weaver" && Sites != null)   // step U41: by the weaver's, with flax from a working farm
                 {
-                    if (Stock.Cloth < GoodsCap() && Works("farm")) { kind = "weave"; stand = true; p = BfsPath(c, x => Sites.InRing(x, b) && !Reserved.Contains(x)); }
+                    if (Stock.Cloth < GoodsCap() && Works("farm")) { kind = "weave"; stand = true; p = Search(c, x => Sites.InRing(x, b) && !Reserved.Contains(x), land.Idx(b.I, b.J), RING); }
                 }
                 else if (b.T == "explorer")   // step U31: to the edge of the clouds over the east
                 {
@@ -798,7 +813,7 @@ namespace TerraMir.Core
                 if (p != null) { TakeTarget(f, p, kind, stand); return true; }
                 if (Cheb(c, w, b.I, b.J) > 3 && Sites != null)   // nothing to do: wait by the workplace
                 {
-                    var p2 = BfsPath(c, x => Sites.InRing(x, b));
+                    var p2 = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
                     if (p2 != null && p2.Count > 0) { Go(f, p2, "idle"); f.Wait = 1.5; return true; }
                 }
                 return false;
@@ -807,10 +822,10 @@ namespace TerraMir.Core
                 foreach (var b in Sites.List)
                 {
                     if (b.Done || b.LocalCrew || b.Nb >= 2) continue;
-                    var p = BfsPath(c, x => Sites.InRing(x, b));
+                    var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
                     if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; Go(f, p, "work"); return true; }
                 }
-            var m = BfsPath(c, x => Mark[x] == 1 && !Reserved.Contains(x));
+            var m = Search(c, x => Mark[x] == 1 && !Reserved.Contains(x), -1, 0);
             if (m != null) { TakeTarget(f, m, "clear"); return true; }
             return false;
         }
@@ -1039,7 +1054,7 @@ namespace TerraMir.Core
         {
             if (CellsOf(T_GAZEBO).Count == 0 || !Wet(.3) || R() >= .6) return false;
             int c0 = CellOf(f);
-            var p = BfsPath(c0, x => land.Obj[x] == T_GAZEBO && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4);
+            var p = Search(c0, x => land.Obj[x] == T_GAZEBO && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4, -1, 0);
             if (p == null || p.Count > 18) return false;
             int g = p.Count > 0 ? p[p.Count - 1] : c0;
             Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
@@ -1073,8 +1088,8 @@ namespace TerraMir.Core
         public bool FireRest(Person f)
         {
             int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
-            var p = BfsPath(c0, x => land.Obj[x] == T_FIREPIT && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4
-                                     && Math.Abs(x % land.W - i0) <= 12 && Math.Abs(x / land.W - j0) <= 12);
+            var p = Search(c0, x => land.Obj[x] == T_FIREPIT && !lands.Hidden(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < 4
+                                     && Math.Abs(x % land.W - i0) <= 12 && Math.Abs(x / land.W - j0) <= 12, c0, 12);
             if (p == null) return false;
             int g = p.Count > 0 ? p[p.Count - 1] : c0;
             Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
@@ -1090,7 +1105,7 @@ namespace TerraMir.Core
             int c0 = CellOf(f), i0 = c0 % land.W, j0 = c0 / land.W;
             var mb = MusB();
             bool mOk = mb != null && People.FindAll(o => o.RestC >= 0 && Sites.InRing(o.RestC, mb)).Count < 3;   // three at most round the museum
-            var p = BfsPath(c0, x =>
+            var p = Search(c0, x =>
             {
                 int k = land.Obj[x], i = x % land.W;
                 if (Math.Abs(i - i0) > 10 || Math.Abs(x / land.W - j0) > 10) return false;
@@ -1129,7 +1144,7 @@ namespace TerraMir.Core
                 if (k == T_WATERWHEEL) return n == 0 && LowShore != null && LowShore(x);
                 if (k == T_JETTY) return n == 0 && LowShore != null && LowShore(x);   // swimming from it comes with the summer
                 return n < (k == T_BENCH || k == T_SWING ? 1 : 2);
-            });
+            }, c0, 10);
             if (p == null) return false;
             int g = p.Count > 0 ? p[p.Count - 1] : c0;
             Resting.TryGetValue(g, out int m); Resting[g] = m + 1;
