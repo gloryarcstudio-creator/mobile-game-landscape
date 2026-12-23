@@ -9,8 +9,11 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Rides
+    public sealed class Rides : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const int T_HORSE = 82, T_SWINGBOAT = 83;
 
         public sealed class Horse { public double A, P, Ang, Sx, Sy, Sz; public bool Ok; }                // rhS: amplitude, phase, angle, saddle
@@ -46,7 +49,7 @@ namespace TerraMir.Core
                 var s = HorseAt(c); bool rid = Riders(kids, T_HORSE, c) > 0;
                 s.A += ((rid ? .2 : 0) - s.A) * Math.Min(1, dt * (rid ? 1.5 : .8));
                 double pp = s.P; s.P += dt * (rid ? 3.4 : 2.6); s.Ang = s.A * Math.Sin(s.P);
-                if (rid && Math.Floor(pp / Math.PI) != Math.Floor(s.P / Math.PI)) Rocks++;
+                if (rid && Math.Floor(pp / Math.PI) != Math.Floor(s.P / Math.PI)) { Rocks++; if (this.ByCell(land, c)) this.Beep(300 + Voice.Luck() * 60, .07, .004, "triangle", 250); }
                 // the saddle (0, .44, -.02) on the horse rolled about (0, .5, 0) and shifted .5·a along: decW58 · T(0, .5, .5a) · Rx(a) · T(0, -.5, 0)
                 Base(c, out double x0, out double y0, out double z0, out double r);
                 double a = s.Ang, yy = .5 - .06 * Math.Cos(a) + .02 * Math.Sin(a), zz = .5 * a - .06 * Math.Sin(a) - .02 * Math.Cos(a);
@@ -60,7 +63,11 @@ namespace TerraMir.Core
                 double want = nk >= 2 ? .5 : nk == 1 ? .28 : 0;
                 s.A += (want - s.A) * Math.Min(1, dt * (want > s.A ? .6 : .45));
                 double pp = s.P; s.P += dt * 2.6; s.Ang = s.A * Math.Sin(s.P);
-                if (nk > 0 && Math.Floor(pp / Math.PI) != Math.Floor(s.P / Math.PI)) Swings++;
+                if (nk > 0 && Math.Floor(pp / Math.PI) != Math.Floor(s.P / Math.PI))
+                {
+                    Swings++;
+                    if (this.ByCell(land, c)) { this.Beep(250 + Voice.Luck() * 40, .09, .005, "triangle", 210); if (nk >= 2 && s.A > .4 && Voice.Luck() < .15) this.Beep(900, .12, .004, "sine", 1300, .05); }
+                }
                 // the boat's ends (0, -.67, ±.16) under the bar: decW58 · T(0, .96, 0) · Rx(a)
                 Base(c, out double x0, out double y0, out double z0, out double r);
                 double a = s.Ang;

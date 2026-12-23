@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Tables
+    public sealed class Tables : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string TEA_TOAST = "Соседи пьют чай из самовара", WIN_TOAST = " выиграл партию в шашки", DRAW_TOAST = "Партия в шашки закончилась вничью";
         public const int MAX_PIECES = 360, MAX_PUFFS = 60;
 
@@ -131,7 +132,7 @@ namespace TerraMir.Core
                 {
                     var m = S.Mv; m.E += dt / .55;
                     if (m.Cap != null && m.E > .55) m.Cap.On = false;
-                    if (m.E >= 1) { m.P.I = m.Ti; m.P.J = m.Tj; S.Mv = null; S.Turn ^= 1; S.N++; ChkMoves++; S.Mt = 1.8 + R() * 2.6; }
+                    if (m.E >= 1) { m.P.I = m.Ti; m.P.J = m.Tj; S.Mv = null; S.Turn ^= 1; S.N++; ChkMoves++; S.Mt = 1.8 + R() * 2.6; if (NearCam(c)) this.Beep(m.Cap != null ? 520 : 430, .05, .016, "triangle"); }
                 }
                 else if ((S.Mt -= dt) <= 0)
                 {

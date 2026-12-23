@@ -7,8 +7,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class NHall
+    public sealed class NHall : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public static readonly double[] FLAG = { 1.5, 1.8, 1.4 };     // the flag's hoist, from the hall's origin
         public static readonly double[] PLAYER = { -1.2, .22, .28 };  // the accordion player on the bench by the porch
         public static readonly double[] BELLOWS = { 0, .25, .16 };    // the bellows on the player (accBel), the ends .06 a side out
@@ -41,6 +42,25 @@ namespace TerraMir.Core
         // accWant72
         public bool Want() => Force >= 0 ? Force > 0 : (Eve != null ? Eve() : 0) > .3 && !(Rain != null && Rain());
 
+        const int NONE = -99;   // a rest in the tune
+        static readonly int[][] ACC72 =
+        {
+            new[] { 0, 4, 7, 4, 5, 4, 2, 0, 2, 4, 5, 2, 0, -1, 0, NONE }, new[] { 7, 9, 7, 5, 4, 5, 4, 2, 0, 2, 4, 5, 4, 2, 0, NONE },
+            new[] { 4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2, NONE }
+        };
+
+        // the accordion's tune, a bass note every fourth
+        void Squeeze(int[] tune)
+        {
+            for (int q = 0; q < tune.Length; q++)
+            {
+                if (tune[q] == NONE) continue;
+                double f = 392 * Math.Pow(2, tune[q] / 12.0), d = q * .2;
+                this.Beep(f, .19, .004, "square", 0, d); this.Beep(f * 1.006, .19, .003, "sawtooth", 0, d);
+                if (q % 4 == 0) this.Beep(98 * Math.Pow(2, (q % 8 != 0 ? 7 : 0) / 12.0), .3, .007, "triangle", 0, d);
+            }
+        }
+
         // updateLife72 without the drawing: returns the hall when there is one
         public Building Update(double dt)
         {
@@ -57,7 +77,7 @@ namespace TerraMir.Core
             if ((T -= dt) <= 0)
             {
                 T = 10 + R() * 5;
-                if (NearBy != null && NearBy(s.I + 1, s.J + 1, 14)) { Tunes++; ChronOnce?.Invoke("acc72"); }   // «У Народного дома впервые заиграл гармонист»
+                if (NearBy != null && NearBy(s.I + 1, s.J + 1, 14)) { Tunes++; Squeeze(ACC72[Tunes % 3]); ChronOnce?.Invoke("acc72"); }   // «У Народного дома впервые заиграл гармонист»
             }
             return s;
         }

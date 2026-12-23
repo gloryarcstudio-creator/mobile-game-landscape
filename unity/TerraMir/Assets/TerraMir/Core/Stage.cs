@@ -7,13 +7,18 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Stage
+    public sealed class Stage : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const string TOAST = "Житель играет на балалайке, а соседи пляшут";
 
         public double BalDance, BalSay;                  // balDance: seconds danced in all; balSay: till the next toast may come
         public Func<int, bool> NearCam;                  // nearCam(c)
         public event Action<string, float> Toast;
+        static readonly int[] BAL_TUNE = { 440, 440, 494, 523, 587, 523, 494, 440, 392, 440, 494, 440, 392, 349, 330, 0, 330, 392, 440, 494, 523, 494, 440, 392, 349, 392, 440, 392, 349, 330, 294, 0 };
+        int note; double noteT;                          // balNote, balNT: the balalaika's tune
         readonly Folk folk; readonly Lands lands;
 
         public Stage(Folk folk, Lands lands)
@@ -54,6 +59,10 @@ namespace TerraMir.Core
                 if (first || NearCam != null && NearCam(c) && BalSay <= 0) { BalSay = 80; Toast?.Invoke(TOAST, 3.4f); }
             }
             if (BalSay > 0) BalSay -= dt;
+            if (Tone == null || !folk.People.Exists(o => o.Rest && o.Bal && this.By(o.X, o.Z, 12, 40)) || (noteT -= dt) > 0) return;
+            noteT = .2; int fq = BAL_TUNE[note++ % BAL_TUNE.Length];
+            if (fq != 0) { this.Beep(fq, .11, .011, "triangle"); this.Beep(fq, .08, .007, "triangle", fq, .08); }
+            if (note % 4 == 1) this.Beep(fq != 0 ? fq / 2.0 : 220, .2, .007, "triangle");
         }
     }
 }

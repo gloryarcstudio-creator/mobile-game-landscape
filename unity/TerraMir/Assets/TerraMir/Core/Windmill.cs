@@ -9,8 +9,11 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Windmill
+    public sealed class Windmill : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const double CAP_X = -.3, CAP_Y = 2.1, CAP_Z = -.4, SAIL_OUT = .66, SAIL_UP = .22;
         public const string READY = "Ветряная мельница готова: она поворачивает крылья к ветру, а каждая доставка еды с ферм теперь даёт на 1 больше";
 
@@ -18,6 +21,7 @@ namespace TerraMir.Core
         public double Spin;               // wmSpin: the sails' turn
         public Wind Wind = new Wind();
         public Func<string, bool> ChronOnce;
+        double creak;                     // wmCreak
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
 
         public Windmill(LandShape land, Lands lands, Construction sites) { this.land = land; this.lands = lands; this.sites = sites; }
@@ -44,6 +48,7 @@ namespace TerraMir.Core
             Yaw += da * Math.Min(1, dt * .25);
             Spin += (.3 + 1.7 * Wind.S) * (1 + .12 * Math.Max(0, land.Heights[land.Idx(b.I, b.J)] - 2)) * dt;
             if (Wind.S > .75) ChronOnce?.Invoke("windmill69");
+            if (Tone != null && (creak -= dt) <= 0) { creak = 7 + Voice.Luck() * 9; if (Wind.S > .3 && this.By(b.I + 1 + CAP_X, b.J + 1 + CAP_Z, 12, 45)) this.Beep(95, .35, .006, "sawtooth", 80); }
             return b;
         }
 

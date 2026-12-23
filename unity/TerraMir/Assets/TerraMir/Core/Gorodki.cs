@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Gorodki
+    public sealed class Gorodki : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string ALL_TOAST = "Житель играет в городки: все рюхи выбиты!", PLAY_TOAST = "Житель играет в городки";
         public const double GOR_CYC = 6.4;
         public static readonly double[][] GOR_SK = { new[] { 0, -.28 }, new[] { -.065, -.28 }, new[] { .065, -.28 }, new[] { 0, -.215 }, new[] { 0, -.345 } };
@@ -60,7 +61,7 @@ namespace TerraMir.Core
         // gorThrow(c, S)
         void Throw(int c, Town S)
         {
-            var B = S.Bat; B.St = 2; B.T = 0; B.X1 = (R() - .5) * .08; B.Z1 = -.21; Throws++;
+            var B = S.Bat; B.St = 2; B.T = 0; B.X1 = (R() - .5) * .08; B.Z1 = -.21; Throws++; if (Near(c)) this.Beep(300, .18, .008, "triangle", 520);
         }
 
         // gorHit(c, S): each standing skittle flies off with odds .72 (the last one surely if none has), the bat lies down
@@ -84,6 +85,7 @@ namespace TerraMir.Core
             B.St = 3; B.X = Math.Max(-.4, Math.Min(.4, B.X1 + (R() - .5) * .24)); B.Z = Math.Max(-.47, B.Z1 - .12 - R() * .12); B.Y = .021; B.Ry = R() * 6.283;
             Knock += n;
             S.All = true; foreach (var q in S.Sk) if (q.St == 0) S.All = false;
+            if (Near(c)) { this.Beep(620, .06, .03, "square", 260); this.Beep(480, .05, .02, "square", 200, .05); if (n > 2) this.Beep(380, .05, .015, "square", 180, .1); }
             if (S.All)
             {
                 Clean++;
@@ -138,7 +140,7 @@ namespace TerraMir.Core
             {
                 folk.BanLocal(c, 0, -.04, out f.X, out f.Z); f.Rot = r + Math.PI; f.RotX = .42;
                 if (v > 3.6 && (B.St == 3 || B.St == 0)) B.St = 1;
-                for (int k = 0; k < 5; k++) if (S.Sk[k].St != 0 && v > 3.75 + k * .22) SetUp(S.Sk[k], k);
+                for (int k = 0; k < 5; k++) if (S.Sk[k].St != 0 && v > 3.75 + k * .22) { SetUp(S.Sk[k], k); if (Near(c)) this.Beep(880 + k * 60, .04, .005, "triangle"); }
                 S.All = false; f.Wait = Math.Max(f.Wait, 1.6);
                 return;
             }

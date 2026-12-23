@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Archery
+    public sealed class Archery : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string BULL_TOAST = "В яблочко! Житель метко стреляет из лука", SHOT_TOAST = "Житель стреляет из лука по мишени";
         public const double ARC_SHOT = 1.7, ARC_SHOOT = 6.8, ARC_CYC = 10.4, FLY = .28;
 
@@ -57,6 +58,7 @@ namespace TerraMir.Core
             Shots++;
             bool bull = !miss && Math.Sqrt(tx * tx + (ty - .42) * (ty - .42)) < .045;
             if (bull) Bulls++;
+            if (Near(c)) this.Beep(240, .08, .02, "triangle", 120);
             if (bull) { if (folk.ChronOnce("arc1") || Near(c) && R() < .4) Toast?.Invoke(BULL_TOAST, 3f); }
             else if (Near(c) && R() < .04) Toast?.Invoke(SHOT_TOAST, 2.6f);
         }
@@ -87,7 +89,7 @@ namespace TerraMir.Core
             {
                 folk.BanLocal(c, 0, -.2, out f.X, out f.Z); f.Rot = r + Math.PI; f.RotX = .12;
                 int want = (int)Math.Floor((v - 7.95) / .3) + 1;
-                while (v > 7.95 && f.AP < want && S.Arrows.Count > 0) { S.Arrows.RemoveAt(0); f.AP++; Pulled++; }
+                while (v > 7.95 && f.AP < want && S.Arrows.Count > 0) { S.Arrows.RemoveAt(0); f.AP++; Pulled++; if (Near(c)) this.Beep(520 + Voice.Luck() * 80, .05, .006, "triangle", 380); }
                 if (v > 9.05 && S.Arrows.Count > 0) { Pulled += S.Arrows.Count; S.Arrows.Clear(); }
                 f.Wait = Math.Max(f.Wait, 1.6);
                 return;
@@ -112,7 +114,7 @@ namespace TerraMir.Core
                 if (lands.Hidden(c)) continue;
                 var S = Get(c); bool on = S.On; S.On = false;
                 S.Shooter = on ? S.Hand : null; if (!on) S.Hand = null;
-                foreach (var A in S.Arrows) if (A.F < FLY) { A.F += dt; if (A.F >= FLY) A.Hit = true; }
+                foreach (var A in S.Arrows) if (A.F < FLY) { A.F += dt; if (A.F >= FLY) { A.Hit = true; if (Near(c)) this.Beep(150, .07, .03, "square", 90); } }
             }
         }
     }

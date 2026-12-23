@@ -545,7 +545,7 @@ namespace TerraMir
             Banya = new Banya(Folk, Land, Lands) { Smoke = Smoke };                                          // step U66
             var eveJson = Resources.Load<TextAsset>("TerraMir/evening");                                    // step U71: CHIMNEY
             Chimneys = new Chimneys(eveJson != null ? JsonUtility.FromJson<EveningSet>(eveJson.text) : null, Sites, Land, Lands) { Smoke = Smoke };
-            Story = new Story(Folk);                                                                         // step U67
+            Story = new Story(Folk) { Told = c => Kids.List.Exists(h => h.St == "play" && h.Pk == 88 && h.Play == c) };                                                                         // step U67
             FishJumps = new FishJumps(Land, Lands, Sites) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ };   // step U69
             Jetty = new Jetty(Folk, FishJumps);                                                              // step U70
             Pens = new Pens(Folk, Land, Lands) { NearCam = Tables.NearCam, Rain = Weather.Rain };           // step U75

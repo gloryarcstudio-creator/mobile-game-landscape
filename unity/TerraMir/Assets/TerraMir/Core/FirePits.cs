@@ -8,14 +8,19 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class FirePits
+    public sealed class FirePits : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const string FIRE_TOAST = "У кострища собрались соседи, кто-то играет на гармошке";
         public const int MAX_PLAYERS = 12;
         public readonly Dictionary<int, double> K = new Dictionary<int, double>();   // fpK: how far each is lit, 0..1
         public readonly List<Folk.Person> Players = new List<Folk.Person>();          // mus: the accordion players
         public event Action<string> Toast;
         public Func<double, bool> Rain;   // weather.cur === 'rain' && weather.k > over: the rain puts them out (step U79)
+        static readonly int[] ACC_TUNE = { 392, 440, 494, 523, 494, 440, 392, 330, 392, 440, 392, 330, 294, 330, 392, 0 };
+        int note; double noteT;                                                       // accNote, accNT: the accordion's tune
         readonly Folk folk; readonly LandShape land; readonly Lands lands;
 
         public FirePits(Folk folk, LandShape land, Lands lands) { this.folk = folk; this.land = land; this.lands = lands; }
@@ -47,6 +52,10 @@ namespace TerraMir.Core
             foreach (var p in Players) { if (m >= MAX_PLAYERS) break; p.Acc = true; m++; }
             if (Players.Count > MAX_PLAYERS) Players.RemoveRange(MAX_PLAYERS, Players.Count - MAX_PLAYERS);
             if (m > 0 && folk.ChronOnce("fire1")) Toast?.Invoke(FIRE_TOAST);
+            if (m == 0 || (noteT -= dt) > 0) return;
+            noteT = .3; int fq = ACC_TUNE[note++ % ACC_TUNE.Length];
+            if (fq == 0 || !Players.Exists(p => this.By(p.X, p.Z, 7, 32))) return;
+            this.Beep(fq, .26, .014, "triangle"); if (note % 4 == 1) this.Beep(fq / 2.0, .5, .008);
         }
 
         // the flames' matrix parts: turned by t and the pit's hash, scaled by how far it is lit and flickering

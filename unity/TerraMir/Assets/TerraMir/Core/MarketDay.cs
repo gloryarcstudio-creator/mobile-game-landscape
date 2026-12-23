@@ -13,13 +13,15 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class MarketDay
+    public sealed class MarketDay : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const double LEN = 100;               // BZR_LEN
         public const string CHRON = "bzr1";          // «У рынка впервые прошёл базарный день: торговцы разложили пироги, игрушки и мёд»
         public const string SAY = "У рынка базарный день: торговцы разложили товары";
         public Func<double> Rand;                    // Math.random
         public Func<double> Eve, WetK;               // eve; weather.k in rain or a storm, else 0
+        public Func<bool> Buying;                       // whether a resident stands at a stall
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35;
         public Func<int, bool> Busy;                 // a cell the earth tool is working on (op.cells), or the decor being placed
         public Func<string, bool> ChronOnce;
@@ -99,7 +101,7 @@ namespace TerraMir.Core
                 On = true;
                 for (int k = 0; k < 3; k++) C[k] = Pick(b, k);
                 int n = 0; foreach (int c in C) if (c >= 0) n++;
-                if (n >= 2) { B = q; T = 0; Coin = 4; for (int k = 0; k < 3; k++) Pop[k] = 0; N++; return true; }
+                if (n >= 2) { B = q; T = 0; Coin = 4; for (int k = 0; k < 3; k++) Pop[k] = 0; N++; if (NearCam(land.Idx(sites.List[q].I, sites.List[q].J))) for (int k = 0; k < 4; k++) this.Beep(1320, .22, .018, "triangle", 1290, k * .28); return true; }   // the bell
                 On = false;
             }
             for (int k = 0; k < 3; k++) C[k] = -1;
@@ -128,7 +130,11 @@ namespace TerraMir.Core
                 Said = true;
                 if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.4f);
             }
-            if (!closing && (Coin -= dt) <= 0) Coin = 6 + Rand() * 5;   // a coin chink when someone buys (no buyers in the game)
+            if (!closing && (Coin -= dt) <= 0)
+            {
+                Coin = 6 + Rand() * 5;   // a coin chinks while someone buys
+                if (Buying != null && Buying() && NearCam(land.Idx(b.I, b.J))) { this.Beep(2350, .05, .01, "triangle", 2200); this.Beep(2600, .06, .009, "triangle", 2450, .07); }
+            }
             bool any = false;
             for (int k = 0; k < 3; k++)
             {

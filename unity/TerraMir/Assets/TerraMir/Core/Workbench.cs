@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Workbench
+    public sealed class Workbench : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string WB_TOAST = "Житель строгает доску на верстаке, и летит стружка";
         public const int MAX_SHAV = 200;
 
@@ -51,7 +52,7 @@ namespace TerraMir.Core
                 if (Shav.Count >= MAX_SHAV) Shav.RemoveAt(0);
                 Shav.Add(new Shaving { X = x, Y = y, Z = z, Vx = Math.Sin(a) * sp, Vz = Math.Cos(a) * sp, Vy = .5 + R() * .6, Ry = R() * 6, Rx = R() * 6, C = c, Gy = gy });
             }
-            WbN++;
+            WbN++; if (NearCam != null && NearCam(c)) this.Beep(190, .3, .012, "sawtooth", 140);
             if (WbN == 2 && folk.ChronOnce("wb1") || NearCam != null && NearCam(c) && R() < .04) Toast?.Invoke(WB_TOAST, 3.2f);
         }
 

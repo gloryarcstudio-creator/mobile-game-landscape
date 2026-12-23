@@ -8,8 +8,11 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Pastimes
+    public sealed class Pastimes : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public readonly Dictionary<int, double[]> TelA = new Dictionary<int, double[]>();   // telA: each tube's {p (tilt), y (turn)}
         public int ChopN;                                   // chopN: strokes so far
         public event Action<int> Chopped;                   // a stroke at the block on cell c (for the chips and the sound later)
@@ -38,7 +41,7 @@ namespace TerraMir.Core
                 if (hit == 1 && f.Hit == 0)
                 {
                     ChopN++;
-                    Chopped?.Invoke(f.RestC);
+                    Chopped?.Invoke(f.RestC); if (this.By(f.X, f.Z, 6, 30)) this.Beep(210, .07, .02, "square", 140);
                     folk.ChronOnce("chop1");
                 }
                 f.Hit = hit;

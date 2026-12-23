@@ -9,13 +9,15 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Puppets
+    public sealed class Puppets : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string TOAST = "В кукольном театре представление: Петрушка и мишка";
         public const double BEAT = 2.8;
+        static readonly int[] DANCE = { 523, 587, 659, 698, 784, 698, 659, 587 };
 
         // pupS: how far the puppets are up, the show's time, the scene and its kind, the laughter, whether a joke is played
-        public sealed class Show { public double Up, T, Laugh; public int Beat = -1, Kind; public bool On, Hit; }
+        public sealed class Show { public double Up, T, Laugh; public int Beat = -1, Kind; public bool On, Hit; public double Sq; }   // Sq: till the next squeak
 
         public readonly Dictionary<int, Show> PupS = new Dictionary<int, Show>();
         public int Shows, Beats, Laughs;
@@ -76,7 +78,15 @@ namespace TerraMir.Core
                 }
                 else if (S.Up <= 0) { S.T = 0; S.Beat = -1; }
                 if (S.Up <= .001) continue;
-                double u = S.T % BEAT;
+                double u = S.T % BEAT; bool near = Tone != null && NearCam != null && NearCam(c);
+                if (near && S.Kind == 0 && (S.Sq -= dt) <= 0)   // Petrushka's squeaking and the bear's growling
+                {
+                    S.Sq = .16 + Voice.Luck() * .12;
+                    if ((int)Math.Floor(u / .7) % 2 == 0) this.Beep(1250 + Voice.Luck() * 500, .07, .006, "square", 1500 + Voice.Luck() * 400); else this.Beep(260 + Voice.Luck() * 80, .1, .008, "sawtooth", 200);
+                }
+                else if (near && S.Kind == 3 && (S.Sq -= dt) <= 0) { S.Sq = .4; this.Beep(DANCE[(int)Math.Floor(u / .4) % 8], .3, .007, "triangle"); }
+                if (near && !S.Hit && S.Kind == 1 && u >= 1.05) { this.Beep(700, .06, .03, "square", 300); this.Beep(1500, .12, .008, "square", 1900, .08); }
+                if (near && !S.Hit && S.Kind == 2 && u >= 1.6) this.Beep(1800, .1, .01, "square", 2400);
                 if (S.Kind == 1 && u >= 1.05 && !S.Hit) { S.Hit = true; S.Laugh = 1.6; Laughs++; }        // the stick on the bear
                 else if (S.Kind == 2 && u >= 1.6 && !S.Hit) { S.Hit = true; S.Laugh = 1.3; Laughs++; }    // the bear found
             }

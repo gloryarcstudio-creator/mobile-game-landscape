@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class BedWatering
+    public sealed class BedWatering : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const int BED = 10, ND = 64, NG = 7;    // obj 10; lvP; LV_FL
         public const int DROP = 0xc4e8ff;              // at .85, unlit; the glints are white
         public const string NEXT = "water216";         // f.next while walking there
@@ -200,7 +201,7 @@ namespace TerraMir.Core
             {
                 if (!Said && NearCam(C)) { Said = true; if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.2f); }
                 if (GlC != C || GlT < 20) { GlC = C; GlT = 25; }
-                if (NearCam(C) && CamDist() < 36 && Rand() < dt * 7) { Rand(); Rand(); }   // the drip's two pitches
+                if (NearCam(C) && CamDist() < 36 && Rand() < dt * 7) this.Beep(2300 + Rand() * 1300, .03, .0018, "sine", 1800 + Rand() * 600);   // a drip
             }
         }
 

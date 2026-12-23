@@ -6,10 +6,15 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Story
+    public sealed class Story : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const double PAGE = 5;
         public int Pages;                                // stPages: pages turned
+        public Func<int, bool> Told;                     // whether children listen at the bench on cell c
+        double voice;                                    // stVoice: when the reader is heard again
         readonly Folk folk;
 
         public Story(Folk folk)
@@ -24,6 +29,9 @@ namespace TerraMir.Core
             double pt = f.StT; f.StT += dt;
             if (Math.Floor(pt / PAGE) != Math.Floor(f.StT / PAGE)) Pages++;
             f.RotX = .08; f.RotZ = Math.Sin(t * .7 + f.Ph) * .04;
+            if (t < voice || Told == null || !this.By(f.X, f.Z, 12, 40) || !Told(f.RestC)) return;
+            voice = t + .25 + Voice.Luck() * .35;
+            this.Beep(250 + Voice.Luck() * 130, .1, .0025, "triangle", 230 + Voice.Luck() * 90); if (Voice.Luck() < .05) this.Beep(900, .12, .004, "sine", 1300, .1);
         }
 
         // who reads on the bench on cell c

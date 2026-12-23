@@ -7,8 +7,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Nets
+    public sealed class Nets : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string CHRON = "net1";   // «Дети впервые ловили бабочек сачком»
         public const string TOAST = "Дети ловят бабочек сачком";
         public static readonly int[] FLY_COL = { 0xf5c842, 0x86bde8, 0xf09ab5, 0xe98f35 };   // the butterflies by the order they are drawn in
@@ -29,7 +30,7 @@ namespace TerraMir.Core
         public bool Swing(int c)
         {
             bool got = rnd.NextDouble() < .55;
-            Sw++;
+            Sw++; if (NearCam != null && NearCam(c)) this.Beep(700, .12, .006, "triangle", 380);
             if (got)
             {
                 N++;

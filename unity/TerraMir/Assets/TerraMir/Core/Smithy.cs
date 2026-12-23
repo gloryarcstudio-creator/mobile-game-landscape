@@ -11,8 +11,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Smithy
+    public sealed class Smithy : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string SMITH_TOAST = "У наковальни выковали подкову", GRIND_TOAST = "Житель наточил топор на точильном круге";
         public const int SPK = 80;                                   // sparks at most
         public const int SHOE_HOT = 0xff8a30, SHOE_COLD = 0x4a4a4e;
@@ -66,6 +67,7 @@ namespace TerraMir.Core
                     double a = R() * 6.283, sp = .35 + R() * .55;
                     Sparks.Add(new Spark { X = x, Y = y, Z = z, Vx = Math.Cos(a) * sp, Vz = Math.Sin(a) * sp, Vy = .4 + R() * .8, L = .3 + R() * .35 });
                 }
+                if (Near(c)) { double q = Voice.Luck() * .06; this.Beep(1320 * (1 + q), .16, .016, "triangle"); this.Beep(2640 * (1 + q), .09, .006); }
             }
             f.HamP = p;
             if (f.Wait < 1.2 && !f.ShoeDone)

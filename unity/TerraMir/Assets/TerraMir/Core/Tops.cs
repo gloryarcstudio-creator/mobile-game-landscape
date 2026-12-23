@@ -9,8 +9,11 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Tops
+    public sealed class Tops : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const int TP_N = 2;
         public const string CHRON = "top1";   // «Дети впервые запускали юлу»
         public const string TOAST = "Дети запускают юлу";
@@ -25,6 +28,7 @@ namespace TerraMir.Core
         }
 
         public int N;                            // tpN: tops thrown
+        double humT;                             // tpHum: till the next hum of the spinning tops
         public double Clack;                     // tpClack: the clack's sound would wait this long
         public Func<double> Rnd;                 // Math.random
         public Func<string, bool> ChronOnce;
@@ -38,7 +42,7 @@ namespace TerraMir.Core
         {
             var P = kids.FindAll(o => o.Pk == Kids.PK_TOP && o.St == "play" && o.B != null && o.Ok && o.Grow > .5);
             foreach (var o in kids) { if (o.Tq != null && !P.Contains(o)) o.Tq = null; if (o.Tq != null) o.Tq.Shown = false; }
-            int n = 0;
+            int n = 0, hum = 0; double hw = 0;
             foreach (var h in P)
             {
                 if (n >= TP_N) break;
@@ -62,6 +66,7 @@ namespace TerraMir.Core
                     {
                         q.St = "spin"; q.T = 5 + Rnd() * 3; q.Tt = q.T; q.W = 32; q.Pr = pr;
                         double a = Rnd() * 6.28; q.Vx = fx * .06 + Math.Sin(a) * .03; q.Vz = fz * .06 + Math.Cos(a) * .03; N++;
+                        if (this.ByCell(land, c)) this.Beep(1500, .03, .004, "square", 1100);
                         if (N >= 3 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(TOAST, 3f);
                     }
                 }
@@ -84,9 +89,9 @@ namespace TerraMir.Core
                         q.X = r.X + nx * m2; q.Z = r.Z + nz * m2;
                         if (vr < 0) { q.Vx -= vr * nx; q.Vz -= vr * nz; r.Vx += vr * nx; r.Vz += vr * nz; }
                         q.Vx += nx * .04; q.Vz += nz * .04; r.Vx -= nx * .04; r.Vz -= nz * .04;
-                        if (Clack <= 0) Clack = .35;
+                        if (Clack <= 0) { Clack = .35; if (this.ByCell(land, c)) this.Beep(2100, .03, .006, "square", 1500); }
                     }
-                    q.X += q.Vx * dt; q.Z += q.Vz * dt; x = q.X; z = q.Z; y = land.StandY(x, z);
+                    q.X += q.Vx * dt; q.Z += q.Vz * dt; x = q.X; z = q.Z; y = land.StandY(x, z); if (this.ByCell(land, c)) { hum++; hw += q.W; }
                     if (q.T <= 0) { q.St = "fall"; q.T = .45; q.Fd = q.Pr; }
                 }
                 else if (q.St == "fall")
@@ -94,7 +99,7 @@ namespace TerraMir.Core
                     double k = 1 - Math.Max(0, q.T) / .45;
                     tilt = .34 + .88 * k * k; pr = q.Fd; q.Sp += dt * 6 * (1 - k); q.X += Math.Sin(q.Fd) * .05 * dt; q.Z += Math.Cos(q.Fd) * .05 * dt;
                     x = q.X; z = q.Z; y = land.StandY(x, z);
-                    if (q.T <= 0) { q.St = "lie"; q.T = 1 + Rnd() * .6; }
+                    if (q.T <= 0) { q.St = "lie"; q.T = 1 + Rnd() * .6; if (this.ByCell(land, c)) this.Beep(700, .04, .004, "triangle", 500); }
                 }
                 else if (q.St == "lie")
                 {
@@ -113,6 +118,7 @@ namespace TerraMir.Core
                 n++;
             }
             Clack -= dt;
+            if (hum > 0 && Zoom() < 30 && (humT -= dt) <= 0) { humT = .42; double w = hw / hum; this.Beep(170 + w * 6, .45, .0018, "triangle", 160 + w * 6); }
         }
     }
 }

@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Strides
+    public sealed class Strides : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const int T_GIANT = 87, T_STILTS = 90;
 
         public sealed class Giant { public double Ang, W; public int N; }   // gsS: the cap's turn and speed, the children on it
@@ -41,7 +42,11 @@ namespace TerraMir.Core
                 s.N = n;
                 double want = n >= 2 ? 1.5 : n > 0 ? 1.1 : 0, pa = s.Ang;
                 s.W += (want - s.W) * Math.Min(1, dt * .8); s.Ang += s.W * dt;
-                if (n > 0 && Math.Floor(pa / 6.283) != Math.Floor(s.Ang / 6.283)) Laps++;
+                if (n > 0 && Math.Floor(pa / 6.283) != Math.Floor(s.Ang / 6.283))
+                {
+                    Laps++;
+                    if (NearCam != null && NearCam(c)) { this.Beep(230, .25, .004, "sine", 170); if (Voice.Luck() < .5) this.Beep(880, .1, .004, "sine", 1250, .1); }
+                }
                 foreach (var h in kids.List) if (h.St == "play" && h.Pk == T_GIANT && h.Play == c) Max = Math.Max(Max, Lift(s, h.Slot));
                 if (n >= 2 && s.W > 1) folk.ChronOnce("gs1");
             }

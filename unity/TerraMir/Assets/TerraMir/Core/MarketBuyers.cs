@@ -11,7 +11,7 @@ namespace TerraMir.Core
         protected override string Hook => "bzr327";
         readonly MarketDay day;
 
-        public MarketBuyers(LandShape land, Lands lands, Construction sites, Folk folk, MarketDay day, int seed = 3270) : base(land, lands, sites, folk, seed) { this.day = day; }
+        public MarketBuyers(LandShape land, Lands lands, Construction sites, Folk folk, MarketDay day, int seed = 3270) : base(land, lands, sites, folk, seed) { this.day = day; day.Buying = () => Goers.Exists(g => g.There); }
 
         int Stall(int c)   // bzrRing: the stall's cell next to c, -1: none
         {

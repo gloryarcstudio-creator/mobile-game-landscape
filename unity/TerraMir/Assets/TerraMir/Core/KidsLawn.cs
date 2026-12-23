@@ -441,7 +441,7 @@ namespace TerraMir.Core
         void HsFind(HideGame G)
         {
             G.St[G.Tgt] = "found"; HsFound++;
-            bool near = NearCam != null && NearCam(G.B);
+            bool near = NearCam != null && NearCam(G.B); if (near) { this.Beep(880, .12, .01, "triangle", 1100); this.Beep(1175, .18, .008, "sine", 1400, .1); }
             if (folk.ChronOnce(HIDE_CHRON) || near && Mr() < .3) Toast?.Invoke(HIDE_TOAST, 2.8f);
             G.Tgt = HsNext(G);
             if (G.Tgt < 0) { G.Ph = "end"; G.T = 0; }
@@ -487,7 +487,7 @@ namespace TerraMir.Core
             }
             else if (G.Ph == "count")
             {
-                if (G.T > G.Cnt + .6 && G.Cnt < 10) G.Cnt++;
+                if (G.T > G.Cnt + .6 && G.Cnt < 10) { G.Cnt++; if (NearCam != null && NearCam(G.B)) this.Beep(392 + G.Cnt * 22, .12, .006, "triangle"); }
                 if (G.T > 6.5 && (HsAllHid(G) || G.T > 10))
                 {
                     for (int q = 1; q < G.Team.Count; q++) G.St[q] = "hid";
@@ -556,6 +556,8 @@ namespace TerraMir.Core
             double ux = dx / d, uz = dz / d, lat = (h.Slot % 3 - 1) * .22;
             h.X = cx + ux * .14 - uz * lat; h.Z = cz + uz * .14 + ux * lat; h.Rot = Math.Atan2(bx - h.X, bz - h.Z);
             bool L = Puppets != null && Puppets.PupS.TryGetValue(C, out var S) && S.Laugh > 0;
+            if (L && !h.Lgh && NearCam != null && NearCam(C) && Voice.Luck() < .5) this.Beep(900 + Voice.Luck() * 300, .1, .006, "triangle", 1300);
+            h.Lgh = L;
             hop = L ? Math.Abs(Math.Sin(t * 12 + h.Ph)) * .07 : Math.Sin(t * 1.1 + h.Ph) > .8 ? Math.Abs(Math.Sin(t * 6 + h.Ph)) * .025 : 0;
         }
 

@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Bittern
+    public sealed class Bittern : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string CHRON = "bittern1";     // «Весенним вечером в камышах впервые загудела выпь»
         public const string BOOM_T = "В камышах гудит выпь: «бу-у… бу-у»";
         public const double SC = 1.5;               // the bird's size
@@ -109,7 +110,7 @@ namespace TerraMir.Core
         {
             Booms++; Rt = 0; Qx = Bx + Wx * (Wet ? 0 : .4); Qz = Bz + Wz * (Wet ? 0 : .4);
             if (!Near()) return;
-            Tones += 2;
+            Tones += 2; this.Beep(165, .5, .05, "sine", 118); this.Beep(330, .35, .012, "sine", 236);
             if (ChronOnce != null) ChronOnce(CHRON);
             if (ToastT == 0 || t - ToastT > 120) { ToastT = t; Toast?.Invoke(BOOM_T, 3.2f); }
         }
@@ -171,7 +172,7 @@ namespace TerraMir.Core
                     if (u < .6)
                     {
                         Pump = Math.Sin(u / .6 * Math.PI * 2) * .5 + .5;
-                        if (u - dt <= 0 && Near()) Tones++;   // the pump's click
+                        if (u - dt <= 0 && Near()) { Tones++; this.Beep(600, .03, .005, "square", 480); }   // the pump's click
                     }
                     else
                     {

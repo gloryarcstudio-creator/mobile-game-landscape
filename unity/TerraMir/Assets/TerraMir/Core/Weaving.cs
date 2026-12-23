@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Weaving
+    public sealed class Weaving : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string LOOM_TOAST = "Житель соткал полосатый половик", BASK_TOAST = "Житель сплёл корзину из ивовых прутьев";
         public const int LOOM_ROWS = 12, BSK_ROWS = 10;
         public const double LOOM_PASS = 1.5, BSK_PASS = 1.6;
@@ -73,7 +74,7 @@ namespace TerraMir.Core
             double b = (v - 1) / .5; S.Bt = Math.Sin(Math.PI * b); f.RotZ = 0; f.RotX = .12 + .14 * S.Bt;
             if (b > .5 && f.Lc != cyc)
             {
-                f.Lc = cyc; S.N++; LoomRows++;
+                f.Lc = cyc; S.N++; LoomRows++; if (Near(c)) this.Beep(210, .08, .02, "triangle", 150);
                 if (S.N >= LOOM_ROWS) { S.Done = 2.2; f.Wait = Math.Max(f.Wait, 2.6); }
             }
         }
@@ -84,6 +85,7 @@ namespace TerraMir.Core
             S.Done = 0; S.Rolls.Add(new Rug { P = S.Pal }); if (S.Rolls.Count > 2) S.Rolls.RemoveAt(0);
             S.N = 0; S.Pal = (S.Pal + 1 + (int)Math.Floor(R() * 3)) % 4; LoomRugs++;
             if (folk.ChronOnce("loom1") || Near(c) && R() < .4) Toast?.Invoke(LOOM_TOAST, 3.2f);
+            if (Near(c)) this.Beep(660, .2, .01, "triangle", 880);
         }
 
         // where the beater, the shuttle and each row stand over the loom (updateLooms)
@@ -114,7 +116,7 @@ namespace TerraMir.Core
             S.W = true; S.Ang = (cyc + v / BSK_PASS) * 6.283; f.RotZ = Math.Sin(S.Ang) * .08; f.Wait = Math.Max(f.Wait, BSK_PASS - v + .1);
             if (v > BSK_PASS - .15 && f.Bc != cyc)
             {
-                f.Bc = cyc; S.N++; BskRows++;
+                f.Bc = cyc; S.N++; BskRows++; if (Near(c)) this.Beep(330 + Voice.Luck() * 50, .05, .005, "triangle", 270);
                 if (S.N >= BSK_ROWS) { S.Done = 1.8; f.Wait = Math.Max(f.Wait, 2.2); }
             }
         }
@@ -124,6 +126,7 @@ namespace TerraMir.Core
         {
             S.Done = 0; S.N = 0; S.Made.Add(new Ware { F = Season(), Yw = R() * 6.283 }); if (S.Made.Count > 3) S.Made.RemoveAt(0); BskMade++;
             if (folk.ChronOnce("bask1") || Near(c) && R() < .35) Toast?.Invoke(BASK_TOAST, 3.2f);
+            if (Near(c)) this.Beep(620, .18, .01, "triangle", 820);
         }
 
         // the basket being lifted off: how high (updateBaskets)

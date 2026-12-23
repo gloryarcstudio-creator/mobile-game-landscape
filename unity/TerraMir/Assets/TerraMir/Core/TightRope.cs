@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class TightRope
+    public sealed class TightRope : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string NEXT = "rope220";          // f.next while walking there
         public const string CHRON = "rope1";           // «Житель впервые прошёл по канату между деревьями»
         public const string SAY = "Канатоходец прошёл по канату между деревьями!";
@@ -122,7 +123,7 @@ namespace TerraMir.Core
             else if (St == "tie")
             {
                 ry = fa + Math.PI; tilt = .12; Gl = SStep(.15, 1, e);
-                if (m > .5 && Math.Floor(U / .4) != Math.Floor((U - dt) / .4) && near) Rand();   // the knot's pitch
+                if (m > .5 && Math.Floor(U / .4) != Math.Floor((U - dt) / .4) && near) this.Beep(420 + Rand() * 80, .04, .004, "triangle");   // a knot
                 if (e >= 1) Next("climb", .8);
             }
             else if (St == "climb")
@@ -142,7 +143,7 @@ namespace TerraMir.Core
                 else
                 {
                     At = Math.Min(1, At + dt * SPEED / L);
-                    if (!Scared && At > .55) { Scared = true; Sc = 1.4; }
+                    if (!Scared && At > .55) { Scared = true; Sc = 1.4; if (near) this.Beep(700, .25, .008, "sine", 420); }
                     roll = (.08 * Math.Sin(t * 2.3 + 1) + .05 * Math.Sin(t * 5.1)) * m;
                 }
                 f.X = Ax + (Bx - Ax) * At; f.Z = Az + (Bz - Az) * At; sit = RopeY(f.X, f.Z) + Math.Abs(Math.Sin(At * L / .09 * Math.PI)) * .006 * m;
@@ -155,7 +156,7 @@ namespace TerraMir.Core
             else if (St == "down")
             {
                 ry = fa; f.X = Bx; f.Z = Bz; sit = RopeY(f.X, f.Z) * (1 - sk) + Math.Sin(Math.PI * e) * .06 * m; tilt = e > .7 ? .25 * (e - .7) / .3 : 0;
-                if (e >= 1) Next("bow", 1.4);
+                if (e >= 1) { Next("bow", 1.4); if (near) { this.Beep(660, .12, .01, "triangle"); this.Beep(880, .2, .01, "triangle", 0, .13); } }
             }
             else if (St == "bow")
             {

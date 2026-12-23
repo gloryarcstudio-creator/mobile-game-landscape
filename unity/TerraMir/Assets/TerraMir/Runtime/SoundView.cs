@@ -60,10 +60,15 @@ namespace TerraMir
                 // the other animals, the weather and the first of the residents' scenes (step U632)
                 v.Hail, v.JayCache, v.LogTurtles, v.MagpieTease, v.Martins, v.Midges, v.Mobbing, v.MooseSwim, v.MushroomString, v.Otter, v.Owlets, v.PassingShower, v.Peacock, v.Pelicans, v.Pens,
                 v.PinePollen, v.Puddling, v.Puffins, v.Raccoon, v.Roe, v.RoosterFight, v.Sandpipers, v.Sousliks, v.Sparrows, v.SquirrelTag, v.TreeHammock, v.Turkeys, v.Wagtail, v.Waterspout,
-                v.Whale, v.Whirlwind, v.Whitecaps
+                v.Whale, v.Whirlwind, v.Whitecaps,
+                // the residents' work, their games and music, the children's rides (step U633)
+                v.Archery, v.BedWatering, v.Bittern, v.Bubbles, v.FirePits, v.FishRacks, v.Gazebo, v.Gorodki, v.IceCream, v.Inn, v.Kids, v.MarketDay, v.Nets, v.NHall, v.Pastimes, v.Puppets, v.Rides,
+                v.RingToss, v.Rowing, v.Smithy, v.Stage, v.Story, v.Strides, v.Sweep, v.Tables, v.TightRope, v.Tops, v.Waterwheel, v.Weaving, v.Windmill, v.Workbench
             })
             {
-                if (a != null) a.Tone = t;
+                if (a == null) continue;
+                a.Tone = t;
+                if (a is IHeard h) { h.Far = (x, z) => TerraMath.JsHypot(x - v.Tables.CamX, z - v.Tables.CamZ); h.Zoom = () => v.Tables.CamDist; }
                 if (a is IRustling r) r.Rustle = Hiss;
             }
             if (v.Anteaters != null) v.Anteaters.Tone = t; if (v.ApiaryBees != null) v.ApiaryBees.Tone = t; if (v.Armadillos != null) v.Armadillos.Tone = t;

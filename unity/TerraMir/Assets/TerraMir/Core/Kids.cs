@@ -32,8 +32,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed partial class Kids
+    public sealed partial class Kids : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const int KID_N = 8;
         public const int T_CAROUSEL = 35, T_SEESAW = 47;   // carCells, sawCells: listed by Folk.CellsOf (step U74)
         public static readonly int[] KID_COL = { 0xf2a65a, 0x6fb3e0, 0xf06f8f, 0x8cc65a, 0xb58be0, 0xf2d04f, 0x5fc7b5, 0xe8845a };
@@ -88,6 +89,7 @@ namespace TerraMir.Core
             public int K, Pi, Play = -1, Slot, Col;
             public int Booth = -1;       // h.booth: the puppet booth it watches (step U115)
             public double X, Z, Y, Gy, Tx, Tz, Wait, Rot, Ph, Grow, Think, Pt, T0, Tilt;
+            public bool Lgh;                             // h.lgh: laughed at this joke of the puppets
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
             public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
             public double StlPh;                         // h.stlPh: its stride on stilts
@@ -1112,7 +1114,7 @@ namespace TerraMir.Core
                 if (rv >= 5.6) { h.Jp = 1.2 * Math.PI; hop = rv > 5.6 + .6 && rv < 5.6 + 1.1 ? Math.Abs(Math.Sin((rv - 5.6) * 9)) * .025 : 0; return; }
                 double rph = 1.2 * Math.PI + rv / 5.6 * 9 * 2 * Math.PI, pass = Math.Floor((rph - Math.PI) / (2 * Math.PI)), key = rcyc * 20 + pass;
                 h.Jp = rph;
-                if (pass >= 1 && h.Lc != key) { h.Lc = key; JrN++; if (JrN >= 12 && folk.ChronOnce(ROPE_CHRON)) Toast?.Invoke(ROPE_TOAST, 3f); }
+                if (pass >= 1 && h.Lc != key) { h.Lc = key; JrN++; if (NearCam != null && NearCam(c)) this.Beep(1500, .025, .0045, "triangle", 1100); if (JrN >= 12 && folk.ChronOnce(ROPE_CHRON)) Toast?.Invoke(ROPE_TOAST, 3f); }
                 hop = .075 * Math.Pow(Math.Max(0, -Math.Cos(rph)), 3);
                 return;
             }

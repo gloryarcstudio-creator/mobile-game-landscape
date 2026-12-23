@@ -7,8 +7,11 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Bubbles
+    public sealed class Bubbles : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const int MAX = 60;
         public const string CHRON = "bub1";   // «Дети впервые пускали мыльные пузыри»
         public static readonly int[] COL = { 0xffd0ec, 0xc8f0ff, 0xfff0b8, 0xd0ffe0, 0xe8d8ff };   // BUB_COL
@@ -45,7 +48,7 @@ namespace TerraMir.Core
                 var b = List[q];
                 if (b.D > 0) { b.D -= dt; continue; }
                 b.T += dt;
-                if (b.T >= b.L) { List.RemoveAt(q); continue; }
+                if (b.T >= b.L) { if (this.By(b.X, b.Z, 8, 45) && Voice.Luck() < .3) this.Beep(1900, .03, .004); List.RemoveAt(q); continue; }
                 b.Vx += (wx - b.Vx) * Math.Min(1, dt * .9); b.Vz += (wz - b.Vz) * Math.Min(1, dt * .9); b.Vy += (.07 - b.Vy) * Math.Min(1, dt * .5);
                 b.X += b.Vx * dt; b.Z += b.Vz * dt; b.Y += b.Vy * dt;
             }

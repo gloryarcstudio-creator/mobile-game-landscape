@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Inn
+    public sealed class Inn : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         // a step of a walker's queue: a map cell ({c}, which must still be open ground), or a point in the inn's own
         // coordinates ({l}: from its origin, unwarped)
         public sealed class Step
@@ -39,6 +40,17 @@ namespace TerraMir.Core
 
         public readonly List<Guest> List = new List<Guest>();   // gst
         public string ShipSt = "away";                          // gstShip
+        static readonly int[][] FIDDLE_TUNES = { new[] { 0, 2, 4, 2, 0, -3, 0, 2 }, new[] { 4, 5, 7, 5, 4, 2, 0, 2 }, new[] { 7, 4, 2, 4, 0, 2, -1, 0 } };
+
+        void Fiddle(int[] tune)
+        {
+            for (int q = 0; q < tune.Length; q++)
+            {
+                double f = 587.33 * Math.Pow(2, tune[q] / 12.0), d = q * .21;
+                this.Beep(f, .24, .006, "sawtooth", f * 1.003, d); this.Beep(f / 2, .26, .005, "triangle", f / 2, d);
+            }
+        }
+
         public double T = 3, TuneT = 5;                         // gstT, innTuneT
         public int K, Arrived, Tunes;                           // gstK, gstArr, innTunes
         public bool Play;                                       // innPlay
@@ -292,7 +304,7 @@ namespace TerraMir.Core
             if (Play && (TuneT -= dt) <= 0)
             {
                 TuneT = 9 + R() * 6;
-                if (NearBy != null && NearBy(s.I + 1, s.J + 1, 14)) { Tunes++; folk.ChronOnce("fiddle70"); }
+                if (NearBy != null && NearBy(s.I + 1, s.J + 1, 14)) { Tunes++; Fiddle(FIDDLE_TUNES[Tunes % 3]); folk.ChronOnce("fiddle70"); }
             }
             return s;
         }

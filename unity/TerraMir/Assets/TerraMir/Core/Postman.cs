@@ -56,7 +56,7 @@ namespace TerraMir.Core
             f.State = "idle"; f.Next = "idle"; if (f != F) { f.Wait = .3; return true; }
             f.Wait = 99; Pause = 1.4; if (Leg >= Round.Count) return true;
             int box = Round[Leg++]; if (land.Obj[box] != T_BOX) return true;
-            f.Rot = Math.Atan2(box % land.W + .5 - f.X, box / land.W + .5 - f.Z); Up[box] = now; Letters++; Tell("mail1", "Почтальон разносит письма: на почтовом ящике поднимается красный флажок"); return true;
+            f.Rot = Math.Atan2(box % land.W + .5 - f.X, box / land.W + .5 - f.Z); Up[box] = now; Letters++; Beep(1320, .1, .018, "sine", 1560); Beep(1760, .12, .014, "sine", 0, .12); Tell("mail1", "Почтальон разносит письма: на почтовом ящике поднимается красный флажок"); return true;
         }
 
         public override void Update(double dt, double t)

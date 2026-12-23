@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Rowing
+    public sealed class Rowing : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const int N = 3;   // RW73_N
 
         public sealed class Boat
@@ -275,7 +276,7 @@ namespace TerraMir.Core
                 bool ship = b.Rev || b.St == "back" && b.Pi >= b.Pts.Count - (s.InF ? 2 : 1);
                 double jx = b.X - S.I - 1, jz = b.Z - S.J - 1, jr = Rot0(S), jlx = jx * Math.Cos(jr) - jz * Math.Sin(jr), jlz = jx * Math.Sin(jr) + jz * Math.Cos(jr);
                 bool oin = ship || jlz < 2.8 && jlx > -.35 && jlx < 1.35;
-                if (!oin && s0 <= 0 && s1 > 0 && Splash <= 0 && NearBy != null && NearBy(b.X, b.Z, 9)) Splash = .4;   // a splash (a sound in the prototype)
+                if (!oin && s0 <= 0 && s1 > 0 && Splash <= 0 && NearBy != null && NearBy(b.X, b.Z, 9)) { Splash = .4; this.Beep(300, .1, .004, "sine", 150); }   // a splash
                 b.Ps += ((oin ? 1.6 : -.5 * Math.Cos(b.Sp)) - b.Ps) * e8; b.Rz += ((oin ? 0 : -.2 - .2 * s1) - b.Rz) * Math.Min(1, dt * 20); b.Lean += ((oin ? 0 : -.15 * Math.Cos(b.Sp)) - b.Lean) * e8;
                 // a boat coming in to the jetty waits at a cell centre before the water in front of it until that water is free,
                 // and gives way to a boat leaving along its way; then it takes that water and glides in

@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class RingToss
+    public sealed class RingToss : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const int T_RINGTOSS = 92;
         public static readonly double[][] RT_PEG = { new[] { 0, .3 }, new[] { -.14, .2 }, new[] { .14, .2 }, new[] { -.14, .4 }, new[] { .14, .4 } };
         public static readonly int[] RT_COL = { 0xc8453c, 0x3a8ad0, 0xf2c230, 0x3a8a5a, 0xd84a8a };
@@ -55,7 +56,7 @@ namespace TerraMir.Core
                     bool onB = Math.Abs(mx) < .22 && mz > .13 && mz < .47;
                     int stacked = s.Rings.FindAll(r => r.Hit && r.Peg == k).Count;
                     s.Rings.Add(new Ring { Sx = s.Turn == 1 ? .12 : -.12, Sz = -.34, Ex = mx, Ez = mz, Hit = hit, Peg = k, H = hit ? .044 + stacked * .028 : onB ? .044 : .014, Col = (s.N + s.Turn * 3) % 5, Rot = R() * 3 });
-                    s.Flying = true; Throws++;
+                    s.Flying = true; Throws++; if (NearCam != null && NearCam(c)) this.Beep(420, .2, .004, "sine", 700);
                 }
                 for (int q = 0; q < s.Rings.Count; q++)   // by index: gathering the rings up ends the loop, as in the prototype
                 {
@@ -64,6 +65,7 @@ namespace TerraMir.Core
                     r.U = Math.Min(1, r.U + dt / .7);
                     if (r.U < 1) continue;
                     s.Flying = false; s.N++; s.T = 0;
+                    if (NearCam != null && NearCam(c)) { if (r.Hit) { this.Beep(1320, .15, .012, "triangle"); this.Beep(1760, .2, .008, "sine", 0, .08); } else this.Beep(200, .08, .006, "triangle", 150); }
                     if (r.Hit)
                     {
                         Hits++; s.Cheer = 1.6;

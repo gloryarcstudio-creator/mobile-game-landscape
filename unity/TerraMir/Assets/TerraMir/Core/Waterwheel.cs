@@ -8,8 +8,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Waterwheel
+    public sealed class Waterwheel : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const double HUB_Y = .08, HUB_Z = .62;
         public sealed class Wheel { public double Ang, W; }   // wwS: the wheel's turn and speed
 
@@ -45,8 +46,8 @@ namespace TerraMir.Core
                 var S = Get(c); double want = ice ? 0 : 1.1;
                 S.W += (want - S.W) * Math.Min(1, dt * .5);
                 double pa = S.Ang; S.Ang += S.W * dt;
-                if (Math.Floor(pa / Math.PI) != Math.Floor(S.Ang / Math.PI)) Turns++;
                 bool near = NearCam != null && NearCam(c);
+                if (Math.Floor(pa / Math.PI) != Math.Floor(S.Ang / Math.PI)) { Turns++; if (near) { this.Beep(120, .2, .006, "triangle", 100); this.Beep(520, .12, .004, "sine", 260, .05); } }
                 if (near && S.W > .3 && !ice && wwRip >= .9 - dt && Ripple != null && Decor != null)
                 {
                     Decor.Local(c, .18, 0, HUB_Z, out double x, out _, out double z);

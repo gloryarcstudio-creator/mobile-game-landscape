@@ -9,8 +9,11 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class FishRacks
+    public sealed class FishRacks : IHeard
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
+        public Func<double, double, double> Far { get; set; }
+        public Func<double> Zoom { get; set; }
         public const string RACK_TOAST = "На вешалах сушится рыба";
         public const double DRY_T = 260;                 // FISH_DRY_T: seconds to dry
         public const int MAX_FISH = 240, MAX_TUBES = 320;
@@ -68,7 +71,7 @@ namespace TerraMir.Core
                 f.Rk = 2.2;
                 int q = Array.FindIndex(R, a => a > DRY_T);
                 if (q >= 0) { R[q] = -1; RackDry++; }
-                else if (f.RkN < 4 && (q = Array.IndexOf(R, -1.0)) >= 0) { R[q] = 0; f.RkN++; RackN++; }
+                else if (f.RkN < 4 && (q = Array.IndexOf(R, -1.0)) >= 0) { R[q] = 0; f.RkN++; RackN++; if (NearCam != null && NearCam(c)) this.Beep(520, .06, .008, "triangle"); }
             }
             if (f.Wait < 1.2 && f.RkN > 0 && !f.RkDone)
             {
@@ -77,10 +80,27 @@ namespace TerraMir.Core
             }
         }
 
+        static readonly int[] NOTES = { 1319, 1568, 1760, 2093, 2349, 2637 };
+        double ring;                                     // chmT: till the wind next rings the chimes
+
+        // the chimes ring in a fair wind, the softer the further the nearest is from the view's centre
+        void Ring(double dt)
+        {
+            if (Tone == null || Far == null || Zoom == null || (ring -= dt) > 0) return;
+            ring = .6 + Voice.Luck() * (2.6 - 1.8 * Wind.S);
+            if (Wind.S <= .22 || Zoom() >= 36) return;
+            double best = 99;
+            foreach (int c in folk.CellsOf(Folk.T_CHIMES)) if (!lands.Hidden(c)) { decor.Pose(c, out double x, out _, out double z, out _); best = Math.Min(best, Far(x, z)); }
+            if (best >= 10) return;
+            double v = .012 * (1 - best / 12);
+            this.Beep(NOTES[(int)(Voice.Luck() * 6)], 1.8, v); if (Voice.Luck() < .35) this.Beep(NOTES[(int)(Voice.Luck() * 6)], 1.6, v * .8, "sine", 0, .14);
+        }
+
         // updateRacks: the fish on racks not under the clouds dry (240 at most, as many as are drawn), but not in the
         // rain (step U79: weather.cur === 'rain' && weather.k >= .3)
         public void Update(double dt)
         {
+            Ring(dt);
             int n = 0; bool wet = Rain != null && Rain();
             foreach (int c in folk.CellsOf(Folk.T_RACK))
             {

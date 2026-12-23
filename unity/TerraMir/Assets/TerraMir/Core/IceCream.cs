@@ -11,8 +11,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class IceCream
+    public sealed class IceCream : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string CHRON = "cream0";   // «Житель купил первое мороженое у тележки»
         public const string TOAST = "У тележки продают мороженое";
         public const string CHRON_KID = "cream1";   // «Дети впервые купили мороженое у тележки»
@@ -54,7 +55,7 @@ namespace TerraMir.Core
                 if (!vend) { f.Wait = Math.Min(f.Wait, .3); return; }
                 if (f.IcT > 2.4)
                 {
-                    f.Cone = true; CreamN++;
+                    f.Cone = true; CreamN++; if (NearCam != null && NearCam(c)) this.Beep(1320, .12, .012, "triangle", 1760);
                     if (folk.ChronOnce(CHRON) || NearCam != null && NearCam(c) && rnd.NextDouble() < .3) Toast?.Invoke(TOAST, 3f);
                 }
                 f.RotX = 0;

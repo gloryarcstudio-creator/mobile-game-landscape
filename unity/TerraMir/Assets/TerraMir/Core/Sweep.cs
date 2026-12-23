@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Sweep
+    public sealed class Sweep : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U633
         public const string SHD_TOAST = "Житель набирает воду колодцем-журавлём";
         public const double SH_UP = .45, SH_DOWN = -.55, SH_LONG = .62;
         public static readonly double[] SH_PIV = { 0, .95, -.32 };   // where the pole turns on its post
@@ -48,13 +49,17 @@ namespace TerraMir.Core
             int c = f.RestC; var S = Get(c); f.ShT += dt;
             double v = f.ShT % 7, Rg = SH_UP - SH_DOWN, th; int cyc = (int)Math.Floor(f.ShT / 7);
             if (f.Wait < 1.2 && v < .3) { f.RotX = 0; return; }
-            if (v < 2.2) { double e = v / 2.2; th = SH_UP - Rg * e * e * (3 - 2 * e); f.RotX = .1 + .16 * e; }
+            if (v < 2.2)
+            {
+                double e = v / 2.2; th = SH_UP - Rg * e * e * (3 - 2 * e); f.RotX = .1 + .16 * e;
+                if (v - dt <= 0 && NearCam != null && NearCam(c)) this.Beep(150, .6, .007, "sawtooth", 118);   // the pole creaks
+            }
             else if (v < 3)
             {
                 th = SH_DOWN + Math.Sin((v - 2.2) * 9) * .015; f.RotX = .26;
                 if (f.ShC != cyc)
                 {
-                    f.ShC = cyc; ShN++;
+                    f.ShC = cyc; ShN++; if (NearCam != null && NearCam(c)) this.Beep(320, .25, .02, "sine", 120);
                     if (folk.ChronOnce("shd1") || NearCam != null && NearCam(c) && R() < .25) Toast?.Invoke(SHD_TOAST, 3.2f);
                 }
             }
