@@ -52,7 +52,7 @@ namespace TerraMir.Core
                     L.Add(new Stand { C = c, Q = q, X = qx, Z = qz, K = k, P = p });
                 }
             }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 5, s => s.Q);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 var S = L[s]; int si = S.Q % land.W, sj = S.Q / land.W; var racks = new List<Spot>();

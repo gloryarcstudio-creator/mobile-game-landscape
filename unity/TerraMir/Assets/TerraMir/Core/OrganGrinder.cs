@@ -35,7 +35,7 @@ namespace TerraMir.Core
             for (int j = cj - 6; j <= cj + 6; j++)
                 for (int i = ci - 6; i <= ci + 6; i++)
                     if (land.Inb(i, j) && Lawn(land.Idx(i, j)) && houses.Exists(b => Math.Abs(b.I + 1 - i) <= 5 && Math.Abs(b.J + 1 - j) <= 5)) L.Add(land.Idx(i, j));
-            double Off(int c) => Hyp(c % land.W + .5 - tx, c / land.W + .5 - tz); Sort(L, (a, b) => Off(a) - Off(b));
+            double Off(int c) => Hyp(c % land.W + .5 - tx, c / land.W + .5 - tz); Sort(L, (a, b) => Off(a) - Off(b)); SeenFirst(L, 4, c => c);
             for (int s = 0; s < Math.Min(4, L.Count); s++)
             {
                 int c = L[s]; double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz, 30); if (f == null) { if (folk.Zones) continue; return false; }

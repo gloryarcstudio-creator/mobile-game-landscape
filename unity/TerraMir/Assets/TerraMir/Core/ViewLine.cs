@@ -1,0 +1,66 @@
+// Step U683: what stands between a place and the camera. The scenes with residents came from the page's flat meadow and look only for a building or a tree
+// within three steps; on the U455 island they began behind the crags of the home ridge, under the crowns below a cliff, or inside the plants of the
+// headland garden, which are on no list of the map. The views put in what they draw (trees, bushes, rocks, plants) as upright cylinders; a ray from the
+// place to the camera meets the ground, a building or one of those, or nothing. In the world's coordinates (as drawn), y up.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class ViewLine
+    {
+        struct Thing { public double X, Z, R, Lo, Hi; }
+        const double FAR = 14, STEP = .25, WALLS = 1.5, SIDE = .35, OWN = .6;   // how far across the ground a ray is followed, by what; a building's height; between the three rays; the tree they work at does not count
+        readonly LandShape land; readonly List<Thing>[] at; readonly bool[] planted; double top;
+        public int Count { get; private set; }
+
+        public ViewLine(LandShape land) { this.land = land; at = new List<Thing>[land.N]; planted = new bool[land.N]; }
+
+        public void Clear()
+        {
+            foreach (var l in at) l?.Clear(); Array.Clear(planted, 0, planted.Length); Count = 0; top = 0;
+            foreach (int h in land.Heights) top = Math.Max(top, LandShape.LevelY(h) + WALLS + .3);
+        }
+
+        // something round a point as drawn, from lo to hi
+        public void Add(double x, double z, double r, double lo, double hi)
+        {
+            var t = new Thing { X = x, Z = z, R = r, Lo = lo, Hi = hi }; Count++; top = Math.Max(top, hi);
+            for (int j = (int)Math.Floor(z - r); j <= (int)Math.Floor(z + r); j++)
+                for (int i = (int)Math.Floor(x - r); i <= (int)Math.Floor(x + r); i++) if (land.Inb(i, j)) (at[land.Idx(i, j)] ??= new List<Thing>()).Add(t);
+        }
+
+        // a plant or a rock of the headland garden: on no list of the map, so its cells are marked here
+        public void Plant(double x, double z, double r)
+        {
+            double ux = x - TerraMath.Wdx(x, z), uz = z - TerraMath.Wdz(x, z);
+            for (int j = (int)Math.Floor(uz) - 1; j <= Math.Floor(uz) + 1; j++)
+                for (int i = (int)Math.Floor(ux) - 1; i <= Math.Floor(ux) + 1; i++)
+                    if (land.Inb(i, j) && (i == (int)Math.Floor(ux) && j == (int)Math.Floor(uz) || TerraMath.JsHypot(i + .5 - ux, j + .5 - uz) < r * .8)) planted[land.Idx(i, j)] = true;
+        }
+        public bool Planted(int c) => planted[c];
+
+        // whether someone at a point of the map, their middle so high above the ground, is seen from the direction (ux, uy, uz): two of three rays get through
+        public bool Seen(double x, double z, double up, double ux, double uy, double uz)
+        {
+            double l = TerraMath.JsHypot(ux, uz); if (l < 1e-6 || uy <= 0) return true;
+            ux /= l; uy /= l; uz /= l; double y = land.StandY(x, z) + up, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); int clear = 0;
+            for (int k = -1; k <= 1; k++) if (Ray(wx, wz, wx + uz * SIDE * k, y, wz - ux * SIDE * k, ux, uy, uz)) clear++;
+            return clear >= 2;
+        }
+
+        bool Ray(double x0, double z0, double x, double y, double z, double ux, double uy, double uz)
+        {
+            for (double s = STEP; s <= FAR; s += STEP)
+            {
+                double px = x + ux * s, py = y + uy * s, pz = z + uz * s; if (py > top) return true;
+                int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j)) return true;
+                var l = at[land.Idx(i, j)];
+                if (l != null) foreach (var t in l) if (py > t.Lo && py < t.Hi && (x0 - t.X) * (x0 - t.X) + (z0 - t.Z) * (z0 - t.Z) > OWN * OWN && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < t.R * t.R) return false;
+                double gx = px - TerraMath.Wdx(px, pz), gz = pz - TerraMath.Wdz(px, pz); int gi = (int)Math.Floor(gx), gj = (int)Math.Floor(gz); if (!land.Inb(gi, gj)) return true;
+                if (py < land.SampleY(gx, gz) + (land.Bld[land.Idx(gi, gj)] != 0 ? WALLS : 0)) return false;
+            }
+            return true;
+        }
+    }
+}

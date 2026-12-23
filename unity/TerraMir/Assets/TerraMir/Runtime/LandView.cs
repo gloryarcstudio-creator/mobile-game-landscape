@@ -488,6 +488,18 @@ namespace TerraMir
         }
 
         Turf turf;
+
+        // step U683: what hides a place from the camera, put together again when something was asked after the land's things had changed
+        ViewLine sight; int sightAs = -1; FloraView floraView; HeadlandGarden garden;
+        ViewLine SightNow()
+        {
+            if (Land.ArtRevision < 455) return null;
+            if (floraView == null) floraView = GetComponent<FloraView>(); if (garden == null) garden = GetComponent<HeadlandGarden>();
+            if (sight == null) sight = new ViewLine(Land);
+            int now = (floraView != null ? floraView.Placed : 0) * 1009 + (garden != null ? garden.Placed : 0); if (now == sightAs) return sight;
+            sightAs = now; sight.Clear(); if (floraView != null) floraView.Into(sight); if (garden != null) garden.Into(sight); return sight;
+        }
+
         void Awake()
         {
             var json = Resources.Load<TextAsset>("TerraMir/world-u455");
@@ -1063,7 +1075,8 @@ namespace TerraMir
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1; scene.CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
-                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c);
+                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Taken(scene, c) || SightNow() != null && SightNow().Planted(c);
+                if (Land.ArtRevision >= 455) { scene.Clock = () => Time.time; scene.Shown = (x, z, up) => SightNow().Seen(x, z, up, scene.CamPX() - scene.CamX(), scene.CamPY() - 1.2, scene.CamPZ() - scene.CamZ()); }   // step U683
                 scene.KidAt = c => Kids.At(c, null);
                 scene.KidsNear = (x, z, r) => { int n = 0; foreach (var k in Kids.List) if (TerraMath.JsHypot(k.X - x, k.Z - z) < r) n++; return n; };
                 scene.SceneNear = (x, z, r) => Near(scene, x, z, r);

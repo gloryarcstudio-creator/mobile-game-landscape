@@ -58,7 +58,7 @@ namespace TerraMir.Core
                         L.Add(new Spot { C = c, K = k + Crowd(x, z, 1.2) * 1.5 });
                     }
             }
-            Sort(L, (p, q) => p.K - q.K); return L;
+            Sort(L, (p, q) => p.K - q.K); SeenFirst(L, 6, s => s.C); return L;
         }
 
         public override bool Start(bool any)   // thrStart

@@ -44,7 +44,7 @@ namespace TerraMir.Core
                         if (!land.Inb(i, j)) continue;
                         int x = land.Idx(i, j); if (!sites.InRing(x, b) || j == b.J + 2 && (i == b.I || i == b.I + 1)) continue;
                         if (land.Heights[x] < 2 || land.Obj[x] != 0 || land.Bld[x] != 0 || land.StairCell[x] != 0 || land.BridgeAt[x] != 0 || lands.Hidden(x) || land.Rock[x] != 0 || Held(x)) continue;
-                        double d = dh + (land.Path[x] != 0 ? 3 : 0) + Hyp(i + .5 - tx, j + .5 - tz) * .3; if (d < bd) { bd = d; best = b; c = x; }
+                        double d = dh + (land.Path[x] != 0 ? 3 : 0) + Hyp(i + .5 - tx, j + .5 - tz) * .3; if (d < bd && Hid(x)) d += 20; if (d < bd) { bd = d; best = b; c = x; }
                     }
             }
             if (best == null) return false;

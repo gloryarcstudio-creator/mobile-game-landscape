@@ -41,7 +41,7 @@ namespace TerraMir.Core
                     int c = land.Idx(i, j); if (!Lawn(c) || !houses.Exists(b => Math.Abs(b.I + 1 - i) <= 6 && Math.Abs(b.J + 1 - j) <= 6) || !OnView(i + .5, land.StandY(i + .5, j + .5), j + .5, .75, .75)) continue;
                     cost[c] = Hyp(i + .5 - tx, j + .5 - tz) + Rand() * 1.5 + (Seen(c, u[0], u[1]) ? 0 : 5); L.Add(c);
                 }
-            Sort(L, (a, b) => cost[a] - cost[b]);
+            Sort(L, (a, b) => cost[a] - cost[b]); SeenFirst(L, 4, c => c);
             for (int s = 0; s < Math.Min(4, L.Count); s++)
             {
                 int c = L[s]; double cx = c % land.W + .5, cz = c / land.W + .5; Folk.Person f = null; double least = 30;

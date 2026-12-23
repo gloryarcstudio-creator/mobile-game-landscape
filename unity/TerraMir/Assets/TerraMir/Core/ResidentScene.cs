@@ -309,12 +309,39 @@ namespace TerraMir.Core
 
         // whether a resident can walk to the cell of a point: those on another piece of land are not asked at all (step U676; Folk.Zones, off as on the page:
         // there the nearest was asked and the scene did not come about)
-        protected bool Comes(Folk.Person f, double x, double z) { int c = CellAt(x, z); return c < 0 || !folk.CutOff(folk.CellOf(f), c); }
+        protected bool Comes(Folk.Person f, double x, double z, bool look = true) { int c = CellAt(x, z); return (c < 0 || !folk.CutOff(folk.CellOf(f), c)) && (!look || InView(x, z)); }
+
+        // Step U683: whether the camera sees someone at a place, so high above the ground (Core/ViewLine.cs); null, as on the page: not asked
+        public Func<double, double, double, bool> Shown; public Func<double> Clock;
+        protected virtual double Eyes => .3;
+        const double PATIENCE = 300;                   // after so long in vain a hidden place will do: some scenes have only one, and the view can be turned
+        double askedAt = -1, askedX, askedZ, blind, refused = -1e9; bool shown;
+        protected bool InView(double x, double z)
+        {
+            if (Shown == null) return true;
+            double now = Clock != null ? Clock() : 0;
+            if (now != askedAt || x != askedX || z != askedZ) { askedAt = now; askedX = x; askedZ = z; shown = Shown(x, z, Eyes); }
+            if (shown) return true;
+            if (now - refused > PATIENCE) blind = now; refused = now;
+            return now - blind > PATIENCE;
+        }
+        protected bool Hid(int c) => Shown != null && !Shown(c % land.W + .5, c / land.W + .5, Eyes);
+        // of the places in their order the first so many that the camera sees come before the hidden ones
+        protected void SeenFirst<T>(List<T> L, int most, Func<T, int> cell)
+        {
+            if (Shown == null) return;
+            for (int k = 0, found = 0; k < L.Count && k < 60 && found < most; k++)
+            {
+                if (Hid(cell(L[k]))) continue;
+                if (k > found) { var v = L[k]; L.RemoveAt(k); L.Insert(found, v); }
+                found++;
+            }
+        }
         // the free resident nearest to a point (within 25), the first of equals as the stable sort gives; null: none
-        protected Folk.Person Nearest(double x, double z, double within = 25)
+        protected Folk.Person Nearest(double x, double z, double within = 25, bool look = true)
         {
             Folk.Person w = null; double least = 0;
-            foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < within && (w == null || d - least < 0) && Comes(f, x, z) && folk.SceneFree(f)) { w = f; least = d; } }
+            foreach (var f in folk.People) { double d = Hyp(f.X - x, f.Z - z); if (d < within && (w == null || d - least < 0) && Comes(f, x, z, look) && folk.SceneFree(f)) { w = f; least = d; } }
             return w;
         }
         // its way to a cell, null when it is longer than 40 steps
@@ -323,7 +350,7 @@ namespace TerraMir.Core
         // what every start sets, then the resident is sent off
         protected void Call(Folk.Person f, List<int> path, int c)
         {
-            St = "go"; F = f; Arr = false; C = c; U = 0; Dur = 1; W = 0; Said = false; K++;
+            St = "go"; F = f; Arr = false; C = c; U = 0; Dur = 1; W = 0; Said = false; K++; refused = -1e9;
             folk.Send(f, path, Hook);
         }
 

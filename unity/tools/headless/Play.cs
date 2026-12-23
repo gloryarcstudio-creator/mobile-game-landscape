@@ -13,6 +13,7 @@ static class Play
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
+        folkNear = Num(Opt(a, "folk", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
         poke = Opt(a, "poke", "") != ""; int stay = (int)(Num(Opt(a, "stay", "60")) / dt), step = (int)Num(Opt(a, "step", "12")); float homeX = rig.tx, homeZ = rig.tz; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 5; j < view.Land.H; j += step) for (int i = 5; i < view.Land.W; i += step) tour.Add((i, j));
         for (double t = 0; t < warm; t += dt) Step(dt);
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
@@ -21,7 +22,7 @@ static class Play
         {
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
-            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
+            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
@@ -38,9 +39,46 @@ static class Play
         foreach (var q in view.Scenes) { string sn = q.GetType().Name; if (ran.Contains(sn)) continue; var m = q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null); if (m == null) continue; okd.TryGetValue(sn, out var c); int went = 0; for (int k = 0; k < 81 && went == 0; k++) { rig.tx = homeX + (k % 9 - 4) * 4; rig.tz = homeZ + (k / 9 - 4) * 4; Step(dt); try { if ((bool)m.Invoke(q, new object[] { true })) went = k + 1; } catch (Exception e) { Console.WriteLine(sn + " start: " + (e.InnerException ?? e).Message); break; } } Console.WriteLine($"  {sn}: ok {(c == null ? -1 : 100.0 * c[1] / c[0]):f0} %, start at place {went}, cool {q.Cool:f0}"); }
         if (Opt(a, "map", "") is var mp && mp != "") { var q = mp.Split(',').Select(int.Parse).ToArray(); var ld = view.Land; for (int j = q[1]; j <= q[3]; j++) Console.WriteLine($"{j,4} " + string.Join("", Enumerable.Range(q[0], q[2] - q[0] + 1).Select(i => $"{ld.Heights[ld.Idx(i, j)],3}" + (view.CoralReef.Cells.Contains(ld.Idx(i, j)) ? "*" : ld.Region[ld.Idx(i, j)] == 0 ? " " : ((int)ld.Region[ld.Idx(i, j)]).ToString())))); }
         if (Opt(a, "turf", "") is var tq && tq != "") { var q = tq.Split(',').Select(int.Parse).ToArray(); var ld = view.Land; for (int j = q[1]; j <= q[3]; j++) Console.WriteLine($"{j,4} " + string.Join("", Enumerable.Range(q[0], q[2] - q[0] + 1).Select(i => { int c = ld.Idx(i, j); return ld.Bld[c] != 0 ? "H" : ld.Heights[c] < 2 ? "~" : ld.Obj[c] != 0 ? "t" : ld.Rock[c] != 0 ? "r" : ld.Green(c) ? "\"" : "."; }))); }
+        if (Opt(a, "bounds", "") != "")
+        {
+            var gd = view.GetComponent<HeadlandGarden>(); var art = view.GetComponent<HeadlandArt>(); var bt = (Dictionary<string, List<Matrix4x4>>)typeof(HeadlandGarden).GetField("batches", ALL).GetValue(gd);
+            foreach (var p in bt) if (art.Meshes.TryGetValue(p.Key, out var m)) Console.WriteLine($"garden {p.Key}: {p.Value.Count} of {m.bounds.min.x:0.00}..{m.bounds.max.x:0.00}, {m.bounds.min.y:0.00}..{m.bounds.max.y:0.00}, {m.bounds.min.z:0.00}..{m.bounds.max.z:0.00}");
+            var fv = view.GetComponent<FloraView>(); var ks = (System.Collections.IDictionary)typeof(FloraView).GetField("kinds", ALL).GetValue(fv);
+            foreach (System.Collections.DictionaryEntry e in ks) { var ms = (Mesh)e.Value.GetType().GetField("Mesh", ALL).GetValue(e.Value); var mm = (Matrix4x4[])e.Value.GetType().GetField("Mats", ALL).GetValue(e.Value); if (mm.Length > 0) Console.WriteLine($"flora {e.Key}: {mm.Length} of {ms.bounds.min.x:0.00}..{ms.bounds.max.x:0.00}, {ms.bounds.min.y:0.00}..{ms.bounds.max.y:0.00}"); }
+        }
+        if (seen) Console.WriteLine($"starts: {began.Count}, hidden from the camera {began.Count(b => b.hid)}, in a plant of the garden {began.Count(b => b.pl)}: " + string.Join(" ", began.Where(b => b.hid || b.pl).GroupBy(b => b.n).Select(g => g.Key + ":" + g.Count())));
+        if (Opt(a, "sight", "") is var gq && gq != "")   // sight=i0,j0,i1,j1: the cells seen from the camera's direction (. seen, # hidden, P in a plant), and what an answer costs
+        {
+            var q = gq.Split(',').Select(int.Parse).ToArray(); var vl = (ViewLine)typeof(LandView).GetMethod("SightNow", ALL).Invoke(view, null); var sc = view.Scenes[0]; double ux = sc.CamPX() - sc.CamX(), uy = sc.CamPY() - 1.2, uz = sc.CamPZ() - sc.CamZ(); int cells = 0; var w = Stopwatch.StartNew();
+            for (int r = 0; r < 20; r++) for (int c = 0; c < view.Land.N; c++) if (view.Land.Heights[c] >= 2) { vl.Seen(c % view.Land.W + .5, c / view.Land.W + .5, .3, ux, uy, uz); cells++; }
+            Console.WriteLine($"{vl.Count} things; an answer takes {w.Elapsed.TotalMilliseconds * 1000 / cells:0.0} us"); w.Restart(); for (int r = 0; r < 20; r++) { vl.Clear(); view.GetComponent<FloraView>().Into(vl); view.GetComponent<HeadlandGarden>().Into(vl); } Console.WriteLine($"put together in {w.Elapsed.TotalMilliseconds / 20:0.00} ms");
+            for (int j = q[1]; j <= q[3]; j++) Console.WriteLine($"{j,4} " + string.Join("", Enumerable.Range(q[0], q[2] - q[0] + 1).Select(i => { int c = view.Land.Idx(i, j); return view.Land.Heights[c] < 2 ? "~" : view.Land.Bld[c] != 0 ? "H" : view.Land.Obj[c] != 0 ? "t" : vl.Planted(c) ? "P" : vl.Seen(i + .5, j + .5, .3, ux, uy, uz) ? "." : "#"; })));
+        }
         if (Opt(a, "deep", "") is var dq && dq != "") { var q = dq.Split(',').Select(int.Parse).ToArray(); for (double z = q[1] + .25; z < q[3] + 1; z += .5) Console.WriteLine($"{z,6:0.0} " + string.Join("", Enumerable.Range(0, (q[2] - q[0] + 1) * 2).Select(k => $"{(LandShape.WATER - view.Land.SampleY(q[0] + .25 + k * .5, z)) * 100,5:0}"))); }
         foreach (var nm in Opt(a, "state", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var pr = typeof(LandView).GetProperty(nm); var ob = pr?.GetValue(view); if (ob == null) { Console.WriteLine(nm + ": none"); continue; } Console.WriteLine(nm + ": " + string.Join(" ", ob.GetType().GetFields(ALL).Where(f => f.FieldType == typeof(bool) || f.FieldType == typeof(int) || f.FieldType == typeof(double) || f.FieldType == typeof(string) || f.FieldType == typeof(int[])).Where(f => !f.IsLiteral && !f.IsStatic).Select(f => f.Name + "=" + (f.GetValue(ob) is double dv ? dv.ToString("0.##") : f.GetValue(ob) is int[] ia ? string.Join(";", ia) : f.GetValue(ob))))); }
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
+    }
+    // where the scenes start: whether the camera sees the place (seen=1; seen=page: with the page's rules only)
+    static bool seen; static readonly Dictionary<ResidentScene, int> runs = new Dictionary<ResidentScene, int>(); static readonly List<(string n, bool hid, bool pl)> began = new List<(string, bool, bool)>();
+    static void Starts(LandView view)
+    {
+        var vl = (ViewLine)typeof(LandView).GetMethod("SightNow", ALL).Invoke(view, null);
+        foreach (var q in view.Scenes)
+        {
+            runs.TryGetValue(q, out int was); if (q.K == was) continue; runs[q] = q.K; if (q.C < 0 || q.St == "off") continue;
+            if (q is SummerBonfire) continue; began.Add((q.GetType().Name, Hides(q), vl.Planted(q.C)));   // the fire counts its guests
+        }
+    }
+    // folk=r: who is near the caught scene and what they do
+    static void People(double x, double z)
+    {
+        var view = UnityEngine.Object.FindFirstObjectByType<LandView>();
+        foreach (var f in view.Folk.People) if (Math.Abs(f.X - x) < folkNear && Math.Abs(f.Z - z) < folkNear) Console.WriteLine($"person {view.Folk.People.IndexOf(f)} at {f.X:0.00}, {f.Z:0.00}: {f.State} next={f.Next} job={f.JobKind} rest={f.Rest} scene={string.Join(",", view.Scenes.Where(q => q.F == f).Select(q => q.GetType().Name + ":" + q.St))}");
+    }
+    static bool Hides(ResidentScene q)
+    {
+        var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var vl = (ViewLine)typeof(LandView).GetMethod("SightNow", ALL).Invoke(view, null); if (q.C < 0) return false;
+        double x = q.C % view.Land.W + .5, z = q.C / view.Land.W + .5; return !vl.Seen(x, z, .3, q.CamPX() - q.CamX(), q.CamPY() - 1.2, q.CamPZ() - q.CamZ());
     }
     static readonly Dictionary<Kids.Kid, double> kidT0 = new Dictionary<Kids.Kid, double>(); static readonly Dictionary<int, int> plays = new Dictionary<int, int>();
     static Dictionary<string, Action<Action<double, double, double>>> places; static readonly Dictionary<string, int> placed = new Dictionary<string, int>(); static readonly HashSet<string> bad = new HashSet<string>(); static LandView V;
@@ -74,16 +112,16 @@ static class Play
  foreach (var q in v.Scenes) { var m = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (m == null || m.ReturnType != typeof(bool)) continue; if (!okd.TryGetValue(q.GetType().Name, out var c)) okd[q.GetType().Name] = c = new int[4]; c[0]++; if ((bool)m.Invoke(q, null)) c[1]++; } }
     // catch=Class or Class:state,dist: the scene is started as soon as it can be, and the run ends with the camera on it a moment after it comes to the
     // state (without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
-    static int caught;
+    static int caught; static double folkNear; static bool natural;        // natural=1: the scene is let to start by itself
     static ResidentScene Wanted(LandView v, string what) => what == "" ? null : v.Scenes.FirstOrDefault(x => x.GetType().Name == what.Split(',', ':')[0]);
     static bool Catch(LandView v, CameraRig rig, string what, int k)
     {
         var q = Wanted(v, what); if (q == null) { if (what != "" && k == 0) Console.WriteLine("no scene " + what); return false; } bool named = what.Contains(':');
-        if (q.St == "off") { caught = 0; var ok = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (k % 20 == 19 && (ok == null || ok.ReturnType != typeof(bool) || (bool)ok.Invoke(q, null))) q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null)?.Invoke(q, new object[] { true }); return false; }
+        if (q.St == "off") { caught = 0; if (natural) return false; var ok = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (k % 20 == 19 && (ok == null || ok.ReturnType != typeof(bool) || (bool)ok.Invoke(q, null))) q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null)?.Invoke(q, new object[] { true }); return false; }
         double x = q.X, z = q.Z; if (q.F != null && (x < 1 && z < 1 || q.St.StartsWith("go"))) { x = q.F.X; z = q.F.Z; } if (x < 1 && z < 1) return false;
         double up = (v.Land.SampleY(x, z) + .4 - 1.2) / Math.Tan(rig.pitch); rig.tx = (float)(x - up * Math.Sin(rig.yaw)); rig.tz = (float)(z - up * Math.Cos(rig.yaw)); rig.Apply();
         if (named ? q.St != what.Split(',', ':')[1] : q.St.StartsWith("go") || q.St == "walk" || q.St == "come" || q.St == "gather") return false;
-        rig.dist = (float)(what.Contains(',') ? Num(what.Split(',')[^1]) : 8); if (caught++ == 0) Console.WriteLine($"caught {q.GetType().Name} {q.St} at {x:0.0}, {z:0.0}, frame {k}, day {Time.time % 300:0}"); return caught > (named ? 4 : 1.5 / Time.deltaTime);
+        rig.dist = (float)(what.Contains(',') ? Num(what.Split(',')[^1]) : 8); if (caught++ == 0) { People(x, z); Console.WriteLine($"caught {q.GetType().Name} {q.St} at {x:0.0}, {z:0.0}, frame {k}, day {Time.time % 300:0}{(Hides(q) ? ", hidden from the camera" : "")}"); } return caught > (named ? 4 : 1.5 / Time.deltaTime);
     }
     static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
     // a finger put on the scene for a moment, at a point of the picture (y down)

@@ -57,7 +57,7 @@ namespace TerraMir.Core
                         L.Add(new Site { C = c, K = k, Wx = wx, Wz = wz, Ax = ax, Az = az });
                     }
                 }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 5, s => s.C);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 var S = L[s]; double cx = S.C % land.W + .5, cz = S.C / land.W + .5; var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }

@@ -108,8 +108,25 @@ namespace TerraMir
         public static Matrix4x4 ToMatrix(Flora.Inst p) =>
             Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(0, -(float)(p.Rot * Mathf.Rad2Deg), 0), Vector3.one * (float)p.Scale);
 
+        // step U683: what stands on the land, for ViewLine; a crown begins a third of the way up
+        public int Placed { get; private set; }
+        public void Into(ViewLine sight)
+        {
+            foreach (var kv in kinds)
+            {
+                if (kv.Value.Mesh == null) continue;
+                var b = kv.Value.Mesh.bounds; bool low = b.max.y < 1; float r = (b.extents.x + b.extents.z) * .5f * (low ? 1f : .9f);
+                foreach (var m in kv.Value.Mats)
+                {
+                    Vector3 at = m.MultiplyPoint3x4(new Vector3(b.center.x, 0, b.center.z)); float size = ((Vector3)m.GetColumn(1)).magnitude; if (size < .3f) continue;
+                    sight.Add(at.x, -at.z, r * size, at.y + (low ? 0 : b.max.y * .33f * size), at.y + b.max.y * size);
+                }
+            }
+        }
+
         void Place()
         {
+            Placed++;
             var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList, View.Folk.GrowS);
             foreach (var kv in all)
             {

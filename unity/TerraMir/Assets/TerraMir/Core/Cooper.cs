@@ -48,7 +48,7 @@ namespace TerraMir.Core
                         for (int st = 1; st <= 3; st++) { int q = CellAt(i + .5 + u[0] * st, j + .5 + u[1] * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] == Flora.T_TREE) k += 3; }
                         cost[c] = k + Crowd(i + .5, j + .5, 1.4) * 6 + Hyp(b.I + 1 - tx, b.J + 1 - tz) + FromHouse(c, b) * 3; L.Add(c);
                     }
-            Sort(L, (a, b) => cost[a] - cost[b]);
+            Sort(L, (a, b) => cost[a] - cost[b]); SeenFirst(L, 12, c => c);
             for (int s = 0; s < Math.Min(12, L.Count); s++)
             {
                 int c = L[s], i = c % land.W, j = c / land.W; var f = Nearest(i + .5, j + .5); if (f == null) { if (folk.Zones) continue; return false; }

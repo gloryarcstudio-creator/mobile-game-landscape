@@ -64,7 +64,7 @@ namespace TerraMir.Core
                     k = Toward(cx, cz, u, k); if (!sites.List.Exists(b => b.T == "house" && b.Done && Hyp(b.I + 1 - cx, b.J + 1 - cz) < 5)) k += 3;
                     L.Add(new Site { C = c, K = k });
                 }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 5, s => s.C);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 int c = L[s].C; double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz); if (f == null) { if (folk.Zones) continue; return false; }

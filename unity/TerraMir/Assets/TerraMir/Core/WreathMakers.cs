@@ -47,7 +47,7 @@ namespace TerraMir.Core
                     for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { if (!land.Inb(i + di, j + dj)) continue; int n = land.Idx(i + di, j + dj); if (land.Obj[n] == Flora.T_TREE || land.Bld[n] != 0) k += 3; }
                     L.Add(new[] { k, c });
                 }
-            Sort(L, (a, b) => a[0] - b[0]);
+            Sort(L, (a, b) => a[0] - b[0]); SeenFirst(L, 6, s => (int)s[1]);
             for (int s = 0; s < L.Count && s < 6; s++)
             {
                 int c = (int)L[s][1]; double cx = c % land.W + .5, cz = c / land.W + .5; close.Clear(); foreach (var f in folk.People) if (Hyp(f.X - cx, f.Z - cz) < 25 && Comes(f, cx, cz) && folk.SceneFree(f)) close.Add(f);

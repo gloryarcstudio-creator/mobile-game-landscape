@@ -40,7 +40,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j); if (!Tree(c) || Has(c) || Suits != null && !Suits(c) || Held(c)) continue;
-                    double k = Hyp(i + .5 - x, j + .5 - z) + (land.Obj[c] == Flora.T_TREE ? 2.5 : 0) + (any ? 0 : Hyp(i + .5 - CamX(), j + .5 - CamZ()) * .3); if (k < least) { least = k; best = c; }
+                    double k = Hyp(i + .5 - x, j + .5 - z) + (land.Obj[c] == Flora.T_TREE ? 2.5 : 0) + (any ? 0 : Hyp(i + .5 - CamX(), j + .5 - CamZ()) * .3); if (k < least && Hid(c)) k += 12; if (k < least) { least = k; best = c; }
                 }
             return best;
         }

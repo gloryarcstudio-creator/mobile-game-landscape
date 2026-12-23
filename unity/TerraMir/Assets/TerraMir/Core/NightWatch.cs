@@ -40,7 +40,7 @@ namespace TerraMir.Core
         {
             if (St != "off" || !any && !Ok()) return false;
             double tx = CamX(), tz = CamZ(); var L = sites.List.FindAll(b => b.T == "house" && b.Done && !b.Ruin && !lands.Hidden(land.Idx(b.I, b.J)) && Hyp(b.I + 1 - tx, b.J + 1 - tz) < 12); if (L.Count < 2) return false;
-            var f = Nearest(tx, tz); if (f == null) return false;
+            var f = Nearest(tx, tz, 25, false); if (f == null) return false;
             Round.Clear(); double x = f.X, z = f.Z;
             while (Round.Count < 4 && L.Count > 0)
             {

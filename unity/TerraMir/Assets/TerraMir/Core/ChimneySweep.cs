@@ -12,7 +12,7 @@ namespace TerraMir.Core
     {
         public static readonly string[] STATES = { "off", "go", "climb", "roof", "down", "away" };
         const int PUFFS = 30, BLACK = 0x2b2b31;        // CS_SN
-        protected override string Hook => "csw";
+        protected override string Hook => "csw"; protected override double Eyes => 1.5;   // on the roof
         public Func<string, double[]> Flue;            // CHIMNEY[key]: the chimney's top from the house's origin (Core/Chimneys)
         public Func<Building, bool> Plain;             // a house that looks as hkDim measures it (null: any)
         public Func<Building, OwnHouse> Own;           // step U680: the way over the roof is found on the house's own model, from the side it can be reached from; null: the page's houses, whose roofs FrontScene.Dim knows

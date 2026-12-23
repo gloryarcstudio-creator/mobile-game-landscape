@@ -62,7 +62,7 @@ namespace TerraMir.Core
                 }
                 if (fc >= 0) L.Add(new Front { B = b, D = D, M = m, Fc = fc, K = d + (Wary && !Seen(fc, u[0], u[1]) ? 4 : 0) });
             }
-            Sort(L, (p, q) => p.K - q.K); if (L.Count > 3) L.RemoveRange(3, L.Count - 3); return L;
+            Sort(L, (p, q) => p.K - q.K); SeenFirst(L, 3, s => s.Fc); if (L.Count > 3) L.RemoveRange(3, L.Count - 3); return L;
         }
         static readonly int[] ASIDE = { 0, -1, 1 };
 
@@ -89,7 +89,8 @@ namespace TerraMir.Core
         // the three free residents nearest to a point, not on the cell itself, within 30
         protected List<Folk.Person> Near(double x, double z, int not)
         {
-            var L = folk.People.FindAll(f => folk.SceneFree(f) && folk.CellOf(f) != not && Hyp(f.X - x, f.Z - z) < 30 && Comes(f, x, z));
+            if (not >= 0 && !InView(not % land.W + .5, not / land.W + .5)) return new List<Folk.Person>();   // step U683: the cell before the wall is asked, the wall itself is in the house
+            var L = folk.People.FindAll(f => folk.SceneFree(f) && folk.CellOf(f) != not && Hyp(f.X - x, f.Z - z) < 30 && Comes(f, x, z, false));
             Sort(L, (p, q) => Hyp(p.X - x, p.Z - z) - Hyp(q.X - x, q.Z - z)); if (L.Count > 3) L.RemoveRange(3, L.Count - 3); return L;
         }
 

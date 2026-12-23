@@ -26,3 +26,6 @@ in the built game).
 
 `catch=Class:state,dist` starts that scene (a class of LandView's Scenes) as soon as it can be, and ends the run with the camera on it once it is in that
 state: `shot/shoot.sh wash.png "late cam=16,16,12 seconds=170 dt=.1 catch=WindowWasher:soap,9" nogui` is a picture of the scene at work.
+The state may be left out (any but the walk there), `tour` or `round` looks for a place, `natural=1` waits until the scene starts by itself, `folk=3` lists
+the residents within 3 cells of it. `seen=1` counts how many scenes began where the camera does not see them (`seen=page`: with the page's rules only),
+`sight=i0,j0,i1,j1` maps the cells hidden from the camera, `turf=…` the cells drawn as grass, `bounds=1` lists the sizes of the trees, rocks and plants.

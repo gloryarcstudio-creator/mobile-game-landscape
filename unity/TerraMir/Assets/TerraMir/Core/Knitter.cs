@@ -50,7 +50,7 @@ namespace TerraMir.Core
                 }
                 foreach (var S in L)
                 {
-                    int c = (int)S[1], ci = c % land.W, cj = c / land.W; var men = new List<Folk.Person>();   // the nearest to the cell's corner first
+                    int c = (int)S[1], ci = c % land.W, cj = c / land.W; if (!InView(ci + .5, cj + .5)) continue; var men = new List<Folk.Person>();   // the nearest to the cell's corner first
                     foreach (var q in folk.People) { if (!folk.SceneFree(q) || !(Hyp(q.X - ci - .5, q.Z - cj - .5) < 25)) continue; int p = men.Count; while (p > 0 && Hyp(men[p - 1].X - ci, men[p - 1].Z - cj) > Hyp(q.X - ci, q.Z - cj)) p--; men.Insert(p, q); }
                     for (int m = 0; m < men.Count && m < 3; m++)
                     {

@@ -29,6 +29,7 @@ namespace TerraMir.Core
             var L = new List<double[]>();
             for (int c = 0; c < land.Obj.Length; c++) { double d = Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()); if (d < (any ? 30 : 12) && Bank(c)) L.Add(new[] { d, c }); }
             for (int a = 1; a < L.Count; a++) { var v = L[a]; int p = a - 1; while (p >= 0 && L[p][0] > v[0]) { L[p + 1] = L[p]; p--; } L[p + 1] = v; }   // the nearest first, equals as they came
+            SeenFirst(L, 8, s => (int)s[1]);
             for (int k = 0; k < L.Count && k < 8; k++)
             {
                 int c = (int)L[k][1]; var f = Nearest(c % land.W + .5, c / land.W + .5, 30); if (f == null) return false;

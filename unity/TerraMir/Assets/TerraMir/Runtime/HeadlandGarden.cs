@@ -10,6 +10,23 @@ namespace TerraMir
         readonly Dictionary<string,List<Matrix4x4>> batches = new Dictionary<string,List<Matrix4x4>>();
         HeadlandArt art; LandView view;
         int visibility=-1, ground=-1, sites=-1, props=-1, bridges=-1, stairs=-1; float next;
+        // step U683: the plants and rocks as drawn, for ViewLine
+        public int Placed { get; private set; }
+        public void Into(ViewLine sight)
+        {
+            foreach (var pair in batches)
+            {
+                if (!art.Meshes.TryGetValue(pair.Key, out Mesh mesh)) continue;
+                var b = mesh.bounds; bool low = b.max.y < 1; float r = (b.extents.x + b.extents.z) * .5f * .9f;
+                foreach (var m in pair.Value)
+                {
+                    Vector3 at = m.MultiplyPoint3x4(new Vector3(b.center.x, 0, b.center.z)); float size = ((Vector3)m.GetColumn(1)).magnitude;
+                    sight.Add(at.x, -at.z, r * size, at.y + (low || pair.Key == "bluff" ? 0 : b.max.y * .33f * size), at.y + b.max.y * size);
+                    if (pair.Key != "islandFlags") sight.Plant(at.x, -at.z, r * size);
+                }
+            }
+        }
+
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {
@@ -22,7 +39,7 @@ namespace TerraMir
                 visibility=open;
                 next=Time.unscaledTime+.22f;
                 ground=view.GroundVersion; sites=view.Sites.Version; props=land.ObjVersion; bridges=land.BridgeVersion; stairs=land.StairVersion;
-                foreach(var batch in batches.Values) batch.Clear();
+                Placed++; foreach(var batch in batches.Values) batch.Clear();
                 foreach(var item in HeadlandPlanting.Sample(land,view.Lands))
                 {
                     if(!batches.TryGetValue(item.Kind,out var batch)) batches[item.Kind]=batch=new List<Matrix4x4>();

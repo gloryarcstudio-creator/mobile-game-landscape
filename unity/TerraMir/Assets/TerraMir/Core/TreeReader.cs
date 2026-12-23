@@ -72,7 +72,7 @@ namespace TerraMir.Core
                     L.Add(new Site { C = c, K = k, Sx = sx, Sz = sz, Dx = dx, Dz = dz, Y0 = y0, Tsc = T[2] });
                 }
             }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 5, s => s.C);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 var S = L[s]; int sc = CellAt(S.Sx, S.Sz);

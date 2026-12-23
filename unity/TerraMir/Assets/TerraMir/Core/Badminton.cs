@@ -43,7 +43,7 @@ namespace TerraMir.Core
                 double l = Hyp(px - i - .5, pz - j - .5); if (l == 0) l = 1; double ux = (px - i - .5) / l, uz = (pz - j - .5) / l;
                 for (int st = 1; st <= 3; st++) { int q = CellAt(i + .5 + ux * st, j + .5 + uz * st); if (land.Bld[q] != 0) o.K += 8; else if (land.Obj[q] == Flora.T_TREE) o.K += 3; }
             }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 6, s => s.C);
             for (int s = 0; s < L.Count && s < 6; s++)
             {
                 double cx = L[s].C % land.W + .5, cz = L[s].C / land.W + .5; if (BearNear != null && BearNear(cx, cz, 7)) continue;

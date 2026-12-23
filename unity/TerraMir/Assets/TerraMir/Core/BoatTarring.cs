@@ -61,7 +61,7 @@ namespace TerraMir.Core
                     int side = On(FIRE, 0) && On(FIRE, -.2) ? 1 : On(-FIRE, 0) && On(-FIRE, -.2) ? -1 : 0; if (side == 0) continue;
                     L.Add(new Spot { C = c, Side = side, A = a, X = bx, Z = bz, K = d + (sn * u[0] + cs * u[1] < 0 ? 3 : 0) + (Seen(c, u[0], u[1]) ? 0 : 4) });
                 }
-            Sort(L, (p, q) => p.K - q.K);
+            Sort(L, (p, q) => p.K - q.K); SeenFirst(L, 8, s => s.C);
             for (int n = 0; n < L.Count && n < 8; n++)
             {
                 var S = L[n]; var f = Nearest(S.X, S.Z); if (f == null) { if (folk.Zones) continue; return false; }

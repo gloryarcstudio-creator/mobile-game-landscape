@@ -46,7 +46,7 @@ namespace TerraMir.Core
                     for (int st = 1; st <= 3; st++) { int q = CellAt(cx + (px - cx) / l * st, cz + (pz - cz) / l * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] == Flora.T_TREE) k += 3; }
                     L.Add(new Site { C = c, K = k + Worse(cx, cz), X = cx, Z = cz, Ry = ry });
                 }
-            Sort(L, (a, b) => a.K - b.K); return L;
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 4, s => s.C); return L;
         }
 
         // the patch xs × zs must be free; the resident starts at (sx, sz)

@@ -54,7 +54,7 @@ namespace TerraMir.Core
                 for (int d = -1; d <= 1; d += 2) { int q = CellAt(cx + d * .6 * cs, cz - d * .6 * sn); if (q != c && (land.Bld[q] != 0 || land.Obj[q] != 0)) k += 2; }
                 L.Add(new Site { C = c, K = Toward(cx, cz, u, k), X = cx, Z = cz, Ry = ry });
             }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); SeenFirst(L, 5, s => s.C);
             for (int s = 0; s < Math.Min(5, L.Count); s++)
             {
                 if (!Take(L[s], new double[3], new double[3], 3, 8)) continue;

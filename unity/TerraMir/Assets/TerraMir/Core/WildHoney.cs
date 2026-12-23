@@ -39,7 +39,7 @@ namespace TerraMir.Core
             {
                 if ((folk.GrowS[c] != 0 ? folk.GrowS[c] : 1) <= .9 || Held(c) || Hollows.Exists(h => h.C == c) || TreeTaken != null && TreeTaken(c) || TrunkAt(c)[2] < .95) continue;
                 int i = c % land.W, j = c / land.W;
-                double k = Hyp(i + .5 - tx, j + .5 - tz) + (H.Exists(b => Math.Abs(i - b.I) <= 5 && Math.Abs(j - b.J) <= 5) ? 0 : 3) + (Seen(c, u[0], u[1]) ? 0 : 6) + TerraMath.Hash(i + 7, j + 3) * 2; if (k < bk) { bk = k; best = c; }
+                double k = Hyp(i + .5 - tx, j + .5 - tz) + (H.Exists(b => Math.Abs(i - b.I) <= 5 && Math.Abs(j - b.J) <= 5) ? 0 : 3) + (Seen(c, u[0], u[1]) ? 0 : 6) + TerraMath.Hash(i + 7, j + 3) * 2; if (k < bk && Hid(c)) k += 12; if (k < bk) { bk = k; best = c; }
             }
             return best;
         }

@@ -31,8 +31,9 @@ namespace TerraMir.Core
                 L.Clear();
                 for (int j = cj - 7; j <= cj + 7; j++) for (int i = ci - 7; i <= ci + 7; i++) if (land.Inb(i, j) && Hyp(i + .5 - tx, j + .5 - tz) <= 7 && Fits(land.Idx(i, j), way == 1)) L.Add(land.Idx(i, j));
             }
+            if (Shown != null && L.FindAll(c => !Hid(c)) is var open && open.Count >= 6) L = open;   // step U683
             if (L.Count < 3) return false;
-            var f = Nearest(tx, tz); if (f == null) return false;
+            var f = Nearest(tx, tz, 25, false); if (f == null) return false;
             Places.Clear(); double x = f.X, z = f.Z;
             for (int k = 0; k < 3; k++)
             {

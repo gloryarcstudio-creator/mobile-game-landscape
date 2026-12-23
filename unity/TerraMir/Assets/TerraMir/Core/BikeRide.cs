@@ -29,7 +29,7 @@ namespace TerraMir.Core
         public bool Start(bool any)
         {
             if (St != "off" || !any && !Ok()) return false;
-            double tx = CamX(), tz = CamZ(); var f = Nearest(tx, tz); if (f == null || !(Hyp(f.X - tx, f.Z - tz) < 20)) return false;
+            double tx = CamX(), tz = CamZ(); var f = Nearest(tx, tz, 25, false); if (f == null || !(Hyp(f.X - tx, f.Z - tz) < 20)) return false;
             var houses = sites.List.FindAll(b => b.T == "house" && b.Done && !b.Ruin && !lands.Hidden(land.Idx(b.I, b.J)) && Hyp(b.I + 1 - tx, b.J + 1 - tz) < 10);
             Sort(houses, (a, b) => Hyp(a.I + 1 - tx, a.J + 1 - tz) - Hyp(b.I + 1 - tx, b.J + 1 - tz));
             for (int h = 0; h < Math.Min(3, houses.Count); h++)

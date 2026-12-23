@@ -30,7 +30,7 @@ namespace TerraMir.Core
             for (int c = 0; c < land.Obj.Length; c++)
             {
                 bool o = land.Obj[c] == WELL, sh = !o && folk.IsShore(c); if (!o && !sh || lands.Hidden(c) || Held(c) || sh && (land.Bld[c] != 0 || land.Obj[c] != 0 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0)) continue;
-                double d = Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) - (o ? 6 : 0); if (d < bd && d < 14) { bd = d; src = c; well = o; }
+                double d = Hyp(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) - (o ? 6 : 0); if (d < bd && d < 14 && Hid(c)) d += 8; if (d < bd && d < 14) { bd = d; src = c; well = o; }
             }
             if (src < 0) return false;
             int si = src % land.W, sj = src / land.W; Building hb = null; double hd = 1e9;
