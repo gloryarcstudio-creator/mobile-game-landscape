@@ -15,8 +15,9 @@ namespace TerraMir.Core
         public double S, Ph, Sp, Kick, Fin, Dr, A, P, Lean, Sg, O;
     }
 
-    public sealed class BoatRace
+    public sealed class BoatRace : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const double SC = 1.3, LANE = .7;       // RGT_S, RGT_O
         public const string CHRON = "rgt1";           // «На воде впервые прошли гонки на лодках»
         public static readonly int[] COL = { 0xc8403a, 0x3a62b0 };   // RGT_COL: red, blue
@@ -25,7 +26,6 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30, WaterY = () => .93;
         public Func<double, double, double, double[]> Project;   // a point to the screen
         public Action<double, double> Ripple;
-        public Action Whistle, Cheer;                 // tones
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
         public bool Reduced;                          // reducedMotion
@@ -166,7 +166,7 @@ namespace TerraMir.Core
             double u0 = U; U += dt; double u = U;
             bool near = TerraMath.JsHypot(X0 + Dx * L / 2 - CamX(), Z0 + Dz * L / 2 - CamZ()) < 14 && CamDist() < 45 && CamDist() < 42;
             double m = Reduced ? .4 : 1;
-            if (u0 < 1.6 && u >= 1.6 && near) Whistle?.Invoke();
+            if (u0 < 1.6 && u >= 1.6 && near) this.Beep(2300, .32, .025, "sine", 2100);
             bool go = u >= 2; int fins = 0;
             for (int i = 0; i < 2; i++)
             {
@@ -184,7 +184,7 @@ namespace TerraMir.Core
                         if (Win < 0)
                         {
                             Win = i;
-                            if (near) Cheer?.Invoke();
+                            if (near) { this.Beep(660, .12, .03, "triangle"); this.Beep(880, .2, .03, "triangle", 0, .13); }
                             if (near && !Said) { Said = true; if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke("Гонки на лодках: первой пришла " + (i != 0 ? "синяя" : "красная") + " лодка", 3.2f); }
                         }
                     }

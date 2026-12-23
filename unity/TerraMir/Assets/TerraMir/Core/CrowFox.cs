@@ -13,8 +13,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class CrowFox
+    public sealed class CrowFox : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "kry1";         // «Лиса впервые выманила у вороны сыр»
         public const string SAY = "Лиса выманила у вороны сыр";
         public const double CS = 1.6, FS = 1.15;    // KRY_CS, KRY_FS
@@ -390,11 +392,11 @@ namespace TerraMir.Core
             bool near = NearCam(C) && CamDist() < 36;
             if (near)
             {
-                if (st == "land" && u > 1.4 && Snd < 1) Snd = 1;
-                if (st == "praise" && (Ch -= dt) <= 0) { Ch = .7 + Rand() * .6; Rand(); }   // a murmur and its pitch (the sound is not ported)
-                if (st == "caw" && u > .3 && Snd < 2) Snd = 2;
-                if (st == "run" && u < 1.6 && (Cw -= dt) <= 0) { Cw = .45 + Rand() * .4; Rand(); }   // an angry caw and its pitch
-                if (st == "away" && Snd < 3) Snd = 3;
+                if (st == "land" && u > 1.4 && Snd < 1) { Snd = 1; this.Hiss(1100, 500, .3, .02, .8); }
+                if (st == "praise" && (Ch -= dt) <= 0) { Ch = .7 + Rand() * .6; this.Beep(620 + Rand() * 180, .14, .005, "triangle", 820); }   // a murmur
+                if (st == "caw" && u > .3 && Snd < 2) { Snd = 2; this.Hiss(950, 470, .4, .026, 2.2); }
+                if (st == "run" && u < 1.6 && (Cw -= dt) <= 0) { Cw = .45 + Rand() * .4; this.Hiss(1000 + Rand() * 250, 520, .2, .018, 2.2); }   // an angry caw
+                if (st == "away" && Snd < 3) { Snd = 3; this.Hiss(1100, 500, .3, .02, .8); }
             }
             if (!Said && st == "run" && u > .3 && NearCam(C))
             {

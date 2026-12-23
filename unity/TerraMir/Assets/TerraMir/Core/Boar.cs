@@ -22,8 +22,9 @@ namespace TerraMir.Core
         public double X, Z, T, R, S;
     }
 
-    public sealed class Boar
+    public sealed class Boar : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "boar1", STARTLED = "boar2";
         public const string SEEN_T = "У опушки роется кабаниха с полосатыми поросятами", STARTLED_T = "Кабаны испугались и убежали в лес";
         public const int DIRT = 30, PATCHES = 12;
@@ -103,6 +104,7 @@ namespace TerraMir.Core
             int best = Cur; double bd = -1;
             foreach (int c in SetList) { double d = TerraMath.JsHypot(c % land.W + .5 - fx, c / land.W + .5 - fz); if (d > bd) { bd = d; best = c; } }
             Go(best); St = "run"; T = 8; Scares++;
+            if (NearCam(Cur)) { this.Beep(880, .22, .03, "sawtooth", 1250); this.Beep(1040, .18, .02, "sawtooth", 1400, .12); }
             if (ChronOnce != null && ChronOnce(STARTLED)) Toast?.Invoke(STARTLED_T, 3f);
         }
 
@@ -198,7 +200,7 @@ namespace TerraMir.Core
                 {
                     T -= dt;
                     if ((DirtT -= dt) <= 0) { DirtT = .22; ThrowDirt(); }
-                    if ((Gr -= dt) <= 0) Gr = 1.3 + Rand();
+                    if ((Gr -= dt) <= 0) { Gr = 1.3 + Rand(); if (NearCam(Cur) && bear.CamDist() <= 34) { this.Beep(150, .1, .03, "square", 118); this.Beep(132, .13, .024, "square", 100, .16); } }   // bbGrunt()
                     if (T <= 0) { Dig(); St = "walk"; Wander(); }
                 }
                 else if (St == "run") { T -= dt; if (Step(dt, .95) || T <= 0) St = "leave"; }

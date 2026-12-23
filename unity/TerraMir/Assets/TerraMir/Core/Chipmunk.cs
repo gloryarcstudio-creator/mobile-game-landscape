@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Chipmunk
+    public sealed class Chipmunk : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "chip1";        // «У опушки впервые показался бурундук»
         public const string CHIP_T = "Бурундук на пне: набивает щёки семечками";
         public const double SC = 1.8;               // BRD_SC
@@ -160,11 +161,14 @@ namespace TerraMir.Core
             else SetSt("look", .9);
         }
 
+        // brdChip(near, n, d0): «чип-чип»
+        void Chip(bool near, int n, double d0) { if (near) for (int q = 0; q < n; q++) this.Beep(2950 - q * 60, .045, .011, "sine", 2550, d0 + q * .16); }
+
         // brdFlee(near)
-        void DoFlee()
+        void DoFlee(bool near)
         {
             if (Flee != 0) return;
-            Flee = 1;
+            Flee = 1; Chip(near, 3, 0);
             if (St == "sit" || St == "stuff" || St == "look" || St == "jump") Seg("down", .28, Bx, land.StandY(Bx, Bz), Bz, .05);
             else if (St == "out" || St == "run") Seg("home", TerraMath.JsHypot(Hx - X, Hz - Z) / 1.6 + .05, Hx, Hy, Hz);
         }
@@ -185,7 +189,7 @@ namespace TerraMir.Core
             double m = ReducedMotion ? 0 : 1;
             Life += dt;
             bool vis = St != "grow" && St != "under" && St != "gone";
-            if (vis && St != "in" && St != "home" && Flee == 0 && (!Ok() || Life > 90 || folk.People.Exists(f => Math.Abs(f.X - X) + Math.Abs(f.Z - Z) < 1.3 || Math.Abs(f.X - Cx) + Math.Abs(f.Z - Cz) < 1.1))) DoFlee();
+            if (vis && St != "in" && St != "home" && Flee == 0 && (!Ok() || Life > 90 || folk.People.Exists(f => Math.Abs(f.X - X) + Math.Abs(f.Z - Z) < 1.3 || Math.Abs(f.X - Cx) + Math.Abs(f.Z - Cz) < 1.1))) DoFlee(near);
             U += dt;
             double e = Math.Min(1, U / Dur), top = Cy + .1535, pitch = 0, hop = 0, hp = 0, hyw = 0, tail = -.3;
             if (St == "grow") { G = e; if (e >= 1) SetSt("under", .8 + Rand()); }
@@ -220,7 +224,7 @@ namespace TerraMir.Core
                 {
                     if (St == "jump")
                     {
-                        Rot = Math.Atan2(Fx, Fz); Trips++; Got = 0; Per = 3 + (Rand() < .5 ? 1 : 0); SetSt("sit", 1.3);
+                        Rot = Math.Atan2(Fx, Fz); Trips++; Got = 0; Per = 3 + (Rand() < .5 ? 1 : 0); SetSt("sit", 1.3); Chip(near, 2, .1);
                         if (near && !Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(CHIP_T, 3.2f); }
                     }
                     else Seg("home", TerraMath.JsHypot(Hx - X, Hz - Z) / (Flee != 0 ? 1.6 : .85) + .05, Hx, Hy, Hz);
@@ -235,7 +239,7 @@ namespace TerraMir.Core
             {
                 Y = top; double lean = TerraMath.SStep(0, .3, e) * (1 - TerraMath.SStep(.3, .55, e));
                 pitch = -1.2 + .65 * lean; hp = .75 * lean - .1; tail = -1.2 + .1 * Math.Sin(U * 6) * m;
-                if (e >= .3 && Slot >= 0 && Seeds[Slot]) { Seeds[Slot] = false; Left--; }
+                if (e >= .3 && Slot >= 0 && Seeds[Slot]) { Seeds[Slot] = false; Left--; if (near) this.Beep(1900, .015, .004, "square", 1500); }
                 if (e > .6 && e < .85) hyw = Math.Sin(U * 40) * .12 * m;
                 Ck = Math.Min(1, Ck0 + TerraMath.SStep(.6, .9, e) / Per);
                 if (e >= 1) { Ck0 = Ck; Eaten++; Got++; Next(); }

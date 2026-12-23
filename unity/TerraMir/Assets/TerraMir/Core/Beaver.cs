@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Beaver
+    public sealed class Beaver : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const double SCALE = 1.5;
         public const string CHRON = "bv1";        // «У воды поселились бобры: из веток стоит их хатка»
         public const string SWIM = "Бобр поплыл за веткой для своей хатки";
@@ -27,7 +28,9 @@ namespace TerraMir.Core
         // BV
         public string St = "in";
         public double T = 5, X, Z, Ry, Lx, Lz, Ex, Ez, Gx, Gz, Fx, Fz, U, Rip;
-        public int Lc = -1, Bank = -1;
+        public int Lc = -1, Bank = -1; double tk;
+        public Func<int, bool> NearCam;             // nearCam(c)
+        bool Close => NearCam != null && NearCam(Lc);
         public bool Slap, ForceSlap, Said;
         public double Chk;                        // bvChk
         public int Sticks, Slaps;                 // bvSticks, bvSlaps
@@ -216,7 +219,7 @@ namespace TerraMir.Core
                 if (Slap && Math.Sqrt((X - Lx) * (X - Lx) + (Z - Lz) * (Z - Lz)) >= half)
                 {
                     Slap = false; St = "slap"; T = 1.1; Slaps++;
-                    Splash?.Invoke(X - Math.Sin(Ry) * .18, Z - Math.Cos(Ry) * .18);
+                    Splash?.Invoke(X - Math.Sin(Ry) * .18, Z - Math.Cos(Ry) * .18); if (Close) { this.Beep(170, .25, .03, "sine", 60); this.Beep(700, .08, .01, "square", 200); }
                 }
                 else if (Swim(dt, Ex, Ez, .45)) { St = "up"; U = 0; }
             }
@@ -237,13 +240,14 @@ namespace TerraMir.Core
             else if (St == "gnaw")
             {
                 y = land.StandY(Gx, Gz); Ry = Math.Atan2(Fx - Gx, Fz - Gz); pitch = ReducedMotion ? 0 : Math.Sin(t * 14) * .1 - .05; chips = true;
+                if (Close && (tk -= dt) <= 0) { tk = .6; this.Beep(1500, .03, .004, "square"); }
                 if ((T -= dt) <= 0) { St = "down"; U = 0; }
             }
             else if (St == "back") { if (Swim(dt, Lx, Lz, .4)) { St = "dive"; U = 0; } }
             else if (St == "dive")
             {
                 U = Math.Min(1, U + dt / .6); y -= U * .25; pitch = .5 * U;
-                if (U >= 1) { St = "in"; T = 6 + Rand() * 8; Sticks++; Ripple?.Invoke(Lx, Lz); }
+                if (U >= 1) { St = "in"; T = 6 + Rand() * 8; Sticks++; Ripple?.Invoke(Lx, Lz); if (Close) this.Beep(300, .15, .01, "sine", 120); }
             }
             if (St == "in") return;
             Shown = true;

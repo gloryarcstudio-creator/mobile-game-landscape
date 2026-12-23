@@ -14,8 +14,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Cormorant
+    public sealed class Cormorant : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "cormorant1";   // «На берегу у домов сушил крылья баклан»
         public const string DRY_T = "Баклан сушит крылья и ныряет за рыбой";
         public const double SCALE = 1.7;            // BKL_SC
@@ -178,6 +179,7 @@ namespace TerraMir.Core
                     if (Next == "land")
                     {
                         Y = Gy; St = "dry"; U = 0; Dur = 7 + Rand() * 3; Rot = Math.Atan2(-(double)Qx, -(double)Qz) + (Rand() - .5) * .8;
+                        if (near) this.Beep(140, .22, .008, "sawtooth", 100);
                         if (near && !Said)
                         {
                             Said = true;
@@ -213,7 +215,7 @@ namespace TerraMir.Core
                 X = Sx + (Tx - Sx) * e; Z = Sz + (Tz - Sz) * e; Y = Sy + (wy - .09 - Sy) * e + Math.Sin(Math.PI * e) * .12; pitch = -.35 + .45 * e;
                 if (e >= 1)
                 {
-                    Rings(X, Z);
+                    Rings(X, Z); if (near) this.Beep(220, .12, .007, "sine", 120);
                     double along = 1 + Rand() * 1.5, side = (Rand() - .5) * 1.2;
                     SwimTo(Wpt(along, side), 2 + Rand() * 1.5);
                 }
@@ -239,7 +241,7 @@ namespace TerraMir.Core
                 Y = wy - .09 + .09 * Math.Sin(Math.PI * Math.Min(1, e * 1.6)) - .22 * Sm((e - .45) / .55); pitch = -.4 + 1.7 * Sm(e);
                 if (e >= 1)
                 {
-                    Rings(X, Z);
+                    Rings(X, Z); if (near) this.Beep(260, .08, .006, "sine", 140);
                     double along = .8 + Rand() * (Nw - 1.4), side = (Rand() - .5) * 1.4;
                     var p = Wpt(along, side);
                     St = "under"; U = 0; Dur = 3 + Rand() * 2; Sx = X; Sz = Z; Tx = p[0]; Tz = p[1];
@@ -252,7 +254,7 @@ namespace TerraMir.Core
                 {
                     St = "up"; U = 0; Dur = .45; Dives++; Fish = Rand() < .55 ? 1 : 0;
                     if (Fish != 0) Fishes++;
-                    Rings(X, Z); Rot = Rand() * 6.283;
+                    Rings(X, Z); Rot = Rand() * 6.283; if (near) this.Beep(320, .06, .005, "sine", 220);
                 }
             }
             else if (St == "up")
@@ -267,6 +269,8 @@ namespace TerraMir.Core
             else if (St == "gulp")
             {
                 Y = wy - .09; pitch = -.75 * Sm(e / .3) * (1 - Sm((e - .85) / .15)); Fish = e < .3 ? 1 : Math.Max(0, 1 - (e - .3) / .5);
+                if (near && e > .3 && e - dt / Dur <= .3) this.Beep(180, .1, .006, "triangle", 120);
+                if (near && e > .8 && e - dt / Dur <= .8) this.Beep(120, .08, .006, "sine", 90);
                 if (e >= 1) { Fish = 0; double along = .8 + Rand() * (Nw - 1.4), side = (Rand() - .5) * 1.2; SwimTo(Wpt(along, side), 1.5 + Rand()); }
             }
             else if (St == "climb")

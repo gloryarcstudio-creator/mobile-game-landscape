@@ -20,8 +20,9 @@ namespace TerraMir.Core
         public bool Said;
     }
 
-    public sealed class Dolphins
+    public sealed class Dolphins : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const int N = 3;                    // DLP_N
         public const double SCALE = 1.35, SPEED = 1.3;
         public const string CHRON = "dlp1";        // «В море у долины впервые играли дельфины»
@@ -104,6 +105,9 @@ namespace TerraMir.Core
             return true;
         }
 
+        // nearCam(cellAt(x, z))
+        bool Close(double x, double z) => CamX != null && TerraMath.JsHypot(Math.Floor(x) + .5 - CamX(), Math.Floor(z) + .5 - CamZ()) < 12 && (CamDist == null || CamDist() < 40);
+
         // dlpSplash(x, z): two ripples and eight drops thrown up and out
         public void Splash(double x, double z, double wl)
         {
@@ -140,6 +144,7 @@ namespace TerraMir.Core
                 if (q.U < 0 && ok && s > 1.2 && s < P.L - 1.6 && (q.Jt -= dt) <= 0)
                 {
                     q.U = 0; Splash(x, z, wl); Jumps++;
+                    if (Close(x, z)) { this.Beep(1900, .09, .005, "sine", 2700); this.Beep(320, .2, .008, "sine", 130); }
                     if (!P.Said) { P.Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(PLAY, 3.2f); }
                 }
                 if (q.U >= 0)

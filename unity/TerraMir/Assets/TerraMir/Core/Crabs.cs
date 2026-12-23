@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Crabs
+    public sealed class Crabs : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "crab1";        // «Летом у воды впервые вылезли из песка крабы»
         public const string CRAB_T = "У воды бегают крабы";
         public const double SCALE = 1.3;
@@ -251,7 +252,7 @@ namespace TerraMir.Core
                 else if (b.St == "spar")
                 {
                     b.Raise = .85 + .25 * Math.Sin(t * 14 + b.Rot) * m; lift = Math.Abs(Math.Sin(t * 9)) * .004 * m;
-                    if (near && Math.Floor(t * 5) != Math.Floor((t - dt) * 5) && Rand() < .5) Rand();   // a click's pitch (not ported)
+                    if (near && Math.Floor(t * 5) != Math.Floor((t - dt) * 5) && Rand() < .5) this.Beep(2800 + Rand() * 600, .02, .004, "square", 2000);   // a click
                     if (e >= 1) { b.Mate = -1; Scuttle(b, wy); }
                 }
                 else if (b.St == "flee")
@@ -259,7 +260,7 @@ namespace TerraMir.Core
                     double sp = .7 * dt;
                     b.X += Math.Cos(b.Rot) * sp; b.Z -= Math.Sin(b.Rot) * sp; b.Raise = .5;
                     lift = Math.Abs(Math.Sin(b.U * 44)) * .004 * m; rz = Math.Sin(b.U * 44) * .1 * m;
-                    if (sites.WaterAt(Guide.CellAt(land, b.X, b.Z)) || TerraMath.JsHypot(b.X - b.Sx, b.Z - b.Sz) > 1.2) { b.St = "sink"; b.U = 0; b.Dur = .45; b.Y0 = b.Y; }
+                    if (sites.WaterAt(Guide.CellAt(land, b.X, b.Z)) || TerraMath.JsHypot(b.X - b.Sx, b.Z - b.Sz) > 1.2) { b.St = "sink"; b.U = 0; b.Dur = .45; b.Y0 = b.Y; if (near) this.Beep(700, .06, .005, "sine", 300); }
                 }
                 else if (b.St == "sink")
                 {

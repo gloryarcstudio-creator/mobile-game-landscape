@@ -11,8 +11,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class DogHedgehog
+    public sealed class DogHedgehog : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "ezh1";         // «Собака впервые укололась о ёжика»
         public const string PRICK_T = "Собака укололась о ёжика";
         public static readonly string[] SEQ = { "walk", "come", "curl", "sniff", "poke", "yelp", "sneeze", "leave", "wait", "uncurl", "go" };   // EZH_SEQ
@@ -38,7 +40,7 @@ namespace TerraMir.Core
         public int I = -1, C = -1, Visits;
         public double Cool = 280, U, Dur = 1;
         public double[] A = new double[2], M = new double[2], A2 = new double[2], O = new double[2], D = new double[2], O2 = new double[2];
-        public bool Said;
+        public bool Said; bool yelped, sneezed;
         // drawn: the hedgehog while HogShown at HogAt [x, y, z (warped), pitch, turn, size x, y, z] (YXZ); the dog while DogShown at
         // DogAt [x, y, z, pitch, turn, roll, size] (YXZ) with its tail at (0, .15, -.1) on it turned DogTail about y, then TailUp
         // about x
@@ -126,7 +128,7 @@ namespace TerraMir.Core
             O = new[] { bmx + Math.Sin(bdA) * 3, bmz + Math.Cos(bdA) * 3 };
             D = new[] { bmx + Math.Sin(bdA) * .36, bmz + Math.Cos(bdA) * .36 };
             O2 = new[] { bmx + Math.Sin(boA) * 2.6, bmz + Math.Cos(boA) * 2.6 };
-            Said = false; I = -1;
+            Said = false; yelped = sneezed = false; I = -1;
             Visits++;
             Next();
             return true;
@@ -205,6 +207,11 @@ namespace TerraMir.Core
             DogShown = g[6] > .01;
             DogTail = ReducedMotion || g[7] == 0 ? 0 : .6 * Math.Sin(t * g[7]);
             TailUp = st == "yelp" || st == "sneeze" ? -.2 : -.75;
+            if (NearCam != null && NearCam(C) && CamDist() < 38 && !ReducedMotion)
+            {
+                if (st == "yelp" && !yelped) { yelped = true; this.Beep(950, .13, .03, "triangle", 620); this.Beep(880, .1, .02, "triangle", 600, .16); }
+                if (st == "sneeze" && U > .45 && !sneezed) { sneezed = true; this.Hiss(3200, 1200, .14, .022, 1.5); }
+            }
             if (!Said && st == "yelp" && NearCam != null && NearCam(C))
             {
                 Said = true;

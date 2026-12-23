@@ -25,8 +25,9 @@ namespace TerraMir.Core
         public double A = 9, L = 1, X, Y, Z, Vx, Vy, Vz, G, S = 1;
     }
 
-    public sealed class FarmPigs
+    public sealed class FarmPigs : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const int N = 5, DROPS = 40;     // PGF_N piglets; pgfP
         public const double SOW = 1.15, PIGLET = .45;
         public const string CHRON = "pig1";      // «У фермы появилась свинья с поросятами»
@@ -93,14 +94,15 @@ namespace TerraMir.Core
         {
             Grunts++;
             if (!Near(h)) return;
-            Rand(); Rand();
+            double p = .9 + Rand() * .25; this.Beep(92 * p, .12, .013, "sawtooth", 78 * p); this.Beep(104 * p, .11, .011, "sawtooth", 82 * p, .17);
+            if (Rand() < .5) this.Beep(98 * p, .09, .009, "sawtooth", 80 * p, .33);
         }
 
         void Squeal(FarmPig h)
         {
             Squeals++;
             if (!Near(h)) return;
-            Rand();
+            double p = .9 + Rand() * .3; this.Beep(1150 * p, .16, .005, "sawtooth", 1500 * p); this.Beep(1400 * p, .12, .004, "triangle", 1000 * p, .13);
         }
 
         // pgfSplash(x, z, n, up): mud drops thrown out and up
@@ -313,7 +315,7 @@ namespace TerraMir.Core
                 {
                     S.Mud = Math.Min(1, S.Mud + dt * .25);
                     if ((S.Sp -= dt) <= 0) { S.Sp = .18; Splash(S.X - Math.Cos(S.Rot) * .12 * S.Side, S.Z + Math.Sin(S.Rot) * .12 * S.Side, 3, .8); }
-                    if ((S.Sn -= dt) <= 0) { S.Sn = .5 + Rand() * .4; if (Near(S)) Rand(); }
+                    if ((S.Sn -= dt) <= 0) { S.Sn = .5 + Rand() * .4; if (Near(S)) this.Beep(190 + Rand() * 60, .12, .01, "triangle", 100); }
                 }
                 if (u >= 8 && u < 9)
                 {

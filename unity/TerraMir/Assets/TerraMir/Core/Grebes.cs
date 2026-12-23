@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Grebes
+    public sealed class Grebes : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "grebe1";       // «На пруду станцевали чомги»
         public const string DANCE_T = "Чомги танцуют на воде грудь к груди";
         static readonly double[] WIDE = { -.35, 0, .35 };
@@ -221,16 +222,16 @@ namespace TerraMir.Core
                 else if (st == "gone") { b.Weed = 0; b.P = .95 * k; b.Y = -.17 * k; b.Hs = 1; }
             }
             if (st == "up" && e >= 1) Set("swim", 2.6);
-            else if (st == "swim" && e >= 1) Set("call", 1.4);
+            else if (st == "swim" && e >= 1) { Set("call", 1.4); if (near) { this.Beep(520, .14, .012, "sawtooth", 380); this.Beep(560, .14, .01, "sawtooth", 400, .22); this.Beep(500, .14, .01, "sawtooth", 370, .5); } }
             else if (st == "call" && e >= 1) Set("shake", 4.8);
             else if (st == "shake")
             {
-                if (near && (Tk -= dt) <= 0) Tk = .55 + Rand() * .4;
+                if (near && (Tk -= dt) <= 0) { Tk = .55 + Rand() * .4; this.Beep(900, .04, .005, "square", 700); }
                 if (e >= 1) { Set("dive", .8); Rings(); }
             }
             else if (st == "dive" && e >= 1) Set("under", 2.2);
             else if (st == "under" && e >= 1) { Set("weed", 1); foreach (var b in B) { b.Weed = 1; Ripple?.Invoke(b.X, b.Z); } }
-            else if (st == "weed" && e >= 1) Set("rush", 1.6);
+            else if (st == "weed" && e >= 1) { Set("rush", 1.6); if (near) this.Beep(340, .5, .008, "sawtooth", 420); }
             else if (st == "rush")
             {
                 if ((Rip -= dt) <= 0) { Rip = .3; Rings(); }
@@ -246,7 +247,7 @@ namespace TerraMir.Core
             }
             else if (st == "dance")
             {
-                if (near && (Tk -= dt) <= 0) { Tk = .22; Rand(); }   // a tick and its pitch (the sound is not ported)
+                if (near && (Tk -= dt) <= 0) { Tk = .22; this.Beep(260 + Rand() * 60, .07, .006, "square", 220); }   // a tick
                 if ((Rip -= dt) <= 0) { Rip = .35; Ripple?.Invoke(Cx, Cz); }
                 if (e >= 1) Set("down", .9);
             }

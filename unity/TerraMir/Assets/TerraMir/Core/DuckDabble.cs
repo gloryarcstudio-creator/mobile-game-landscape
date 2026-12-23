@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class DuckDabble
+    public sealed class DuckDabble : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "dtp1";         // «Утка впервые ныряла за кормом хвостиком вверх»
         public const string FEED_T = "Утка ныряет за кормом: из воды торчит только хвостик";
         public static readonly string[] SEQ = { "slow", "tip", "feed", "up", "shake", "quack" };   // DTP_SEQ
@@ -122,12 +124,12 @@ namespace TerraMir.Core
             double e = Math.Min(1, U / Dur), wx = X + TerraMath.Wdx(X, Z), wz = Z + TerraMath.Wdz(X, Z);
             Rot = st == "slow" ? R0 + Math.Atan2(Math.Sin(R1 - R0), Math.Cos(R1 - R0)) * TerraMath.SStep(0, 1, e) : R1;
             double pitch = Math.Sin(t * 1.7 + Ph) * .05, roll = 0, lift = 0, pad = 0;
-            bool feet = false;
+            bool feet = false, near = NearCam != null && NearCam(c) && CamDist() < 38 && !ReducedMotion;
             if (st == "tip")
             {
                 double k = TerraMath.SStep(0, 1, e);
                 pitch = pitch * (1 - k) + 1.8 * k; lift = .02 * k; feet = e > .5;
-                if (Rp < 1) { Rp = 1; Ripple?.Invoke(X, Z); }
+                if (Rp < 1) { Rp = 1; Ripple?.Invoke(X, Z); if (near) this.Hiss(900, 500, .25, .025, 1.5); }
             }
             else if (st == "feed")
             {
@@ -150,7 +152,7 @@ namespace TerraMir.Core
                 pitch = -.12 * (1 - TerraMath.SStep(.6, 1, e)); roll = .28 * Math.Sin(e * Math.PI * 9) * (1 - e) * m;
                 if (Rp < 4 && e > .05)
                 {
-                    Rp = 4;
+                    Rp = 4; if (near) this.Hiss(1800, 900, .35, .03, 1.2);
                     if (!ReducedMotion)
                         for (int q = 0; q < 10; q++)
                         {
@@ -163,7 +165,7 @@ namespace TerraMir.Core
             {
                 double b = Math.Max(0, Math.Sin(e * Math.PI * 4));
                 pitch = -.18 * b;
-                if (Qk < 1 && e > .08) Qk = 1;
+                if (Qk < 1 && e > .08) { Qk = 1; if (near) { this.Beep(470, .11, .03, "sawtooth", 360); this.Beep(455, .11, .03, "sawtooth", 345, .2); } }
             }
             if (e >= 1)
             {

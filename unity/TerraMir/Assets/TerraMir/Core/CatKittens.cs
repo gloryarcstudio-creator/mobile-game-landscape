@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class CatKittens
+    public sealed class CatKittens : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "ktn1";         // «Кошка впервые перенесла котят на новое место»
         public const string CARRY_T = "Кошка переносит котят";
         public const double MUM_S = 1.25, KIT_S = .55;   // KTN_MS, KTN_KS
@@ -320,8 +321,9 @@ namespace TerraMir.Core
             string b = Base(st);
             if (near)
             {
-                if (I < LI && (Ch -= dt) <= 0) { Ch = .7 + Rand() * 1.1; Rand(); }   // a mew and its pitch (the sound is not ported)
-                if ((b == "nurse" || b == "rest") && (Pr -= dt) <= 0) Pr = .5;
+                if (I < LI && (Ch -= dt) <= 0) { Ch = .7 + Rand() * 1.1; double f0 = 1050 + Rand() * 350; this.Beep(f0, .16, .005, "sine", f0 * 1.3); this.Beep(f0 * 1.25, .12, .004, "sine", f0 * .9, .15); }   // a mew
+                if (b == "pick" && u0 < .3 && u >= .3) this.Beep(420, .1, .006, "triangle", 560);
+                if ((b == "nurse" || b == "rest") && (Pr -= dt) <= 0) { Pr = .5; this.Beep(46, .45, .012, "sawtooth", 42); }
             }
             if (!Said && st == "carry0" && u > .5 && near)
             {

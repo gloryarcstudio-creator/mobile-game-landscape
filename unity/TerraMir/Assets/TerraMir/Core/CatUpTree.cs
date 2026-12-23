@@ -14,8 +14,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class CatUpTree
+    public sealed class CatUpTree : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "kdr1";         // «Собака впервые загнала кошку на дерево»
         public const string TREE_T = "Собака загнала кошку на дерево";
         public const int CAT_COL = 0x9c958c;        // the grey tabby
@@ -42,7 +44,7 @@ namespace TerraMir.Core
         public int I = -1, C = -1, Visits;
         public double Cool = 260, U, Dur = 1, Px, Pz, Ps = 1, By, Ac, Ad, Cy;
         public double[] Seat = new double[2], O = new double[2], O2 = new double[2], Wk = new double[2], K = new double[2], Kb = new double[2], Bd = new double[2];
-        public bool Said;
+        public bool Said; bool hissed; int barks = -1;
         // drawn: the cat while CatShown at CatAt [x, y, z (warped), turn, pitch, size] (YXZ) with its tail at (0, .075, -.11) on it
         // turned TailAt[0] about y, then TailAt[1] about x, puffed (1.6, 1.6, 1) when TailAt[2] is 1; the dog while DogShown at DogAt
         // [x, y, z (warped), turn, pitch, size] with its tail at (0, .15, -.1) turned DogTail about y, then -.75 about x
@@ -133,7 +135,7 @@ namespace TerraMir.Core
             K = new[] { Px + Math.Sin(ac) * .075 * ps, Pz + Math.Cos(ac) * .075 * ps };
             Kb = new[] { Px + Math.Sin(ac) * .3, Pz + Math.Cos(ac) * .3 };
             Bd = new[] { Px + Math.Sin(ad) * .42, Pz + Math.Cos(ad) * .42 };
-            Cy = ua + (Rand() - .5) * 1.2; Said = false; I = -1;
+            Cy = ua + (Rand() - .5) * 1.2; Said = false; hissed = false; barks = -1; I = -1;
             Visits++;
             Next();
             return true;
@@ -247,7 +249,7 @@ namespace TerraMir.Core
             U += dt;
             if (U >= Dur) { Next(); if (St == "off") return; }
             double T = Clock();
-            string st = St;
+            string st = St; double u = U;
             var c = CatPose(T, t);
             CatAt[0] = c[0] + TerraMath.Wdx(c[0], c[1]); CatAt[1] = (c[7] != 0 ? By : land.StandY(c[0], c[1])) + c[2]; CatAt[2] = c[1] + TerraMath.Wdz(c[0], c[1]);
             CatAt[3] = c[3]; CatAt[4] = c[4]; CatAt[5] = 1.25 * Math.Max(.001, c[6]);
@@ -261,6 +263,11 @@ namespace TerraMir.Core
             DogAt[3] = g[3]; DogAt[4] = g[4]; DogAt[5] = 1.5 * Math.Max(.001, g[5]);
             DogShown = g[5] > .01;
             DogTail = ReducedMotion || g[6] == 0 ? 0 : .6 * Math.Sin(t * g[6]);
+            if (NearCam != null && NearCam(C) && CamDist() < 38 && !ReducedMotion)
+            {
+                if (st == "spot" && !hissed) { hissed = true; this.Hiss(3200, 1800, .3, .018, 1.2); }
+                int woof = (int)Math.Floor(u); if (st == "bark" && woof != barks && u % 1 > .2) { barks = woof; this.Beep(520, .07, .025, "square", 330); this.Beep(500, .08, .025, "square", 300, .17); }
+            }
             if (!Said && st == "bark" && U > .5 && NearCam != null && NearCam(C))
             {
                 Said = true;

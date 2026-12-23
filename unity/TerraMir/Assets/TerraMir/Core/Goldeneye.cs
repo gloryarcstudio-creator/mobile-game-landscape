@@ -15,8 +15,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Goldeneye
+    public sealed class Goldeneye : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "goldeneye1";   // «Гоголята впервые прыгнули из дупла»
         public const string JUMP_T = "Гоголята один за другим прыгают из дупла к маме-утке";
         public const double SC = 2, DS = 2.8;       // GGL_SC (the duck), GGL_DS (the ducklings)
@@ -214,7 +215,7 @@ namespace TerraMir.Core
                 M.X = Path[0][0]; M.Z = Path[0][1]; M.Y = land.StandY(M.X, M.Z);
                 double d = a + Math.PI + .9 - M.Rot; d = Math.Atan2(Math.Sin(d), Math.Cos(d)); M.Rot += d * Math.Min(1, dt * 5);
                 int cs = (int)Math.Floor((tt - 2.1) / 1.2);
-                if (tt >= 2.1 && cs < NDucks && cs >= Calls) Calls = cs + 1;   // two quacks (no chance drawn)
+                if (tt >= 2.1 && cs < NDucks && cs >= Calls) { Calls = cs + 1; if (near) { this.Beep(380, .1, .007, "square", 260); this.Beep(380, .1, .007, "square", 260, .16); } }
                 if (tt >= 2.1 && ((tt - 2.1) % 1.2) < .3) pitch = -.15 * mo;
             }
             else
@@ -239,7 +240,7 @@ namespace TerraMir.Core
                 if (v < .55)
                 {
                     D.X = hx + ax * .005; D.Z = hz + az * .005; D.Y = hy - .03; rot = a; sc = .75 * TerraMath.SStep(0, .2, v); dp = -.25 * Math.Sin(Math.PI * v / .55) * mo;
-                    if (!D.Said && v > .1) D.Said = true;   // a peep (no chance drawn)
+                    if (!D.Said && v > .1) { D.Said = true; if (near) this.Beep(2900, .06, .003, "sine", 3300); }
                 }
                 else if (v < 1.2)
                 {
@@ -256,7 +257,7 @@ namespace TerraMir.Core
                     D.X = D.Lk[0]; D.Z = D.Lk[1]; D.Y = land.StandY(D.X, D.Z) + Math.Abs(Math.Sin(Math.PI * 2 * e)) * .025 * (1 - e) * (mo != 0 ? mo : .3); rot = a;
                     if (!D.Land)
                     {
-                        D.Land = true; Landed++;
+                        D.Land = true; Landed++; if (near) this.Beep(200, .04, .005, "triangle", 140);
                         if (!Said && near) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(JUMP_T, 3.4f); }
                     }
                 }

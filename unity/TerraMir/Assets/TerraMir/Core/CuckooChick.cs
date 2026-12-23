@@ -13,8 +13,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class CuckooChick
+    public sealed class CuckooChick : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "kkn1";         // «Камышевка впервые кормила кукушонка на валуне»
         public const string SAY = "Камышевка кормит кукушонка";
         public const double CS = 1.5, WS = 2;       // KKN_CS, KKN_WS
@@ -267,8 +269,8 @@ namespace TerraMir.Core
             bool near = NearCam(C) && CamDist() < 36;
             if (near)
             {
-                if (g[5] > .5 && (Ch -= dt) <= 0) { Ch = .35 + Rand() * .25; for (int q = 0; q < 3; q++) Rand(); }   // three begging calls and their pitches (the sound is not ported)
-                if ((st == "bring" || st == "bring2") && e < .1 && Snd != I) Snd = I;
+                if (g[5] > .5 && (Ch -= dt) <= 0) { Ch = .35 + Rand() * .25; for (int q = 0; q < 3; q++) this.Beep(5600 + Rand() * 500, .035, .005, "sine", 5000, q * .06); }   // three begging calls
+                if ((st == "bring" || st == "bring2") && e < .1 && Snd != I) { Snd = I; this.Hiss(2400, 1600, .25, .008, 1.5); }
             }
             if (!Said && st == "feed" && e > .4 && NearCam(C))
             {

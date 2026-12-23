@@ -18,8 +18,9 @@ namespace TerraMir.Core
         public bool Chat;
     }
 
-    public sealed class CatButterfly
+    public sealed class CatButterfly : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "catfly1";       // «Кошка впервые охотилась на бабочку»
         public const string SAY = "Кошка охотится на бабочку";
         public const double SCALE = 1.4;
@@ -129,7 +130,7 @@ namespace TerraMir.Core
             {
                 Cats.TurnTo(h, bx, bz, dt * 4);
                 double k = Math.Min(1, q.T / .4), wig = q.T > q.Dur - .6 && !ReducedMotion ? Math.Sin(t * 26) * .07 : 0;
-                if (!q.Chat && q.T > .5) q.Chat = true;
+                if (!q.Chat && q.T > .5) { q.Chat = true; if (NearCam(CellAt(h.X, h.Z))) for (int i = 0; i < 3; i++) this.Beep(2600, .02, .002, "square", 2200, i * .07); }
                 if (St != "sit") { q.St = "watch"; q.T = .5; }
                 else if (q.T >= q.Dur)
                 {
@@ -154,7 +155,7 @@ namespace TerraMir.Core
             {
                 double e = Math.Min(1, q.T / .45), s3 = e * e * (3 - 2 * e);
                 h.X = q.X0 + (q.Tx - q.X0) * s3; h.Z = q.Z0 + (q.Tz - q.Z0) * s3;
-                if (e >= 1) { h.Tx = h.X; h.Tz = h.Z; q.St = "look"; q.T = 0; }
+                if (e >= 1) { h.Tx = h.X; h.Tz = h.Z; q.St = "look"; q.T = 0; if (NearCam(CellAt(h.X, h.Z))) this.Beep(150, .07, .01, "sine", 90); }
                 return new[] { Math.Sin(Math.PI * e) * .13, -.35 * (1 - e) + .12 * e, 1 - .1 * Math.Sin(Math.PI * e), .9, 0, 0 };
             }
             if (q.St == "look")

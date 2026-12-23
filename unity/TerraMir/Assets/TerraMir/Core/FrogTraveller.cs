@@ -14,8 +14,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class FrogTraveller
+    public sealed class FrogTraveller : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "lgk1";         // «Над деревней пролетела лягушка-путешественница»
         public const string FROG_T = "Утки несут на прутике лягушку-путешественницу";
         public const string BOAST = "Это я придумала!";
@@ -216,6 +218,13 @@ namespace TerraMir.Core
                 fx = Lp[0] + nx / nl * .4 * u; fz = Lp[1] + nz / nl * .4 * u; fy = land.StandY(fx, fz) + .03 + .2 * 4 * u * (1 - u); frx = -Math.PI / 2 + .3; fry = Phi; fs = .95 * (1 - u);
             }
             else { Ph = "gone"; fs = 0; }
+            if (NearCam != null && NearCam(Guide.CellAt(land, P[0], P[1])))   // lgkSnd
+            {
+                if (Cross(t0, t, 3 / V) || Cross(t0, t, Tr + .35)) { this.Beep(560, .1, .035, "sawtooth", 380); this.Beep(530, .12, .033, "sawtooth", 360, .17); }
+                if (Cross(t0, t, Tr - 1.5)) { this.Beep(880, .08, .025, "triangle", 1180); this.Beep(940, .1, .025, "triangle", 1320, .12); this.Beep(1000, .14, .022, "triangle", 760, .26); }
+                if (Cross(t0, t, Tl)) { this.Hiss(2400, 420, .42, .07, .7); this.Beep(300, .12, .03, "sine", 120); }
+                if (Cross(t0, t, Th + .45 + 1)) { this.Beep(150, .2, .06, "sawtooth", 118); this.Beep(140, .18, .05, "sawtooth", 110, .24); }
+            }
             if (Cross(t0, t, Tl)) Ripple?.Invoke(P[0], P[1]);
             if (Cross(t0, t, Tl + .22)) Ripple?.Invoke(P[0] + .05, P[1]);
             if (Cross(t0, t, Tl + .5)) Ripple?.Invoke(P[0], P[1] + .05);

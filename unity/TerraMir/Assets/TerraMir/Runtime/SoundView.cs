@@ -53,7 +53,10 @@ namespace TerraMir
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
             {
                 v.Nightingale, v.Lark, v.Oriole, v.Cuckoo, v.Blackbird, v.Owl, v.Roosters, v.Woodpecker, v.Kestrel, v.Nightjar, v.Cows, v.Hawk, v.Crows, v.Rooks, v.Jackdaws, v.Magpie, v.Fieldfares,
-                v.Hoopoe, v.Kingfisher, v.Nuthatch, v.Lapwing, v.Pheasant, v.Terns, v.Osprey, v.Loon, v.Frogs, v.Grasshoppers, v.Swans
+                v.Hoopoe, v.Kingfisher, v.Nuthatch, v.Lapwing, v.Pheasant, v.Terns, v.Osprey, v.Loon, v.Frogs, v.Grasshoppers, v.Swans,
+                // the beasts, the ducks and the small scenes among them (step U631)
+                v.Bear, v.Beaver, v.Boar, v.BoatRace, v.Balloon, v.Capercaillie, v.CatHunt, v.CatKittens, v.CatUpTree, v.Catfly, v.Chipmunk, v.Coots, v.Cormorant, v.Crabs, v.CrowFox,
+                v.CuckooChick, v.DeerRut, v.DogHedgehog, v.DogSwim, v.Dolphins, v.DuckDabble, v.FarmPigs, v.FoxCubs, v.FrogTraveller, v.GoatKids, v.Goldeneye, v.Grebes, v.Grouse, v.Stable
             })
             {
                 if (a != null) a.Tone = t;

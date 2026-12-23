@@ -378,7 +378,7 @@ namespace TerraMir.Core
                 else
                 {
                     Mv = r > 0;
-                    if ((Hf -= dt) <= 0) { Hf = .27; if (r > 0 && stable.NearBy != null && stable.NearBy(X, Z, 12)) stable.Rnd(); }   // a hoof beat (a sound in the prototype)
+                    if ((Hf -= dt) <= 0) { Hf = .27; if (r > 0 && stable.NearBy != null && stable.NearBy(X, Z, 12)) stable.Beep(86 + stable.Rnd() * 30, .05, .01, "triangle", 60); }   // a hoof beat
                     if (Q.Count == 0 && !Pv && !Rv)
                     {
                         if (Next == "site")

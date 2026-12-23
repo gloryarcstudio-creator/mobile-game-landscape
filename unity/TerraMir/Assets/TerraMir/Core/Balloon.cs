@@ -8,8 +8,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Balloon
+    public sealed class Balloon : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "balloon1";       // «Над долиной пролетел пёстрый воздушный шар»
         public const string SAY = "Над долиной летит воздушный шар";
         public const int FLAME = 0xffb347;
@@ -22,7 +23,6 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35;
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
-        public Action Burner;                         // the burner's roar (two tones)
         public bool Reduced;                          // reducedMotion
 
         public bool On;
@@ -76,7 +76,7 @@ namespace TerraMir.Core
             else if ((Next -= dt) <= 0)
             {
                 Next = 5 + Rand() * 5; Burn = 1.3;
-                if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 22 && CamDist() < 60) Burner?.Invoke();
+                if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 22 && CamDist() < 60) { this.Beep(92, 1.1, .012, "sawtooth", 70); this.Beep(185, 1, .006, "triangle", 150, .05); }
             }
             K = Math.Min(1, Math.Min(T / 3, Math.Max(0, (40 - Dist) / 2))); Ry += dt * .04;
             double y = Y + Bump, rz = Reduced ? 0 : Math.Sin(T * .5) * .025, s = Math.Max(.001, K) * SC;

@@ -13,8 +13,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class GoatKids
+    public sealed class GoatKids : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "kzt1";         // «Козлята впервые играли в царя горы на валуне»
         public const string SAY = "Козлята играют на валуне";
         public const double S = .9;                 // KZT_S
@@ -303,8 +304,8 @@ namespace TerraMir.Core
             bool near = NearCam(C) && CamDist() < 36;
             if (near)
             {
-                if ((st == "top1" || st == "top2" || st == "top3") && e > .35 && Bl != I) { Bl = I; Rand(); }   // a bleat and its pitch (the sound is not ported)
-                if (st == "rear" && e > .45 && Snd < 1) Snd = 1;
+                if ((st == "top1" || st == "top2" || st == "top3") && e > .35 && Bl != I) { Bl = I; this.Beep(640 + Rand() * 60, .24, .014, "sawtooth", 540); this.Beep(625, .2, .008, "sawtooth", 530, .05); }   // a bleat
+                if (st == "rear" && e > .45 && Snd < 1) { Snd = 1; this.Beep(1250, .04, .02, "square", 800); this.Beep(1100, .03, .012, "square", 700, .05); }
             }
             if (!Said && st == "top1" && u > .5 && NearCam(C))
             {

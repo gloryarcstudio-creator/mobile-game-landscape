@@ -10,8 +10,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Stable
+    public sealed class Stable : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public sealed class Horse
         {
             public double X = -.9, Z = .8, A = .6, Tx = -.9, Tz = .8, T = 2, Hd = .4, Rl;   // in the stable's frame; rl: the roll's clock
@@ -87,6 +89,8 @@ namespace TerraMir.Core
             double r = H.Rl, r0 = r - dt;
             if (dt <= 0) return;
             bool near = NearBy != null && NearBy(x, z, 13);
+            if (near && r0 < 1.9 && r >= 1.9) this.Beep(70, .16, .03, "triangle", 48);
+            if (near && r0 < 7.35 && r >= 7.35) this.Hiss(1300, 600, .45, .03, .6);
             double dusty = r > 2.6 && r < 5.4 ? .28 : r > 7.3 && r < 8.2 ? .12 : 0;
             if (dusty > 0 && Math.Floor(r / dusty) != Math.Floor(r0 / dusty))
                 for (int k = 0; k < (r > 7 ? 3 : 2); k++)
@@ -128,7 +132,11 @@ namespace TerraMir.Core
                 }
                 h.Hd += ((h.Gz && d <= .03 ? 1.05 : .12) - h.Hd) * Math.Min(1, dt * 2);
                 if (h.Rl > 0) Rolling(p[0] + h.X, p[1] + .012, p[2] + h.Z, dt);
-                if ((Neigh -= dt) <= 0) Neigh = 20 + R() * 24;   // the neigh (a sound in the prototype)
+                if ((Neigh -= dt) <= 0)   // the neigh
+                {
+                    Neigh = 20 + R() * 24;
+                    if (NearBy != null && NearBy(s.I + 1, s.J + 1, 12)) { this.Beep(760, .18, .006, "sawtooth", 940); this.Beep(900, .4, .005, "sawtooth", 560, .16); }
+                }
                 Cart.Update(dt, s, p, sites.List.IndexOf(s) + 1);
             }
             else Cart.Reset();

@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Coots
+    public sealed class Coots : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "lys1";         // «У берега впервые подрались лысухи: одна пробежала по воде и прогнала соперницу»
         public const string FIGHT_T = "Лысухи делят воду: одна бежит по воде и гонит соперницу";
         public const double TE = 13, S = 1.3;       // LYS_TE, LYS_S
@@ -111,6 +113,7 @@ namespace TerraMir.Core
             return true;
         }
 
+        static readonly double[] KEK = { 1.5, 3.6, 6.9, 10.4 };   // when they call
         static bool Cross(double t0, double t1, double te) => t0 < te && t1 >= te;   // lysX
 
         // lysPose(k, t): [u, w, turn, y, pitch, wings, run, fade]; ph its phase
@@ -197,6 +200,13 @@ namespace TerraMir.Core
                 n++;
             }
             double bx = Px + dx * 3.5 + dz * .06, bz = Pz + dz * 3.5 - dx * .06, sx = Px + dx * 4.3 + dz * .06, sz = Pz + dz * 4.3 - dx * .06;
+            if (NearCam != null && NearCam(Guide.CellAt(land, Px, Pz)))   // lysSnd
+            {
+                foreach (double at in KEK) if (Cross(t0, t, at)) { this.Beep(1180, .05, .04, "square", 980); this.Beep(1240, .045, .035, "square", 1000, .1); }
+                if (Cross(t0, t, 2.4) || Cross(t0, t, 8.7)) this.Beep(1080, .06, .04, "square", 900);
+                if (Cross(t0, t, 4.5)) this.Hiss(1500, 500, 1.6, .05, .6);
+                if (Cross(t0, t, 6.25) && dt > 0) { this.Beep(320, .1, .03, "sine", 150); this.Hiss(2000, 600, .25, .04, .7); }
+            }
             if (Cross(t0, t, 6.25) && dt > 0) Ripple?.Invoke(bx, bz);
             if (Cross(t0, t, 6.55) && dt > 0) Ripple?.Invoke(bx + dx * .1, bz + dz * .1);
             if (Cross(t0, t, 8.3) && dt > 0) Ripple?.Invoke(sx, sz);

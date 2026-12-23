@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Bear
+    public sealed class Bear : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "bear1";
         public const string SEEN_T = "У опушки леса бродит медведь", SEEN_CUBS_T = "У опушки бродит медведица с медвежатами";
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };   // DIRS
@@ -203,7 +204,7 @@ namespace TerraMir.Core
                         double r = Rand();
                         if (done) { St = "leave"; T = 1.6; }
                         else if (r < .35) { St = "sniff"; T = 2 + Rand() * 1.5; }
-                        else if (r < .6) { St = "rear"; T = 3.4; Rears++; }
+                        else if (r < .6) { St = "rear"; T = 3.4; Rears++; if (NearCam(Cur)) { this.Beep(96, .55, .035, "sawtooth", 70); this.Beep(122, .42, .02, "sawtooth", 84, .09); } }   // brGrowl()
                         else Wander();
                     }
                 }

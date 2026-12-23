@@ -14,8 +14,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class CatHunt
+    public sealed class CatHunt : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "kvr1";         // «Кошка впервые охотилась на воробьёв»
         public const string STALK_T = "Кошка крадётся к воробьям";
         public const int COUNT = 5;                 // KVR_N
@@ -298,8 +300,8 @@ namespace TerraMir.Core
             double ts = T0[5] - .15;
             if (near)
             {
-                if (T < ts && (Ch -= dt) <= 0) { Ch = .5 + Rand() * 1.2; Rand(); }   // a chirp and its pitch (the sound is not ported)
-                if (T >= ts && !Fl) Fl = true;
+                if (T < ts && (Ch -= dt) <= 0) { Ch = .5 + Rand() * 1.2; this.Beep(4200 + Rand() * 700, .05, .006, "sine", 3600); }   // a chirp
+                if (T >= ts && !Fl) { Fl = true; this.Hiss(1100, 500, .3, .02, .8); this.Beep(4600, .06, .008, "sine", 3900, .05); }
             }
             if (!Said && st == "stalk" && u > .5 && NearCam(C))
             {

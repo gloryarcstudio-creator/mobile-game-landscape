@@ -31,8 +31,9 @@ namespace TerraMir.Core
         public int Ci = -1;
     }
 
-    public sealed class FoxCubs
+    public sealed class FoxCubs : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "foxcub1";   // «У норы на лесной опушке впервые видели лисят»
         public const string SAY = "У норы на опушке играют лисята";
         public const double VIXEN = 1.35, CUB = .78;
@@ -211,7 +212,7 @@ namespace TerraMir.Core
         }
 
         // lsySq(near): a squeak's pitch
-        void Squeak(bool near) { if (near) { Rand(); Rand(); } }
+        void Squeak(bool near) { if (near) this.Beep(1200 + Rand() * 350, .06, .01, "triangle", 880 + Rand() * 120); }
 
         static void Go(FoxAnim a, string st, double dur) { a.St = st; a.U = 0; a.Dur = dur; }
 
@@ -506,7 +507,7 @@ namespace TerraMir.Core
                         double sx = a.X + Math.Sin(a.Ry) * .3, sz = a.Z + Math.Cos(a.Ry) * .3, b = a.Ry + Math.PI + (Rand() - .5) * 1.6, v = .25 + Rand() * .3, vy = .6 + Rand() * .4;
                         Throws++; Throw?.Invoke(sx, land.StandY(sx, sz) + .03, sz, Math.Sin(b) * v, vy, Math.Cos(b) * v);
                     }
-                    if (e >= 1) { Mo = new FoxMouse { St = "mouth", X = a.X, Z = a.Z, Ry = 0, K = 1, Ci = -1 }; PathTo(a, CellAt(Px, Pz)); Go(a, "back", 14); }
+                    if (e >= 1) { Mo = new FoxMouse { St = "mouth", X = a.X, Z = a.Z, Ry = 0, K = 1, Ci = -1 }; PathTo(a, CellAt(Px, Pz)); Go(a, "back", 14); if (near) this.Beep(700, .05, .012, "sawtooth", 520); }
                 }
                 else if (a.St == "back")
                 {
@@ -537,7 +538,7 @@ namespace TerraMir.Core
                 else if (a.St == "bark")
                 {
                     a.Tp = -.18;
-                    if ((a.Sq -= dt) <= 0 && e < .8) a.Sq = .32;
+                    if ((a.Sq -= dt) <= 0 && e < .8) { a.Sq = .32; if (near) this.Beep(640, .08, .03, "sawtooth", 430); }
                     if (e >= 1) { a.St = "home"; a.Path = null; }
                 }
                 else if (a.St == "home")

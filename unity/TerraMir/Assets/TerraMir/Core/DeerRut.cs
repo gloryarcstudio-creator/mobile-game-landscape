@@ -21,8 +21,9 @@ namespace TerraMir.Core
         public bool Mv, Bt0;
     }
 
-    public sealed class DeerRut
+    public sealed class DeerRut : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const string CHRON = "rut1";          // «Осенью на лесной опушке впервые бились олени»
         public const string SAY = "На опушке сошлись в схватке два оленя";
         public Func<double> Rand;                    // Math.random
@@ -159,7 +160,10 @@ namespace TerraMir.Core
         static void Face(RutStag s, double dt, double a) { double da = a - s.Ry; da = Math.Atan2(Math.Sin(da), Math.Cos(da)); s.Ry += da * Math.Min(1, dt * 5); }
 
         // gonBell(s, near)
-        void Bell(RutStag s) { s.Bt = 1.2; Bells++; }
+        void Bell(RutStag s) { s.Bt = 1.2; Bells++; if (NearCam(C) && CamDist() < 40) { this.Beep(150, .95, .03, "sawtooth", 92); this.Beep(300, .75, .012, "sawtooth", 170, .05); } }
+
+        // gonClack(near): the antlers
+        void Clack(bool near) { if (near) { this.Beep(1450, .035, .018, "square", 900); this.Beep(980, .05, .014, "square", 620, .05); } }
 
         // gonEnd(flee)
         void End(bool flee)
@@ -219,7 +223,7 @@ namespace TerraMir.Core
             else if (St == "lunge")
             {
                 foreach (var s in S) { Pt(s.Sg * .24, 0, out double px, out double pz); s.X = s.Sx + (px - s.Sx) * k; s.Z = s.Sz + (pz - s.Sz) * k; s.Tp = .45; s.Ry = Math.Atan2(-Ax * s.Sg, -Az * s.Sg); }
-                if (e >= 1) { Clashes++; St = "push"; U = 0; Dur = 3 + Rand() * 1.5; Ct = .5; }
+                if (e >= 1) { Clack(near); Clashes++; St = "push"; U = 0; Dur = 3 + Rand() * 1.5; Ct = .5; }
             }
             else if (St == "push")
             {
@@ -230,7 +234,7 @@ namespace TerraMir.Core
                     s.X += (px - s.X) * Math.Min(1, dt * 10); s.Z += (pz - s.Z) * Math.Min(1, dt * 10);
                     s.Tp = .45 + .06 * Math.Sin(U * 7 + s.K * 2); s.Troll = s.Sg * Math.Sin(U * 5) * .12; s.Mv = true;
                 }
-                if ((Ct -= dt) <= 0) Ct = .5 + Rand() * .4;
+                if ((Ct -= dt) <= 0) { Ct = .5 + Rand() * .4; Clack(near); }
                 if (e >= 1) { St = "part"; U = 0; Dur = .9; foreach (var s in S) { s.Sx = s.X; s.Sz = s.Z; } }
             }
             else if (St == "part")

@@ -13,8 +13,10 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Capercaillie
+    public sealed class Capercaillie : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "glh1";         // «Впервые видели глухариный ток»
         public const string SAY = "Глухари токуют";
         public const double SIZE = 1.35;
@@ -276,10 +278,10 @@ namespace TerraMir.Core
             {
                 if (st == "sing" || st == "sing2")
                 {
-                    if (u < 2.7) { if ((Ck -= dt) <= 0) Ck = Math.Max(.12, .6 - u * .2); }
-                    else if (!Wh) Wh = true;
+                    if (u < 2.7) { if ((Ck -= dt) <= 0) { Ck = Math.Max(.12, .6 - u * .2); this.Hiss(2400, 2200, .035, .022, 5); } }
+                    else if (!Wh) { Wh = true; this.Hiss(5200, 3600, .9, .01, 1.2); }
                 }
-                if (st == "jump" && !Fl) Fl = true;
+                if (st == "jump" && !Fl) { Fl = true; this.Hiss(500, 220, .35, .025, .8); }
             }
             if (!Said && st == "sing" && u > 1.5 && NearCam(C))
             {

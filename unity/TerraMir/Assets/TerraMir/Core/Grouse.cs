@@ -21,8 +21,9 @@ namespace TerraMir.Core
         public double X, Y, Z, Ry, P, Hop, U, D = 1, Tx, Ty, Tz, Fx, Fy, Fz;
     }
 
-    public sealed class Grouse
+    public sealed class Grouse : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const int NM = 4, NF = 2;            // TT_M, TT_F
         public const string CHRON = "tt1";         // «Весной на поляне у леса впервые токовали тетерева»
         public const string SAY = "На поляне токуют тетерева";
@@ -147,7 +148,7 @@ namespace TerraMir.Core
                 double aa = a + (Rand() - .5) * .9, d = 2.4 + Rand() * .6, w = Rand() * (f != null ? .3 : 1.2);
                 Fly(b, b.X + Math.Sin(aa) * 7, b.Y + 1.6, b.Z + Math.Cos(aa) * 7, d, "out", w);
             }
-            if (NearCam(C)) for (int q = 0; q < 4; q++) { Rand(); Rand(); }   // the wing claps' pitch and delay
+            if (NearCam(C)) for (int q = 0; q < 4; q++) this.Beep(150 + Rand() * 40, .25, .006, "triangle", 90, q * .12 + Rand() * .1);   // the wing claps
         }
 
         // ttRival(b)
@@ -237,7 +238,7 @@ namespace TerraMir.Core
                         double r = Rand();
                         b.U = 0;
                         if (r < .5) { b.S = "walk"; Spot(b); }
-                        else if (r < .75) { b.S = "jump"; b.D = .7; J++; }
+                        else if (r < .75) { b.S = "jump"; b.D = .7; J++; if (NearCam(C)) this.Beep(1900, .24, .0016, "sawtooth", 900); }
                         else b.D = 1.5 + Rand() * 2;
                     }
                 }
@@ -277,7 +278,7 @@ namespace TerraMir.Core
             if (St == "lek" && (Snd -= dt) <= 0)
             {
                 Snd = .45 + Rand() * .6;
-                if (NearCam(C) && B.Exists(b => b.S == "coo")) for (int q = 0; q < 4; q++) Rand();   // the bubbling's pitch
+                if (NearCam(C) && B.Exists(b => b.S == "coo")) for (int q = 0; q < 4; q++) this.Beep(270 + Rand() * 70, .08, .0022, "sine", 240, q * .09);   // the bubbling
             }
             if (!Said && T > 5 && St == "lek" && NearCam(C))
             {

@@ -13,8 +13,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class DogSwim
+    public sealed class DogSwim : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "kps1";         // «Собака впервые купалась и отряхивалась на берегу»
         public const string SHAKE_T = "Собака отряхивается после купания";
         public const int DROPS = 36;                // KPS_N
@@ -254,9 +256,9 @@ namespace TerraMir.Core
             if (st == "wade" && u > .45 && !Sp)
             {
                 Sp = true;
-                Ripple?.Invoke(P[0] + Pq[0] * .15, P[1] + Pq[1] * .15); Ripple?.Invoke(P[0] - Pq[0] * .15, P[1] - Pq[1] * .15);
+                Ripple?.Invoke(P[0] + Pq[0] * .15, P[1] + Pq[1] * .15); Ripple?.Invoke(P[0] - Pq[0] * .15, P[1] - Pq[1] * .15); if (near) this.Hiss(1400, 500, .35, .02, 1);
             }
-            if (st == "shake" && u > .1 && !Hs) Hs = true;
+            if (st == "shake" && u > .1 && !Hs) { Hs = true; if (near) this.Hiss(2600, 1600, .9, .014, 1.4); }
             if (!Said && st == "shake" && u > .3 && NearCam != null && NearCam(C))
             {
                 Said = true;
