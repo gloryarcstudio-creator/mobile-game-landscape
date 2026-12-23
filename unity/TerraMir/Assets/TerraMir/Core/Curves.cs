@@ -60,7 +60,7 @@ namespace TerraMir.Core
             var rest = new List<float>(c.Count); double[] o = new double[3], x = new double[3], y = new double[3], z = new double[3]; var boxes = new List<double[][]>(); var paint = new List<int>();
             for (int k = 0; k < n;)
             {
-                bool box = Rounding.Box(p, k, o, x, y, z) && Rounding.Least(x, y, z) >= Rounding.LEAST; if (box && plain >= 0) for (int q = 0; q < Rounding.CORNERS && box; q++) box = c[(k + q) * s + plain] == 0;
+                bool box = Rounding.Box(p, k, o, x, y, z) && Rounding.Least(x, y, z) >= (skin > 0 ? .0025 : Rounding.LEAST); if (box && plain >= 0) for (int q = 0; q < Rounding.CORNERS && box; q++) box = c[(k + q) * s + plain] == 0;
                 if (!box) { for (int q = k * s; q < (k + 3) * s; q++) rest.Add(c[q]); k += 3; continue; }
                 boxes.Add(new[] { o, x, y, z }); paint.Add(k); o = new double[3]; x = new double[3]; y = new double[3]; z = new double[3]; k += Rounding.CORNERS;
             }

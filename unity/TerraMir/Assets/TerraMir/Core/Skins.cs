@@ -8,13 +8,15 @@ namespace TerraMir.Core
 {
     public static class Skins
     {
+        const double NECK = .2;                        // a long box in the middle, neither left nor right (a neck), is one from this share on
         const double SMALL = .3;                       // a part whose least half is less than this share of the largest one's is no part of the skin
         const double SOFT = .95, FLAT = 1.5, HIP = 2.2, WIDEST = .55, FINE = .08, LEAST = .2, PATCH = .13;      // how wide a seam runs: of half a ball, of half a box, of half a leg; at most this share of the largest part's half; no wider than the smaller part stands out (a patch lies flat on the skin); the narrowest one worth it; the shortest edge that is halved; what stands out less is a patch
         const double PAINT = .55;                      // the colours run into each other over this share of it
         // how softly the parts of a model flow together; 0: they stay as they are
         static readonly HashSet<string> THINGS = new HashSet<string> { "cloud", "rock", "rocks", "nest", "burrow", "den", "hole", "pool", "palm", "branch", "stump", "rack", "wood", "stone", "wall", "flower", "seed", "petal", "cup", "pad", "lily", "fig", "shrub", "mound", "lodge", "sett", "pile", "canopy", "wave", "balloon",
             "hull", "sail", "boat", "oar", "pole", "raft", "man", "rower", "pies", "toys", "honey", "ball", "pat", "anvil", "frame", "cast", "fold", "spark", "glint", "nut", "half", "mark", "hollow", "eye", "eyes", "float", "bit", "egg", "log", "club", "bone", "mushroom", "agaric", "mush", "feather", "reed", "stalk", "pod", "twig" };
-        public static double Of(string type) => Rounding.Share(type, true) < Rounding.LIVING || type.StartsWith("thistle", StringComparison.Ordinal) || THINGS.Contains(type.Substring(type.LastIndexOf('_') + 1)) ? 0 : type == "sheep" || type == "rs_sh_sheep" ? .4 : 1;
+        public static bool Works = true;               // false: every model as it was put together (the stand's plain=1, for a picture before and after)
+        public static double Of(string type) => !Works || Rounding.Share(type, true) < Rounding.LIVING || type.StartsWith("thistle", StringComparison.Ordinal) || THINGS.Contains(type.Substring(type.LastIndexOf('_') + 1)) ? 0 : type == "sheep" || type == "rs_sh_sheep" ? .4 : 1;
         const double DEEP = .8;                        // so far inside another part, of the seam's width, a corner stays where it is, and a triangle is seen by nobody
         const int CUTS = 2, STEPS = 4;
 
@@ -66,13 +68,11 @@ namespace TerraMir.Core
             foreach (var b in boxes) { double H = Rounding.Up(b), W = Rounding.Wide(b, 0), D = Rounding.Wide(b, 2), over = q[0][1] + h - b[0][1] - H; if (b != q && H > 1.4 * h && W * H * D > 2 * w * h * d && over > .3 * h && over < 2.1 * h && Math.Abs(q[0][0] - b[0][0]) + .8 * w < W && Math.Abs(q[0][2] - b[0][2]) + .5 * d < D) return true; }
             return false;
         }
-        // half a ball in its place. c: the corner whose colour it has
+        // a ball in its place. c: the corner whose colour it has; into: corner after corner
         public static void Dome(double[][] q, List<float> c, int at, int s, List<float> into)
         {
-            const int AROUND = 14, UP = 8; int t = 1; for (int i = 2; i < 4; i++) if (Math.Abs(q[i][1]) > Math.Abs(q[t][1])) t = i; var u = q[t % 3 + 1]; var v = q[(t + 1) % 3 + 1]; var y = q[t]; double lu = Rounding.Dot(u, u), lv = Rounding.Dot(v, v), ly = Rounding.Dot(y, y); const double WIDE = 1.1, HIGH = 1.2;
-            bool right = u[0] * (y[1] * v[2] - y[2] * v[1]) + u[1] * (y[2] * v[0] - y[0] * v[2]) + u[2] * (y[0] * v[1] - y[1] * v[0]) > 0;
-            void Corner(int i, int j) { double a = Math.PI * 2 * i / AROUND, b = Math.PI * j / UP, x = Math.Cos(a) * Math.Sin(b), z = Math.Sin(a) * Math.Sin(b), w = Math.Cos(b), l = 0; var g = new double[3]; for (int k = 0; k < 3; k++) { g[k] = u[k] / lu * x / WIDE + v[k] / lv * z / WIDE + y[k] / ly * w / HIGH; l += g[k] * g[k]; } l = Math.Sqrt(l); for (int k = 0; k < 3; k++) into.Add((float)(q[0][k] + (u[k] * x + v[k] * z) * WIDE + y[k] * w * HIGH)); for (int k = 0; k < 3; k++) into.Add((float)(g[k] / l)); for (int k = 6; k < s; k++) into.Add(c[at + k]); }
-            for (int j = 0; j < UP; j++) for (int i = 0; i < AROUND; i++) { int i2 = (i + 1) % AROUND; if (j > 0) { Corner(i, j); if (right) { Corner(i2, j); Corner(i, j + 1); } else { Corner(i, j + 1); Corner(i2, j); } } if (j + 1 < UP) { Corner(i2, j); if (right) { Corner(i2, j + 1); Corner(i, j + 1); } else { Corner(i, j + 1); Corner(i2, j + 1); } } }
+            int t = 1; for (int i = 2; i < 4; i++) if (Math.Abs(q[i][1]) > Math.Abs(q[t][1])) t = i; var made = new List<(double[], double[])>(); var tri = new List<int>(); Features.Ball(q[0], q[t], q[t % 3 + 1], q[(t + 1) % 3 + 1], 1.2, 1.1, 1.1, (p, n) => { made.Add((p, n)); return made.Count - 1; }, tri, 14, 8);
+            foreach (int k in tri) { for (int i = 0; i < 3; i++) into.Add((float)made[k].Item1[i]); for (int i = 0; i < 3; i++) into.Add((float)made[k].Item2[i]); for (int i = 6; i < s; i++) into.Add(c[at + i]); }
         }
         static double Smooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
 
@@ -80,10 +80,10 @@ namespace TerraMir.Core
         public static bool Join(List<float> c, List<int> tri, int s, List<double[][]> boxes, List<int> first, int[] legs, double share, double soft = 1)
         {
             int n = c.Count / s; var part = Parts(c, tri, s, n, boxes.Count > 0 ? first[boxes.Count] : 0, out int count); int known = 0; var solid = new List<Solid>(); var at = new List<int>[count]; for (int k = 0; k < n; k++) if (part[k] >= 0) (at[part[k]] ??= new List<int>()).Add(k);
-            for (int k = 0; k < boxes.Count; k++) { int p = part[first[k]]; while (solid.Count < count) solid.Add(null); if (p >= 0 && solid[p] == null) solid[p] = Board(boxes[k], legs != null ? legs[k] == k ? 1 : legs[k] >= 0 ? -1 : 0 : 0, share); }
+            var of = new int[count]; for (int p = 0; p < count; p++) of[p] = -1; for (int k = 0; k < boxes.Count; k++) { int p = part[first[k]]; if (p >= 0) of[p] = of[p] == -1 && (legs == null || legs[k] < 0) ? k : -2; while (solid.Count < count) solid.Add(null); if (p >= 0 && solid[p] == null) solid[p] = Board(boxes[k], legs != null ? legs[k] == k ? 1 : legs[k] >= 0 ? -1 : 0 : 0, share); }
             while (solid.Count < count) solid.Add(null); double large = 0;
             for (int p = 0; p < count; p++) { if (at[p] == null) continue; if (solid[p] == null && (boxes.Count == 0 || at[p][0] >= first[boxes.Count])) solid[p] = Ball(c, s, at[p]); if (solid[p] is Solid q) { known++; if (q.Kind != Solid.LEG) large = Math.Max(large, q.Size); foreach (int k in at[p]) for (int i = 0; i < 3; i++) q.Col[i] += c[k * s + 6 + i] / at[p].Count; } }
-            var dot = new bool[count]; if (known < 2) return false; for (int p = 0; p < count; p++) if (solid[p] is Solid q && q.Kind != Solid.LEG && q.Size < SMALL * large) { dot[p] = q.Kind == Solid.BALL; solid[p] = null; }
+            var dot = new bool[count]; if (known < 2) return false; for (int p = 0; p < count; p++) if (solid[p] is Solid q && q.Kind != Solid.LEG && q.Size < SMALL * large && !(q.Kind == Solid.BOX && q.Size > NECK * large && Math.Max(q.H[0], Math.Max(q.H[1], q.H[2])) > .8 * large && (Math.Abs(q.O[0]) < .004 || Math.Abs(q.O[2]) < .004))) { dot[p] = q.Kind == Solid.BALL; solid[p] = null; }
             // a barrel's rings may lie on a ball too, its sides do not
             for (int t = 0; t + 2 < tri.Count; t += 3) if (part[tri[t]] is int p && p >= 0 && solid[p] is Solid q && q.Kind == Solid.BALL && q.Deep((c[tri[t] * s] + c[tri[t + 1] * s] + (double)c[tri[t + 2] * s]) / 3, (c[tri[t] * s + 1] + c[tri[t + 1] * s + 1] + (double)c[tri[t + 2] * s + 1]) / 3, (c[tri[t] * s + 2] + c[tri[t + 1] * s + 2] + (double)c[tri[t + 2] * s + 2]) / 3) < .6) solid[p] = null;
             // which of them touch
@@ -94,6 +94,7 @@ namespace TerraMir.Core
                 double k = Math.Min(proud, Math.Min(WIDEST * large, a.Kind == Solid.LEG ? HIP * a.Size : b.Kind == Solid.LEG ? HIP * b.Size : Math.Min(a.Size, b.Size) * (a.Size < b.Size ? a : b).Soft)) * soft; if (k < FINE * large) continue; a.Next.Add((b, k)); b.Next.Add((a, k)); any = true;
             }
             for (int p = 0; p < count; p++) if (patch[p] && solid[p] is Solid flat) { foreach (var (o, _) in flat.Next) o.Next.RemoveAll(e => e.Item1 == flat); solid[p] = null; }      // what lies flat on another part is a patch of colour
+            if (Small(c, tri, s, boxes, part, at, of, solid, large)) any = true;
             if (!any) return false; Clear(c, tri, s, part, solid); for (int k = 0; k < CUTS; k++) Cut(c, tri, s, part, solid, LEAST * large);
             // the small parts first, by the shapes as they were
             var box = new double[count][]; for (int p = 0; p < count; p++) { if (solid[p] != null || at[p] == null) continue; var b = box[p] = new[] { 1e9, 1e9, 1e9, -1e9, -1e9, -1e9 }; foreach (int k in at[p]) for (int i = 0; i < 3; i++) { b[i] = Math.Min(b[i], c[k * s + i]); b[i + 3] = Math.Max(b[i + 3], c[k * s + i]); } }
@@ -132,6 +133,27 @@ namespace TerraMir.Core
         {
             int n = c.Count / s, k = 0; var to = new int[n]; foreach (int t in tri) to[t] = 1; for (int i = 0; i < n; i++) { if (to[i] == 0) continue; if (k != i) for (int q = 0; q < s; q++) c[k * s + q] = c[i * s + q]; to[i] = k++; }
             c.RemoveRange(k * s, (n - k) * s); for (int t = 0; t < tri.Count; t++) tri[t] = to[tri[t]];
+        }
+
+        // Step U748: ears, horns, eyes and spots in the place of the small boxes (Core/Features). of: which box a part is
+        static bool Small(List<float> c, List<int> tri, int s, List<double[][]> boxes, List<int> part, List<int>[] at, int[] of, List<Solid> solid, double large)
+        {
+            var g = new double[3]; var h = new double[3]; var made = new List<(int, Features.Kind, double[][], double[], double[])>();
+            for (int p = 0; p < of.Length; p++)
+            {
+                if (of[p] < 0 || solid[p] != null || at[p] == null) continue; var b = (double[][])boxes[of[p]].Clone(); for (int i = 1; i < 3; i++) for (int j = 1; j < 3; j++) if (Long(b[j]) > Long(b[j + 1])) (b[j], b[j + 1]) = (b[j + 1], b[j]);
+                Solid under = null; double best = double.MaxValue; foreach (var q in solid) if (q != null) { double f = q.Far(b[0][0], b[0][1], b[0][2], h); if (f < best) { best = f; under = q; } } if (under == null) continue; double d = under.Skin(b[0][0], b[0][1], b[0][2], g, null, null); var ends = new double[2]; for (int e = 0; e < 2; e++) { double w = e == 0 ? -1 : 1, near = double.MaxValue; foreach (var q in solid) if (q != null) near = Math.Min(near, q.Far(b[0][0] + b[3][0] * w, b[0][1] + b[3][1] * w, b[0][2] + b[3][2] * w, h)); ends[e] = near; }
+                bool pair = false; for (int o = 0; o < boxes.Count && !pair; o++) { if (o == of[p]) continue; var t = boxes[o]; double dx = Math.Abs(t[0][0] - b[0][0]), dy = Math.Abs(t[0][1] - b[0][1]), dz = Math.Abs(t[0][2] - b[0][2]); pair = dy < .004 && (dz < .004 && Math.Abs(t[0][0] + b[0][0]) < .004 && dx > .004 || dx < .004 && Math.Abs(t[0][2] + b[0][2]) < .004 && dz > .004) && Math.Abs(Rounding.Up(t) - Rounding.Up(b)) < .1 * Rounding.Up(b) && Math.Abs(Long(t[1]) + Long(t[2]) + Long(t[3]) - Long(b[1]) - Long(b[2]) - Long(b[3])) < .003; }
+                int k = at[p][0] * s; var kind = Features.Of(b, d, g, ends, pair, large, c[k + 6] + c[k + 7] + c[k + 8] < .45, c[k + 6] > .3 && c[k + 7] + c[k + 8] < .5 * c[k + 6]); if (kind != Features.Kind.None) made.Add((p, kind, b, ends, (double[])g.Clone()));
+            }
+            if (made.Count == 0) return false; var gone = new HashSet<int>(); foreach (var (p, _, _, _, _) in made) gone.Add(p); int kept = 0; for (int t = 0; t + 2 < tri.Count; t += 3) if (!gone.Contains(part[tri[t]])) { tri[kept] = tri[t]; tri[kept + 1] = tri[t + 1]; tri[kept + 2] = tri[t + 2]; kept += 3; } tri.RemoveRange(kept, tri.Count - kept);
+            foreach (var (p, kind, b, ends, way) in made)
+            {
+                int k = at[p][0] * s; at[p] = new List<int>(); bool light = false; int Put(double[] x, double[] n) { for (int i = 0; i < 3; i++) c.Add((float)x[i]); for (int i = 0; i < 3; i++) c.Add((float)n[i]); for (int i = 6; i < s; i++) c.Add(light && i < 9 ? .95f : c[k + i]); part.Add(p); at[p].Add(part.Count - 1); return part.Count - 1; }
+                Features.Make(kind, b, ends, Put, tri); if (kind != Features.Kind.Eye) continue;
+                double r = Long(b[1]); light = true; var spot = new double[3]; for (int i = 0; i < 3; i++) spot[i] = way[i] * .8 + (i == 1 ? .55 : 0); double l = Long(spot); for (int i = 0; i < 3; i++) spot[i] = b[0][i] + spot[i] / l * r * 1.02; Features.Ball(spot, new[] { r * .36, 0, 0 }, new[] { 0, r * .36, 0 }, new[] { 0, 0, r * .36 }, 1, 1, 1, Put, tri, 5, 3);
+            }
+            return true;
         }
 
         // the edges near a seam are halved, so that the skin can bend there

@@ -1,9 +1,9 @@
-// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all.
+// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all. …@30 turns them.
 using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using TerraMir; using TerraMir.Core; using UnityEngine; using UnityEngine.Rendering;
 sealed class Zoo : MonoBehaviour
 {
-    public static string What = ""; List<Mesh> list; Material mat;
-    public static void Begin(LandView v, string what) { What = what; v.gameObject.AddComponent<Zoo>(); }
+    public static string What = ""; public static float Turn = 145; List<Mesh> list; Material mat;
+    public static void Begin(LandView v, string what) { int turned = what.IndexOf('@'); if (turned > 0) { Turn = float.Parse(what.Substring(turned + 1)); what = what.Substring(0, turned); } What = what; v.gameObject.AddComponent<Zoo>(); }
     void LateUpdate()
     {
         var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var cam = Camera.main; if (v == null || cam == null) return; const BindingFlags ALL = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
@@ -23,7 +23,7 @@ sealed class Zoo : MonoBehaviour
         for (int k = 0; k < list.Count; k++)
         {
             var m = list[k]; var b = m.bounds; float size = step * .8f / Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)); var at = t.position + t.forward * far + t.right * ((k % cols - (cols - 1) * .5f) * step) - t.up * ((k / cols - (rows - 1) * .5f) * step);
-            var turn = Quaternion.AngleAxis(Mathf.Atan2(t.forward.x, t.forward.z) * Mathf.Rad2Deg + 145, Vector3.up); Graphics.DrawMesh(m, Matrix4x4.TRS(at, turn, Vector3.one * size) * Matrix4x4.Translate(-b.center), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            var turn = Quaternion.AngleAxis(Mathf.Atan2(t.forward.x, t.forward.z) * Mathf.Rad2Deg + Turn, Vector3.up); Graphics.DrawMesh(m, Matrix4x4.TRS(at, turn, Vector3.one * size) * Matrix4x4.Translate(-b.center), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
     }
 }

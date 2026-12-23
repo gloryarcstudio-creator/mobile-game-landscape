@@ -105,7 +105,7 @@ namespace TerraMir.Core
 
         // where the i-th line of a face's grid runs: a small box has two, a large one four
         static double Step(int i, double h, double r, bool fine) => fine ? i == 0 ? -h : i == 1 ? -(h - r) : i == 2 ? h - r : h : i == 0 ? -(h - r) : h - r;
-        static double[] Cross(double[] a, double[] b) => new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
+        internal static double[] Cross(double[] a, double[] b) => new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
         static void Four(List<int> tri, int a, int b, int c, int d, bool way) { if (way) { tri.Add(a); tri.Add(b); tri.Add(c); tri.Add(a); tri.Add(c); tri.Add(d); } else { tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(a); tri.Add(d); tri.Add(c); } }
         static void Edge(List<int> tri, int a, int b, int c, int d, List<float> pos, double[] o, bool turn) { Three(tri, a, b, c, pos, o, turn); Three(tri, a, c, d, pos, o, turn); }
         // a triangle that looks away from the middle
