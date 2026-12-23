@@ -10,14 +10,17 @@ namespace TerraMir
     {
         int jTab; GUIStyle rowText, rowSub, tabStyle, tabOn; float rowU;
 
+        void JournalStyles(float u)
+        {
+            if (rowText != null && rowU == u) return;
+            rowU = u; rowText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = true }; rowSub = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal };
+            GUIStyle Tab(GUIStyle s) { var t = new GUIStyle(s) { fontSize = Mathf.RoundToInt(14 * u) }; t.padding = new RectOffset(2, 2, t.padding.top, t.padding.bottom); return t; } tabStyle = Tab(btn); tabOn = Tab(btnOn);
+        }
+
         void DrawJournalCards(float u, float left, float right, float top, float bottom)
         {
             var jr = View.Folk.Journal; var book = View.Notebook; var ch = View.Chronicle; var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all);
-            if (rowText == null || rowU != u)
-            {
-                rowU = u; rowText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = true }; rowSub = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal };
-                GUIStyle Tab(GUIStyle s) { var t = new GUIStyle(s) { fontSize = Mathf.RoundToInt(14 * u) }; t.padding = new RectOffset(2, 2, t.padding.top, t.padding.bottom); return t; } tabStyle = Tab(btn); tabOn = Tab(btnOn);
-            }
+            JournalStyles(u);
             var was = GUI.color; GUI.color = new Color(.14f, .22f, .23f, .65f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = was;
             float w = Mathf.Min(right - left, 650 * u), h = Mathf.Min(bottom - top - 34 * u, 560 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box);
             float x = panel.x + 15 * u, y = panel.y + 10 * u, iw = w - 30 * u; labelBold.normal.textColor = IslandUI.Ink;

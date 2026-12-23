@@ -12,7 +12,7 @@
 
 ## Снимок кадра
 
-`shot/shoot.sh кадр.png "mid seconds=20 dt=.1 tap=Стройка;Город" scale=.5` играет, нажимает названные кнопки (или место сцены: `@x,y` в точках экрана) и рисует последний кадр в Chromium. Шейдеры настоящие: `shaders.py` переводит файлы из Resources/TerraMir/Shaders в GLSL (это и проверка, что они собираются), `Shot.cs` записывает всё, что кадр просил нарисовать, `draw.js` рисует: тени, глубину для моря, цвет, затем кнопки и надписи.
+`shot/shoot.sh кадр.png "mid seconds=20 dt=.1 tap=Стройка;Город" scale=.5` играет, нажимает названные кнопки (или место сцены: `@x,y` в точках экрана; место интерфейса: `!x,y`) и рисует последний кадр в Chromium. Шейдеры настоящие: `shaders.py` переводит файлы из Resources/TerraMir/Shaders в GLSL (это и проверка, что они собираются), `Shot.cs` записывает всё, что кадр просил нарисовать, `draw.js` рисует: тени, глубину для моря, цвет, затем кнопки и надписи.
 
 - `size=1280x720`: другой экран; `nogui`: без кнопок; `near=x,y;x,y`: что нарисовано в этих точках.
 - В конце печатается, какой текст не помещается на своём месте.
@@ -46,3 +46,5 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 `swipe=x0,y0,x1,y1[,seconds]` draws a finger over the picture and tells where the camera goes after it is lifted; among the taps `~x0,y0,x1,y1` draws a list along.
 `who=Sit` (or `Up`, `Lie`, `Ground` …: Core/Figure's stances and hands; `who=Sit:3` the third such place; `who=kid27` a child at that game) ends the run with the camera close to such a resident; `who=Talk` and `who=Wave` (talking residents, the tapped one waving), `who=dec20` (a decoration by its kind).
 `row=1` puts residents in three rows before the camera; `hold=N` with `catch=Class:state` waits N seconds more in that state. `crowd=1` counts the residents drawn in each other (`crowd=page`: without Core/Elbows).
+
+`photos=ПАПКА [most=12] [after=СЕКУНД]`: каждый снимок, который делает блокнот наблюдений (AlbumView), записывается в свою папку; рисует его `node shot/shot.js ПАПКА/ключ шейдеры.json кадр.png nogui`. Сам стенд снимков не рисует: в сохранении лежат пустышки. `until=СЛОВА`: игра идёт, пока эти слова не появятся на экране.

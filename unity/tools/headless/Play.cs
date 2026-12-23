@@ -14,6 +14,7 @@ static class Play
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
+        photos = Opt(a, "photos", ""); most = (int)Num(Opt(a, "most", "12")); after = Num(Opt(a, "after", "0"));
         folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
         ways = Opt(a, "ways", "") != ""; if (Opt(a, "ways", "") == "page") view.Folk.Ways = null;
         string crowd = Opt(a, "crowd", ""); if (crowd == "page") typeof(FolkView).GetField("still", ALL).SetValue(view.GetComponent<FolkView>() ?? UnityEngine.Object.FindFirstObjectByType<FolkView>(), (Func<int, bool>)(k => true));
@@ -30,6 +31,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
+            if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (allocs != null) { allocs.On = false; allocs.Show(n); }
@@ -221,7 +223,13 @@ static class Play
             f.SitY = 0; if (f.RestC >= 0) v.Folk.EndRest(f); f.Wd = k % 8 == 1; if (k >= 16) { f.X += Math.Sin(f.Rot) * (Time.time * .8 % 1 - .5); f.Z += Math.Cos(f.Rot) * (Time.time * .8 % 1 - .5); }
         }
     }
-    static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
+    static double Step(float dt)
+    {
+        if (poke && Time.frameCount % 20 == 7) Poke(); if (photos != "" && Time.time > after) Rec.Keep = true; double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint);
+        if (photos != "" && AlbumView.Now is { Taking: >= 0 } al && al.Lens.enabled && Time.time > after && most-- > 0) { var b = UnityEngine.Object.FindFirstObjectByType<LandView>().Notebook; Console.WriteLine($"photo {b.List[al.Taking].k} {b.List[al.Taking].n}: {b.ShotS:0.00} large, {al.Lens.fieldOfView:0} degrees, from {(al.Lens.transform.position - LandView.ToWorld(b.ShotX, b.ShotY, b.ShotZ)).magnitude:0.0}"); Shot.Write(System.IO.Path.Combine(photos, b.List[al.Taking].k), al.Lens); }
+        return ms;
+    }
+    static string photos = ""; static int most; static double after;   // photos=DIR [most=12] [after=SECONDS]: what the album photographs, each written down for shot.js
     // a finger put on the scene for a moment, at a point of the picture (y down)
     static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < .5f; t += dt) Step(dt); }
     // a tap on the button with these words (or, for «@x,y», on the scene), then half a second
@@ -241,6 +249,10 @@ static class Play
         {
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
+        }
+        if (word.StartsWith("!"))   // !x,y: a press on the interface at a point, for a button without words
+        {
+            var q = word.Substring(1).Split(',').Select(Num).ToArray(); var p = new Vector2((float)q[0], (float)q[1]); Engine.Gui(EventType.MouseDown, p); Engine.Gui(EventType.MouseUp, p); for (float t = 0; t < .5f; t += dt) Step(dt); return;
         }
         bool Is(GUI.Item q) => q.on && q.text != null && q.text.Contains(word) && q.clip.Contains(q.r.center); var hit = GUI.Out.LastOrDefault(q => q.kind == "button" && Is(q)); if (hit.text == null) hit = GUI.Out.LastOrDefault(Is); if (word.StartsWith("@")) { var at = word.Substring(1).Split(',').Select(Num).ToArray(); Touch((float)at[0], (float)at[1], dt); return; } if (hit.text == null) { Console.WriteLine("no button «" + word + "»; there are: " + string.Join(" | ", GUI.Out.Where(q => q.kind == "button").Select(q => q.text?.Replace("\n", "/")))); return; }
         Engine.Gui(EventType.MouseDown, hit.r.center); Engine.Gui(EventType.MouseUp, hit.r.center); for (float t = 0; t < .5f; t += dt) Step(dt);

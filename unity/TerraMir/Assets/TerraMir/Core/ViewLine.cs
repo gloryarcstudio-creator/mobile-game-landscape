@@ -50,16 +50,24 @@ namespace TerraMir.Core
             return clear >= 2;
         }
 
-        bool Ray(double x0, double z0, double x, double y, double z, double ux, double uy, double uz)
+        // step U715: whether a thing drawn at a point is seen from another point: nothing stands in all three rays between them. A house it stands at does not count, a tree it sits in only where it is not deep in the crown.
+        public bool Between(double x, double y, double z, double eyeX, double eyeY, double eyeZ, double side)
         {
-            for (double s = STEP; s <= FAR; s += STEP)
+            double ux = eyeX - x, uy = eyeY - y, uz = eyeZ - z, l = TerraMath.JsHypot(ux, uz); if (l < 1e-6 || uy <= 0) return true; ux /= l; uy /= l; uz /= l;
+            for (int k = -1; k <= 1; k++) if (!Ray(x, z, x + uz * side * k, y, z - ux * side * k, ux, uy, uz, l, 1.2, .5, .15)) return false;
+            return true;
+        }
+
+        bool Ray(double x0, double z0, double x, double y, double z, double ux, double uy, double uz, double far = FAR, double house = 0, double own = FAR, double edge = 0)   // edge: how much wider the crowns are taken; house, own: so far on the ray the house and the tree it begins at do not count
+        {
+            for (double s = STEP; s <= far; s += STEP)
             {
                 double px = x + ux * s, py = y + uy * s, pz = z + uz * s; if (py > top) return true;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz); if (!land.Inb(i, j)) return true;
                 var l = at[land.Idx(i, j)];
-                if (l != null) foreach (var t in l) if (py > t.Lo && py < t.Hi && (x0 - t.X) * (x0 - t.X) + (z0 - t.Z) * (z0 - t.Z) > OWN * OWN && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < t.R * t.R) return false;
+                if (l != null) foreach (var t in l) if (py > t.Lo - edge && py < t.Hi && (s > own || (x0 - t.X) * (x0 - t.X) + (z0 - t.Z) * (z0 - t.Z) > OWN * OWN) && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < (t.R + edge) * (t.R + edge)) return false;
                 double gx = px - TerraMath.Wdx(px, pz), gz = pz - TerraMath.Wdz(px, pz); int gi = (int)Math.Floor(gx), gj = (int)Math.Floor(gz); if (!land.Inb(gi, gj)) return true;
-                if (py < land.SampleY(gx, gz) + (land.Bld[land.Idx(gi, gj)] != 0 ? WALLS : 0)) return false;
+                if (py < land.SampleY(gx, gz) + (land.Bld[land.Idx(gi, gj)] != 0 && s > house ? WALLS : 0)) return false;
             }
             return true;
         }

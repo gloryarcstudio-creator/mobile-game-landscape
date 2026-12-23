@@ -1405,6 +1405,7 @@ namespace TerraMir
             else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
             {
                 Folk = Folk, Kids = Kids, OnScreen = OnScreen, PlayT = () => Folk.Journal.PlayT, Opens = () => Folk.Journal.Settled,
+                Hidden = (k, x, y, z, size) => { var p = Notebook.Pose(k, x, y, z, size); return SightNow() is ViewLine v && !v.Between(x, y, z, p.X, p.Y, p.Z, System.Math.Min(.3, p.Wide * .12)); },   // step U715
                 Reach = (x, y, z) =>                              // step U685
                 {
                     int i = Mathf.FloorToInt((float)x), j = Mathf.FloorToInt((float)z);

@@ -31,7 +31,7 @@ namespace TerraMir
             if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }
             if (journalOpen)
             {
-                if (naming) naming = false; else if (chronOpen) chronOpen = false; else if (bookOpen) bookOpen = false; else journalOpen = false;
+                if (naming) naming = false; else if (chronOpen) chronOpen = false; else if (bookOpen && albumBig >= 0) albumBig = -1; else if (bookOpen && bookGroup >= 0 && View.Land.ArtRevision >= 455) bookGroup = -1; else if (bookOpen) CloseAlbum(); else journalOpen = false;
                 return true;
             }
             if (welcomeOpen) { welcomeOpen = false; return true; }

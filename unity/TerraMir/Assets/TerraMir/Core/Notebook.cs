@@ -50,6 +50,35 @@ namespace TerraMir.Core
         readonly double[] spotX, spotY, spotZ, spotT, since; double clock;
         public readonly List<int> Offers = new List<int>();    // the entries offered, −1: one that is over with nothing to take its place
 
+        // Step U715: the album (Runtime/AlbumView). A sight that has been noted waits for its photograph while Bare says so; null: none are taken. Of all the
+        // places seen in one look one is kept for the next photograph: that of the sight noted last, since much lasts only a moment, and of its places the
+        // nearest to the middle of the picture.
+        public bool[] Bare;
+        public int Shot = -1; public double ShotX, ShotY, ShotZ, ShotS;   // S: how large the thing is, 0: not known
+        public Func<int, double, double, double, double, bool> Hidden;   // whether something stands before the entry's thing at x, y, z, so large
+        double midX, midY, midZ, midS, shotOff;
+        public Album.Pose Pose(int k, double x, double y, double z, double size) => Album.Of(CamX, CamY, CamZ, x, y, z, size, List[k].f != 0, List[k].g == 1, Album.WideOf(List[k].k));
+
+        // the middle and the size of what Look is asked about next; what is too large for one thing is taken by its place
+        public void Middle(double x, double y, double z, double size) { midX = x; midY = y; midZ = z; midS = size > 0 && size < Album.HUGE ? size : 0; }
+        bool Done(int k) => When[k] >= 0 && (Bare == null || !Bare[k]);
+
+        void Frame(int k, double x, double y, double z, double size)
+        {
+            if (Bare == null || !Bare[k]) return; if (List[k].f == 0 && Hidden != null && Hidden(k, x, y, z, size)) return;   // it waits for a better look
+            var p = OnScreen(x, y, z); double off = p[0] * p[0] + p[1] * p[1];
+            if (Shot >= 0 && (When[k] < When[Shot] || When[k] == When[Shot] && off >= shotOff)) return;
+            Shot = k; ShotX = x; ShotY = y; ShotZ = z; ShotS = size; shotOff = off;
+        }
+
+        // a place of an entry: noted when it is in the picture, else kept for «Показать»; true: there is nothing more to look for
+        bool Meets(int k, double x, double y, double z, bool mesh)
+        {
+            if (!InView(x, y, z, List[k].f != 0)) { if (When[k] < 0) Spot(k, x, y, z); return false; }
+            Mark(k); if (mesh && midS > 0) Frame(k, midX, midY, midZ, midS); else Frame(k, x, y, z, 0);
+            return Done(k);
+        }
+
         public Notebook(SightSet set)
         {
             Groups = set.groups; List = set.list; When = new int[List.Length];
@@ -65,13 +94,14 @@ namespace TerraMir.Core
 
         public int Index(string key) => at.TryGetValue(key, out int k) ? k : -1;
         public bool Seen(string key) { int k = Index(key); return k >= 0 && When[k] >= 0; }
+        public bool Wants(string key) { int k = Index(key); return k >= 0 && !Done(k); }   // not noted yet, or without its photograph
         public bool Open => Folk != null && Folk.ChronKeys.Contains(OPEN);
 
         // the entries a mesh is drawn for, or null; by its name in the game's mesh files
         public List<int> Of(string mesh) => mesh != null && drawn.TryGetValue(mesh, out var l) ? l : null;
 
         // whether anything of these is still to be noted
-        public bool Wanted(List<int> entries) { foreach (int k in entries) if (When[k] < 0) return true; return false; }
+        public bool Wanted(List<int> entries) { foreach (int k in entries) if (!Done(k)) return true; return false; }
 
         // obsSee(p, far)
         public bool InView(double x, double y, double z, bool far)
@@ -87,11 +117,7 @@ namespace TerraMir.Core
         {
             if (size2 < 1e-4) return false;
             bool all = true;
-            foreach (int k in entries)
-            {
-                if (When[k] >= 0) continue;
-                if (InView(x, y, z, List[k].f != 0)) Mark(k); else { all = false; Spot(k, x, y, z); }
-            }
+            foreach (int k in entries) if (!Done(k) && !Meets(k, x, y, z, true)) all = false;
             return all;
         }
 
@@ -126,8 +152,7 @@ namespace TerraMir.Core
         public void See(string key, double x, double y, double z)
         {
             int k = Index(key);
-            if (k < 0 || When[k] >= 0) return;
-            if (InView(x, y, z, List[k].f != 0)) Mark(k); else Spot(k, x, y, z);
+            if (k >= 0 && !Done(k)) Meets(k, x, y, z, false);
         }
 
         // the residents at their pastimes and the children at their games
@@ -136,14 +161,14 @@ namespace TerraMir.Core
             for (int k = 0; k < List.Length; k++)
             {
                 var s = List[k];
-                if (When[k] >= 0) continue;
+                if (Done(k)) continue;
                 if (s.kid > 0 && Kids != null)
                 {
-                    foreach (var h in Kids.List) if (h.Pk == s.kid && h.St == "play" && h.Play >= 0 && h.Grow > .01) { if (InView(h.X, h.Y + .2, h.Z, false)) { Mark(k); break; } Spot(k, h.X, h.Y + .2, h.Z); }
+                    foreach (var h in Kids.List) if (h.Pk == s.kid && h.St == "play" && h.Play >= 0 && h.Grow > .01) if (Meets(k, h.X, h.Y + .2, h.Z, false)) break;
                 }
                 else if (!string.IsNullOrEmpty(s.man) && Folk != null)
                 {
-                    foreach (var f in Folk.People) if (Does(f, s.man)) { if (InView(f.X, f.Y + .3, f.Z, false)) { Mark(k); break; } Spot(k, f.X, f.Y + .3, f.Z); }
+                    foreach (var f in Folk.People) if (Does(f, s.man)) if (Meets(k, f.X, f.Y + .3, f.Z, false)) break;
                 }
             }
         }
@@ -204,12 +229,13 @@ namespace TerraMir.Core
             wait = 7;
             if (news.Count == 0) { Folk.ChronOnce(ALL); Toast?.Invoke("Блокнот наблюдений заполнен: замечены все птицы, звери и события долины", 5.2f); return; }
             var names = new List<string>();
-            foreach (int k in news) names.Add(Small(List[k].n));
+            foreach (int k in news) names.Add(Small(List[k].n)); Told.Clear(); Told.AddRange(news);
             news.Clear(); int more = names.Count > TELL + 1 ? names.Count - TELL : 0; if (more > 0) names.RemoveRange(TELL, more);   // step U675: a new screen of animals could name thirty at once
             Toast?.Invoke((names.Count > 1 ? "Новые наблюдения: " : "Новое наблюдение: ") + string.Join(", ", names) + (more > 0 ? " и ещё " + more : "") + ". В блокноте " + Count + " из " + List.Length, 4.2f);
             Tone?.Invoke(1568, .12, .018, "sine", 0, 0); Tone?.Invoke(2093, .16, .014, "sine", 0, .1);
         }
 
+        public readonly List<int> Told = new List<int>();   // the entries of the last message: their photographs are shown with it (step U715)
         public const int TELL = 4;                     // so many names in a message, or one more
         static string Small(string n) => n.StartsWith(KUPALA) ? n : char.ToLowerInvariant(n[0]) + n.Substring(1);
 

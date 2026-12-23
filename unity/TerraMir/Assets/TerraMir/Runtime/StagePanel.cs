@@ -11,7 +11,7 @@ namespace TerraMir
 
         void StageTurn()
         {
-            if (stageNew == 0 || Time.unscaledTime < stageAt || Placing || fingerDown || Works.Op != null || brOp != null || stOp != null || View.Photo || helloOpen || welcomeOpen || journalOpen || tradeOpen || shipOpen || decorOpen || shopOpen || finaleOpen) return;
+            if (stageNew == 0 || !Greets || Time.unscaledTime < stageAt || Placing || fingerDown || Works.Op != null || brOp != null || stOp != null || View.Photo || helloOpen || welcomeOpen || journalOpen || tradeOpen || shipOpen || decorOpen || shopOpen || finaleOpen) return;
             stageShown = stageNew; stageNew = 0; stageRows = Milestones.Of(View.Sites, stageShown); stageOpen = true; stageScroll = Vector2.zero; stageFrom = Time.unscaledTime; campaignOpen = stocksOpen = settingsOpen = false; SoundView.Now?.Sounds.Hello(); View.SaveNow();
         }
 

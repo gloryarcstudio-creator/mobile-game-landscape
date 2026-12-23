@@ -29,13 +29,18 @@ namespace TerraMir
             return l != null && Book.Wanted(l) ? l : null;
         }
 
-        static bool Look(List<int> l, in Matrix4x4 m) => Book.Look(l, m.m03, m.m13, -m.m23, m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20);
+        static bool Look(List<int> l, Mesh mesh, in Matrix4x4 m)
+        {
+            float size2 = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20;
+            if (Book.Bare != null) { var b = mesh.bounds; var c = m.MultiplyPoint3x4(b.center); Book.Middle(c.x, c.y, -c.z, b.size.magnitude * Mathf.Sqrt(size2)); }   // step U715: where to point the album's camera
+            return Book.Look(l, m.m03, m.m13, -m.m23, size2);
+        }
 
         static void Note(Mesh mesh, Matrix4x4[] at, int n)
         {
             var l = Wanted(mesh);
             if (l == null) return;
-            for (int k = 0; k < n && k < Notebook.LOOK; k++) if (Look(l, at[k])) return;
+            for (int k = 0; k < n && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) return;
         }
 
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
@@ -47,7 +52,7 @@ namespace TerraMir
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             var l = Watching ? Wanted(mesh) : null;
-            if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, at[k])) break;
+            if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
             Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
         }
 
@@ -57,7 +62,7 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, at); }
+            if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
             Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
         }
     }

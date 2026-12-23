@@ -12,23 +12,24 @@ namespace TerraMir
     public class NotebookView : MonoBehaviour
     {
         public LandView View;
-        Notebook book;
+        Notebook book; AlbumView album;
         float next = 1;
         Dictionary<string, Action<Action<double, double, double>>> places;
 
         void LateUpdate()
         {
             if (View == null || View.Notebook == null) return;
-            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); places = Places(View); next = 1; }
+            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); places = Places(View); next = 1; if (View.Land.ArtRevision >= 455) { album = GetComponent<AlbumView>() ?? gameObject.AddComponent<AlbumView>(); album.Open(book); } }
             var cam = Camera.main;
             if (cam != null) { var c = cam.transform.position; book.CamX = c.x; book.CamY = c.y; book.CamZ = -c.z; book.AimX = View.Tables.CamX; book.AimZ = View.Tables.CamZ; }
             if (Draws.Watching)
             {
                 Draws.Watching = false; next = (float)Notebook.EVERY;
                 book.Scan();
-                foreach (var p in places) if (!book.Seen(p.Key)) p.Value((x, y, z) => book.See(p.Key, x, y, z));
+                foreach (var p in places) if (book.Wants(p.Key)) p.Value((x, y, z) => book.See(p.Key, x, y, z));
+                if (book.Shot >= 0 && album != null) album.Take(book.Shot, book.ShotX, book.ShotY, book.ShotZ, book.ShotS);   // step U715: in this same frame
             }
-            else if ((next -= Time.deltaTime) <= 0) Draws.Watching = cam != null;
+            else if ((next -= Time.deltaTime) <= 0) { Draws.Watching = cam != null; book.Shot = -1; }
             book.Update(Mathf.Min(Time.deltaTime, .1f));
         }
 

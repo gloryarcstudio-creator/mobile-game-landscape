@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U714";
+        public const string Cycle = "U715";
 
         public LandView View;
         public CameraRig Rig;
@@ -434,7 +434,7 @@ namespace TerraMir
             View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
-                View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
+                View.Notebook.Toast += (msg, secs) => { Toast(msg, false, secs); albumMsg = msg; };
                 View.Notebook.Quiet = () => Time.unscaledTime >= toastUntil && later.Count == 0;
             }
             View.Anthills.Toast += (msg, secs) => Toast(msg, false, secs);   // step U442: the anthills
@@ -817,7 +817,7 @@ namespace TerraMir
             if (w.bt != "") Rig.FlyTo(w.i + 1, w.j + 1, Mathf.Min(Rig.dist, 18));
             if (w.dk != "")
             {
-                SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
+                SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false); buildTab = BuildTab.Paths;
                 decorKind = w.dk;
                 Toast("Выбрано: " + View.Decor.Kinds[w.dk].name + ". " + (w.ty == "jetty" ? "Нажмите на низкий берег у самой воды рядом с отмеченным зданием" : w.ty == "shore" ? "Нажмите на свободное место у самой воды"
                       : "Нажмите на свободное место рядом с отмеченным зданием"), false, 5.2f);
@@ -1709,7 +1709,8 @@ namespace TerraMir
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
-            GUI.Box(new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, st.CalcHeight(text, tw)), toastMsg, st);
+            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, st.CalcHeight(text, tw)); GUI.Box(plate, toastMsg, st);
+            if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
         }
 
         // a hint on its plate, above what is already there
@@ -1746,6 +1747,7 @@ namespace TerraMir
         // openJournal(): the sheet over a dimmed screen; a finger drag scrolls the list
         void DrawJournal(float u, float left, float right, float top, float bottom)
         {
+            if (bookOpen && View.Notebook != null && View.Land.ArtRevision >= 455) { DrawAlbum(u, left, right, top, bottom); return; }   // step U715
             if (bookOpen && View.Notebook != null) { DrawBook(u, left, right, top, bottom); return; }   // step U642
             if (chronOpen && View.Chronicle != null) { DrawChronicle(u, left, right, top, bottom); return; }   // step U643
             if (View.Land.ArtRevision >= 455) { DrawJournalCards(u, left, right, top, bottom); return; }   // step U708
