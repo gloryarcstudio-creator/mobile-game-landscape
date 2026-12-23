@@ -295,6 +295,7 @@ namespace TerraMir.Core
         public bool SceneFree(Person f) => f.Role == null && f.State == "idle" && f.CarryR == null && !f.Load && f.JobKind == null && !f.Rest && !f.Hw && !f.Ham
             && !(SceneHolds != null && SceneHolds(f));
         public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
+        public Func<Person, bool> SceneWander;   // a resident with nothing to do: true when a scene has sent it somewhere (step U605; null: none)
 
         void Arrive(Person f)
         {
@@ -899,6 +900,7 @@ namespace TerraMir.Core
         {
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
             if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
+            if (f.Role == null && f.CarryR == null && SceneWander != null && SceneWander(f)) return;   // to a scene that takes those who have nothing to do (step U605)
             if ((RestN() > 0 || MusB() != null) && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48), or the museum (U88)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
             var opts = new List<int>(4);

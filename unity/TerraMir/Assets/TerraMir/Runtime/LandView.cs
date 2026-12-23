@@ -967,6 +967,7 @@ namespace TerraMir
             Scenes.Add(new HorseRider(Land, Lands, Sites, Folk) { SkyK = () => Weather.K });   // step U602
             Scenes.Add(new Wedding(Land, Lands, Sites, Folk) { SkyK = () => Weather.K, PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U603
             Scenes.Add(LampLighter = new LampLighter(Land, Lands, Sites, Folk));   // step U604
+            Scenes.Add(new Kupala(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Will = () => Sites.Hall != null && Sites.Hall.Done && (Sites.Campaign.Active ? Sites.Campaign.Stage >= 1 : Folk.Journal != null && Folk.Journal.GoalIdx() >= 3) });   // step U605
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -991,6 +992,7 @@ namespace TerraMir
             }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.Holds(f));
+            Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
             Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;
