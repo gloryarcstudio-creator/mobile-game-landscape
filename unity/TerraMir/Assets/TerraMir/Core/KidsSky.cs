@@ -41,10 +41,11 @@ namespace TerraMir.Core
             return true;
         }
 
-        // kidKite(h): KID_CAP.kite 3
+        public int KiteCap = 3;                          // KID_CAP.kite; ten at the kite festival (step U610)
+        // kidKite(h)
         public bool Kite(Kid h)
         {
-            if (!KiteOk() || Playing(h, PK_KITE) >= 3) return false;
+            if (!KiteOk() || Playing(h, PK_KITE) >= KiteCap) return false;
             if (!Go(h, x => KiteCell(x, h), "play", 14)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_KITE; h.KiteE = -1;
             return true;
