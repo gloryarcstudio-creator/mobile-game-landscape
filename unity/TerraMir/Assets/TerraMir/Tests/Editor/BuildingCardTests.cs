@@ -1,0 +1,61 @@
+// The panel of a touched building in the campaign (step U712).
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    public class BuildingCardTests
+    {
+        Construction town; Folk folk; long now;
+
+        [SetUp]
+        public void Town()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text);
+            var land = LandShape.FromWorld(w); var lands = Lands.FromWorld(w, land); var works = new Earthworks(land, lands, new LandSurface(land)); town = new Construction(land, lands, works) { NowSeconds = () => now }; now = 1000000; town.Campaign.Stage = 2;
+            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/buildings448").bytes)) if (b.I >= 0) town.AddStart(b.Type, b.I, b.J, b.Ruin);
+            town.IndexBuildings(); folk = town.Folk = new Folk(land, lands, town.Hall.I, town.Hall.J, 74, works.Stock) { Sites = town }; folk.Spawn(5); var s = town.Stock; s.Wood = 20; s.Stone = s.Planks = s.Furn = s.Cloth = 0; s.Food = 6; s.Coins = 0;
+        }
+        Building Add(string kind) { var b = new Building { T = kind, I = 10, J = 10, Done = true, Prog = 1 }; town.List.Add(b); return b; }
+        BuildingCard Card(Building b) => BuildingCard.Of(b, town);
+        static BuildingCard.Act Act(BuildingCard c, BuildingCard.Do what) => c.Acts.Single(a => a.What == what);
+
+        [Test]
+        public void EveryKindHasSomethingToSay()
+        {
+            foreach (string kind in Construction.Kinds.Keys.ToArray())
+            {
+                if (kind != "house" && Construction.Designs.ContainsKey(kind)) continue;   // it stands as a house of its style
+                var b = kind == "hall" ? town.Hall : Add(kind); var c = Card(b); Assert.AreNotEqual("", c.Name, kind); Assert.AreNotEqual("", c.Line, kind); Assert.IsFalse(c.Line.StartsWith(" ") || c.Note.StartsWith(" ") || c.Note.StartsWith("·"), kind); Assert.LessOrEqual(c.Part, 1, kind); Assert.LessOrEqual(c.Acts.Count(a => a.First), 1, kind + ": one button in the strong colour");
+                TestContext.WriteLine(kind + " | " + c.Name + " | " + c.Line + " | " + c.Note + " | " + (c.Places > 0 ? c.Workers + "/" + c.Places : "") + " | " + string.Join(" ; ", c.Acts.Select(a => a.Text)));
+                if (kind == "hall") continue; b.Done = false; b.Prog = .4; c = Card(b); Assert.AreEqual("Стройка ждёт", c.Line, kind); Assert.AreEqual(.4, c.Part, 1e-9); b.BuildSince = now; StringAssert.StartsWith("Строится, осталось ", Card(b).Line, kind); town.List.Remove(b);
+            }
+        }
+
+        [Test]
+        public void AWorkplaceNamesItsGoodAndItsTrouble()
+        {
+            var b = Add("quarry"); var c = Card(b); Assert.AreEqual("Камень: 0 из " + town.StoreCap(), c.Line); Assert.AreEqual(0, c.Workers); Assert.AreEqual(2, c.Places); StringAssert.Contains("«+»", c.Note);
+            Assert.AreEqual("Улучшить: +1 работник · нужно ещё: камень 8", Act(c, BuildingCard.Do.Upgrade).Text); Assert.IsFalse(Act(c, BuildingCard.Do.Upgrade).Can); town.Stock.Stone = 8; var up = Act(Card(b), BuildingCard.Do.Upgrade); Assert.IsTrue(up.Can && up.First); Assert.AreEqual("Улучшить: +1 работник · Камень 8", up.Text);
+            Assert.IsTrue(folk.AddWorker(b, 2)); Assert.AreEqual(1, Card(b).Workers); foreach (var f in folk.People) if (f.Role == null) f.Role = b; b = Add("lumber"); StringAssert.Contains("нужен ещё дом", Card(b).Note);
+            town.Stock.Wood = town.StoreCap() + 5; c = Card(b); Assert.AreEqual("Дерево: " + (town.StoreCap() + 5) + ", места на " + town.StoreCap(), c.Line); StringAssert.StartsWith("Запас полон", c.Note); Assert.AreEqual(1, c.Part);
+        }
+
+        [Test]
+        public void ATillIsEmptiedAndDoubledFromThePanel()
+        {
+            var v = IslandCampaign.Venue("songcourt"); var b = Add("songcourt"); b.VenueSince = now; var c = Card(b); Assert.AreEqual(0, c.Part, 1e-9); Assert.IsFalse(c.Acts.Any(a => a.What == BuildingCard.Do.Collect)); Assert.IsFalse(Act(c, BuildingCard.Do.Improve).Can, "no coins yet");
+            now += v.Minutes * 60 * 3; c = Card(b); Assert.AreEqual(1, c.Part, 1e-9); Assert.AreEqual("Забрать +" + 3 * v.Coins, Act(c, BuildingCard.Do.Collect).Text); StringAssert.StartsWith("Касса полна", c.Note); Assert.AreEqual(3 * v.Coins, town.Campaign.Collect(b));
+            town.Stock.Coins = IslandCampaign.FestivalUpgrade; Assert.IsTrue(Act(Card(b), BuildingCard.Do.Improve).Can); Assert.IsTrue(town.Campaign.Improve(b)); c = Card(b); Assert.IsFalse(c.Acts.Any(a => a.What == BuildingCard.Do.Improve)); StringAssert.EndsWith("доход двойной", c.Line);
+        }
+
+        [Test]
+        public void ThePierOffersTheShipAndTheFishermen()
+        {
+            var b = Add("pier"); Assert.IsEmpty(Card(b).Acts); var c = BuildingCard.Of(b, town, false, "home", true); Assert.AreEqual(2, c.Acts.Count); Assert.AreEqual(BuildingCard.Do.Ship, c.Acts[0].What); Assert.IsTrue(c.Acts[0].First); Assert.IsFalse(c.Acts[1].First);
+            var ruin = town.List.Find(q => q.Ruin && Construction.Kinds.TryGetValue(q.T, out var d) && d.Restore != null); Assert.IsNotNull(ruin); c = Card(ruin); Assert.AreEqual("Руины", c.Line); StringAssert.StartsWith("Восстановить · ", c.Acts.Single().Text);
+        }
+    }
+}

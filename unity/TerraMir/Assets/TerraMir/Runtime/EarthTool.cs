@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U711";
+        public const string Cycle = "U712";
 
         public LandView View;
         public CameraRig Rig;
@@ -1519,7 +1519,8 @@ namespace TerraMir
                 }
             }
             DrawPicked(u, left, right, gap, ref above);
-            if (selB != null && !earthMode && !clearMode && !buildMode)
+            if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) DrawBuildingCard(u, left, right, gap, ref above);   // step U712
+            else if (selB != null && !earthMode && !clearMode && !buildMode)
             {
                 // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace
                 var d = Construction.Kinds.TryGetValue(selB.T, out var kd) ? kd : null;
@@ -1683,6 +1684,7 @@ namespace TerraMir
 
         void Finish()
         {
+            if (sites != null) sites.Chosen = View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }
 

@@ -261,6 +261,7 @@ namespace TerraMir
                 Draws.One(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
+            if (Chosen != null) Mark(Chosen);
             if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
                 int i = GhostI, j = GhostJ;
@@ -284,6 +285,15 @@ namespace TerraMir
         // Step U703. The page's outline is the building in one see-through colour: on the bright meadow a pale spot in which nothing can be made out,
         // and that is the first thing a new player is asked to look at. Here the building itself hovers over its place, as a decoration does that is
         // being moved, in a frame of the outline's colour; where it cannot stand it is red all over. half: half the side of the place in cells.
+        // step U712: the building whose panel is open stands in a light frame, a little wider than its place
+        public Building Chosen; Material chosenMat;
+        void Mark(Building b)
+        {
+            if (ghostMat == null || b.Ruin && View.Lands.Hidden(View.Land.Idx(b.I, b.J))) return; int half = Construction.Big(b.T) ? 2 : 1; if (frames[half] == null) { frames[half] = Frame(half, .13f, .3f); floors[half] = Frame(half - .13f, half, .2f); }
+            if (chosenMat == null) chosenMat = new Material(ghostMat); var c = Lin(0xfff3c4); c.a = .78f + .16f * Mathf.Sin(Time.time * 3.4f); chosenMat.SetVector(ColorId, c); var at = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]);
+            if (Construction.Stilt(b)) at.y = Mathf.Max(at.y, (float)LandShape.WATER); Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .08f, 0), Quaternion.identity, new Vector3(1.06f, 1, 1.06f)), chosenMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
         Camera eye; readonly Mesh[] frames = new Mesh[3], floors = new Mesh[3]; Material frameMat, floorMat;
         void Trial(Mesh m, Vector3 at, Quaternion turn, bool ok, int half)
         {
@@ -459,13 +469,21 @@ namespace TerraMir
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
         Pictures pictures; Material previewMat, previewPaint;
         public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind);
+        // step U712: this very building, with its own style, level and land; the hall is BuildingView's
+        public Texture Portrait(Building b)
+        {
+            string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
+            return (pictures ??= new Pictures(Picture)).Get(name[0] == '@' || meshes.ContainsKey(name) ? portraitKey : b.T);
+        }
+        string portraitOf, portraitKey;
         void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         (Mesh, Material) Picture(string kind)
         {
-            if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out var mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
+            Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
+            else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
             if (previewMat == null) { previewMat = Pictures.Paint(clads ? surface : null, true); previewPaint = Pictures.Paint(surface, false); }
-            return (mesh, painted.Contains(mesh) ? previewPaint : previewMat);
+            return (mesh, painted.Contains(mesh) || kind == "@hall" ? previewPaint : previewMat);
         }
 
         void OnDestroy()

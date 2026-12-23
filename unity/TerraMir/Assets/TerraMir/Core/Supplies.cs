@@ -21,6 +21,8 @@ namespace TerraMir.Core
         public const int PLANKS_REST = 20;
         static readonly string[] RES = { "wood", "stone", "food", "planks", "furn", "cloth" }, NAME = { "Дерево", "Камень", "Еда", "Доски", "Мебель", "Ткань" }, KIND = { "lumber", "quarry", "gather", "sawmill", "carpenter", "weaver" };
 
+        public static string NameOf(string res) { int k = Array.IndexOf(RES, res); return k < 0 ? res : NAME[k]; }
+
         // what a workplace gives, "" when nothing for the stores
         public static string From(string t) => t == "carpenter" ? "furn" : t == "weaver" ? "cloth" : Folk.RES_OF.TryGetValue(t, out string r) ? r : "";
 

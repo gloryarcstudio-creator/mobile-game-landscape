@@ -1,0 +1,93 @@
+// Step U712: what the panel of a touched building says in the campaign. The page has one line for it, where the state, the reason, the price of the next
+// level and its use follow each other between dots. Here each has its place: a line for the state, a smaller one for the reason or for what comes next, a bar,
+// the workers, and a button for everything that can be done, with its price or with what is lacking on it.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class BuildingCard
+    {
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims }
+        public struct Act { public Do What; public string Text; public bool Can, First; }   // First: the one in the strong colour
+
+        public string Name, Line = "", Note = "";
+        public double Part = -1;                       // how far or how full, 0..1; below 0 there is no bar
+        public int Workers, Places, Free;              // Places 0: nobody works here
+        public readonly List<Act> Acts = new List<Act>();
+
+        // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
+        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false)
+        {
+            var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
+            if (b.Ruin) { c.Line = "Руины"; if (d.Restore != null) { c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); } return c; }
+            if (!b.Done)
+            {
+                c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) c.Note = Upper(town.SiteWhy(b));
+                int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b));
+                c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); return c;
+            }
+            var venue = IslandCampaign.Venue(b.T);
+            if (venue != null)
+            {
+                int n = town.Campaign.Batches(b, now), coins = n * venue.Coins * b.Lvl; c.Line = venue.Offer + (b.Lvl == 2 ? " · доход двойной" : ""); c.Part = town.Campaign.Filled(b, now) / 3;
+                int next = town.Campaign.NextIn(b, now); c.Note = n >= 3 ? "Касса полна, доход стоит" : "В кассе праздников: " + n + " из 3" + (next > 0 ? ", следующий через " + next + " мин" : "");
+                if (coins > 0) c.Add(Do.Collect, "Забрать +" + coins, true, true);
+                if (b.Lvl == 1) c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade);
+                c.Add(Do.Leisure, "Весь досуг", true); return c;
+            }
+            string info = town.Info(b); int dot = info.IndexOf(". ", StringComparison.Ordinal); c.Line = dot > 0 ? info.Substring(0, dot) : info; c.Note = dot > 0 ? info.Substring(dot + 2) : "";
+            var up = b.T == "market" ? null : Construction.UpCost(b);
+            if (b.T == "house")
+            {
+                town.Settle(); var who = town.HomePeople(b); int all = 2 * b.Lvl, left = Math.Max(0, all - who.Count); c.Line = who.Count > 0 ? "Живут: " + string.Join(", ", who) : "Пока никто не живёт";
+                c.Note = left == 0 ? "Все места заняты: " + all : "Свободных мест: " + left + " из " + all + ". Новосёл стоит " + town.FolkPrice() + " еды";
+            }
+            else if (b.T == "hall")
+            {
+                int folk = town.Folk != null ? town.Folk.People.Count : 0; c.Line = "Этап «" + IslandCampaign.Chapters[Math.Min(4, town.Campaign.Stage)] + "», " + town.Campaign.Stage + " из 4";
+                c.Note = "Жителей " + folk + " из " + town.PopCap() + ", уют " + town.Comfort() + " из " + town.ComfortNeed() + ". Новосёл стоит " + town.FolkPrice() + " еды"; c.Add(Do.Aims, "Цели этапа", true, true);
+            }
+            else if (b.T == "store") { c.Line = "Вместимость " + town.StoreCap() + " каждого ресурса"; int most = Math.Max(Math.Max(st.Wood, st.Stone), Math.Max(st.Food, st.Planks)); c.Part = Math.Min(1, most / (double)Math.Max(1, town.StoreCap())); c.Note = Full(town); }
+            else if (b.T == "portbank")
+            {
+                int ready = town.ReadySeals(now); double run = ready >= 2 || town.BankSince <= 0 ? ready : Math.Max(0, (now - town.BankSince) / (double)Construction.SealInterval); c.Part = Math.Min(1, run / 2); c.Line = "Марка каждые " + Construction.SealInterval / 60 + " мин, в запасах " + st.Seals;
+                c.Note = ready >= 2 ? "Касса полна, банк ждёт" : "В кассе " + ready + " из 2, следующая через " + Construction.LeftText((int)Math.Max(1, Construction.SealInterval - Math.Max(0, now - town.BankSince) % Construction.SealInterval)); if (ready > 0) c.Add(Do.Seals, "Забрать " + ready + (ready == 1 ? " марку" : " марки"), true, true);
+            }
+            else if (b.T == "teahouse") { c.Line = b.Lvl >= 2 ? "Летняя терраса открыта, уют +5" : "Уют +2"; c.Note = b.Lvl >= 2 ? "" : "Летняя терраса даст ещё 3 уюта. Марки дают портовый банк и памятники"; if (b.Lvl == 1) c.Add(Do.Terrace, st.Seals > 0 ? "Открыть террасу · 1 марка" : "Терраса · нет марок", st.Seals > 0, st.Seals > 0); }
+            else if (d.Max > 0 && !(b.T == "explorer" && town.Lands.FoundC)) Workplace(c, b, town);
+            if (b.T == "museum") c.Add(Do.Finds, "Коллекции", true, true); if (b.T == "market") c.Add(Do.Trade, "Торговать", true, true); if (sail) c.Add(Do.Voyage, "Снарядить плавание", true, true);
+            if (b.T == "pier")
+            {
+                if (ship) c.Add(Do.Ship, "Торговый корабль", true, true); if (bay == "home") c.Add(Do.Fishers, "Плыть к рыбакам", true, !ship); else if (bay == "visit") c.Add(Do.Fishers, "Починить настил", true, !ship);
+            }
+            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (c.Line == "") c.Line = d.Desc; return c;
+        }
+
+        static void Workplace(BuildingCard c, Building b, Construction town)
+        {
+            c.Places = Construction.MaxW(b); c.Workers = town.Folk != null ? town.Folk.WorkersOf(b) : 0; c.Free = town.Folk != null ? town.Folk.FreeFolk() : 0; string res = Supplies.From(b.T); if (res == "") return;
+            bool goods = res == "furn" || res == "cloth"; int have = town.Stock.Get(res), cap = goods ? town.GoodsCap() : town.StoreCap(); bool full = have >= cap, rest = res == "planks" && have >= Supplies.PLANKS_REST;
+            c.Line = Supplies.NameOf(res) + ": " + have + (have > cap ? ", места на " : " из ") + cap + (town.OutputBoosted && Array.IndexOf(Construction.BoostedWork, b.T) >= 0 ? " · добыча двойная" : ""); c.Part = Math.Min(1, have / (double)Math.Max(1, cap));
+            c.Note = cap <= 0 ? "Нужен хотя бы один готовый дом" : full ? "Запас полон, работники отдыхают" : rest ? "Досок достаточно, работники отдыхают" : c.Workers == 0 ? c.Free > 0 ? "Никто не работает: нажмите «+»" : "Никто не работает: нет свободных жителей, нужен ещё дом"
+                : b.T == "sawmill" && town.Stock.Wood < 12 ? "Ждёт 12 дерева, сейчас " + town.Stock.Wood : c.Workers < c.Places && c.Free > 0 ? "Свободных жителей: " + c.Free : c.Workers < c.Places ? "Свободных жителей нет" : "Все места заняты";
+        }
+
+        static string Full(Construction town)
+        {
+            var L = new List<string>(); int cap = town.StoreCap(); foreach (var (res, name) in new[] { ("wood", "дерево"), ("stone", "камень"), ("food", "еда"), ("planks", "доски") }) if (town.Stock.Get(res) >= cap) L.Add(name); return L.Count == 0 ? "Места хватает" : "Полны: " + string.Join(", ", L);
+        }
+
+        void Add(Do what, string text, bool can, bool first = false) => Acts.Add(new Act { What = what, Text = text, Can = can, First = first });
+        void Pay(Do what, string text, int[] cost, Stock st)
+        {
+            string lack = Short(cost, st); Add(what, text + " · " + (lack == "" ? Construction.CostText(cost[0], cost[1], cost[2]) : lack), lack == "", lack == "" && Acts.Count == 0);
+        }
+        // «нужно ещё 3 камня, 2 доски»
+        static string Short(int[] cost, Stock st)
+        {
+            var L = new List<string>(); if (cost[0] > st.Wood) L.Add("дерево " + (cost[0] - st.Wood)); if (cost[1] > st.Planks) L.Add("доски " + (cost[1] - st.Planks)); if (cost[2] > st.Stone) L.Add("камень " + (cost[2] - st.Stone)); return L.Count == 0 ? "" : "нужно ещё: " + string.Join(", ", L);
+        }
+        static string Upper(string s) { s = s.TrimStart(' ', '·'); return s == "" ? "" : char.ToUpperInvariant(s[0]) + s.Substring(1); }
+    }
+}
