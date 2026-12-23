@@ -44,19 +44,7 @@ namespace TerraMir
             }
             if(campaignTab==0)
             {
-                Line("Следующая цель",true);Line(campaign.NextGoal);string miss=campaign.Missing();if(miss.Length>0)Line(miss);if(fullTills>0)Line(IslandCampaign.FullNote(fullTills));
-                if(campaign.Stage<4)Line("Следующий этап откроет: "+IslandCampaign.Unlocks(campaign.Stage+1));   // step U473
-                Line("Жилых домов: "+town.HouseN()+"   ·   Мест досуга: "+campaign.Used+" из "+campaign.Slots);
-                Line("Жителей: "+View.Folk.People.Count+"   ·   свободных: "+View.Folk.FreeFolk());   // step U493: who can build and work
-                Line("Время в поселении: "+IslandCampaign.PlayTime(View.Folk.Journal.PlayT));   // step U494
-                Line("Работа с землёй",true);
-                string[] terrain={"Доступна кромка мелководья. Первый дом откроет низкие террасы.","Низкие террасы и ближайшая кромка воды.","Средние террасы и три клетки от естественного берега.","Все слои и до пяти клеток от берега."};
-                Line(terrain[Mathf.Min(3,campaign.Stage)]);
-                if(campaign.Stage==4) {
-                    Line("Праздник архипелага",true);Line(campaign.FestivalGoal());
-                    if(!campaign.FestivalHeld && Action("Устроить праздник · 12 еды и 2 марки",campaign.CanCelebrate) && campaign.Celebrate())View.SaveNow();
-                }
-                if(Action("Открыть журнал заданий")){campaignOpen=false;OpenJournal();}
+                AimsTab(contentWidth,u,Line,Action);   // step U706
             }
             else if(campaignTab==1)
             {
