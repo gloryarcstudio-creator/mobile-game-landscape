@@ -11,6 +11,7 @@ static class Play
         if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
         Phone.Tells = Opt(a, "phone", "") != "";   // phone=1: the phone's reminders are there, and the tap #away tells what is planned (step U720)
         if (Opt(a, "robot", "") is string how && how != "") { long at = Robot.Begins(how, Math.Max(0, (int)Num(Opt(a, "session", "0")))); Construction.Clock = () => at; } else EarthTool.Greets = false;   // the save is read by the robot's clock
+        CameraRig.Arrives = Opt(a, "arrive", "") != "";                         // arrive=1: the camera comes down to the island as at the start on a phone (step U737)
         PaceView.Works = Opt(a, "pace", "") != ""; if (int.TryParse(Opt(a, "pace", ""), out int eased) && eased > 1) IslandQuality.Keeper = new Smoothness((Easing)eased);                              // pace=1: the frames are as slow as dt says, and the game makes itself cheaper (step U736); pace=N: begins with these Easings
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));

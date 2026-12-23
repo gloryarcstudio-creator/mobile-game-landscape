@@ -1442,9 +1442,14 @@ namespace TerraMir
             bool districtPreview = UnityEditor.SessionState.GetBool("TerraMir.District447", false);
             if (districtPreview || UnityEditor.SessionState.GetBool("TerraMir.ArtReview445",false)) { saveOff = true; artPreview = true; }
 #endif
-            var save = artPreview ? null : SaveStore.Read(out readable);
+            var save = artPreview ? null : SaveStore.Read(out readable); bool spared = false;
+            if (!readable || save != null && SaveGame.Refusal(save, Land, Sites).Length > 0)   // step U737: the game as it was at the last good start instead of a new world
+            {
+                var spare = SaveStore.Spare(); if (spare != null && SaveGame.Refusal(spare, Land, Sites).Length == 0) { SaveStore.PutAside(); save = spare; readable = spared = true; Debug.LogWarning("TerraMir: the save could not be used, the one of the last start is taken"); }
+            }
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
+                if (!spared) SaveStore.KeepSpare();
                 Loaded = true; Voyage.Charter=save.charter; Voyage.Due = save.vy > 0 ? System.Math.Max(0, save.vyDue) : 0;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 LoadShip(save);                               // step U91

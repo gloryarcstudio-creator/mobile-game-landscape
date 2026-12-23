@@ -44,6 +44,16 @@ namespace TerraMir
         bool grab; Vector2 grabG;          // pan={g}: the ground point held by the finger or the mouse
         public System.Func<Vector2, bool> OverUI;   // set by the on-screen controls: a press there does not pan
 
+        // step U737: the game begins high over the island and comes down to it; two fingers or the wheel take over
+        public static bool Arrives = true;                                      // the headless stand looks at the place at once
+        const float ARRIVE = 3.4f, ABOVE = 46; float arriving; float arriveTo;
+        public void Arrive() { if (!Arrives) return; arriving = ARRIVE; arriveTo = dist; dist += ABOVE; Apply(); }
+        void Descend()
+        {
+            if (arriving <= 0) return; if (Input.touchCount >= 2 || Input.mouseScrollDelta.y != 0 || flying || Follow != null) { arriving = 0; return; }
+            arriving = Mathf.Max(0, arriving - Mathf.Min(Time.unscaledDeltaTime, .05f)); float left = arriving / ARRIVE; dist = arriveTo + ABOVE * left * left * left;
+        }
+
         void Awake()
         {
             cam = GetComponent<Camera>();
@@ -154,6 +164,7 @@ namespace TerraMir
                 var to = followAt(); to = Behind(to.x, to.y, High(to.x, to.y)); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
                 if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
+            Descend();
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
             if (flying)
             {

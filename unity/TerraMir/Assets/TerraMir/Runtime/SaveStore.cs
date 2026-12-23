@@ -16,13 +16,14 @@ namespace TerraMir
         public static string AlbumPath => Path.Combine(Path.GetDirectoryName(FilePath), "album");   // step U715: the notebook's photographs
 
         // the saved game: null with ok = true when there is none, null with ok = false when it cannot be read
-        public static SaveData Read(out bool ok)
+        public static SaveData Read(out bool ok) => Read(FilePath, out ok);
+        static SaveData Read(string file, out bool ok)
         {
             ok = true;
             try
             {
-                if (!File.Exists(FilePath)) return null;
-                var s = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+                if (!File.Exists(file)) return null;
+                var s = JsonUtility.FromJson<SaveData>(File.ReadAllText(file));
                 if (s == null) ok = false;
                 return s;
             }
@@ -33,6 +34,15 @@ namespace TerraMir
         public static void PutAside()
         {
             try { if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".bad", true); }
+            catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }
+        }
+
+        // step U737: the game as it was at the last start that went well; it is taken when the save cannot be read
+        static string SparePath => FilePath + ".good";
+        public static SaveData Spare() => Read(SparePath, out _);
+        public static void KeepSpare()
+        {
+            try { if (File.Exists(FilePath)) File.Copy(FilePath, SparePath, true); }
             catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }
         }
 
@@ -55,7 +65,7 @@ namespace TerraMir
 
         public static void Delete()
         {
-            try { File.Delete(FilePath); File.Delete(FilePath + ".tmp"); }
+            try { File.Delete(FilePath); File.Delete(FilePath + ".tmp"); File.Delete(SparePath); }
             catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }
             try { if (Directory.Exists(AlbumPath)) foreach (var f in Directory.GetFiles(AlbumPath, "*.jpg")) File.Delete(f); }
             catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }

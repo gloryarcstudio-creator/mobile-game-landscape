@@ -62,8 +62,9 @@ namespace TerraMir
         // a face, or a picture, in a golden frame
         bool Portrait(Badge b, Rect r, float u)
         {
+            if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); var tex = b.Who >= 0 && folkView != null ? folkView.Face(b.Who) : AnyPicture(b.Pic); if (tex == null) return false;      // no empty frame while the picture is being made
             bool hit = GUI.Button(r, GUIContent.none, badgeSeal); var inside = new Rect(r.x + 4 * u, r.y + 4 * u, r.width - 8 * u, r.height - 8 * u); GUI.Box(inside, GUIContent.none, hintStyle);
-            if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); var tex = b.Who >= 0 && folkView != null ? folkView.Face(b.Who) : AnyPicture(b.Pic); if (tex != null) GUI.DrawTexture(inside, tex); return hit;
+            GUI.DrawTexture(inside, tex); return hit;
         }
 
         void TouchSign(Badge b)

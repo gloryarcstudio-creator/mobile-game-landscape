@@ -34,7 +34,7 @@ namespace TerraMir
             rig.View = view;
             var w = view.World;
             if (w.camDist > 0) { rig.tx = w.camX; rig.tz = w.camZ; rig.yaw = w.camYaw; rig.pitch = w.camPitch; rig.dist = w.camDist; }
-            rig.Apply();
+            rig.Apply(); rig.Arrive();
             var look = camGo.AddComponent<IslandLook>();
 
             foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional) Object.Destroy(l.gameObject);
