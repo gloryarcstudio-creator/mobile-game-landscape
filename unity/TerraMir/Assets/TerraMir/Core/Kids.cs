@@ -267,7 +267,7 @@ namespace TerraMir.Core
         {
             var p = folk.BfsPath(CellAt(h.X, h.Z), goal);
             if (p == null || p.Count > max) return false;
-            h.Path = p; h.Pi = 0; h.Next = next; h.St = "walk";
+            h.Path = folk.Ways != null ? folk.Ways.Pull(h.X, h.Z, CellAt(h.X, h.Z), p) : p; h.Pi = 0; h.Next = next; h.St = "walk";
             return true;
         }
 

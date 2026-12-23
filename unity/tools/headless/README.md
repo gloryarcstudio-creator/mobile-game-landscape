@@ -31,3 +31,6 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 `sight=i0,j0,i1,j1` maps the cells hidden from the camera, `turf=…` the cells drawn as grass, `bounds=1` lists the sizes of the trees, rocks and plants.
 
 `now=40` presses «Показать» of the notebook's «Прямо сейчас» forty times (eight seconds between) and tells how often the thing was noted after the flight.
+
+`ways=1` tells how the residents and the children walk: the share of their steps through a tree, a rock or a plant, and how often they turn
+(`ways=page`: cell by cell, as on the page).

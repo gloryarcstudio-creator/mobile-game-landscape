@@ -27,6 +27,22 @@ namespace TerraMir
             }
         }
 
+        // step U686: the cells nobody walks through when there is a way round
+        public void Fill(bool[] solid, LandShape land)
+        {
+            System.Array.Clear(solid, 0, solid.Length);
+            foreach (var pair in batches)
+            {
+                if (pair.Key == "islandFlags" || !art.Meshes.TryGetValue(pair.Key, out Mesh mesh)) continue;
+                var b = mesh.bounds; bool trunk = b.max.y > 1 && pair.Key != "bluff" && pair.Key != "stars" && pair.Key != "tide"; float r = trunk ? .2f : (b.extents.x + b.extents.z) * .5f * .9f;
+                foreach (var m in pair.Value)
+                {
+                    Vector3 at = m.MultiplyPoint3x4(trunk ? Vector3.zero : new Vector3(b.center.x, 0, b.center.z));
+                    ViewLine.Cells(land, at.x, -at.z, r * ((Vector3)m.GetColumn(1)).magnitude, solid);
+                }
+            }
+        }
+
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {

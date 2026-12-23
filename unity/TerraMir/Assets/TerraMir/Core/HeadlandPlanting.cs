@@ -7,6 +7,30 @@ namespace TerraMir.Core
     {
         public struct Detail { public string Kind; public double X,Y,Z,Turn,Size; }
 
+        // Step U686: a cell the residents must pass, such as a lane between two houses or the foot of a stair: the cells one can go to from it are
+        // not joined round it. Nothing is planted there, or everyone would walk through the bush.
+        static readonly int[] RI = { 1, 1, 0, -1, -1, -1, 0, 1 }, RJ = { 0, 1, 1, 1, 0, -1, -1, -1 };
+        public static bool Narrow(LandShape land, Lands lands, int c)
+        {
+            int i=c%land.W, j=c/land.W;
+            var ring=new int[8];
+            for (int k=0;k<8;k++)
+            {
+                int n=land.Inb(i+RI[k],j+RJ[k]) ? land.Idx(i+RI[k],j+RJ[k]) : -1;
+                ring[k]=n>=0 && land.Bld[n]==0 && !land.NeighbourAt(n) && !lands.Hidden(n) && (land.Heights[n]>=2 || land.BridgeAt[n]!=0) ? n : -1;
+            }
+            bool Step(int a, int b) => Math.Abs(land.Lvl(a)-land.Lvl(b))<=1.01 || land.StairJoins(a,b);
+            int ways=0, joined=0;
+            for (int k=0;k<8;k+=2)
+            {
+                if (ring[k]<0 || !Step(c,ring[k])) continue;
+                ways++;
+                int corner=ring[k+1], next=ring[(k+2)%8];
+                if (next>=0 && Step(c,next) && corner>=0 && Step(ring[k],corner) && Step(corner,next)) joined++;
+            }
+            return ways>1 && joined<ways-1;
+        }
+
         public static List<Detail> Sample(LandShape land, Lands lands)
         {
             var result = new List<Detail>();
@@ -17,6 +41,7 @@ namespace TerraMir.Core
                     int c=land.Idx(i,j);
                     if (land.Bld[c]!=0 || land.Path[c]!=0 || land.BridgeAt[c]!=0 || land.BridgeEnd[c]!=0 ||
                         land.StairCell[c]!=0 || land.Obj[c]!=0 || lands.Hidden(c)) continue;
+                    if (land.Heights[c]>=2 && Narrow(land,lands,c)) continue;
                     double x=i+.21+.58*TerraMath.Hash(i+29,j+31), z=j+.20+.60*TerraMath.Hash(i+167,j+81);
                     double y=land.SampleY(x,z), rand=TerraMath.Hash(i+41,j+211);
                     int minNeighbour = Math.Min(Math.Min(land.Heights[c-1], land.Heights[c+1]),
@@ -73,7 +98,7 @@ namespace TerraMir.Core
                             land.Obj[c]!=0 || land.Bld[c]!=0 || land.Path[c]!=0 ||
                             land.BridgeAt[c]!=0 || land.BridgeEnd[c]!=0 || land.StairCell[c]!=0) continue;
                         double sample=TerraMath.Hash(i+77,j+91);
-                        if (sample>.30) continue;
+                        if (sample>.30 || Narrow(land,lands,c)) continue;
                         double x=i+.5, z=j+.5;
                         result.Add(new Detail { Kind=sample<.11 ? "palmFan" : "hibiscus", X=x+TerraMath.Wdx(x,z), Z=z+TerraMath.Wdz(x,z),
                             Y=land.SampleY(x,z)-.06, Size=.80+.47*TerraMath.Hash(i+53,j+18), Turn=6.28*TerraMath.Hash(i+23,j+45) });
@@ -86,7 +111,7 @@ namespace TerraMir.Core
                         int c=land.Idx(i,j);
                         if (lands.Hidden(c) || land.Heights[c]<3 || land.NeighbourAt(c) || land.Obj[c]!=0 ||
                             land.Bld[c]!=0 || land.Path[c]!=0 || land.BridgeAt[c]!=0 ||
-                            land.BridgeEnd[c]!=0 || land.StairCell[c]!=0 || TerraMath.Hash(i+17,j+89)>.27) continue;
+                            land.BridgeEnd[c]!=0 || land.StairCell[c]!=0 || TerraMath.Hash(i+17,j+89)>.27 || Narrow(land,lands,c)) continue;
                         double x=i+.47, z=j+.53;
                         result.Add(new Detail { Kind="rockGroup", X=x+TerraMath.Wdx(x,z), Z=z+TerraMath.Wdz(x,z),
                             Y=land.SampleY(x,z)-.06, Size=.65+TerraMath.Hash(i+31,j+16), Turn=6.28*TerraMath.Hash(i+87,j+53) });

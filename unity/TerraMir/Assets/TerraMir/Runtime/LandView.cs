@@ -1064,6 +1064,7 @@ namespace TerraMir
             // anything new in memory (step U676)
             bool Taken(ResidentScene not, int c) { foreach (var s in Scenes) if (s != not && s.St != "off" && s.Takes(c)) return true; return false; }
             bool Near(ResidentScene not, double x, double z, double r) { foreach (var s in Scenes) if (s != not && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r) return true; return false; }
+            if (Land.ArtRevision >= 455) Folk.Ways = new Wayfinder(Land, Lands);   // step U686
             Folk.Zones = true; Folk.Eye = () => Guide.CellAt(Land, Tables.CamX, Tables.CamZ);   // step U676
             // every scene looks for a place ten to forty seconds after its last try, so most of them did in the same frame, which could take thirty
             // times as long as any other: now each has a moment of its own
@@ -1577,8 +1578,14 @@ namespace TerraMir
             foreach (var m in new[] { waterMat, landMat }) { m.SetVector("_Reef", new Vector4(42.5f, -124, 7.2f, 2.2f)); m.SetFloat("_ReefClear", reefClear); }
         }
 
+        int solidAs = -1;
         void Update()
         {
+            if (Folk?.Ways != null)                          // step U686: the garden's rocks and trees moved
+            {
+                if (garden == null) garden = GetComponent<HeadlandGarden>();
+                if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
+            }
             ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();

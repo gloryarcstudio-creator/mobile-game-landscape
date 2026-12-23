@@ -299,7 +299,8 @@ namespace TerraMir.Core
             return f;
         }
 
-        void Go(Person f, List<int> path, string next = "idle") { f.Path = path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
+        public Wayfinder Ways;                        // step U686: round the trees and straight over the meadow (null: as on the page)
+        void Go(Person f, List<int> path, string next = "idle") { f.Path = Ways != null ? Ways.Pull(f.X, f.Z, CellOf(f), path, f.OX, f.OZ) : path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
         public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
         public Func<Person, bool> SceneHolds;    // a scene holds the resident (step U553; null: none)
         // wdFree, as far as the game's residents go: a free idle resident no scene holds
@@ -655,7 +656,7 @@ namespace TerraMir.Core
                     if (!land.Inb(ni, nj)) continue;
                     int nc = land.Idx(ni, nj);
                     if (!CanStep(c, nc)) continue;
-                    double nd = d + (land.Path[nc] != 0 ? 3 : 5);
+                    double nd = d + (land.Path[nc] != 0 ? 3 : 5); if (Ways != null && !Ways.Free(nc)) nd += Wayfinder.AROUND;
                     if (nd < distA[nc]) { distA[nc] = nd; parA[nc] = c; HPush(nd, nc); }
                 }
             }
@@ -1507,7 +1508,11 @@ namespace TerraMir.Core
                     double tx = tc % land.W + .5 + f.OX, tz = tc / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
                     double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt;
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
-                    else { f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz); }
+                    else
+                    {
+                        f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz);
+                        if (Ways != null) { int now = CellOf(f); if (now != c && now != tc && !CanStep(c, now)) Abort(f); }   // built upon or dug since it set out
+                    }
                 }
                 else if (f.State == "work")
                 {

@@ -31,7 +31,8 @@ namespace TerraMir.Core
         }
 
         // a plant or a rock of the headland garden: on no list of the map, so its cells are marked here
-        public void Plant(double x, double z, double r)
+        public void Plant(double x, double z, double r) => Cells(land, x, z, r, planted);
+        public static void Cells(LandShape land, double x, double z, double r, bool[] planted)
         {
             double ux = x - TerraMath.Wdx(x, z), uz = z - TerraMath.Wdz(x, z);
             for (int j = (int)Math.Floor(uz) - 1; j <= Math.Floor(uz) + 1; j++)
