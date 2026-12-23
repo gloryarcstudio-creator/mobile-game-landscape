@@ -71,6 +71,9 @@ namespace TerraMir.Core
 
         public static double FogNear(double dist, string cur, double k) => Lerp(Math.Max(55, dist * 1.5), cur == "rain" ? dist * 1.3 : dist * .6, k);
         public static double FogFar(double dist, string cur, double k) => Lerp(Math.Max(130, dist * 3), cur == "rain" ? dist * 3.4 : dist * 1.85, k);
+        // step U730: a mist that leaves what one looks at in its own colours and thickens behind it (ArtRevision 455 and later)
+        public static double MistNear(double dist, string cur, double k) => cur == "fog" ? Lerp(FogNear(dist, cur, 0), dist * .78, k) : FogNear(dist, cur, k);
+        public static double MistFar(double dist, string cur, double k) => cur == "fog" ? Lerp(FogFar(dist, cur, 0), dist * 2.5, k) : FogFar(dist, cur, k);
         public static double SunK(double eve, string cur, double k) => Lerp(Evening.SUN_K, cur == "rain" ? 1.35 : 1.8, k) * (1 - .2 * eve);
         public static double HemiK(double eve, string cur, double k) => Lerp(Evening.HEMI_K, cur == "rain" ? 1.85 : 2.2, k) * (1 - .1 * eve);
 

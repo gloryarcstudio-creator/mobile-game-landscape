@@ -1,0 +1,95 @@
+// The little pictures on the buttons (step U730): a coin, a shovel, an axe, a hammer. Each is a few shapes in a square of 24 (y down), drawn at the size in which it is shown, so that it is
+// sharp on every screen. What is of "ink" takes the colour of the button's words; the rest has colours of its own and a thin dark rim, which stands out on paper and on a pressed button alike.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace TerraMir.Core
+{
+    public static class Glyphs
+    {
+        // disc colour x y r | ring colour width x y r [from to: degrees, clockwise from the right] | line colour width x y x y … | poly colour round x y x y …
+        static readonly Dictionary<string, string> ART = new Dictionary<string, string>
+        {
+            ["coin"] = "disc rim 12 12 9.6 | disc gold 12 12 8.2 | ring rim 1.2 12 12 5.4 | line pale 1.5 9.2 9.4 11.4 7.8",
+            ["people"] = "poly teal 2 9.4 20 10.4 14.6 13 12.6 18.4 12.6 21 14.6 21.6 20 | disc skin 15.7 8 3.5 | poly red 2 2.4 20.6 3.2 15.6 5.4 13.8 10.6 13.8 12.8 15.6 13.6 20.6 | disc skin 8 9.4 3.7",
+            ["amber"] = "poly amber 1 12 2.6 18.6 8.6 17.2 17.4 12 21.4 6.8 17.4 5.4 8.6 | poly light .4 12 4.6 12 12 7.4 9.4 | poly deep .4 12 12 16.4 9.6 15.4 16.4 12 19",
+            ["menu"] = "line ink 2.6 5 7 19 7 | line ink 2.6 5 12 19 12 | line ink 2.6 5 17 19 17",
+            ["look"] = "line wood 3.6 15.4 15.4 20 20 | disc glass 10 10 6.4 | ring gold 2.2 10 10 6.4 | line white 1.5 6.8 9.6 8 7.4 9.8 6.6",
+            ["land"] = "line wood 2.4 19.4 4.6 9.6 14.4 | line wood 2.4 17.2 2.6 21.4 6.8 | poly steel 1.4 11.4 10.6 13.4 12.6 10.4 18.2 3.6 20.4 5.8 13.6 | line pale 1.2 7 14.6 10.8 12",
+            ["clear"] = "line wood 2.7 7 21 14.2 3.6 | poly steel .7 11.6 5.2 16.6 5.6 20.2 2.8 21.8 8.4 20 14.4 16.4 10.8 10.2 9.6 | line pale 1.3 20 4.8 20.8 8.6 19.6 12.4",
+            ["build"] = "line wood 3 5 20 13.6 10.2 | poly steel 1 7.6 6.6 11 3 20.6 10.4 17.2 14.6 | line pale 1.3 11.4 4.8 18.6 10.4",
+            ["left"] = "ring ink 2.4 12.4 12.6 6.8 -50 205 | poly ink .3 3.2 4.2 11.2 6.4 5.4 12.2",
+            ["right"] = "ring ink 2.4 11.6 12.6 6.8 -25 230 | poly ink .3 20.8 4.2 12.8 6.4 18.6 12.2",
+            ["undo"] = "ring ink 2.4 12.4 14 5.6 -90 90 | line ink 2.4 8 8.4 12.4 8.4 | line ink 2.4 9 19.6 12.4 19.6 | poly ink .3 3 8.4 9 4 9 12.8",
+            ["pull"] = "poly soil 1 2.6 13.4 21.4 13.4 21.4 20.4 2.6 20.4 | poly glass 1 14 12 22 12 22 21 14 21 | line green 2.6 3.4 13.4 13 13.4 | line ink 2.4 5 6.4 15 6.4 | poly ink .3 21 6.4 14.6 1.8 14.6 11",
+            ["up"] = "poly soil 1 3 15 21 15 21 21 3 21 | line green 2.6 4 15 20 15 | line ink 2.6 12 11.4 12 7 | poly ink .3 12 1.8 7 7.6 17 7.6",
+            ["down"] = "poly soil 1 3 15 21 15 21 21 3 21 | line green 2.6 4 15 20 15 | line ink 2.6 12 2.6 12 7 | poly ink .3 12 12.2 7 6.4 17 6.4",
+            ["brush1"] = "poly pale .8 3 3 21 3 21 21 3 21 | poly green .8 8.6 8.6 15.4 8.6 15.4 15.4 8.6 15.4",
+            ["brush3"] = "poly green .8 3 3 8.4 3 8.4 8.4 3 8.4 | poly green .8 9.3 3 14.7 3 14.7 8.4 9.3 8.4 | poly green .8 15.6 3 21 3 21 8.4 15.6 8.4 | poly green .8 3 9.3 8.4 9.3 8.4 14.7 3 14.7 | poly green .8 9.3 9.3 14.7 9.3 14.7 14.7 9.3 14.7 | poly green .8 15.6 9.3 21 9.3 21 14.7 15.6 14.7 | poly green .8 3 15.6 8.4 15.6 8.4 21 3 21 | poly green .8 9.3 15.6 14.7 15.6 14.7 21 9.3 21 | poly green .8 15.6 15.6 21 15.6 21 21 15.6 21",
+            ["home"] = "poly cream .4 5.4 11 18.6 11 18.6 20.6 5.4 20.6 | poly wood .3 10 14.4 14 14.4 14 20.6 10 20.6 | poly red .8 2.6 12 12 3.4 21.4 12",
+            ["work"] = "disc wood 12 7.2 5.2 | disc cream 12 7.2 3.8 | ring wood 1 12 7.2 1.8 | disc wood 6.6 16.4 5.2 | disc cream 6.6 16.4 3.8 | ring wood 1 6.6 16.4 1.8 | disc wood 17.4 16.4 5.2 | disc cream 17.4 16.4 3.8 | ring wood 1 17.4 16.4 1.8",
+            ["town"] = "poly cream .4 7.4 9.6 16.6 9.6 17.4 20.8 6.6 20.8 | poly glass .3 10.4 12.4 13.6 12.4 13.6 15.8 10.4 15.8 | poly blue .6 5.6 10.4 12 5 18.4 10.4 | line wood 1.2 12 6 12 1.8 | poly red .2 12.4 1.8 17 3.2 12.4 4.8",
+            ["paths"] = "line wood 2.4 7.6 20.6 7.6 13 | disc green 7.6 8.6 5.4 | poly pale .8 13 20.8 15.2 12.4 18.4 12.4 21.6 20.8 | line wood 1 15 17.4 19.8 17.4 | line wood 1 15.8 14.6 18.8 14.6",
+            ["eye"] = "poly white 1.6 2.6 12 7 7.4 12 5.8 17 7.4 21.4 12 17 16.6 12 18.2 7 16.6 | disc teal 12 12 4.4 | disc dark 12 12 2.1 | disc white 13.6 10.4 1",
+            ["sound"] = "poly gold .8 3.4 9 7.4 9 12.6 4.6 12.6 19.4 7.4 15 3.4 15 | ring ink 1.9 12 12 5 -48 48 | ring ink 1.9 12 12 8.8 -48 48",
+            ["music"] = "line ink 1.9 9.4 17.4 9.4 5.6 19 3.6 19 15.4 | line ink 2.6 9.6 7 18.8 5 | disc ink 7 17.6 2.9 | disc ink 16.6 15.6 2.9",
+            ["sun"] = "line gold 2 12 1.8 12 22.2 | line gold 2 1.8 12 22.2 12 | line gold 2 4.8 4.8 19.2 19.2 | line gold 2 19.2 4.8 4.8 19.2 | disc paper 12 12 7.2 | disc gold 12 12 5.4",
+            ["pin"] = "poly red .4 6.4 11.6 17.6 11.6 12 21.8 | disc red 12 8.6 6 | disc white 12 8.6 2.5",
+            ["bell"] = "disc rim 12 19.2 2.2 | poly gold 1.4 4.4 18 6.6 14.4 7.2 8.4 9.8 5 14.2 5 16.8 8.4 17.4 14.4 19.6 18 | line rim 1.6 5.4 17.6 18.6 17.6 | disc gold 12 3.8 1.5",
+            ["screen"] = "poly dark 1.6 2.6 4.4 21.4 4.4 21.4 17.4 2.6 17.4 | poly glass .6 4.6 6.4 19.4 6.4 19.4 15.4 4.6 15.4 | poly green .3 4.8 15.4 9.6 9.6 13 13.4 15 11.6 19.2 15.4 | line dark 2 8.6 20.4 15.4 20.4",
+            ["again"] = "ring ink 2.4 12 12.4 7 -10 280 | poly ink .3 20.6 5.4 20.8 13.4 14 9.6",
+        };
+        static readonly Dictionary<string, uint> PAINT = new Dictionary<string, uint>
+        {
+            ["gold"] = 0xffc83c, ["rim"] = 0xb87814, ["pale"] = 0xf4ecd2, ["skin"] = 0xf2bf94, ["teal"] = 0x2f8f94, ["red"] = 0xd9523a, ["amber"] = 0xf59a1c, ["light"] = 0xffd27a, ["deep"] = 0xc96a0c, ["wood"] = 0x9a5f2c, ["glass"] = 0xbfe6f2, ["white"] = 0xffffff,
+            ["steel"] = 0xa9b9c2, ["soil"] = 0xb5763f, ["green"] = 0x67b83c, ["cream"] = 0xf6e3b4, ["blue"] = 0x2f7fa8, ["dark"] = 0x35484e, ["paper"] = 0xfffbf2,
+        };
+        public static readonly int Ink = 0x21403f, Bright = 0xffffff;      // the words on paper and on a pressed button
+        const double RIM = .75; const uint EDGE = 0x3a2f22;
+        public static IEnumerable<string> Names => ART.Keys;
+
+        sealed class Shape { public char Kind; public uint Paint; public bool Own; public double Wide, From, To; public double[] At; }
+        static readonly Dictionary<string, List<Shape>> read = new Dictionary<string, List<Shape>>();
+        static List<Shape> Read(string name)
+        {
+            if (read.TryGetValue(name, out var l)) return l; l = new List<Shape>(); if (ART.TryGetValue(name, out string art))
+                foreach (var part in art.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var w = part.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (w.Length < 5) continue; var n = new double[w.Length - 2]; for (int k = 0; k < n.Length; k++) n[k] = double.Parse(w[k + 2], CultureInfo.InvariantCulture);
+                    var s = new Shape { Kind = w[0][0], Own = w[1] != "ink", From = 0, To = 360 }; if (s.Own) s.Paint = PAINT[w[1]];
+                    if (s.Kind == 'd') { s.At = new[] { n[0], n[1] }; s.Wide = n[2]; } else if (s.Kind == 'r') { s.Wide = n[0]; s.At = new[] { n[1], n[2], n[3] }; if (n.Length > 5) { s.From = n[4]; s.To = n[5]; } } else { s.Wide = n[0]; s.At = new double[n.Length - 1]; Array.Copy(n, 1, s.At, 0, s.At.Length); }
+                    l.Add(s);
+                }
+            return read[name] = l;
+        }
+
+        static double Cut(double x, double y, double ax, double ay, double bx, double by) { double ux = bx - ax, uy = by - ay, l = ux * ux + uy * uy, t = l < 1e-12 ? 0 : Math.Max(0, Math.Min(1, ((x - ax) * ux + (y - ay) * uy) / l)), dx = x - ax - ux * t, dy = y - ay - uy * t; return Math.Sqrt(dx * dx + dy * dy); }
+        // how far a point is outside the shape (less than nothing: inside)
+        static double Far(Shape s, double x, double y)
+        {
+            var p = s.At; if (s.Kind == 'd') return Math.Sqrt((x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1])) - s.Wide;
+            if (s.Kind == 'r')
+            {
+                double dx = x - p[0], dy = y - p[1], a = Math.Atan2(dy, dx) * 180 / Math.PI, mid = (s.From + s.To) / 2, off = Math.Abs(((a - mid) % 360 + 540) % 360 - 180); if (off <= (s.To - s.From) / 2) return Math.Abs(Math.Sqrt(dx * dx + dy * dy) - p[2]) - s.Wide / 2;
+                double end = 1e9; foreach (double e in new[] { s.From, s.To }) { double ex = p[0] + p[2] * Math.Cos(e * Math.PI / 180), ey = p[1] + p[2] * Math.Sin(e * Math.PI / 180); end = Math.Min(end, Math.Sqrt((x - ex) * (x - ex) + (y - ey) * (y - ey))); } return end - s.Wide / 2;
+            }
+            double far = 1e9; if (s.Kind == 'l') { for (int k = 0; k + 3 < p.Length; k += 2) far = Math.Min(far, Cut(x, y, p[k], p[k + 1], p[k + 2], p[k + 3])); return far - s.Wide / 2; }
+            bool inside = false; for (int k = 0, j = p.Length - 2; k < p.Length; j = k, k += 2) { far = Math.Min(far, Cut(x, y, p[k], p[k + 1], p[j], p[j + 1])); if (p[k + 1] > y != p[j + 1] > y && x < (p[j] - p[k]) * (y - p[k + 1]) / (p[j + 1] - p[k + 1]) + p[k]) inside = !inside; } return inside ? -far : far;
+        }
+
+        // n × n points of four bytes (red, green, blue, how much is covered), the lowest row first, as Texture2D wants them; ink: 0xRRGGBB. null: there is no such picture
+        public static byte[] Draw(string name, int n, int ink)
+        {
+            var l = Read(name); if (l.Count == 0 || n < 1) return null; var o = new byte[n * n * 4]; double unit = 24.0 / n;
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+            {
+                double x = (i + .5) * unit, y = (n - 1 - j + .5) * unit, r = 0, g = 0, b = 0, a = 0, rim = 1e9; void On(uint c, double k) { if (k <= 0) return; double left = a * (1 - k), all = k + left; r = ((c >> 16 & 255) * k + r * left) / all; g = ((c >> 8 & 255) * k + g * left) / all; b = ((c & 255) * k + b * left) / all; a = all; }
+                foreach (var s in l) if (s.Own) rim = Math.Min(rim, Far(s, x, y) - (s.Kind == 'p' ? s.Wide * .5 : 0)); if (rim < 1e9) On(EDGE, .62 * Math.Max(0, Math.Min(1, .5 - (rim - RIM) / unit)));
+                foreach (var s in l) On(s.Own ? s.Paint : (uint)ink, Math.Max(0, Math.Min(1, .5 - (Far(s, x, y) - (s.Kind == 'p' ? s.Wide * .5 : 0)) / unit)));
+                int at = (j * n + i) * 4; o[at] = (byte)Math.Round(r); o[at + 1] = (byte)Math.Round(g); o[at + 2] = (byte)Math.Round(b); o[at + 3] = (byte)Math.Round(a * 255);
+            }
+            return o;
+        }
+    }
+}

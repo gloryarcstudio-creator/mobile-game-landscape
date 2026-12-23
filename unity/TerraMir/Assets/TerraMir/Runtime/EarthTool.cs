@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U729";
+        public const string Cycle = "U730";
 
         public LandView View;
         public CameraRig Rig;
@@ -1234,7 +1234,7 @@ namespace TerraMir
         // step U675: the till's button and the next-step card, kept for a quarter of a second
         float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
 
-        static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" };
+        static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
         void OnGUI() { pressing = true; try { DrawAll(); } finally { pressing = false; } }
         void DrawAll()
@@ -1256,9 +1256,10 @@ namespace TerraMir
             if (remindOpen) { DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             DrawBadges(u);   // step U711: under everything else
-            if (Button(new Rect(left, top, 132*u, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen))
+            string purse = Pictured ? st.Coins + "  ▾" : "Монеты  "+st.Coins+"  ▾", folk = "Поселение · " + View.Folk.People.Count; float purseW = Pictured ? Mathf.Max(92*u, SideW(purse)) : 132*u, folkW = Pictured ? SideW(folk) : 130*u, tillX = left + purseW + folkW + 16*u;   // step U730
+            if (Key(new Rect(left, top, purseW, 42*u), "coin", purse, stocksOpen, true, false, "Монеты"))
             { stocksOpen = !stocksOpen; settingsOpen = false; }
-            if (Button(new Rect(left+140*u, top, 130*u, 42*u), "Поселение · " + View.Folk.People.Count))
+            if (Key(new Rect(left+purseW+8*u, top, folkW, 42*u), "people", folk))
             { OpenCampaign(0); stocksOpen = settingsOpen = false; }
             if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab
             {
@@ -1267,22 +1268,23 @@ namespace TerraMir
                     tillNext = Time.unscaledTime + .25f; long nowS = View.Sites.NowSeconds(); tillCoins = View.Sites.Campaign.Waiting(nowS);
                     tillText = (View.Sites.Campaign.FullVenues(nowS) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
                 }
-                if (tillCoins > 0 && Button(new Rect(left+278*u, top, W(tillText), 42*u), tillText))
+                if (tillCoins > 0 && Button(new Rect(tillX, top, W(tillText), 42*u), tillText))
                 { OpenCampaign(1); stocksOpen = settingsOpen = false; }
                 if (View.Sites.OutputBoosted)   // step U502: the double-output hour shows on the top bar and opens the store sheet
                 {
                     string boostText = "×2 добыча · " + Construction.LeftText(View.Sites.OutputBoostLeft);
-                    float boostX = left + 278*u + (tillCoins > 0 ? W(tillText) + 8*u : 0);
+                    float boostX = tillX + (tillCoins > 0 ? W(tillText) + 8*u : 0);
                     if (Button(new Rect(boostX, top, W(boostText), 42*u), boostText, stocksOpen))
                     { stocksOpen = !stocksOpen; settingsOpen = false; }
                 }
             }
-            if (Button(new Rect(right-72*u, top, 72*u, 42*u), "Меню", settingsOpen))
+            float menuW = Pictured ? Mathf.Max(88*u, SideW("Меню")) : 72*u;
+            if (Key(new Rect(right-menuW, top, menuW, 42*u), "menu", "Меню", settingsOpen))
             { settingsOpen = !settingsOpen; stocksOpen = shopOpen = false; }
             if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U509: the amber shop
             {
-                string shopText = "Лавка · янтарь " + st.Amber;
-                if (Button(new Rect(right-80*u-W(shopText), top, W(shopText), 42*u), shopText, shopOpen))
+                string shopText = Pictured ? "Лавка · " + st.Amber : "Лавка · янтарь " + st.Amber; float shopW = SideW(shopText);
+                if (Key(new Rect(right-menuW-8*u-shopW, top, shopW, 42*u), "amber", shopText, shopOpen, true, false, "янтарь"))
                 { shopOpen = !shopOpen; stocksOpen = settingsOpen = false; }
             }
             else shopOpen = false;
@@ -1353,31 +1355,31 @@ namespace TerraMir
                 else
                 {
                     GUI.Label(new Rect(px,py,iw,28*u),"Синий пролив",labelBold); py+=36*u;
-                    if(Button(new Rect(px,py,(iw-8*u)*.5f,38*u),"К поселению"))
+                    if(Key(new Rect(px,py,(iw-8*u)*.5f,38*u),"home","К поселению",false,true,true))
                     { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; }
-                    if(Button(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"Спрятать кнопки")) { SetPhoto(true); Finish(); return; }   // step U646
+                    if(Key(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"eye","Спрятать кнопки",false,true,true)) { SetPhoto(true); Finish(); return; }   // step U646
                     py+=46*u;
                     GUI.Label(new Rect(px,py,iw,34*u),"Два пальца или колесо мыши меняют масштаб.",label); py+=36*u;
                     bool phone = Phone.Tells && View.Sites.Campaign.Active; float quality = phone ? (iw-8*u)/2 : iw;   // step U720
-                    if(Button(new Rect(px,py,quality,38*u),"Графика: " + IslandQuality.Label)) IslandQuality.Toggle();
-                    if(phone && Button(new Rect(px+quality+8*u,py,quality,38*u),Remind == 1 ? "Напоминать · вкл" : "Напоминать · выкл")) RemindSwitch();
+                    if(Key(new Rect(px,py,quality,38*u),"screen","Графика: " + IslandQuality.Label,false,true,true)) IslandQuality.Toggle();
+                    if(phone && Key(new Rect(px+quality+8*u,py,quality,38*u),"bell",Remind == 1 ? "Напоминать · вкл" : "Напоминать · выкл",false,true,true)) RemindSwitch();
                     py+=44*u;
                     var sound = SoundView.Now;   // step U628
                     if (sound != null)
                     {
                         float half = (iw-8*u)/2;
-                        if(Button(new Rect(px,py,half,38*u),sound.On ? "Звук · вкл" : "Звук · выкл")) { sound.On = !sound.On; sound.Sounds.Tap(); }
-                        if(Button(new Rect(px+half+8*u,py,half,38*u),sound.On && sound.Music ? "Музыка · вкл" : "Музыка · выкл", false, sound.On)) sound.Music = !sound.Music;
+                        if(Key(new Rect(px,py,half,38*u),"sound",sound.On ? "Звук · вкл" : "Звук · выкл",false,true,true)) { sound.On = !sound.On; sound.Sounds.Tap(); }
+                        if(Key(new Rect(px+half+8*u,py,half,38*u),"music",sound.On && sound.Music ? "Музыка · вкл" : "Музыка · выкл", false, sound.On, true)) sound.Music = !sound.Music;
                         py+=44*u;
                     }
                     bool ready = Look != null && Look.Available;
                     string lookLabel = ready ? (Look.IsEnhanced ? "Цвет и свет · вкл" : "Цвет и свет · выкл") : "Цвет и свет · недоступно";
                     float halfL = View.Sites.Campaign.Active ? (iw-8*u)/2 : iw;   // step U711
-                    if(Button(new Rect(px,py,halfL,38*u),lookLabel, false, ready)) { Look.Toggle(); settingsOpen=false; }
-                    if(halfL < iw && Button(new Rect(px+halfL+8*u,py,halfL,38*u),BadgesOn ? "Значки · вкл" : "Значки · выкл")) BadgesOn = !BadgesOn;
+                    if(Key(new Rect(px,py,halfL,38*u),"sun",lookLabel, false, ready, true)) { Look.Toggle(); settingsOpen=false; }
+                    if(halfL < iw && Key(new Rect(px+halfL+8*u,py,halfL,38*u),"pin",BadgesOn ? "Значки · вкл" : "Значки · выкл",false,true,true)) BadgesOn = !BadgesOn;
                     py+=44*u;
                     bool armed = Time.unscaledTime < resetArm;
-                    if(Button(new Rect(px,py,iw,38*u),armed?"Подтвердить удаление прогресса":RESET))
+                    if(Key(new Rect(px,py,iw,38*u),"again",armed?"Подтвердить удаление прогресса":RESET,false,true,true))
                     {
                         if(!armed) resetArm=Time.unscaledTime+3.5f;
                         else { resetArm=-1; settingsOpen=false; SetEarth(false); SetBuild(false); View.NewWorld(); }
@@ -1404,8 +1406,9 @@ namespace TerraMir
                     cardAsked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
                     if (cardAsked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
                     cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>");
-                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
-                    cardSize = new Vector2(tw, Mathf.Max(48 * u, taskStyle.CalcHeight(cardText, tw)));
+                    cardShows = Pictured ? CardShows(Guide.Phase(Works, View.Sites)[3]) : ""; if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
+                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
+                    cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
                     whileText = null;
                     if (!cardAsked)   // step U702: something to do while it only waits
                     {
@@ -1420,7 +1423,8 @@ namespace TerraMir
                 var tr = new Rect(left, top + 50 * u, cardSize.x, cardSize.y);
                 drawn.Add(tr);
                 if (!buildMode && !cardAsked) Nudge(tr, u);   // step U714
-                if (GUI.Button(tr, cardText, taskStyle)) { cardNext = 0; if (cardAsked && View.Wishes.Now != null) ShowWish(); else NextStep(); return; }
+                bool step = GUI.Button(tr, cardText, cardShows != "" ? taskPic : taskStyle); if (cardShows != "") CardPicture(tr, cardShows);
+                if (step) { cardNext = 0; if (cardAsked && View.Wishes.Now != null) ShowWish(); else NextStep(); return; }
                 cardRight = tr.xMax; cardLow = tr.yMax;
                 if (whileText != null)
                 {
@@ -1430,13 +1434,13 @@ namespace TerraMir
             }
 
             // bottom row: modes, then the earth tools
-            float x = left, y = bottom - h;
+            float hr = Pictured ? TALL * u : h, x = left, y = bottom - hr;   // step U730: the picture over the word
             var modes = MODES;
             int now = earthMode ? 1 : clearMode ? 2 : buildMode ? 3 : 0;
             for (int k = 0; k < modes.Length; k++)
             {
-                float w = W(modes[k]);
-                if (Button(new Rect(x, y, w, h), modes[k], now == k))
+                float w = TallW(modes[k]);
+                if (Key(new Rect(x, y, w, hr), MODE_GLYPHS[k], modes[k], now == k))
                 {
                     if (k == 1) SetEarth(!earthMode);
                     else
@@ -1454,17 +1458,17 @@ namespace TerraMir
                 string[] tools = { "Протянуть", "Поднять", "Опустить" };
                 for (int k = 0; k < 3; k++)
                 {
-                    float w = W(tools[k]);
-                    if (Button(new Rect(x, y, w, h), tools[k], (int)Works.Mode == k)) Works.Mode = (EarthMode)k;
+                    float w = TallW(tools[k]);
+                    if (Key(new Rect(x, y, w, hr), TOOL_GLYPHS[k], tools[k], (int)Works.Mode == k)) Works.Mode = (EarthMode)k;
                     x += w + gap;
                 }
-                string back = "↶ Назад" + (Works.UndoCount > 0 ? " " + Works.UndoCount : "");
-                float wb = W(back);
-                if (Button(new Rect(x, y, wb, h), back, false, Works.UndoCount > 0 && !fingerDown)) Works.Undo();
+                string back = (Pictured ? "Назад" : "↶ Назад") + (Works.UndoCount > 0 ? " " + Works.UndoCount : "");
+                float wb = TallW(back);
+                if (Key(new Rect(x, y, wb, hr), "undo", back, false, Works.UndoCount > 0 && !fingerDown)) Works.Undo();
                 x += wb + gap;
                 string brush = "Кисть " + Works.Brush + "×" + Works.Brush;
-                float wr = W(brush);
-                if (Button(new Rect(x, y, wr, h), brush, Works.Brush == 3)) Toast(Works.ToggleBrush(), false, 2.2f);
+                float wr = TallW(brush);
+                if (Key(new Rect(x, y, wr, hr), Works.Brush == 3 ? "brush3" : "brush1", brush, Works.Brush == 3)) Toast(Works.ToggleBrush(), false, 2.2f);
                 x += wr + gap;
             }
 
@@ -1478,7 +1482,7 @@ namespace TerraMir
                 float tabWidth = Mathf.Min(154 * u, (right - left - 3 * gap) / 4);
                 for (int k = 0; k < BuildTabNames.Length; k++)
                 {
-                    if (Button(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), BuildTabNames[k], (int)buildTab == k) && (int)buildTab != k)
+                    if (Key(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), TAB_GLYPHS[k], BuildTabNames[k], (int)buildTab == k) && (int)buildTab != k)
                     {
                         SetBuild(false);
                         buildMode = true;
@@ -1643,7 +1647,7 @@ namespace TerraMir
             // camera arrows on the right
             float s = 48 * u, ry = (Screen.height - s * 2 - gap) * .5f; if (buildMode && !Placing && cardsRight > right - s) ry = Mathf.Min(ry, cardsTop - 2 * (s + gap));   // step U671: above the cards
             rotL = new Rect(right - s, ry, s, s); rotR = new Rect(right - s, ry + s + gap, s, s);
-            Button(rotL, "↺"); Button(rotR, "↻");
+            if (Pictured) { Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻"); } else { Button(rotL, "↺"); Button(rotR, "↻"); }
 
             DrawToast(u, left, right, top);
             Finish();

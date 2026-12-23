@@ -49,6 +49,14 @@ namespace TerraMir
             }
             coin.SetPixels(px); coin.Apply(false,true); return coin;
         }
+        // step U730: a picture of Core/Glyphs for a square of so many points; bright: on a pressed button
+        static readonly System.Collections.Generic.Dictionary<(string, int, bool), Texture2D> glyphs = new System.Collections.Generic.Dictionary<(string, int, bool), Texture2D>();
+        public static Texture2D Glyph(string name, int size, bool bright)
+        {
+            if (glyphs.TryGetValue((name, size, bright), out var t) && t != null) return t; if (glyphs.Count > 160) { foreach (var g in glyphs.Values) if (g != null) Object.Destroy(g); glyphs.Clear(); }
+            var px = TerraMir.Core.Glyphs.Draw(name, size, bright ? TerraMir.Core.Glyphs.Bright : TerraMir.Core.Glyphs.Ink); if (px == null) return null;
+            t = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Glyph " + name, hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp }; t.LoadRawTextureData(px); t.Apply(false, true); return glyphs[(name, size, bright)] = t;
+        }
         // step U671: a sheet is a shade darker than the buttons that lie on it
         public static void Sheet(GUIStyle s)
         {
