@@ -1,0 +1,104 @@
+// The residents' and children's figures on the U455 island (step U690).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+
+namespace TerraMir.Tests
+{
+    public class FigureTests
+    {
+        static IEnumerable<MeshData> Shapes()
+        {
+            yield return FigureShape.Shirt(); yield return FigureShape.Dress(); yield return FigureShape.Leg(); yield return FigureShape.Arm(); yield return FigureShape.Hand(); yield return FigureShape.Head();
+            for (int k = 0; k < FigureShape.HAIRS; k++) yield return FigureShape.Hair(k);
+        }
+
+        [Test]
+        public void ShapesAreWholeAndLookOutward()
+        {
+            Assert.AreEqual(6 + FigureShape.HAIRS, Shapes().Select(d => d.name).Distinct().Count());
+            foreach (var d in Shapes())
+            {
+                Assert.AreEqual(d.n * 3, d.pos.Length); Assert.AreEqual(d.n * 3, d.nor.Length); Assert.AreEqual(d.n * 3, d.col.Length); Assert.AreEqual(0, d.idx.Length % 3); Assert.Less(d.n, 700, d.name); Assert.That(d.idx, Is.All.InRange(0, d.n - 1));
+                Assert.That(d.pos.Concat(d.col), Is.All.InRange(-.5f, 1.3f), d.name); int with = 0, against = 0;
+                for (int k = 0; k < d.n; k++) Assert.AreEqual(1, d.nor[k * 3] * d.nor[k * 3] + d.nor[k * 3 + 1] * d.nor[k * 3 + 1] + d.nor[k * 3 + 2] * d.nor[k * 3 + 2], 1e-4, d.name);
+                double[] P(int i) => new double[] { d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2] };
+                for (int t = 0; t < d.idx.Length; t += 3)
+                {
+                    double[] a = P(d.idx[t]), b = P(d.idx[t + 1]), c = P(d.idx[t + 2]), u = { b[0] - a[0], b[1] - a[1], b[2] - a[2] }, v = { c[0] - a[0], c[1] - a[1], c[2] - a[2] };
+                    double x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]; if (x * x + y * y + z * z < 1e-14) continue;
+                    double dot = 0; for (int q = 0; q < 3; q++) { int i = d.idx[t + q] * 3; dot += x * d.nor[i] + y * d.nor[i + 1] + z * d.nor[i + 2]; }
+                    if (dot > 0) with++; else against++;
+                }
+                Assert.Greater(with, 20, d.name); Assert.Less(against, with * .02, d.name + ": triangles turned the wrong way");
+            }
+        }
+
+        // what the scenes put on a resident was made for a capsule .17 wide and .32 high with a ball .15 wide on it, .455 high in all
+        [Test]
+        public void TheyAreAsBigAsThePagesFigures()
+        {
+            double Top(MeshData d) => Enumerable.Range(0, d.n).Max(k => d.pos[k * 3 + 1]); double Side(MeshData d) => Enumerable.Range(0, d.n).Max(k => Math.Abs(d.pos[k * 3])); double Low(MeshData d) => Enumerable.Range(0, d.n).Min(k => d.pos[k * 3 + 1]);
+            Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); Assert.Less(Side(FigureShape.Shirt()), .09); Assert.Less(Side(FigureShape.Dress()), .105);
+            for (int k = 0; k < FigureShape.HAIRS; k++) { Assert.Less(Top(FigureShape.Hair(k)), .475); Assert.Less(Side(FigureShape.Hair(k)), .11); Assert.Greater(Low(FigureShape.Hair(k)), .24); }
+            Assert.AreEqual(0, FigureShape.HIP_Y + Low(FigureShape.Leg()), .012, "the soles are on the ground"); Assert.Less(Low(FigureShape.Shirt()), FigureShape.HIP_Y);
+        }
+
+        static Figure Walk(double speed, double seconds, Figure.Stance s = Figure.Stance.Stand, Figure.Hands h = Figure.Hands.Down, double lift = 0, Action<Figure> each = null)
+        {
+            var f = new Figure(); double x = 0; const double dt = 1 / 30.0; for (double t = 0; t < seconds; t += dt) { x += speed * dt; f.Update(dt, x, 0, lift, t * 11, s, h); each?.Invoke(f); } return f;
+        }
+
+        [Test]
+        public void LegsAndArmsGoInTurnWhenItWalks()
+        {
+            double most = 0; Walk(1.2, 4, each: f => { most = Math.Max(most, f.LegL); Assert.AreEqual(-f.LegL, f.LegR, 1e-9); if (Math.Abs(f.LegL) > .2) Assert.Less(f.ArmL * f.LegL, 0, "the arm goes against its leg"); }); Assert.That(most, Is.InRange(.5, .65));
+            var still = Walk(0, 2); Assert.Less(Math.Abs(still.LegL), 1e-6); Assert.Less(Math.Abs(still.ArmL), .06); Assert.AreEqual(.13, still.Out, 1e-3);
+            var f0 = new Figure(); f0.Update(.03, 0, 0, 0, 0, Figure.Stance.Stand, Figure.Hands.Down); f0.Update(.03, 30, 0, 0, 0, Figure.Stance.Stand, Figure.Hands.Down); Assert.Less(Math.Abs(f0.LegL), .01, "put elsewhere is no walk");
+        }
+
+        [Test]
+        public void ItSitsStoopsAndCheers()
+        {
+            var seat = Walk(0, 2, Figure.Stance.Sit, Figure.Hands.Knees, .1); Assert.That(seat.LegL, Is.InRange(1.2, 1.5)); Assert.Greater(seat.Drop, .02);
+            var floor = Walk(0, 2, Figure.Stance.Ground, Figure.Hands.Hold, -.1); Assert.Greater(floor.LegL, 1.4); Assert.That(FigureShape.HIP_Y + floor.Hip - .1, Is.InRange(.025, .06), "the legs lie on the ground");
+            var stoop = Walk(0, 2, lift: -.07); Assert.AreEqual(.07, stoop.Hip, 1e-3); Assert.Less(Math.Abs(stoop.LegL), 1e-6);
+            var glad = Walk(0, 2, h: Figure.Hands.Up); Assert.Greater(glad.ArmL, 2.3); Assert.Greater(glad.ArmR, 2.3);
+            double jump = 0, was = double.NaN; var g = new Figure(); for (int k = 0; k < 90; k++) { g.Update(1 / 30.0, 0, 0, 0, k / 3.0, k < 45 ? Figure.Stance.Stand : Figure.Stance.Sit, k < 30 ? Figure.Hands.Down : Figure.Hands.Hold); if (!double.IsNaN(was)) jump = Math.Max(jump, Math.Abs(g.ArmL - was)); was = g.ArmL; } Assert.Less(jump, .45, "no jerk");
+        }
+
+        [Test]
+        public void WhatAResidentDoesShows()
+        {
+            (Figure.Stance, Figure.Hands) Is(Folk.Person f, string scene = null, bool fest = false) { Figure.Of(f, scene, fest, false, 3, out var s, out var h, out _); return (s, h); }
+            Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Down), Is(new Folk.Person())); Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Down), Is(new Folk.Person { State = "walk", Cheer = true }, "Picnic", true));
+            Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Work), Is(new Folk.Person { State = "work", JobKind = "chop" })); Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Hold), Is(new Folk.Person { State = "work", JobKind = "fish" }));
+            Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Up), Is(new Folk.Person { Cheer = true }, null, true)); Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Down), Is(new Folk.Person { Cheer = true }));
+            Assert.AreEqual((Figure.Stance.Sit, Figure.Hands.Knees), Is(new Folk.Person { Rest = true, SitY = .1 })); Assert.AreEqual((Figure.Stance.Sit, Figure.Hands.Hold), Is(new Folk.Person { Rest = true, SitY = .12, Tea = true }));
+            Assert.AreEqual((Figure.Stance.Stand, Figure.Hands.Hold), Is(new Folk.Person { Rest = true, App = true, SitY = .25 })); Assert.AreEqual(Figure.Stance.Lie, Is(new Folk.Person { Rest = true, Ham = true, RotX = -1.45, SitY = .36 }).Item1);
+            Assert.AreEqual(Figure.Stance.Swim, Is(new Folk.Person { Rest = true, Swim = true, SwP = 2, RotX = 1.4 }).Item1); Assert.AreEqual(Figure.Stance.Ground, Is(new Folk.Person { SitY = -.1 }, "Picnic").Item1); Assert.AreEqual((Figure.Stance.Ground, Figure.Hands.Hold), Is(new Folk.Person { SitY = -.1 }), "milking");
+            Assert.AreEqual(Figure.Stance.Sit, Is(new Folk.Person { SitY = .1 }, "Knitter").Item1); Assert.AreEqual(Figure.Stance.Stand, Is(new Folk.Person { SitY = .15 }, "WindowWasher").Item1, "on the porch");
+        }
+
+        // the names of the scenes it knows are names of scenes, and all of them do sit
+        [Test]
+        public void ItKnowsTheScenesByName()
+        {
+            foreach (string field in new[] { "SEATS", "FLOOR", "ARMS_UP" })
+                foreach (string s in (HashSet<string>)typeof(Figure).GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null)) Assert.IsTrue(Doings.SCENE.ContainsKey(s), s);
+        }
+
+        [Test]
+        public void EachHasItsOwnLook()
+        {
+            var seen = new HashSet<string>(); for (int k = 0; k < 60; k++)
+            {
+                var o = Figure.Of(k, false); var again = Figure.Of(k, false); Assert.AreEqual(o, again); Assert.AreEqual(k % 2 == 0, o.Dress, Folk.Name(k)); Assert.AreEqual(o.Dress, o.Hair >= FigureShape.LONG); seen.Add(o.Hair + " " + o.HairCol + " " + o.Skin + " " + Folk.Cols[k % Folk.Cols.Length]);
+                var c = Figure.Of(k, true); Assert.That(c.Hair, Is.EqualTo(0).Or.EqualTo(FigureShape.PLAITS).Or.EqualTo(FigureShape.LONG), "a child has neither beard nor kerchief");
+            }
+            Assert.Greater(seen.Count, 45);
+        }
+    }
+}

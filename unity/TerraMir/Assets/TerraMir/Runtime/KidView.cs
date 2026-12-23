@@ -16,7 +16,7 @@ namespace TerraMir
         Material bodyMat, headMat, blobMat;
         readonly Matrix4x4[] bodyM = new Matrix4x4[Kids.KID_N], headM = new Matrix4x4[Kids.KID_N], blobM = new Matrix4x4[Kids.KID_N];
         readonly Vector4[] cols = new Vector4[Kids.KID_N];
-        MaterialPropertyBlock props;
+        MaterialPropertyBlock props; Figures figures;
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         // Unity native objects must be allocated on the main thread, not in field initializers.
@@ -53,7 +53,7 @@ namespace TerraMir
             var kids = View.Kids;
             if (kids == null) return;
             kids.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
-            int n = 0;
+            int n = 0; bool people = View.Land.ArtRevision >= 455; if (people) figures ??= new Figures(Kids.KID_N, true);   // step U690
             foreach (var h in kids.List)
             {
                 if (!h.Shown) continue;
@@ -62,12 +62,13 @@ namespace TerraMir
                 headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.76 * g));
                 blobM[n] = Matrix4x4.TRS(LandView.ToWorld(x, System.Math.Min(h.Gy, h.Y), z), Turn(h.Rot), Vector3.one * (float)(.6 * g));
                 cols[n] = Lin(h.Col);
+                if (people) { Figure.Of(h, Time.time, out var stance, out var hands, out double beat); figures[h.K].Update(Mathf.Min(Time.deltaTime, .1f), x, z, 0, beat, stance, hands); figures.Add(h.K, bodyM[n], headM[n], h.Col); }
                 n++;
             }
             if (n == 0) return;
             props.Clear(); props.SetVectorArray(ColorId, cols);
-            Draws.Instanced(body, 0, bodyMat, bodyM, n, props, ShadowCastingMode.On, true);
-            Draws.Instanced(head, 0, headMat, headM, n, null, ShadowCastingMode.On, true);
+            if (people) figures.Draw();
+            else { Draws.Instanced(body, 0, bodyMat, bodyM, n, props, ShadowCastingMode.On, true); Draws.Instanced(head, 0, headMat, headM, n, null, ShadowCastingMode.On, true); }
             Draws.Instanced(blob, 0, blobMat, blobM, n, null, ShadowCastingMode.Off, false);
         }
     }

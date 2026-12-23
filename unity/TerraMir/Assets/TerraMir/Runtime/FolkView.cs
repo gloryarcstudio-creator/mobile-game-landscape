@@ -177,9 +177,13 @@ namespace TerraMir
             DrawConfetti(Mathf.Min(Time.deltaTime, .05f));
             DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time);
             if (n == 0) return;
-            props.Clear(); props.SetVectorArray(ColorId, cols);
-            Draws.Instanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
-            Draws.Instanced(head, 0, headMat, mats, n, null, ShadowCastingMode.On, true);
+            if (View.Land.ArtRevision >= 455) People(n);
+            else
+            {
+                props.Clear(); props.SetVectorArray(ColorId, cols);
+                Draws.Instanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
+                Draws.Instanced(head, 0, headMat, mats, n, null, ShadowCastingMode.On, true);
+            }
             if (bn > 0) Draws.Instanced(blob, 0, blobMat, blobs, bn, null, ShadowCastingMode.Off, false);
 
             // packs on the backs of those who carry something, coloured by what it is (PACK_COL)
@@ -198,6 +202,20 @@ namespace TerraMir
                 props.Clear(); props.SetVectorArray(ColorId, packCols);
                 Draws.Instanced(pack, 0, packMat, packs, pn, props, ShadowCastingMode.On, true);
             }
+        }
+
+        // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
+        Figures figures; readonly List<string> scenes = new List<string>(); int asked;
+        void People(int n)
+        {
+            figures ??= new Figures(128, false); while (scenes.Count < n) scenes.Add(null);
+            float dt = Mathf.Min(Time.deltaTime, .1f), t = Time.time; asked = (asked + 1) % n; scenes[asked] = View.Doings?.SceneOf?.Invoke(Folk.People[asked])?.GetType().Name;
+            for (int k = 0; k < n; k++)
+            {
+                var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
+                figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); figures.Add(k, mats[k], mats[k], f.Col);
+            }
+            figures.Draw();
         }
 
         // updateMarks(t): a turning yellow gem over every marked cell, bobbing a little

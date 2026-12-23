@@ -13,8 +13,9 @@ static class Play
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
-        folkNear = Num(Opt(a, "folk", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
+        folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
         ways = Opt(a, "ways", "") != ""; if (Opt(a, "ways", "") == "page") view.Folk.Ways = null;
+        bool row = Opt(a, "row", "") != "";
         poke = Opt(a, "poke", "") != ""; int stay = (int)(Num(Opt(a, "stay", "60")) / dt), step = (int)Num(Opt(a, "step", "12")); float homeX = rig.tx, homeZ = rig.tz; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 5; j < view.Land.H; j += step) for (int i = 5; i < view.Land.W; i += step) tour.Add((i, j));
         for (double t = 0; t < warm; t += dt) Step(dt);
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
@@ -23,7 +24,8 @@ static class Play
         {
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
-            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
+            if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
+            if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
@@ -139,8 +141,8 @@ static class Play
         for (int j = cj - 6; j <= cj + 6; j++) for (int i = ci - 6; i <= ci + 6; i++) if (v.Land.Inb(i, j) && (bool)lawn.Invoke(q0, new object[] { v.Land.Idx(i, j) })) lawns++;
  foreach (var q in v.Scenes) { var m = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (m == null || m.ReturnType != typeof(bool)) continue; if (!okd.TryGetValue(q.GetType().Name, out var c)) okd[q.GetType().Name] = c = new int[4]; c[0]++; if ((bool)m.Invoke(q, null)) c[1]++; } }
     // catch=Class or Class:state,dist: the scene is started as soon as it can be, and the run ends with the camera on it a moment after it comes to the
-    // state (without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
-    static int caught; static double folkNear; static bool natural;        // natural=1: the scene is let to start by itself
+    // state (hold=N: so many seconds later; without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
+    static int caught; static double folkNear, hold; static bool natural;        // natural=1: the scene is let to start by itself
     static ResidentScene Wanted(LandView v, string what) => what == "" ? null : v.Scenes.FirstOrDefault(x => x.GetType().Name == what.Split(',', ':')[0]);
     static bool Catch(LandView v, CameraRig rig, string what, int k)
     {
@@ -149,7 +151,32 @@ static class Play
         double x = q.X, z = q.Z; if (q.F != null && (x < 1 && z < 1 || q.St.StartsWith("go"))) { x = q.F.X; z = q.F.Z; } if (x < 1 && z < 1) return false;
         double up = (v.Land.SampleY(x, z) + .4 - 1.2) / Math.Tan(rig.pitch); rig.tx = (float)(x - up * Math.Sin(rig.yaw)); rig.tz = (float)(z - up * Math.Cos(rig.yaw)); rig.Apply();
         if (named ? q.St != what.Split(',', ':')[1] : q.St.StartsWith("go") || q.St == "walk" || q.St == "come" || q.St == "gather") return false;
-        rig.dist = (float)(what.Contains(',') ? Num(what.Split(',')[^1]) : 8); if (caught++ == 0) { People(x, z); Console.WriteLine($"caught {q.GetType().Name} {q.St} at {x:0.0}, {z:0.0}, frame {k}, day {Time.time % 300:0}{(Hides(q) ? ", hidden from the camera" : "")}"); } return caught > (named ? 4 : 1.5 / Time.deltaTime);
+        rig.dist = (float)(what.Contains(',') ? Num(what.Split(',')[^1]) : 8); if (caught++ == 0) { People(x, z); Console.WriteLine($"caught {q.GetType().Name} {q.St} at {x:0.0}, {z:0.0}, frame {k}, day {Time.time % 300:0}{(Hides(q) ? ", hidden from the camera" : "")}"); } return caught > (named ? Math.Max(4, hold / Time.deltaTime) : 1.5 / Time.deltaTime);
+    }
+    // who=Sit, who=Up …: the run ends with the camera on a resident that sits (Core/Figure's stances and hands) or, who=Sit:3, rests at the third such place;
+    // who=kid27: on a child at that game (Kids.Kid.Pk)
+    static int held; static object whom;
+    static bool Who(LandView v, CameraRig rig, string what)
+    {
+        if (what == "") return false; double x = 0, z = 0, t = Time.time; object at = null; var places = new HashSet<int>(); int nth = what.Contains(':') ? (int)Num(what.Split(':')[1]) : 1; string kind = what.Split(':')[0];
+        if (kind.StartsWith("kid")) foreach (var h in v.Kids.List) { if (h.Shown && h.St == "play" && h.Pk == (int)Num(kind.Substring(3)) && (at == null || h == whom)) { at = h; x = h.X; z = h.Z; } }
+        else foreach (var f in v.Folk.People)
+        {
+            Figure.Of(f, v.Doings.SceneOf(f)?.GetType().Name, v.Folk.FestT > 0, v.Folk.HwT > 0, t, out var s, out var h, out _); if (s.ToString() != kind && h.ToString() != kind) continue; int c = f.RestC >= 0 ? v.Land.Obj[f.RestC] : -1; places.Add(c);
+            if (f == whom || at == null && places.Count == nth) { at = f; x = f.X; z = f.Z; }
+        }
+        if (at == null || whom != null && at != whom) { held = 0; whom = at; return false; }
+        whom = at; double up = (v.Land.SampleY(x, z) + .4 - 1.2) / Math.Tan(rig.pitch); rig.tx = (float)(x - up * Math.Sin(rig.yaw)); rig.tz = (float)(z - up * Math.Cos(rig.yaw)); rig.dist = 2.6f; rig.Apply();
+        if (held++ * Time.deltaTime < 1.5) return false; Console.WriteLine($"{what}: at {x:0.0}, {z:0.0}, {(at is Folk.Person p ? v.Doings.Now(p) : v.Doings.Kid((Kids.Kid)at))}"); return true;
+    }
+    // row=1: residents in three rows before the camera, each doing something else (step U690)
+    static void Row(LandView v, CameraRig rig)
+    {
+        var L = v.Folk.People; double sn = Math.Sin(rig.yaw), cs = Math.Cos(rig.yaw); for (int k = 0; k < L.Count && k < 24; k++)
+        {
+            var f = L[k]; double x = (k % 8 - 3.5) * .42, z = (k / 8 - 1) * .7; f.X = rig.tx + x * cs + z * sn; f.Z = rig.tz - x * sn + z * cs; f.Rot = k % 8 == 7 ? rig.yaw + 2.4 : rig.yaw + .5 * (k % 3 - 1); f.State = "idle"; f.Wait = 99; f.RotX = f.RotZ = 0; f.CarryR = null; f.Path = null;
+            f.SitY = 0; if (f.RestC >= 0) v.Folk.EndRest(f); f.Wd = k % 8 == 1; if (k >= 16) { f.X += Math.Sin(f.Rot) * (Time.time * .8 % 1 - .5); f.Z += Math.Cos(f.Rot) * (Time.time * .8 % 1 - .5); }
+        }
     }
     static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
     // a finger put on the scene for a moment, at a point of the picture (y down)
