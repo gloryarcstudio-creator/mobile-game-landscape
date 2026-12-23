@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U687";
+        public const string Cycle = "U688";
 
         public LandView View;
         public CameraRig Rig;
@@ -1702,14 +1702,26 @@ namespace TerraMir
         }
 
         // Step U671: a finger draws a list along; once it has gone a little way, the button under it is let go of. Call before the list.
-        float drawnBy; bool drawing;
+        // Step U688: after the finger the list goes on a little; a touch stops it and presses nothing.
+        float drawnBy; bool drawing; readonly Core.Fling listFling = new Core.Fling(); Vector2 drawnNow; Rect drawnIn;
         void Draw(Rect view, ref Vector2 at, float wide, float high)
         {
             var e = Event.current;
-            if (e.type == EventType.MouseDown) { drawnBy = 0; drawing = view.Contains(e.mousePosition) && (high <= view.height || e.mousePosition.x < view.xMax - 16); }
-            if (e.type != EventType.MouseDrag || !drawing) return;
+            if (e.type == EventType.MouseDown && view.Contains(e.mousePosition))
+            {
+                bool rolled = listFling.On; drawnBy = 0; drawing = high <= view.height || e.mousePosition.x < view.xMax - 16; drawnIn = view; drawnNow = Vector2.zero; listFling.Stop();
+                if (rolled) e.Use();
+            }
+            else if (e.type == EventType.MouseDown && view == drawnIn) drawing = false;
+            if (e.rawType == EventType.MouseUp && drawing && view == drawnIn) { drawing = false; if (drawnBy >= 8 * U) listFling.Let(40 * U, 4000 * U); else listFling.Stop(); }
+            if (e.type == EventType.Repaint && view == drawnIn)
+            {
+                if (drawing) { listFling.Held(drawnNow.x, drawnNow.y, Time.unscaledDeltaTime); drawnNow = Vector2.zero; }
+                else if (listFling.Step(Time.unscaledDeltaTime, out double dx, out double dy)) at = new Vector2(Mathf.Clamp(at.x + (float)dx, 0, Mathf.Max(0, wide - view.width)), Mathf.Clamp(at.y + (float)dy, 0, Mathf.Max(0, high - view.height)));
+            }
+            if (e.type != EventType.MouseDrag || !drawing || view != drawnIn) return;
             drawnBy += e.delta.magnitude; if (drawnBy < 8 * U) return;
-            GUIUtility.hotControl = 0;
+            GUIUtility.hotControl = 0; drawnNow -= e.delta;
             at.x = Mathf.Clamp(at.x - e.delta.x, 0, Mathf.Max(0, wide - view.width)); at.y = Mathf.Clamp(at.y - e.delta.y, 0, Mathf.Max(0, high - view.height)); e.Use();
         }
 

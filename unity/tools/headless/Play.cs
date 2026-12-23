@@ -26,6 +26,12 @@ static class Play
             Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
+        if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
+        {
+            var q = sw0.Split(',').Select(Num).ToArray(); double over = q.Length > 4 ? q[4] : .2; int m = Math.Max(2, (int)(over / dt)); float x0 = rig.tx, z0 = rig.tz;
+            for (int k = 0; k <= m; k++) { float x = (float)(q[0] + (q[2] - q[0]) * k / m), y = Screen.height - (float)(q[1] + (q[3] - q[1]) * k / m); Input.Put((x, y, k == 0 ? TouchPhase.Began : k == m ? TouchPhase.Ended : TouchPhase.Moved)); Step(dt); }
+            Input.Put(); Console.Write($"swipe: from {x0:0.0}, {z0:0.0}; lifted at {rig.tx:0.0}, {rig.tz:0.0};"); for (double t = 0; t < 2; t += dt) { Step(dt); if ((int)(t / .25) != (int)((t + dt) / .25)) Console.Write($" {rig.tx:0.0}, {rig.tz:0.0};"); } Console.WriteLine();
+        }
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
         if (Opt(a, "zones", "") != "") Zones(view);
         if (Opt(a, "now", "") is var nw && nw != "")   // now=N: the notebook's «Показать» pressed N times: whether the thing is noted then
@@ -149,8 +155,18 @@ static class Play
     // a finger put on the scene for a moment, at a point of the picture (y down)
     static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < .5f; t += dt) Step(dt); }
     // a tap on the button with these words (or, for «@x,y», on the scene), then half a second
+    static void Lists(string when)
+    {
+        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); Console.WriteLine(when + ": " + string.Join(", ", typeof(EarthTool).GetFields(ALL).Where(f => f.FieldType == typeof(Vector2) && f.Name.EndsWith("Scroll")).Select(f => (f.Name, v: (Vector2)f.GetValue(tool))).Where(f => f.v.x != 0 || f.v.y != 0).Select(f => $"{f.Name} {f.v.x:0},{f.v.y:0}")));
+    }
     static void Tap(string word, float dt)
     {
+        if (word.StartsWith("~"))   // ~x0,y0,x1,y1: a list drawn along by the finger in a fifth of a second; where the lists stand as it is lifted and a second later
+        {
+            var q = word.Substring(1).Split(',').Select(Num).ToArray(); Vector2 from = new Vector2((float)q[0], (float)q[1]), to = new Vector2((float)q[2], (float)q[3]), at = from; int m = Math.Max(2, (int)(.2 / dt)); Engine.Gui(EventType.MouseDown, from);
+            for (int k = 1; k <= m; k++) { var p = from + (to - from) * (k / (float)m); Engine.Gui(EventType.MouseDrag, p, p - at); at = p; Step(dt); }
+            Engine.Gui(EventType.MouseUp, at); Lists("lifted"); for (float t = 0; t < 1; t += dt) Step(dt); Lists("a second later"); return;
+        }
         bool Is(GUI.Item q) => q.on && q.text != null && q.text.Contains(word) && q.clip.Contains(q.r.center); var hit = GUI.Out.LastOrDefault(q => q.kind == "button" && Is(q)); if (hit.text == null) hit = GUI.Out.LastOrDefault(Is); if (word.StartsWith("@")) { var at = word.Substring(1).Split(',').Select(Num).ToArray(); Touch((float)at[0], (float)at[1], dt); return; } if (hit.text == null) { Console.WriteLine("no button «" + word + "»; there are: " + string.Join(" | ", GUI.Out.Where(q => q.kind == "button").Select(q => q.text?.Replace("\n", "/")))); return; }
         Engine.Gui(EventType.MouseDown, hit.r.center); Engine.Gui(EventType.MouseUp, hit.r.center); for (float t = 0; t < .5f; t += dt) Step(dt);
     }

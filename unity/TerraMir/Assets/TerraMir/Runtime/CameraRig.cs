@@ -17,11 +17,19 @@ namespace TerraMir
         bool flying; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
-        public void FlyTo(float x, float z, float d) { flying = true; flyX = x; flyZ = z; flyDist = d; Follow = null; }
+        public void FlyTo(float x, float z, float d) { fling.Stop(); flying = true; flyX = x; flyZ = z; flyDist = d; Follow = null; }
         // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
         public TerraMir.Core.Folk.Person Follow { get; private set; }
         float followD; Vector2 grabAt;
-        public void FollowOn(TerraMir.Core.Folk.Person f) { Follow = f; followD = f == null ? 0 : Mathf.Min(dist, 15); if (f != null) flying = false; }
+        public void FollowOn(TerraMir.Core.Folk.Person f) { Follow = f; followD = f == null ? 0 : Mathf.Min(dist, 15); if (f != null) { flying = false; fling.Stop(); } }
+        // step U688: the map goes on after the finger; TAP: a finger that has moved less has only tapped
+        readonly TerraMir.Core.Fling fling = new TerraMir.Core.Fling();
+        static float Tap => 10 * Mathf.Max(1, Screen.dpi / 160f);
+        void Let(Vector2 at)
+        {
+            if (grab && PanEnabled && (at - grabAt).magnitude > Tap) fling.Let(dist * .04, dist * 1.5); else fling.Stop();
+            grab = false;
+        }
         public LandView View;
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
@@ -77,14 +85,16 @@ namespace TerraMir
 
         void StartGrab(Vector2 screen)
         {
+            fling.Stop();
             grab = (OverUI == null || !OverUI(screen)) && GroundAt(screen, out grabG); grabAt = screen;
         }
 
         void LateUpdate()
         {
+            float heldX = tx, heldZ = tz; bool held = grab;
             if (Input.touchCount >= 2)
             {
-                grab = false;
+                grab = false; fling.Stop();
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
                 Vector2 m = (a.position + b.position) * .5f;
                 float len = (b.position - a.position).magnitude;
@@ -100,13 +110,14 @@ namespace TerraMir
             }
             else
             {
-                two = false;
+                bool pinched = two; two = false;
                 if (Input.touchCount == 1)
                 {
                     Touch t = Input.GetTouch(0);
-                    if (t.phase == TouchPhase.Began) StartGrab(t.position);
+                    if (t.phase == TouchPhase.Began || pinched && t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled) StartGrab(t.position);   // after a pinch the finger left goes on with the map (step U688)
                     else if (t.phase == TouchPhase.Moved && grab && PanEnabled) Hold(grabG, t.position);
-                    else if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) grab = false;
+                    else if (t.phase == TouchPhase.Ended) Let(t.position);
+                    else if (t.phase == TouchPhase.Canceled) { grab = false; fling.Stop(); }
                 }
                 else if (Input.touchSupported)
                 {
@@ -116,7 +127,7 @@ namespace TerraMir
                 {
                     Vector2 mp = Input.mousePosition;
                     if (Input.GetMouseButtonDown(0)) { mouseDown = true; StartGrab(mp); }
-                    if (Input.GetMouseButtonUp(0)) { mouseDown = false; grab = false; }
+                    if (Input.GetMouseButtonUp(0)) { mouseDown = false; Let(mp); }
                     if (Input.GetMouseButtonDown(1)) { rightDown = true; lastMouse = mp; }
                     if (Input.GetMouseButtonUp(1)) rightDown = false;
                     if (mouseDown && grab && PanEnabled && mp != lastMouse) Hold(grabG, mp);
@@ -126,6 +137,10 @@ namespace TerraMir
                     if (wheel != 0 && (OverUI == null || !OverUI(mp))) ZoomAt(Mathf.Exp(-wheel * .12f), mp);
                 }
             }
+            if (held && grab) fling.Held(tx - heldX, tz - heldZ, Time.unscaledDeltaTime);
+            else if (fling.On && (Follow != null || Input.mouseScrollDelta.y != 0)) fling.Stop();
+            else if (fling.Step(Time.unscaledDeltaTime, out double gx, out double gz))
+            { tx += (float)gx; tz += (float)gz; Apply(); }
             if (Follow != null)
             {
                 float k = Mathf.Min(1, Mathf.Min(Time.deltaTime, .05f) * 3.2f);

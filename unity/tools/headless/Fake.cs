@@ -127,8 +127,9 @@ namespace UnityEngine
     public struct Bounds { public Vector3 center { get; set; } public Vector3 extents { get; set; } public Vector3 size => extents * 2; public Vector3 min => center - extents; public Vector3 max => center + extents; public Bounds(Vector3 c, Vector3 s) { center = c; extents = s * .5f; } }
     public struct Plane { public Vector3 normal; public float distance; }
     public struct Ray { public Vector3 origin { get; set; } public Vector3 direction { get; set; } public Ray(Vector3 o, Vector3 d) { origin = o; direction = d.normalized; } }
-    public struct Rect
+    public struct Rect : IEquatable<Rect>
     {
+        public static bool operator ==(Rect a, Rect b) => a.Equals(b); public static bool operator !=(Rect a, Rect b) => !a.Equals(b); public bool Equals(Rect b) => x == b.x && y == b.y && width == b.width && height == b.height; public override bool Equals(object o) => o is Rect b && Equals(b); public override int GetHashCode() => (x, y, width, height).GetHashCode();
         public float x { get; set; } public float y { get; set; } public float width { get; set; } public float height { get; set; } public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; }
         public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height; public Vector2 center => new Vector2(x + width / 2, y + height / 2); public bool Contains(Vector2 p) => p.x >= x && p.x < xMax && p.y >= y && p.y < yMax; public bool Contains(Vector3 p) => Contains((Vector2)p);
     }
@@ -192,9 +193,9 @@ namespace UnityEngine
             foreach (var l in L) if (l.late != null && l.begun && On(l)) l.lateMs += Run(l, "LateUpdate", l.late);
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; Input.Next(); Bury(); return ms;
         }
-        public static void Gui(EventType kind, Vector2 at = default)
+        public static void Gui(EventType kind, Vector2 at = default, Vector2 by = default)
         {
-            GUI.Begin(kind, at); foreach (var l in Lives.ToArray()) if (l.gui != null && l.begun && On(l)) l.guiMs += Run(l, "OnGUI", l.gui);
+            GUI.Begin(kind, at); Event.current.delta = by; foreach (var l in Lives.ToArray()) if (l.gui != null && l.begun && On(l)) l.guiMs += Run(l, "OnGUI", l.gui);
         }
         static void Bury() { foreach (var o in Dead) { if (o.dead) continue; if (o is GameObject g) Kill(g); else { o.dead = true; if (o is MonoBehaviour b) Try(b, "OnDestroy", Do(b, "OnDestroy")); } } if (Dead.Count > 0) { All.RemoveAll(c => c.dead); Lives.RemoveAll(l => l.b.dead); Dead.Clear(); } }
         static void Kill(GameObject g) { foreach (var k in g.transform.kids.ToArray()) Kill(k.gameObject); foreach (var c in g.Parts) { if (c is MonoBehaviour b) { Try(b, "OnDisable", Do(b, "OnDisable")); Try(b, "OnDestroy", Do(b, "OnDestroy")); } c.dead = true; } g.dead = true; g.transform.parent?.kids.Remove(g.transform); }
@@ -323,7 +324,7 @@ namespace UnityEngine
         public static void Put(params (float x, float y, TouchPhase p)[] f) { Fingers.Clear(); int n = 0; foreach (var q in f) Fingers.Add(new Touch { position = new Vector2(q.x, q.y), phase = q.p, fingerId = n++ }); if (f.Length > 0) mousePosition = new Vector3(f[0].x, f[0].y, 0); }
     }
     // IMGUI: what a Repaint draws goes to GUI.Out; a click is found under the finger
-    public class Event { public static Event current { get; set; } = new Event(); public EventType type { get; set; } public Vector2 mousePosition { get; set; } public Vector2 delta { get; set; } public KeyCode keyCode { get; set; } public int button { get; set; } public void Use() => type = EventType.Used; }
+    public class Event { public static Event current { get; set; } = new Event(); public EventType type { get; set; } public EventType rawType => type; public Vector2 mousePosition { get; set; } public Vector2 delta { get; set; } public KeyCode keyCode { get; set; } public int button { get; set; } public void Use() => type = EventType.Used; }
     public class GUIContent { public static GUIContent none = new GUIContent(""); public string text { get; set; } public Texture image { get; set; } public GUIContent(string t) { text = t; } public GUIContent(Texture t) { image = t; } public GUIContent() { } }
     public class GUIStyleState { public Texture2D background { get; set; } public Color textColor { get; set; } = Color.white; public GUIStyleState Copy() => new GUIStyleState { background = background, textColor = textColor }; }
     public class GUIStyle
