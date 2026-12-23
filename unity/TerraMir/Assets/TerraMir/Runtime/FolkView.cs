@@ -169,7 +169,7 @@ namespace TerraMir
             {
                 var f = Folk.People[k];
                 mats[k] = Body(f);
-                if (!f.Ham && !f.Ban) blobs[bn++] = mats[k];   // no shadow blob under the hammock, nor in the bath house (step U66)
+                if (!f.Ham && !f.Ban && !(f.Swim && f.SwP >= 1 && f.SwP <= 4)) blobs[bn++] = mats[k];   // no shadow blob under the hammock, nor in the bath house (step U66)
                 cols[k] = Lin(f.Col);
             }
             DrawMarks(Time.time);

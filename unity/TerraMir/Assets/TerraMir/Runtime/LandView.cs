@@ -986,6 +986,8 @@ namespace TerraMir
             Scenes.Add(new Threshing(Land, Lands, Sites, Folk) { Meadow = Flock.Land, Mud = c => FarmPigs.On && c == FarmPigs.Pc,
                                                                  Beasts = (b, x, z) => Flock.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count + Cows.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count
                                                                      + Hens.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count });   // step U617
+            Scenes.Add(new SummerBonfire(Land, Lands, Sites, Folk) { Dug = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), RainK = () => Weather.IsRain ? Weather.K : 0, Will = () => Sites.Campaign.Active || Folk.Journal != null && Folk.Journal.GoalIdx() >= 2 });   // step U618
+            Scenes.Add(new JettySwim(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Drops = Drops });   // step U619
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

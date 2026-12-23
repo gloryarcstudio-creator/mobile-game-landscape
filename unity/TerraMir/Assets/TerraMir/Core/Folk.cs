@@ -122,6 +122,7 @@ namespace TerraMir.Core
             public double StT;           // f.stT: time reading
             public bool WwW;             // f.wwW: watching the water wheel (step U68)
             public bool Fishing;         // f.fishing: fishing from the jetty (step U70)
+            public bool Swim; public int SwP; public double SwT, SwR, SwA, SwD;   // f.swim, swP, swT, swR, swA: swimming from the jetty, how far it is (step U619); where the jetty points
             public int Icv, Ics, ConeC;  // f.icv: 1 selling at the ice-cream cart, 2 buying (step U104); f.ics: the buyer's side; f.coneC: its scoop's colour
             public double IcT;           // f.icT: how long the buyer has been there
             public bool Cone;            // f.cone: the buyer has its ice cream
@@ -205,6 +206,8 @@ namespace TerraMir.Core
         public Func<int, double> ShoreRot;               // waterRot(c): how the shore ones face the water (Decor.WaterRot)
         public Func<int, bool> LowShore;                 // lowShore(c) (Decor.LowShore)
         public Action<Person, double, double> FishFolk;  // fishFolk(f, dt, t) (Core/Jetty)
+        public Func<Person, int, double, bool> SwimSit;  // whoever has come to the jetty jumps in instead of fishing (step U619, Core/JettySwim; null: nobody)
+        public Action<Person, double, double> SwimFolk;  // swimFolk(f, dt, t)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
         static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
@@ -1201,6 +1204,7 @@ namespace TerraMir.Core
             if (k == T_JETTY)   // at the end of the jetty with a rod, over the water (16..30 s)
             {
                 if (LowShore == null || !LowShore(c)) { EndRest(f); f.Wait = .3; return; }
+                if (SwimSit != null && SwimSit(f, c, a)) return;
                 f.X = i + .5 + Math.Sin(a) * .66; f.Z = j + .5 + Math.Cos(a) * .66; f.Rot = a; f.Fishing = true; f.FishT = 4 + R() * 7;
                 f.SitY = land.CurY[c] - .035 - land.StandY(f.X, f.Z); f.Wait = 16 + R() * 14; f.Rest = true;
                 return;
@@ -1344,6 +1348,8 @@ namespace TerraMir.Core
         // endRest(f): the place is free again
         public void EndRest(Person f)
         {
+            if (f.Swim && f.RestC >= 0) { f.X = f.RestC % land.W + .5; f.Z = f.RestC / land.W + .5; }   // f.wet: back on the jetty
+            f.Swim = false; f.SwP = 0;
             if (f.RestC >= 0)
             {
                 int n = (Resting.TryGetValue(f.RestC, out int m) ? m : 1) - 1;
@@ -1448,7 +1454,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Oven) OvenFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Story) StoryFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.WwW) f.RotZ = Math.Sin(t * .8 + f.Ph) * .03;
-                if (f.Rest && f.Fishing) FishFolk?.Invoke(f, dt, t);   // the prototype's second chain (skating and swimming come with the seasons)
+                if (f.Rest && f.Fishing) FishFolk?.Invoke(f, dt, t); else if (f.Rest && f.Swim) SwimFolk?.Invoke(f, dt, t);   // the prototype's second chain (skating comes with the seasons)
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
                            : f.Cheer && FestT > 0 || f.Hw && HwT > 0 || f.Wd ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;
