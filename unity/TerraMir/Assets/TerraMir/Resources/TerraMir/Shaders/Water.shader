@@ -34,6 +34,7 @@ Shader "TerraMir/Water"
             float _DepthRange;
             float4 _Reef;
             float _ReefClear;
+            float3 _Night;   // what the evening takes away of red, green and blue (0: nothing)
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -70,6 +71,7 @@ Shader "TerraMir/Water"
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;
+                c.rgb*=1.-_Night;
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
                 // quad's corners behind the camera would push the fog onto the near water.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)

@@ -33,7 +33,7 @@ namespace TerraMir
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
         static readonly int ColorId = Shader.PropertyToID("_Color");
-        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround");
+        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night");
 
         void Start()
         {
@@ -135,17 +135,28 @@ namespace TerraMir
             return Cam.transform.position + r.direction.normalized * d;
         }
 
-        // the comet's head (two glow points, sizes .9 and .3 × d / 7) and its two tails (camera-facing quads, alpha k at the head)
+        // the point of the still sea seen at (nx, ny) of the screen; d far along the ray where it meets no sea
+        Vector3 OnSea(double nx, double ny, float d)
+        {
+            var o = Cam.transform.position; var r = (CmRay(nx, ny, 1) - o).normalized; float y = (float)LandShape.WATER + .04f;
+            return r.y < -.02f && o.y > y ? o + r * ((y - o.y) / r.y) : o + r * d;
+        }
+
+        // the comet's head (two glow points, sizes .9 and .3 × d / 7) and its two tails (camera-facing quads, alpha k at the head).
+        // On the island U455 (step U678) no sky is in view, and it would hang over the roofs: there the sea mirrors it, tails downwards
         void CometDraw(Comet cm)
         {
-            float d = (float)(View.Comet.CamDist() * .5);
-            Vector3 h = CmRay(cm.Nx, Comet.NY, d), fw = Cam.transform.forward;
+            bool sea = View.Land.ArtRevision >= 455; float d = (float)(View.Comet.CamDist() * .5), down = sea ? -1 : 1;
+            Vector3 At(double nx, double ny) => sea ? OnSea(nx, ny, d) : CmRay(nx, ny, d);
+            Vector3 h = At(cm.Nx, Comet.NY), fw = Cam.transform.forward; var rot = Cam.transform.rotation; var size = Vector3.one;
+            if (sea) { d = (h - Cam.transform.position).magnitude; fw.y = 0; rot = Quaternion.LookRotation(Vector3.down, fw); fw = Vector3.down; size.y = 1.4f; }
+            cmMat.SetFloat("_ZTest", (float)(sea ? CompareFunction.LessEqual : CompareFunction.Always));
             var hc = C(Evening.Lin(Comet.HEAD)); hc.a = (float)cm.HeadOp; cmHeadP.SetVector(ColorId, hc);
             cmCoreP.SetVector(ColorId, new Vector4(1, 1, 1, (float)cm.CoreOp));
-            Draws.One(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.9f * d / 7)), cmMat, 0, null, 0, cmHeadP, ShadowCastingMode.Off, false);
-            Draws.One(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.3f * d / 7)), cmMat, 0, null, 0, cmCoreP, ShadowCastingMode.Off, false);
-            CmQuad(0, h, CmRay(cm.Nx + .36 * cm.Sx, Comet.NY + .26, d), .004f * d, .022f * d, Comet.ION, (float)(cm.K * .85), fw);
-            CmQuad(6, h, CmRay(cm.Nx + .24 * cm.Sx, Comet.NY + .22, d), .007f * d, .045f * d, Comet.DUST, (float)(cm.K * .6), fw);
+            Draws.One(cmGlow, Matrix4x4.TRS(h, rot, size * (.9f * d / 7)), cmMat, 0, null, 0, cmHeadP, ShadowCastingMode.Off, false);
+            Draws.One(cmGlow, Matrix4x4.TRS(h, rot, size * (.3f * d / 7)), cmMat, 0, null, 0, cmCoreP, ShadowCastingMode.Off, false);
+            CmQuad(0, h, At(cm.Nx + .36 * cm.Sx, Comet.NY + .26 * down), .004f * d, .022f * d, Comet.ION, (float)(cm.K * .85), fw);
+            CmQuad(6, h, At(cm.Nx + .24 * cm.Sx, Comet.NY + .22 * down), .007f * d, .045f * d, Comet.DUST, (float)(cm.K * .6), fw);
             cmTail.vertices = cmV; cmTail.colors = cmC; cmTail.RecalculateBounds();
             Draws.One(cmTail, Matrix4x4.identity, cmMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
@@ -298,7 +309,8 @@ namespace TerraMir
             if (stm != null) stm.Update(Mathf.Min(Time.deltaTime, .1f), t);
             var skyLin = HeatLightning.Tint(Weather.Sky(e, cur, k), heat);
             if (stm != null) skyLin = stm.Tint(skyLin);
-            var sky = C(skyLin).gamma;
+            var sky = C(skyLin).gamma; bool dusk = View.Land.ArtRevision >= 455;   // step U678: a dusk of its own
+            if (dusk) { var a = Dusk.Sky(new double[] { sky.r, sky.g, sky.b }, e); sky = new Color((float)a[0], (float)a[1], (float)a[2], 1); }
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
             double dist = Rig != null ? Rig.dist : 35;
@@ -307,6 +319,14 @@ namespace TerraMir
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
             Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f,.40f,.38f) * hk));
+            if (dusk)
+            {
+                Color Of(double[] v) => new Color((float)v[0], (float)v[1], (float)v[2], 1);
+                if (Sun != null) { Sun.color = Of(Dusk.Sun(e)); Sun.intensity *= (float)(Dusk.SunK(e) / (1 - .2 * e)); }   // the page's own fifth taken back
+                hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear;
+                Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
+                var n = Dusk.Night(e); Shader.SetGlobalVector(NightId, new Vector4((float)n[0], (float)n[1], (float)n[2], 0));
+            }
 
             if (hl != null && hl.Visible && heatMat != null && Cam != null)
             {

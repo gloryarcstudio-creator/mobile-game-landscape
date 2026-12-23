@@ -25,6 +25,7 @@ Shader "TerraMir/Cloud"
 
             sampler2D _MainTex;
             float _Opacity;
+            float3 _Night;   // the evening (step U678)
 
             struct appdata
             {
@@ -56,7 +57,7 @@ Shader "TerraMir/Cloud"
                 fixed4 c = tex2D(_MainTex, i.uv);
                 c.a *= _Opacity;
                 clip(c.a - .015);
-                c.rgb *= .996;   // outgoingLight = diffuse * (.995 + .018 * emissive) in the prototype
+                c.rgb *= .996 * (1 - _Night);   // outgoingLight = diffuse * (.995 + .018 * emissive) in the prototype
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
             }
