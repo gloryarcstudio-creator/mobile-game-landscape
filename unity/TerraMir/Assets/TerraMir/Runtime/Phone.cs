@@ -25,7 +25,7 @@ namespace TerraMir
         public static void Plan(string title, List<Reminder> all)
         {
             Clear(); if (all.Count == 0) return; Begin();
-            foreach (var r in all) AndroidNotificationCenter.SendNotification(new AndroidNotification { Title = title, Text = r.Text, FireTime = DateTimeOffset.FromUnixTimeSeconds(r.At).LocalDateTime, ShouldAutoCancel = true }, CHANNEL);
+            foreach (var r in all) AndroidNotificationCenter.SendNotification(new AndroidNotification { Title = title, Text = r.Text, FireTime = DateTimeOffset.FromUnixTimeSeconds(r.At).LocalDateTime, ShouldAutoCancel = true, SmallIcon = "icon_small", LargeIcon = "icon_large", Color = new UnityEngine.Color(.04f, .56f, .75f) }, CHANNEL);   // the pictures: Editor/Brand.cs
         }
 
         // what was planned and what is shown already

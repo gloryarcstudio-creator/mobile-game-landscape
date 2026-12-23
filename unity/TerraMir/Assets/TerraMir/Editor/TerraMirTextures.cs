@@ -10,8 +10,17 @@ namespace TerraMir.Setup
     {
         public override uint GetVersion() => 5;
 
+        // step U735: the icons and the sign are written into the package as they are, the picture at the start is a sprite
+        void Branded(TextureImporter t)
+        {
+            bool start = assetPath.EndsWith("start.png"); t.textureType = start ? TextureImporterType.Sprite : TextureImporterType.Default; if (start) t.spriteImportMode = SpriteImportMode.Single;
+            t.sRGBTexture = true; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.maxTextureSize = 2048; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.isReadable = !start;
+            t.alphaSource = start ? TextureImporterAlphaSource.None : TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = !start; t.textureCompression = start ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+        }
+
         void OnPreprocessTexture()
         {
+            if (assetPath.Replace('\\', '/').StartsWith(Brand.Dir)) { Branded((TextureImporter)assetImporter); return; }
             if (!assetPath.Replace('\\', '/').Contains("/Resources/TerraMir/Textures/")) return;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             if (name.StartsWith("Living"))

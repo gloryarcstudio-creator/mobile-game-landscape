@@ -57,6 +57,7 @@ namespace TerraMir.Setup
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             if (PlayerSettings.productName == "TerraMir" || string.IsNullOrEmpty(PlayerSettings.productName)) PlayerSettings.productName = "Терра Мир";
             KeepInstancing();
+            Brand.Apply();
             if (verbose) Debug.Log("TerraMir: проект подготовлен. Нажмите Play, чтобы запустить игру.");
         }
 
