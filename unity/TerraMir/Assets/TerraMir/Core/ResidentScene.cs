@@ -35,6 +35,15 @@ namespace TerraMir.Core
         public sealed class Light { public int Colour; public bool Flat, On; public double X, Y, Z, Size, Ry, Wide, Long, Alpha; }
         public readonly List<Light> Lights = new List<Light>();
         protected Light NewLight(int colour, bool flat) { var l = new Light { Colour = colour, Flat = flat }; Lights.Add(l); return l; }
+        // many soft lights at once (step U627), added to what is behind: each x, y, z and its linear colour, times Alpha; Size as the three.js points', or
+        // so many of the prototype's pixels at any distance
+        public sealed class Points
+        {
+            public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels;
+            public void Add(double x, double y, double z, double r, double g, double b) { if (N < P.Length) P[N++] = new[] { x, y, z, r, g, b }; }
+        }
+        public readonly List<Points> Clouds = new List<Points>();
+        protected Points NewPoints(int max, double size) { var p = new Points { P = new double[max][], Size = size }; Clouds.Add(p); return p; }
         protected void Hide() { foreach (var p in Parts) p.N = 0; }
 
         // the game's hooks
