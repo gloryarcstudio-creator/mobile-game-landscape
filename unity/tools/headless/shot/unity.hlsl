@@ -33,6 +33,7 @@ static float4x4 unity_ObjectToWorld;
 float4 WorldToClip(float3 p) { float4 q = float4(p, 1); return float4(dot(_VP[0], q), dot(_VP[1], q), dot(_VP[2], q), dot(_VP[3], q)); }
 float4 UnityObjectToClipPos(float4 p) { return WorldToClip(mul(unity_ObjectToWorld, float4(p.xyz, 1)).xyz); }
 float4 UnityObjectToClipPos(float3 p) { return UnityObjectToClipPos(float4(p, 1)); }
+float4 UnityWorldToClipPos(float3 p) { return WorldToClip(p); }
 float3 UnityObjectToViewPos(float4 p) { float4 q = mul(unity_ObjectToWorld, float4(p.xyz, 1)); return float3(dot(_View[0], q), dot(_View[1], q), dot(_View[2], q)); }
 float3 UnityObjectToWorldNormal(float3 n)
 {

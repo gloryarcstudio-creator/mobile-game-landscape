@@ -1,5 +1,5 @@
 // Step U740: the dandelions of the meadow. The page's clock is a white ball on a stick with three boards for leaves; here it is a head of small parachutes one can see between, on a stem that
-// leans a little, over a rosette of toothed leaves. Runtime/BuildingView takes these shapes in place of the exported ones; the sizes are the same, so that Core/Dandelions needs no change.
+// leans a little, over a rosette of toothed leaves. Step U744: the mown grass of Core/Haymaking, whose rows are smooth white eggs in the page (the scene tints them), is a heap of stalks. Runtime/BuildingView takes these shapes in place of the exported ones; the sizes are the same, so that Core/Dandelions needs no change.
 using System;
 using System.Collections.Generic;
 
@@ -7,15 +7,15 @@ namespace TerraMir.Core
 {
     public static class Blooms
     {
-        public const string CLOCK = "rs_dn_clock", STEM = "rs_dn_stem", YELLOW = "rs_dn_yellow", SEED = "rs_dn_seed";
+        public const string CLOCK = "rs_dn_clock", STEM = "rs_dn_stem", YELLOW = "rs_dn_yellow", SEED = "rs_dn_seed", HAY = "rs_hay_row";
         public const double TOP = .15, R = .048;       // where the middle of the clock is, how wide
         const int SEEDS = 64, LEAVES = 7;
-        public static bool Is(string type) => type == CLOCK || type == STEM || type == YELLOW || type == SEED;
+        public static bool Is(string type) => type == CLOCK || type == STEM || type == YELLOW || type == SEED || type == HAY;
 
         // corners (three numbers each), their light and colour (linear), and the triangles, which look outward
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            if (type == CLOCK) Clock(pos, nor, col, tri); else if (type == STEM) Stem(pos, nor, col, tri); else if (type == YELLOW) Yellow(pos, nor, col, tri); else if (type == SEED) Seed(pos, nor, col, tri); else return false; return true;
+            if (type == CLOCK) Clock(pos, nor, col, tri); else if (type == STEM) Stem(pos, nor, col, tri); else if (type == YELLOW) Yellow(pos, nor, col, tri); else if (type == SEED) Seed(pos, nor, col, tri); else if (type == HAY) Hay(pos, nor, col, tri); else return false; return true;
         }
 
         static int Corner(List<double> pos, List<double> nor, List<double> col, double x, double y, double z, double nx, double ny, double nz, double[] c, double light = 1)
@@ -74,6 +74,23 @@ namespace TerraMir.Core
             const double Y = .019, L = .018, W = .0016; const int RAYS = 7; int mid = Corner(pos, nor, col, 0, Y, 0, 0, 1, 0, WHITE);
             for (int k = 0; k < RAYS; k++) { double a = Math.PI * 2 * k / RAYS, x = Math.Cos(a), z = Math.Sin(a); Both(tri, Corner(pos, nor, col, -z * W, Y, x * W, 0, 1, 0, WHITE), Corner(pos, nor, col, x * L, Y + .005, z * L, 0, 1, 0, WHITE), Corner(pos, nor, col, z * W, Y, -x * W, 0, 1, 0, WHITE)); }
             Both(tri, mid, Corner(pos, nor, col, -W * .8, 0, 0, 0, 1, 0, CORE), Corner(pos, nor, col, W * .8, 0, 0, 0, 1, 0, CORE));
+        }
+
+        // a row of mown grass: a low dark mound, and stalks that lie along it and over each other
+        static void Hay(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            const double L = .34, H = .055, W = .075; const int AROUND = 10, STALKS = 64; double[] c = { 1, 1, 1 }; int top = Corner(pos, nor, col, 0, H * .72, 0, 0, 1, 0, c, .74), first = pos.Count / 3;
+            for (int ring = 1; ring <= 2; ring++) for (int i = 0; i < AROUND; i++) { double a = Math.PI * 2 * i / AROUND, r = ring == 1 ? .55 : .92; Corner(pos, nor, col, Math.Cos(a) * L * r, ring == 1 ? H * .5 : -H, Math.Sin(a) * W * r, Math.Cos(a) * .3, 1, Math.Sin(a) * .8, c, ring == 1 ? .70 : .52); }
+            for (int i = 0; i < AROUND; i++) { int a = first + i, b = first + (i + 1) % AROUND; tri.Add(top); tri.Add(b); tri.Add(a); tri.Add(a); tri.Add(b); tri.Add(b + AROUND); tri.Add(a); tri.Add(b + AROUND); tri.Add(a + AROUND); }
+            double Own(int k, double by) { double v = Math.Sin(k * by + 1.3) * 43758.5453; return v - Math.Floor(v); }
+            for (int k = 0; k < STALKS; k++)
+            {
+                double x = (Own(k, 12.9898) * 2 - 1) * L * .82, wide = Math.Sqrt(Math.Max(.05, 1 - x * x / (L * L))), side = (Own(k, 78.233) * 2 - 1) * .95, z = side * W * wide, y = H * .95 * wide * Math.Sqrt(Math.Max(0, 1 - side * side)) - H * .25 * Math.Abs(side);
+                double a = (Own(k, 39.425) - .5) * 1.5, half = .055 + .05 * Own(k, 4.898), dx = Math.Cos(a), dz = Math.Sin(a), thin = .0045 + .0035 * Own(k, 7.23), light = .72 + .28 * Own(k, 23.14), rise = (Own(k, 51.7) - .4) * .03, nz = side * .8;
+                double ex = Math.Max(-L, Math.Min(L, x + dx * half)), fx = Math.Max(-L, Math.Min(L, x - dx * half));
+                int p = Corner(pos, nor, col, fx, Math.Max(-H, y - H * .35), z - dz * half, 0, 1, nz, c, light * .72), q = Corner(pos, nor, col, x - dz * thin, y + .006, z + dx * thin, -dz * .4, 1, nz + dx * .4, c, light), r = Corner(pos, nor, col, x + dz * thin, y + .006, z - dx * thin, dz * .4, 1, nz - dx * .4, c, light), t = Corner(pos, nor, col, ex, Math.Max(-H, y - H * .3 + rise), z + dz * half, 0, 1, nz, c, light);
+                Both(tri, p, q, r); Both(tri, q, t, r);
+            }
         }
 
         static void Yellow(List<double> pos, List<double> nor, List<double> col, List<int> tri)

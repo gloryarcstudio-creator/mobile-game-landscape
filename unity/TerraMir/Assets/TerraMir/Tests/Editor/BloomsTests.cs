@@ -24,5 +24,17 @@ namespace TerraMir.Tests
             }
             Assert.IsFalse(Blooms.Is("rs_dn_other")); Assert.IsFalse(Blooms.Shape("cow", new List<double>(), new List<double>(), new List<double>(), new List<int>()));
         }
+
+        [Test]
+        public void ARowOfHayIsAsLongAsThePages()
+        {
+            var m = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == Blooms.HAY); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Shape(Blooms.HAY, pos, nor, col, tri));
+            Assert.Less(tri.Count / 3, 330, "ninety of them lie on the meadow"); Assert.IsTrue(tri.All(k => k >= 0 && k < pos.Count / 3)); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.IsTrue(col.All(c => c > .3 && c <= 1));
+            for (int i = 0; i < 3; i++)
+            {
+                double low = Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + i]), high = Enumerable.Range(0, pos.Count / 3).Max(k => pos[k * 3 + i]), was = Enumerable.Range(0, m.N).Min(k => m.Pos[k * 3 + i]), top = Enumerable.Range(0, m.N).Max(k => m.Pos[k * 3 + i]);
+                Assert.AreEqual(was, low, i == 2 ? .08 : .03, "axis " + i); Assert.AreEqual(top, high, i == 2 ? .08 : .03, "axis " + i);
+            }
+        }
     }
 }

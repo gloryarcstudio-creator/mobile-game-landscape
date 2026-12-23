@@ -1772,6 +1772,8 @@ namespace TerraMir
             {
                 tphAirMat = new Material(blob) { enableInstancing = true }; tphAirMat.SetVector(ColorId, new Vector4(1, 1, 1, .85f));
                 var fc = tphPale = Lin(0xf4f4ec); tphGroundMat = new Material(blob) { enableInstancing = true }; tphGroundMat.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, .92f));
+                var tuft = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Tuft") : null;   // step U744: tufts of hairs and wads of lint on quads in place of the balls (their names kept for the notebook)
+                if (tuft != null && tphAirMesh != null && tphGroundMesh != null) { tphAirMat = new Material(tuft) { enableInstancing = true }; tphGroundMat = new Material(tuft) { enableInstancing = true }; tphGroundMat.SetFloat("_Flat", 1); tphAirMesh = Lint(tphAirMesh.name); tphGroundMesh = Lint(tphGroundMesh.name); }
             }
             if (blob != null)   // step U227: its streaks (white .65), spray (0xf4fbff .8) and rings (0xf2fbff .6), unlit
             {
@@ -2777,6 +2779,10 @@ namespace TerraMir
         // updateFluff229's drawing (tphD, XYZ; z mirrored: tilts and turns the other way): the tufts in the air tumbling, the ones on
         // the ground or the water flattened, both unlit and see-through, no shadows
         Color tphPale;
+        static Mesh Lint(string name)
+        {
+            const float R = .06f; var m = new Mesh { name = name, vertices = new[] { new Vector3(-R, 0, -R), new Vector3(R, 0, -R), new Vector3(-R, 0, R), new Vector3(R, 0, R) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } }; m.RecalculateBounds(); return m;
+        }
         void Fluff()
         {
             var pf = View.PoplarFluff;
