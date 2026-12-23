@@ -14,7 +14,6 @@ namespace TerraMir.Core
     {
         public static readonly string[] STATES = { "off", "go", "set", "chain", "cheer", "fade" };
         const int BUCKETS = 6;
-        static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
         protected override string Hook => "vdr319";
         public double Wx, Wz, Ux = 1, Uz, Vx, Vz = 1, Fill;   // the edge of the water, the way inland, the way across; how full the barrel is
         public int Cs = 1;                             // which side of the line the camera is on

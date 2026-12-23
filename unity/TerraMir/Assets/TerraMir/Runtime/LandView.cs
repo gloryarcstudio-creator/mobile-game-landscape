@@ -925,15 +925,12 @@ namespace TerraMir
             Scenes.Add(new ClothDyeing(Land, Lands, Sites, Folk));   // step U562
             Scenes.Add(new Strongman(Land, Lands, Sites, Folk));   // step U563
             Scenes.Add(new StubbornDonkey(Land, Lands, Sites, Folk));   // step U564
-            Scenes.Add(new NightFishing(Land, Lands, Sites, Folk)       // step U565
-            {
-                Ripple = FishJumps.Ripple,
-                BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
-                                      || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5
-            });
+            Scenes.Add(new NightFishing(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U565
             Scenes.Add(new Conjurer(Land, Lands, Sites, Folk));   // step U566
             Scenes.Add(new BrassBand(Land, Lands, Sites, Folk));   // step U567
             Scenes.Add(new BucketChain(Land, Lands, Sites, Folk));   // step U568
+            Scenes.Add(new TugOfWar(Land, Lands, Sites, Folk));   // step U569
+            Scenes.Add(new ShellSeeker(Land, Lands, Sites, Folk));   // step U570
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -945,6 +942,8 @@ namespace TerraMir
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
+                scene.BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
+                                            || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5;
                 scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
                 if (scene is YardScene yard)
                 {

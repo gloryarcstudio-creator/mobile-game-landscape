@@ -17,10 +17,8 @@ namespace TerraMir.Core
         public static readonly string[] STATES = { "off", "go", "set", "watch", "strike", "lift", "miss", "stow", "douse" };
         static readonly string[] SEQ = { "set", "watch", "strike", "lift", "stow", "watch", "strike", "miss", "watch", "strike", "lift", "stow", "douse" };
         static readonly double[] DURS = { 1.4, 3, .5, 1.2, 1.4, 2.5, .5, 1.3, 2, .5, 1.2, 1.4, 1.4 };
-        static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
         protected override string Hook => "fkl286";
         public Action<double, double> Ripple;          // a ring on the water
-        public Func<double, double, bool> BankTaken;   // the otter, the raccoon or the swimming dog near a point (null: none)
         public int I = -1, Qx, Qz = 1, Catch;          // the step of SEQ, the way out over the water, the fish in the basket
         public double Bx, Bz, Cr, Fire;                // the basket, the crackle's clock, how bright the torch is
         public bool Spl, Hs;                           // this strike has splashed, the torch has hissed
@@ -41,9 +39,6 @@ namespace TerraMir.Core
 
         public bool Ok() => EveNow > .74 && !(Wet > .2) && CamDist() < 44;   // fklOk
 
-        // wsBank: free land by the water, less than .5 above it
-        bool Bank(int c, double wl) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !Held(c) && folk.IsShore(c)
-            && !(land.StandY(c % land.W + .5, c / land.W + .5) - wl >= .5);
         // bkSeen: nothing tall between the cell and the camera
         bool Unhidden(int c, double ux, double uz)
         {
@@ -77,7 +72,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j); double cx = i + .5, cz = j + .5, y0 = land.StandY(cx, cz);
-                    if (!Bank(c, wl) || land.Rock[c] != 0 || land.Path[c] != 0 || !Unhidden(c, u[0], u[1])) continue;
+                    if (!Bank(c) || land.Rock[c] != 0 || land.Path[c] != 0 || !Unhidden(c, u[0], u[1])) continue;
                     if (SceneNear != null && SceneNear(cx, cz, 2.5) || BankTaken != null && BankTaken(cx, cz)) continue;
                     foreach (var q in DIRS)
                     {

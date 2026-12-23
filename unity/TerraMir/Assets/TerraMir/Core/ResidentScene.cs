@@ -46,6 +46,7 @@ namespace TerraMir.Core
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
         public Func<double, double, double, int> KidsNear;       // children within a distance of a point (null: none)
         public Func<double, double, double, int> DogsNear;       // dogs, likewise (step U558)
+        public Func<double, double, bool> BankTaken;   // the otter, the raccoon or the swimming dog near a point (step U565; null: none)
         public Func<double, double, double, bool> SceneNear;     // another scene at work within a distance (step U559)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -91,6 +92,11 @@ namespace TerraMir.Core
         // plCell: open dry ground
         protected bool PlCell(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0 && land.StairCell[c] == 0
             && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
+
+        // wsBank: free land by the water, less than .5 above it (step U565)
+        protected bool Bank(int c) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c) && !Held(c) && folk.IsShore(c)
+            && land.StandY(c % land.W + .5, c / land.W + .5) - WaterY() < .5;
+        protected static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
 
         // vkSeen: nothing tall between the cell and the camera
         protected bool Seen(int c, double ux, double uz)

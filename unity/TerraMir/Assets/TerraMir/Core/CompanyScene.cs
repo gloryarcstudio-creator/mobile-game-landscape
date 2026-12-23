@@ -49,21 +49,21 @@ namespace TerraMir.Core
         // on a level patch xs × zs: the spots lie at sx, sz of its frame
         protected bool Muster(bool any, double[] xs, double[] zs, double[] sx, double[] sz, int least, int ask, double jitter = .3)
         {
-            var L = Patches(any, xs, zs, jitter);
-            for (int s = 0; s < Math.Min(4, L.Count); s++)
-            {
-                var S = L[s]; var spots = new double[sx.Length][]; for (int k = 0; k < sx.Length; k++) spots[k] = KnW(sx[k], sz[k], S.X, S.Z, S.Ry);
-                if (!Gather(S.X, S.Z, spots, least, ask)) continue;
-                C = S.C; X = S.X; Z = S.Z; Ry = S.Ry; Gy = land.StandY(X, Z); return true;
-            }
+            var L = Patches(any, xs, zs, jitter); for (int s = 0; s < Math.Min(4, L.Count); s++) if (Take(L[s], sx, sz, least, ask)) return true;
             return false;
+        }
+        protected bool Take(Site S, double[] sx, double[] sz, int least, int ask)
+        {
+            var spots = new double[sx.Length][]; for (int k = 0; k < sx.Length; k++) spots[k] = KnW(sx[k], sz[k], S.X, S.Z, S.Ry);
+            if (!Gather(S.X, S.Z, spots, least, ask)) return false;
+            C = S.C; X = S.X; Z = S.Z; Ry = S.Ry; Gy = land.StandY(X, Z); return true;
         }
 
         protected bool Broken => Band.Exists(f => !folk.People.Contains(f) || f.State != "idle");
         // what each frame starts with: true when there is nothing more to do in it; first: the state after the walk
         protected bool Meeting(double dt, string first, double dur)
         {
-            if (St == "off") { if ((Cool -= dt) <= 0) { Cool = Again; if (Ok() && Start(false)) Cool = 300; } return true; }
+            if (St == "off") { if ((Cool -= dt) <= 0) { Cool = Again; if (Ok() && Start(false)) Cool = Called(); } return true; }
             if (St == "go")
             {
                 bool lost = Band.Exists(f => !folk.People.Contains(f)) || (W += dt) > Patience; for (int k = 0; k < Band.Count; k++) if (!Here[k] && Band[k].Next != Hook) lost = true;
@@ -74,6 +74,7 @@ namespace TerraMir.Core
             }
             return false;
         }
+        protected virtual double Called() => 300;      // the pause set once they are called; a scene that ends well sets its own
         // lets all go
         protected void Dismiss(double a, double b) { foreach (var f in Band) Free(f, a, b); Band.Clear(); Here = new bool[0]; }
     }
