@@ -251,9 +251,10 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
-        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry (or on the first); #away: the game goes to the background
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #away: the game goes to the background
         {
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
+            if (word is "#tree" or "#rock" or "#bush" or "#decor") { On(word, dt); return; }
             var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var r = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); r.dist = 14;
             if (word[1] == 'c') { var h = v.Kids.List.Where(q => q.B != null && q.Ok).Skip(int.Parse(word.Substring(2))).FirstOrDefault(); if (h == null) { Console.WriteLine("no such child: " + word); return; } r.tx = (float)h.X; r.tz = (float)h.Z; v.PickedKid = h; }
             else if (word == "#away")
@@ -272,6 +273,17 @@ static class Play
         }
         bool Is(GUI.Item q) => q.on && q.text != null && q.text.Contains(word) && q.clip.Contains(q.r.center); var hit = GUI.Out.LastOrDefault(q => q.kind == "button" && Is(q)); if (hit.text == null) hit = GUI.Out.LastOrDefault(Is); if (word.StartsWith("@")) { var at = word.Substring(1).Split(',').Select(Num).ToArray(); Touch((float)at[0], (float)at[1], dt); return; } if (hit.text == null) { Console.WriteLine("no button «" + word + "»; there are: " + string.Join(" | ", GUI.Out.Where(q => q.kind == "button").Select(q => q.text?.Replace("\n", "/")))); return; }
         Engine.Gui(EventType.MouseDown, hit.r.center); Engine.Gui(EventType.MouseUp, hit.r.center); for (float t = 0; t < .5f; t += dt) Step(dt);
+    }
+    static void On(string word, float dt)
+    {
+        var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var L = v.Land; double bd = 1e9; float px = 0, py = 0;
+        for (int c = 0; c < L.N; c++)
+        {
+            int k = L.Obj[c]; if (k == 0 || v.Lands.Hidden(c) || !(word == "#tree" ? k == Flora.T_TREE : word == "#rock" ? k == Flora.T_BOULDER : word == "#bush" ? k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY : k >= 10)) continue;
+            double x = c % L.W + .5, z = c / L.W + .5; var p = Camera.main.WorldToScreenPoint(LandView.ToWorld(x + TerraMath.Wdx(x, z), L.CurY[c] + PlaceCard.Up(k), z + TerraMath.Wdz(x, z))); if (p.z <= 0) continue;
+            double d = Math.Pow(p.x - Screen.width / 2, 2) + Math.Pow(p.y - Screen.height / 2, 2); if (d < bd) { bd = d; px = p.x; py = Screen.height - p.y; }
+        }
+        if (bd > 1e8) { Console.WriteLine("none: " + word); return; } Touch(px, py, .03f); Console.WriteLine($"touched at {(int)px},{(int)py}: " + (v.PickedCell >= 0 ? "the cell of " + L.Obj[v.PickedCell] : v.Touch.K >= 0 ? v.Notebook.List[v.Touch.K].n : v.Picked != null ? "a resident" : typeof(EarthTool).GetField("selB", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>()) is Building b ? "the building " + b.T : "nothing"));
     }
     // step U721: points all over the picture are asked for what is under them, then what was wanted is touched as a finger would
     static void See(string key, float dt)

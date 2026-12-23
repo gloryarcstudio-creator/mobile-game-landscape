@@ -1,0 +1,43 @@
+// Step U722: what the card of a touched tree, boulder, bush or decoration says in the campaign, and what can be done with it at once: have it cleared by a resident, move
+// it, put one more of it, take it away. The page has a mode and a tool for each of these, which have to be found first.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class PlaceCard
+    {
+        public enum Do { Mark, Unmark, Move, More, Remove }
+        public struct Act { public Do What; public string Text; public bool First; }
+
+        public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there
+        public readonly List<Act> Acts = new List<Act>();
+
+        // what is on the cell, or null: nothing
+        public static PlaceCard Of(int c, LandShape land, Folk folk, Decor decor, Construction town)
+        {
+            int k = land.Obj[c]; if (k == 0) return null; var p = new PlaceCard();
+            if (k >= 10)
+            {
+                if (decor == null || !decor.ByT.TryGetValue(k, out var d)) return null;
+                p.Name = d.name; p.Line = d.desc; p.Pic = d.k; string back = d.rare ? "Если убрать, вернётся в запас." : "Если убрать, вернётся: " + Low(Decor.CostText(d)) + ".";
+                p.Note = (Decor.ByHouse(c, land, town.List) ? "Уют +1: рядом стоит дом. " : "Уюта не добавляет: рядом нет дома. ") + back;
+                p.Add(Do.Move, "Переставить", true); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
+            }
+            if (k == Flora.T_ORCHARD || k == Flora.T_FRUIT) { p.Name = "Старая яблоня"; p.Line = k == Flora.T_FRUIT ? "Яблоки созрели: собиратели придут за ними." : "Яблоки поспеют позже."; p.Note = "Старый сад не рубят."; return p; }
+            if (k == Flora.T_ARCH) { p.Name = "Арка старого сада"; p.Line = "Осталась от прежних жителей."; p.Note = "Старый сад не трогают."; return p; }
+            bool tree = k == Flora.T_TREE, rock = k == Flora.T_BOULDER, marked = folk.Mark[c] != 0; string res = tree ? "wood" : rock ? "stone" : "food"; int have = town.Stock.Get(res), cap = town.StoreCap();
+            p.Name = tree ? "Дерево" : rock ? "Валун" : k == Flora.T_BUSH ? "Ягодный куст" : "Куст без ягод";
+            if (marked) p.Line = folk.Reserved.Contains(c) ? "Житель уже занялся этим местом." : folk.FreeFolk() == 0 ? "Отмечено, но свободных жителей нет: освободите кого-нибудь от работы." : "Отмечено: свободный житель скоро придёт.";
+            else p.Line = tree ? "Житель срубит его и принесёт дерево: +" + Folk.GAIN_TREE + "." : rock ? "Житель расколет его и принесёт камень: +" + Folk.GAIN_ROCK + "." : k == Flora.T_BUSH ? "Собиратели берут здесь еду. Когда ягод нет, они поспевают снова." : "Ягоды скоро поспеют снова.";
+            p.Note = (have >= cap ? "Склад полон: " : "На складе: ") + (tree ? "дерево " : rock ? "камень " : "еда ") + have + " из " + cap + ". Место освободится для стройки.";
+            if (marked) p.Add(Do.Unmark, "Снять отметку"); else p.Add(Do.Mark, tree ? "Срубить" : rock ? "Расколоть" : "Убрать куст", tree || rock); return p;
+        }
+
+        static string Low(string s) => s.ToLowerInvariant().Replace(" · ", ", ");
+        void Add(Do what, string text, bool first = false) => Acts.Add(new Act { What = what, Text = text, First = first });
+
+        // where the thing of a cell is touched: a tree by its crown
+        public static double Up(int k) => k == Flora.T_TREE || k == Flora.T_ORCHARD || k == Flora.T_FRUIT ? .6 : k >= 10 ? .3 : .15;
+    }
+}

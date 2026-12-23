@@ -192,7 +192,7 @@ namespace TerraMir.Core
             if (k < 10 || !ByT.TryGetValue(k, out var d)) return false;
             Unseat?.Invoke(c);
             land.Obj[c] = 0; land.ObjVersion++;
-            Stock.Wood += d.wood; Stock.Stone += d.stone;
+            Stock.Wood += d.wood; Stock.Stone += d.stone; if (land.ArtRevision >= 455) Stock.Planks += d.planks;   // step U722: the page forgets the planks
             if (d.rare) RareN[d.k] = Rare(d.k) + 1;   // a rare one goes back to the store
             Toast?.Invoke(d.rare ? RARE_BACK : "Убрано, ресурсы вернулись", false);
             return true;
@@ -245,6 +245,11 @@ namespace TerraMir.Core
             Link(1, 0, false); Link(-1, 0, false); Link(0, 1, false); Link(0, -1, false);
             if (!any) { Link(1, 0, true); Link(-1, 0, true); }
             return r;
+        }
+
+        public static bool ByHouse(int c, LandShape land, List<Building> list)   // step U722: whether it counts there
+        {
+            int i = c % land.W, j = c / land.W; foreach (var b in list) if (b.T == "house" && b.Done && i >= b.I - 3 && i <= b.I + 4 && j >= b.J - 3 && j <= b.J + 4) return true; return false;
         }
 
         // comfort(): every decoration within the box i-3..i+4, j-3..j+4 of a finished house counts once

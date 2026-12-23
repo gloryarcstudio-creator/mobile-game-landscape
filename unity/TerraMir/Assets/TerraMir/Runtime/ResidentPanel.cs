@@ -24,14 +24,14 @@ namespace TerraMir
             if (hit == SHUT) { View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); } else if (hit >= 0) { rcardNext = 0; Do(c.Acts[hit], f, k, h); }
         }
 
-        // a card with a picture on the left (or a mark where there is none), a name, two texts and faceActs for buttons: which one was pressed, −1: none
+        // a card with a picture on the left (or a mark where there is none; null: no place for one), a name, two texts and faceActs for buttons: which one was pressed, −1: none
         const int SHUT = -2; readonly List<(string text, bool first)> faceActs = new List<(string, bool)>();
         int FaceCard(float u, float left, float right, float gap, ref float above, Texture tex, string mark, string name, string line, string note)
         {
-            CardStyles(u); float pad = 8 * u, pic = 64 * u, cb = 40 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, tw = left + bw - tx - pad - cb - gap, inner = bw - 2 * pad;
-            float lh = bcardLine.CalcHeight(new GUIContent(line), tw), nh = note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(note), tw), body = Mathf.Max(pic, 22 * u + lh + nh), x = 0; int rows = 1; foreach (var a in faceActs) { float w = Mathf.Min(inner, W(a.text)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
+            CardStyles(u); float pad = 8 * u, pic = mark == null ? 0 : 64 * u, cb = 40 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + (pic > 0 ? pad + pic : 4 * u) + 10 * u, tw = left + bw - tx - pad - cb - gap, inner = bw - 2 * pad;
+            float lh = bcardLine.CalcHeight(new GUIContent(line), tw), nh = note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(note), tw), body = Mathf.Max(pic, 24 * u + lh + nh), x = 0; int rows = 1; foreach (var a in faceActs) { float w = Mathf.Min(inner, W(a.text)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
             float bh = pad + body + 4 * u + rows * (40 * u + gap) - gap + pad, by = above - bh, y = by + pad - 1 * u; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box); var face = new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic);
-            if (tex != null) GUI.DrawTexture(face, tex); else if (mark != "") { GUI.Box(face, GUIContent.none, hintStyle); GUI.Label(face, mark, faceMark); }
+            if (tex != null) GUI.DrawTexture(face, tex); else if (!string.IsNullOrEmpty(mark)) { GUI.Box(face, GUIContent.none, hintStyle); GUI.Label(face, mark, faceMark); }
             labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), name, labelBold); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), line, bcardLine); if (nh > 0) GUI.Label(new Rect(tx, y + lh, tw, nh), note, bcardNote);
             int hit = -1; if (Button(new Rect(left + bw - pad - cb, by + pad, cb, 40 * u), "×", false)) return SHUT;
             x = 0; y = by + pad + body + 4 * u;

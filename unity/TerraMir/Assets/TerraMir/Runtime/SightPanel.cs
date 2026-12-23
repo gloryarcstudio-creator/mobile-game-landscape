@@ -15,8 +15,8 @@ namespace TerraMir
             var t = View.Touch; if (t == null || earthMode || clearMode || buildMode || View.Photo) return; t.OnGlass = OnGlass; t.Answer = Touched; t.Press(screen.x / U, screen.y / U);
         }
 
-        // and lifted, with no resident and no child there: an animal opens its card, or else the building beside it
-        void TapSight(Building beside) { touchedB = beside; View.Touch.Tap(beside != null); }
+        // and lifted, with no resident and no child there: an animal opens its card, or else the building beside it or what stands on the cell
+        void TapSight(Building beside, int c) { touchedB = beside; touchedC = c; View.Touch.Tap(beside != null); }
 
         double[] OnGlass(double x, double y, double z)
         {
@@ -27,7 +27,7 @@ namespace TerraMir
         void Touched(bool found)
         {
             if (earthMode || clearMode || buildMode || View.Picked != null || View.PickedKid != null) { View.Touch.Close(); return; }   // something else was begun in the meantime
-            if (!found) { View.Touch.Close(); selB = touchedB; return; }
+            ClosePlace(); if (!found) { View.Touch.Close(); selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); } return; }
             SoundView.Now?.Sounds.Tap(); selB = null; if (Rig.Follow != null) Rig.FollowOn(null); int k = View.Touch.K; touchNew = View.Notebook.When[k] < 0; View.Notebook.Mark(k, false);
         }
 
@@ -45,7 +45,7 @@ namespace TerraMir
 
         bool CloseSight()
         {
-            var t = View.Touch; if (t == null || t.K < 0) return false; if (Rig.Follow == t) Rig.FollowOn(null); t.Close(); if (!bookOpen && AlbumView.Now != null) AlbumView.Now.Forget(); return true;
+            if (ClosePlace()) return true; var t = View.Touch; if (t == null || t.K < 0) return false; if (Rig.Follow == t) Rig.FollowOn(null); t.Close(); if (!bookOpen && AlbumView.Now != null) AlbumView.Now.Forget(); return true;
         }
 
         // the page of one entry in the notebook

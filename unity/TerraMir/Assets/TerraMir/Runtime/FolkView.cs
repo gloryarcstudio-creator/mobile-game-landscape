@@ -244,7 +244,9 @@ namespace TerraMir
         Mesh ring; Material ringMat;
         void DrawPicked()
         {
-            var f = View.Picked; var h = f == null ? View.PickedKid : null; if (f == null && (h == null || !h.Shown)) return;
+            var f = View.Picked; var h = f == null ? View.PickedKid : null; int c = View.PickedCell;
+            if (f == null && h == null && c >= 0 && View.Decor.Lifted < 0) { double cx = c % View.Land.W + .5, cz = c / View.Land.W + .5; Ring(cx + TerraMath.Wdx(cx, cz), System.Math.Max(View.Land.CurY[c], LandShape.WATER), cz + TerraMath.Wdz(cx, cz), .42f); return; }   // step U722
+            if (f == null && (h == null || !h.Shown)) return;
             double x, y, z; float size = f != null ? .26f : .2f;
             if (f != null) { Folk.Drawn(f, out x, out _, out z); y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; }
             else { x = h.X + h.Wx; z = h.Z + h.Wz; y = System.Math.Min(h.Gy, h.Y); }

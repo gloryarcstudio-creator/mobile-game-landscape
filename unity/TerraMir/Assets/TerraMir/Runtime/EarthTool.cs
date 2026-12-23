@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U721";
+        public const string Cycle = "U722";
 
         public LandView View;
         public CameraRig Rig;
@@ -954,6 +954,7 @@ namespace TerraMir
             if (bridgeMode && !locked) { BridgeDown(pos); return; }
             if (stairMode && !locked) { StairDown(pos); return; }
             if (moveMode && !locked && DragStart(pos)) return;   // step U43
+            if (carry >= 0 && !locked && !earthMode && Carry(pos)) return;   // step U722
             PressSight(pos);   // step U721
             if (!earthMode || locked) return;
             Works.SaveCheckpoint();
@@ -991,7 +992,7 @@ namespace TerraMir
                 stStroke = false;
                 return;
             }
-            if (View.Decor.Lifted >= 0) { View.Decor.Drop(normal); return; }   // dragEnd (step U43)
+            if (View.Decor.Lifted >= 0) { Dropped(normal); return; }   // dragEnd (step U43)
             if (moveMode) { if (normal && moved < 9) Toast(View.Decor.AnyPlaced() ? Decor.MOVE_TAP : Decor.MOVE_NONE, false); return; }
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
@@ -1138,7 +1139,7 @@ namespace TerraMir
             }
             if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; return; }
             View.Picked = null; View.PickedKid = null; Rig.FollowOn(null);
-            if (View.Touch != null && (kb < 0 || bb > 12 * U * 12 * U)) { TapSight(kb >= 0 ? View.Sites.List[kb] : null); return; }   // step U721: SightPanel
+            if (View.Touch != null && (kb < 0 || bb > 12 * U * 12 * U)) { int pc = PlaceNear(screen, out float pd); if (pd > bb) pc = -1; TapSight(kb >= 0 && pc < 0 ? View.Sites.List[kb] : null, pc); return; }   // steps U721, U722: SightPanel, PlacePanel
             selB = kb >= 0 ? View.Sites.List[kb] : null;
         }
 
@@ -1536,7 +1537,7 @@ namespace TerraMir
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
-            if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
+            if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawPlace(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
             if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) DrawBuildingCard(u, left, right, gap, ref above);   // step U712
             else if (selB != null && !earthMode && !clearMode && !buildMode)
             {

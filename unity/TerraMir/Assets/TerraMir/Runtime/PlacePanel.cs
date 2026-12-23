@@ -1,0 +1,64 @@
+// Step U722: a touch on a tree, a boulder, a bush or a decoration opens its card (Core/PlaceCard). A decoration to be moved is put where the next touch falls, or drawn
+// there by the finger.
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed partial class EarthTool
+    {
+        const float PLACE = 24; const string CARRY = "Коснитесь нового места или ведите украшение пальцем. Это бесплатно.";
+        int touchedC = -1, carry = -1; PlaceCard pcard; int pcardOf = -1; float pcardNext;
+
+        // the thing on a cell nearest to the finger, or −1; d: how far, px²
+        int PlaceNear(Vector2 screen, out float d)
+        {
+            int best = -1; float bd = PLACE * U * PLACE * U; var land = View.Land;
+            for (int c = 0; c < land.N; c++)
+            {
+                int k = land.Obj[c]; if (k == 0 || View.Lands.Hidden(c)) continue; double x = c % land.W + .5, z = c / land.W + .5;
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x + TerraMath.Wdx(x, z), land.CurY[c] + PlaceCard.Up(k), z + TerraMath.Wdz(x, z))); if (p.z <= 0) continue;
+                float q = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (q < bd) { bd = q; best = c; }
+            }
+            d = bd; return best;
+        }
+
+        void DrawPlace(float u, float left, float right, float gap, ref float above)
+        {
+            int c = View.PickedCell; if (c < 0) return;
+            if (selB != null || View.Picked != null || View.PickedKid != null || View.Touch != null && View.Touch.K >= 0 || earthMode || clearMode || buildMode) { ClosePlace(); return; }
+            if (pcardOf != c || Event.current.type == EventType.Layout && Time.unscaledTime >= pcardNext) { pcardOf = c; pcardNext = Time.unscaledTime + .4f; var now = View.Decor.Lifted == c ? pcard : PlaceCard.Of(c, View.Land, View.Folk, View.Decor, View.Sites); if (now == null) { ClosePlace(); return; } pcard = now; }
+            if (pcard == null) return;
+            var p = pcard; bool moving = carry == c; faceActs.Clear(); if (moving) faceActs.Add(("Не переставлять", false)); else foreach (var a in p.Acts) faceActs.Add((a.Text, a.First));
+            int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(p.Pic) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note);
+            if (hit == SHUT) ClosePlace(); else if (moving && hit >= 0) carry = -1; else if (hit >= 0) Do(p.Acts[hit].What, c);
+        }
+
+        void Do(PlaceCard.Do what, int c)
+        {
+            pcardNext = 0;
+            switch (what)
+            {
+                case PlaceCard.Do.Mark: case PlaceCard.Do.Unmark: SoundView.Now?.Sounds.Tap(); View.Folk.ToggleMark(c); break;
+                case PlaceCard.Do.Move: carry = c; break;
+                case PlaceCard.Do.Remove: if (View.Decor.Remove(c)) { ClosePlace(); View.SaveNow(); } break;
+                case PlaceCard.Do.More:
+                    string k = pcard.Pic; ClosePlace(); SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false); buildTab = BuildTab.Paths; decorKind = k; break;
+            }
+        }
+
+        // the finger is put down while a decoration waits to be moved: it is lifted to the finger, wherever it stood
+        bool Carry(Vector2 pos)
+        {
+            if (carry < 0 || View.PickedCell != carry || !View.Decor.Lift(carry)) { carry = -1; return false; } dragOff = Vector2.zero; DragMove(pos); return true;
+        }
+
+        // and lifted: the card stays with it on its new place
+        void Dropped(bool normal)
+        {
+            int to = View.Decor.Over; bool done = View.Decor.Drop(normal); if (carry < 0) return; pcardNext = 0; if (!done) return; carry = -1; View.PickedCell = to; View.SaveNow();
+        }
+
+        bool ClosePlace() { bool was = View.PickedCell >= 0; View.PickedCell = pcardOf = carry = -1; pcard = null; return was; }
+    }
+}
