@@ -86,5 +86,24 @@ namespace TerraMir.Tests
             // CHIMNEY h_stilt1 (-.377, 1.88, -.2071) turned a quarter: x + z, z - x
             Near(new[] { 16.0315 - .2071, 1.2 + 1.88, 14.0881 + .377 }, src[0], 1e-4, "the stilt house's chimney top");
         }
+
+        // step U723: the nearest chimneys smoke steadily, by turns
+        [Test]
+        public void TheNearestSmokeSteadily()
+        {
+            for (int k = 0; k < 9; k++) sites.List.Add(new Building { T = "house", I = 10 + k % 5 * 3, J = 10 + k / 5 * 3, Done = true, Prog = 1, Lvl = 1, Style = "cottage" }); sites.IndexBuildings();
+            double eve = 1, cx = 13, cz = 12; ch.Steady = true; ch.CamX = () => cx; ch.CamZ = () => cz; ch.Eve = () => eve; var six = ch.Burning().Select(q => q[0] + "/" + q[2]).ToList();
+            Assert.AreEqual(9, ch.Sources().Count); Assert.AreEqual(Chimneys.AT_ONCE, six.Count, "the nearest six in the evening"); Assert.Less(System.Math.Abs(ch.Burning()[0][0] - cx), 2.5);
+            for (int k = 0; k < 1000; k++) ch.Update(.021); Assert.That(ch.Puffs, Is.InRange(280, 302), "each a puff every .42 s in 21 s");
+            eve = 0; int some = 0, times = 0; for (int i = 0; i < 40; i++) for (double t = 0; t < 3000; t += 150) { times++; if (Chimneys.Burns(i, 7, t)) some++; } Assert.That(some / (double)times, Is.InRange(.45, .75), "by day a part of them");
+            cx = 200; Assert.IsEmpty(ch.Burning(), "none near"); int was = ch.Puffs; for (int k = 0; k < 100; k++) ch.Update(.021); Assert.AreEqual(was, ch.Puffs);
+        }
+
+        [Test]
+        public void SoftSmokeThins()
+        {
+            Assert.AreEqual(0, Smoke.Thin(0), 1e-12); Assert.AreEqual(0, Smoke.Thin(1), 1e-12); Assert.Greater(Smoke.Thin(.2), .75); Assert.Less(Smoke.Thin(.9), .2); Assert.Greater(Smoke.Wide(1), Smoke.Wide(0));
+            var many = new Smoke(110); for (int k = 0; k < 110; k++) many.At(k, 0, 0, 3); Assert.AreEqual(110, many.List.Count(p => p.A < p.L));
+        }
     }
 }

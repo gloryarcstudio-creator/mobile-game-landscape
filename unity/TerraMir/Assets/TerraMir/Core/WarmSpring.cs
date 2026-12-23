@@ -40,6 +40,7 @@ namespace TerraMir.Core
         public int NPuff, NBubble;
         public readonly double[] PoolAt = new double[4];
         public readonly double[][] PuffAt = new double[N][], BubbleAt = new double[7][];
+        public readonly double[] Part = new double[N], Whole = new double[N];   // as in SmokingHill (step U723)
         readonly LandShape land; readonly Lands lands;
 
         public WarmSpring(LandShape land, Lands lands, int seed = 414)
@@ -155,7 +156,7 @@ namespace TerraMir.Core
             {
                 double f = p.Age / p.L, r = (p.R0 + (p.R1 - p.R0) * Math.Sqrt(f)) * (1 - TerraMath.SStep(.8, 1, f)) * kk;
                 if (r < .01) continue;
-                var o = PuffAt[n++]; o[0] = px + p.Dx; o[1] = y + .06 + p.Y + .03 * Math.Sin(t * 1.3 + p.Ph) * m; o[2] = pz + p.Dz; o[3] = r; o[4] = r * .85; o[5] = r;
+                Part[n] = f; Whole[n] = p.R0 + (p.R1 - p.R0) * Math.Sqrt(f); var o = PuffAt[n++]; o[0] = px + p.Dx; o[1] = y + .06 + p.Y + .03 * Math.Sin(t * 1.3 + p.Ph) * m; o[2] = pz + p.Dz; o[3] = r; o[4] = r * .85; o[5] = r;
                 mh = Math.Max(mh, p.Y);
             }
             NPuff = n; MaxH = Math.Max(MaxH, mh);

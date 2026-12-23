@@ -47,9 +47,32 @@ namespace TerraMir.Core
             return src;
         }
 
+        // Step U723: with soft smoke a puff now and then from any roof looks like a stray cloud. So the chimneys nearest to where the player looks smoke steadily, by
+        // turns, and not all of them: a stove burns for a while and rests for a while; in the evening all burn. Off: the page's way.
+        public bool Steady; public Func<double> CamX, CamZ, Eve = () => 0;
+        public const int AT_ONCE = 6; public const double EACH = .42, NEAR = 24, BURNS = 150;
+        readonly List<double[]> burning = new List<double[]>(); int turn; double clock;
+        public static bool Burns(int i, int j, double clock) => TerraMath.Hash(i * 3 + 1, j * 5 + (int)(clock / BURNS + TerraMath.Hash(j, i)) * 7) < .6;
+
+        // the chimneys that smoke now, the nearest first
+        public List<double[]> Burning()
+        {
+            burning.Clear(); double cx = CamX(), cz = CamZ(); bool all = Eve() > .3;
+            foreach (var q in Sources()) if ((q[0] - cx) * (q[0] - cx) + (q[2] - cz) * (q[2] - cz) < NEAR * NEAR && (all || Burns((int)q[0], (int)q[2], clock))) burning.Add(q);
+            burning.Sort((a, b) => ((a[0] - cx) * (a[0] - cx) + (a[2] - cz) * (a[2] - cz)).CompareTo((b[0] - cx) * (b[0] - cx) + (b[2] - cz) * (b[2] - cz)));
+            if (burning.Count > AT_ONCE) burning.RemoveRange(AT_ONCE, burning.Count - AT_ONCE); return burning;
+        }
+
+        void Smoulder(double dt)
+        {
+            clock += dt; if ((smokeT -= dt) > 0) return; smokeT += EACH / AT_ONCE; if (smokeT < 0) smokeT = 0; if (turn == 0) Burning();
+            if (turn < burning.Count) { var q = burning[turn]; Smoke?.At(q[0] + (rnd.NextDouble() - .5) * .05, q[1] + .02, q[2] + (rnd.NextDouble() - .5) * .05, 3 + rnd.NextDouble() * 1.2); Puffs++; } turn = (turn + 1) % AT_ONCE;
+        }
+
         // updateSmoke: a puff from one chimney every .3 s
         public void Update(double dt)
         {
+            if (Steady) { Smoulder(dt); return; }
             if ((smokeT -= dt) > 0) return;
             smokeT = EVERY;
             var s = Sources();

@@ -37,6 +37,7 @@ namespace TerraMir.Core
         // at GlowAt [x, y, z, width, height, depth] with its opacity GlowA
         public int NPuff; public bool GlowShown; public double GlowA;
         public readonly double[][] At = new double[N][], Col = new double[N][];
+        public readonly double[] Part = new double[N], Whole = new double[N];   // step U723: which part of its life a drawn puff has behind it; its size before it shrinks away
         public readonly double[] GlowAt = new double[6];
         readonly LandShape land; readonly Lands lands;
 
@@ -105,7 +106,7 @@ namespace TerraMir.Core
                 double y = y0 + p.Y + .08 * Math.Sin(t * .9 + p.Ph) * m;
                 var o = At[n]; o[0] = p.X + TerraMath.Wdx(p.X, p.Z); o[1] = y; o[2] = p.Z + TerraMath.Wdz(p.X, p.Z); o[3] = r; o[4] = r * .82; o[5] = r;
                 double gr = Math.Min(.86, p.G + .2 * f); var c = Col[n]; c[0] = gr; c[1] = gr * .985; c[2] = gr * .965;
-                n++; mh = Math.Max(mh, p.Y); if (p.Big) dk++;
+                Part[n] = f; Whole[n] = p.R0 + (p.R1 - p.R0) * Math.Sqrt(f); n++; mh = Math.Max(mh, p.Y); if (p.Big) dk++;
             }
             NPuff = n; MaxH = Math.Max(MaxH, mh); Dark = dk;
             double gl = TerraMath.SStep(.25, .75, Eve()) * kk;

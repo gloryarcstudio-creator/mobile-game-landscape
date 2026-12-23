@@ -46,6 +46,7 @@ namespace TerraMir.Core
         public readonly double[] RimAt = new double[6];
         public int NCol, NDrop, NSteam;
         public readonly double[][] ColAt = new double[NC][], DropAt = new double[ND][], SteamAt = new double[NS][];
+        public readonly double[] Part = new double[NS], Whole = new double[NS];   // the steam's, as in SmokingHill (step U723)
         readonly LandShape land; readonly Lands lands;
 
         public Geyser(LandShape land, Lands lands, int seed = 380)
@@ -216,7 +217,7 @@ namespace TerraMir.Core
             foreach (var p in Smoke)
             {
                 double u = p.T / p.Life, r = (p.R0 + (p.R1 - p.R0) * Math.Min(1, u * 1.6)) * Math.Min(1, (1 - u) / .35) * k;
-                var o = SteamAt[n++]; o[0] = p.X + wx; o[1] = p.Y; o[2] = p.Z + wz; o[3] = r;
+                Part[n] = u; Whole[n] = p.R0 + (p.R1 - p.R0) * Math.Min(1, u * 1.6); var o = SteamAt[n++]; o[0] = p.X + wx; o[1] = p.Y; o[2] = p.Z + wz; o[3] = r;
             }
             NSteam = n; MaxS = Math.Max(MaxS, n);
         }

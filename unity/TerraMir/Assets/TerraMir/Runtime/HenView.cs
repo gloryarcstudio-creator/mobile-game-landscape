@@ -4285,12 +4285,14 @@ namespace TerraMir
 
         // updateVlk412's drawing: the puffs a little flat, each in its grey (linear, SmoothTint), and at dusk the orange glow in the
         // crater (see-through, its opacity from the hill). No shadows cast, as in the prototype
+        SmokeView smokeView; bool Fluffy { get { if (smokeView == null) smokeView = View.GetComponent<SmokeView>(); return smokeView != null && smokeView.Softens; } }   // step U723: smoke and steam are soft
         void HillSmoke()
         {
             var vl = View.SmokingHill;
             if (vl == null || vlkPuffMesh == null || vlkGlowMesh == null || mzvMat == null) return;
             vl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (vl.NPuff > 0)
+            if (Fluffy) for (int k = 0; k < vl.NPuff; k++) { var o = vl.At[k]; var c = vl.Col[k]; smokeView.Soft(o[0], o[1], o[2], vl.Whole[k], vl.Part[k], new Color((float)c[0], (float)c[1], (float)c[2]), .85f * (float)vl.K, k); }   // step U723
+            else if (vl.NPuff > 0)
             {
                 for (int k = 0; k < vl.NPuff; k++)
                 {
@@ -4342,7 +4344,8 @@ namespace TerraMir
                 var o = tk.PoolAt;
                 Draws.One(tklPoolMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            if (tk.NPuff > 0)
+            if (Fluffy) for (int k = 0; k < tk.NPuff; k++) { var o = tk.PuffAt[k]; smokeView.Soft(o[0], o[1], o[2], tk.Whole[k], tk.Part[k], Color.white, .5f * (float)tk.K, k + 5); }
+            else if (tk.NPuff > 0)
             {
                 for (int k = 0; k < tk.NPuff; k++) { var o = tk.PuffAt[k]; tklSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
                 Draws.Instanced(tklSteamMesh, 0, tklSteamMat != null ? tklSteamMat : mat, tklSM, tk.NPuff, null, ShadowCastingMode.Off, false);
@@ -7873,6 +7876,7 @@ namespace TerraMir
                 geyDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(s, s * 1.5f, s));
             }
             if (gy.NDrop > 0) Draws.Instanced(geyDropMesh, 0, mat, geyDM, gy.NDrop, null, ShadowCastingMode.Off, true);
+            if (Fluffy) { for (int k = 0; k < gy.NSteam; k++) { var o = gy.SteamAt[k]; smokeView.Soft(o[0], o[1], o[2], gy.Whole[k], gy.Part[k], Color.white, .8f, k + 9); } return; }
             for (int k = 0; k < gy.NSteam; k++)
             {
                 var o = gy.SteamAt[k]; float s = (float)o[3];

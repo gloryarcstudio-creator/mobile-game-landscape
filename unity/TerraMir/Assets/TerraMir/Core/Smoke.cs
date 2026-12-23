@@ -11,16 +11,16 @@ namespace TerraMir.Core
 
         public sealed class Puff { public double A = 9, L = 1, X, Y, Z; }   // its age and life, where it is
 
-        public readonly Puff[] List = new Puff[SMOKE_N];
+        public readonly Puff[] List;
         public Wind Wind;
         int next;                                        // smokeI
 
-        public Smoke() { for (int k = 0; k < SMOKE_N; k++) List[k] = new Puff(); }
+        public Smoke(int most = SMOKE_N) { List = new Puff[most]; for (int k = 0; k < most; k++) List[k] = new Puff(); }   // step U723: more where chimneys smoke steadily
 
         // smokeAt(x, y, z, l): the oldest puff starts again here
         public void At(double x, double y, double z, double l = 2.2)
         {
-            var p = List[next = (next + 1) % SMOKE_N];
+            var p = List[next = (next + 1) % List.Length];
             p.A = 0; p.L = l; p.X = x; p.Y = y; p.Z = z;
         }
 
@@ -34,6 +34,10 @@ namespace TerraMir.Core
                 p.A += dt; p.Y += dt * .34; p.X += dt * (.03 + Math.Sin(a) * s * .22); p.Z += dt * Math.Cos(a) * s * .22;
             }
         }
+
+        // step U723: soft smoke does not shrink at the end, it thins away: its opacity at the part u of its life, and its size
+        public static double Thin(double u) => u >= 1 ? 0 : Math.Min(1, u * 7) * Math.Pow(1 - u, .9);
+        public static double Wide(double u) => .65 + u * 2.3;
 
         // how big a puff is drawn: growing, then shrinking away at the end of its life (0: gone)
         public static double Scale(Puff p)
