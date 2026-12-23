@@ -20,6 +20,7 @@ namespace TerraMir
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat;
+        const double FINE = .5;                       // how much smaller their boards and stones are than a building's
         Mesh ring;
         int objSeen = -1, groundSeen = -1;
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -41,6 +42,10 @@ namespace TerraMir
                 if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
             }
             foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;
+            var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
+            if (clad == null) return;
+            mat = new Material(clad) { mainTexture = art.Surface.mainTexture, enableInstancing = true };
+            foreach (var k in kinds.Values) { SiteView.Clad(k.Mesh, gamma, FINE); if (k.Whole != k.Mesh) SiteView.Clad(k.Whole, gamma, FINE); }
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>

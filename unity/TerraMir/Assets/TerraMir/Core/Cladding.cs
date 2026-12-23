@@ -17,20 +17,23 @@ namespace TerraMir.Core
             new Stuff { Col = 3, Row = 0, Size = .9, Strength = .62 }, new Stuff { Col = 5, Row = 0, Size = 1.1, Strength = .7 },   // stone painted over, as a lighthouse is; linen
         };
 
-        // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across
-        public static int Of(double r, double g, double b, double up, double wide, double high)
+        // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across; little: a decoration, whose green is a
+        // tree's crown and whose white is paper or linen (step U695)
+        public static int Of(double r, double g, double b, double up, double wide, double high, bool little = false)
         {
             double big = Math.Max(wide, high), small = Math.Min(wide, high); if (big < .2 || small < .065) return NONE;
             double v = Math.Max(r, Math.Max(g, b)), d = v - Math.Min(r, Math.Min(g, b)), s = v > 0 ? d / v : 0, h = d <= 0 ? 0 : v == r ? 60 * ((g - b) / d) : v == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (h < 0) h += 360;
             bool wood = h >= 4 && h <= 46 && s > .27 && v < (h < 18 ? .7 : .92), straw = h > 38 && h < 64 && s > .46 && v > .7, leaf = h >= 62 && h <= 118 && s > .42, grey = s < .2 && v < .82, warm = h > 25 && h < 80;
+            if (little) { if (h >= 62 && h <= 172 && s > .25) return LEAVES; if (s < .14 && v > .72) return NONE; }
             if (up < -.25) return NONE;
-            if (up > .93) return straw ? THATCH : leaf ? big > 1.3 ? NONE : LEAVES : wood && !(big > 1.8 && v > .6) ? BOARDS : s < .36 && v < .8 ? FLAGS : NONE;
-            if (up > .2) return straw ? THATCH : leaf ? LEAVES : s < .24 && v > .8 ? NONE : grey && (warm || s < .05) ? FLAGS : wood && (v > .75 || small < .3 || s > .6 && h > 20) ? BOARDS : TILES;   // sawn boards, steps and ramps
+            if (up > .93) return straw ? THATCH : leaf ? big > 1.3 ? NONE : LEAVES : wood && !(big > 1.8 && v > .6) ? BOARDS : s < .36 && (v < .8 || !little && warm && s > .12 && v < .92 && big > .5) ? FLAGS : NONE;
+            if (up > .2) return straw ? THATCH : leaf ? LEAVES : s < .3 && v > .75 && warm ? NONE : grey && (warm || s < .05) ? FLAGS : wood && (v > .75 || small < .3 || s > .6 && h > 20) ? BOARDS : TILES;   // sawn boards, steps and ramps
             return straw ? THATCH : leaf ? LEAVES : wood ? BOARDS : grey && s < .12 ? STONE : h > 170 && h < 230 && s < .3 ? SIDING : h > 230 && h < 330 || s > .35 && !(h < 18 && v < .82) ? CLOTH : s < .12 || h < 18 && s > .5 ? PAINTED : PLASTER;
         }
 
-        // the face of three points (x, y, z each, y up): what it is faced with, and where its corners lie on the picture, in tiles; uv: six numbers
-        public static int Face(double[] p, double r, double g, double b, double[] uv)
+        // the face of three points (x, y, z each, y up): what it is faced with, and where its corners lie on the picture, in tiles; uv: six numbers; fine:
+        // how much smaller the thing is than a building (step U695: the decorations, .5), and the boards and stones of it with it
+        public static int Face(double[] p, double r, double g, double b, double[] uv, double fine = 1)
         {
             double ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.Sqrt(nx * nx + ny * ny + nz * nz);
             Array.Clear(uv, 0, 6); if (l < 1e-9) return NONE; nx /= l; ny /= l; nz /= l;
@@ -38,7 +41,7 @@ namespace TerraMir.Core
             double tx = nz, tz = -nx, t = Math.Sqrt(tx * tx + tz * tz); if (t < .3) { tx = 1; tz = 0; double q = nx * tx; tx -= q * nx; double ty0 = -q * ny; tz -= q * nz; t = Math.Sqrt(tx * tx + tz * tz + ty0 * ty0); }
             tx /= t; tz /= t; double cx = ny * tz, cy = nz * tx - nx * tz, cz = -ny * tx; if (cy < 0) { cx = -cx; cy = -cy; cz = -cz; }
             double u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (int k = 0; k < 3; k++) { double u = p[k * 3] * tx + p[k * 3 + 2] * tz, v = p[k * 3] * cx + p[k * 3 + 1] * cy + p[k * 3 + 2] * cz; uv[k * 2] = u; uv[k * 2 + 1] = v; u0 = Math.Min(u0, u); u1 = Math.Max(u1, u); v0 = Math.Min(v0, v); v1 = Math.Max(v1, v); }
-            int what = Of(r, g, b, ny, u1 - u0, v1 - v0); double size = STUFF[what].Size; for (int k = 0; k < 6; k++) uv[k] = uv[k] / size + 8; return what;
+            int what = Of(r, g, b, ny, (u1 - u0) / fine, (v1 - v0) / fine, fine < 1); double size = STUFF[what].Size * fine; for (int k = 0; k < 6; k++) uv[k] = uv[k] / size + 8; return what;
         }
     }
 }

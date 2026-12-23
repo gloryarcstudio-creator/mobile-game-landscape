@@ -29,6 +29,15 @@ namespace TerraMir.Tests
             for (int k = 1; k < Cladding.STUFF.Length; k++) { var s = Cladding.STUFF[k]; Assert.That(s.Col, Is.InRange(0, 7)); Assert.That(s.Row, Is.InRange(0, 3)); Assert.That(s.Size, Is.InRange(.3, 2)); Assert.That(s.Strength, Is.InRange(.1, 1)); }
         }
 
+        // a decoration is smaller, and so are its boards and stones; its greens are crowns, its whites paper and linen (step U695)
+        [TestCase(0x3f8f4a, .4, Cladding.LEAVES)] [TestCase(0x2f7f4f, -.5, Cladding.LEAVES)] [TestCase(0x8a5a34, 0, Cladding.BOARDS)] [TestCase(0xc84f38, .7, Cladding.TILES)] [TestCase(0xe2b23a, .6, Cladding.THATCH)] [TestCase(0xf2efe8, .3, Cladding.NONE)] [TestCase(0x9a9a96, 0, Cladding.STONE)]
+        public void ADecorationIsFaced(int rgb, double up, int want)
+        {
+            double r = (rgb >> 16 & 255) / 255.0, g = (rgb >> 8 & 255) / 255.0, b = (rgb & 255) / 255.0; Assert.AreEqual(want, Cladding.Of(r, g, b, up, .6, .5, true));
+            double q = Math.Sqrt(1 - up * up); double[] At(double x, double y) => new[] { x, y * q, -y * up }; var uv = new double[6]; var p = At(0, 0).Concat(At(.4, 0)).Concat(At(.4, .3)).ToArray();
+            Assert.AreEqual(want, Cladding.Face(p, r, g, b, uv, .5)); if (want != Cladding.NONE) Assert.AreEqual(.4 / (.5 * Cladding.STUFF[want].Size), Math.Abs(uv[2] - uv[0]), 1e-9);
+        }
+
         // the two triangles of a wall or a roof agree where they meet, the picture is level and upright, and as large as it should be
         [TestCase(0, 0, 1, 0, 1, 0)] [TestCase(1, 0, 0, 0, 1, 0)] [TestCase(-.6, 0, -.8, 0, 1, 0)] [TestCase(0, .6, .8, 0, .8, -.6)] [TestCase(.8, .6, 0, -.6, .8, 0)]
         public void ThePictureLiesStraight(double nx, double ny, double nz, double ux, double uy, double uz)
