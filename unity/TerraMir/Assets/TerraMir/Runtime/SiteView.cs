@@ -118,7 +118,8 @@ namespace TerraMir
                     prefix = zone=="jungle" ? "palm_" : zone=="rock" ? "pass_" : zone=="snow" ? "snow_" : "";
                     houseBiomes[c] = prefix;
                 }
-                if (prefix.Length>0) return "bld_" + prefix + (lvl>=2 ? "large" : "small");
+                if (prefix.Length>0) return prefix=="palm_" ? (lvl>=2 ? "bld_palm_large" : "bld_palm_small") : prefix=="pass_" ? (lvl>=2 ? "bld_pass_large" : "bld_pass_small")
+                    : lvl>=2 ? "bld_snow_large" : "bld_snow_small";
             }
             return Construction.MeshName(t, i, j, lvl, style);
         }

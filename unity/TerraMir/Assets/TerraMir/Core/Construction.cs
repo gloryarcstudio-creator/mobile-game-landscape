@@ -398,20 +398,21 @@ namespace TerraMir.Core
         public bool Navigable(int c) => Land.Heights[c] <= 1 && Land.BridgeAt[c] == 0 && Land.Bld[c] == 0 && !Lands.Hidden(c) && !(Works.Op != null && Works.Op.Cells.ContainsKey(c));
 
         // openWater(c0): the water at c0 is not a small closed pond: it reaches near the map's edge or 40 cells
+        readonly List<int> pond = new List<int>();
         public bool OpenWater(int c0)
         {
-            var seen = new HashSet<int> { c0 }; var q = new List<int> { c0 };
+            var q = pond; q.Clear(); q.Add(c0);   // step U675: the same list each time (the pier's boat asks in every frame); it never grows past 43
             for (int h = 0; h < q.Count; h++)
             {
                 int c = q[h], i = c % Land.W, j = c / Land.W;
-                if (i <= 1 || j <= 1 || i >= Land.W - 2 || j >= Land.H - 2 || seen.Count >= 40) return true;
+                if (i <= 1 || j <= 1 || i >= Land.W - 2 || j >= Land.H - 2 || q.Count >= 40) return true;
                 for (int d = 0; d < 4; d++)
                 {
                     int ni = i + DX[d], nj = j + DZ[d];
                     if (!Land.Inb(ni, nj)) continue;
                     int nc = Land.Idx(ni, nj);
-                    if (seen.Contains(nc) || !Navigable(nc)) continue;
-                    seen.Add(nc); q.Add(nc);
+                    if (q.Contains(nc) || !Navigable(nc)) continue;
+                    q.Add(nc);
                 }
             }
             return false;
@@ -852,6 +853,8 @@ namespace TerraMir.Core
         public void TickClocks()
         {
             if (!Campaign.Active) return;
+            bool running = false; foreach (var b in List) if (!b.Done && !b.Ruin && b.BuildSince > 0) { running = true; break; }
+            if (!running) return;   // step U675: nothing new in memory while no site is at work
             long now = NowSeconds();
             var due = List.FindAll(b => !b.Done && !b.Ruin && b.BuildSince > 0 && ClockProg(b, now) >= 1);
             foreach (var b in List.ToArray())
@@ -1210,6 +1213,12 @@ namespace TerraMir.Core
         // geoFor(b), as a name in meshes.json: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded
         // workplace (step U16)
         public static string MeshName(string t, int i, int j, int lvl = 1, string style = null)
+        {
+            var key = (t, style, lvl >= 2, t == "house" ? HouseVariant(i, j) : 0);   // step U675: asked for every building in every frame, so each name is put together once
+            return meshNames.TryGetValue(key, out string n) ? n : meshNames[key] = NewMeshName(t, i, j, lvl, style);
+        }
+        static readonly Dictionary<(string, string, bool, int), string> meshNames = new Dictionary<(string, string, bool, int), string>();
+        static string NewMeshName(string t, int i, int j, int lvl, string style)
         {
             if (t != "house" && Designs.TryGetValue(t, out var d)) return HouseMesh(d.Style, d.Level, 0);   // a design's outline: GEO[k] = GEO['bay_' + style + level] (v0)
             return t == "house" ? HouseMesh(style, lvl, HouseVariant(i, j)) : "bld_" + t + (lvl >= 2 ? "2" : "");

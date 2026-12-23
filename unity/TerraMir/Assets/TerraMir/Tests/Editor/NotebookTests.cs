@@ -96,6 +96,21 @@ namespace TerraMir.Tests
             Assert.IsFalse(rig.folk.ChronKeys.Contains(Notebook.TEN));
         }
 
+        // step U675: many at once: four names and how many more; one more than four is simply named
+        [Test]
+        public void ManyAtOnce()
+        {
+            foreach (int n in new[] { 4, 5, 6, 9 })
+            {
+                var list = new Sight[12]; for (int k = 0; k < 12; k++) list[k] = new Sight { k = "s" + k, n = "Птица" + k, h = "Там", m = new[] { "m" + k } };
+                var said = new List<string>(); var b = Book(new SightSet { groups = new[] { "Поле" }, list = list }, out _, said); b.Opens = () => true; b.Update(.1); said.Clear();
+                for (int k = 0; k < n; k++) b.Mark(k);
+                for (int k = 0; k < 100; k++) b.Update(.1);
+                string names = "птица0, птица1, птица2, птица3" + (n == 5 ? ", птица4" : n > 5 ? " и ещё " + (n - 4) : "");
+                CollectionAssert.AreEqual(new[] { "Новые наблюдения: " + names + ". В блокноте " + n + " из 12" }, said);
+            }
+        }
+
         [Test]
         public void TheSave()
         {

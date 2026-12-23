@@ -17,7 +17,7 @@ namespace TerraMir.Core
         protected abstract bool Settle(Goer g);        // it has come: false when there is nothing to do here any more
         public override bool Start(bool any) => false;
         public override bool Takes(int c) => Goers.Exists(g => g.C == c);
-        protected Goer Of(Folk.Person f) => Goers.Find(g => g.F == f);
+        protected Goer Of(Folk.Person f) { foreach (var g in Goers) if (g.F == f) return g; return null; }
         // nobody rests on the cell or goes to it
         protected bool Empty(int c) => !Takes(c) && !(folk.Resting.TryGetValue(c, out int n) && n > 0);
 

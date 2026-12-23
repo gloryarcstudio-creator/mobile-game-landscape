@@ -39,9 +39,14 @@ namespace TerraMir.Core
         public bool FestivalHeld;
         public bool Active => town.Land.ArtRevision >= 455;
         public int Slots => 2*Stage;
-        public int Used => town.List.FindAll(b=>Venue(b.T)!=null).Count;
+        public int Used {get{int n=0;foreach(var b in town.List)if(Venue(b.T)!=null)n++;return n;}}
         public IslandCampaign(Construction sites) {town=sites;}
-        public static FestivalVenue Venue(string key) => Array.Find(Venues, v=>v.Key==key);
+        // step U675: asked for every building in every frame, so without a search that leaves garbage behind
+        public static FestivalVenue Venue(string key)
+        {
+            if(key!=null) foreach(var v in Venues) if(v.Key==key) return v;
+            return null;
+        }
         public string NextGoal
         {
             get {
@@ -135,7 +140,7 @@ namespace TerraMir.Core
             return (int)Math.Min(3,(now-b.VenueSince)/(v.Minutes*60));
         }
         // step U458: leisure places whose till holds three festivals and earns nothing more until collected
-        public int FullVenues(long now) => town.List.FindAll(b=>Batches(b,now)>=3).Count;
+        public int FullVenues(long now){int n=0;foreach(var b in town.List)if(Batches(b,now)>=3)n++;return n;}
         // step U464: what the leisure tills earned while the game was closed, and the note shown on return
         public int Waiting(long now){int sum=0;foreach(var b in town.List){var v=Venue(b.T);if(v!=null)sum+=Batches(b,now)*v.Coins*b.Lvl;}return sum;}
         // step U494: «1 ч 25 мин» once the settlement has an hour behind it

@@ -162,11 +162,12 @@ namespace TerraMir.Core
             if (news.Count == 0) { Folk.ChronOnce(ALL); Toast?.Invoke("Блокнот наблюдений заполнен: замечены все птицы, звери и события долины", 5.2f); return; }
             var names = new List<string>();
             foreach (int k in news) names.Add(Small(List[k].n));
-            news.Clear();
-            Toast?.Invoke((names.Count > 1 ? "Новые наблюдения: " : "Новое наблюдение: ") + string.Join(", ", names) + ". В блокноте " + Count + " из " + List.Length, 4.2f);
+            news.Clear(); int more = names.Count > TELL + 1 ? names.Count - TELL : 0; if (more > 0) names.RemoveRange(TELL, more);   // step U675: a new screen of animals could name thirty at once
+            Toast?.Invoke((names.Count > 1 ? "Новые наблюдения: " : "Новое наблюдение: ") + string.Join(", ", names) + (more > 0 ? " и ещё " + more : "") + ". В блокноте " + Count + " из " + List.Length, 4.2f);
             Tone?.Invoke(1568, .12, .018, "sine", 0, 0); Tone?.Invoke(2093, .16, .014, "sine", 0, .1);
         }
 
+        public const int TELL = 4;                     // so many names in a message, or one more
         static string Small(string n) => n.StartsWith(KUPALA) ? n : char.ToLowerInvariant(n[0]) + n.Substring(1);
 
         public const string HELP = "Чтобы заметить птицу, зверя или событие, приблизьте к нему камеру, пока оно на экране. Подсказки говорят, где и когда искать.";

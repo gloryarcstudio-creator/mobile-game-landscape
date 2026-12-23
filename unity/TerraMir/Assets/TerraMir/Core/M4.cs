@@ -5,21 +5,60 @@ namespace TerraMir.Core
 {
     public static class M4
     {
-        public static double[] T(double x, double y, double z) => new double[] { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1 };
-        public static double[] S(double x, double y, double z) => new double[] { x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1 };
-        public static double[] RX(double a) { double c = Math.Cos(a), s = Math.Sin(a); return new double[] { 1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1 }; }
-        public static double[] RY(double a) { double c = Math.Cos(a), s = Math.Sin(a); return new double[] { c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1 }; }
-        public static double[] RZ(double a) { double c = Math.Cos(a), s = Math.Sin(a); return new double[] { c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 }; }
-
-        public static double[] Mul(double[] a, double[] b)
+        // One simple step of a product (step U675): a shift, a scale or a turn about an axis, kept as its numbers, so that Mul makes one new array
+        // however many steps it has; before, each step was an array too and the games' scenes left a hundred kilobytes behind in a frame. It is
+        // a matrix (double[]) wherever one is asked for, and a matrix can stand as a step.
+        public readonly struct Turn
         {
-            var r = new double[16];
-            for (int c = 0; c < 4; c++)
+            readonly int kind; readonly double x, y, z; readonly double[] m;   // 0 a matrix, 1 shift, 2 scale, 3–5 a turn about x, y, z: x its cosine, y its sine
+            internal Turn(int kind, double x, double y, double z) { this.kind = kind; this.x = x; this.y = y; this.z = z; m = null; }
+            Turn(double[] m) { kind = 0; x = y = z = 0; this.m = m; }
+            public static implicit operator Turn(double[] m) => new Turn(m);
+            public static implicit operator double[](Turn t) { if (t.kind == 0) return t.m; var r = new double[16]; t.Write(r); return r; }
+
+            internal void Write(double[] r)
+            {
+                if (kind == 0) { Array.Copy(m, r, 16); return; }
+                r[0] = r[5] = r[10] = r[15] = 1; r[1] = r[2] = r[3] = r[4] = r[6] = r[7] = r[8] = r[9] = r[11] = r[12] = r[13] = r[14] = 0;
+                switch (kind)
+                {
+                    case 1: r[12] = x; r[13] = y; r[14] = z; break;
+                    case 2: r[0] = x; r[5] = y; r[10] = z; break;
+                    case 3: r[5] = r[10] = x; r[6] = y; r[9] = -y; break;
+                    case 4: r[0] = r[10] = x; r[2] = -y; r[8] = y; break;
+                    default: r[0] = r[5] = x; r[1] = y; r[4] = -y; break;
+                }
+            }
+            // r becomes r times this: each row of the product needs only the same row of r
+            internal void After(double[] r)
+            {
                 for (int q = 0; q < 4; q++)
-                    r[c * 4 + q] = a[q] * b[c * 4] + a[4 + q] * b[c * 4 + 1] + a[8 + q] * b[c * 4 + 2] + a[12 + q] * b[c * 4 + 3];
-            return r;
+                {
+                    double a = r[q], b = r[4 + q], c = r[8 + q], d = r[12 + q];
+                    switch (kind)
+                    {
+                        case 0: for (int k = 0; k < 16; k += 4) r[k + q] = a * m[k] + b * m[k + 1] + c * m[k + 2] + d * m[k + 3]; break;
+                        case 1: r[12 + q] = a * x + b * y + c * z + d; break;
+                        case 2: r[q] = a * x; r[4 + q] = b * y; r[8 + q] = c * z; break;
+                        case 3: r[4 + q] = b * x + c * y; r[8 + q] = b * -y + c * x; break;
+                        case 4: r[q] = a * x + c * -y; r[8 + q] = a * y + c * x; break;
+                        default: r[q] = a * x + b * y; r[4 + q] = a * -y + b * x; break;
+                    }
+                }
+            }
         }
-        public static double[] Mul(double[] a, params double[][] b) { foreach (var m in b) a = Mul(a, m); return a; }
+        public static Turn T(double x, double y, double z) => new Turn(1, x, y, z);
+        public static Turn S(double x, double y, double z) => new Turn(2, x, y, z);
+        public static Turn RX(double a) => new Turn(3, Math.Cos(a), Math.Sin(a), 0);
+        public static Turn RY(double a) => new Turn(4, Math.Cos(a), Math.Sin(a), 0);
+        public static Turn RZ(double a) => new Turn(5, Math.Cos(a), Math.Sin(a), 0);
+
+        public static double[] Mul(in Turn a, in Turn b) { var r = new double[16]; a.Write(r); b.After(r); return r; }
+        public static double[] Mul(in Turn a, in Turn b, in Turn c) { var r = Mul(a, b); c.After(r); return r; }
+        public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d) { var r = Mul(a, b); c.After(r); d.After(r); return r; }
+        public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d, in Turn e) { var r = Mul(a, b, c, d); e.After(r); return r; }
+        public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d, in Turn e, in Turn f) { var r = Mul(a, b, c, d); e.After(r); f.After(r); return r; }
+        public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d, in Turn e, in Turn f, params Turn[] more) { var r = Mul(a, b, c, d, e, f); foreach (var g in more) g.After(r); return r; }
 
         // Object3D with rotation.order 'XYZ': at x, y, z, turned (a, b, c), scaled s; into r where it is given (step U669: nothing new each frame)
         public static double[] Xyz(double x, double y, double z, double a, double b, double c, double s = 1, double[] r = null)

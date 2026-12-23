@@ -139,9 +139,9 @@ namespace TerraMir
             float t = Time.time;
             var pos = LandView.ToWorld(x + TerraMath.Wdx(x, z), LandShape.WATER + .04 + Mathf.Sin(t * 2) * .025, z + TerraMath.Wdz(x, z));
             var rot = Quaternion.Euler(0, -(float)(angle * Mathf.Rad2Deg), Mathf.Sin(t * 1.3f) * .028f * Mathf.Rad2Deg);
-            foreach (var go in new[] { boat, crates })
+            for (int k = 0; k < 2; k++)
             {
-                if (go == null) continue;
+                var go = k == 0 ? boat : crates; if (go == null) continue;
                 go.transform.SetPositionAndRotation(pos, rot);
                 go.transform.localScale = Vector3.one * boatScale;
             }

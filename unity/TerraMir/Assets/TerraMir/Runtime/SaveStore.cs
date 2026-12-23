@@ -10,7 +10,8 @@ namespace TerraMir
 {
     public static class SaveStore
     {
-        public static string FilePath => Path.Combine(Application.persistentDataPath, "terramir-u449-save.json");
+        static string path;                            // asked from Unity once, on the main thread, by Read: Write may run beside the game (step U675)
+        public static string FilePath => path ??= Path.Combine(Application.persistentDataPath, "terramir-u449-save.json");
 
         // the saved game: null with ok = true when there is none, null with ok = false when it cannot be read
         public static SaveData Read(out bool ok)

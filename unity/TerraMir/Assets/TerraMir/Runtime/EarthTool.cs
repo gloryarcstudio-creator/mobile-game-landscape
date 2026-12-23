@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U674";
+        public const string Cycle = "U675";
 
         public LandView View;
         public CameraRig Rig;
@@ -1182,7 +1182,13 @@ namespace TerraMir
             sideStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleRight, wordWrap = false };   // .item .c
         }
 
-        float W(string text) { var t = new GUIContent(text); return Mathf.Max(64 * U, Mathf.Max(btn.CalcSize(t).x, btnOn.CalcSize(t).x) + 4 * U); }   // the pressed look is bold
+        readonly Dictionary<string, float> wide = new Dictionary<string, float>(); float wideU;   // step U675: each text is measured once
+        float W(string text)
+        {
+            if (wideU != U || wide.Count > 300) { wide.Clear(); wideU = U; }
+            if (wide.TryGetValue(text, out float w)) return w;
+            var t = new GUIContent(text); return wide[text] = Mathf.Max(64 * U, Mathf.Max(btn.CalcSize(t).x, btnOn.CalcSize(t).x) + 4 * U);   // the pressed look is bold
+        }
 
         bool Button(Rect r, string text, bool on = false, bool enabled = true)
         {
@@ -1192,6 +1198,11 @@ namespace TerraMir
             GUI.enabled = was; if (hit) SoundView.Now?.Sounds.Tap();   // step U628
             return hit;
         }
+
+        // step U675: the till's button and the next-step card, kept for a quarter of a second
+        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked; GUIContent cardText; Vector2 cardSize;
+
+        static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" };
 
         void OnGUI()
         {
@@ -1213,8 +1224,11 @@ namespace TerraMir
             { OpenCampaign(0); stocksOpen = settingsOpen = false; }
             if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab
             {
-                int tillCoins = View.Sites.Campaign.Waiting(View.Sites.NowSeconds());
-                string tillText = (View.Sites.Campaign.FullVenues(View.Sites.NowSeconds()) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
+                if (Time.unscaledTime >= tillNext)   // step U675: four times a second is enough
+                {
+                    tillNext = Time.unscaledTime + .25f; long nowS = View.Sites.NowSeconds(); tillCoins = View.Sites.Campaign.Waiting(nowS);
+                    tillText = (View.Sites.Campaign.FullVenues(nowS) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
+                }
                 if (tillCoins > 0 && Button(new Rect(left+278*u, top, W(tillText), 42*u), tillText))
                 { OpenCampaign(1); stocksOpen = settingsOpen = false; }
                 if (View.Sites.OutputBoosted)   // step U502: the double-output hour shows on the top bar and opens the store sheet
@@ -1372,20 +1386,24 @@ namespace TerraMir
             // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
             if (!Placing && Works.Op == null)
             {
-                Guide.Card(Works, View.Sites, out string tl, out string tt);
-                bool asked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
-                if (asked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
-                string tx = "<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>";
-                var tc = new GUIContent(tx);
-                float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
-                var tr = new Rect(left, top + 50 * u, tw, Mathf.Max(48 * u, taskStyle.CalcHeight(tc, tw)));
+                if (Time.unscaledTime >= cardNext || cardU != u || cardWide != right - left)   // step U675: written anew four times a second, not in every frame
+                {
+                    cardNext = Time.unscaledTime + .25f; cardU = u; cardWide = right - left;
+                    Guide.Card(Works, View.Sites, out string tl, out string tt);
+                    cardAsked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
+                    if (cardAsked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
+                    cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>");
+                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
+                    cardSize = new Vector2(tw, Mathf.Max(48 * u, taskStyle.CalcHeight(cardText, tw)));
+                }
+                var tr = new Rect(left, top + 50 * u, cardSize.x, cardSize.y);
                 drawn.Add(tr);
-                if (GUI.Button(tr, tc, taskStyle)) { if (asked) ShowWish(); else NextStep(); return; }
+                if (GUI.Button(tr, cardText, taskStyle)) { cardNext = 0; if (cardAsked && View.Wishes.Now != null) ShowWish(); else NextStep(); return; }
             }
 
             // bottom row: modes, then the earth tools
             float x = left, y = bottom - h;
-            string[] modes = { "Осмотр", "Земля", "Убрать", "Стройка" };
+            var modes = MODES;
             int now = earthMode ? 1 : clearMode ? 2 : buildMode ? 3 : 0;
             for (int k = 0; k < modes.Length; k++)
             {

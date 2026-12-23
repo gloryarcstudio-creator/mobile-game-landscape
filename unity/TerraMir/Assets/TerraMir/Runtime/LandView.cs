@@ -1539,7 +1539,7 @@ namespace TerraMir
                 if(chapterCheck>=.5){chapterCheck=0;Sites.Campaign.Advance();}
             }
             // the prototype checked every 5 s and saved when something had changed
-            if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveNow(); }
+            if ((saveT += Time.unscaledDeltaTime) > 5) { saveT = 0; SaveSoon(); }
         }
 
         // ra and so: the rare decorations in the store and the ship's offer while it sails in or waits (step U91)
@@ -1574,9 +1574,26 @@ namespace TerraMir
             Lands.Found=Lands.FoundC=Lands.FoundD=true;
         }
 
-        public void SaveNow()
+        // what the player has done is written at once; the save every five seconds is put together here and written beside the game, so that
+        // the picture does not stop for the phone's storage (step U675)
+        public void SaveNow() { Saved(); var data = Snapshot(); if (data != null) Keep(data); }
+        void SaveSoon()
         {
-            if (saveOff || Folk == null) return;
+            if (saving != null && !saving.IsCompleted) return;
+            var data = Snapshot(); if (data != null) saving = System.Threading.Tasks.Task.Run(() => Keep(data));
+        }
+        System.Threading.Tasks.Task saving;
+        void Saved() { try { saving?.Wait(); } catch (System.Exception e) { Debug.LogWarning("TerraMir: " + e.Message); } saving = null; }   // the one being written has to end first
+        void Keep(SaveData data)
+        {
+            string json = JsonUtility.ToJson(data);
+            if (json == lastSave) return;
+            if (SaveStore.Write(json)) lastSave = json;
+        }
+
+        SaveData Snapshot()
+        {
+            if (saveOff || Folk == null) return null;
             var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
             data.charter=Voyage!=null && Voyage.SaveK>0 && Voyage.Charter;
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
@@ -1585,9 +1602,7 @@ namespace TerraMir
             Notebook?.Save(data);                                          // step U642
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
-            string json = JsonUtility.ToJson(data);
-            if (json == lastSave) return;
-            if (SaveStore.Write(json)) lastSave = json;
+            return data;
         }
 
         void OnApplicationPause(bool paused) { if (paused) SaveNow(); }   // the page was hidden
@@ -1597,7 +1612,7 @@ namespace TerraMir
         public void NewWorld()
         {
             if (artPreview) { Debug.Log("U455: остановите осмотр перед созданием новой игры."); return; }
-            saveOff = true;
+            saveOff = true; Saved();
             SaveStore.Delete();
             PendingToast = "Мир создан заново";
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
