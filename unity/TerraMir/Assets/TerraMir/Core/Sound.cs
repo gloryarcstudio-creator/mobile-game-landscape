@@ -38,6 +38,7 @@ namespace TerraMir.Core
         public void Done() { T(523, .2, .1, "triangle"); T(659, .2, .1, "triangle", 0, .11); T(784, .34, .1, "triangle", 0, .22); }
         public void Hello() { T(587, .14, .07, "sine"); T(880, .2, .07, "sine", 0, .12); }
         public void Found() { double[] f = { 523, 659, 784, 1047, 1319 }; for (int i = 0; i < f.Length; i++) T(f[i], .45, .09, "triangle", 0, i * .13); }
+        public void Fanfare() { double[] f = { 784, 988, 1175, 1568 }; for (int i = 0; i < f.Length; i++) T(f[i], .5, .05, "sine", 0, .55 + i * .16); }   // startFest (step U636)
         public void Wish() { double[] f = { 1175, 1568, 2093 }; for (int i = 0; i < f.Length; i++) T(f[i], .6, .045, "sine", 0, i * .12); }   // starTap
         public void Cricket() { double b = 4000 + Rand() * 600; int n = 3 + (int)(Rand() * 4); for (int i = 0; i < n; i++) T(b, .03, .009, "sine", b * 1.015, i * .052); }
         public void Bird() { double b = 2300 + Rand() * 900; for (int i = 0; i < 2 + (int)(Rand() * 3); i++) T(b, .07, .018, "sine", b * 1.25, i * .11); }   // the page draws anew each time round

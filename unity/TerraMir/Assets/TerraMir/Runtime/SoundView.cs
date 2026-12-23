@@ -42,7 +42,7 @@ namespace TerraMir
         void Events()
         {
             View.Works.Dug += (k, gift) => Sounds.Ok(); View.Folk.Gained += (f, what, n) => Sounds.Coin(); View.Sites.Finished += b => Sounds.Done();
-            View.Folk.Journal.Toast += msg => Sounds.Done(); View.Folk.Journal.GoalReached += msg => Sounds.Hello(); View.Discovery.Toast += msg => Sounds.Found();
+            View.Folk.Journal.Toast += msg => Sounds.Done(); View.Folk.Journal.GoalReached += msg => Sounds.Hello(); View.Discovery.Toast += msg => Sounds.Found(); View.Folk.Fanfare += Sounds.Fanfare;
             View.Bridges.Toast += (msg, bad) => { if (!bad) Sounds.Pop(); }; View.Stairs.Toast += (msg, bad) => { if (!bad) Sounds.Pop(); }; View.Ship.Toast += (msg, bad) => { if (!bad) Sounds.Hello(); };
         }
 
@@ -67,7 +67,7 @@ namespace TerraMir
                 v.Archery, v.BedWatering, v.Bittern, v.Bubbles, v.FirePits, v.FishRacks, v.Gazebo, v.Gorodki, v.IceCream, v.Inn, v.Kids, v.MarketDay, v.Nets, v.NHall, v.Pastimes, v.Puppets, v.Rides,
                 v.RingToss, v.Rowing, v.Smithy, v.Stage, v.Story, v.Strides, v.Sweep, v.Tables, v.TightRope, v.Tops, v.Waterwheel, v.Weaving, v.Windmill, v.Workbench,
                 // the dusk's birds and beasts, the southern shores, the raft and the moon in the shadow (step U635)
-                v.Badger, v.Capybaras, v.Chafers, v.FlyingFish, v.Glider, v.Goldfinch, v.LogRaft, v.Lotuses, v.LunarEclipse, v.Lynx, v.Mantas, v.Octopus, v.Rheas, v.SunShower, v.Surf, v.Swifts, v.Woodcock
+                v.Badger, v.Capybaras, v.Chafers, v.FlyingFish, v.Glider, v.Goldfinch, v.LogRaft, v.Lotuses, v.LunarEclipse, v.Lynx, v.Mantas, v.Octopus, v.Rheas, v.Salute, v.SunShower, v.Surf, v.Swifts, v.Woodcock
             })
             {
                 if (a == null) continue;

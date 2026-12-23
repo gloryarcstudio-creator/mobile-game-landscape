@@ -81,6 +81,8 @@ namespace TerraMir
             evening.View = view; evening.Sun = sun; evening.Cam = cam; evening.Rig = rig;
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;
+            var salute = view.gameObject.AddComponent<SaluteView>();     // step U636: the salute over the hall
+            salute.View = view; salute.Cam = cam;
             var pastimes = view.gameObject.AddComponent<PastimeView>();  // step U51: the axes and the telescopes
             pastimes.View = view;
             var tables = view.gameObject.AddComponent<TableView>();      // step U52: the checkers and the samovar

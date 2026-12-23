@@ -407,12 +407,13 @@ namespace TerraMir.Core
         // ---------- the festival by the hall (step U28) ----------
 
         public double FestT;   // festT: seconds the festival still lasts
+        public event Action Fanfare;   // a festival begins (step U636: four notes)
 
         // startFest(sec): the festival lasts at least sec seconds; free idle residents set off soon
         public void StartFest(double sec = 12)
         {
             if (Sites == null || Sites.Hall == null) return;
-            FestT = Math.Max(FestT, sec);
+            FestT = Math.Max(FestT, sec); Fanfare?.Invoke();
             foreach (var f in People)
                 if (f.Role == null && f.State == "idle" && !f.Rest && f.CarryR == null) f.Wait = Math.Min(f.Wait, .2 + R() * 1.2);
         }

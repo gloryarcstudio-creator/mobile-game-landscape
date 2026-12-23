@@ -49,6 +49,7 @@ namespace TerraMir
         public HeatLightning HeatLightning { get; private set; }   // step U541: heat lightning on warm evenings
         public Thunderstorm Thunderstorm { get; private set; }     // step U542: the summer thunderstorm's bolts
         public Balloon Balloon { get; private set; }               // step U543: the hot-air balloon
+        public Salute Salute { get; private set; }                 // step U636: the salute over the hall
         public Sailboat Sailboat { get; private set; }             // step U544: the sailing boat
         public MoonPath MoonPath { get; private set; }             // step U545: the moon path on the sea
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
@@ -836,6 +837,7 @@ namespace TerraMir
                 Eve = () => EveningView.Eve, WeatherK = () => Weather.K, Wind = Tables.Wind,
                 CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce
             };   // step U543
+            Salute = new Salute { Eve = () => EveningView.Eve, Fest = () => Folk.FestT, RainK = () => Weather.IsRain ? Weather.K : 0, ChronOnce = Folk.ChronOnce };   // step U636
             Sailboat = new Sailboat(Land, Sites, Dolphins)
             {
                 Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Wind = Tables.Wind,
