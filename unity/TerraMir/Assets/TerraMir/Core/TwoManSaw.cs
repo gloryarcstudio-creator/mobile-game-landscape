@@ -18,7 +18,6 @@ namespace TerraMir.Core
         protected override string Hook => "saw2";
         public int Cuts;
         public double From = -.4, To = .4, Till, Grit;   // PL.xl, PL.xr: the log's ends; PL.bt: how long the pile stays; PL.sd: to the next sawdust
-        public Action<double, double, double, double, double, double, double, double, int> Chip;   // a bit of sawdust: x, y, z, its speed, life, size and colour (Core/Clods)
         public readonly Part Horse, Log, Chocks, Saw;
 
         public TwoManSaw(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 152) : base(land, lands, sites, folk, seed)
@@ -74,7 +73,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 2; q++)
             {
                 double a = Rand() * 6.28, sp = .05 + Rand() * .1, up = .1 + Rand() * .2, life = .5 + Rand() * .3, size = .1 + Rand() * .08;
-                Chip?.Invoke(x, y, z, Math.Cos(a) * sp, up, Math.Sin(a) * sp, life, size, DUST);
+                Clod?.Invoke(x, y, z, Math.Cos(a) * sp, up, Math.Sin(a) * sp, life, size, DUST);
             }
         }
 

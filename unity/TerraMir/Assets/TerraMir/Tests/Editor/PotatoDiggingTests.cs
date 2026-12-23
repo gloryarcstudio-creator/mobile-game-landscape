@@ -22,7 +22,7 @@ namespace TerraMir.Tests
                 if (++q == 530) s.Age = 149.8; if (s.St != "home" || s.Arr || ++walked != 20) return;
                 int c = s.F.Path[s.F.Path.Count - 1]; Assert.AreEqual(997, c, "where the basket goes"); s.F.X = c % rig.land.W + .5; s.F.Z = c / rig.land.W + .5; s.F.Path = null; Assert.IsTrue(s.Arrive(s.F));
             };
-            s.Chip = (x, y, z, vx, vy, vz, life, size, colour) => clods += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
+            s.Clod = (x, y, z, vx, vy, vz, life, size, colour) => clods += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
             rig.Run(s, Rows, 601, 4, 440, 20, () => new double[] { System.Array.IndexOf(PotatoDigging.STATES, s.St), s.Cool, s.St == "off" || s.St == "left" || s.St == "home" ? 0 : s.U, s.Hill, s.Dug, s.Picked, s.Age, s.Said ? 1 : 0, clods }, 19, 1067, 2);
             rig.Heard(24, 0, 6300, 4500, 1.62, 0.18, 0, 48);
             Assert.AreEqual(1, rig.says, "told once, near the view");

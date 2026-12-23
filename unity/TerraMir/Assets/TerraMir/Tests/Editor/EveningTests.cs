@@ -108,5 +108,15 @@ namespace TerraMir.Tests
             Assert.AreEqual(.15, Evening.BeamOpacity(.5), 1e-12);
             Assert.AreEqual(7, Evening.BeamYaw(10), 1e-12);
         }
+
+        [Test]
+        public void TheObservatoryLensGlowsOnceRestored()   // step U668
+        {
+            var o = sites.List.First(b => b.T == "obs");
+            Assert.IsNull(Evening.Lens(sites, land, 1), "a ruin"); o.Ruin = false; o.Done = true;
+            Assert.IsNull(Evening.Lens(sites, land, .05), "not yet");
+            var m = Evening.Origin(land, o.I, o.J); Near(new[] { m[0], m[1] + 1.84, m[2] + .6 }, Evening.Lens(sites, land, .5), 1e-9, "at the end of the telescope");
+            Assert.AreEqual(.375, Evening.LensOpacity(.5, 0), 1e-12); Assert.AreEqual(.5, Evening.LensOpacity(.5, System.Math.PI / 2 / 1.7), 1e-12);
+        }
     }
 }

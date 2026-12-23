@@ -70,6 +70,17 @@ namespace TerraMir.Core
         public Action<double, double, double, double, double> Rustle;
         protected void Beep(double f, double dur, double vol, string wave, double to = 0, double delay = 0) => Tone?.Invoke(f, dur, vol, wave, to, delay);
         protected void Hiss(double f, double to, double dur, double vol, double q = 3) => Rustle?.Invoke(f, to, dur, vol, q);
+        // a clod of earth, a chip of wood (step U664): x, y, z, its speed, how long it flies, its size and colour (Core/Clods)
+        public Action<double, double, double, double, double, double, double, double, int> Clod;
+        const int SOIL = 0x6b4a30;
+        // soilPuff and vkPuff: n clods of earth from a point; each pair: at least, and up to so much more
+        protected void Soil(double x, double y, double z, int n, double sp, double spMore, double up, double upMore, double life, double lifeMore, double size, double sizeMore)
+        {
+            for (int q = 0; q < n; q++)
+            {
+                double a = Rand() * 6.28, v = sp + Rand() * spMore, vy = up + Rand() * upMore, l = life + Rand() * lifeMore, s = size + Rand() * sizeMore; Clod?.Invoke(x, y, z, Math.Cos(a) * v, vy, Math.Sin(a) * v, l, s, SOIL);
+            }
+        }
         protected bool Due(double at, double dt) => U > at - 1e-9 && U - dt <= at - 1e-9;   // the stage's clock has just come to a time
 
         // the scene

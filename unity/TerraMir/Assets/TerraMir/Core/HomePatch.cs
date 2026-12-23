@@ -68,16 +68,6 @@ namespace TerraMir.Core
         protected double[] Tool(Folk.Person f, double ahead, double tip, double tilt, double roll) =>
             M4.Mul(M4.T(f.X + TerraMath.Wdx(f.X, f.Z), land.StandY(f.X, f.Z), f.Z + TerraMath.Wdz(f.X, f.Z)), M4.RY(Ry), M4.T(-.08, tip, .17 + ahead), M4.RX(tilt), M4.RY(roll));
 
-        public Action<double, double, double, double, double, double, double, double, int> Chip;   // a clod: x, y, z, its speed, life, size and colour (Core/Clods)
-        const int SOIL = 0x6b4a30;
-        // vkPuff: three clods of earth
-        protected void Puff(double x, double y, double z)
-        {
-            for (int q = 0; q < 3; q++)
-            {
-                double a = Rand() * 6.28, sp = .08 + Rand() * .14, up = .3 + Rand() * .4, life = .35 + Rand() * .2, size = .14 + Rand() * .1;
-                Chip?.Invoke(x, y, z, Math.Cos(a) * sp, up, Math.Sin(a) * sp, life, size, SOIL);
-            }
-        }
+        protected void Puff(double x, double y, double z) => Soil(x, y, z, 3, .08, .14, .3, .4, .35, .2, .14, .1);   // vkPuff
     }
 }

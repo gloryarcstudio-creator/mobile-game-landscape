@@ -16,7 +16,7 @@ namespace TerraMir.Tests
             var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 });
             var s = new WoodSplitter(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 215); double chips = 0; int q = -1; rig.Each = () => { if (++q == 500) s.Age = 199.9; };
-            s.Chip = (x, y, z, vx, vy, vz, life, size, colour) => chips += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
+            s.Clod = (x, y, z, vx, vy, vz, life, size, colour) => chips += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
             double H(int k) => System.Array.IndexOf(new[] { "none", "fly", "ground", "toss", "stack" }, s.Halves[k].St);
             rig.Run(s, Rows, 561, 5, 380, 5, () => new double[] { System.Array.IndexOf(WoodSplitter.STATES, s.St), s.Cool, s.St == "off" || s.St == "left" ? 0 : s.U, s.Log, s.Splits, s.Stacked, s.Ap, s.Face, s.Age, s.G, s.Said ? 1 : 0, chips, H(0), H(1), H(2), H(3), H(4), H(5), H(6), H(7) }, 19, 997, 0);
             rig.Heard(16, 0, 7634.804051441, 4560, 0.72, 0.172, 0, 44);

@@ -153,13 +153,18 @@ namespace TerraMir.Core
         }
 
         // updateBeam(t): the restored lighthouse's lamp, 1.92 above its origin, or null
-        public static double[] Beam(Construction sites, LandShape land, double eve)
+        public static double[] Beam(Construction sites, LandShape land, double eve) => Restored(sites, land, eve, "light", 1.92, 0);
+        // updateObsLens(t) (step U668): the lens of the restored observatory's telescope glows, breathing slowly
+        public static double[] Lens(Construction sites, LandShape land, double eve) => Restored(sites, land, eve, "obs", 1.84, .6);
+        public static double LensOpacity(double eve, double t) => eve * (.75 + .25 * Math.Sin(t * 1.7));
+
+        static double[] Restored(Construction sites, LandShape land, double eve, string kind, double up, double front)
         {
             if (!BeamOn(eve)) return null;
-            var b = sites.List.Find(x => x.T == "light" && x.Done && !x.Ruin);
+            var b = sites.List.Find(x => x.T == kind && x.Done && !x.Ruin);
             if (b == null) return null;
             var m = Origin(land, b.I, b.J);
-            m[1] += 1.92;
+            m[1] += up; m[2] += front;
             return m;
         }
     }

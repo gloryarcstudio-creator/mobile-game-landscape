@@ -15,7 +15,7 @@ namespace TerraMir.Tests
         {
             var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 });
             var s = new TwoManSaw(rig.land, rig.lands, rig.sites, rig.folk);
-            rig.Wire(s, 152); double dust = 0; s.Chip = (x, y, z, vx, vy, vz, life, size, colour) => dust += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
+            rig.Wire(s, 152); double dust = 0; s.Clod = (x, y, z, vx, vy, vz, life, size, colour) => dust += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
             rig.RunCrew(s, Rows, 1241, 5, 380, 40, () => new double[] { System.Array.IndexOf(TwoManSaw.STATES, s.St), s.Cool, s.St == "off" || s.St == "left" ? 0 : s.U, s.Cuts, s.From, s.To, s.St == "off" ? 0 : s.Till, s.Grit, dust }, 19, 1067, 2, new[] { 2, 0 }, new[] { 1067, 1067 });
             rig.Heard(24, 0, 17100, 11370, 2.82, 0.162, 0, 90);
             Assert.AreEqual(1, rig.says, "told once, near the view");

@@ -21,8 +21,8 @@ namespace TerraMir
         public static double Eve;   // eve: how far the evening has come, 0..1
 
         Evening eve;
-        Mesh quad, pool, cone, ball;
-        Material winMat, poolMat, beamMat, lampMat;
+        Mesh quad, pool, cone, ball, lens;
+        Material winMat, poolMat, beamMat, lampMat, lensMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
         Mesh stmBox; Material stmBoltMat, stmGlowMat, stmSprMat;   // step U542: the storm's bolts, their glow and flash
         Mesh cmGlow, cmTail; Material cmMat; MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
@@ -46,6 +46,7 @@ namespace TerraMir
             {
                 winMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 };    // winMesh.renderOrder 3
                 beamMat = new Material(blob) { renderQueue = 3004 };                            // beamMesh.renderOrder 4
+                lensMat = new Material(blob) { renderQueue = 3000 };                            // obsLens
             }
             if (glow != null)
             {
@@ -53,7 +54,7 @@ namespace TerraMir
                 lampMat = new Material(glow) { enableInstancing = true, renderQueue = 3004 };   // glowMesh.renderOrder 4
                 lampMat.SetFloat("_Cull", (float)CullMode.Back);
             }
-            quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10); ball = Ball(.15f, 10, 8);
+            quad = Quad(.2f); pool = Pool(1.5f, 24); cone = Cone(.55f, 3.4f, 10); ball = Ball(.15f, 10, 8); lens = Ball(.075f, 8, 6);
             var flash = Shader.Find("TerraMir/Flash");   // step U541
             if (flash != null) { heatMat = new Material(flash) { renderQueue = 3001 }; heatMesh = HeatSprite(); }
             if (flash != null) { stmBoltMat = new Material(flash) { renderQueue = 3002 }; stmGlowMat = new Material(flash) { renderQueue = 3002 }; stmSprMat = new Material(flash) { renderQueue = 3001 }; stmBox = WhiteBox(); }   // step U542 (renderOrder 2 and 1)
@@ -428,6 +429,13 @@ namespace TerraMir
                 beamMat.SetVector(ColorId, bc);
                 var rot = Quaternion.Euler(0, -(float)(Evening.BeamYaw(t) * Mathf.Rad2Deg), 0);
                 Draws.One(cone, Matrix4x4.TRS(LandView.ToWorld(lamp[0], lamp[1], lamp[2]), rot, Vector3.one), beamMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            }
+            // updateObsLens: the restored observatory's lens (step U668)
+            var glass = Evening.Lens(View.Sites, View.Land, e);
+            if (glass != null && lensMat != null)
+            {
+                var gc = C(Evening.Lin(Evening.BEAM)); gc.a = (float)Evening.LensOpacity(e, t); lensMat.SetVector(ColorId, gc);
+                Draws.One(lens, Matrix4x4.TRS(LandView.ToWorld(glass[0], glass[1], glass[2]), Quaternion.identity, Vector3.one), lensMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
     }

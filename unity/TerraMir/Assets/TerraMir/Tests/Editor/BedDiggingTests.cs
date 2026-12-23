@@ -17,7 +17,7 @@ namespace TerraMir.Tests
             var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 });
             var s = new BedDigging(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 154); double clods = 0; int q = -1; rig.Each = () => { q++; if (q == 600) s.Age = 69; if (q == 900) s.Age = 105; if (q == 1050) s.Age = 259.5; }; s.Phase = () => .4;
-            s.Chip = (x, y, z, vx, vy, vz, life, size, colour) => clods += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
+            s.Clod = (x, y, z, vx, vy, vz, life, size, colour) => clods += x + y * 2 + z * 3 + vx * 5 + vy * 7 + vz * 11 + life * 13 + size * 17;
             for (int k = 0; k < 9; k++) s.Skew[k] = k * .03 - .12;
             rig.Run(s, Rows, 1101, 5, 140, 15, () => new double[] { System.Array.IndexOf(BedDigging.STATES, s.St), s.Cool, s.St == "off" || s.St == "left" ? 0 : s.U, s.Square, s.Dug, s.Age, clods }, 19, 1067, 2);
             rig.Heard(9, 0, 1350, 810, 1.08, 0.108, 0, 18);

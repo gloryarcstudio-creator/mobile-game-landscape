@@ -20,7 +20,6 @@ namespace TerraMir.Core
         public readonly Half[] Halves = new Half[8];
         public int Log, Splits, Stacked;               // KD.k: the log it is at
         public double Ap, Face = Math.PI / 2;          // KD.ap: the props' size while they appear; KD.fa: where the resident looks
-        public Action<double, double, double, double, double, double, double, double, int> Chip;   // a bit of wood: x, y, z, its speed, life, size and colour (Core/Clods)
         public readonly Part Block, Logs, Split, Axe;
 
         public WoodSplitter(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 215) : base(land, lands, sites, folk, seed)
@@ -71,7 +70,7 @@ namespace TerraMir.Core
                 for (int q = 0; q < 4; q++)
                 {
                     double a = Rand() * 6.28, sp = .12 + Rand() * .18, up = .25 + Rand() * .3, life = .5 + Rand() * .3, size = .08 + Rand() * .06;
-                    Chip?.Invoke(x, Gy + .16, z, Math.Cos(a) * sp, up, Math.Sin(a) * sp, life, size, CHIP);
+                    Clod?.Invoke(x, Gy + .16, z, Math.Cos(a) * sp, up, Math.Sin(a) * sp, life, size, CHIP);
                 }
             }
             if (!Said && near) { Said = true; Tell("split1", "Житель колет дрова колуном"); }   // «Житель впервые колол дрова у дома»

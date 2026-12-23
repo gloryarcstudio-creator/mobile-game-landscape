@@ -1005,11 +1005,18 @@ namespace TerraMir
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             Scenes.Add(new AppleTrees(Land, Lands, Sites, Folk));   // step U654
             Scenes.Add(new SheepShearing(Land, Lands, Sites, Folk, Flock));   // step U655
-            Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U656
-            Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U658
+            Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk));   // step U656
+            Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk));   // step U658
             Scenes.Add(new WattleFence(Land, Lands, Sites, Folk));   // step U659
-            Scenes.Add(new BedDigging(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U660
-            Scenes.Add(new PotatoDigging(Land, Lands, Sites, Folk) { Chip = Clods.Bit });   // step U661
+            Scenes.Add(new BedDigging(Land, Lands, Sites, Folk));   // step U660
+            Scenes.Add(new PotatoDigging(Land, Lands, Sites, Folk));   // step U661
+            Scenes.Add(new BoatTarring(Land, Lands, Sites, Folk));   // step U662
+            bool meadow(int c) => LandSurface.BayRegion(c % Land.W, c / Land.W, Land.ArtRevision) == "meadow";
+            Scenes.Add(new Whitewash(Land, Lands, Sites, Folk) { Suits = c => meadow(c) && (Land.Obj[c] != Flora.T_TREE || Flora.TreeZone(c, Land.W, Land.ArtRevision) == "meadow") });   // step U663: a birch is white already
+            Scenes.Add(new Moles(Land, Lands, Sites, Folk) { Meadow = meadow });   // step U664
+            var field = new Ploughing(Land, Lands, Sites, Folk) { BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r }; Scenes.Add(field);   // step U665
+            Scenes.Add(new Sower(Land, Lands, Sites, Folk, field));   // step U666
+            Scenes.Add(new Brushwood(Land, Lands, Sites, Folk) { Edge = r => Bear.Spot(r, out _) });   // step U667
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
             Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
@@ -1047,6 +1054,7 @@ namespace TerraMir
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
                 scene.BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
                                             || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5;
+                scene.Clod = Clods.Bit;
                 scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
                 if (scene is YardScene yard)
                 {
