@@ -31,7 +31,7 @@ namespace TerraMir
         float winT;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
-        int lampSeen = -1, lampGround = -1, lampLift = -2;
+        int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround");
 
@@ -395,14 +395,16 @@ namespace TerraMir
             if (Evening.LightsOn(e))
             {
                 int lifted = View.Decor != null ? View.Decor.Lifted : -1;
-                if (View.Land.ObjVersion != lampSeen || View.GroundVersion != lampGround || lifted != lampLift)
+                int lit = View.LampLighter != null ? View.LampLighter.Version : 0;   // step U604
+                if (View.Land.ObjVersion != lampSeen || View.GroundVersion != lampGround || lifted != lampLift || lit != lampLit)
                 {
-                    lampSeen = View.Land.ObjVersion; lampGround = View.GroundVersion; lampLift = lifted;
+                    lampSeen = View.Land.ObjVersion; lampGround = View.GroundVersion; lampLift = lifted; lampLit = lit;
                     lampM.Clear(); lampP.Clear();
                     foreach (var l in Evening.Lamps(View.Land, lifted))
                     {
-                        lampM.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[1], l[2]), Quaternion.identity, Vector3.one));
-                        lampP.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[3], l[2]), Quaternion.identity, Vector3.one));
+                        var size = Vector3.one * (View.LampLighter != null ? (float)View.LampLighter.Glow((int)l[4]) : 1f);
+                        lampM.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[1], l[2]), Quaternion.identity, size));
+                        lampP.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[3], l[2]), Quaternion.identity, size));
                     }
                 }
                 if (lampMat != null && lampM.Count > 0)

@@ -52,6 +52,7 @@ namespace TerraMir
         public Sailboat Sailboat { get; private set; }             // step U544: the sailing boat
         public MoonPath MoonPath { get; private set; }             // step U545: the moon path on the sea
         public LogRaft LogRaft { get; private set; }               // step U546: the log raft
+        public LampLighter LampLighter { get; private set; }       // step U604: EveningView draws the lanterns he has not lit yet dark
         public BoatRace BoatRace { get; private set; }             // step U547: the rowing race
         public MarketDay MarketDay { get; private set; }           // step U548: market day
         public readonly List<ResidentScene> Scenes = new List<ResidentScene>();   // step U556 and on: scenes with one resident, drawn alike
@@ -965,6 +966,7 @@ namespace TerraMir
             Scenes.Add(new HorseBath(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U601
             Scenes.Add(new HorseRider(Land, Lands, Sites, Folk) { SkyK = () => Weather.K });   // step U602
             Scenes.Add(new Wedding(Land, Lands, Sites, Folk) { SkyK = () => Weather.K, PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U603
+            Scenes.Add(LampLighter = new LampLighter(Land, Lands, Sites, Folk));   // step U604
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

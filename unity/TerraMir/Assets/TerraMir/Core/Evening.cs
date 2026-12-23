@@ -46,7 +46,7 @@ namespace TerraMir.Core
         public static bool EveSay(double eve) => eve > .3;   // the evening's toast, once a session
 
         // placeGlow for each lantern refreshObjects places (in cell order, up to 240, not the one being moved):
-        // x, the glow's y (.88 above the cell), z, the pool's y (.09 above it)
+        // x, the glow's y (.88 above the cell), z, the pool's y (.09 above it), the cell (step U604)
         public static List<double[]> Lamps(LandShape land, int lifted)
         {
             var r = new List<double[]>();
@@ -54,7 +54,7 @@ namespace TerraMir.Core
             {
                 if (land.Obj[c] != T_LANTERN || c == lifted) continue;
                 double x = c % land.W + .5, z = c / land.W + .5, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z);
-                r.Add(new[] { wx, land.CurY[c] + .88, wz, land.CurY[c] + .09 });
+                r.Add(new[] { wx, land.CurY[c] + .88, wz, land.CurY[c] + .09, c });
             }
             return r;
         }
