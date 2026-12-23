@@ -110,7 +110,7 @@ namespace TerraMir.Core
                 return (JOB.TryGetValue(f.JobKind, out string j) ? j : "работает") + (f.JobKind == "build" && f.JobB != null ? ": " + Low(Construction.Kinds[f.JobB.T].Name) : "");
             if (walks && f.Next == "rest") return "идёт отдохнуть";
             if (walks && f.Next == "fest") return f.FN ? "идёт на праздник к Народному дому" : "идёт на праздник к ратуше";
-            if (walks && f.Next == HomeWalks.NEXT && f.Stroll != null) return f.Stroll;   // step U677
+            if (walks && (f.Next == HomeWalks.NEXT || f.Next == Meetings.NEXT) && f.Stroll != null) return f.Stroll;   // step U677
             if (walks && f.Next == "wdg") return "идёт на свадьбу";
             if (f.Wd) return "гуляет на свадьбе";
             if (walks && f.Next == "hw") return "идёт на новоселье";
@@ -119,6 +119,7 @@ namespace TerraMir.Core
             if (walks && f.Next == "deposit") return "идёт на склад";
             if (walks && f.JobKind != null) return f.JobKind == "build" ? "идёт на стройку" : f.JobKind == "take" ? "идёт за сырьём" : f.JobKind == "bayCargo" ? "идёт к причалу за корзиной рыбаков" : "идёт на работу";
             if (f.Load) return "несёт сырьё в мастерскую";
+            if (f.Chat && f.State == "idle") return "беседует с соседями";   // step U694
             return hb == null ? "гуляет и ждёт дел" : folk.FullOf(hb.T) ? "отдыхает, потому что склад полон" : "ждёт работы";
         }
         static string Low(string s) => s.ToLowerInvariant();

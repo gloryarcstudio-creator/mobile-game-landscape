@@ -58,6 +58,7 @@ namespace TerraMir.Core
             public bool SegOK;
             public int Col;              // body colour, 0xRRGGBB
             public string Next = "idle"; // what to do on arrival: idle, work, deposit
+            public bool Chat;            // stands talking to others (step U694, set by Core/Manners)
             public string JobKind;       // f.job.kind ("clear" or "build"), null without a job
             public int JobC = -1;        // f.job.c: the cell worked on
             public Building JobB;        // f.job.b: the building site for "build"
@@ -309,6 +310,7 @@ namespace TerraMir.Core
             && !(SceneHolds != null && SceneHolds(f));
         public Func<Person, bool> SceneArrive;   // a scene's own f.next on arrival: true when it took the resident (step U552)
         public Func<Person, bool> Strolls;       // a walk of its own for one with nothing to do: true when it has set off (step U677; null: none)
+        public Func<Person, double> Meet;        // come to another to talk: how many seconds it stays (step U694)
         public Func<Person, bool> SceneWander;   // a resident with nothing to do: true when a scene has sent it somewhere (step U605; null: none)
 
         void Arrive(Person f)
@@ -348,6 +350,7 @@ namespace TerraMir.Core
                 HwArrive();
             }
             else if (f.Next == HomeWalks.NEXT) { f.State = "idle"; f.Next = "idle"; f.Wait = 2 + R() * 4; }   // step U677
+            else if (f.Next == Meetings.NEXT) { f.State = "idle"; f.Next = "idle"; f.Wait = Meet != null ? Meet(f) : 1; }   // step U694
             else f.State = "idle";
         }
 

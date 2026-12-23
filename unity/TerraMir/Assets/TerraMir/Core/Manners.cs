@@ -25,12 +25,13 @@ namespace TerraMir.Core
             double talk = Math.Floor(t / TURN);
             for (int k = 0; k < n; k++)
             {
-                var f = L[k]; with[k] = 0; quiet[k] = false; if (!idle(k)) { since[k] = 0; continue; } if (since[k] == 0) home[k] = f.Rot; since[k] += dt;
+                var f = L[k]; with[k] = 0; quiet[k] = f.Chat = false; if (!idle(k)) { since[k] = 0; continue; } if (since[k] == 0) home[k] = f.Rot; since[k] += dt;
                 double x = 0, z = 0; for (int q = 0; q < n; q++)
                 {
                     if (q == k) continue; var o = L[q]; double dx = o.X + o.DX - f.X - f.DX, dz = o.Z + o.DZ - f.Z - f.DZ; if (dx > NEAR || dx < -NEAR || dz > NEAR || dz < -NEAR || dx * dx + dz * dz > NEAR * NEAR || Math.Abs(o.Y - f.Y) > .3 || !idle(q)) continue;
                     x += dx; z += dz; with[k]++; if (!quiet[k]) quiet[k] = Chance(q, talk) > Chance(k, talk);
                 }
+                f.Chat = with[k] > 0;
                 if (Waves(f)) face[k] = toCam; else if (with[k] > 0 && x * x + z * z > .0025) face[k] = Math.Atan2(x, z); else if (with[k] == 0) face[k] = home[k] + (Chance(k, Math.Floor(t / 5.5 + f.Ph)) - .5) * 1.7; else face[k] = f.Rot;
                 double a = face[k] - f.Rot; f.Rot += Math.Atan2(Math.Sin(a), Math.Cos(a)) * Math.Min(1, dt * (Waves(f) ? 7 : 2.6));
             }

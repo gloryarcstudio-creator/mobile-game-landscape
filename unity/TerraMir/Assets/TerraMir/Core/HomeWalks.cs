@@ -32,7 +32,7 @@ namespace TerraMir.Core
             return null;
         }
 
-        bool Work()                                    // something waits for the free residents
+        public bool Work()                                    // something waits for the free residents
         {
             foreach (var b in sites.List) if (!b.Done && !b.Ruin) return true;
             return folk.MarkCount() > 0;

@@ -68,6 +68,7 @@ namespace TerraMir
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
+        public Meetings Meets { get; private set; }                // step U694: they come up to each other to talk
         public HomeWalks Walks { get; private set; }               // step U677: the free residents' walks home and to the neighbours
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
@@ -1099,7 +1100,7 @@ namespace TerraMir
             bool HeldBy(Folk.Person f) { foreach (var s in Scenes) if (s.Holds(f)) return true; return false; }   // step U676: asked for every resident whenever a scene looks for one
             Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || HeldBy(f);
             Walks = new HomeWalks(Land, Lands, Sites, Folk) { Rain = () => Weather.Cur == "rain" || Weather.Cur == "storm", Eve = () => EveningView.Eve };
-            Folk.Strolls = Walks.Stroll;               // step U677
+            Meets = new Meetings(Folk) { Rain = Walks.Rain, Work = Walks.Work }; Folk.Meet = Meets.Stay; Folk.Strolls = f => Walks.Stroll(f) || Meets.Come(f);   // steps U677 and U694
             Folk.SceneWander = f => Scenes.Exists(s => s is OutingScene o && o.Wander(f));   // step U605
             Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
@@ -1586,7 +1587,7 @@ namespace TerraMir
                 if (garden == null) garden = GetComponent<HeadlandGarden>();
                 if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
             }
-            ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f));
+            ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);

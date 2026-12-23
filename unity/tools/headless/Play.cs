@@ -26,7 +26,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
-            if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); if (crowd != "") Crowd(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
+            if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
@@ -35,6 +35,7 @@ static class Play
             for (int k = 0; k <= m; k++) { float x = (float)(q[0] + (q[2] - q[0]) * k / m), y = Screen.height - (float)(q[1] + (q[3] - q[1]) * k / m); Input.Put((x, y, k == 0 ? TouchPhase.Began : k == m ? TouchPhase.Ended : TouchPhase.Moved)); Step(dt); }
             Input.Put(); Console.Write($"swipe: from {x0:0.0}, {z0:0.0}; lifted at {rig.tx:0.0}, {rig.tz:0.0};"); for (double t = 0; t < 2; t += dt) { Step(dt); if ((int)(t / .25) != (int)((t + dt) / .25)) Console.Write($" {rig.tx:0.0}, {rig.tz:0.0};"); } Console.WriteLine();
         }
+        if (crowd != "") Console.WriteLine($"groups: one who stands about is in a group of {gSum / Math.Max(1, gN):0.0} on average, {gMost} at most; {view.Meets.Met} talks");
         if (crowd != "") Console.WriteLine($"crowd: {cPairs / (double)cFrames:0.000} pairs closer than .15 a frame, {cClose / (double)cFrames:0.000} closer than .08; aside {cSum / cFrames / Math.Max(1, view.Folk.People.Count):0.0000} on average, {cMost:0.000} at most, the longest step {cStep:0.000}; {string.Join(", ", cWho.OrderByDescending(q => q.Value).Take(8).Select(q => q.Key + " " + q.Value))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
         if (Opt(a, "zones", "") != "") Zones(view);
@@ -182,6 +183,18 @@ static class Play
             var f = L[a]; double o = Math.Sqrt(f.DX * f.DX + f.DZ * f.DZ); cMost = Math.Max(cMost, o); cSum += o; if (cWas.TryGetValue(f, out var w)) cStep = Math.Max(cStep, Math.Sqrt((f.DX - w.x) * (f.DX - w.x) + (f.DZ - w.z) * (f.DZ - w.z))); cWas[f] = (f.DX, f.DZ);
             for (int b = a + 1; b < L.Count; b++) { var g = L[b]; double x = f.X + f.DX - g.X - g.DX, z = f.Z + f.DZ - g.Z - g.DZ, d = Math.Sqrt(x * x + z * z); if (d < .15) { cPairs++; if (d < .08) cClose++; string k = What(v, f) + " + " + What(v, g); cWho.TryGetValue(k, out int n); cWho[k] = n + 1; } }
         }
+    }
+    // a line a minute: the groups of residents who stand about without work (next to next closer than .8) and the free ones who stand on each cell
+    static double gSum, gN; static int gMost;
+    static void Groups(LandView v, bool say)
+    {
+        var L = v.Folk.People.Where(f => What(v, f) == "idle").ToList(); var seen = new HashSet<int>(); var sizes = new List<int>(); int at = 0; for (int a = 0; a < L.Count; a++)
+        {
+            if (!seen.Add(a)) continue; var q = new List<int> { a }; for (int h = 0; h < q.Count; h++) for (int b = 0; b < L.Count; b++) if (Math.Pow(L[b].X - L[q[h]].X, 2) + Math.Pow(L[b].Z - L[q[h]].Z, 2) < .64 && Math.Abs(L[b].Y - L[q[h]].Y) < .3 && seen.Add(b)) q.Add(b);
+            sizes.Add(q.Count); if (q.Count == sizes.Max()) at = a;
+        }
+        if (L.Count == 0) return; foreach (int z in sizes) gSum += z * z; gN += L.Count; gMost = Math.Max(gMost, sizes.Max());
+        if (say) Console.WriteLine($"{Time.time,5:0} s: {L.Count} of {v.Folk.People.Count} stand about in groups of {string.Join(" ", sizes.OrderByDescending(z => z).Take(12))}; the largest at {L[at].X:0},{L[at].Z:0}");
     }
     static string What(LandView v, Folk.Person f) => v.Doings.SceneOf(f)?.GetType().Name ?? (f.Rest ? "rest" : f.State);
     // row=1: residents in three rows before the camera, each doing something else (step U690)
