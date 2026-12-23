@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U688";
+        public const string Cycle = "U689";
 
         public LandView View;
         public CameraRig Rig;
@@ -920,7 +920,7 @@ namespace TerraMir
         void Down(Vector2 pos)
         {
             if (OverUI(pos)) return;
-            fingerDown = true; downAt = pos; moved = 0;
+            fingerDown = true; downAt = pos; moved = Rig.Rolling ? 99 : 0;   // step U689: a touch that stops the map is no tap on what is under it
             if (Placing && !locked) { PlaceAt(pos); return; }
             if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (bridgeMode && !locked) { BridgeDown(pos); return; }

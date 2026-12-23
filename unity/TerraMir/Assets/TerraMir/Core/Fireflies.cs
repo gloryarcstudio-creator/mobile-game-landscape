@@ -14,10 +14,12 @@ namespace TerraMir.Core
         readonly double[] pace = new double[MANY];
         double next;                                     // fireT
         public readonly Part Sparks;
+        public bool Soft;                                // step U689: a glow round each, the body itself much smaller
+        public readonly Points Glow; static readonly double[] LIGHT = Evening.Lin(0xf4ff7a);
 
         public Fireflies(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 39) : base(land, lands, sites, folk, seed)
         {
-            X = Z = -1e3; Sparks = NewPart("rs_ffl_spark", MANY, false, COLOUR, .9);
+            X = Z = -1e3; Sparks = NewPart("rs_ffl_spark", MANY, false, COLOUR, .9); Glow = NewPoints(MANY, 1.2);
             for (int k = 0; k < MANY; k++) { Over[k] = -1; pace[k] = .35 + TerraMath.Hash(k, 3) * .4; }
         }
 
@@ -38,16 +40,17 @@ namespace TerraMir.Core
 
         public override void Update(double dt, double t)
         {
-            Hide(); double eve = EveNow; if (!(eve > .25) || Wet > .3) { next = 0; return; }
+            Hide(); Glow.N = 0; double eve = EveNow; if (!(eve > .25) || Wet > .3) { next = 0; return; }
             if ((next -= dt) <= 0) { next = 2.5; Choose(); }
             for (int k = 0; k < MANY; k++)
             {
                 int c = Over[k]; if (c < 0) continue;
                 double ph = k * 2.4, x = c % land.W + .5 + Math.Sin(t * pace[k] + ph) * 1.05, z = c / land.W + .5 + Math.Cos(t * pace[k] * .8 + ph * 1.3) * 1.05, b = Math.Sin(t * 1.9 + ph * 2), s = .3 + .7 * b * b;
                 double y = Math.Max(land.CurY[c], land.SampleY(Math.Max(0, Math.Min(land.W - .01, x)), Math.Max(0, Math.Min(land.H - .01, z)))) + .5 + Math.Sin(t * .7 + ph) * .25;
+                if (Soft) { Glow.Add(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z), LIGHT[0] * s * s, LIGHT[1] * s * s, LIGHT[2] * s * s); s *= .38; }
                 Sparks.Add(M4.Mul(M4.T(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), M4.S(s, s, s)));
             }
-            Sparks.Alpha = Math.Min(1, (eve - .25) * 2.5);
+            Sparks.Alpha = Math.Min(1, (eve - .25) * 2.5); Glow.Alpha = Sparks.Alpha * .8;
         }
     }
 }

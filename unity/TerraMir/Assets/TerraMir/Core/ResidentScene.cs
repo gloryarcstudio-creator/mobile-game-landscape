@@ -42,7 +42,7 @@ namespace TerraMir.Core
         public sealed class Points
         {
             public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels;
-            public void Add(double x, double y, double z, double r, double g, double b) { if (N < P.Length) P[N++] = new[] { x, y, z, r, g, b }; }
+            public void Add(double x, double y, double z, double r, double g, double b) { if (N >= P.Length) return; var p = P[N++] ??= new double[6]; p[0] = x; p[1] = y; p[2] = z; p[3] = r; p[4] = g; p[5] = b; }
         }
         public readonly List<Points> Clouds = new List<Points>();
         protected Points NewPoints(int max, double size) { var p = new Points { P = new double[max][], Size = size }; Clouds.Add(p); return p; }

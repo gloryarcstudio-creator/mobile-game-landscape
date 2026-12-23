@@ -444,7 +444,7 @@ namespace TerraMir
             }
 
             // updateBeam: the restored lighthouse turns its beam (rotation.y = time × .7)
-            var lamp = Evening.Beam(View.Sites, View.Land, e);
+            var lamp = View.Land.ArtRevision >= 455 ? null : Evening.Beam(View.Sites, View.Land, e);   // from step U689 NightLightsView draws the U455 island's
             if (lamp != null && beamMat != null)
             {
                 var bc = C(Evening.Lin(Evening.BEAM)); bc.a = (float)Evening.BeamOpacity(e);

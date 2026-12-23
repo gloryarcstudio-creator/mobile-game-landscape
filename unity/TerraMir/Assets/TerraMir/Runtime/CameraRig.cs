@@ -25,6 +25,7 @@ namespace TerraMir
         // step U688: the map goes on after the finger; TAP: a finger that has moved less has only tapped
         readonly TerraMir.Core.Fling fling = new TerraMir.Core.Fling();
         static float Tap => 10 * Mathf.Max(1, Screen.dpi / 160f);
+        public bool Rolling => fling.On && fling.Speed > dist * .12f;      // fast enough that a touch is meant to stop it
         void Let(Vector2 at)
         {
             if (grab && PanEnabled && (at - grabAt).magnitude > Tap) fling.Let(dist * .04, dist * 1.5); else fling.Stop();

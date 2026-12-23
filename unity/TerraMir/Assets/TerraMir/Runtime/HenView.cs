@@ -1760,7 +1760,7 @@ namespace TerraMir
             if (blob != null)   // step U229: the poplar fluff, white at .85 in the air, 0xf4f4ec at .92 on the ground, unlit
             {
                 tphAirMat = new Material(blob) { enableInstancing = true }; tphAirMat.SetVector(ColorId, new Vector4(1, 1, 1, .85f));
-                var fc = Lin(0xf4f4ec); tphGroundMat = new Material(blob) { enableInstancing = true }; tphGroundMat.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, .92f));
+                var fc = tphPale = Lin(0xf4f4ec); tphGroundMat = new Material(blob) { enableInstancing = true }; tphGroundMat.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, .92f));
             }
             if (blob != null)   // step U227: its streaks (white .65), spray (0xf4fbff .8) and rings (0xf2fbff .6), unlit
             {
@@ -2765,11 +2765,13 @@ namespace TerraMir
 
         // updateFluff229's drawing (tphD, XYZ; z mirrored: tilts and turns the other way): the tufts in the air tumbling, the ones on
         // the ground or the water flattened, both unlit and see-through, no shadows
+        Color tphPale;
         void Fluff()
         {
             var pf = View.PoplarFluff;
             if (pf == null || tphAirMesh == null || tphGroundMesh == null || tphAirMat == null) return;
             pf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+            if (View.Land.ArtRevision >= 455) { float day = 1 - .62f * (float)EveningView.Eve; tphAirMat.SetVector(ColorId, new Vector4(day, day, day, .85f)); tphGroundMat.SetVector(ColorId, new Vector4(tphPale.r * day, tphPale.g * day, tphPale.b * day, .92f)); }   // step U689: it does not shine at night
             for (int k = 0; k < pf.NAir; k++)
             {
                 var o = pf.AirAt[k];

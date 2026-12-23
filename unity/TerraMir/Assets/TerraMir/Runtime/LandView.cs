@@ -1035,7 +1035,7 @@ namespace TerraMir
             Scenes.Add(new Sower(Land, Lands, Sites, Folk, field));   // step U666
             Scenes.Add(new Brushwood(Land, Lands, Sites, Folk) { Edge = edge });   // step U667
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
-            Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
+            Scenes.Add(new Fireflies(Land, Lands, Sites, Folk) { Soft = Land.ArtRevision >= 455 });   // step U625
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new PondMist(Land, Lands, Sites, Folk));   // step U627
             Scenes.Add(new WaterStars(Land, Lands, Sites, Folk));   // step U627
