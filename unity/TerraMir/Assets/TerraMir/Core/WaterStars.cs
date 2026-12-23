@@ -26,7 +26,7 @@ namespace TerraMir.Core
             {
                 double x = .5 + TerraMath.Hash(q * 1.7 + .3, 3.1) * (land.W - 1), z = .5 + TerraMath.Hash(q * 2.3 + .1, 7.7) * (land.H - 1); int c = CellAt(x, z);
                 if (land.Heights[c] > 1 || land.BridgeAt[c] != 0 || lands.Hidden(c)) continue;
-                at[n++] = new[] { x + TerraMath.Wdx(x, z), LandShape.WATER + .03, z + TerraMath.Wdz(x, z), TerraMath.Hash(q * .7, 9.9) * 6.28 };
+                at[n++] = new[] { x + TerraMath.Wdx(x, z), LandShape.WATER + .03, z + TerraMath.Wdz(x, z), (float)(TerraMath.Hash(q * .7, 9.9) * 6.28) };
             }
         }
 
