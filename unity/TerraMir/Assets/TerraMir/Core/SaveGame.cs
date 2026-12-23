@@ -89,6 +89,7 @@ namespace TerraMir.Core
         public string[] raK; public int[] raN;           // ra (step U91): rare decorations in the store, set by LandView
         public string soK; public string[] soR; public int[] soN;   // so: the trade ship's offer while it sails in or waits
         public int starN;          // wishes made on falling stars (step U626), set by LandView
+        public string nm; public int[] chT; public string[] chK;   // the settlement's name and its chronicle (step U643), set by LandView
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
     }
 

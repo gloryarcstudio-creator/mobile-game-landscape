@@ -444,7 +444,8 @@ namespace TerraMir.Core
         // ---------- the housewarming (step U17) ----------
 
         // chronOnce(k): true the first time only
-        public bool ChronOnce(string key) => ChronKeys.Add(key);
+        public event Action<string> Chronicled;                                          // a key is told for the first time (step U643, Core/Chronicle)
+        public bool ChronOnce(string key) { if (!ChronKeys.Add(key)) return false; Chronicled?.Invoke(key); return true; }
 
         // festNear72(h, x, front): a free cell in the two rows in front of a building, or anywhere up to 2 cells round it
         public static bool FestNear(LandShape land, Building h, int x, bool front)

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U642";
+        public const string Cycle = "U643";
 
         public LandView View;
         public CameraRig Rig;
@@ -690,7 +690,7 @@ namespace TerraMir
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
         }
 
-        void OpenJournal() { jGoals = false; bookOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
+        void OpenJournal() { jGoals = false; bookOpen = chronOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
 
         // showGoal(k): «Показать» in the journal takes the camera to the place and picks the mode and tool for the goal
         void ShowGoal(int k)
@@ -1625,6 +1625,7 @@ namespace TerraMir
         void DrawJournal(float u, float left, float right, float top, float bottom)
         {
             if (bookOpen && View.Notebook != null) { DrawBook(u, left, right, top, bottom); return; }   // step U642
+            if (chronOpen && View.Chronicle != null) { DrawChronicle(u, left, right, top, bottom); return; }   // step U643
             var jr = View.Folk.Journal;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
@@ -1635,8 +1636,8 @@ namespace TerraMir
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), labelBold);
-            float bookRow = BookRow(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, u);
-            var view = new Rect(card.x + pad, card.y + pad + 32 * u + bookRow, cw - 2 * pad, ch - 2 * pad - 32 * u - bookRow - closeH - 8 * u);
+            float rowH2 = JournalButtons(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, u);
+            var view = new Rect(card.x + pad, card.y + pad + 32 * u + rowH2, cw - 2 * pad, ch - 2 * pad - 32 * u - rowH2 - closeH - 8 * u);
             var rows = jr.Rows(jGoals);
             float iw = view.width - 20 * u, markW = 20 * u, gapR = 6 * u;
             string showT = "Показать", foldT = jGoals ? "Свернуть" : "Показать цели";

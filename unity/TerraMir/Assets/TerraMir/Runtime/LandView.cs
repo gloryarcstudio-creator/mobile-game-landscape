@@ -61,6 +61,7 @@ namespace TerraMir
         public BedWatering BedWatering { get; private set; }       // step U554: a resident waters a flower bed
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
+        public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
@@ -1318,6 +1319,9 @@ namespace TerraMir
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
+            var texts = Resources.Load<TextAsset>("TerraMir/chronicle");
+            if (texts == null) Debug.LogError("TerraMir: Resources/TerraMir/chronicle.json is missing");
+            else Chronicle = new Chronicle(JsonUtility.FromJson<ChronicleTexts>(texts.text), Land, Lands, Sites, Folk) { Decor = Decor };   // step U643
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
             if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");
             else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
@@ -1351,6 +1355,7 @@ namespace TerraMir
                 LoadShip(save);                               // step U91
                 FallingStars.Wishes = Mathf.Max(0, save.starN);   // step U626
                 Notebook?.Load(save);                             // step U642
+                Chronicle?.Load(save);                            // step U643
                 Surface.RebuildAll();
             }
             else
@@ -1368,6 +1373,7 @@ namespace TerraMir
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts
             Folk.Journal.Check();
             Folk.Journal.Ready = true;
+            if (Chronicle != null) { Chronicle.Ship = Ship; Chronicle.Start(); }   // step U643
 
             var landShader = Shader.Find("TerraMir/Land");
             var waterShader = Shader.Find("TerraMir/Water");
@@ -1471,6 +1477,7 @@ namespace TerraMir
         {
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
+            Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime);
@@ -1522,6 +1529,7 @@ namespace TerraMir
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642
+            Chronicle?.Save(data);                                         // step U643
             string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;

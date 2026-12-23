@@ -19,7 +19,7 @@ namespace TerraMir.Core
         public const int BED = 10, ND = 64, NG = 7;    // obj 10; lvP; LV_FL
         public const int DROP = 0xc4e8ff;              // at .85, unlit; the glints are white
         public const string NEXT = "water216";         // f.next while walking there
-        public const string CHRON = "water1";          // «Житель впервые полил клумбу из лейки»
+        public const string CHRON = "bed1";            // «Житель впервые полил клумбу из лейки»
         public const string SAY = "Житель поливает клумбу из лейки";
         public static readonly string[] STATES = { "off", "go", "set", "walk", "pour", "move", "done" };
         static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };

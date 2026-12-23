@@ -11,15 +11,6 @@ namespace TerraMir
         float[] bookH; string bookKey;
         GUIStyle bookSeen, bookNot;
 
-        // the journal's row that opens it: its height, 0 while there is no notebook yet
-        float BookRow(float x, float y, float w, float u)
-        {
-            var book = View.Notebook;
-            if (book == null || !book.Open) return 0;
-            if (GUI.Button(new Rect(x, y, w, 40 * u), "Блокнот наблюдений: замечено " + book.Count + " из " + book.List.Length, btnOn)) { bookOpen = true; bookGroup = -1; bookScroll = Vector2.zero; }
-            return 48 * u;
-        }
-
         void DrawBook(float u, float left, float right, float top, float bottom)
         {
             var book = View.Notebook;

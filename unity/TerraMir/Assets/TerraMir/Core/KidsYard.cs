@@ -1100,7 +1100,7 @@ namespace TerraMir.Core
         }
 
         public const int PK_TEL = 1023;                  // h.pk 'tel': «Испорченный телефон» (step U125)
-        public const string TEL_CHRON = "tel1";          // «Дети впервые играли в «Испорченный телефон»»
+        public const string TEL_CHRON = "tel259";        // «Дети впервые играли в «Испорченный телефон»»
         public const string TEL_TOAST = "«Испорченный телефон»: слово дошло совсем другим";
         public const int TEL_LINKS = 4;                  // telArm: arms drawn at most
         public const double TEL_W = 1.1;                 // one whisper's length
