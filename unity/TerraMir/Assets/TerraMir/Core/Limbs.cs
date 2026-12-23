@@ -35,6 +35,7 @@ namespace TerraMir.Core
 
         // how far down the leg the box b lies: 0 at the hip, 1 at the ground
         static double Down(double[][] b, double[][] leg) => .5 - (b[0][1] - leg[0][1]) / (2 * Rounding.Up(leg));
+        internal static double Girth(double at) => Wide(at) * ROUND;
         static double Wide(double at) { int i = 1; while (i < SHANK.GetLength(0) - 1 && SHANK[i, 0] < at) i++; double t = Math.Max(0, Math.Min(1, (at - SHANK[i - 1, 0]) / (SHANK[i, 0] - SHANK[i - 1, 0]))); return SHANK[i - 1, 1] + (SHANK[i, 1] - SHANK[i - 1, 1]) * t; }
 
         public static void Leg(double[][] leg, List<float> pos, List<float> nor, List<int> tri)

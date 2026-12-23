@@ -83,12 +83,11 @@ namespace TerraMir
 
         // steps U727 and U728: the boxes of a model get round edges and its balls more faces (Core/Curves). Living: the models read now are animals, whose edges are rounder
         internal static bool Living;
-        static readonly List<float> loose = new List<float>(), joined = new List<float>(); static readonly List<int> ends = new List<int>();
-        static void Round(double share, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
+        static readonly List<float> loose = new List<float>(), joined = new List<float>(); static readonly List<int> ends = new List<int>(); static float[] unskinned;
+        static void Round(double share, double skin, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
         {
             loose.Clear(); foreach (int k in tri) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); }
-            joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray();
-            for (int k = 0, a = 0; k < n; k++, a += 9) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], 1); }
+            unskinned = skin > 0 && SkinWork.Beside ? loose.ToArray() : null; joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends, -1, unskinned != null ? 0 : skin); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray(); SkinWork.Fill(joined, n, v, nr, col);
         }
         static void Three(Vector3 p) { loose.Add(p.x); loose.Add(p.y); loose.Add(p.z); }
 
@@ -117,7 +116,7 @@ namespace TerraMir
         static Mesh Join(Mesh m, Mesh w, string type)
         {
             var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var tri = new List<int>(m.triangles); int n = v.Count; v.AddRange(w.vertices); nr.AddRange(w.normals); col.AddRange(w.colors); foreach (int k in w.triangles) tri.Add(n + k);
-            m.Clear(); m.name = "Building " + type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); Object.Destroy(w); return m;
+            m.Clear(); m.name = "Building " + type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); SkinWork.Also(m, w); Object.Destroy(w); return m;
         }
         static Mesh Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
@@ -168,12 +167,12 @@ namespace TerraMir
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
             if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745 and U746
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
-            if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
+            unskinned = null; if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
             if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
-            return m;
+            if (unskinned != null) { SkinWork.Add(m, unskinned, Rounding.Share(b.Type, Living), Skins.Of(b.Type)); unskinned = null; } return m;
         }
 
         // the geometry in its own coordinates (the boat moves, a restored place grows): z mirrored, as ToMesh does with world positions
@@ -243,6 +242,6 @@ namespace TerraMir
             }
         }
 
-        void Update() { UpdateVisible(); PlaceBoat(); PlaceFishers(); }
+        void Update() { SkinWork.Take(); UpdateVisible(); PlaceBoat(); PlaceFishers(); }
     }
 }
