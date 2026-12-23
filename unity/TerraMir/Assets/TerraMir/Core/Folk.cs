@@ -1398,7 +1398,7 @@ namespace TerraMir.Core
             foreach (var f in People)
             {
                 int c = CellOf(f);
-                if (!Walkable(c) && land.Bld[c] == 0) { Rescue(f); c = CellOf(f); }
+                if (!Walkable(c) && land.Bld[c] == 0 && !(SceneHolds != null && SceneHolds(f))) { Rescue(f); c = CellOf(f); }   // one whom a scene has in the water stays (step U586)
                 if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (f.RestC >= 0) EndRest(f); if (!AssignWork(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {

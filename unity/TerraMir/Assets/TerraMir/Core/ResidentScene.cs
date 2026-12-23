@@ -127,9 +127,9 @@ namespace TerraMir.Core
         }
 
         // gagSeen: nothing tall within 5 of a point toward the camera
-        protected bool InSight(double x, double z, double ux, double uz)
+        protected bool InSight(double x, double z, double ux, double uz, double far = 5.01)
         {
-            for (double st = .5; st <= 5.01; st += .5) { int q = CellAt(x + ux * st, z + uz * st); if (q < 0) continue; int o = land.Obj[q]; if (land.Bld[q] != 0 || o == Flora.T_TREE || Array.IndexOf(TALL, o) >= 0) return false; }
+            for (double st = .5; st <= far; st += .5) { int q = CellAt(x + ux * st, z + uz * st); if (q < 0) continue; int o = land.Obj[q]; if (land.Bld[q] != 0 || o == Flora.T_TREE || Array.IndexOf(TALL, o) >= 0) return false; }
             return true;
         }
         // entLand: free dry land within .35 of y0

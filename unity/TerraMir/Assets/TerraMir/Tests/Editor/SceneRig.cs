@@ -44,7 +44,7 @@ namespace TerraMir.Tests
             double w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
             return new[] { (e[0] * x + e[4] * y + e[8] * z + e[12]) * w, (e[1] * x + e[5] * y + e[9] * z + e[13]) * w, (e[2] * x + e[6] * y + e[10] * z + e[14]) * w };
         }
-        static double[] Project(double x, double y, double z) { var v = Apply(VM, x, y, z); return Apply(PM, v[0], v[1], v[2]); }
+        public static double[] Project(double x, double y, double z) { var v = Apply(VM, x, y, z); return Apply(PM, v[0], v[1], v[2]); }
 
         // the page's hooks, the first try in a second
         public void Wire(ResidentScene s, long from)

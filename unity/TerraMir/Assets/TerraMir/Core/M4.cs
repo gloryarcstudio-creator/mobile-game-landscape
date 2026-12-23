@@ -43,6 +43,15 @@ namespace TerraMir.Core
             return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z * h, (1 - 2 * (x * x + z * z)) * h, 2 * w * x * h, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, a[0] - dx * back, a[1] - dy * back, a[2] - dz * back, 1 };
         }
 
+        // a unit beam along z laid with its middle between a and b, w thick, as Quaternion.setFromUnitVectors(z, b − a) turns it (step U586)
+        public static double[] Beam(double[] a, double[] b, double w)
+        {
+            double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.Sqrt(dx * dx + dy * dy + dz * dz), i = 1 / (l == 0 ? 1 : l); dx *= i; dy *= i; dz *= i; if (l == 0) l = .001;
+            double x = -dy, y = dx, r = dz + 1; if (r < 2.220446049250313e-16) { x = 0; y = -1; r = 0; }
+            double n = 1 / Math.Sqrt(x * x + y * y + r * r); x *= n; y *= n; r *= n;
+            return new double[] { (1 - 2 * y * y) * w, 2 * x * y * w, -2 * r * y * w, 0, 2 * x * y * w, (1 - 2 * x * x) * w, 2 * r * x * w, 0, 2 * r * y * l, -2 * r * x * l, (1 - 2 * (x * x + y * y)) * l, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1 };
+        }
+
         // the same for a stick with its middle at the origin (step U564)
         public static double[] Rod(double[] a, double[] b) { var m = Stick(a, b); for (int i = 0; i < 3; i++) m[12 + i] = (a[i] + b[i]) * .5; return m; }
 
