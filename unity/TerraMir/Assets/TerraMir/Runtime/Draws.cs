@@ -61,10 +61,16 @@ namespace TerraMir
             for (int k = 0; k < n && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) return;
         }
 
-        public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
+        // step U743: what is drawn in another way still stands at these places for the notebook and the finger
+        public static void Seen(Mesh mesh, Matrix4x4[] at, int n)
         {
             if (Watching) Note(mesh, at, n);
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
+        }
+
+        public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
+        {
+            Seen(mesh, at, n);
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }

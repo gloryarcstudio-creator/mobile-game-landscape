@@ -46,6 +46,7 @@ namespace TerraMir.Core
         // radius, height]; NStreaks streaks at StreakAt [x, y, z, turn, size]; NSpray drops at SprayAt [x, y, z, size]; NRings rings at
         // RingAt [x, y, z, size]; NClouds puffs at CloudAt [x, y, z, turn, size x, y, z]
         public int NSegs, NStreaks, NSpray, NRings, NClouds;
+        public double Low, Thin = 1;                  // step U743: the funnel hangs down to this height (0 the water, 1 the cloud), so thin
         public readonly double[][] SegAt = new double[NSEG][], StreakAt = new double[NS][], SprayAt = new double[24][], RingAt = new double[3][], CloudAt = new double[6][];
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
 
@@ -160,6 +161,7 @@ namespace TerraMir.Core
             else if (st == "spin") low = 0;
             else if (st == "rope") { low = TerraMath.SStep(.25, 1, e); thin = 1 - .6 * TerraMath.SStep(0, .6, e); }
             else cl = 1 - e;
+            Low = low; Thin = thin;
             double foot = 1 - TerraMath.SStep(0, .12, low);
             int n = 0;
             if (low < .999)

@@ -36,7 +36,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
-            if (Ringed(rig, Opt(a, "ring", ""), dt)) { n = k + 1; break; }
+            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
@@ -171,6 +171,15 @@ static class Play
     // state (hold=N: so many seconds later; without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
     static int caught; static double folkNear, hold; static bool natural;        // natural=1: the scene is let to start by itself
     static ResidentScene Wanted(LandView v, string what) => what == "" ? null : v.Scenes.FirstOrDefault(x => x.GetType().Name == what.Split(',', ':')[0]);
+    // see=PROPERTY,dist,seconds: the run ends with the camera on this animal or weather of LandView, so many seconds after it has begun (St is no longer "off")
+    static double seenFor;
+    static bool Seen(LandView v, CameraRig rig, string what, float dt)
+    {
+        if (what == "") return false; var q = what.Split(','); var o = typeof(LandView).GetProperty(q[0], ALL)?.GetValue(v); if (o == null) { Console.WriteLine("no " + q[0]); return true; }
+        var t = o.GetType(); if (seenFor == 0 && t.GetField("Cool", ALL) is FieldInfo cool && cool.FieldType == typeof(double) && (double)cool.GetValue(o) > 5) cool.SetValue(o, 5.0); if (t.GetField("St", ALL)?.GetValue(o) as string == "off") { seenFor = 0; return false; } double? Of(string n) => t.GetField(n, ALL)?.GetValue(o) as double?;
+        if ((seenFor += dt) < (q.Length > 2 ? Num(q[2]) : 3)) return false; rig.tx = (float)(Of("Cx") ?? Of("X") ?? rig.tx); rig.tz = (float)(Of("Cz") ?? Of("Z") ?? rig.tz); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 8; rig.Apply();
+        if (seenFor < (q.Length > 2 ? Num(q[2]) : 3) + .5) return false; Console.WriteLine($"{q[0]} at {rig.tx:0.0}, {rig.tz:0.0}"); return true;
+    }
     // ring=MESH,dist: the run ends with the camera on a ring on the water (Core/WaterRings) that this mesh stood for, .3 s old; ring=all counts the rings of each mesh
     static readonly Dictionary<string, int> rings = new Dictionary<string, int>(); static WaterRings.Ring ringed;
     static bool Ringed(CameraRig rig, string what, float dt)

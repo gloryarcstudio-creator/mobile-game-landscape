@@ -368,8 +368,10 @@ namespace TerraMir
         Material kpsDropMat;
         Material tchRainMat, tchVeilMat, tchRingMat;   // step U221: the shower's streaks, veils and rings
         Material vsmSegMat, vsmCloudMat, vsmStreakMat, vsmSprayMat, vsmRingMat;   // step U227: the waterspout
+        Funnel vsmFunnel;                                      // step U743: its funnel in one piece
         readonly Matrix4x4[] vsmGM = new Matrix4x4[16], vsmKM = new Matrix4x4[40], vsmPM = new Matrix4x4[24], vsmRM = new Matrix4x4[3], vsmCM = new Matrix4x4[6];
         Material brkCrestMat, brkFoamMat; Mesh brkQuad;   // step U222: the whitecaps (pozTex quads)
+        bool brkTorn;                                          // step U743: torn foam (Shaders/Froth) in place of the soft stripes
         Material pylCloudMat, pylSpeckMat;   // step U223: the pollen's puffs and specks
         Material bogHaloMat, bogGlowMat, bogCoreMat; Mesh bogDisc;   // step U224: the will-o'-the-wisps
         readonly Matrix4x4[] bogHM = new Matrix4x4[Wisps.MAX * 2], bogGM = new Matrix4x4[Wisps.MAX * 4];
@@ -1644,6 +1646,12 @@ namespace TerraMir
                 brkQuad = new Mesh { vertices = new[] { new Vector3(-.5f, 0, -.5f), new Vector3(.5f, 0, -.5f), new Vector3(-.5f, 0, .5f), new Vector3(.5f, 0, .5f) },
                                      uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
                 brkQuad.RecalculateBounds();
+                var froth = View.Land.ArtRevision >= 455 ? Shader.Find("TerraMir/Froth") : null;
+                if (froth != null)
+                {
+                    brkTorn = true; brkCrestMat = new Material(froth) { renderQueue = 3004 }; brkCrestMat.SetVector(ColorId, new Vector4(1, 1, 1, .95f)); brkCrestMat.SetFloat("_Spent", 0);
+                    brkFoamMat = new Material(froth) { renderQueue = 3003 }; brkFoamMat.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, .6f)); brkFoamMat.SetFloat("_Spent", 1);
+                }
             }
             if (blob != null)   // step U221: the shower (tchR at .6, tchVl at .08, tchG white at .5; renderOrder 4)
             {
@@ -2809,6 +2817,24 @@ namespace TerraMir
             Draws.Instanced(mdzArmMesh, 0, mat, mdzAM, n, null, ShadowCastingMode.Off, true);
         }
 
+        // the page's funnel: open cylinders one above the other, and white sticks that turn about them
+        void SpoutPieces(Waterspout ws, bool onlySeen)
+        {
+            for (int k = 0; k < ws.NSegs; k++)
+            {
+                var o = ws.SegAt[k];
+                vsmGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), new Quaternion(-(float)o[3], -(float)o[4], (float)o[5], (float)o[6]), new Vector3((float)o[7], (float)o[8], (float)o[7]));
+            }
+            if (onlySeen) { Draws.Seen(vsmSegMesh, vsmGM, ws.NSegs); return; }
+            if (ws.NSegs > 0) Draws.Instanced(vsmSegMesh, 0, vsmSegMat, vsmGM, ws.NSegs, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < ws.NStreaks; k++)
+            {
+                var o = ws.StreakAt[k];
+                vsmKM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
+            }
+            if (ws.NStreaks > 0) Draws.Instanced(vsmStreakMesh, 0, vsmStreakMat, vsmKM, ws.NStreaks, null, ShadowCastingMode.Off, false);
+        }
+
         // updateVsm282's drawing (z mirrored: turns the other way, the funnel pieces' quaternions mirrored as (-x, -y, z, w)): the
         // funnel pieces (an open cylinder, both sides) and the cloud puffs see-through and lit; the streaks, the spray and the rings
         // unlit; all after the water (renderOrder 4), no shadows
@@ -2817,18 +2843,7 @@ namespace TerraMir
             var ws = View.Waterspout;
             if (ws == null || vsmSegMesh == null || vsmStreakMesh == null || vsmCloudMesh == null || vsmSprayMesh == null || vsmRingMesh == null || vsmSegMat == null || vsmStreakMat == null) return;
             ws.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < ws.NSegs; k++)
-            {
-                var o = ws.SegAt[k];
-                vsmGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), new Quaternion(-(float)o[3], -(float)o[4], (float)o[5], (float)o[6]), new Vector3((float)o[7], (float)o[8], (float)o[7]));
-            }
-            if (ws.NSegs > 0) Draws.Instanced(vsmSegMesh, 0, vsmSegMat, vsmGM, ws.NSegs, null, ShadowCastingMode.Off, false);
-            for (int k = 0; k < ws.NStreaks; k++)
-            {
-                var o = ws.StreakAt[k];
-                vsmKM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
-            }
-            if (ws.NStreaks > 0) Draws.Instanced(vsmStreakMesh, 0, vsmStreakMat, vsmKM, ws.NStreaks, null, ShadowCastingMode.Off, false);
+            bool whole = View.Land.ArtRevision >= 455 && (vsmFunnel ??= new Funnel()).Draws; SpoutPieces(ws, whole); if (whole) vsmFunnel.Draw(ws);
             for (int k = 0; k < ws.NSpray; k++)
             {
                 var o = ws.SprayAt[k];
@@ -8125,7 +8140,7 @@ namespace TerraMir
                 for (int k = 0; k < n; k++)
                 {
                     var o = list[k];
-                    Draws.One(brkQuad, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5])), m, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(brkQuad, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4] * (brkTorn ? 1.25f : 1), 1, (float)o[5] * (!brkTorn ? 1 : pass == 0 ? 1.8f : 2.6f))), m, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
             }
         }
@@ -8148,7 +8163,7 @@ namespace TerraMir
                 var v = sh.VeilAt[k];
                 tchVM[k] = Matrix4x4.TRS(LandView.ToWorld(v[0], v[1], v[2]), Quaternion.identity, new Vector3((float)v[3], (float)v[4], (float)v[3]));
             }
-            if (sh.NVeil > 0) Draws.Instanced(tchVeilMesh, 0, tchVeilMat, tchVM, sh.NVeil, null, ShadowCastingMode.Off, false);
+            if (sh.NVeil > 0 && View.Land.ArtRevision < 455) Draws.Instanced(tchVeilMesh, 0, tchVeilMat, tchVM, sh.NVeil, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < sh.NStreaks; k++)
             {
                 var p = sh.StreakAt[k];

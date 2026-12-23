@@ -28,15 +28,15 @@ namespace TerraMir
         }
 
         // a mesh of Core/Hazes.cs comes here from Draws in place of being drawn (step U725): its look, then each of its places
-        sealed class Look { public float Thick, Most; public bool Tinted; public Color Own; public Vector3 Half, Mid; }
-        readonly System.Collections.Generic.Dictionary<Mesh, Look> looks = new System.Collections.Generic.Dictionary<Mesh, Look>(); Look look; Color lookC; static readonly int ColorId = Shader.PropertyToID("_Color");
+        sealed class Look { public float Thick, Most; public bool Tinted; public Color Own; public Vector3 Half, Mid; public Hazes.Billow[] Cloud; }
+        readonly System.Collections.Generic.Dictionary<Mesh, Look> looks = new System.Collections.Generic.Dictionary<Mesh, Look>(); Look look; Color lookC; int heaps; static readonly int ColorId = Shader.PropertyToID("_Color");
 
         public bool Takes(Mesh mesh, Material mat)
         {
             if (mesh == null || soft == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                look = new Look { Thick = (float)Hazes.Of(mesh.name), Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center };
+                look = new Look { Thick = (float)Hazes.Of(mesh.name), Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (Hazes.CLOUDS.TryGetValue(mesh.name.Substring(mesh.name.LastIndexOf(' ') + 1), out int puffs)) look.Cloud = Hazes.Billows(puffs);
                 if (look.Thick > 0) { var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = mat != null && mat.HasProperty(ColorId); } looks[mesh] = look;
             }
             if (look.Thick <= 0) return false; lookC = look.Own; lookC.a = look.Thick;
@@ -46,8 +46,19 @@ namespace TerraMir
 
         public void Add(in Matrix4x4 m)
         {
-            var cam = Camera.main; if (cam == null || softN >= MOST) return; var turn = cam.transform.rotation; Vector3 on = turn * Vector3.forward; float w = Reach(m, turn * Vector3.right), h = Reach(m, turn * Vector3.up), r = Mathf.Min(w, h); if (r < .004f) return;
+            var cam = Camera.main; if (cam == null || softN >= MOST) return; var turn = cam.transform.rotation; if (look.Cloud != null) { Heap(m, turn); return; } Vector3 on = turn * Vector3.forward; float w = Reach(m, turn * Vector3.right), h = Reach(m, turn * Vector3.up), r = Mathf.Min(w, h); if (r < .004f) return;
             var at = m.MultiplyPoint3x4(look.Mid); int own = (int)(Mathf.Abs(at.x * 5.3f + at.z * 2.9f) % 3) * 7 + softN % 7; softM[softN] = Matrix4x4.TRS(at - on * r * .5f, turn, new Vector3(w * 2.7f, h * 2.7f, 1 + own)); softC[softN++] = new Vector4(lookC.r, lookC.g, lookC.b, lookC.a);
+        }
+
+        // a cloud: its puffs one by one
+        void Heap(in Matrix4x4 m, Quaternion turn)
+        {
+            float size = Reach(m, turn * Vector3.right), high = Reach(m, turn * Vector3.up); if (size < .02f) return;
+            heaps++; for (int k = look.Cloud.Length - 1; k >= 0 && softN < MOST; k--)   // from below, as the camera looks down
+            {
+                var b = look.Cloud[k]; var at = m.MultiplyPoint3x4(look.Mid + Vector3.Scale(look.Half, new Vector3((float)b.X, (float)b.Y, (float)b.Z))); float r = (float)b.R * Mathf.Sqrt(size * high) * 2.7f, t = (float)b.Tone;
+                softM[softN] = Matrix4x4.TRS(at, turn, new Vector3(r, r * .92f, 1 + (k * 5 + heaps * 3) % 23)); softC[softN++] = new Vector4(lookC.r * t, lookC.g * t, lookC.b * t, lookC.a);
+            }
         }
 
         // how far a ball stretched by m reaches along a direction
@@ -59,7 +70,7 @@ namespace TerraMir
 
         public void DrawSoft()
         {
-            if (softN == 0) return; softProps.Clear(); softProps.SetVectorArray("_Color", softC); Draws.Instanced(quad, 0, soft, softM, softN, softProps, ShadowCastingMode.Off, false); softN = 0;
+            heaps = 0; if (softN == 0) return; softProps.Clear(); softProps.SetVectorArray("_Color", softC); Draws.Instanced(quad, 0, soft, softM, softN, softProps, ShadowCastingMode.Off, false); softN = 0;
         }
 
         void Start()

@@ -16,9 +16,25 @@ namespace TerraMir.Core
             ["rs_pol_puff"] = .6, ["rs_slc_puff"] = .6, ["pyl_cloud"] = .5,
             // ink in the water
             ["apl_ink"] = .85, ["krt_ink"] = .85, ["octopus_ink"] = .9, ["sqd_ink"] = .9,
+            // clouds, see CLOUDS
+            ["vsm_cloud"] = .8, ["tch_cloud"] = .85,
             // spray and breath of the sea's animals, the mist over a brook
             ["bto_puff"] = .8, ["dgn_puff"] = .8, ["dgn_spray"] = .8, ["kas_spout"] = .8, ["kt_spout"] = .8, ["vsm_spray"] = .7, ["spr_mist"] = .5,
         };
+
+        // a cloud (step U743): the mesh is a ball or a heap of balls, and so many puffs lie on its rounding, darker below
+        public static readonly Dictionary<string, int> CLOUDS = new Dictionary<string, int> { ["vsm_cloud"] = 7, ["tch_cloud"] = 34 };
+        public struct Billow { public double X, Y, Z, R, Tone; }   // its place and size for a cloud of half size 1, how light it is
+        public static Billow[] Billows(int n)
+        {
+            var l = new Billow[n];
+            for (int k = 0; k < n; k++)
+            {
+                double y = 1 - 2 * (k + .5) / n, flat = System.Math.Sqrt(1 - y * y), a = k * 2.399963, own = .5 + .5 * System.Math.Sin(k * 12.9898), far = .42 + .2 * own;
+                l[k] = new Billow { X = System.Math.Cos(a) * flat * far, Y = (y < 0 ? y * .55 : y) * far, Z = System.Math.Sin(a) * flat * far, R = (.62 - .012 * System.Math.Min(n, 20)) * (.85 + .3 * own), Tone = .72 + .42 * (y * .5 + .5) };
+            }
+            return l;
+        }
 
         // how thick the puffs of a mesh are, by the end of its name; 0: it is drawn as it is
         public static double Of(string mesh) => mesh != null && THICK.TryGetValue(mesh.Substring(mesh.LastIndexOf(' ') + 1), out double t) ? t : 0;
