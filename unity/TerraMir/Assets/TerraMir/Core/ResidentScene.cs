@@ -84,7 +84,8 @@ namespace TerraMir.Core
         protected double Summer => Phase != null ? Phase() : .5;
         protected bool Held(int c) => Busy != null && Busy(c);
         protected void Next(string st, double dur) { St = st; U = 0; Dur = dur; }
-        protected void Tell(string chron, string say) { if (ChronOnce == null || ChronOnce(chron)) Toast?.Invoke(say, 3.2f); }
+        protected void Tell(string chron, string say) { if (ChronOnce == null || ChronOnce(chron)) Say(say); }
+        protected void Say(string say) => Toast?.Invoke(say, 3.2f);
 
         // nbU: from the view toward the camera
         protected double[] ToCam()
@@ -294,6 +295,8 @@ namespace TerraMir.Core
             return true;
         }
 
+        // the scene has this cell (step U585)
+        public virtual bool Takes(int c) => c == C;
         // the scene has this resident (Folk.SceneHolds)
         public virtual bool Holds(Folk.Person f) => f != null && f == F;
 

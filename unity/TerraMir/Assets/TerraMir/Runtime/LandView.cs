@@ -943,6 +943,9 @@ namespace TerraMir
             Scenes.Add(new Juggler(Land, Lands, Sites, Folk));   // step U580
             Scenes.Add(new Photographer(Land, Lands, Sites, Folk));   // step U581
             Scenes.Add(new BenchTalk(Land, Lands, Sites, Folk));   // step U582
+            Scenes.Add(new StickFetch(Land, Lands, Sites, Folk));   // step U583
+            Scenes.Add(new Laundry(Land, Lands, Sites, Folk));   // step U584
+            Scenes.Add(new BathBrooms(Land, Lands, Sites, Folk) { TreeTaken = c => Fieldfares.Taken != null && Fieldfares.Taken(c) });   // step U585
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -951,7 +954,7 @@ namespace TerraMir
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
                 scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
-                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
+                scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.Takes(c));
                 scene.KidAt = c => Kids.At(c, null);
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
