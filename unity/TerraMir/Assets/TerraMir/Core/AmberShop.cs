@@ -27,6 +27,8 @@ namespace TerraMir.Core
             new AmberGood { Key = "seals",  Name = "Портовые марки",        Price = 4, Desc = "+2 марки" },
         };
 
+        public static string Word(int n) => n % 10 == 1 && n % 100 != 11 ? "янтарь" : "янтаря";   // step U671
+
         public static AmberGood Good(string key) => Array.Find(Goods, g => g.Key == key);
 
         // the seconds every running or waiting campaign site still needs
@@ -68,7 +70,7 @@ namespace TerraMir.Core
                 case "seals": st.Seals += 2; break;
             }
             town.Version++;
-            return g.Name + ": куплено за " + p + " янтаря";
+            return g.Name + ": куплено за " + p + " " + Word(p);
         }
 
         // a rewarded ad (stand-in) gives amber; it counts against the day's ads

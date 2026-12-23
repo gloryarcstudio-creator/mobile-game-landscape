@@ -66,8 +66,7 @@ namespace TerraMir
             }
             string head = null;
             for (int k = ch.List.Count - 1; k >= 0; k--) { string h = Chronicle.Heading(ch.List[k]); if (h != head) { head = h; total += headH; } total += chronH[k]; }
-            var ev = Event.current;
-            if (ev.type == EventType.MouseDrag && view.Contains(ev.mousePosition)) { chronScroll.y = Mathf.Clamp(chronScroll.y - ev.delta.y, 0, Mathf.Max(0, total - view.height)); ev.Use(); }
+            Draw(view, ref chronScroll, 0, total);
             chronScroll = GUI.BeginScrollView(view, chronScroll, new Rect(0, 0, iw, total));
             float y = 0; head = null;
             for (int k = ch.List.Count - 1; k >= 0; k--)

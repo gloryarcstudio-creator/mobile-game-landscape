@@ -41,8 +41,7 @@ namespace TerraMir
             }
             float total = book.Groups.Length * (headH + 6 * u);
             foreach (float h in bookH) total += h;
-            var e = Event.current;
-            if (e.type == EventType.MouseDrag && view.Contains(e.mousePosition)) { bookScroll.y = Mathf.Clamp(bookScroll.y - e.delta.y, 0, Mathf.Max(0, total - view.height)); e.Use(); }
+            Draw(view, ref bookScroll, 0, total);
             bookScroll = GUI.BeginScrollView(view, bookScroll, new Rect(0, 0, iw, total));
             float y = 0; int open = bookGroup;
             for (int g = 0; g < book.Groups.Length; g++)

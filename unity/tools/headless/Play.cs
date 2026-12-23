@@ -1,4 +1,4 @@
-// Runs the game without Unity.  Game.dll [seconds=N] [late] [tour] [cam=x,z,dist] [warm=N] [save] : late: all lands open, every kind of building, 60 residents; tour: the camera visits the whole map
+// Runs the game without Unity.  Game.dll [seconds=N] [mid|late] [decor=N] [tour|round=N] [poke] [cam=x,z,dist] [warm=N] [save] [size=WxH] [tap=words;@x,y shot=DIR]: late: all lands open, every kind of building, 60 residents; tour: the camera visits the whole map
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Globalization; using System.Linq; using System.Reflection; using UnityEngine; using TerraMir; using TerraMir.Core;
 static class Play
 {
@@ -8,25 +8,27 @@ static class Play
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+        if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
-        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); Prof.On = false;
+        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
-        poke = Opt(a, "poke", "") != ""; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 6; j < view.Land.H; j += 12) for (int i = 6; i < view.Land.W; i += 12) tour.Add((i, j));
+        poke = Opt(a, "poke", "") != ""; int stay = (int)(Num(Opt(a, "stay", "60")) / dt), step = (int)Num(Opt(a, "step", "12")); float homeX = rig.tx, homeZ = rig.tz; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 5; j < view.Land.H; j += step) for (int i = 5; i < view.Land.W; i += step) tour.Add((i, j));
         for (double t = 0; t < warm; t += dt) Step(dt);
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
         for (int k = 0; k < n; k++)
         {
-            if (tour.Count > 0) { var q = tour[k / 600 % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
+            if (tour.Count > 0) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris;
         }
+        if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(to); return; }
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
         foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame");
         if (Opt(a, "mesh", "") != "") foreach (var p in Rec.By.OrderByDescending(p => p.Value[2]).Take(25)) Console.WriteLine($"  {p.Key}: {p.Value[0]} calls, {p.Value[1]} instances, {p.Value[2]} triangles");
         if (Prof.On) Prof.Show(n); if (poke) Console.WriteLine("places seen: " + placed.Count + " of " + places.Count + "; never: " + string.Join(" ", places.Keys.Where(k => !placed.ContainsKey(k))));
-        Console.WriteLine("notebook: " + view.Notebook.Seen("x") + ", chronicle; scenes that ran: " + ran.Count + " of " + view.Scenes.Count + "; never: " + string.Join(" ", view.Scenes.Select(x => x.GetType().Name).Where(x => !ran.Contains(x)))); Console.WriteLine($"of {fN / oN:f0} residents free {fFree / oN:f1}, idle {fIdle / oN:f1}, with a role {fRole / oN:f1}; lawn cells within 6 of the view {lawns / oN:f1}; " + string.Join("; ", states.OrderByDescending(p => p.Value).Take(14).Select(p => $"{p.Key} {p.Value / (double)oN:f1}")));
+        Console.WriteLine($"notebook: {view.Notebook.Count} of {view.Notebook.List.Length} seen; not: " + string.Join(", ", view.Notebook.List.Where((e, k) => view.Notebook.When[k] < 0).Select(e => e.k + " " + e.n))); Console.WriteLine("scenes that ran: " + ran.Count + " of " + view.Scenes.Count + "; never: " + string.Join(" ", view.Scenes.Select(x => x.GetType().Name).Where(x => !ran.Contains(x)))); Console.WriteLine($"of {fN / oN:f0} residents free {fFree / oN:f1}, idle {fIdle / oN:f1}, with a role {fRole / oN:f1}; lawn cells within 6 of the view {lawns / oN:f1}; " + string.Join("; ", states.OrderByDescending(p => p.Value).Take(14).Select(p => $"{p.Key} {p.Value / (double)oN:f1}")));
         Rings(view); Console.WriteLine("busy, % of the time: " + string.Join("; ", busy.OrderByDescending(p => p.Value).Take(40).Select(p => $"{p.Key} {100.0 * p.Value / n:f0}")));
-        foreach (var q in view.Scenes) { string sn = q.GetType().Name; if (ran.Contains(sn)) continue; var m = q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null); if (m == null) continue; okd.TryGetValue(sn, out var c); int went = 0; for (int k = 0; k < 6 && went == 0; k++) { try { if ((bool)m.Invoke(q, new object[] { true })) went = k + 1; } catch (Exception e) { Console.WriteLine(sn + " start: " + (e.InnerException ?? e).Message); break; } } Console.WriteLine($"  {sn}: ok {(c == null ? -1 : 100.0 * c[1] / c[0]):f0} %, start now {went}, cool {q.Cool:f0}"); }
+        foreach (var q in view.Scenes) { string sn = q.GetType().Name; if (ran.Contains(sn)) continue; var m = q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null); if (m == null) continue; okd.TryGetValue(sn, out var c); int went = 0; for (int k = 0; k < 81 && went == 0; k++) { rig.tx = homeX + (k % 9 - 4) * 4; rig.tz = homeZ + (k / 9 - 4) * 4; Step(dt); try { if ((bool)m.Invoke(q, new object[] { true })) went = k + 1; } catch (Exception e) { Console.WriteLine(sn + " start: " + (e.InnerException ?? e).Message); break; } } Console.WriteLine($"  {sn}: ok {(c == null ? -1 : 100.0 * c[1] / c[0]):f0} %, start at place {went}, cool {q.Cool:f0}"); }
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
     }
     static Dictionary<string, Action<Action<double, double, double>>> places; static readonly Dictionary<string, int> placed = new Dictionary<string, int>(); static readonly HashSet<string> bad = new HashSet<string>(); static LandView V;
@@ -59,6 +61,26 @@ static class Play
         for (int j = cj - 6; j <= cj + 6; j++) for (int i = ci - 6; i <= ci + 6; i++) if (v.Land.Inb(i, j) && (bool)lawn.Invoke(q0, new object[] { v.Land.Idx(i, j) })) lawns++;
  foreach (var q in v.Scenes) { var m = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (m == null || m.ReturnType != typeof(bool)) continue; if (!okd.TryGetValue(q.GetType().Name, out var c)) okd[q.GetType().Name] = c = new int[4]; c[0]++; if ((bool)m.Invoke(q, null)) c[1]++; } }
     static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
+    // a finger put on the scene for a moment, at a point of the picture (y down)
+    static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < .5f; t += dt) Step(dt); }
+    // a tap on the button with these words (or, for «@x,y», on the scene), then half a second
+    static void Tap(string word, float dt)
+    {
+        bool Is(GUI.Item q) => q.on && q.text != null && q.text.Contains(word) && q.clip.Contains(q.r.center); var hit = GUI.Out.LastOrDefault(q => q.kind == "button" && Is(q)); if (hit.text == null) hit = GUI.Out.LastOrDefault(Is); if (word.StartsWith("@")) { var at = word.Substring(1).Split(',').Select(Num).ToArray(); Touch((float)at[0], (float)at[1], dt); return; } if (hit.text == null) { Console.WriteLine("no button «" + word + "»; there are: " + string.Join(" | ", GUI.Out.Where(q => q.kind == "button").Select(q => q.text?.Replace("\n", "/")))); return; }
+        Engine.Gui(EventType.MouseDown, hit.r.center); Engine.Gui(EventType.MouseUp, hit.r.center); for (float t = 0; t < .5f; t += dt) Step(dt);
+    }
+    // so many of every decoration round the view
+    static void Decorate(LandView v, CameraRig rig, int each)
+    {
+        var R = new System.Random(3); int n = 0; string miss = ""; var L = v.Land; int ci = (int)rig.tx, cj = (int)rig.tz;
+        for (int k = 0; k < each; k++) foreach (var key in v.Decor.Kinds.Keys.ToArray())
+        {
+            v.Sites.Stock.Wood = v.Sites.Stock.Planks = v.Sites.Stock.Stone = 300; v.Decor.RareN[key] = 3; bool done = false; string why = "";
+            for (int t = 0; t < 1500 && !done; t++) { int r = 4 + t / 100, i = ci + R.Next(-r, r + 1), j = cj + R.Next(-r, r + 1); if (!L.Inb(i, j)) continue; int c = L.Idx(i, j); why = v.Decor.Why(c, key) ?? ""; if (why == "" && v.Decor.Place(c, key)) done = true; }
+            if (done) n++; else miss += key + " (" + why + ") "; if (n % 8 == 0) Step(.05f);
+        }
+        Console.WriteLine("decorations: " + n + ", not: " + miss);
+    }
     // a village of the middle of the game: 22 residents, the first workplaces and seven houses
     static void Mid(LandView v)
     {

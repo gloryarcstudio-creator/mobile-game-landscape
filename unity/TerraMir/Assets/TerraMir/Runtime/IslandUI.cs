@@ -4,7 +4,7 @@ namespace TerraMir
     // Shared nine-slice surfaces; created once, rather than allocating textures in OnGUI.
     public static class IslandUI
     {
-        static Texture2D paper, teal, hover;
+        static Texture2D paper, teal, hover, brick, sheet;
         public static readonly Color Ink = new Color(.13f,.25f,.26f);
         static Texture2D Surface(Color fill)
         {
@@ -22,6 +22,19 @@ namespace TerraMir
                 c.a*=Mathf.Clamp01(9.5f-edge); pixels[y*n+x]=c;
             }
             t.SetPixels(pixels); t.Apply(false,true); return t;
+        }
+        // step U671: a message about something that did not work
+        public static void Alarm(GUIStyle s)
+        {
+            if(brick==null) brick=Surface(new Color(.66f,.24f,.17f,1));
+            s.normal.background=s.hover.background=s.active.background=s.focused.background=brick;
+        }
+        // step U671: a sheet is a shade darker than the buttons that lie on it
+        public static void Sheet(GUIStyle s)
+        {
+            Style(s);
+            if(sheet==null) sheet=Surface(new Color(.957f,.925f,.85f,.985f));
+            s.normal.background=s.hover.background=s.active.background=s.focused.background=sheet;
         }
         public static void Style(GUIStyle s, bool active=false)
         {

@@ -20,8 +20,8 @@ namespace TerraMir
         {
             var full=new Rect(0,0,Screen.width,Screen.height);drawn.Add(full);
             var col=GUI.color;GUI.color=new Color(.14f,.22f,.23f,.65f);GUI.DrawTexture(full,Texture2D.whiteTexture);GUI.color=col;
-            float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top,510*u);
-            var panel=new Rect((left+right-w)/2,(top+bottom-h)/2,w,h);GUI.Box(panel,GUIContent.none,box);
+            float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top-34*u,510*u);
+            var panel=new Rect((left+right-w)/2,top+30*u,w,h);GUI.Box(panel,GUIContent.none,box);
             var town=View.Sites;var campaign=town.Campaign;
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
             GUI.Label(new Rect(x,y,iw-98*u,34*u),IslandCampaign.Chapters[campaign.Stage]+(campaign.Stage>0?" · этап "+campaign.Stage+" из 4":""),labelBold);   // step U473
@@ -34,6 +34,7 @@ namespace TerraMir
             var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
             float contentWidth=iw-20*u;
             // Layout computes the actual height of wrapped labels, available buttons and narrow-screen content.
+            Draw(scroll,ref campaignScroll,0,99999*u);   // step U671; the list clamps itself
             GUILayout.BeginArea(scroll);campaignScroll=GUILayout.BeginScrollView(campaignScroll);
             void Line(string text,bool bold=false) { GUILayout.Label(text,bold?headStyle:label,GUILayout.Width(contentWidth)); }
             bool Action(string text,bool enabled=true)
@@ -69,7 +70,7 @@ namespace TerraMir
                 {
                     var v=IslandCampaign.Venue(venueSelected.T);int n=campaign.Batches(venueSelected,town.NowSeconds());
                     Line(v.Name,true);{string nextFest=campaign.NextText(venueSelected,town.NowSeconds());if(nextFest.Length>0)Line(nextFest);}   // step U466
-                    Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" монет"+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
+                    Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" "+IslandCampaign.CoinWord(v.Coins*venueSelected.Lvl)+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
                     if(Action("Забрать "+(n*v.Coins*venueSelected.Lvl)+" "+IslandCampaign.CoinWord(n*v.Coins*venueSelected.Lvl),n>0)){int got=campaign.Collect(venueSelected);View.SaveNow();if(got>0)Toast("Выручка: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}   // step U479
                     if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход"+campaign.CoinsShort(14),town.Stock.Coins>=14)){if(campaign.Improve(venueSelected)){View.SaveNow();Toast(IslandCampaign.Venue(venueSelected.T).Name+": доход удвоен",false,3f);}}   // step U479
                     if(Action("Показать постройку")){campaignOpen=false;Rig.FlyTo(venueSelected.I+1,venueSelected.J+1,18);}

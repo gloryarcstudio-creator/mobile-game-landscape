@@ -9,7 +9,7 @@ namespace TerraMir.Core
         public FestivalVenue(string key, string name, int stage, int minutes, int coins, string goods, int wood, int stone)
         { Key=key; Name=name; Stage=stage; Minutes=minutes; Coins=coins; Goods=goods; Wood=wood; Stone=stone; }
         public string GoodsName => Goods=="food" ? "еда" : Goods=="cloth" ? "ткань" : "";
-        public string Offer => Coins+" монет"+(Goods=="" ? "" : " + 1 "+GoodsName)+" за "+Minutes+" мин";
+        public string Offer => Coins+" "+IslandCampaign.CoinWord(Coins)+(Goods=="" ? "" : " + 1 "+GoodsName)+" за "+Minutes+" мин";
     }
 
     public sealed class IslandWonder

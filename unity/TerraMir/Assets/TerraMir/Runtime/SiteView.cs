@@ -422,7 +422,10 @@ namespace TerraMir
             var bounds = mesh.bounds;
             float r = Mathf.Max(.5f, bounds.extents.magnitude);
             var rot = Quaternion.Euler(24, 150, 0);
-            var pos = bounds.center - rot * Vector3.forward * (r / Mathf.Sin(15 * Mathf.Deg2Rad));
+            // step U671: as near as the building's own corners allow (before, the ball round it left it half as large)
+            Vector3 lo = Vector3.one * 1e9f, hi = -lo; var back = Quaternion.Inverse(rot);
+            for (int k = 0; k < 8; k++) { var c = back * Vector3.Scale(bounds.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c); }
+            var pos = bounds.center - rot * Vector3.forward * (Mathf.Max(hi.x, hi.y) * .92f / Mathf.Tan(15 * Mathf.Deg2Rad) + hi.z * .5f);
             var view = Matrix4x4.TRS(pos, rot, new Vector3(1, 1, -1)).inverse;
             var proj = Matrix4x4.Perspective(30, 1, .05f, r * 12 + 10);
             var cmd = new CommandBuffer { name = "TerraMir preview" };
