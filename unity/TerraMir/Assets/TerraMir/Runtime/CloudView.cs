@@ -20,6 +20,7 @@ namespace TerraMir
         float foundT, foundCT, foundDT;
         Matrix4x4[] mats;
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
+        const float NEAR = 10, FAR = 20; bool clear;   // how far from the camera a cloud is gone and is whole
         Mesh quad;
         Material mat;
 
@@ -50,7 +51,7 @@ namespace TerraMir
             mat = new Material(shader) { enableInstancing = true };
             var tex = Resources.Load<Texture2D>("TerraMir/Textures/cloud");
             if (tex == null) Debug.LogError("TerraMir: Resources/TerraMir/Textures/cloud.png is missing");
-            mat.mainTexture = tex;
+            mat.mainTexture = tex; clear = View.Land.ArtRevision >= 455; if (clear) mat.SetFloat("_Light", .42f);   // step U733: whiter clouds
         }
 
         static float Smooth(float g) => g * g * (3 - 2 * g);
@@ -64,7 +65,7 @@ namespace TerraMir
             if (L.FoundC && foundCT < 10) foundCT += dt;
             if (L.FoundD && foundDT < 10) foundDT += dt;
             var lc = View.World.landC;
-            Quaternion rot = Cam.transform.rotation;
+            Quaternion rot = Cam.transform.rotation; var eye = Cam.transform.position;
             int n = 0;
             foreach (var p in puffs)
             {
@@ -87,7 +88,12 @@ namespace TerraMir
                 x += Mathf.Sin(t * .024f + p.ph) * .66f; z += Mathf.Cos(t * .017f + p.ph) * .30f;
                 float y = p.y + (p.bank ? 0 : 1.85f) + Mathf.Sin(t * .17f + p.ph) * .08f;
                 int tile = 1 + Mathf.FloorToInt(p.ph * .634f) % 4;
-                mats[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile));
+                var at = LandView.ToWorld(x, y, z); float melt = 0;
+                if (clear && p.b == 0)   // step U733: a cloud between the camera and the land melts away, it does not turn into a murky blot; what hides a closed land stays
+                {
+                    melt = 1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - NEAR) / (FAR - NEAR)); if (melt > .98f) continue;
+                }
+                mats[n++] = Matrix4x4.TRS(at, rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile + melt * .4f));
             }
             for (int a = 0; a < n; a += batch.Length)
             {

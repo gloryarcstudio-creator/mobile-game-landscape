@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    // step U733: the boards of the birds' wings become wings
+    public sealed class PlumageTests
+    {
+        static void Board(List<double> p, List<double> c, double x0, double x1, double y0, double y1, double z0, double z1, double shade)
+        {
+            var q = new[] { new[] { x0, y0, z0 }, new[] { x1, y0, z0 }, new[] { x1, y1, z0 }, new[] { x0, y1, z0 }, new[] { x0, y0, z1 }, new[] { x1, y0, z1 }, new[] { x1, y1, z1 }, new[] { x0, y1, z1 } };
+            foreach (var f in new[] { new[] { 0, 3, 2, 1 }, new[] { 4, 5, 6, 7 }, new[] { 0, 1, 5, 4 }, new[] { 3, 7, 6, 2 }, new[] { 0, 4, 7, 3 }, new[] { 1, 2, 6, 5 } }) foreach (int k in new[] { 0, 1, 2, 0, 2, 3 }) { p.AddRange(q[f[k]]); c.Add(shade); c.Add(shade); c.Add(shade); }
+        }
+        readonly List<double> p = new List<double>(), c = new List<double>(), pos = new List<double>(), nor = new List<double>(), col = new List<double>(); readonly List<int> tri = new List<int>();
+        bool Shape() { pos.Clear(); nor.Clear(); col.Clear(); tri.Clear(); return Plumage.Shape(p, c, pos, nor, col, tri); }
+        [SetUp] public void Clean() { p.Clear(); c.Clear(); }
+
+        [Test]
+        public void AWingKeepsItsLengthAndNarrowsToTheTip()
+        {
+            Board(p, c, 0, .4, -.005, .005, -.05, .05, .5); Assert.IsTrue(Shape()); int n = pos.Count / 3; Assert.AreEqual(n * 3, nor.Count); Assert.AreEqual(n * 3, col.Count);
+            double far = Enumerable.Range(0, n).Max(k => pos[k * 3]), near = Enumerable.Range(0, n).Min(k => pos[k * 3]); Assert.AreEqual(.4, far, 1e-6); Assert.AreEqual(0, near, 1e-6);
+            double Wide(double a, double b) { var z = Enumerable.Range(0, n).Where(k => pos[k * 3] >= a && pos[k * 3] <= b).Select(k => pos[k * 3 + 2]).ToList(); return z.Max() - z.Min(); }
+            Assert.Greater(Wide(.1, .2), .1); Assert.Less(Wide(.399, .401), .03); Assert.Less(Enumerable.Range(0, n).Max(k => System.Math.Abs(pos[k * 3 + 1])), .06);
+        }
+
+        [Test]
+        public void EveryTriangleLooksOutwards()
+        {
+            foreach (bool turned in new[] { false, true }) foreach (int side in new[] { 1, -1 })
+            {
+                Clean(); double a = side > 0 ? 0 : -.4, b = side > 0 ? .4 : 0; if (turned) Board(p, c, -.05, .05, -.005, .005, a, b, .5); else Board(p, c, a, b, -.005, .005, -.05, .05, .5); Assert.IsTrue(Shape());
+                for (int t = 0; t < tri.Count; t += 3)
+                {
+                    int i = tri[t] * 3, j = tri[t + 1] * 3, q = tri[t + 2] * 3; var u = new double[3]; var v = new double[3]; for (int x = 0; x < 3; x++) { u[x] = pos[j + x] - pos[i + x]; v[x] = pos[q + x] - pos[i + x]; }
+                    var f = new[] { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] }; double size = System.Math.Sqrt(f.Sum(x => x * x)), dot = 0; if (size < 1e-8) continue; for (int x = 0; x < 3; x++) dot += f[x] / size * (nor[i + x] + nor[j + x] + nor[q + x]) / 3;
+                    Assert.Greater(dot, .2, (turned ? "z" : "x") + side + " " + t);
+                }
+            }
+        }
+
+        [Test]
+        public void TwoWingsLeaveRoomForTheBodyAndKeepTheirColours()
+        {
+            Board(p, c, .05, .25, -.004, .004, -.03, .03, .9); Board(p, c, .25, .35, -.004, .004, -.03, .03, .1); Board(p, c, -.25, -.05, -.004, .004, -.03, .03, .9); Board(p, c, -.35, -.25, -.004, .004, -.03, .03, .1); Assert.IsTrue(Shape());
+            for (int k = 0; k < pos.Count / 3; k++) { double x = System.Math.Abs(pos[k * 3]); Assert.GreaterOrEqual(x, .05 - 1e-6); if (x < .22) Assert.Greater(col[k * 3], .6); if (x > .28) Assert.Less(col[k * 3], .2); }
+        }
+
+        [Test]
+        public void AFoldedWingAndAShortOneStayAsTheyAre()
+        {
+            Board(p, c, -.008, .008, -.07, 0, -.06, .06, .5); Assert.IsFalse(Shape()); Clean(); Board(p, c, 0, .05, -.002, .002, -.01, .01, .5); Assert.IsFalse(Shape());
+        }
+
+        [Test]
+        public void TheModelsOfTheGameAreAllRead()
+        {
+            int shaped = 0; foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            {
+                if (Plumage.Whole(b.Type)) { var w = new List<int>(); var body = new List<int>(); Plumage.Boards(b.Pos, w, body); Assert.GreaterOrEqual(w.Count, 72, b.Type); Assert.GreaterOrEqual(body.Count, 36, b.Type); Assert.AreEqual(b.N, w.Count + body.Count, b.Type); continue; }
+                if (!Plumage.Is(b.Type)) continue; Clean(); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
+                if (!Shape()) continue; shaped++; foreach (double v in pos) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in nor) Assert.IsFalse(double.IsNaN(v), b.Type);
+                for (int x = 0; x < 3; x += 2) { double lo = p.Where((_, k) => k % 3 == x).Min(), hi = p.Where((_, k) => k % 3 == x).Max(), size = System.Math.Max(hi - lo, .05); Assert.Greater(pos.Where((_, k) => k % 3 == x).Min(), lo - size * .6, b.Type); Assert.Less(pos.Where((_, k) => k % 3 == x).Max(), hi + size * .6, b.Type); }
+            }
+            Assert.Greater(shaped, 80);
+        }
+    }
+}

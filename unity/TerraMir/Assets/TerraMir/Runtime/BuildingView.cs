@@ -103,6 +103,27 @@ namespace TerraMir
         }
 
         // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
+        // step U733 (Core/Plumage): the boards of a bird's wing as a wing; null when they are not spread
+        static BuildingMesh Part(BuildingMesh b, List<int> corners, string type)
+        {
+            var q = new BuildingMesh { Type = type, I = b.I, J = b.J, Ruin = b.Ruin, VisibleAtStart = b.VisibleAtStart, Matrix = b.Matrix, Pos = new float[corners.Count * 3], Col = new float[corners.Count * 3] };
+            for (int k = 0; k < corners.Count; k++) for (int x = 0; x < 3; x++) { q.Pos[k * 3 + x] = b.Pos[corners[k] * 3 + x]; q.Col[k * 3 + x] = b.Col[corners[k] * 3 + x]; } return q;
+        }
+        static Mesh Whole(BuildingMesh b, bool gamma)   // a bird drawn with its wings on
+        {
+            var wings = new List<int>(); var body = new List<int>(); Plumage.Boards(b.Pos, wings, body); if (wings.Count == 0 || body.Count == 0) return null; var w = Wing(Part(b, wings, b.Type), gamma); if (w == null) return null;
+            var m = ToMesh(Part(b, body, b.Type + "_body"), gamma); var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var tri = new List<int>(m.triangles); int n = v.Count; v.AddRange(w.vertices); nr.AddRange(w.normals); col.AddRange(w.colors); foreach (int k in w.triangles) tri.Add(n + k);
+            m.Clear(); m.name = "Building " + b.Type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); Object.Destroy(w); return m;
+        }
+        static Mesh Wing(BuildingMesh b, bool gamma)
+        {
+            var p = new List<double>(b.N * 3); var c = new List<double>(b.N * 3); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!Plumage.Shape(p, c, pos, nor, col, tri)) return null;
+            int n = pos.Count / 3; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); cs[k] = gamma ? q.gamma : q; }
+            for (int t = 0; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]);   // the space is mirrored
+            var m = new Mesh { name = "Building " + b.Type }; m.vertices = v; m.normals = nr; m.colors = cs; m.triangles = tri.ToArray(); m.RecalculateBounds(); return m;
+        }
+
         public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
             int n = b.N;
@@ -122,6 +143,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
+            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : null) is Mesh wing) return wing;   // step U733
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
