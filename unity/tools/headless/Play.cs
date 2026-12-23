@@ -19,8 +19,10 @@ static class Play
         for (int k = 0; k < n; k++)
         {
             if (tour.Count > 0) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
-            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris;
+            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
+        if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
+        if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
         if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(to); return; }
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
         foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame");
@@ -34,6 +36,7 @@ static class Play
         foreach (var nm in Opt(a, "state", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var pr = typeof(LandView).GetProperty(nm); var ob = pr?.GetValue(view); if (ob == null) { Console.WriteLine(nm + ": none"); continue; } Console.WriteLine(nm + ": " + string.Join(" ", ob.GetType().GetFields(ALL).Where(f => f.FieldType == typeof(bool) || f.FieldType == typeof(int) || f.FieldType == typeof(double) || f.FieldType == typeof(string) || f.FieldType == typeof(int[])).Where(f => !f.IsLiteral && !f.IsStatic).Select(f => f.Name + "=" + (f.GetValue(ob) is double dv ? dv.ToString("0.##") : f.GetValue(ob) is int[] ia ? string.Join(";", ia) : f.GetValue(ob))))); }
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
     }
+    static readonly Dictionary<Kids.Kid, double> kidT0 = new Dictionary<Kids.Kid, double>(); static readonly Dictionary<int, int> plays = new Dictionary<int, int>();
     static Dictionary<string, Action<Action<double, double, double>>> places; static readonly Dictionary<string, int> placed = new Dictionary<string, int>(); static readonly HashSet<string> bad = new HashSet<string>(); static LandView V;
     // every place of the notebook is asked once a second, seen or not
     static void Poke()
@@ -102,6 +105,6 @@ static class Play
         void Rich() { S.Stock.Wood = S.Stock.Planks = S.Stock.Stone = S.Stock.Food = 900; }
         foreach (var b in S.List.ToArray()) if (b.Ruin) { b.Ruin = false; S.Finish(b); }
         for (int round = 0; round < 5; round++) foreach (var kind in Construction.Kinds.Keys.Concat(Construction.Designs.Keys)) { if (kind == "hall") continue; Rich(); string why = S.LockReason(kind); if (why == "" && !S.SuggestSpot(kind, out int i, out int j)) why = "no spot"; else if (why == "") { S.SuggestSpot(kind, out i, out j); var b = S.Place(i, j, kind); if (b != null) { S.Finish(b); no++; Step(.05f); continue; } why = "refused"; } miss.Add(kind + ": " + why); }
-        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); S.Settle(); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
+        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); int hs = 0; foreach (var b in S.List) if (b.T == "house" && b.Done) b.Lvl = 1 + hs++ % 3; S.Settle(); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
     }
 }

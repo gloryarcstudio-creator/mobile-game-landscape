@@ -1001,6 +1001,7 @@ namespace TerraMir.Core
 
         bool TryPlay(Kid h)
         {
+            if (Fair) return TryFair(h);   // step U674
             if (School != null && School.Time && R() < .75 && GoSchool(h)) return true;
             if (Fire != null && Fire.Room && R() < .5 && Bake(h)) return true;   // step U652
             if (Puddles != null && Puddles.List.Count > 0 && R() < .6 && Puddle(h)) return true;
@@ -1410,7 +1411,12 @@ namespace TerraMir.Core
                             var q = Spot(b); h.Tx = q != null ? q[0] : h.X; h.Tz = q != null ? q[1] : h.Z; h.Wait = 0;
                         }
                     }
-                    else if (fest && !wantIn && (h.St == "home" || h.St == "play" && h.Pk != PK_SCHOOL) && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
+                    else if (fest && !wantIn && (h.St == "home" || h.St == "play" && h.Pk != PK_SCHOOL) && !h.Fested)
+                    {
+                        // too far from the hall: a child at play stops and goes home (its place kept for the rest of this frame: -1 is no cell)
+                        int was = h.Play; h.Fested = true; h.Play = -1;
+                        if (!Go(h, Fest(), "fest", 30) && h.St == "play") { h.Play = was; h.Pt = 0; }
+                    }
                 }
                 double hop = 0, lift = double.NaN; h.Tilt = 0;
                 if (h.St == "walk")
