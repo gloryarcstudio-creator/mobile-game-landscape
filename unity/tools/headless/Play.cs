@@ -231,6 +231,11 @@ static class Play
             for (int k = 1; k <= m; k++) { var p = from + (to - from) * (k / (float)m); Engine.Gui(EventType.MouseDrag, p, p - at); at = p; Step(dt); }
             Engine.Gui(EventType.MouseUp, at); Lists("lifted"); for (float t = 0; t < 1; t += dt) Step(dt); Lists("a second later"); return;
         }
+        if (word.StartsWith("="))   // =x0,y0,x1,y1: a finger put on the scene, drawn along and left there: the bridge, the stair or the path being laid
+        {
+            var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
+            return;
+        }
         bool Is(GUI.Item q) => q.on && q.text != null && q.text.Contains(word) && q.clip.Contains(q.r.center); var hit = GUI.Out.LastOrDefault(q => q.kind == "button" && Is(q)); if (hit.text == null) hit = GUI.Out.LastOrDefault(Is); if (word.StartsWith("@")) { var at = word.Substring(1).Split(',').Select(Num).ToArray(); Touch((float)at[0], (float)at[1], dt); return; } if (hit.text == null) { Console.WriteLine("no button «" + word + "»; there are: " + string.Join(" | ", GUI.Out.Where(q => q.kind == "button").Select(q => q.text?.Replace("\n", "/")))); return; }
         Engine.Gui(EventType.MouseDown, hit.r.center); Engine.Gui(EventType.MouseUp, hit.r.center); for (float t = 0; t < .5f; t += dt) Step(dt);
     }

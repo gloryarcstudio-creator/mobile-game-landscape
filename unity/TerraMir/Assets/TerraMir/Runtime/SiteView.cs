@@ -268,8 +268,47 @@ namespace TerraMir
                     if (gk != ghostStiltAt) { ghostStiltAt = gk; ghostStiltRot = View.Sites.StiltRot(i, j, View.Sites.Reach()); }
                     gq = Quaternion.Euler(0, -(float)(ghostStiltRot * Mathf.Rad2Deg), 0);
                 }
-                Draws.One(gm, Matrix4x4.TRS(Corner(i, j, h), gq, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                if (clads) Trial(gm, Corner(i, j, h), gq, GhostOk, Construction.Big(GhostKind) ? 2 : 1);
+                else Draws.One(gm, Matrix4x4.TRS(Corner(i, j, h), gq, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
+        }
+
+        // Step U703. The page's outline is the building in one see-through colour: on the bright meadow a pale spot in which nothing can be made out,
+        // and that is the first thing a new player is asked to look at. Here the building itself hovers over its place, as a decoration does that is
+        // being moved, in a frame of the outline's colour; where it cannot stand it is red all over. half: half the side of the place in cells.
+        Camera eye; readonly Mesh[] frames = new Mesh[3], floors = new Mesh[3]; Material frameMat, floorMat;
+        void Trial(Mesh m, Vector3 at, Quaternion turn, bool ok, int half)
+        {
+            if (frames[half] == null) { frames[half] = Frame(half, .13f, .3f); floors[half] = Frame(half - .13f, half, .2f); }
+            if (frameMat == null) { frameMat = new Material(ghostMat); floorMat = new Material(ghostMat); }
+            var c = Lin(ok ? 0xd8ff9a : 0xff5a3c); float beat = .5f + .5f * Mathf.Sin(Time.time * 3.4f); c.a = .75f + .2f * beat; frameMat.SetVector(ColorId, c); c.a = ok ? .2f : .34f; floorMat.SetVector(ColorId, c);
+            Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), frameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(floors[half], Matrix4x4.TRS(at + new Vector3(0, .055f, 0), Quaternion.identity, Vector3.one), floorMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Fit(m, Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one), ok);
+        }
+
+        // the thing in its own colours, with a breath of green or a coat of red
+        void Fit(Mesh m, Matrix4x4 at, bool ok)
+        {
+            Draws.One(m, at, painted.Contains(m) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            var c = Lin(ok ? 0xd8ff9a : 0xff3a24); c.a = ok ? .12f : .5f; ghostMat.SetVector(ColorId, c);
+            if (eye == null) eye = Camera.main; var near = eye != null ? -eye.transform.forward * .03f : new Vector3(0, .03f, 0);   // a little nearer to the eye than the thing itself
+            Draws.One(m, Matrix4x4.Translate(near) * at, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // a flat square with round corners facing up: a band so wide along its edge, or all of it when the band is as wide as the half
+        static Mesh Frame(float half, float wide, float round)
+        {
+            const int N = 6; int n = 4 * (N + 1); var v = new Vector3[2 * n]; var t = new int[6 * n];
+            for (int k = 0; k < n; k++)
+            {
+                int q = k / (N + 1); float a = (q + k % (N + 1) / (float)N) * Mathf.PI / 2, cs = Mathf.Cos(a), sn = Mathf.Sin(a), sx = q == 0 || q == 3 ? 1 : -1, sz = q < 2 ? 1 : -1;
+                float mid = half - round, inner = Mathf.Max(0, round - wide), keep = Mathf.Min(mid, half - wide);   // the inner edge: round too while the band is narrower than the corner
+                v[2 * k] = new Vector3(sx * keep + cs * inner * (inner > 0 ? 1 : 0), 0, sz * keep + sn * inner * (inner > 0 ? 1 : 0)); v[2 * k + 1] = new Vector3(sx * mid + cs * round, 0, sz * mid + sn * round);
+                int o = 2 * k, p = 2 * ((k + 1) % n);
+                t[6 * k] = o; t[6 * k + 1] = p; t[6 * k + 2] = o + 1; t[6 * k + 3] = o + 1; t[6 * k + 4] = p; t[6 * k + 5] = p + 1;
+            }
+            var m = new Mesh { name = "Place", vertices = v, triangles = t }; m.RecalculateBounds(); return m;
         }
 
         // refreshStiltAccess117(): the finished stilt houses' piles and boardwalks, built again when a stilt house is finished
@@ -347,7 +386,8 @@ namespace TerraMir
             {
                 var c = Lin(GhostBridgeOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Draws.One(ghostBridgeMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                if (clads) Fit(ghostBridgeMesh, Matrix4x4.TRS(new Vector3(0, .05f, 0), Quaternion.identity, Vector3.one), GhostBridgeOk);   // step U703
+                else Draws.One(ghostBridgeMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -380,7 +420,8 @@ namespace TerraMir
             {
                 var c = Lin(GhostStairOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Draws.One(ghostStairMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                if (clads) Fit(ghostStairMesh, Matrix4x4.TRS(new Vector3(0, .05f, 0), Quaternion.identity, Vector3.one), GhostStairOk);
+                else Draws.One(ghostStairMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 

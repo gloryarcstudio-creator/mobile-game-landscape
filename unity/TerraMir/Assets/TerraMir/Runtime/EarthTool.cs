@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U702";
+        public const string Cycle = "U703";
 
         public LandView View;
         public CameraRig Rig;
@@ -724,7 +724,7 @@ namespace TerraMir
             else if (k == 4)
             {
                 SetBuild(true); SetBridge(true);
-                Rig.FlyTo(23.5f, 10.5f, 20);
+                Strait(23.5f, 10.5f, 20);
                 Toast("Ведите мост от берега к берегу через пролив. Можно и засыпать мелководье в режиме «Земля»", false, 5.2f);
             }
             else if (k == 5)
@@ -753,7 +753,7 @@ namespace TerraMir
             else if (k == 11)
             {
                 SetBuild(true); SetBridge(true);
-                Rig.FlyTo(35.5f, 10.5f, 22);
+                Strait(35.5f, 10.5f, 22);
                 Toast("Проложите мост через восточный пролив: исследователи сами дойдут и откроют землю", false, 5.2f);
             }
             else if (k == 12)
@@ -785,6 +785,13 @@ namespace TerraMir
             if (msg.StartsWith("Беседка") || msg.StartsWith("Смотровая башня") || msg.StartsWith("Сад ожил")) return 4.5f;
             if (msg.StartsWith("Обсерватория") || msg.Contains(" восстановлен")) return 5.2f;
             return 3.2f;
+        }
+
+        // step U703: a strait to be bridged stands above the build menu, not under it
+        void Strait(float x, float z, float dist)
+        {
+            if (View.Land.ArtRevision >= 455) { float down = dist * .2f; x -= down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
+            Rig.FlyTo(x, z, dist);
         }
 
         // pickB(fn): open the panel of the first building that fits and look at it
@@ -1528,13 +1535,13 @@ namespace TerraMir
                 if (bridgeMode && brOp != null)
                 {
                     // the confirm bar of op 'bridge': «Дерево N» (red when short) and «Мост соединит берега» or why not
-                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp));
+                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp), brOp.Ok || View.Land.ArtRevision < 455);   // step U703: not to be pressed where it cannot stand
                     if (a == 1) CancelBridge(); else if (a == 2) ConfirmBridge();
                 }
                 if (stairMode && stOp != null)
                 {
                     // op 'stair': «Дерево N» and «Жители смогут подняться» or why not
-                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp));
+                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp), stOp.Ok || View.Land.ArtRevision < 455);
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }

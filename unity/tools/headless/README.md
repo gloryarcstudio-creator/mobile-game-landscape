@@ -24,6 +24,8 @@ campaign's goals ask for, the game closed in between: it writes down when each t
 no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys timber. Six days take a minute.
 In one run the game stays in memory between the times; `./robot.sh 6 skip=1` closes it for real and opens it again from its save each time (that is
 `robot=6 session=n save=1` for one time after another).
+With `shot=` the picture is of the moment the robot stops playing: what a player sees after so many minutes. A tap `=x0,y0,x1,y1` puts a finger on the
+scene, draws it along and leaves it there: a bridge or a stair being laid.
 
 More options: `stage=2` puts the campaign at that stage, with 200 coins; `kids=1` counts the children's games; `zones=1` lists the pieces of land the residents can walk about in and who is on them; `alloc=1` says which types the memory of a frame goes to; `guimem=1`
 tells how much garbage each menu button and label leaves in a frame; `save=1` starts from the save the last run left in UNITY_SAVE. `late` lays bridges
