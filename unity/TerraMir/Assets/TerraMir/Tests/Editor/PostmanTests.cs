@@ -1,3 +1,4 @@
+// (An arrival is asked for before the frame, when the scene still has the time of the frame before: hence .05 for each flag.)
 // Checks the postman of step U622 against the running prototype (v540; the page's view and residents as SceneRig says; Math.random a Lehmer generator from
 // 49, drawn by the scene alone; frames of .05 from t 20 for 140 s): three letterboxes near the hall, the first round after 2 s; a second after each
 // setting out the postman is put beside the box. From 30 s to 45 s it is evening and the wait for the next round stands still; at 75 s one box is taken away.
@@ -26,7 +27,7 @@ namespace TerraMir.Tests
                 due = -1; if (f.Path != null && f.Path.Count > 0) { int c = f.Path[f.Path.Count - 1]; f.X = c % rig.land.W + .5; f.Z = c / rig.land.W + .5; }
                 f.Path = null; Assert.IsTrue(s.Arrive(f)); f.Y = rig.land.StandY(f.X, f.Z) + f.SitY;
             };
-            rig.RunCrew(s, Rows, 2801, 10, 400, 40, () => new double[] { s.Till, s.Letters, s.Up.Count, Sum(s), s.F != null ? rig.folk.People.IndexOf(s.F) : -1, s.F != null ? s.Leg : -1, s.F != null && s.F.State == "walk" ? 1 : 0 }, -1, -1, 1, new int[0], new int[0]);
+            rig.RunCrew(s, Rows, 2801, 10, 400, 40, () => new double[] { s.Till, s.Letters, s.Up.Count, Sum(s) + .05 * s.Up.Count, s.F != null ? rig.folk.People.IndexOf(s.F) : -1, s.F != null ? s.Leg : -1, s.F != null && s.F.State == "walk" ? 1 : 0 }, -1, -1, 1, new int[0], new int[0]);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

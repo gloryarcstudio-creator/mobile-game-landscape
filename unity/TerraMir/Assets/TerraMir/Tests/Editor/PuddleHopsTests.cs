@@ -13,15 +13,15 @@ namespace TerraMir.Tests
         public void TheScene()
         {
             var rig = new SceneRig();
-            var kids = new Kids(rig.folk, rig.land, rig.lands, rig.sites); kids.List.Clear(); const int C = 927; double[] hop = new double[2]; int q = -1; double x = C % rig.land.W + .45, z = C / rig.land.W + .6;
+            var kids = new Kids(rig.folk, rig.land, rig.lands, rig.sites); kids.List.Clear(); const int C = 927; double[] hop = new double[2]; double now = 20; int q = -1; double x = C % rig.land.W + .45, z = C / rig.land.W + .6;
             var two = new Kids.Kid[2]; for (int k = 0; k < 2; k++) kids.List.Add(two[k] = new Kids.Kid { B = rig.sites.Hall, Ok = true, Grow = 1, St = k == 1 ? "walk" : "play", Next = "play", Pk = Kids.PK_LUZ, Play = C, Slot = k, Ph = k, T0 = 20, Pt = 9, X = x, Z = z });
             var s = new RainPuddles(rig.land, rig.lands, rig.sites, rig.folk, kids);
             rig.Wire(s, 166); Assert.AreSame(s, kids.Rainy); s.Sky = () => new[] { .42, .55, .6 };
             s.List.Add(new RainPuddles.Puddle { C = C, X = x, Z = z, Wx = x + TerraMath.Wdx(x, z), Wz = z + TerraMath.Wdz(x, z), Y = rig.land.StandY(x, z) + .016, R = .2, S = 1, Ry = 1 }); Assert.IsTrue(s.JumpOk);
             rig.Each = () =>
             {
-                q++; if (q == 200) two[1].St = "play";
-                for (int k = 0; k < 2; k++) if (two[k].St == "play") { two[k].Tilt = 0; kids.Pose(two[k], 20 + .05 * (q + 1), out _, out hop[k]); }
+                q++; now += .05; if (q == 200) two[1].St = "play";
+                for (int k = 0; k < 2; k++) if (two[k].St == "play") { two[k].Tilt = 0; kids.Pose(two[k], now, out _, out hop[k]); }
             };
             rig.RunCrew(s, Rows, 841, 10, 9999, 10, () => new double[] { s.Hops, s.List.Count, s.List.Count > 0 ? s.List[0].S : 0, s.Splashes, s.Rings.Count, s.Bits.Count, 0, two[0].X, two[0].Z, two[0].Rot, two[0].Tilt, hop[0], two[0].LuzK, two[1].X, two[1].Z, two[1].Rot, two[1].Tilt, hop[1], two[1].LuzK }, -1, -1, 1, new int[0], new int[0]);
             Assert.AreEqual(1, rig.says, "told once, near the view");
