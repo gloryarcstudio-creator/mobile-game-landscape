@@ -83,11 +83,31 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Clad(m, gamma); BuildingView.Round(m); }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) Clad(blades, gamma);
                 clads = true;
             }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
+        }
+
+        // step U741 (Core/Crops): the farm without the bars that stood for its rows, and the plants in their place; before the cladding, while every triangle has corners of its own
+        static Crops Field(Mesh m)
+        {
+            var v = m.vertices; var nr = m.normals; var col = m.colors; var p = new List<float>(v.Length * 3); var c = new List<float>(v.Length * 3); for (int k = 0; k < v.Length; k++) { p.Add(v[k].x); p.Add(v[k].y); p.Add(-v[k].z); c.Add(col[k].r); c.Add(col[k].g); c.Add(col[k].b); }
+            // the corners of a triangle stand as on the page, only their order in it is turned (Flat), which a box does not mind
+            var rows = new List<Crops.Row>(); var rest = new List<int>(); Crops.Bars(p, c, rows, rest); if (rows.Count == 0) return null; var field = new Crops(); field.Sow(rows);
+            int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
+            m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return field;
+        }
+        static void Sow(Mesh m, Crops field, bool gamma)
+        {
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var on = new List<Vector4>(); m.GetUVs(1, on); var tri = new List<int>(m.triangles); int first = v.Count;
+            for (int k = 0; k < field.Sway.Count; k++)
+            {
+                v.Add(LandView.ToWorld(field.Pos[k * 3], field.Pos[k * 3 + 1], field.Pos[k * 3 + 2])); nr.Add(LandView.ToWorld(field.Nor[k * 3], field.Nor[k * 3 + 1], field.Nor[k * 3 + 2])); var c = new Color((float)field.Col[k * 3], (float)field.Col[k * 3 + 1], (float)field.Col[k * 3 + 2], 1); if (gamma) c = c.gamma; c.a = 0; col.Add(c); uv.Add(Vector2.zero); on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (float)field.Sway[k]));
+            }
+            for (int t = 0; t + 2 < field.Tri.Count; t += 3) { tri.Add(first + field.Tri[t]); tri.Add(first + field.Tri[t + 2]); tri.Add(first + field.Tri[t + 1]); }      // the space is mirrored
+            m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetUVs(1, on); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
 
         // step U692: the boards, tiles, plaster and stone of Core/Cladding over a mesh of single triangles

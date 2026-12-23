@@ -8852,7 +8852,7 @@ namespace TerraMir
             double wy = Waterwheel.WaterY(t);
             vd.Update(Mathf.Min(Time.deltaTime, .1f), t, wy);
             if (!vd.Shown) return;
-            float s = (float)(Striders.SCALE * vd.G);
+            float s = (float)(Striders.SCALE * vd.G) * (View.Land.ArtRevision >= 455 ? .55f : 1);   // step U741: they were wider than a gull
             foreach (var o in vd.List)
             {
                 var pos = LandView.ToWorld(o.X + TerraMath.Wdx(o.X, o.Z), wy + .003 + o.Bob, o.Z + TerraMath.Wdz(o.X, o.Z));
@@ -9505,12 +9505,12 @@ namespace TerraMir
             if (grs == null || grsMesh == null) return;
             grs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             int n = grs.Shown;
-            if (n == 0) return;
+            if (n == 0) return; float small = View.Land.ArtRevision >= 455 ? .6f : 1;   // step U741: they were as long as a hen
             for (int i = 0; i < n; i++)
             {
                 var A = grs.At[i];
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
-                grsM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)A[5]);
+                grsM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)A[5] * small);
             }
             Draws.Instanced(grsMesh, 0, mat, grsM, n, null, ShadowCastingMode.Off, true);
         }
