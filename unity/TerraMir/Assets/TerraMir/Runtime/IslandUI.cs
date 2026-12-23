@@ -4,7 +4,7 @@ namespace TerraMir
     // Shared nine-slice surfaces; created once, rather than allocating textures in OnGUI.
     public static class IslandUI
     {
-        static Texture2D paper, teal, hover, brick, sheet;
+        static Texture2D paper, teal, hover, brick, sheet, gold, coin;
         public static readonly Color Ink = new Color(.13f,.25f,.26f);
         static Texture2D Surface(Color fill)
         {
@@ -28,6 +28,26 @@ namespace TerraMir
         {
             if(brick==null) brick=Surface(new Color(.66f,.24f,.17f,1));
             s.normal.background=s.hover.background=s.active.background=s.focused.background=brick;
+        }
+        // step U711: what is there to be taken, in the colour of coins
+        public static void Gold(GUIStyle s)
+        {
+            Style(s);
+            if(gold==null) gold=Surface(new Color(1f,.84f,.42f,.98f));
+            s.normal.background=s.hover.background=s.focused.background=gold;
+        }
+        public static Texture2D Coin()
+        {
+            if(coin!=null) return coin;
+            const int n=48; coin=new Texture2D(n,n,TextureFormat.RGBA32,false); coin.name="Island UI coin"; coin.hideFlags=HideFlags.HideAndDontSave; coin.wrapMode=TextureWrapMode.Clamp;
+            var px=new Color[n*n]; Color rim=new Color(.80f,.52f,.10f), face=new Color(1f,.80f,.25f), lit=new Color(1f,.93f,.58f);
+            for(int y=0;y<n;y++) for(int x=0;x<n;x++)
+            {
+                float dx=x-23.5f, dy=y-23.5f, r=Mathf.Sqrt(dx*dx+dy*dy), up=Mathf.Clamp01(.5f+(dy-dx)/48f);
+                Color c=Color.Lerp(face,lit,up*.7f); c=Color.Lerp(c,rim,Mathf.Clamp01(r-18.5f)); if(r>12.5f&&r<14.5f) c=Color.Lerp(c,rim,.45f);
+                c.a=Mathf.Clamp01(23f-r); px[y*n+x]=c;
+            }
+            coin.SetPixels(px); coin.Apply(false,true); return coin;
         }
         // step U671: a sheet is a shade darker than the buttons that lie on it
         public static void Sheet(GUIStyle s)

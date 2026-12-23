@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U710";
+        public const string Cycle = "U711";
 
         public LandView View;
         public CameraRig Rig;
@@ -1228,7 +1228,7 @@ namespace TerraMir
         void OnGUI()
         {
             Styles();
-            drawn.Clear();
+            drawn.Clear(); badgeN = 0;
             float u = U, pad = 8 * u, gap = 6 * u, h = 40 * u;
             var sa = Screen.safeArea;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
@@ -1240,6 +1240,7 @@ namespace TerraMir
             var st = View.Stock;
             if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
+            DrawBadges(u);   // step U711: under everything else
             if (Button(new Rect(left, top, 132*u, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen))
             { stocksOpen = !stocksOpen; settingsOpen = false; }
             if (Button(new Rect(left+140*u, top, 130*u, 42*u), "Поселение · " + View.Folk.People.Count))
@@ -1353,7 +1354,9 @@ namespace TerraMir
                     }
                     bool ready = Look != null && Look.Available;
                     string lookLabel = ready ? (Look.IsEnhanced ? "Цвет и свет · вкл" : "Цвет и свет · выкл") : "Цвет и свет · недоступно";
-                    if(Button(new Rect(px,py,iw,38*u),lookLabel, false, ready)) { Look.Toggle(); settingsOpen=false; }
+                    float halfL = View.Sites.Campaign.Active ? (iw-8*u)/2 : iw;   // step U711
+                    if(Button(new Rect(px,py,halfL,38*u),lookLabel, false, ready)) { Look.Toggle(); settingsOpen=false; }
+                    if(halfL < iw && Button(new Rect(px+halfL+8*u,py,halfL,38*u),BadgesOn ? "Значки · вкл" : "Значки · выкл")) BadgesOn = !BadgesOn;
                     py+=44*u;
                     bool armed = Time.unscaledTime < resetArm;
                     if(Button(new Rect(px,py,iw,38*u),armed?"Подтвердить удаление прогресса":RESET))
@@ -1680,7 +1683,7 @@ namespace TerraMir
 
         void Finish()
         {
-            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); }
+            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }
 
         // Step U671: the message never covers a button or a sheet's heading. Over the map it stands under the top row, between the

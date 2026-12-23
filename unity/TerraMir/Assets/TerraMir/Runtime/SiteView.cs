@@ -172,6 +172,14 @@ namespace TerraMir
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
         public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style).StartsWith("bld_house");
 
+        // the point over a building's roof, for the sign it carries (step U711); a building site is as high as it has grown, its scaffold at least
+        public bool Above(Building b, out Vector3 top)
+        {
+            top = default; if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m)) return false;
+            top = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); if (Construction.Stilt(b)) top.y = Mathf.Max(top.y, (float)LandShape.WATER);
+            float high = m.bounds.max.y; if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
+        }
+
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
         {

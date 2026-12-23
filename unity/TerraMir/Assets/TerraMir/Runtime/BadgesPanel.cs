@@ -1,0 +1,52 @@
+// Step U711: draws Core/Badges over the buildings while the map is looked at. A touch on the coins empties that till, and the sum rises from the roof; a touch on
+// a clock opens the site's panel, where it can be sped up. They stay away from the buttons and from each other, and from far off they are not drawn.
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed partial class EarthTool
+    {
+        const float BADGE_FAR = 48; const string BADGES = "TerraMir.Badges";
+        readonly List<Badge> badges = new List<Badge>(); readonly List<Rect> badgeHud = new List<Rect>(), badgeAt = new List<Rect>(); readonly List<(Vector3 at, string text, float from)> rising = new List<(Vector3, string, float)>();
+        float badgeNext; int badgeN; GUIStyle badgeText, badgeCoin, badgeSeal; float badgeU; bool? badgesOn;
+        bool BadgesOn { get => badgesOn ??= PlayerPrefs.GetInt(BADGES, 1) != 0; set { badgesOn = value; PlayerPrefs.SetInt(BADGES, value ? 1 : 0); PlayerPrefs.Save(); } }
+
+        // first of all in OnGUI, so that the buttons lie over them; what the last frame drew after them is the interface to stay clear of
+        void DrawBadges(float u)
+        {
+            badgeN = 0; if (!BadgesOn || View.IsArtPreview || earthMode || clearMode || buildMode || View.Decor.Lifted >= 0 || journalOpen || tradeOpen || shipOpen || decorOpen || shopOpen || stocksOpen || settingsOpen || sites == null) return;
+            if (Time.unscaledTime >= badgeNext) { badgeNext = Time.unscaledTime + .25f; Badges.Fill(View.Sites, badges); }
+            if (badgeText == null || badgeU != u)
+            {
+                badgeU = u; badgeText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; badgeText.padding = new RectOffset(0, 0, 0, 0);
+                badgeCoin = new GUIStyle(btnOn) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter }; badgeCoin.padding = new RectOffset(Mathf.RoundToInt(20 * u), 0, 0, 0); IslandUI.Gold(badgeCoin);
+                badgeSeal = new GUIStyle(badgeCoin); badgeSeal.padding = new RectOffset(0, 0, 0, 0);
+            }
+            badgeAt.Clear(); float now = Time.unscaledTime;
+            if (Rig.dist <= BADGE_FAR) for (int k = 0; k < badges.Count; k++)
+            {
+                var b = badges[k]; if (b.B == selB || !sites.Above(b.B, out var top)) continue; var p = cam.WorldToScreenPoint(top); if (p.z <= 0) continue;
+                bool gain = b.Kind == Badge.Of.Coins || b.Kind == Badge.Of.Seals; float w = (b.Kind == Badge.Of.Seals ? 74 : gain ? 38 + 8 * b.Text.Length : b.Text.Length > 7 ? 86 : 60) * u, h = (gain ? 28 : 26) * u; var r = new Rect(p.x - w / 2, Screen.height - p.y - h - (gain ? 2 * u * (1 + Mathf.Sin(now * 2.4f + k)) : 0), w, h);
+                if (r.y < 6 * u && r.y > -60 * u) r.y = 6 * u;
+                if (r.xMax < 0 || r.x > Screen.width || r.yMax < 0 || r.y > Screen.height || Meets(badgeHud, r)) continue; for (int n = 0; n < 3 && Meets(badgeAt, r); n++) r.y -= h + 2 * u; if (Meets(badgeAt, r)) continue;
+                badgeAt.Add(r); drawn.Add(r); badgeN++;
+                if (gain) { bool hit = GUI.Button(r, b.Text, b.Kind == Badge.Of.Coins ? badgeCoin : badgeSeal); if (b.Kind == Badge.Of.Coins) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 6 * u, 16 * u, 16 * u), IslandUI.Coin()); if (hit) { Gain(b, top); badgeNext = 0; break; } continue; }
+                GUI.Box(r, GUIContent.none, hintStyle); GUI.Label(new Rect(r.x, r.y + 1 * u, w, 17 * u), b.Text, badgeText); Bar(new Rect(r.x + 7 * u, r.yMax - 7 * u, w - 14 * u, 4 * u), (float)b.Part); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { selB = b.B; break; }
+            }
+            for (int k = rising.Count - 1; k >= 0; k--)
+            {
+                float t = (now - rising[k].from) / 1.1f; if (t >= 1) { rising.RemoveAt(k); continue; } var p = cam.WorldToScreenPoint(rising[k].at); if (p.z <= 0) continue;
+                var was = GUI.color; GUI.color = new Color(1, 1, 1, 1 - t * t); GUI.Label(new Rect(p.x - 60 * u, Screen.height - p.y - (30 + 46 * t) * u, 120 * u, 24 * u), rising[k].text, badgeSeal); GUI.color = was;
+            }
+        }
+        static bool Meets(List<Rect> rects, Rect r) { foreach (var q in rects) if (q.Overlaps(r)) return true; return false; }
+
+        void Gain(Badge b, Vector3 top)
+        {
+            int got = b.Kind == Badge.Of.Coins ? View.Sites.Campaign.Collect(b.B) : View.Sites.CollectSeals(); if (got <= 0) return;
+            rising.Add((top, b.Kind == Badge.Of.Coins ? "+" + got + " " + IslandCampaign.CoinWord(got) : b.Text, Time.unscaledTime)); SoundView.Now?.Sounds.Tap(); View.SaveNow();
+        }
+    }
+}
