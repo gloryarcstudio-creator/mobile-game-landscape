@@ -36,6 +36,7 @@ namespace TerraMir.Core
         }
         bool Place(int c) => land.Obj[c] == 0 && land.Bld[c] == 0 && land.Heights[c] >= 2 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && !lands.Hidden(c) && Empty(c) && HiveBy(c, true) >= 0;
 
+        public double Been(Folk.Person f) => Of(f)?.T ?? 0;   // f.beT (step U645)
         public override bool Wander(Folk.Person f)   // seekBee
         {
             var h = Hives(); if (h == null || h.Count == 0 || Next > 0 || Rand() >= .25 || EveNow > .5 || Wet > .3 || Goers.Count > 0) return false;

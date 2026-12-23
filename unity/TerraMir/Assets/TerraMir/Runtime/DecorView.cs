@@ -112,7 +112,7 @@ namespace TerraMir
         }
 
         // THREE.RingGeometry(inner, outer, segments).rotateX(-PI/2): a flat ring facing up
-        static Mesh Ring(float a, float b, int n)
+        internal static Mesh Ring(float a, float b, int n)
         {
             var v = new Vector3[2 * (n + 1)]; var t = new int[6 * n];
             for (int q = 0; q <= n; q++)

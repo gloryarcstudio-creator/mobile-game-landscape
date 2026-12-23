@@ -62,6 +62,8 @@ namespace TerraMir
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
+        public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
+        public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
@@ -1323,6 +1325,9 @@ namespace TerraMir
             var texts = Resources.Load<TextAsset>("TerraMir/chronicle");
             if (texts == null) Debug.LogError("TerraMir: Resources/TerraMir/chronicle.json is missing");
             else Chronicle = new Chronicle(JsonUtility.FromJson<ChronicleTexts>(texts.text), Land, Lands, Sites, Folk) { Decor = Decor };   // step U643
+            Doings = new Doings(Land, Sites, Folk, Kids)              // step U645
+                { SceneOf = f => f == MushroomString.F ? MushroomString : f == TreeHammock.F ? TreeHammock : f == BedWatering.F ? BedWatering : f == TightRope.F ? TightRope : (object)Scenes.Find(s => s.Holds(f)) };
+            Picked = null;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.GoalIdx() >= Journal.WISH_FROM, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes;
             var sights = Resources.Load<TextAsset>("TerraMir/sights");

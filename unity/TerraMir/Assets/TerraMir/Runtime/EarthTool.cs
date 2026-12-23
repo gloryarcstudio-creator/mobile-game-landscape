@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U644";
+        public const string Cycle = "U645";
 
         public LandView View;
         public CameraRig Rig;
@@ -1085,7 +1085,45 @@ namespace TerraMir
                 float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
                 if (d < bb) { bb = d; kb = q; }
             });
+            // a resident within 24 dp, then a dog, then a child: the nearer of them and the building (step U645)
+            float On(double x, double y, double z)
+            {
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)));
+                return p.z <= 0 ? float.MaxValue : (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y);
+            }
+            float near = 24 * U * 24 * U, fd = near, dd = near, cd = near; Folk.Person who = null; Dog dog = null; Kids.Kid kid = null;
+            foreach (var f in View.Folk.People) if (!View.Lands.Hidden(View.Folk.CellOf(f))) { float d = On(f.X, View.Land.StandY(f.X, f.Z) + .22, f.Z); if (d < fd) { fd = d; who = f; } }
+            if (who == null)
+            {
+                foreach (var q in View.Dogs.List) if (q.C >= 0 && q.Ok && q.Grow > .5 && !View.Lands.Hidden(q.C)) { float d = On(q.X, q.Y + .15, q.Z); if (d < dd) { dd = d; dog = q; } }
+                if (dog != null && (kb < 0 || dd < bb)) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(dog), false, 3.6f); return; }
+                foreach (var q in View.Kids.List) if (q.B != null && q.Ok && q.Grow > .5) { float d = On(q.X, q.Y + .15, q.Z); if (d < cd) { cd = d; kid = q; } }
+                if (kid != null && (kb < 0 || cd < bb)) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(kid), false, 4.2f); return; }
+            }
+            if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; return; }
+            View.Picked = null; Rig.FollowOn(null);
             selB = kb >= 0 ? View.Sites.List[kb] : null;
+        }
+
+        // the panel of a resident: the name, what it is doing now, «Следить» (step U645)
+        float pickT; string pickInfo = "";
+        void DrawPicked(float u, float left, float right, float gap, ref float above)
+        {
+            var f = View.Picked; if (f == null) { if (Rig.Follow != null) Rig.FollowOn(null); return; }
+            int k = View.Folk.People.IndexOf(f);
+            if (k < 0 || selB != null || earthMode || clearMode || buildMode) { View.Picked = null; if (Rig.Follow != null) Rig.FollowOn(null); return; }
+            if (Rig.Follow != null && Rig.Follow != f) Rig.FollowOn(null);
+            if (Time.unscaledTime >= pickT) { pickT = Time.unscaledTime + .4f; pickInfo = View.Doings.Of(f); }
+            string act = Rig.Follow == f ? "Не следить" : "Следить";
+            float bw = Mathf.Min(right - left, 620 * u), ub = W("Не следить"), cb = 40 * u, tw = bw - ub - cb - 5 * gap;
+            float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(pickInfo), tw)), by = above - bh, cy = by + (bh - 40 * u) * .5f;
+            var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
+            labelBold.normal.textColor = IslandUI.Ink;
+            GUI.Label(new Rect(left + gap, by + 4 * u, tw, 22 * u), Folk.Name(k), labelBold);
+            GUI.Label(new Rect(left + gap, by + 24 * u, tw, bh - 26 * u), pickInfo, label);
+            if (Button(new Rect(left + bw - ub - cb - 2 * gap, cy, ub, 40 * u), act, true)) Rig.FollowOn(Rig.Follow == f ? null : f);
+            if (Button(new Rect(left + bw - cb - gap, cy, cb, 40 * u), "×", false)) { View.Picked = null; Rig.FollowOn(null); }
+            above = by - gap;
         }
 
         bool PickCell(Vector2 screen, out int i, out int j)
@@ -1469,6 +1507,7 @@ namespace TerraMir
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
+            DrawPicked(u, left, right, gap, ref above);
             if (selB != null && !earthMode && !clearMode && !buildMode)
             {
                 // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace

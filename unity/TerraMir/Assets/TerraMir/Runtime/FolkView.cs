@@ -203,6 +203,22 @@ namespace TerraMir
         // updateMarks(t): a turning yellow gem over every marked cell, bobbing a little
         void DrawMarks(float t)
         {
+            DrawPicked();
+            DrawMarked(t);
+        }
+
+        // selRing under the resident whose panel is open (step U645)
+        Mesh ring; Material ringMat;
+        void DrawPicked()
+        {
+            var f = View.Picked; if (f == null) return;
+            if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
+            double y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3);
+            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(f.X + TerraMath.Wdx(f.X, f.Z), y + .04, f.Z + TerraMath.Wdz(f.X, f.Z)), Quaternion.identity, new Vector3(.26f, 1, .26f)), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        void DrawMarked(float t)
+        {
             var land = View.Land; int n = 0;
             for (int c = 0; c < land.N && n < marks.Length; c++)
             {

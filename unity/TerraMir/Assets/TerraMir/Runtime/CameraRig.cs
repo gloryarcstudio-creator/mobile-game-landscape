@@ -17,7 +17,11 @@ namespace TerraMir
         bool flying; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
-        public void FlyTo(float x, float z, float d) { flying = true; flyX = x; flyZ = z; flyDist = d; }
+        public void FlyTo(float x, float z, float d) { flying = true; flyX = x; flyZ = z; flyDist = d; Follow = null; }
+        // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
+        public TerraMir.Core.Folk.Person Follow { get; private set; }
+        float followD; Vector2 grabAt;
+        public void FollowOn(TerraMir.Core.Folk.Person f) { Follow = f; followD = f == null ? 0 : Mathf.Min(dist, 15); if (f != null) flying = false; }
         public LandView View;
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
@@ -59,6 +63,7 @@ namespace TerraMir
         void Hold(Vector2 g, Vector2 screen)
         {
             if (!GroundAt(screen, out var now)) return;
+            if (Follow != null && grab && (screen - grabAt).magnitude > 8 * Mathf.Max(1, Screen.dpi / 160f)) Follow = null;
             tx += g.x - now.x; tz += g.y - now.y; Apply();
         }
 
@@ -72,7 +77,7 @@ namespace TerraMir
 
         void StartGrab(Vector2 screen)
         {
-            grab = (OverUI == null || !OverUI(screen)) && GroundAt(screen, out grabG);
+            grab = (OverUI == null || !OverUI(screen)) && GroundAt(screen, out grabG); grabAt = screen;
         }
 
         void LateUpdate()
@@ -120,6 +125,12 @@ namespace TerraMir
                     float wheel = Input.mouseScrollDelta.y;   // one notch is about deltaY 100 in the browser
                     if (wheel != 0 && (OverUI == null || !OverUI(mp))) ZoomAt(Mathf.Exp(-wheel * .12f), mp);
                 }
+            }
+            if (Follow != null)
+            {
+                float k = Mathf.Min(1, Mathf.Min(Time.deltaTime, .05f) * 3.2f);
+                tx += ((float)Follow.X - tx) * k; tz += ((float)Follow.Z - tz) * k;
+                if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
             if (flying)

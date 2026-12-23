@@ -19,6 +19,7 @@ namespace TerraMir.Core
             foreach (int q in day.C) if (q >= 0 && q != c && Math.Abs(q % land.W - i) + Math.Abs(q / land.W - j) == 1) return q;
             return -1;
         }
+        public int StallOf(Folk.Person f) { var g = Of(f); return g == null || !g.There ? -1 : Array.IndexOf(day.C, Stall(g.C)); }   // step U645
         bool Place(int c) => Stall(c) >= 0 && land.Obj[c] == 0 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.Heights[c] >= 2 && Empty(c) && Array.IndexOf(day.C, c) < 0;
 
         public override bool Wander(Folk.Person f)   // seekBzr
