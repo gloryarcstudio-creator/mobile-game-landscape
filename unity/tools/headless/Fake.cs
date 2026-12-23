@@ -371,5 +371,7 @@ namespace UnityEngine
         public static Vector2 BeginScrollView(Vector2 at, params GUILayoutOption[] o) { var a = A.Peek(); string k = area.x + "," + area.y + "," + area.width + "," + nth++; tall.TryGetValue(k, out float h); var r = new Rect(0, a.y, a.w, area.height - a.y); at = GUI.BeginScrollView(r, at, new Rect(0, 0, a.w, h)); A.Push(new Area { w = a.w - 16, scroll = true, key = k }); return at; } public static void EndScrollView() { var a = A.Pop(); tall[a.key] = a.y; GUI.EndScrollView(); }
         static Rect Next(string t, GUIStyle s, GUILayoutOption[] o) { var a = A.Peek(); float w = a.w - s.margin.horizontal, h = 0; foreach (var q in o) { if (q.w > 0) w = q.w; if (q.h > 0) h = q.h; } h = Math.Max(h, s.CalcHeight(new GUIContent(t), w)); var r = new Rect(s.margin.left, a.y + s.margin.top, w, h); a.y += h + s.margin.vertical; return r; }
         public static bool Button(string t, GUIStyle s, params GUILayoutOption[] o) => GUI.Button(Next(t, s, o), t, s); public static void Label(string t, GUIStyle s, params GUILayoutOption[] o) => GUI.Label(Next(t, s, o), t, s); public static void Space(float h) => A.Peek().y += h;
+        internal static Rect Take(float w, float h) { var a = A.Peek(); var r = new Rect(0, a.y, w, h); a.y += h; return r; }
     }
+    public static class GUILayoutUtility { public static Rect GetRect(float w, float h, params GUILayoutOption[] o) => GUILayout.Take(w, h); }
 }

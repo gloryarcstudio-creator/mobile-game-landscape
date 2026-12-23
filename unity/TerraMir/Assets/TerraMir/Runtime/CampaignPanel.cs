@@ -12,7 +12,7 @@ namespace TerraMir
 
         void OpenCampaign(int tab)
         {
-            campaignOpen=true;campaignTab=tab;campaignScroll=Vector2.zero;
+            campaignOpen=true;campaignTab=tab;campaignScroll=Vector2.zero;chartLand=-1;chartKey="";
             stocksOpen=settingsOpen=journalOpen=false;
         }
 
@@ -29,10 +29,11 @@ namespace TerraMir
             y+=46*u;int fullTills=campaign.FullVenues(town.NowSeconds());string[] tabs={"Поселение",fullTills>0?"Досуг · "+fullTills+" полн.":"Досуг","Острова"};float tabW=(iw-12*u)/3;
             for(int i=0;i<tabs.Length;i++)
                 if(GUI.Button(new Rect(x+i*(tabW+6*u),y,tabW,38*u),tabs[i],i==campaignTab?btnOn:btn) && i!=campaignTab)
-                { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;venueSelected=null; }
+                { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;venueSelected=null;chartLand=-1;chartKey=""; }
             y+=46*u;
             var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
-            float contentWidth=iw-20*u;
+            if(campaignTab==2) {ChartMap(scroll,u,out float chartW);chartW+=14*u;scroll=new Rect(scroll.x+chartW,scroll.y,scroll.width-chartW,scroll.height);}   // step U704
+            float contentWidth=scroll.width-20*u;
             // Layout computes the actual height of wrapped labels, available buttons and narrow-screen content.
             Draw(scroll,ref campaignScroll,0,99999*u);   // step U671; the list clamps itself
             GUILayout.BeginArea(scroll);campaignScroll=GUILayout.BeginScrollView(campaignScroll);
@@ -89,47 +90,7 @@ namespace TerraMir
             }
             else
             {
-                var voyage=View.Voyage;int next=voyage.NextLand();
-                if(selectedWonder>=0)
-                {
-                    int id=selectedWonder;var site=IslandCampaign.Wonders[id];Line(site.Name,true);
-                    if(campaign.Known(id))Line(site.Story);
-                    else if(View.Lands.LandOpen(site.Region)) {
-                        Line("Снарядить исследователей за "+site.Fee+" монет. Награда: "+site.Prize+" монет и портовых марок: "+site.Marks+".");
-                        if(Action("Исследовать · "+site.Fee+" монет"+campaign.CoinsShort(site.Fee),campaign.CanStudy(id)) && campaign.Study(id)){View.SaveNow();Toast(site.Story+" Награда: +"+site.Prize+" "+IslandCampaign.CoinWord(site.Prize)+(site.Marks>0?", марок +"+site.Marks:"")+", янтарь +"+AmberShop.WonderAmber+".",false,6.5f);}   // step U495
-                    } else Line("Сначала откройте территорию «"+Voyage.LANDS[site.Region].Name+"».");
-                    if(View.Lands.LandOpen(site.Region) && Action("Показать памятник")) {campaignOpen=false;Rig.FlyTo(site.X+.5f,site.Z+.5f,15);}
-                    GUILayout.Space(10*u);
-                }
-                Line("Изучено памятников: "+campaign.KnownCount+" из "+IslandCampaign.Wonders.Length);   // step U470
-                if(voyage.BoatLine()!="") Line(voyage.BoatLine(),true);   // steps U497, U514
-                if(voyage.Exploring) {   // step U700: the exploring goes by the clock, sped up as a building site is
-                    if(Action("Открыть сейчас · "+voyage.SkipCost+" "+IslandCampaign.CoinWord(voyage.SkipCost)+campaign.CoinsShort(voyage.SkipCost),voyage.CanSkip) && voyage.Skip()) {campaignOpen=false;View.SaveNow();}
-                    if(Action("Реклама: −30 мин · "+View.Sites.AdsLeft+" из "+Construction.AdsPerDay,View.Sites.AdsLeft>0) && voyage.AdBoost()) {View.SaveNow();Toast("Разведка ускорена на 30 минут",false);}
-                }
-                foreach(int k in Voyage.ORDER) {
-                    bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто"+campaign.LandTag(k):k==next?" · следующий берег":" · за облаками"),true);
-                    if(open) {
-                        if(Action("Посмотреть остров")){campaignOpen=false;Rig.FlyTo((float)Voyage.LANDS[k].Cx,(float)Voyage.LANDS[k].Cz,29);}
-                        var landSite=campaign.FirstSite(k);   // step U492: one tap to the land's building site
-                        if(landSite!=null && Action("Показать стройку")){campaignOpen=false;Rig.FlyTo(landSite.I+1,landSite.J+1,18);}
-                        if(Action("Выбрать участок для дома")){
-                            if(campaign.FindPlot(k,out int hx,out int hz))
-                            {
-                                campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Homes;
-                                placeKind="house";SetHouse(hx+1,hz+1);Rig.FlyTo(hx+1,hz+1,19);
-                            }
-                            else Toast("Свободной площадки сейчас нет. Подготовьте ровный участок 2×2.",true,4f);
-                        }
-                    } else if(k==next) {
-                        string why=voyage.CharterReason(k);
-                        if(why!="")Line(why);
-                        if(Action("Отправить лодку · "+voyage.Fare(k)+" монет и 4 еды"+(Pace.Trip(k,true)>0?" · разведка "+Construction.LeftText(Pace.Trip(k,true)):""),why=="")) {
-                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась к берегу «"+Voyage.LANDS[k].Name+"»"+(voyage.LeftSeconds>0?". Разведка займёт "+Construction.LeftText(voyage.LeftSeconds):""),false,4f);   /* step U496 */}else Toast(error,true,4f);
-                        }
-                    }
-                    for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+campaign.WonderTag(i))) {selectedWonder=i;campaignScroll=Vector2.zero;}
-                }
+                IslandsTab(contentWidth,u,Line,Action);
             }
             GUILayout.EndScrollView();GUILayout.EndArea();
         }
