@@ -60,6 +60,7 @@ namespace TerraMir
         public BedWatering BedWatering { get; private set; }       // step U554: a resident waters a flower bed
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
+        public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
         public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
         public Hail Hail { get; private set; }                     // step U550: hail in a summer thunderstorm
@@ -994,6 +995,11 @@ namespace TerraMir
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
             Scenes.Add(new Fireflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
+            Scenes.Add(FallingStars = new FallingStars(Land, Lands, Sites, Folk)   // step U626
+            {
+                CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24, Aspect = () => Camera.main != null ? Camera.main.aspect : 1.6,
+                Tan = () => Camera.main != null ? System.Math.Tan(Camera.main.fieldOfView * System.Math.PI / 360) : .2867
+            });
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -1327,6 +1333,7 @@ namespace TerraMir
                 Loaded = true; Voyage.Charter=save.charter;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 LoadShip(save);                               // step U91
+                FallingStars.Wishes = Mathf.Max(0, save.starN);   // step U626
                 Surface.RebuildAll();
             }
             else
@@ -1496,6 +1503,7 @@ namespace TerraMir
             data.charter=Voyage!=null && Voyage.SaveK>0 && Voyage.Charter;
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
             SaveShip(data);                                 // ra, so (step U91)
+            data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;

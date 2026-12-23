@@ -88,6 +88,7 @@ namespace TerraMir.Core
         public int vy;             // the land of the shipyard's voyage under way (step U87), set by LandView
         public string[] raK; public int[] raN;           // ra (step U91): rare decorations in the store, set by LandView
         public string soK; public string[] soR; public int[] soN;   // so: the trade ship's offer while it sails in or waits
+        public int starN;          // wishes made on falling stars (step U626), set by LandView
     }
 
     public static class SaveGame

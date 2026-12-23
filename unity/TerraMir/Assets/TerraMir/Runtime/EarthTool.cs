@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U625";
+        public const string Cycle = "U626";
 
         public LandView View;
         public CameraRig Rig;
@@ -1030,6 +1030,7 @@ namespace TerraMir
         // selectAt(sx,sy): the building nearest to the finger within 46 dp, or nothing (closes the panel)
         void SelectAt(Vector2 screen)
         {
+            if (View.FallingStars.Tap(screen.x / U, (Screen.height - screen.y) / U, Screen.width / U, Screen.height / U)) return;   // a wish (step U626)
             if (ShipNear(screen)) { selB = null; shipOpen = true; return; }   // the waiting trade ship (step U91)
             if (PickCell(screen, out int i, out int j))
             {
