@@ -971,6 +971,8 @@ namespace TerraMir
             Scenes.Add(new Haymaking(Land, Lands, Sites, Folk));   // step U606
             Scenes.Add(new BeeSwarm(Land, Lands, Sites, Folk) { Hives = () => Bees.Hives });   // step U607
             Scenes.Add(new HiveKeeper(Land, Lands, Sites, Folk) { Hives = () => Bees.Hives, Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U608
+            Scenes.Add(new Dandelions(Land, Lands, Sites, Folk) { Rocky = (i, j) => Agamas != null && Agamas.Init && Agamas.R.Exists(r => TerraMath.JsHypot(i + .5 - r.X, j + .5 - r.Z) < .5 + r.R)
+                                                                              || Baboons != null && Baboons.Init && i == (int)Baboons.X && j == (int)Baboons.Z });   // step U609
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
