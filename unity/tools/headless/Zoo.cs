@@ -10,7 +10,7 @@ sealed class Zoo : MonoBehaviour
         if (list == null)
         {
             var hen = UnityEngine.Object.FindFirstObjectByType<HenView>(); mat = typeof(HenView).GetField("mat", ALL).GetValue(hen) as Material;
-            var all = typeof(HenView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(hen) as Mesh).Concat(((System.Collections.IDictionary)typeof(HenView).GetField("sceneMesh", ALL).GetValue(hen)).Values.Cast<Mesh>()).Where(m => m != null && m.name.StartsWith("Building ")).GroupBy(m => m.name).Select(g => g.First()).ToList(); double big(Mesh m) => m.bounds.size.x * m.bounds.size.y * m.bounds.size.z;
+            var all = typeof(HenView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(hen) as Mesh).Concat(((System.Collections.IDictionary)typeof(HenView).GetField("sceneMesh", ALL).GetValue(hen)).Values.Cast<Mesh>()).Concat(typeof(ShipView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(UnityEngine.Object.FindFirstObjectByType<ShipView>()) as Mesh)).Where(m => m != null && m.name.StartsWith("Building ")).GroupBy(m => m.name).Select(g => g.First()).ToList(); double big(Mesh m) => m.bounds.size.x * m.bounds.size.y * m.bounds.size.z;
             if (What.StartsWith("decor:"))
             {
                 var d = UnityEngine.Object.FindFirstObjectByType<DecorView>(); mat = typeof(DecorView).GetField("mat", ALL).GetValue(d) as Material; var kinds = (System.Collections.IDictionary)typeof(DecorView).GetField("kinds", ALL).GetValue(d); all.Clear(); foreach (var k in kinds.Values) all.Add((Mesh)k.GetType().GetField("Whole", ALL).GetValue(k)); What = What.Substring(6);

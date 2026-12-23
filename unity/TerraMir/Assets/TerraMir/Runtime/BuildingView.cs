@@ -139,6 +139,8 @@ namespace TerraMir
             var p = new[] { 0, 0, 0, length, 0, before, length, 0, -behind, 0, 0, 0, -length, 0, before, -length, 0, -behind }; var c = new double[p.Length]; System.Array.Fill(c, 1); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>();
             Flutter.Shape("rs_bfl_wings", p, c, pos, nor, col, tri); return Made("rs_bfl_wings", pos, nor, col, tri, gamma);
         }
+        // step U749 (Core/Vessels): the voyages' ship and the merchant's
+        internal static Mesh Vessel(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Vessels.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null; }
         static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {
             int n = pos.Count / 3; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); cs[k] = gamma ? q.gamma : q; }

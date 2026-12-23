@@ -2,7 +2,7 @@
 // under way it floats on the water at the ship's place, 1.35 times its size, turned the way it sails, bobbing and
 // rocking a little. Step U91: the trade ship (shipMesh, 1.25 times its size) with Core/TradeShip, bobbing and rocking on
 // its own clocks, and while it waits at the pier the yellow marker (wishMesh, 1.2) turning slowly and bobbing 1.95
-// above the water. The voyage and the trade ship run here each frame.
+// above the water. Step U749: both ships are built of planks and sails (Core/Vessels). The voyage and the trade ship run here each frame.
 using TerraMir.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -24,8 +24,8 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
-                if (b.Type == "ship") ship = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "trade") trade = BuildingView.ToMesh(b, gamma);
+                if (b.Type == "ship") ship = BuildingView.Vessel(b.Type, gamma) ?? BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "trade") trade = BuildingView.Vessel(b.Type, gamma) ?? BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "mark") mark = BuildingView.ToMesh(b, gamma);
             }
             if (ship == null) { Debug.LogError("TerraMir: shipmesh.bytes lacks the ship"); enabled = false; return; }

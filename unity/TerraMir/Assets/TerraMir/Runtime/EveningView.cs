@@ -187,6 +187,13 @@ namespace TerraMir
         static Mesh Glint()
         {
             var m = new Mesh { name = "Moon glint" };
+            if (BuildingView.Soft)                     // step U749: bright in the middle and gone at its edge, thinner toward its ends, as light on a small wave
+            {
+                const int N = 14; var v = new List<Vector3> { Vector3.zero }; var c = new List<Color> { Color.white }; var t = new List<int>();
+                for (int r = 1; r < 4; r++) for (int k = 0; k < N; k++) { float w = Mathf.PI * 2 * k / N, x = Mathf.Cos(w), y = Mathf.Sin(w), far = r == 1 ? .3f : r == 2 ? .62f : 1, light = r == 1 ? .8f : r == 2 ? .26f : 0; v.Add(new Vector3(x * .72f * far, 0, y * .2f * far * (1 - .45f * x * x))); c.Add(new Color(light, light, light, 1)); }
+                for (int k = 0; k < N; k++) { int j = (k + 1) % N; t.Add(0); t.Add(1 + j); t.Add(1 + k); for (int r = 0; r < 2; r++) { int p = 1 + r * N + k, q = 1 + r * N + j; t.Add(p); t.Add(q); t.Add(p + N); t.Add(q); t.Add(q + N); t.Add(p + N); } }
+                m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
+            }
             m.SetVertices(new List<Vector3> { new Vector3(-.5f, 0, -.08f), new Vector3(.5f, 0, -.08f), new Vector3(.5f, 0, .08f), new Vector3(-.5f, 0, .08f) });
             m.SetColors(new List<Color> { Color.white, Color.white, Color.white, Color.white });
             m.SetTriangles(new List<int> { 0, 2, 1, 0, 3, 2 }, 0); m.RecalculateBounds();
