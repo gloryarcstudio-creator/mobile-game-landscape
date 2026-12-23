@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U708";
+        public const string Cycle = "U709";
 
         public LandView View;
         public CameraRig Rig;
@@ -1365,8 +1365,8 @@ namespace TerraMir
             }
 
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (tradeOpen) { DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (shipOpen) { DrawShip(u, left, right, top); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (tradeOpen) { if (View.Land.ArtRevision >= 455) DrawTradeCards(u, left, right, top, bottom); else DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (shipOpen) { if (View.Land.ArtRevision >= 455) DrawShipCards(u, left, right, top, bottom); else DrawShip(u, left, right, top); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (decorOpen) { DrawDecor(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
 
             // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
@@ -1871,17 +1871,7 @@ namespace TerraMir
             bool was = GUI.enabled; GUI.enabled = was && miss.Length == 0;
             if (GUI.Button(new Rect(x, y, iw, btnH), miss.Length > 0 ? miss : "Обменять", btnOn))
             {
-                string k = s.Buy();
-                if (k != null)
-                {
-                    // shipBuy: the build mode with the decoration chosen
-                    shipOpen = false;
-                    SetEarth(false); clearMode = false; selB = null;
-                    if (!buildMode) SetBuild(true);
-                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
-                    decorKind = k;
-                    Toast(TradeShip.BoughtText(View.Decor.Kinds[k].name), false, 6.2f);
-                }
+                BuyRare(s);
             }
             GUI.enabled = was;
             if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) shipOpen = false;
