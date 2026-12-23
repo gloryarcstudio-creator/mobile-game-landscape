@@ -9799,6 +9799,7 @@ namespace TerraMir
                 if (!d.Ok || dab != null && dab.Taken(k)) continue;   // the up-ending duck is drawn by Dabble
                 Ducks.Pose(d, Time.time, out double x, out double y, out double z, out double rock);
                 var q = Quaternion.AngleAxis(-(float)rock * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)d.Rot * Mathf.Rad2Deg, Vector3.up);
+                double dip = View.DuckFeeder != null ? View.DuckFeeder.Dip(k) : 0; if (dip > 0) q = Quaternion.AngleAxis(-(float)d.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)dip * Mathf.Rad2Deg, Vector3.right);   // eats a crumb (step U588)
                 duckM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
             }
             if (n > 0) Graphics.DrawMeshInstanced(duckMesh, 0, mat, duckM, n, null, ShadowCastingMode.On, true);

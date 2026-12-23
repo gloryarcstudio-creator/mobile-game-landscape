@@ -43,6 +43,17 @@ namespace TerraMir.Core
             return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z * h, (1 - 2 * (x * x + z * z)) * h, 2 * w * x * h, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, a[0] - dx * back, a[1] - dy * back, a[2] - dz * back, 1 };
         }
 
+        // a turn about a level axis (x, 0, z), a unit long, as Quaternion.setFromAxisAngle gives it (step U592)
+        public static double[] Roll(double x, double z, double a) { double n = Math.Sin(a / 2), w = Math.Cos(a / 2); x *= n; z *= n; return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z, 1 - 2 * (x * x + z * z), 2 * w * x, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, 0, 0, 0, 1 }; }
+
+        // Object3D.lookAt: at a point, its z toward another (step U590)
+        public static double[] Look(double[] at, double[] to)
+        {
+            double zx = to[0] - at[0], zy = to[1] - at[1], zz = to[2] - at[2], l = Math.Sqrt(zx * zx + zy * zy + zz * zz); if (l == 0) { zz = 1; l = 1; } zx /= l; zy /= l; zz /= l;
+            double xx = zz, xz = -zx, n = Math.Sqrt(xx * xx + xz * xz); if (n == 0) { xx = 1; n = 1; } xx /= n; xz /= n;   // up × z
+            return new double[] { xx, 0, xz, 0, zy * xz, zz * xx - zx * xz, -zy * xx, 0, zx, zy, zz, 0, at[0], at[1], at[2], 1 };
+        }
+
         // a unit beam along z laid with its middle between a and b, w thick, as Quaternion.setFromUnitVectors(z, b − a) turns it (step U586)
         public static double[] Beam(double[] a, double[] b, double w)
         {

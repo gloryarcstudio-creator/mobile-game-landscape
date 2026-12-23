@@ -2,7 +2,7 @@
 // every 2.5 s: a cat keeps its house while it stands, the others take one with room). A cat sits in front of its house (or,
 // less often, beside it) on free level ground, now and then turning a little or strolling (.5 a second) to another spot
 // there, its tail curled round and swishing while it sits and held up while it walks. Six coats (CAT_COL). Step U523: a cat
-// can hunt a butterfly (h.hunt, ctHunt: Core/CatButterfly through the Hunting hook); the ball of yarn is not ported. Mood
+// can hunt a butterfly (h.hunt, ctHunt: Core/CatButterfly through the Hunting hook) and play with a ball of yarn (Core/Knitter). Mood
 // only: not saved.
 using System;
 using System.Collections.Generic;
@@ -18,6 +18,7 @@ namespace TerraMir.Core
         public double Y;                      // this frame's bob
         public bool Walk;                     // walking this frame (the tail held up)
         public CbHunt Hunt;                   // h.hunt: hunting the butterfly (step U523)
+        public bool Yarn;                     // h.yarn: playing with the ball of yarn (step U592)
         public double[] Ht;                   // this frame's hunting pose: lift, pitch, height, tail x, tail y, turn (null: none)
     }
 
@@ -30,6 +31,7 @@ namespace TerraMir.Core
         public Func<int, bool> Busy;          // op.cells of an earth stroke (the cells being dug)
         public Func<double> Rand;             // Math.random
         public Func<Cat, double, double, double[]> Hunting;   // ctHunt(h, dt, t) (step U523)
+        public Func<Cat, double, double, double[]> Playing;   // ctYarn(h, dt, t) (step U592)
         public int Shown;                     // catMesh.count
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         public double CatT;                   // catT: seconds to the next look for homes
@@ -114,7 +116,7 @@ namespace TerraMir.Core
                     if (!Spot(h.B, out double px, out double pz)) { h.Ok = false; continue; }
                     h.X = h.Tx = px; h.Z = h.Tz = pz; h.Ok = true; h.Grow = 0; h.Wait = 2 + Rand() * 8; h.Rot = (Rand() - .5) * 2.4;
                 }
-                double[] ht = h.Hunt != null && Hunting != null ? Hunting(h, dt, t) : null;
+                double[] ht = h.Hunt != null && Hunting != null ? Hunting(h, dt, t) : h.Yarn && Playing != null ? Playing(h, dt, t) : null;
                 h.Ht = ht;
                 double dx = h.Tx - h.X, dz = h.Tz - h.Z, d = Math.Sqrt(dx * dx + dz * dz), bob = 0;
                 bool walk = ht == null && d >= .03;

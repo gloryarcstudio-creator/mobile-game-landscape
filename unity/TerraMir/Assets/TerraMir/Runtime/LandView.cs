@@ -70,6 +70,7 @@ namespace TerraMir
         public Cats Cats { get; private set; }             // step U146: the cats by the houses
         public Flock Flock { get; private set; }           // step U147: the sheep by the weaver's and the farms
         public Ducks Ducks { get; private set; }           // step U148: the ducks by the shore
+        public DuckFeeder DuckFeeder { get; private set; } // step U588: a resident who feeds them, the ones that eat dip their heads
         public Pigeons Pigeons { get; private set; }       // step U149: the doves over the dovecotes
         public Squirrels Squirrels { get; private set; }   // step U150: the squirrels on the trees near the camera
         public Swallows Swallows { get; private set; }     // step U151: the swallows over the summer meadows
@@ -948,6 +949,11 @@ namespace TerraMir
             Scenes.Add(new BathBrooms(Land, Lands, Sites, Folk) { TreeTaken = c => Fieldfares.Taken != null && Fieldfares.Taken(c) });   // step U585
             Scenes.Add(new SeineFishing(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Leap = (x, z, x1, z1, h) => { double y = Waterwheel.WaterY(Time.time); FishJumps.Jump(x, z, x1, z1, y, y, .55, h, false); } });   // step U586
             Scenes.Add(new BerryPicker(Land, Lands, Sites, Folk) { Edge = r => Bear.Spot(r, out _) });   // step U587
+            DuckFeeder = new DuckFeeder(Land, Lands, Sites, Folk, Ducks); Scenes.Add(DuckFeeder);   // step U588
+            Scenes.Add(new YokeCarrier(Land, Lands, Sites, Folk));   // step U589
+            Scenes.Add(new ClothRinser(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U590
+            Scenes.Add(new HenFeeder(Land, Lands, Sites, Folk, Hens) { Alarm = Hawk.AlarmAt });   // step U591
+            var knitter = new Knitter(Land, Lands, Sites, Folk, Cats); Cats.Playing = knitter.Play; Scenes.Add(knitter);   // step U592
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

@@ -70,7 +70,7 @@ namespace TerraMir.Core
             double tx = Cx(), tz = Cz();
             var L = new List<Cat>();
             foreach (var c in cats.List)
-                if (c.B != null && c.Ok && c.Grow > .9 && c.Hunt == null && TerraMath.JsHypot(c.Tx - c.X, c.Tz - c.Z) < .03 && TerraMath.JsHypot(c.X - tx, c.Z - tz) < 9)
+                if (c.B != null && c.Ok && c.Grow > .9 && c.Hunt == null && !c.Yarn && TerraMath.JsHypot(c.Tx - c.X, c.Tz - c.Z) < .03 && TerraMath.JsHypot(c.X - tx, c.Z - tz) < 9)
                 {
                     // a stable insertion by the distance to the view
                     double d = TerraMath.JsHypot(c.X - tx, c.Z - tz); int at = L.Count;
