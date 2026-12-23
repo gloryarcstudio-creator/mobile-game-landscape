@@ -17,3 +17,15 @@ public static class Prof
         Console.WriteLine("calls:  " + string.Join("; ", D.OrderByDescending(p => p.Value.calls).Take(20).Select(p => $"{p.Key} {p.Value.calls / (double)frames:f1}")));
     }
 }
+// alloc=1: what the memory of a frame goes to, by type: the runtime tells of about one in 100 KB
+public sealed class Allocs : System.Diagnostics.Tracing.EventListener
+{
+    public readonly Dictionary<string, double> By = new Dictionary<string, double>(); public volatile bool On;
+    protected override void OnEventSourceCreated(System.Diagnostics.Tracing.EventSource s) { if (s.Name == "Microsoft-Windows-DotNETRuntime") EnableEvents(s, System.Diagnostics.Tracing.EventLevel.Verbose, (System.Diagnostics.Tracing.EventKeywords)1); }
+    protected override void OnEventWritten(System.Diagnostics.Tracing.EventWrittenEventArgs e)
+    {
+        if (!On || e.EventName == null || !e.EventName.StartsWith("GCAllocationTick")) return; int t = e.PayloadNames.IndexOf("TypeName"), n = e.PayloadNames.IndexOf("AllocationAmount64"); if (t < 0 || n < 0) return;
+        string k = (string)e.Payload[t]; lock (By) { By.TryGetValue(k, out double v); By[k] = v + Convert.ToDouble(e.Payload[n]); }
+    }
+    public void Show(int frames) { lock (By) Console.WriteLine($"memory by type, KB a frame: " + string.Join("; ", By.OrderByDescending(p => p.Value).Take(25).Select(p => $"{p.Key} {p.Value / 1024 / frames:0.0}"))); }
+}

@@ -67,7 +67,7 @@ namespace TerraMir.Core
                     for (int m = 0; m < men.Count && m < 3; m++)
                     {
                         var f = men[m]; if (!L.Exists(q => q[0] < top)) continue;
-                        var way = folk.BfsPath(folk.CellOf(f), x => L.Exists(q => q[0] < top && (int)q[1] == x)); if (way == null || way.Count > 40) continue;
+                        var way = folk.BfsPath(folk.CellOf(f), x => L.Exists(q => q[0] < top && (int)q[1] == x), folk.Steps(40)); if (way == null || way.Count > 40) continue;
                         int c = way.Count > 0 ? way[way.Count - 1] : folk.CellOf(f); var S = L.Find(q => q[0] < top && (int)q[1] == c); if (S == null) continue;
                         X = c % land.W + .5; Z = c / land.W + .5; Px = S[2]; Pz = S[3]; A = Math.Atan2(Px - X, Pz - Z); farm = b; Thrown = Eaten = 0; Nt = 1.4; Grains.Clear(); Handfuls.Clear();
                         for (int k = 0; k < hens.List.Count; k++) { var h = hens.List[k]; can[k] = h.B == b && h.Ok && Straight(h.X, h.Z, Px, Pz, b); }

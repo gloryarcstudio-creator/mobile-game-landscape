@@ -35,7 +35,7 @@ namespace TerraMir.Core
             for (int h = 0; h < Math.Min(3, houses.Count); h++)
             {
                 var b = houses[h]; int from = folk.CellOf(f);
-                var way = folk.BfsPath(from, x => sites.InRing(x, b) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x) && land.StairCell[x] == 0); if (way == null || way.Count > 40) continue;
+                var way = folk.BfsPath(from, x => sites.InRing(x, b) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x) && land.StairCell[x] == 0, folk.Steps(40)); if (way == null || way.Count > 40) continue;
                 Route.Clear(); Leg = 0; Rings = 0; Mid = false; Size = 0; Dist = 0; Call(f, way, way.Count > 0 ? way[way.Count - 1] : from); X = C % land.W + .5; Z = C / land.W + .5; return true;
             }
             return false;

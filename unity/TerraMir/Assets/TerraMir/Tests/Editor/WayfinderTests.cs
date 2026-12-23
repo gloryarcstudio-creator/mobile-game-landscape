@@ -86,6 +86,20 @@ namespace TerraMir.Tests
             land.Bld[C(5, 5)] = 1; Assert.IsFalse(Narrow(), "a dead end");
         }
 
+        // straight down a slope of low steps, and up again (step U699: they gave the way up at once and stood there for ever)
+        [Test]
+        public void DownTheSlope()
+        {
+            for (int b = 0; b < H; b++) for (int a = 0; a < W; a++) land.Heights[C(a, b)] = a <= 3 ? 7 : a == 4 ? 6 : a == 5 ? 5 : 4;
+            folk.Ways = new Wayfinder(land, lands); var f = folk.People[0]; f.OX = f.OZ = 0; int s = C(2, 4), g = C(10, 6); f.X = X(s); f.Z = Z(s);
+            foreach (int to in new[] { g, s })
+            {
+                folk.Send(f, Way(folk.CellOf(f), to), "idle"); Assert.Less(f.Path.Count, 5, "a straight stretch over the steps"); f.Wait = 99;
+                for (int k = 0; k < 60 && f.State == "walk"; k++) folk.Update(.1, k * .1);
+                Assert.AreEqual(to, folk.CellOf(f)); Assert.AreNotEqual("walk", f.State);
+            }
+        }
+
         // one sets out over the meadow and a house is built in the way
         [Test]
         public void StopsAtWhatIsBuilt()

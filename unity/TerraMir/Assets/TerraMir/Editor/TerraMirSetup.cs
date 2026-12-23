@@ -49,6 +49,7 @@ namespace TerraMir.Setup
                 EditorSceneManager.OpenScene(ScenePath);
 
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            if (!PlayerSettings.gcIncremental) PlayerSettings.gcIncremental = true;   // memory is tidied up a little every frame, not all at once (step U698)
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;

@@ -1,0 +1,70 @@
+// robot=days[,minutes,times]: a player who starts a new game and does what the card «Следующий шаг» and the campaign's goals ask for, so many
+// times a day for so many minutes (default 4 times 10 minutes), the game closed in between. It writes down when each thing was built, opened or
+// reached, what it waited for and where it could go no further. Coins buy timber when it is short (timber=0: never); skip=1: coins left over end
+// the building clocks; ads=1: the daily ads take their half hour off the longest clock.
+using System; using System.Collections.Generic; using System.Linq; using UnityEngine; using TerraMir; using TerraMir.Core;
+static class Robot
+{
+    static LandView v; static Construction S; static IslandCampaign C; static Stock K; static double play; static long now, began; static int day; static readonly Dictionary<string, double> waits = new Dictionary<string, double>(); static string wait = "";
+    static readonly HashSet<string> said = new HashSet<string>();
+    static string At() { long s = now - began; return $"day {s / 86400 + 1} {(s % 86400 / 3600 + 8) % 24:00}:{s % 3600 / 60:00}, played {(int)(play / 60),4} min"; }
+    static void Say(string what) => Console.WriteLine($"{At()}  {what}   [wood {K.Wood} stone {K.Stone} food {K.Food} planks {K.Planks} coins {K.Coins} seals {K.Seals} amber {K.Amber}; {v.Folk.People.Count} of {S.PopCap()} residents, {S.HouseN()} houses]");
+    static void Once(string what) { if (said.Add(what)) Say(what); }
+    static int Count(string t) => S.List.Count(b => b.T == t && !b.Ruin);
+    // the thing is placed when it is open, there are goods for it and a place; what is short is waited for
+    static bool Want(string kind, bool timber)
+    {
+        if (S.LockReason(kind) is string l && l != "") { wait = kind + ": " + l; return false; }
+        if (S.Lack(kind) != "")
+        {
+            var d = Construction.Kinds[kind]; if (timber && d.Wood > K.Wood && K.Coins >= 5 && C.BuyTimber()) Say("buys timber for " + kind);
+            if (d.Stone > K.Stone && kind != "quarry" && Count("quarry") == 0) return Want("quarry", timber); if (d.Planks > K.Planks && kind != "sawmill" && Count("sawmill") == 0) return Want("sawmill", timber);
+            if (S.Lack(kind) != "") { wait = kind + ": " + S.Lack(kind); return false; }
+        }
+        if (!S.SuggestSpot(kind, out int i, out int j)) { wait = kind + ": NO PLACE"; Once("no place for " + kind); return false; }
+        var b = S.Place(i, j, kind); if (b == null) { wait = kind + ": refused"; Once("refused: " + kind); return false; }
+        Say($"places {kind} at {i},{j}, {Construction.LeftText(S.LeftSeconds(b))}"); return true;
+    }
+    static void Act(bool timber, bool skip, bool ads)
+    {
+        wait = ""; if (C.Ready(now) > 0) C.CollectAll(); if (S.ReadySeals(now) > 0) S.CollectSeals();
+        for (int w = 0; w < 3; w++) if (C.Study(w)) Say("studies " + IslandCampaign.Wonders[w].Name);
+        if (C.CanCelebrate && C.Celebrate()) Say("THE FEAST");
+        if (ads && S.AdsLeft > 0) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderByDescending(q => S.LeftSeconds(q)).FirstOrDefault(); if (b != null && S.LeftSeconds(b) > 900 && S.AdBoost(b)) Say("an ad for " + b.T); }
+        if (skip) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderBy(q => S.LeftSeconds(q)).FirstOrDefault(); int keep = C.Stage >= 2 ? v.Voyage.Fare(Math.Max(1, v.Voyage.NextLand())) : 0; if (b != null && K.Coins >= S.SkipCost(b) + keep) { int c = S.SkipCost(b); if (S.Skip(b)) Say($"ends the clock of {b.T} for {c}"); } }
+        var card = Guide.Phase(v.Works, S); string k = card[3]; Once("card: " + card[0]); var bay = v.Folk.Bay;
+        if (Guide.Waiting(S, k) == null)
+        {
+            if (k == "house" || k == "lumber" || k == "gather" || k == "pier" || IslandCampaign.Venue(k) != null) { if (!Want(k, timber)) return; }
+            else if (k == "earth") { if (Guide.EarthDemo(v.Land, v.Lands, v.Works, out _, out _, out double bx, out double bz)) { v.Works.Demo(Guide.CellAt(v.Land, bx, bz)); Say("earth: " + (v.Works.Confirm() ? "done" : "NOT DONE")); v.Works.Cancel(); } }
+            else if (k == "sail") { if (bay.Phase == "visit" && !bay.StiltPlan && K.Wood < 4) { wait = "the fishers' boardwalk: 4 wood"; return; } string r = bay.Sail(); if (r == "sail") Say("sails: " + bay.Phase); else Once("cannot sail: «" + r + "»"); }
+            else if (k == "office") { if (K.Stone >= 10) { if (bay.StartOffice()) Say("lays the harbour office"); } else if (Count("quarry") == 0) { if (!Want("quarry", timber)) return; } else wait = "the office: 10 stone"; }
+        }
+        int next = v.Voyage.NextLand(); if (C.Stage >= 2 && next != 0 && v.Voyage.St == "none") { string why = v.Voyage.CharterReason(next); if (why == "") { why = v.Voyage.SendCharter(next); if (why == "") Say("an expedition to " + Voyage.LANDS[next].Name); else Once("no expedition: " + why); } else wait = "expedition: " + why; }
+        int need = C.Stage == 0 ? 1 : C.Stage == 1 ? 3 : C.Stage == 2 ? 5 : C.Stage == 3 ? 7 : 9;
+        if (Count("house") < need) { if (!Want("house", timber)) return; }
+        if (C.Stage >= 1 && C.Used < C.Slots) { var venue = IslandCampaign.Venues.Where(q => C.Stage >= q.Stage).OrderBy(q => Count(q.Key)).First().Key; if (!Want(venue, timber)) return; }
+        foreach (string t in new[] { "store", "quarry", "fisher", "sawmill", "farm" }) if (C.Stage >= 1 && Count(t) == 0 && S.LockReason(t) == "") { if (!Want(t, timber)) return; }
+        if (K.Coins >= 14 + (next != 0 ? v.Voyage.Fare(next) : 0)) { var b = S.List.Find(q => IslandCampaign.Venue(q.T) != null && q.Done && q.Lvl == 1); if (b != null && C.Improve(b)) Say("improves " + b.T); }
+        if (wait == "" && C.Stage < 4) wait = C.Missing(); if (wait == "" && C.Stage == 4) wait = C.FestivalGoal();
+    }
+    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, float dt)
+    {
+        var q = how.Split(',').Select(int.Parse).ToArray(); int days = q[0], minutes = q.Length > 1 ? q[1] : 10, times = q.Length > 2 ? q[2] : 4;
+        v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = 1800000000L / 86400 * 86400 + 6 * 3600; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
+        S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;
+        foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
+        for (day = 0; day < days && !C.FestivalHeld; day++) for (int s = 0; s < times && !C.FestivalHeld; s++)
+        {
+            now = began + day * 86400L + s * (15L * 3600 / Math.Max(1, times)); part = 0; int n = (int)(minutes * 60 / dt); waits.Clear(); double p0 = play;
+            for (int k = 0; k < n && !C.FestivalHeld; k++)
+            {
+                Engine.Frame(dt); play += dt; part += dt; if (part >= 1) { now++; part -= 1; }
+                if (C.Stage != stage) { stage = C.Stage; Say($"=== STAGE {stage} «{IslandCampaign.Chapters[stage]}»"); } if (v.Voyage.LandsOpen() != open) { open = v.Voyage.LandsOpen(); Say($"=== {open} lands of 8 open"); }
+                if (k % (int)(2 / dt) == 7) { Act(timber, skip, ads); waits.TryGetValue(wait, out double w); waits[wait] = w + 2; }
+            }
+            Say("at work: " + string.Join(", ", S.List.Where(b => b.Done && !b.Ruin && Construction.MaxW(b) > 0).Select(b => $"{b.T} {v.Folk.WorkersOf(b)}/{Construction.MaxW(b)}{(S.IdleWhy(b) is string y && y != "" ? " «" + y + "»" : "")}")) + "; " + string.Join(", ", v.Folk.People.GroupBy(f => f.State + (f.JobKind != null ? " " + f.JobKind : "") + (f.Role != null ? " of " + f.Role.T : "")).Select(g => g.Key + " " + g.Count())));
+            Say($"closes the game; most of these {(int)((play - p0) / 60)} min waited for: " + string.Join("; ", waits.OrderByDescending(p => p.Value).Take(3).Select(p => $"«{p.Key}» {(int)(p.Value / 60)} min")));
+        }
+    }
+}

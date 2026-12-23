@@ -41,12 +41,24 @@ namespace TerraMir.Core
             var hb = sites.Hall; if (hb == null || !hb.Done || St != "off") return false;
             double hx = hb.I + 1, hz = hb.J + 1; var L = new List<Folk.Person>(); foreach (var f in folk.People) if (Hyp(f.X - hx, f.Z - hz) < 30 && folk.SceneFree(f)) L.Add(f);
             Sort(L, (a, c) => Hyp(a.X - hx, a.Z - hz) - Hyp(c.X - hx, c.Z - hz)); if (L.Count < 4) return false;
-            bool Front(int x) => Folk.FestNear(land, hb, x, true) && land.Heights[x] >= 2 && !Blocked(land, x);
-            List<int> Way(Folk.Person f, Func<int, bool> goal) { var p = folk.BfsPath(folk.CellOf(f), goal); return p == null || p.Count > 34 ? null : p; }
+            bool before = true;                        // in front of the town hall, as on the page, or anywhere round it
+            bool Front(int x) => Folk.FestNear(land, hb, x, before) && land.Heights[x] >= 2 && !Blocked(land, x);
+            // The page sends the bride to the nearest free cell and then asks everybody to come and stand beside her. In a town that has grown up to
+            // its hall there may be no two free cells side by side: no wedding ever, and every six seconds forty residents looked for a way that is
+            // not there. In the game she goes only where there is room for two, on one level, if need be at the side of the hall or behind it (U698)
+            bool Beside(int x, int y) => Front(y) && land.Heights[x] == land.Heights[y] && folk.Reaches(x, y);
+            bool Pair(int x) { if (!Front(x)) return false; int i = x % land.W, j = x / land.W; return i > 0 && Beside(x, x - 1) || i < land.W - 1 && Beside(x, x + 1) || j > 0 && Beside(x, x - land.W) || j < land.H - 1 && Beside(x, x + land.W); }
+            Func<int, bool> stand = Front;
+            if (folk.Zones)
+            {
+                bool Room() { for (int j = hb.J - 4; j <= hb.J + 5; j++) for (int i = hb.I - 4; i <= hb.I + 5; i++) if (land.Inb(i, j) && Pair(land.Idx(i, j))) return true; return false; }
+                stand = Pair; if (!Room()) { before = false; if (!Room()) return false; }
+            }
+            List<int> Way(Folk.Person f, Func<int, bool> goal) { var p = folk.Search(folk.CellOf(f), goal, land.Idx(hb.I, hb.J), 5, folk.Steps(34)); return p == null || p.Count > 34 ? null : p; }
             int Goal(Folk.Person f, List<int> p) => p.Count > 0 ? p[p.Count - 1] : folk.CellOf(f);
             Folk.Person bride = null, groom = null; List<int> pb = null, pg = null;
-            foreach (var f in L) { pb = Way(f, Front); if (pb != null) { bride = f; break; } } if (bride == null) return false;
-            int cb = Goal(bride, pb), ci = cb % land.W, cj = cb / land.W; bool Next2(int x) => x != cb && Math.Abs(x % land.W - ci) + Math.Abs(x / land.W - cj) == 1 && Front(x);
+            foreach (var f in L) { pb = Way(f, stand); if (pb != null) { bride = f; break; } } if (bride == null) return false;
+            int cb = Goal(bride, pb), ci = cb % land.W, cj = cb / land.W; bool Next2(int x) => x != cb && Math.Abs(x % land.W - ci) + Math.Abs(x / land.W - cj) == 1 && Front(x) && (!folk.Zones || Beside(cb, x));
             foreach (var f in L) { if (f == bride) continue; pg = Way(f, Next2); if (pg != null) { groom = f; break; } } if (groom == null) return false;
             int cg = Goal(groom, pg), gi = cg % land.W, gj = cg / land.W; var taken = new HashSet<int> { cb, cg }; var paths = new List<List<int>> { pb, pg };
             Band.Clear(); came.Clear(); Band.Add(bride); Band.Add(groom);

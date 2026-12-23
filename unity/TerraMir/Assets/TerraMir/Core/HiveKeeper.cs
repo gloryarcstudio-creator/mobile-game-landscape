@@ -40,7 +40,7 @@ namespace TerraMir.Core
         public override bool Wander(Folk.Person f)   // seekBee
         {
             var h = Hives(); if (h == null || h.Count == 0 || Next > 0 || Rand() >= .25 || EveNow > .5 || Wet > .3 || Goers.Count > 0) return false;
-            var way = folk.BfsPath(folk.CellOf(f), Place); if (way == null || way.Count > 30) return false;
+            var way = folk.BfsPath(folk.CellOf(f), Place, folk.Steps(30)); if (way == null || way.Count > 30) return false;
             int hive = HiveBy(way.Count > 0 ? way[way.Count - 1] : folk.CellOf(f), false); if (hive < 0) return false;
             Next = 60 + Rand() * 40; SetOut(new Keeper { Hive = hive }, f, way); return true;
         }

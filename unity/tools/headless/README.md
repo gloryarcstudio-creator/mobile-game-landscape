@@ -19,7 +19,11 @@
 
 Шрифт и сглаживание не те, что на телефоне; постобработка (`IslandLook`) повторена приблизительно.
 
-More options: `kids=1` counts the children's games; `zones=1` lists the pieces of land the residents can walk about in and who is on them; `guimem=1`
+`robot=6` (days; `robot=6,10,4`: 10 minutes, 4 times a day) is a player who starts a new game and does what the card «Следующий шаг» and the
+campaign's goals ask for, the game closed in between: it writes down when each thing was built or opened, what was waited for and where it could go
+no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys timber. Six days take a minute.
+
+More options: `kids=1` counts the children's games; `zones=1` lists the pieces of land the residents can walk about in and who is on them; `alloc=1` says which types the memory of a frame goes to; `guimem=1`
 tells how much garbage each menu button and label leaves in a frame; `save=1` starts from the save the last run left in UNITY_SAVE. `late` lays bridges
 to the other islands as a player would. The report's «5th worst» leaves out most of what only happens once (the first run of a method is slow here, not
 in the built game).

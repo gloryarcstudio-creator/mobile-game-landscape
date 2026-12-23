@@ -22,6 +22,34 @@ namespace TerraMir.Tests
             Assert.IsFalse(rig.folk.People.Exists(p => p.Wd), "nobody hops any more"); Assert.IsFalse(rig.folk.People.Exists(p => p.Col != 0), "their own colours");
         }
 
+        // A town that has grown up to its hall (step U698): one free cell is left in front of it. On the page there is never a wedding there; in the
+        // game the couple stand at another side of the hall, next to each other and on one level. With no room at all there is none, as before.
+        [Test]
+        public void ATownUpToTheHall([Values(false, true)] bool game)
+        {
+            var rig = new SceneRig(); var land = rig.land; var hall = rig.sites.Hall; rig.folk.Zones = game;
+            int left = -1;
+            for (int c = 0; c < land.N; c++)
+                if (Folk.FestNear(land, hall, c, true) && land.Heights[c] >= 2 && land.Obj[c] == 0) { if (left < 0) left = c; else rig.Tree(c); }
+            Assert.GreaterOrEqual(left, 0);
+            var s = new Wedding(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 92);
+            Assert.AreEqual(game, s.Start(false));
+            if (!game) return;
+            int[] at = new int[2]; for (int k = 0; k < 2; k++) { var p = s.Band[k].Path; at[k] = p != null && p.Count > 0 ? p[p.Count - 1] : rig.folk.CellOf(s.Band[k]); }
+            Assert.AreEqual(1, System.Math.Abs(at[0] % land.W - at[1] % land.W) + System.Math.Abs(at[0] / land.W - at[1] / land.W), "side by side");
+            Assert.AreEqual(land.Heights[at[0]], land.Heights[at[1]], "on one level");
+            foreach (int c in at) { Assert.AreEqual(0, land.Obj[c]); Assert.IsTrue(Folk.FestNear(land, hall, c, false), "by the hall"); }
+        }
+
+        [Test]
+        public void NoRoomByTheHall()
+        {
+            var rig = new SceneRig(); var land = rig.land; rig.folk.Zones = true;
+            for (int c = 0; c < land.N; c++) if (Folk.FestNear(land, rig.sites.Hall, c, false) && (c % land.W + c / land.W) % 2 == 0) land.Obj[c] = Flora.T_TREE;   // every other cell
+            var s = new Wedding(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 92);
+            Assert.IsFalse(s.Start(false)); Assert.AreEqual("off", s.St);
+        }
+
         static readonly double[][] Rows =
         {
             new[] { 0.0, 92.0, 0.0, 0.95, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 },

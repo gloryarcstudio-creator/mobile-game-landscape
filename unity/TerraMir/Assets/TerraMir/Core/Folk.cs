@@ -303,6 +303,10 @@ namespace TerraMir.Core
 
         public Wayfinder Ways;                        // step U686: round the trees and straight over the meadow (null: as on the page)
         void Go(Person f, List<int> path, string next = "idle") { f.Path = Ways != null ? Ways.Pull(f.X, f.Z, CellOf(f), path, f.OX, f.OZ) : path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
+        // Whether the next stretch of its way is still open. A straight stretch over several cells may go down a slope of several low steps, so the
+        // levels of its ends say nothing: until step U699 such a resident gave its way up, looked for one, found the same and stood there for ever
+        bool CanGo(Person f, int c, int tc, double tx, double tz) =>
+            Ways != null && Math.Abs(c % land.W - tc % land.W) + Math.Abs(c / land.W - tc / land.W) > 1 ? Ways.Clear(f.X, f.Z, c, tx, tz, tc) : CanStep(c, tc);
         public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
         public Func<Person, bool> SceneHolds;    // a scene holds the resident (step U553; null: none)
         // wdFree, as far as the game's residents go: a free idle resident no scene holds
@@ -676,12 +680,13 @@ namespace TerraMir.Core
         // BfsPath for a goal known to be within r cells of cell at, each way (at < 0: anywhere). A search that finds nothing goes over all the land one
         // can walk to, and the residents at leisure asked for one every second or so: for a mark to clear, a free seat. So first the cells there are
         // looked at, and with Zones whether anything in them can be reached. The answer is the same (step U687).
-        public List<int> Search(int s, Func<int, bool> goal, int at, int r)
+        // far: as in BfsPath (step U698)
+        public List<int> Search(int s, Func<int, bool> goal, int at, int r, double far = double.MaxValue)
         {
             int w = land.W, i0 = 0, i1 = w - 1, j0 = 0, j1 = land.H - 1;
             if (at >= 0) { i0 = Math.Max(0, at % w - r); i1 = Math.Min(w - 1, at % w + r); j0 = Math.Max(0, at / w - r); j1 = Math.Min(land.H - 1, at / w + r); }
             for (int j = j0; j <= j1; j++)
-                for (int i = i0; i <= i1; i++) { int c = j * w + i; if (goal(c) && (c == s || !Zones || Reaches(s, c))) return BfsPath(s, goal); }
+                for (int i = i0; i <= i1; i++) { int c = j * w + i; if (goal(c) && (c == s || !Zones || Reaches(s, c))) return BfsPath(s, goal, far); }
             return null;
         }
         const int RING = 4;                            // a building with the cells round it, from its first cell
@@ -1523,8 +1528,8 @@ namespace TerraMir.Core
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
-                    if (c != tc && !f.SegOK) { if (!CanStep(c, tc)) { Abort(f); continue; } f.SegOK = true; }
                     double tx = tc % land.W + .5 + f.OX, tz = tc / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
+                    if (c != tc && !f.SegOK) { if (!CanGo(f, c, tc, tx, tz)) { Abort(f); continue; } f.SegOK = true; }
                     double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt;
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
                     else

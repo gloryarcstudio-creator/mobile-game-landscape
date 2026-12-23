@@ -66,7 +66,7 @@ namespace TerraMir.Core
         void Walk(string st, List<int> way) { St = st; Arr = false; W = 0; folk.Send(F, way, Hook); }
         bool Home(string st)                           // ldWalkHome: to another cell by the house
         {
-            var way = folk.BfsPath(folk.CellOf(F), x => sites.InRing(x, home) && x != C && land.Obj[x] == 0 && land.Heights[x] >= 2); if (way == null || way.Count > 40) return false;
+            var way = folk.BfsPath(folk.CellOf(F), x => sites.InRing(x, home) && x != C && land.Obj[x] == 0 && land.Heights[x] >= 2, folk.Steps(40)); if (way == null || way.Count > 40) return false;
             Walk(st, way); return true;
         }
         bool Back()                                    // ldBack: somebody comes for the laundry

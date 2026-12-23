@@ -61,7 +61,7 @@ namespace TerraMir.Core
                 for (int j = b.J - r; j <= b.J + 1 + r && from < 0; j++)
                     for (int i = b.I - r; i <= b.I + 1 + r; i++) if (land.Inb(i, j) && land.Bld[land.Idx(i, j)] == 0 && hens.Land(land.Idx(i, j), b)) { from = land.Idx(i, j); break; }
             if (from < 0) return false;
-            var p = folk.BfsPath(from, AtPond); if (p == null || p.Count > 14) return false;
+            var p = folk.BfsPath(from, AtPond, folk.Steps(14)); if (p == null || p.Count > 14) return false;
             var w = Near(p.Count > 0 ? p[p.Count - 1] : from); if (w.Count == 0) return false;
             path = new List<int> { from }; path.AddRange(p); Pi = 0; Lx = from % land.W + .5; Lz = from / land.W + .5; Trail(); water.Clear(); water.AddRange(w); Now = "walk"; T = 0; Trips++; Honk = .3;
             for (int k = 0; k < N; k++) { List[k].X = Lx - k * .05; List[k].Z = Lz; }

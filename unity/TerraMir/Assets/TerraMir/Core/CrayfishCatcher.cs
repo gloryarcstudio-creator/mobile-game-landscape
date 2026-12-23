@@ -70,7 +70,7 @@ namespace TerraMir.Core
             var f = F; Release(); var L = sites.List.FindAll(b => b.T == "house" && b.Done && !b.Ruin && Hyp(b.I + 1 - f.X, b.J + 1 - f.Z) < 14); Sort(L, (p, q) => Hyp(p.I + 1 - f.X, p.J + 1 - f.Z) - Hyp(q.I + 1 - f.X, q.J + 1 - f.Z));
             for (int n = 0; n < L.Count && n < 3; n++)
             {
-                var b = L[n]; var way = folk.BfsPath(folk.CellOf(f), x => sites.InRing(x, b) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x)); if (way == null || way.Count > 40) continue;
+                var b = L[n]; var way = folk.BfsPath(folk.CellOf(f), x => sites.InRing(x, b) && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 && !sites.WaterAt(x), folk.Steps(40)); if (way == null || way.Count > 40) continue;
                 St = "home"; W = 0; Arr = false; folk.Send(f, way, Hook); return true;
             }
             return false;

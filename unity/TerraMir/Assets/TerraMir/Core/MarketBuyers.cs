@@ -25,7 +25,7 @@ namespace TerraMir.Core
         public override bool Wander(Folk.Person f)   // seekBzr
         {
             if (!day.On || day.T < 2 || day.T > MarketDay.LEN - 8 || EveNow > .6 || Rand() >= .3 || Goers.FindAll(g => Stall(g.C) >= 0).Count >= MANY) return false;
-            var way = folk.BfsPath(folk.CellOf(f), Place); if (way == null || way.Count > 24) return false;
+            var way = folk.BfsPath(folk.CellOf(f), Place, folk.Steps(24)); if (way == null || way.Count > 24) return false;
             SetOut(new Goer(), f, way); return true;
         }
 

@@ -42,7 +42,7 @@ namespace TerraMir.Core
             for (; Leg < Round.Count; Leg++)
             {
                 int box = Round[Leg]; if (land.Obj[box] != T_BOX) continue; int i = box % land.W, j = box / land.W;
-                var way = folk.BfsPath(folk.CellOf(F), c => Math.Abs(c % land.W - i) + Math.Abs(c / land.W - j) == 1 && land.Bld[c] == 0 && folk.Walkable(c)); if (way == null || way.Count > 45) continue;
+                var way = folk.BfsPath(folk.CellOf(F), c => Math.Abs(c % land.W - i) + Math.Abs(c / land.W - j) == 1 && land.Bld[c] == 0 && folk.Walkable(c), folk.Steps(45)); if (way == null || way.Count > 45) continue;
                 W = 0; folk.Send(F, way, Hook); return;
             }
             Finish(0);

@@ -37,7 +37,7 @@ namespace TerraMir.Core
             foreach (var b in sites.List) { if (b.T != "house" || !b.Done || lands.Hidden(land.Idx(b.I, b.J))) continue; double d = Hyp(b.I + 1 - si, b.J + 1 - sj); if (d < hd && d < 16) { hd = d; hb = b; } }
             if (hb == null) return false;
             var f = Nearest(si + .5, sj + .5, 30); if (f == null) return false;
-            var way = folk.BfsPath(folk.CellOf(f), x => well ? Math.Abs(x % land.W - si) + Math.Abs(x / land.W - sj) == 1 && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 : x == src); if (way == null || way.Count > 40) return false;
+            var way = folk.BfsPath(folk.CellOf(f), x => well ? Math.Abs(x % land.W - si) + Math.Abs(x / land.W - sj) == 1 && land.Obj[x] == 0 && land.Bld[x] == 0 && land.Heights[x] >= 2 : x == src, folk.Steps(40)); if (way == null || way.Count > 40) return false;
             house = hb; Well = well; Full = false; X = Wx = si + .5; Z = Wz = sj + .5;
             if (!well)
             {
