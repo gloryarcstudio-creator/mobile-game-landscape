@@ -975,6 +975,7 @@ namespace TerraMir
                                                                               || Baboons != null && Baboons.Init && i == (int)Baboons.X && j == (int)Baboons.Z });   // step U609
             Scenes.Add(new KiteFest(Land, Lands, Sites, Folk, Kids) { PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U610
             Scenes.Add(new MarketBuyers(Land, Lands, Sites, Folk, MarketDay));   // step U611
+            var seller = new BalloonSeller(Land, Lands, Sites, Folk, Kids); Kids.Seller = seller; Scenes.Add(seller);   // step U612
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

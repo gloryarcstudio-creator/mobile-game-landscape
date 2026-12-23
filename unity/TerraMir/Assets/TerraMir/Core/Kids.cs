@@ -44,6 +44,8 @@ namespace TerraMir.Core
             { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 }, { PK_PUPPET, 4 }, { PK_HIDE, 5 }, { PK_PAPER, 3 }, { PK_ORGAN, 4 } };
         public const int PK_ORGAN = 1042;                // h.pk 'organ': dancing by the organ grinder (step U578)
         public OrganGrinder Grinder;                     // null: none
+        public const int PK_BALLOON = 1043;              // h.pk 'bln': at the balloon seller's (step U612)
+        public BalloonSeller Seller;                     // null: none
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -106,6 +108,8 @@ namespace TerraMir.Core
             public int Zc = -1;                          // h.zc: the cell it chases it on
             public int TdpPh = -1;                       // h.tdp[0]: its phase at the tadpoles (TDP_SCOOP..TDP_REST; -1 not posed yet) (step U139)
             public double TdpE, TdE;                     // h.tdp[1]: how far in the phase; h.tdE: from it to the water's edge
+            public BalloonSeller.Balloon Bln;            // h.bln: the balloon it carries (step U612)
+            public bool BlnG; public double BlnU;        // h.blnG, h.blnU: it has got one from the seller, how long after it came
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -266,6 +270,7 @@ namespace TerraMir.Core
                 foreach (var o in List) if (o != h && o.St == "play" && o.Play == h.Play) used.Add(o.Slot);
                 int q = 0; while (used.Contains(q)) q++;
                 h.Slot = q;
+                if (h.Pk == PK_BALLOON) h.Pt = 6;
                 if (h.Pk == 88) h.Pt += 12;
                 if (h.Pk == 89) h.Pt += 10;
                 if (h.Pk == PK_SACK) h.Pt += 16;
@@ -568,6 +573,12 @@ namespace TerraMir.Core
             if (Grinder == null || Grinder.St != "play" || h.Grow < .9 || TerraMath.JsHypot(h.X - Grinder.X, h.Z - Grinder.Z) > 8) return false;
             if (List.FindAll(o => o != h && o.Pk == PK_ORGAN && (o.St == "play" || o.St == "walk" && o.Next == "play")).Count >= KID_CAP[PK_ORGAN] || !Go(h, x => x == Grinder.C, "play", 14)) return false;
             h.Play = Grinder.C; h.Pk = PK_ORGAN; return true;
+        }
+        // kidBln(h): to the balloon seller, who has called it (step U612)
+        public bool Balloon(Kid h)
+        {
+            if (Seller == null || Seller.St != "sell" || h.Bln != null || h.Grow < .9 || !Go(h, x => x == Seller.C, "play", 16)) return false;
+            h.Play = Seller.C; h.Pk = PK_BALLOON; h.BlnG = false; return true;
         }
 
         // hpPose: round the cell's middle (.42 out, one way or the other by the cell's hash), the hoop .38 rad ahead on the same
@@ -1094,6 +1105,7 @@ namespace TerraMir.Core
             }
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
             if (h.Pk == PK_ORGAN && Grinder != null) { Grinder.Dance(h.Slot, t - h.T0, t, cx, cz, out h.X, out h.Z, out h.Rot, out hop); return; }   // step U578
+            if (h.Pk == PK_BALLOON && Seller != null) { Seller.Pose(h, t, cx, cz, out hop); return; }   // step U612
             if (h.Pk == PK_HOOP) { HoopPose(h, t, i, j, cx, cz, u, out lift, out hop); return; }   // step U109
             if (h.Pk == PK_TOP) { TopPose(h, t, i, j, cx, cz, out lift, out hop); return; }        // step U110
             if (h.Pk == PK_PLANE) { PlanePose(h, t, i, j, cx, cz, u, out lift, out hop); return; }  // step U111
@@ -1395,6 +1407,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LEAP ? LfStay(h, t)
                             : h.Pk == PK_ORGAN ? Grinder != null && Grinder.St == "play" && Grinder.Rep < 3 && h.Play == Grinder.C
+                            : h.Pk == PK_BALLOON ? Seller != null && Seller.Stays(h)
                             : h.Pk == PK_HOOP ? HoopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_TOP ? TopOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_PLANE ? PlaneOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
