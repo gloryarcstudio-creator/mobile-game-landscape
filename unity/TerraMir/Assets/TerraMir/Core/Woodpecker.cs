@@ -37,6 +37,8 @@ namespace TerraMir.Core
 
         bool Near(double x, double z, double r) => folk.People.Exists(f => Math.Abs(f.X - x) + Math.Abs(f.Z - z) < r);
 
+        public Func<int, bool> Skip;                   // a tree with a nest box (step U653; null: none)
+
         // updateWoodpecker(dt, t)
         public void Update(double dt, double t)
         {
@@ -49,7 +51,7 @@ namespace TerraMir.Core
                 var L = sqs.Trees((int)Math.Floor(CamX != null ? CamX() : 0), (int)Math.Floor(CamZ != null ? CamZ() : 0), 8).FindAll(c =>
                 {
                     var p = sqs.TrunkAt(c);
-                    return !Near(p[0], p[1], 2) && !sqs.List.Exists(o => o.On && o.C == c);
+                    return !Near(p[0], p[1], 2) && !sqs.List.Exists(o => o.On && o.C == c) && !(Skip != null && Skip(c));
                 });
                 if (L.Count == 0) return;
                 int cc = L[(int)Math.Floor(Rand() * L.Count)]; var tp = sqs.TrunkAt(cc);

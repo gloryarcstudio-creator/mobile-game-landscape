@@ -12,7 +12,7 @@ OUT = os.path.join(HERE, '../TerraMir/Assets/TerraMir/Resources/TerraMir/sights.
 GROUPS = ['Звери, птицы и погода долины', 'Жители и дети', 'Вечер и ночь', 'Острова и южные берега', 'Дальняя земля', 'Птичий остров', 'Тёплая земля', 'Коралловый атолл']
 
 NOT_HERE = set('''geese floe snowdrop mole srl318 lnk287 kls276 hock255 pozem251 valenok249 flake244 diamond238 iceyacht235 tits223 fir221 sap217 split215 tarboat212 wattle208
-eggs197 roof195 firstsnow192 harvest173 nbox164 sow160 plough159 dig154 saw152 brush147 icecut143 leafsmoke135 glide134 umbrella127 lime124 ermine123
+eggs197 roof195 firstsnow192 harvest173 sow160 plough159 dig154 saw152 brush147 icecut143 leafsmoke135 glide134 umbrella127 lime124 ermine123
 frost112 rake109 epiph107 breath105 roofsnow101 shear100 rug99 sweep94 blizzard88 croc83 tumble80 turtle79 cabbage pile fair apple cobweb ski sleigh maslen snowman sled icefish
 banya aurora carol icicle angel shovel parrot lizard eagle ptarmigan camel ibex monkey reindeer flamingo marmot climber morpho jerboa seal sloth dogsled glk304 lvw312 tsg314
 sfort203 bullfinch'''.split())
@@ -21,7 +21,7 @@ MESH = {'bfly': 'rs_bfl_wings', 'kupala': 'rs_kup_wreath', 'beekeeper': 'rs_bee_
         'ptb305': 'ptb_black', 'crayfish201': 'rs_crf_bucket', 'milk122': 'rs_mk_pail', 'hat121': 'rs_ht_hat', 'shepherd119': 'rs_shp_horn', 'wash116': 'rs_ws_cloth', 'yoke114': 'rs_yk_yoke',
         'magpie120': 'magpie', 'otter118': 'otter', 'nightingale117': 'nightingale', 'lark113': 'lark', 'cuckoo110': 'cuckoo', 'rooster102': 'rooster', 'sail97': 'sb_hull', 'balloon96': 'bl_balloon',
         'lamp93': 'rs_lm_pole', 'rabbit': 'rabbit0 rabbit1 rabbit2 rabbit3', 'goat': 'goatbody', 'windmill': 'wm_sails', 'smith': 'hammer', 'kite': 'toy_kite',
-        'herb193': 'rs_hrb_tuft rs_hrb_bun', 'window190': 'rs_wn_foam', 'nest156': 'rs_ls_nest', 'lantern': 'rs_lan_paper', 'bake138': 'kb_pit'}
+        'herb193': 'rs_hrb_tuft rs_hrb_bun', 'window190': 'rs_wn_foam', 'nest156': 'rs_ls_nest', 'lantern': 'rs_lan_paper', 'bake138': 'kb_pit', 'nbox164': 'rs_sl_body'}
 OWN = set('fishjump kitefest81'.split())   # places of their own though the page looks at a mesh
 KID = {'ropeswing': 89, 'whb340': 1035, 'hut328': 1033, 'mel320': 1032, 'grl273': 1029, 'lap271': 1028, 'kosh268': 1027, 'udo266': 1026, 'cep263': 1025, 'sht260': 1024, 'tel259': 1023, 'gus256': 1022,
        'ruc252': 1021, 'kar250': 1020, 'rez248': 1019, 'more246': 1018, 'zay242': 1030, 'sack207': 1017, 'leap125': 1007, 'hopscotch': 1003, 'bubbles': 1002, 'rockhorse': 82, 'swingboat': 83,
@@ -55,6 +55,7 @@ HINT = {
  'hide': 'Дети играют в прятки: один считает, остальные прячутся за деревьями и домами', 'moose': 'Лось с широкими рогами, лосиха и лосёнок бродят по Лесному острову',
  'olp280': 'На камнях горного ручья Дальней земли тёмная птичка с белой грудкой приседает, ныряет под струю и выходит с личинкой в клюве',
  'bake138': 'Вечерами в конце лета дети разводят на лужайке костёр, пекут в золе картошку, перекидывают горячую из руки в руку и едят',
+ 'nbox164': 'Житель прибивает к дереву скворечник, а вскоре в нём селятся скворцы: поют на жёрдочке и ныряют в леток',
  'window190': 'Житель с ведром моет окно дома: намыливает тряпкой, протирает до блеска, и стекло сверкает', 'lantern': 'Летним вечером жители пускают их в небо от костра',
  'firework': 'На празднике вечером взлетает над ратушей', 'comet178': 'Изредка в конце лета две ночи над долиной видна комета с длинным хвостом', 'mist': 'Тихими вечерами над прудами стелется туман',
 }
