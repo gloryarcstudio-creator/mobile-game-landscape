@@ -65,10 +65,10 @@ namespace TerraMir.Core
             }
             if (boxes.Count > 0)
             {
-                if (share >= Rounding.LIVING) Rounding.Stand(boxes, share); var pos = new List<float>(); var nor = new List<float>(); var own = new List<int>();
+                int[] legs = null; if (share >= Rounding.LIVING) { double low = double.MaxValue; for (int k = 1; k < n * 3; k += 3) low = Math.Min(low, p[k]); var under = Rounding.Stand(boxes, share); legs = Limbs.Find(boxes, under, low); for (int k = 0; k < legs.Length; k++) if (legs[k] == k && !under[k]) Limbs.Reach(boxes[k], rest, s); } var pos = new List<float>(); var nor = new List<float>(); var own = new List<int>();
                 for (int k = 0; k < boxes.Count; k++)
                 {
-                    pos.Clear(); nor.Clear(); own.Clear(); var b = boxes[k]; Rounding.Make(b[0], b[1], b[2], b[3], share, false, pos, nor, own); int at = into.Count / s; foreach (int q in own) tri.Add(at + q);
+                    pos.Clear(); nor.Clear(); own.Clear(); var b = boxes[k]; if (legs != null && legs[k] == k) Limbs.Leg(b, pos, nor, own); else if (legs != null && legs[k] >= 0) Limbs.Band(b, boxes[legs[k]], pos, nor, own); else Rounding.Make(b[0], b[1], b[2], b[3], share, false, pos, nor, own); int at = into.Count / s; foreach (int q in own) tri.Add(at + q);
                     for (int q = 0; q < pos.Count; q += 3) { into.Add(pos[q]); into.Add(pos[q + 1]); into.Add(pos[q + 2]); into.Add(nor[q]); into.Add(nor[q + 1]); into.Add(nor[q + 2]); for (int i = 6; i < s; i++) into.Add(c[paint[k] * s + i]); }
                 }
             }
