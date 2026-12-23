@@ -2,8 +2,8 @@
 // every 2 s, in the buildings' order), grazing with the sheep on the farm's meadow (sheepSpot/sheepLand: free level ground in
 // the 6 × 6 cells round the farm). It stands, its head down while the slow wave is up, and now and then ambles (.22 a second)
 // to a spot within 2. Every 25 to 60 s it moos (not in the evening, and only within 15 of the view): it stops, raises its
-// head for 1.6 s, and the first time it is heard the chronicle notes it, with a message. Its tail swishes. Milking (v122) and
-// the calves (v219) are not ported, nor the mooing sound. Mood only: not saved.
+// head for 1.6 s, and the first time it is heard the chronicle notes it, with a message. Its tail swishes. The milking
+// (v122) is step U595, the calves (v219) step U417; the mooing sound is not ported. Mood only: not saved.
 using System;
 using System.Collections.Generic;
 
@@ -14,6 +14,7 @@ namespace TerraMir.Core
         public Building B;
         public double X, Z, Tx, Tz, Wait, Rot, Ph, Tl, Moo, Next;   // tl: the head's tilt (rotation.x); moo: seconds of mooing left
         public bool Ok;
+        public int Milk;                      // h.milk (step U595): 1 it walks to be milked, 2 it stands there
     }
 
     public sealed class Cows
@@ -105,10 +106,11 @@ namespace TerraMir.Core
                     h.X = h.Tx = px; h.Z = h.Tz = pz; h.Ok = true; h.Wait = Rand() * 5;
                 }
                 double dx = h.Tx - h.X, dz = h.Tz - h.Z, d = TerraMath.JsHypot(dx, dz), graze = 0, bob = 0;
-                if (h.Moo > 0) { h.Moo -= dt; h.Tx = h.X; h.Tz = h.Z; }
+                if (h.Moo > 0 || h.Milk == 2) { if (h.Moo > 0) h.Moo -= dt; h.Tx = h.X; h.Tz = h.Z; }
                 else if (d < .03)
                 {
-                    if ((h.Wait -= dt) <= 0)
+                    if (h.Milk != 0) h.Milk = 2;
+                    else if ((h.Wait -= dt) <= 0)
                     {
                         if (Spot(h.B, out double qx, out double qz) && TerraMath.JsHypot(qx - h.X, qz - h.Z) < 2
                             && flock.Land(CellAt((h.X + qx) / 2, (h.Z + qz) / 2), h.B)) { h.Tx = qx; h.Tz = qz; }
@@ -125,7 +127,7 @@ namespace TerraMir.Core
                 if ((h.Next -= dt) <= 0)
                 {
                     h.Next = 25 + Rand() * 35;
-                    if ((Eve != null ? Eve() : 0) < .75 && TerraMath.JsHypot(h.X - CamX(), h.Z - CamZ()) < 15) Low(h);
+                    if ((Eve != null ? Eve() : 0) < .75 && h.Milk != 1 && TerraMath.JsHypot(h.X - CamX(), h.Z - CamZ()) < 15) Low(h);
                 }
                 h.Tl += ((h.Moo > 0 ? -.16 : graze * .14) - h.Tl) * Math.Min(1, dt * 3);
                 var A = At[n++];

@@ -191,7 +191,7 @@ namespace TerraMir.Core
                         TurnTo(this, dx, dz, dt * 6); bob = Math.Abs(Math.Sin(t * 12)) * .014 * m;
                     }
                     else { double da = h.Rot - Rot; da = Math.Atan2(Math.Sin(da), Math.Cos(da)); Rot += da * Math.Min(1, dt * 1.5); }
-                    if (NxN <= 0 && d < .25 && (OnLand(h.X + fx * .04 + rx * .15, h.Z + fz * .04 + rz * .15, h) || OnLand(h.X + fx * .04 - rx * .15, h.Z + fz * .04 - rz * .15, h)))
+                    if (NxN <= 0 && d < .25 && h.Milk == 0 && (OnLand(h.X + fx * .04 + rx * .15, h.Z + fz * .04 + rz * .15, h) || OnLand(h.X + fx * .04 - rx * .15, h.Z + fz * .04 - rz * .15, h)))
                     {
                         Side = OnLand(h.X + fx * .04 + rx * .15, h.Z + fz * .04 + rz * .15, h) ? 1 : -1;
                         Next(Doing.Nurse, 4.5); Nurses++; NxN = 16 + Rand() * 8; NxF = Math.Max(NxF, 5);
@@ -221,6 +221,7 @@ namespace TerraMir.Core
                     lift = Math.Sin(Math.PI * e) * .065 * m; pitch = (e < .4 ? -.22 * Math.Sin(Math.PI * e / .4) : .38 * Math.Sin(Math.PI * (e - .4) / .6)) * m; wag = 1;
                     if (U >= Dur) Next(Doing.Follow, 1);
                 }
+                else if (h.Milk != 0) Next(Doing.Follow, 1);   // she is milked (step U595)
                 else
                 {
                     h.Tx = h.X; h.Tz = h.Z; h.Wait = Math.Max(h.Wait, 1);

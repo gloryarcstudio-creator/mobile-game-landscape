@@ -954,6 +954,9 @@ namespace TerraMir
             Scenes.Add(new ClothRinser(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U590
             Scenes.Add(new HenFeeder(Land, Lands, Sites, Folk, Hens) { Alarm = Hawk.AlarmAt });   // step U591
             var knitter = new Knitter(Land, Lands, Sites, Folk, Cats); Cats.Playing = knitter.Play; Scenes.Add(knitter);   // step U592
+            Scenes.Add(new WreathMakers(Land, Lands, Sites, Folk));   // step U593
+            Scenes.Add(new HatChase(Land, Lands, Sites, Folk));   // step U594
+            Scenes.Add(new FarmMilking(Land, Lands, Sites, Folk, Cows, Flock));   // step U595
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -971,7 +974,7 @@ namespace TerraMir
                 scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
                 if (scene is YardScene yard)
                 {
-                    yard.YardFree = () => !Scenes.Exists(s => s != scene && s is YardScene && s.St != "off");
+                    yard.YardFree = () => !Scenes.Exists(s => s != scene && s is YardScene && s.St != "off" && s.St != "left");
                     yard.BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r;
                     yard.BeastNear = (x, z) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < 6;
                 }
