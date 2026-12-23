@@ -44,7 +44,7 @@ namespace TerraMir
                 decor.Pose(c, out double x, out double y, out double z, out double _);
                 topM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(Kids.CarAng(c, View.Land.W, t)), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(top, 0, mat, topM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(top, 0, mat, topM, n, null, ShadowCastingMode.On, true);
             n = 0;
             foreach (int c in folk.CellsOf(Kids.T_SEESAW))
             {
@@ -54,7 +54,7 @@ namespace TerraMir
                 double th = kids.SawTh.TryGetValue(c, out double v) ? v : 0;
                 beamM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .22, z), Turn(rot) * AboutZ(th), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(beam, 0, mat, beamM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(beam, 0, mat, beamM, n, null, ShadowCastingMode.On, true);
         }
     }
 }

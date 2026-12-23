@@ -1,0 +1,64 @@
+// What the views draw goes through here (step U642), so that the notebook of sightings can see it: on the frames it looks
+// (Watching), the places of the meshes it wants are handed to Core/Notebook. On all others this is Graphics alone.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using TerraMir.Core;
+
+namespace TerraMir
+{
+    public static class Draws
+    {
+        public static Notebook Book { get; private set; }
+        public static bool Watching;
+        static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
+        static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
+
+        public static void Tell(Notebook book) { Book = book; Watching = false; wanted.Clear(); }
+
+        // the entries the mesh is drawn for that are not noted yet, or null
+        static List<int> Wanted(Mesh mesh)
+        {
+            if (Book == null || mesh == null) return null;
+            if (!wanted.TryGetValue(mesh, out var l))
+            {
+                string n = mesh.name;
+                foreach (var f in FROM) if (n.StartsWith(f, System.StringComparison.Ordinal)) { l = Book.Of(n.Substring(f.Length)); break; }
+                wanted[mesh] = l;
+            }
+            return l != null && Book.Wanted(l) ? l : null;
+        }
+
+        static bool Look(List<int> l, in Matrix4x4 m) => Book.Look(l, m.m03, m.m13, -m.m23, m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20);
+
+        static void Note(Mesh mesh, Matrix4x4[] at, int n)
+        {
+            var l = Wanted(mesh);
+            if (l == null) return;
+            for (int k = 0; k < n && k < Notebook.LOOK; k++) if (Look(l, at[k])) return;
+        }
+
+        public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
+        {
+            if (Watching) Note(mesh, at, n);
+            Graphics.DrawMeshInstanced(mesh, part, mat, at, n, props, cast, receive);
+        }
+
+        public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
+        {
+            var l = Watching ? Wanted(mesh) : null;
+            if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, at[k])) break;
+            Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
+        }
+
+        public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer) => One(mesh, at, mat, layer, null, 0, null, ShadowCastingMode.On, true);
+        public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, bool cast, bool receive) =>
+            One(mesh, at, mat, layer, cam, part, props, cast ? ShadowCastingMode.On : ShadowCastingMode.Off, receive);
+
+        public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
+        {
+            if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, at); }
+            Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
+        }
+    }
+}

@@ -39,7 +39,7 @@ namespace TerraMir
                 var q = s.Lights[k]; lights[k] = Matrix4x4.TRS(LandView.ToWorld(q.X, q.Y, q.Z), face, Vector3.one); tint[k] = cols[q.C] * (float)s.Bright(k, t);
             }
             props.SetVectorArray(ColorId, tint);
-            Graphics.DrawMeshInstanced(light, 0, mat, lights, n, props, ShadowCastingMode.Off, false);
+            Draws.Instanced(light, 0, mat, lights, n, props, ShadowCastingMode.Off, false);
         }
     }
 }

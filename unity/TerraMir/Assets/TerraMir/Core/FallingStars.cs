@@ -25,7 +25,7 @@ namespace TerraMir.Core
             X = Z = -1e3; for (int k = 0; k < TAIL; k++) NewLight(COLOUR, false).Size = .42;
         }
 
-        static double[] Head(Star s, double u) => new[] { s.P[0] + s.V[0] * u, s.P[1] + s.V[1] * u, s.P[2] + s.V[2] * u };   // ssHead
+        public static double[] Head(Star s, double u) => new[] { s.P[0] + s.V[0] * u, s.P[1] + s.V[1] * u, s.P[2] + s.V[2] * u };   // ssHead
 
         // unproject: the point `d` from the camera that is seen at a, b of the view
         double[] Ray(double a, double b, double d)

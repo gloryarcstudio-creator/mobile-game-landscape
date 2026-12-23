@@ -61,8 +61,8 @@ namespace TerraMir
                     ropeM[nr++] = Seg(x0, y0, z0, x1, y1, z1);
                 }
             }
-            if (n > 0) Graphics.DrawMeshInstanced(cap, 0, mat, capM, n, null, ShadowCastingMode.On, true);
-            if (nr > 0) Graphics.DrawMeshInstanced(rope, 0, mat, ropeM, nr, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(cap, 0, mat, capM, n, null, ShadowCastingMode.On, true);
+            if (nr > 0) Draws.Instanced(rope, 0, mat, ropeM, nr, null, ShadowCastingMode.On, true);
             int ns = 0;
             foreach (var h in kids.List)
             {
@@ -73,7 +73,7 @@ namespace TerraMir
                     stiltM[ns++] = Seg(x0, y0, z0, x1, y1, z1);
                 }
             }
-            if (ns > 0) Graphics.DrawMeshInstanced(stilt, 0, mat, stiltM, ns, null, ShadowCastingMode.On, true);
+            if (ns > 0) Draws.Instanced(stilt, 0, mat, stiltM, ns, null, ShadowCastingMode.On, true);
         }
     }
 }

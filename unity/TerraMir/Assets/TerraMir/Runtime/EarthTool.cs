@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U641";
+        public const string Cycle = "U642";
 
         public LandView View;
         public CameraRig Rig;
@@ -428,6 +428,11 @@ namespace TerraMir
             View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
             foreach (var scene in View.Scenes) scene.Toast += (msg, secs) => Toast(msg, false, secs);   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
+            if (View.Notebook != null)                                       // step U642: the notebook of sightings
+            {
+                View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
+                View.Notebook.Quiet = () => Time.unscaledTime >= toastUntil && later.Count == 0;
+            }
             View.Anthills.Toast += (msg, secs) => Toast(msg, false, secs);   // step U442: the anthills
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
@@ -685,7 +690,7 @@ namespace TerraMir
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
         }
 
-        void OpenJournal() { jGoals = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
+        void OpenJournal() { jGoals = false; bookOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
 
         // showGoal(k): «Показать» in the journal takes the camera to the place and picks the mode and tool for the goal
         void ShowGoal(int k)
@@ -1619,6 +1624,7 @@ namespace TerraMir
         // openJournal(): the sheet over a dimmed screen; a finger drag scrolls the list
         void DrawJournal(float u, float left, float right, float top, float bottom)
         {
+            if (bookOpen && View.Notebook != null) { DrawBook(u, left, right, top, bottom); return; }   // step U642
             var jr = View.Folk.Journal;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
@@ -1629,7 +1635,8 @@ namespace TerraMir
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), labelBold);
-            var view = new Rect(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, ch - 2 * pad - 32 * u - closeH - 8 * u);
+            float bookRow = BookRow(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, u);
+            var view = new Rect(card.x + pad, card.y + pad + 32 * u + bookRow, cw - 2 * pad, ch - 2 * pad - 32 * u - bookRow - closeH - 8 * u);
             var rows = jr.Rows(jGoals);
             float iw = view.width - 20 * u, markW = 20 * u, gapR = 6 * u;
             string showT = "Показать", foldT = jGoals ? "Свернуть" : "Показать цели";

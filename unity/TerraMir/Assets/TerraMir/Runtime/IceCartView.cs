@@ -80,10 +80,10 @@ namespace TerraMir
                     int s = (h.Cone - 1) % 3;
                     scoopM[s][sn[s]++] = m;
                 }
-            if (n > 0) Graphics.DrawMeshInstanced(umb, 0, mat, umbM, n, null, ShadowCastingMode.On, true);
-            if (k > 0) Graphics.DrawMeshInstanced(cone, 0, mat, coneM, k, null, ShadowCastingMode.Off, true);
+            if (n > 0) Draws.Instanced(umb, 0, mat, umbM, n, null, ShadowCastingMode.On, true);
+            if (k > 0) Draws.Instanced(cone, 0, mat, coneM, k, null, ShadowCastingMode.Off, true);
             for (int s = 0; s < 3; s++)
-                if (sn[s] > 0) Graphics.DrawMeshInstanced(scoop[s], 0, mat, scoopM[s], sn[s], null, ShadowCastingMode.Off, true);
+                if (sn[s] > 0) Draws.Instanced(scoop[s], 0, mat, scoopM[s], sn[s], null, ShadowCastingMode.Off, true);
         }
     }
 }

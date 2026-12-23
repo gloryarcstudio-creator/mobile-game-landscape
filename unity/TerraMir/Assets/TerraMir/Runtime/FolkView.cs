@@ -102,7 +102,7 @@ namespace TerraMir
                     var rot = Quaternion.AngleAxis(-a, Vector3.right) * Quaternion.AngleAxis(-b, Vector3.up) * Quaternion.AngleAxis(c, Vector3.forward);
                     petalM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, q.Y, z), rot, Vector3.one * (float)System.Math.Max(Petals.Scale(q), .001));
                 }
-                if (n > 0) Graphics.DrawMeshInstanced(petal, 0, petalMats[col], petalM, n, null, ShadowCastingMode.Off, false);
+                if (n > 0) Draws.Instanced(petal, 0, petalMats[col], petalM, n, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -143,7 +143,7 @@ namespace TerraMir
                     if (p.T <= 0) continue;
                     paperM[n++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Min(1, p.T * 2));
                 }
-                if (n > 0) Graphics.DrawMeshInstanced(paper, 0, paperMats[col], paperM, n, null, ShadowCastingMode.Off, false);
+                if (n > 0) Draws.Instanced(paper, 0, paperMats[col], paperM, n, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -178,9 +178,9 @@ namespace TerraMir
             DrawPetals(Mathf.Min(Time.deltaTime, .05f), Time.time);
             if (n == 0) return;
             props.Clear(); props.SetVectorArray(ColorId, cols);
-            Graphics.DrawMeshInstanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(head, 0, headMat, mats, n, null, ShadowCastingMode.On, true);
-            if (bn > 0) Graphics.DrawMeshInstanced(blob, 0, blobMat, blobs, bn, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(body, 0, bodyMat, mats, n, props, ShadowCastingMode.On, true);
+            Draws.Instanced(head, 0, headMat, mats, n, null, ShadowCastingMode.On, true);
+            if (bn > 0) Draws.Instanced(blob, 0, blobMat, blobs, bn, null, ShadowCastingMode.Off, false);
 
             // packs on the backs of those who carry something, coloured by what it is (PACK_COL)
             if (packs.Length != n) { packs = new Matrix4x4[n]; packCols = new Vector4[n]; }
@@ -196,7 +196,7 @@ namespace TerraMir
             if (pn > 0)
             {
                 props.Clear(); props.SetVectorArray(ColorId, packCols);
-                Graphics.DrawMeshInstanced(pack, 0, packMat, packs, pn, props, ShadowCastingMode.On, true);
+                Draws.Instanced(pack, 0, packMat, packs, pn, props, ShadowCastingMode.On, true);
             }
         }
 
@@ -211,7 +211,7 @@ namespace TerraMir
                 double y = land.CurY[c] + top + System.Math.Sin(t * 4 + c) * .06;
                 marks[n++] = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), Quaternion.Euler(0, -t * 2 * Mathf.Rad2Deg, 0), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(mark, 0, markMat, marks, n, null, ShadowCastingMode.Off, false);
+            if (n > 0) Draws.Instanced(mark, 0, markMat, marks, n, null, ShadowCastingMode.Off, false);
         }
     }
 }

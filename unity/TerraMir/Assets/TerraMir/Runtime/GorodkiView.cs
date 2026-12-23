@@ -25,7 +25,7 @@ namespace TerraMir
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
                 if (b.Type == "skittle") skittle = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "bat") bat = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bat") { bat = BuildingView.ToMesh(b, gamma); bat.name = "Building gorodki_bat"; }   // a name of its own (step U642, Core/Notebook)
             }
             if (skittle == null || bat == null) { Debug.LogError("TerraMir: gorodkimesh.bytes lacks the skittle or the bat"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };
@@ -61,8 +61,8 @@ namespace TerraMir
                 foreach (var q in S.Sk)
                     if (ns < skM.Length) skM[ns++] = On(w, q.X, q.Y, q.Z, q.Ry, q.Rx);
             }
-            if (ns > 0) Graphics.DrawMeshInstanced(skittle, 0, mat, skM, ns, null, ShadowCastingMode.On, true);
-            if (nb > 0) Graphics.DrawMeshInstanced(bat, 0, mat, batM, nb, null, ShadowCastingMode.On, true);
+            if (ns > 0) Draws.Instanced(skittle, 0, mat, skM, ns, null, ShadowCastingMode.On, true);
+            if (nb > 0) Draws.Instanced(bat, 0, mat, batM, nb, null, ShadowCastingMode.On, true);
         }
     }
 }

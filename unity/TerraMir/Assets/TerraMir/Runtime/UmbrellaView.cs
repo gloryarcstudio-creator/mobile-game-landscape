@@ -49,7 +49,7 @@ namespace TerraMir
                 umbM[c][umbN[c]++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(f.Rot * Mathf.Rad2Deg), Vector3.up), new Vector3(u, (float)Umbrellas.Rise(f.Umb), u));
                 n++;
             }
-            for (int k = 0; k < 7; k++) if (umbN[k] > 0) Graphics.DrawMeshInstanced(umb[k], 0, mat, umbM[k], umbN[k], null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 7; k++) if (umbN[k] > 0) Draws.Instanced(umb[k], 0, mat, umbM[k], umbN[k], null, ShadowCastingMode.Off, true);
         }
     }
 }

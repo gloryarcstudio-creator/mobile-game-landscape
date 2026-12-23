@@ -59,19 +59,19 @@ namespace TerraMir
             float t = Time.time, k = (float)c.K;
             bool mv = c.Mv && !View.Stable.Reduced;
             var cb = Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), Euler(c.A, pit, 0), Vector3.one * (float)sc);
-            Graphics.DrawMesh(cart, cb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(cart, cb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int n = 0; n < 2; n++)   // kid68(crtWM, n, cb, [∓.25, .17, 0], spin)
             {
                 var wm = cb * Matrix4x4.TRS(new Vector3(n == 0 ? -(float)Cart.WHEEL[0] : (float)Cart.WHEEL[0], (float)Cart.WHEEL[1], 0), Euler(0, c.Spin, 0), Vector3.one);
-                Graphics.DrawMesh(wheel, wm, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(wheel, wm, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
-            if (c.Load) Graphics.DrawMesh(c.Hay ? hay : load, cb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(blob, Matrix4x4.TRS(LandView.ToWorld(cx, cy - .015, cz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(2.4f * k, 1, 2.6f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (c.Load) Draws.One(c.Hay ? hay : load, cb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(blob, Matrix4x4.TRS(LandView.ToWorld(cx, cy - .015, cz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(2.4f * k, 1, 2.6f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             var hb = Matrix4x4.TRS(LandView.ToWorld(hx, hy + (mv ? Mathf.Abs(Mathf.Sin(t * 7)) * .012 : 0), hz), Euler(c.A, 0, 0), Vector3.one * (float)sc);
-            Graphics.DrawMesh(body1, hb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(body1, hb, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
             var hh = hb * Matrix4x4.TRS(new Vector3((float)Stable.HEAD[0], (float)Stable.HEAD[1], -(float)Stable.HEAD[2]), Euler(0, mv ? .08 + Mathf.Sin(t * 7) * .07 : .3, 0), Vector3.one);
-            Graphics.DrawMesh(head1, hh, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(blob, Matrix4x4.TRS(LandView.ToWorld(hx, hy - .015, hz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(1.3f * k, 1, 2.3f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(head1, hh, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(blob, Matrix4x4.TRS(LandView.ToWorld(hx, hy - .015, hz), Quaternion.AngleAxis(-(float)(c.A * Mathf.Rad2Deg), Vector3.up), new Vector3(1.3f * k, 1, 2.3f * k)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         void LateUpdate()
@@ -87,19 +87,19 @@ namespace TerraMir
                 st.Frame(p, out double x, out double y, out double z, out double rx, out double rz);
                 // put68 (or hrlPut while it rolls): rotation (rx, a, rz) in the order YXZ, mirrored in z, scale 1.2
                 var m = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Euler(h.A, rx, rz), Vector3.one * (float)Stable.SCALE);
-                Graphics.DrawMesh(body, m, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(body, m, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
                 // kid68(stbHH, 0, base, HRS_PV, hd): the head nods about its neck
                 var hm = m * Matrix4x4.TRS(new Vector3((float)Stable.HEAD[0], (float)Stable.HEAD[1], -(float)Stable.HEAD[2]), Euler(0, h.Hd, 0), Vector3.one);
-                Graphics.DrawMesh(head, hm, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(head, hm, smoothMat, 0, null, 0, null, ShadowCastingMode.On, true);
                 // blobAt70(blobS70, 0, …, a, 1.3, 2.3)
                 var bm = Matrix4x4.TRS(LandView.ToWorld(p[0] + h.X, p[1] + .005, p[2] + h.Z), Quaternion.AngleAxis(-(float)(h.A * Mathf.Rad2Deg), Vector3.up), new Vector3((float)Stable.BLOB_X, 1, (float)Stable.BLOB_Z));
-                Graphics.DrawMesh(blob, bm, blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(blob, bm, blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 DrawCart(st.Cart, p, View.Sites.List.IndexOf(s) + 1);
             }
             foreach (var f in st.Puffs)
             {
                 float sc = (float)Stable.PuffSize(f);
-                Graphics.DrawMesh(puff, Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), Quaternion.identity, Vector3.one * sc), puffMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(puff, Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), Quaternion.identity, Vector3.one * sc), puffMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
     }

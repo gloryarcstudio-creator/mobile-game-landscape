@@ -157,11 +157,11 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Graphics.DrawMesh(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
-                    Graphics.DrawMesh(meshes["scaffold"], Matrix4x4.TRS(at, Quaternion.identity, sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(meshes["scaffold"], Matrix4x4.TRS(at, Quaternion.identity, sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
             }
 
@@ -169,7 +169,7 @@ namespace TerraMir
             if (mill != null && blades != null)
             {
                 var at = Corner(mill.I, mill.J, land.Heights[land.Idx(mill.I, mill.J)]) + new Vector3(0, 1.12f, -.62f);
-                Graphics.DrawMesh(blades, Matrix4x4.TRS(at, Quaternion.Euler(0, 0, Time.time * 1.1f * Mathf.Rad2Deg), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(blades, Matrix4x4.TRS(at, Quaternion.Euler(0, 0, Time.time * 1.1f * Mathf.Rad2Deg), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 
             // updateWindmill: the windmill's cap turned to the wind and its sails spinning (step U89)
@@ -180,8 +180,8 @@ namespace TerraMir
                 wv.Cap(o, out double cx, out double cy, out double cz);
                 wv.Hub(o, out double hx, out double hy, out double hz);
                 var yaw = Quaternion.AngleAxis(-(float)(wv.Yaw * Mathf.Rad2Deg), Vector3.up);   // rotation.y
-                Graphics.DrawMesh(capM, Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), yaw, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(sailM, Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), yaw * Quaternion.AngleAxis((float)(wv.Spin * Mathf.Rad2Deg), Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(capM, Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), yaw, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sailM, Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), yaw * Quaternion.AngleAxis((float)(wv.Spin * Mathf.Rad2Deg), Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 
             // updateSchool: the birch's crown beside the finished school, summer green (baked into sch_crown), and the bell on
@@ -190,18 +190,18 @@ namespace TerraMir
             if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && meshes.TryGetValue("sch_crown", out var crownM) && meshes.TryGetValue("sch_bell", out var bellM))
             {
                 var so = Evening.Origin(land, sb.I, sb.J);
-                Graphics.DrawMesh(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
 
             UpdateDock(dt);
-            if (dock != null) Graphics.DrawMesh(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (dock != null) Draws.One(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             UpdateStilts(dt);
-            if (stiltAcc != null) Graphics.DrawMesh(stiltAcc, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (stiltAcc != null) Draws.One(stiltAcc, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
             DrawStairs();
             if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
-                Graphics.DrawMesh(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
             if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))
@@ -219,7 +219,7 @@ namespace TerraMir
                     if (gk != ghostStiltAt) { ghostStiltAt = gk; ghostStiltRot = View.Sites.StiltRot(i, j, View.Sites.Reach()); }
                     gq = Quaternion.Euler(0, -(float)(ghostStiltRot * Mathf.Rad2Deg), 0);
                 }
-                Graphics.DrawMesh(gm, Matrix4x4.TRS(Corner(i, j, h), gq, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(gm, Matrix4x4.TRS(Corner(i, j, h), gq, Vector3.one), ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -284,7 +284,7 @@ namespace TerraMir
                 if (bridgeMesh != null) { Destroy(bridgeMesh); bridgeMesh = null; }
                 if (land.Bridges.Count > 0) bridgeMesh = TriMesh(BridgeMesh.Build(land.Bridges), "Bridges");
             }
-            if (bridgeMesh != null) Graphics.DrawMesh(bridgeMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (bridgeMesh != null) Draws.One(bridgeMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             var g = GhostBridge;
             string key = g == null ? "" : g.Ai + "," + g.Aj + "," + g.Di + "," + g.Dj + "," + g.N + "," + g.Ha + "," + g.Hb;
@@ -298,7 +298,7 @@ namespace TerraMir
             {
                 var c = Lin(GhostBridgeOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Graphics.DrawMesh(ghostBridgeMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(ghostBridgeMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -315,7 +315,7 @@ namespace TerraMir
                 var sm = StairMesh.Build(land, land.Stairs);
                 if (sm.Tris > 0) stairMesh = TriMesh(sm.Pos, sm.Col, "Stairs", gamma);
             }
-            if (stairMesh != null) Graphics.DrawMesh(stairMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (stairMesh != null) Draws.One(stairMesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             if (GhostStairLo != ghostStairLo || GhostStairHi != ghostStairHi)
             {
@@ -331,7 +331,7 @@ namespace TerraMir
             {
                 var c = Lin(GhostStairOk ? 0x8be28a : 0xff7d63); c.a = .62f;
                 ghostMat.SetVector(ColorId, c);
-                Graphics.DrawMesh(ghostStairMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(ghostStairMesh, Matrix4x4.identity, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 

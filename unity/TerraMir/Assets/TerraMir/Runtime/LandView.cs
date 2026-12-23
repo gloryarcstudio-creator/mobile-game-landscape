@@ -61,6 +61,7 @@ namespace TerraMir
         public BedWatering BedWatering { get; private set; }       // step U554: a resident waters a flower bed
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
+        public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
         public Comet Comet { get; private set; }                   // step U551: a comet once a year (EveningView draws it)
@@ -1317,6 +1318,12 @@ namespace TerraMir
             Chimpanzees = new Chimpanzees(Land, Lands, FishEagle, Turacos, Colobus, Vultures, Lovebirds) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U370
             Bear.Busy = (x, z) => Boar.St != "off" && System.Math.Sqrt((Boar.X - x) * (Boar.X - x) + (Boar.Z - z) * (Boar.Z - z)) < 8;
             Voyage = new Voyage(Land, Lands, Sites, Works.Stock, Folk);     // step U86
+            var sights = Resources.Load<TextAsset>("TerraMir/sights");
+            if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");
+            else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
+            {
+                Folk = Folk, Kids = Kids, OnScreen = OnScreen, PlayT = () => Folk.Journal.PlayT, Opens = () => Folk.Journal.GoalIdx() >= Journal.WISH_FROM
+            };
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
@@ -1343,6 +1350,7 @@ namespace TerraMir
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 LoadShip(save);                               // step U91
                 FallingStars.Wishes = Mathf.Max(0, save.starN);   // step U626
+                Notebook?.Load(save);                             // step U642
                 Surface.RebuildAll();
             }
             else
@@ -1513,6 +1521,7 @@ namespace TerraMir
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
+            Notebook?.Save(data);                                          // step U642
             string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;

@@ -49,7 +49,7 @@ namespace TerraMir
             mesh.bounds = new Bounds(LandView.ToWorld(Rig.tx, 7, Rig.tz), new Vector3(42, 17, 42));   // frustumCulled = false there
             var lin = Evening.Lin(Weather.RAIN);
             mat.SetVector(ColorId, new Vector4((float)lin[0], (float)lin[1], (float)lin[2], (float)w.RainOpacity));   // already linear
-            Graphics.DrawMesh(mesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(mesh, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
     }
 }

@@ -127,7 +127,7 @@ namespace TerraMir
                 else if (b.Type == "zcflag") zcFlag = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "zcbuck") zcBuck = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "stone") stone = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "kite") kite = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "kite") { kite = BuildingView.ToMesh(b, gamma); kite.name = "Building toy_kite"; }   // a name of its own (step U642, Core/Notebook)
                 else if (b.Type == "kitetail") kiteTail = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "czpeg") czPeg = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "czstk") czStk = BuildingView.ToMesh(b, gamma);
@@ -189,7 +189,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)(h.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(h.Jp * Mathf.Rad2Deg), Vector3.right);
                 ropeM[r++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)h.Grow);
             }
-            if (r > 0) Graphics.DrawMeshInstanced(rope, 0, mat, ropeM, r, null, ShadowCastingMode.Off, true);
+            if (r > 0) Draws.Instanced(rope, 0, mat, ropeM, r, null, ShadowCastingMode.Off, true);
             int hn = 0;
             foreach (var h in kids.List)
             {
@@ -204,8 +204,8 @@ namespace TerraMir
             }
             if (hn > 0)
             {
-                Graphics.DrawMeshInstanced(hoop, 0, mat, hoopM, hn, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(stick, 0, mat, stickM, hn, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(hoop, 0, mat, hoopM, hn, null, ShadowCastingMode.On, true);
+                Draws.Instanced(stick, 0, mat, stickM, hn, null, ShadowCastingMode.Off, true);
             }
             var tops = View.Tops;
             if (tops != null)
@@ -220,7 +220,7 @@ namespace TerraMir
                              * Quaternion.AngleAxis(-(float)(tq.Sp * Mathf.Rad2Deg), Vector3.up);
                     topM[tn++] = Matrix4x4.TRS(LandView.ToWorld(tq.Dx, tq.Dy, tq.Dz), tr, Vector3.one * (float)tq.S);
                 }
-                if (tn > 0) Graphics.DrawMeshInstanced(top, 0, mat, topM, tn, null, ShadowCastingMode.On, true);
+                if (tn > 0) Draws.Instanced(top, 0, mat, topM, tn, null, ShadowCastingMode.On, true);
             }
             int pn = 0;
             foreach (var h in kids.List)
@@ -232,7 +232,7 @@ namespace TerraMir
                          * Quaternion.AngleAxis((float)(p[5] * Mathf.Rad2Deg), Vector3.forward);
                 planeM[pn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), pq, Vector3.one * (float)h.Grow);
             }
-            if (pn > 0) { planeProps.Clear(); planeProps.SetVectorArray(ColorId, planeC); Graphics.DrawMeshInstanced(plane, 0, planeMat, planeM, pn, planeProps, ShadowCastingMode.On, true); }
+            if (pn > 0) { planeProps.Clear(); planeProps.SetVectorArray(ColorId, planeC); Draws.Instanced(plane, 0, planeMat, planeM, pn, planeProps, ShadowCastingMode.On, true); }
             int bn = 0;
             foreach (var c in kids.MJ.Keys)
             {
@@ -241,7 +241,7 @@ namespace TerraMir
                 var bq = Quaternion.AngleAxis(-(float)(ry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(spin * Mathf.Rad2Deg), Vector3.right);
                 ballM[bn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), bq, Vector3.one * (float)g);
             }
-            if (bn > 0) Graphics.DrawMeshInstanced(ball, 0, mat, ballM, bn, null, ShadowCastingMode.On, true);
+            if (bn > 0) Draws.Instanced(ball, 0, mat, ballM, bn, null, ShadowCastingMode.On, true);
             int cn = 0;
             foreach (var c in kids.TG.Keys)
             {
@@ -250,7 +250,7 @@ namespace TerraMir
                 var cq = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tilt * Mathf.Rad2Deg), Vector3.right);
                 capM[cn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), cq, Vector3.one * (float)g);
             }
-            if (cn > 0) Graphics.DrawMeshInstanced(cap, 0, mat, capM, cn, null, ShadowCastingMode.Off, true);
+            if (cn > 0) Draws.Instanced(cap, 0, mat, capM, cn, null, ShadowCastingMode.Off, true);
             int jn = 0;
             foreach (var c in kids.JM.Keys)
             {
@@ -259,7 +259,7 @@ namespace TerraMir
                 var jq = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tilt * Mathf.Rad2Deg), Vector3.right);
                 bandM[jn++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), jq, Vector3.one * (float)g);
             }
-            if (jn > 0) Graphics.DrawMeshInstanced(band, 0, mat, bandM, jn, null, ShadowCastingMode.Off, true);
+            if (jn > 0) Draws.Instanced(band, 0, mat, bandM, jn, null, ShadowCastingMode.Off, true);
             var papers = View.Papers;
             if (papers != null)
             {
@@ -272,7 +272,7 @@ namespace TerraMir
                              * Quaternion.AngleAxis((float)(o.Rz * Mathf.Rad2Deg), Vector3.forward);
                     boatM[pb++] = Matrix4x4.TRS(LandView.ToWorld(o.Dx, o.Dy, o.Dz), oq, Vector3.one * (float)o.S);
                 }
-                if (pb > 0) Graphics.DrawMeshInstanced(boat, 0, mat, boatM, pb, null, ShadowCastingMode.Off, true);
+                if (pb > 0) Draws.Instanced(boat, 0, mat, boatM, pb, null, ShadowCastingMode.Off, true);
             }
             int sn = 0;
             foreach (var h in kids.List)
@@ -281,7 +281,7 @@ namespace TerraMir
                 var sq = Quaternion.AngleAxis(-(float)(h.Rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(h.Tilt * Mathf.Rad2Deg), Vector3.right);
                 sackM[sn++] = Matrix4x4.TRS(LandView.ToWorld(h.X + h.Wx, h.Y, h.Z + h.Wz), sq, Vector3.one * (float)(.6 * h.Grow));
             }
-            if (sn > 0) Graphics.DrawMeshInstanced(sack, 0, mat, sackM, sn, null, ShadowCastingMode.Off, true);
+            if (sn > 0) Draws.Instanced(sack, 0, mat, sackM, sn, null, ShadowCastingMode.Off, true);
             int ln = 0;
             foreach (var c in kids.SK.Keys)
                 for (int sg = -1; sg <= 1 && ln < chalkM.Length; sg += 2)
@@ -289,7 +289,7 @@ namespace TerraMir
                     if (!kids.SackLine(c, sg, out double x, out double y, out double z, out double ry, out double wd)) break;
                     chalkM[ln++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(ry * Mathf.Rad2Deg), Vector3.up), new Vector3((float)wd, 1, 1));
                 }
-            if (ln > 0) Graphics.DrawMeshInstanced(chalk, 0, mat, chalkM, ln, null, ShadowCastingMode.Off, true);
+            if (ln > 0) Draws.Instanced(chalk, 0, mat, chalkM, ln, null, ShadowCastingMode.Off, true);
             int rn = kids.RezSegs(t, rezSeg);
             for (int k = 0; k < rn; k++)
             {
@@ -298,7 +298,7 @@ namespace TerraMir
                 var rq = rd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-rd, Vector3.up) : Quaternion.identity;
                 elasticM[k] = Matrix4x4.TRS(ra, rq, new Vector3(1, 1, Mathf.Max(.001f, rd.magnitude)));
             }
-            if (rn > 0) Graphics.DrawMeshInstanced(elastic, 0, mat, elasticM, rn, null, ShadowCastingMode.Off, true);
+            if (rn > 0) Draws.Instanced(elastic, 0, mat, elasticM, rn, null, ShadowCastingMode.Off, true);
             var kar = kids.KarShown(t);
             if (kar != null)
             {
@@ -311,11 +311,11 @@ namespace TerraMir
                     var kq = kd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-kd, Vector3.up) : Quaternion.identity;
                     armM[an++] = Matrix4x4.TRS(ka, kq, new Vector3(1, 1, Mathf.Max(.001f, kd.magnitude)));
                 }
-                if (an > 0) Graphics.DrawMeshInstanced(arm, 0, mat, armM, an, null, ShadowCastingMode.Off, true);
+                if (an > 0) Draws.Instanced(arm, 0, mat, armM, an, null, ShadowCastingMode.Off, true);
                 if (kar.Crown != null)
                 {
                     crownM[0] = Matrix4x4.TRS(LandView.ToWorld(kar.Crown[0] + kox, kar.Crown[1], kar.Crown[2] + koz), Quaternion.AngleAxis(-(float)(kar.Crown[3] * Mathf.Rad2Deg), Vector3.up), Vector3.one);
-                    Graphics.DrawMeshInstanced(crown, 0, mat, crownM, 1, null, ShadowCastingMode.Off, true);
+                    Draws.Instanced(crown, 0, mat, crownM, 1, null, ShadowCastingMode.Off, true);
                 }
             }
             var ruc = kids.RucShown(t);
@@ -330,7 +330,7 @@ namespace TerraMir
                     var uq = ud.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-ud, Vector3.up) : Quaternion.identity;
                     rucM[un++] = Matrix4x4.TRS(ua, uq, new Vector3(.9f, .9f, Mathf.Max(.001f, ud.magnitude)));
                 }
-                if (un > 0) Graphics.DrawMeshInstanced(arm, 0, mat, rucM, un, null, ShadowCastingMode.Off, true);
+                if (un > 0) Draws.Instanced(arm, 0, mat, rucM, un, null, ShadowCastingMode.Off, true);
             }
             var gus = kids.GusShown(t);
             if (gus != null)
@@ -344,7 +344,7 @@ namespace TerraMir
                     var gq = gd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-gd, Vector3.up) : Quaternion.identity;
                     gusM[gn++] = Matrix4x4.TRS(ga, gq, new Vector3(.8f, .8f, Mathf.Max(.001f, gd.magnitude)));
                 }
-                if (gn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, gusM, gn, null, ShadowCastingMode.Off, true);
+                if (gn > 0) Draws.Instanced(arm, 0, mat, gusM, gn, null, ShadowCastingMode.Off, true);
             }
             var tel = kids.TelShown(t);
             if (tel != null)
@@ -358,7 +358,7 @@ namespace TerraMir
                     var tq = td.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-td, Vector3.up) : Quaternion.identity;
                     telM[tn++] = Matrix4x4.TRS(ta, tq, new Vector3(.8f, .8f, Mathf.Max(.001f, td.magnitude)));
                 }
-                if (tn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, telM, tn, null, ShadowCastingMode.Off, true);
+                if (tn > 0) Draws.Instanced(arm, 0, mat, telM, tn, null, ShadowCastingMode.Off, true);
             }
             var sht = kids.ShtShown(t);
             if (sht != null)
@@ -372,12 +372,12 @@ namespace TerraMir
                     var sq = sd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-sd, Vector3.up) : Quaternion.identity;
                     shtM[shn++] = Matrix4x4.TRS(sa, sq, new Vector3(.8f, .8f, Mathf.Max(.001f, sd.magnitude)));
                 }
-                if (shn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, shtM, shn, null, ShadowCastingMode.Off, true);
+                if (shn > 0) Draws.Instanced(arm, 0, mat, shtM, shn, null, ShadowCastingMode.Off, true);
                 if (sht.Ball != null)
                 {
                     var spin = Quaternion.AngleAxis(-(float)(t * 3 * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis(-(float)(t * 2 * Mathf.Rad2Deg), Vector3.up);
                     shtBallM[0] = Matrix4x4.TRS(LandView.ToWorld(sht.Ball[0] + sox, sht.Ball[1], sht.Ball[2] + soz), spin, Vector3.one);
-                    Graphics.DrawMeshInstanced(shtBall, 0, mat, shtBallM, 1, null, ShadowCastingMode.On, true);
+                    Draws.Instanced(shtBall, 0, mat, shtBallM, 1, null, ShadowCastingMode.On, true);
                 }
             }
             var cep = kids.CepShown(t);
@@ -392,7 +392,7 @@ namespace TerraMir
                     var cq = cd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-cd, Vector3.up) : Quaternion.identity;
                     cepM[chn++] = Matrix4x4.TRS(ca, cq, new Vector3(.8f, .8f, Mathf.Max(.001f, cd.magnitude)));
                 }
-                if (chn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, cepM, chn, null, ShadowCastingMode.Off, true);
+                if (chn > 0) Draws.Instanced(arm, 0, mat, cepM, chn, null, ShadowCastingMode.Off, true);
             }
             var udo = kids.UdoShown(t);
             if (udo != null)
@@ -401,9 +401,9 @@ namespace TerraMir
                 Vector3 ra = LandView.ToWorld(R[0] + uox, R[1], R[2] + uoz), rb = LandView.ToWorld(R[3] + uox, R[4], R[5] + uoz), rd = rb - ra;
                 var rq = rd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-rd, Vector3.up) : Quaternion.identity;
                 udoRopeM[0] = Matrix4x4.TRS(ra, rq, new Vector3(1, 1, Mathf.Max(.001f, rd.magnitude)));
-                Graphics.DrawMeshInstanced(udoRope, 0, mat, udoRopeM, 1, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(udoRope, 0, mat, udoRopeM, 1, null, ShadowCastingMode.Off, true);
                 udoBagM[0] = Matrix4x4.TRS(LandView.ToWorld(B[0] + uox, B[1], B[2] + uoz), Quaternion.AngleAxis(-(float)((B[3] + t * 2) * Mathf.Rad2Deg), Vector3.up), Vector3.one * (float)udo.Sc);
-                Graphics.DrawMeshInstanced(udoBag, 0, mat, udoBagM, 1, null, ShadowCastingMode.On, true);
+                Draws.Instanced(udoBag, 0, mat, udoBagM, 1, null, ShadowCastingMode.On, true);
             }
             var kosh = kids.KoshShown(t);
             if (kosh != null)
@@ -417,7 +417,7 @@ namespace TerraMir
                     var kq = kd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-kd, Vector3.up) : Quaternion.identity;
                     koshM[khn++] = Matrix4x4.TRS(ka, kq, new Vector3(.8f, .8f, Mathf.Max(.001f, kd.magnitude)));
                 }
-                if (khn > 0) Graphics.DrawMeshInstanced(arm, 0, mat, koshM, khn, null, ShadowCastingMode.Off, true);
+                if (khn > 0) Draws.Instanced(arm, 0, mat, koshM, khn, null, ShadowCastingMode.Off, true);
             }
             var lap = kids.LapShown(t);
             if (lap != null)
@@ -428,14 +428,14 @@ namespace TerraMir
                     var lpw = lap.Lines[lpi];
                     lapLineM[lpi] = Matrix4x4.TRS(LandView.ToWorld(lpw[0] + lpx, lpw[1], lpw[2] + lpz), Quaternion.AngleAxis(-(float)(lpw[3] * Mathf.Rad2Deg), Vector3.up), new Vector3(1, 1, (float)lpw[4]));
                 }
-                Graphics.DrawMeshInstanced(lapLine, 0, mat, lapLineM, 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(lapLine, 0, mat, lapLineM, 2, null, ShadowCastingMode.Off, true);
                 lapBallM[0] = Matrix4x4.Translate(LandView.ToWorld(lap.Ball[0] + lpx, lap.Ball[1], lap.Ball[2] + lpz));
-                Graphics.DrawMeshInstanced(lapBall, 0, mat, lapBallM, 1, null, ShadowCastingMode.On, true);
+                Draws.Instanced(lapBall, 0, mat, lapBallM, 1, null, ShadowCastingMode.On, true);
                 var lpb = lap.Bat;
                 Vector3 lpA = LandView.ToWorld(lpb[0] + lpx, lpb[1], lpb[2] + lpz), lpB = LandView.ToWorld(lpb[3] + lpx, lpb[4], lpb[5] + lpz), lpD = lpB - lpA;
                 var lpQ = lpD.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-lpD, Vector3.up) : Quaternion.identity;
                 lapBatM[0] = Matrix4x4.TRS(lpA, lpQ, new Vector3(1, 1, Mathf.Max(.001f, lpD.magnitude)));
-                Graphics.DrawMeshInstanced(lapBat, 0, mat, lapBatM, 1, null, ShadowCastingMode.On, true);
+                Draws.Instanced(lapBat, 0, mat, lapBatM, 1, null, ShadowCastingMode.On, true);
             }
             var grl = kids.GrlShown(t);
             if (grl != null)
@@ -449,7 +449,7 @@ namespace TerraMir
                     var gq = gd.sqrMagnitude > 1e-12f ? Quaternion.LookRotation(-gd, Vector3.up) : Quaternion.identity;
                     grlM[gln++] = Matrix4x4.TRS(ga, gq, new Vector3(.8f, .8f, Mathf.Max(.001f, gd.magnitude)));
                 }
-                if (gln > 0) Graphics.DrawMeshInstanced(arm, 0, mat, grlM, gln, null, ShadowCastingMode.Off, true);
+                if (gln > 0) Draws.Instanced(arm, 0, mat, grlM, gln, null, ShadowCastingMode.Off, true);
             }
             int vbn = 0;
             foreach (var vkv in kids.VYB)
@@ -462,25 +462,25 @@ namespace TerraMir
                 var vq = Quaternion.AngleAxis(-(float)(vg.A * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(t * 3 * Mathf.Rad2Deg), Vector3.right);
                 vybM[vbn++] = Matrix4x4.TRS(LandView.ToWorld(vb[0] + vwx, View.Land.StandY(vb[0], vb[2]) + vb[1] * vgr, vb[2] + vwz), vq, Vector3.one * vgr);
             }
-            if (vbn > 0) Graphics.DrawMeshInstanced(vybBall, 0, mat, vybM, vbn, null, ShadowCastingMode.On, true);
+            if (vbn > 0) Draws.Instanced(vybBall, 0, mat, vybM, vbn, null, ShadowCastingMode.On, true);
             for (int hk = 0; hk < kids.HutNs; hk++)
             {
                 var hs = kids.HutStk[hk]; var hdir = new Vector3((float)hs[3], (float)hs[4], -(float)hs[5]);
                 hutSM[hk] = Matrix4x4.TRS(LandView.ToWorld(hs[0], hs[1], hs[2]), Quaternion.FromToRotation(Vector3.up, hdir), new Vector3(1, (float)hs[6], 1));
             }
-            if (kids.HutNs > 0) Graphics.DrawMeshInstanced(hutStk, 0, mat, hutSM, kids.HutNs, null, ShadowCastingMode.On, true);
+            if (kids.HutNs > 0) Draws.Instanced(hutStk, 0, mat, hutSM, kids.HutNs, null, ShadowCastingMode.On, true);
             for (int hk = 0; hk < kids.HutNl; hk++)
             {
                 var hl = kids.HutLf[hk];
                 hutLM[hk] = Matrix4x4.TRS(LandView.ToWorld(hl[0], hl[1], hl[2]), Quaternion.AngleAxis(-(float)(hl[3] * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-.75f * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)hl[4]);
             }
-            if (kids.HutNl > 0) Graphics.DrawMeshInstanced(hutLf, 0, mat, hutLM, kids.HutNl, null, ShadowCastingMode.On, true);
+            if (kids.HutNl > 0) Draws.Instanced(hutLf, 0, mat, hutLM, kids.HutNl, null, ShadowCastingMode.On, true);
             for (int hk = 0; hk < kids.HutNf; hk++)
             {
                 var hf = kids.HutFl[hk];
                 hutFM[hk] = Matrix4x4.TRS(LandView.ToWorld(hf[0], hf[1], hf[2]), Quaternion.AngleAxis(-(float)(hf[3] * Mathf.Rad2Deg), Vector3.up), Vector3.one * (float)hf[4]);
             }
-            if (kids.HutNf > 0) Graphics.DrawMeshInstanced(hutFl, 0, mat, hutFM, kids.HutNf, null, ShadowCastingMode.Off, true);
+            if (kids.HutNf > 0) Draws.Instanced(hutFl, 0, mat, hutFM, kids.HutNf, null, ShadowCastingMode.Off, true);
             int lsn = 0;
             foreach (var h in kids.List)
             {
@@ -495,9 +495,9 @@ namespace TerraMir
             }
             if (lsn > 0)
             {
-                Graphics.DrawMeshInstanced(lshStk, 0, mat, lshSM, lsn, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(lshStk, 0, mat, lshSM, lsn, null, ShadowCastingMode.Off, true);
                 lshProps.Clear(); lshProps.SetVectorArray(ColorId, lshC);
-                Graphics.DrawMeshInstanced(lshHd, 0, lshMat, lshHM, lsn, lshProps, ShadowCastingMode.On, true);
+                Draws.Instanced(lshHd, 0, lshMat, lshHM, lsn, lshProps, ShadowCastingMode.On, true);
             }
             int bzn = 0;
             foreach (var bd in kids.BrzDr)
@@ -505,7 +505,7 @@ namespace TerraMir
                 if (bzn >= brzM.Length) break;
                 brzM[bzn++] = Matrix4x4.TRS(LandView.ToWorld(bd.X, bd.Y, bd.Z), Quaternion.identity, new Vector3(1, 1 + Mathf.Min(1.5f, Mathf.Abs((float)bd.Vy) * .6f), 1));
             }
-            if (bzn > 0) Graphics.DrawMeshInstanced(brzDrop, 0, dropMat, brzM, bzn, null, ShadowCastingMode.Off, false);
+            if (bzn > 0) Draws.Instanced(brzDrop, 0, dropMat, brzM, bzn, null, ShadowCastingMode.Off, false);
             for (int jk = 0; jk < kids.TdpNj; jk++)
             {
                 var tj = kids.TdpJar[jk];
@@ -514,9 +514,9 @@ namespace TerraMir
             }
             if (kids.TdpNj > 0)
             {
-                Graphics.DrawMeshInstanced(tdpRim, 0, mat, jarM, kids.TdpNj, null, ShadowCastingMode.Off, false);
-                Graphics.DrawMeshInstanced(tdpWat, 0, watMat, watM, kids.TdpNj, null, ShadowCastingMode.Off, false);
-                Graphics.DrawMeshInstanced(tdpJar, 0, jarMat, jarM, kids.TdpNj, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tdpRim, 0, mat, jarM, kids.TdpNj, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tdpWat, 0, watMat, watM, kids.TdpNj, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tdpJar, 0, jarMat, jarM, kids.TdpNj, null, ShadowCastingMode.Off, false);
             }
             for (int tk = 0; tk < kids.TdpNt; tk++)
             {
@@ -524,14 +524,14 @@ namespace TerraMir
                 var tq = Quaternion.AngleAxis(-(float)(tt[3] * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(tt[4] * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis(-(float)(tt[5] * Mathf.Rad2Deg), Vector3.up);
                 tadM[tk] = Matrix4x4.TRS(LandView.ToWorld(tt[0], tt[1], tt[2]), tq, Vector3.one);
             }
-            if (kids.TdpNt > 0) Graphics.DrawMeshInstanced(tdpTad, 0, tadMat, tadM, kids.TdpNt, null, ShadowCastingMode.Off, false);
+            if (kids.TdpNt > 0) Draws.Instanced(tdpTad, 0, tadMat, tadM, kids.TdpNt, null, ShadowCastingMode.Off, false);
             int tdn = 0;
             foreach (var td in kids.TdpDr)
             {
                 if (tdn >= tdpDropM.Length) break;
                 tdpDropM[tdn++] = Matrix4x4.Translate(LandView.ToWorld(td.X, td.Y, td.Z));
             }
-            if (tdn > 0) Graphics.DrawMeshInstanced(tdpDrop, 0, tdpDropMat, tdpDropM, tdn, null, ShadowCastingMode.Off, false);
+            if (tdn > 0) Draws.Instanced(tdpDrop, 0, tdpDropMat, tdpDropM, tdn, null, ShadowCastingMode.Off, false);
             int zb = 0, zk = 0, zt = 0, zf = 0;   // step U140
             for (int zp = 0; zp < kids.ZcNp; zp++)
             {
@@ -545,22 +545,22 @@ namespace TerraMir
                     default: if (zf < zcFlagM.Length) zcFlagM[zf++] = zm; break;
                 }
             }
-            if (zb > 0) Graphics.DrawMeshInstanced(zcBase, 0, mat, zcBaseM, zb, null, ShadowCastingMode.On, false);
-            if (zk > 0) Graphics.DrawMeshInstanced(zcKeep, 0, mat, zcKeepM, zk, null, ShadowCastingMode.On, false);
-            if (zt > 0) Graphics.DrawMeshInstanced(zcTow, 0, mat, zcTowM, zt, null, ShadowCastingMode.On, false);
-            if (zf > 0) Graphics.DrawMeshInstanced(zcFlag, 0, mat, zcFlagM, zf, null, ShadowCastingMode.Off, false);
+            if (zb > 0) Draws.Instanced(zcBase, 0, mat, zcBaseM, zb, null, ShadowCastingMode.On, false);
+            if (zk > 0) Draws.Instanced(zcKeep, 0, mat, zcKeepM, zk, null, ShadowCastingMode.On, false);
+            if (zt > 0) Draws.Instanced(zcTow, 0, mat, zcTowM, zt, null, ShadowCastingMode.On, false);
+            if (zf > 0) Draws.Instanced(zcFlag, 0, mat, zcFlagM, zf, null, ShadowCastingMode.Off, false);
             for (int zu = 0; zu < kids.ZcNb; zu++)
             {
                 var zw = kids.ZcBuck[zu];
                 zcBuckM[zu] = Matrix4x4.TRS(LandView.ToWorld(zw[0], zw[1], zw[2]), Quaternion.identity, Vector3.one * (float)zw[3]);
             }
-            if (kids.ZcNb > 0) Graphics.DrawMeshInstanced(zcBuck, 0, mat, zcBuckM, kids.ZcNb, null, ShadowCastingMode.Off, false);
+            if (kids.ZcNb > 0) Draws.Instanced(zcBuck, 0, mat, zcBuckM, kids.ZcNb, null, ShadowCastingMode.Off, false);
             for (int skn = 0; skn < kids.StoneN; skn++)   // step U141
             {
                 var skv = kids.StoneAt[skn];
                 stoneM[skn] = Matrix4x4.TRS(LandView.ToWorld(skv[0], skv[1], skv[2]), Quaternion.AngleAxis(-(float)(skv[3] * Mathf.Rad2Deg), Vector3.up), Vector3.one * 1.3f);
             }
-            if (kids.StoneN > 0) Graphics.DrawMeshInstanced(stone, 0, mat, stoneM, kids.StoneN, null, ShadowCastingMode.Off, false);
+            if (kids.StoneN > 0) Draws.Instanced(stone, 0, mat, stoneM, kids.StoneN, null, ShadowCastingMode.Off, false);
             for (int kk = 0; kk < kids.KiteNk; kk++)   // step U142: three.js's matrix with z mirrored on both sides
             {
                 var K = kids.KiteAt[kk];
@@ -571,14 +571,14 @@ namespace TerraMir
                 km.m03 = (float)K[0]; km.m13 = (float)K[1]; km.m23 = -(float)K[2];
                 kiteM[kk] = km; kiteC[kk] = Lin(Kids.KITE_COL[(int)K[12]]);
             }
-            if (kids.KiteNk > 0) { kiteProps.Clear(); kiteProps.SetVectorArray(ColorId, kiteC); Graphics.DrawMeshInstanced(kite, 0, kiteMat, kiteM, kids.KiteNk, kiteProps, ShadowCastingMode.Off, false); }
+            if (kids.KiteNk > 0) { kiteProps.Clear(); kiteProps.SetVectorArray(ColorId, kiteC); Draws.Instanced(kite, 0, kiteMat, kiteM, kids.KiteNk, kiteProps, ShadowCastingMode.Off, false); }
             for (int kti = 0; kti < kids.KiteNt; kti++)
             {
                 var kt = kids.KiteTailAt[kti];
                 kiteTM[kti] = Matrix4x4.TRS(LandView.ToWorld(kt[0], kt[1], kt[2]), Quaternion.AngleAxis(-(float)(kt[3] * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis((float)(kt[4] * Mathf.Rad2Deg), Vector3.forward), Vector3.one * (float)kt[5]);
                 kiteTC[kti] = kt[6] == 1 ? (Vector4)Lin(Kids.KITE_COL[(int)kids.KiteAt[kti / Kids.KITE_TAIL][12]]) : new Vector4(1, 1, 1, 1);
             }
-            if (kids.KiteNt > 0) { kiteTProps.Clear(); kiteTProps.SetVectorArray(ColorId, kiteTC); Graphics.DrawMeshInstanced(kiteTail, 0, kiteMat, kiteTM, kids.KiteNt, kiteTProps, ShadowCastingMode.Off, false); }
+            if (kids.KiteNt > 0) { kiteTProps.Clear(); kiteTProps.SetVectorArray(ColorId, kiteTC); Draws.Instanced(kiteTail, 0, kiteMat, kiteTM, kids.KiteNt, kiteTProps, ShadowCastingMode.Off, false); }
             if (kids.KiteNl > 0 && kiteLineMat != null)
             {
                 for (int kl = 0; kl < kids.KiteNl; kl++)
@@ -588,7 +588,7 @@ namespace TerraMir
                 }
                 kiteLine.vertices = kiteLineV;
                 kiteLine.SetIndices(kiteLineIx, 0, kids.KiteNl * 2, MeshTopology.Lines, 0);
-                Graphics.DrawMesh(kiteLine, Matrix4x4.identity, kiteLineMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(kiteLine, Matrix4x4.identity, kiteLineMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             for (int cg = 0; cg < kids.ChzNd; cg++)   // step U143
             {
@@ -599,12 +599,12 @@ namespace TerraMir
             }
             if (kids.ChzNd > 0)
             {
-                Graphics.DrawMeshInstanced(czPeg, 0, mat, czPegM, kids.ChzNd, null, ShadowCastingMode.On, false);
-                Graphics.DrawMeshInstanced(czRing, 0, mat, czRingM, kids.ChzNd, null, ShadowCastingMode.Off, false);
-                Graphics.DrawMeshInstanced(czStk, 0, mat, czStkM, kids.ChzNd, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(czPeg, 0, mat, czPegM, kids.ChzNd, null, ShadowCastingMode.On, false);
+                Draws.Instanced(czRing, 0, mat, czRingM, kids.ChzNd, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(czStk, 0, mat, czStkM, kids.ChzNd, null, ShadowCastingMode.Off, false);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
-            if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Graphics.DrawMeshInstanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
+            if (n > 0) Draws.Instanced(net, 0, mat, netM, n, null, ShadowCastingMode.Off, true);
+            if (b > 0) { props.Clear(); props.SetVectorArray(ColorId, flyC); Draws.Instanced(wings, 0, wingMat, flyM, b, props, ShadowCastingMode.Off, false); }
         }
     }
 }

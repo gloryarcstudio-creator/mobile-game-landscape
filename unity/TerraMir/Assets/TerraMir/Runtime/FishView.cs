@@ -57,18 +57,18 @@ namespace TerraMir
                 FishJumps.Pose(q, out double x, out double y, out double z, out double yaw, out double pitch);
                 fishM[n++] = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), Turn(yaw) * AboutX(pitch), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(fish, 0, mat, fishM, n, null, ShadowCastingMode.Off, false);
+            if (n > 0) Draws.Instanced(fish, 0, mat, fishM, n, null, ShadowCastingMode.Off, false);
             if (View.Jetty != null)
             {
                 View.Jetty.Fishers(fishers);
                 for (int k = 0; k < fishers.Count; k++) rodM[k] = FolkView.Body(fishers[k]);
-                if (fishers.Count > 0) Graphics.DrawMeshInstanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
+                if (fishers.Count > 0) Draws.Instanced(rod, 0, mat, rodM, fishers.Count, null, ShadowCastingMode.On, true);
             }
             foreach (var r in fj.Ripples)
             {
                 if (r.T >= FishJumps.RING_T) continue;
                 ringProps.SetVector(ColorId, new Vector4(1, 1, 1, (float)FishJumps.RingAlpha(r)));
-                Graphics.DrawMesh(ring, Matrix4x4.TRS(LandView.ToWorld(r.X, r.Y, r.Z), Quaternion.identity, Vector3.one * (float)FishJumps.RingScale(r)), ringMat, 0, null, 0, ringProps, ShadowCastingMode.Off, false);
+                Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(r.X, r.Y, r.Z), Quaternion.identity, Vector3.one * (float)FishJumps.RingScale(r)), ringMat, 0, null, 0, ringProps, ShadowCastingMode.Off, false);
             }
         }
     }

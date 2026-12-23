@@ -71,17 +71,17 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)(g.A * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis((float)(sway * Mathf.Rad2Deg), Vector3.forward);
                 var m = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)g.K);
                 props.SetVector(ColorId, cols[g.Col % cols.Length]);
-                Graphics.DrawMesh(body, m, bodyMat, 0, null, 0, props, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(head, m, headMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(body, m, bodyMat, 0, null, 0, props, ShadowCastingMode.On, true);
+                Draws.One(head, m, headMat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (play)
                 {
                     // kid68(gstFidM, 0, base, [-.075, .36, .07], 1.1, .35): on the shoulder, tilted (x 1.1, z .35)
                     var fq = Quaternion.AngleAxis(-1.1f * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(.35f * Mathf.Rad2Deg, Vector3.forward);
                     var fm = m * Matrix4x4.TRS(new Vector3((float)Inn.FIDDLE[0], (float)Inn.FIDDLE[1], -(float)Inn.FIDDLE[2]), fq, Vector3.one);
-                    Graphics.DrawMesh(fid, fm, headMat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(fid, fm, headMat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
                 // blobAt70: the shadow, k wide
-                Graphics.DrawMesh(blob, Matrix4x4.TRS(LandView.ToWorld(x, gy, z), Quaternion.identity, new Vector3((float)g.K, 1, (float)g.K)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(blob, Matrix4x4.TRS(LandView.ToWorld(x, gy, z), Quaternion.identity, new Vector3((float)g.K, 1, (float)g.K)), blobMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 n++;
             }
         }

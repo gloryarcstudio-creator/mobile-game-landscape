@@ -61,8 +61,8 @@ namespace TerraMir
                     dropM[nd++] = B * Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.identity, new Vector3((float)(1 - p * .5), (float)(1 + p), (float)(1 - p * .5)));
                 }
             }
-            if (n > 0) Graphics.DrawMeshInstanced(wheel, 0, mat, wheelM, n, null, ShadowCastingMode.On, true);
-            if (nd > 0) Graphics.DrawMeshInstanced(drop, 0, dropMat, dropM, nd, null, ShadowCastingMode.Off, false);
+            if (n > 0) Draws.Instanced(wheel, 0, mat, wheelM, n, null, ShadowCastingMode.On, true);
+            if (nd > 0) Draws.Instanced(drop, 0, dropMat, dropM, nd, null, ShadowCastingMode.Off, false);
         }
     }
 }

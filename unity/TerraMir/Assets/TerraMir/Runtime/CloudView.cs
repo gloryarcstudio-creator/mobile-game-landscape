@@ -93,7 +93,7 @@ namespace TerraMir
             {
                 int m = Mathf.Min(batch.Length, n - a);
                 System.Array.Copy(mats, a, batch, 0, m);
-                Graphics.DrawMeshInstanced(quad, 0, mat, batch, m, null, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+                Draws.Instanced(quad, 0, mat, batch, m, null, UnityEngine.Rendering.ShadowCastingMode.Off, false);
             }
         }
     }

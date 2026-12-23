@@ -41,7 +41,7 @@ namespace TerraMir
                 double x = p.X + TerraMath.Wdx(p.X, p.Z), z = p.Z + TerraMath.Wdz(p.X, p.Z);
                 m[n++] = Matrix4x4.TRS(LandView.ToWorld(x, land.StandY(p.X, p.Z) + .014, z), Turn(p.R), new Vector3((float)(p.Sx * g * rip), 1, (float)(p.Sz * g * rip)));
             }
-            if (n > 0) Graphics.DrawMeshInstanced(disc, 0, mat, m, n, null, ShadowCastingMode.Off, true);
+            if (n > 0) Draws.Instanced(disc, 0, mat, m, n, null, ShadowCastingMode.Off, true);
         }
     }
 }

@@ -78,9 +78,9 @@ namespace TerraMir
                 if (f.Rest && f.Oven && p < peelM.Length)
                     peelM[p++] = FolkView.Body(f) * Matrix4x4.Translate(new Vector3(.09f, .24f, -(float)(.08 + Oven.PeelIn(t, f.Ph))));
 
-            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Graphics.DrawMeshInstanced(glow, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
-            if (l > 0) Graphics.DrawMeshInstanced(loaf, 0, mat, loafM, l, null, ShadowCastingMode.On, true);
-            if (p > 0) Graphics.DrawMeshInstanced(peel, 0, mat, peelM, p, null, ShadowCastingMode.On, true);
+            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(glow, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
+            if (l > 0) Draws.Instanced(loaf, 0, mat, loafM, l, null, ShadowCastingMode.On, true);
+            if (p > 0) Draws.Instanced(peel, 0, mat, peelM, p, null, ShadowCastingMode.On, true);
         }
     }
 }

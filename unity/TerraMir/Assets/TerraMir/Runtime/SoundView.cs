@@ -67,7 +67,7 @@ namespace TerraMir
                 v.Archery, v.BedWatering, v.Bittern, v.Bubbles, v.FirePits, v.FishRacks, v.Gazebo, v.Gorodki, v.IceCream, v.Inn, v.Kids, v.MarketDay, v.Nets, v.NHall, v.Pastimes, v.Puppets, v.Rides,
                 v.RingToss, v.Rowing, v.Smithy, v.Stage, v.Story, v.Strides, v.Sweep, v.Tables, v.TightRope, v.Tops, v.Waterwheel, v.Weaving, v.Windmill, v.Workbench,
                 // the dusk's birds and beasts, the southern shores, the raft and the moon in the shadow (step U635)
-                v.Badger, v.Capybaras, v.Chafers, v.FlyingFish, v.Glider, v.Goldfinch, v.LogRaft, v.Lotuses, v.LunarEclipse, v.Lynx, v.Mantas, v.Octopus, v.Rheas, v.Salute, v.SunShower, v.Surf, v.Swifts, v.Woodcock
+                v.Badger, v.Capybaras, v.Chafers, v.FlyingFish, v.Glider, v.Goldfinch, v.LogRaft, v.Lotuses, v.LunarEclipse, v.Lynx, v.Mantas, v.Notebook, v.Octopus, v.Rheas, v.Salute, v.SunShower, v.Surf, v.Swifts, v.Woodcock
             })
             {
                 if (a == null) continue;

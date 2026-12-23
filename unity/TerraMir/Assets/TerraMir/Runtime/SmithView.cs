@@ -42,7 +42,7 @@ namespace TerraMir
                 if (b.Type == "hammer") hammer = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "shoe") shoe = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "forge") forge = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "stone") stone = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "stone") { stone = BuildingView.ToMesh(b, gamma); stone.name = "Building grindstone"; }   // a name of its own (step U642, Core/Notebook)
                 else if (b.Type == "blade") blade = BuildingView.ToMesh(b, gamma);
             }
             if (hammer == null || shoe == null || forge == null || stone == null || blade == null) { Debug.LogError("TerraMir: smithmesh.bytes lacks a part of the anvil or the grindstone"); enabled = false; return; }
@@ -82,16 +82,16 @@ namespace TerraMir
                 {
                     decor.Local(c, -.02, .31, 0, out x, out y, out z);
                     shoeProps.Clear(); shoeProps.SetVector(ColorId, Vector4.Lerp(cold, hot, (float)Smithy.ShoeHot(A.Shoe)));
-                    Graphics.DrawMesh(shoe, Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one), shoeMat, 0, null, 0, shoeProps, ShadowCastingMode.Off, true);
+                    Draws.One(shoe, Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one), shoeMat, 0, null, 0, shoeProps, ShadowCastingMode.Off, true);
                 }
             }
-            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Graphics.DrawMeshInstanced(forge, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
+            if (g > 0) { glowProps.Clear(); glowProps.SetVectorArray(ColorId, glowC); Draws.Instanced(forge, 0, glowMat, glowM, g, glowProps, ShadowCastingMode.Off, false); }
 
             int n = 0, s = 0, b = 0;
             foreach (var f in folk.People)
                 if (f.Rest && f.Smith && f.RestC >= 0 && n < hamM.Length)
                     hamM[n++] = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .33f, -.09f), AboutX(Smithy.HamAngle(f, t)), Vector3.one);
-            if (n > 0) Graphics.DrawMeshInstanced(hammer, 0, mat, hamM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(hammer, 0, mat, hamM, n, null, ShadowCastingMode.On, true);
 
             foreach (int c in folk.CellsOf(Folk.T_GRIND))
             {
@@ -103,8 +103,8 @@ namespace TerraMir
                 if (P != null && b < bladeM.Length)
                     bladeM[b++] = FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.03f, .27f, -.12f), AboutX(P.GrOn ? .35 : -.2), Vector3.one);
             }
-            if (s > 0) Graphics.DrawMeshInstanced(stone, 0, mat, stoneM, s, null, ShadowCastingMode.On, true);
-            if (b > 0) Graphics.DrawMeshInstanced(blade, 0, mat, bladeM, b, null, ShadowCastingMode.Off, true);
+            if (s > 0) Draws.Instanced(stone, 0, mat, stoneM, s, null, ShadowCastingMode.On, true);
+            if (b > 0) Draws.Instanced(blade, 0, mat, bladeM, b, null, ShadowCastingMode.Off, true);
 
             var face = Cam != null ? Cam.transform.rotation : Quaternion.identity;
             int q = 0;
@@ -115,7 +115,7 @@ namespace TerraMir
                 sparkM[q] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), face, Vector3.one);
                 sparkC[q++] = new Vector4(k, k * .66f, k * .22f, 1);
             }
-            if (q > 0) { sparkProps.Clear(); sparkProps.SetVectorArray(ColorId, sparkC); Graphics.DrawMeshInstanced(spark, 0, sparkMat, sparkM, q, sparkProps, ShadowCastingMode.Off, false); }
+            if (q > 0) { sparkProps.Clear(); sparkProps.SetVectorArray(ColorId, sparkC); Draws.Instanced(spark, 0, sparkMat, sparkM, q, sparkProps, ShadowCastingMode.Off, false); }
         }
     }
 }

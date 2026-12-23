@@ -64,8 +64,8 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(pole, 0, mat, poleM, n, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(rope, 0, mat, ropeM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(pole, 0, mat, poleM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(rope, 0, mat, ropeM, n, null, ShadowCastingMode.On, true);
             }
 
             var face = Cam != null ? Cam.transform.rotation : Quaternion.identity;
@@ -75,7 +75,7 @@ namespace TerraMir
                 if (k >= dropM.Length) break;
                 dropM[k++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), face, Vector3.one);
             }
-            if (k > 0) Graphics.DrawMeshInstanced(drop, 0, dropMat, dropM, k, null, ShadowCastingMode.Off, false);
+            if (k > 0) Draws.Instanced(drop, 0, dropMat, dropM, k, null, ShadowCastingMode.Off, false);
         }
     }
 }

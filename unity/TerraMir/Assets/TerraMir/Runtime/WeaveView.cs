@@ -104,11 +104,11 @@ namespace TerraMir
             }
             if (nb > 0)
             {
-                Graphics.DrawMeshInstanced(beater, 0, mat, beatM, nb, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(shuttle, 0, mat, shutM, nb, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(beater, 0, mat, beatM, nb, null, ShadowCastingMode.On, true);
+                Draws.Instanced(shuttle, 0, mat, shutM, nb, null, ShadowCastingMode.Off, true);
             }
-            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Graphics.DrawMeshInstanced(strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
-            if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Graphics.DrawMeshInstanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
+            if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
+            if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Draws.Instanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
 
             int nk = 0, nw = 0, nd = 0, nrod = 0;
             foreach (int c in folk.CellsOf(Folk.T_BASKET))
@@ -137,10 +137,10 @@ namespace TerraMir
                     doneM[nd++] = Put(decor, c, rot, P[0], 0, P[1], Turn(S.Made[q].Yw), Vector3.one);
                 }
             }
-            if (nk > 0) Graphics.DrawMeshInstanced(stakes, 0, mat, stakeM, nk, null, ShadowCastingMode.Off, true);
-            if (nw > 0) { rowProps.Clear(); rowProps.SetVectorArray(ColorId, rowC); Graphics.DrawMeshInstanced(row, 0, rowMat, rowM, nw, rowProps, ShadowCastingMode.On, true); }
-            if (nrod > 0) Graphics.DrawMeshInstanced(rod, 0, mat, rodM, nrod, null, ShadowCastingMode.Off, true);
-            if (nd > 0) Graphics.DrawMeshInstanced(basket, 0, mat, doneM, nd, null, ShadowCastingMode.On, true);
+            if (nk > 0) Draws.Instanced(stakes, 0, mat, stakeM, nk, null, ShadowCastingMode.Off, true);
+            if (nw > 0) { rowProps.Clear(); rowProps.SetVectorArray(ColorId, rowC); Draws.Instanced(row, 0, rowMat, rowM, nw, rowProps, ShadowCastingMode.On, true); }
+            if (nrod > 0) Draws.Instanced(rod, 0, mat, rodM, nrod, null, ShadowCastingMode.Off, true);
+            if (nd > 0) Draws.Instanced(basket, 0, mat, doneM, nd, null, ShadowCastingMode.On, true);
         }
     }
 }

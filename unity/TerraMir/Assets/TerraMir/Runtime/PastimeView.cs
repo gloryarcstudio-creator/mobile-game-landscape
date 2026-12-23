@@ -49,7 +49,7 @@ namespace TerraMir
                 double ang = Pastimes.Swing(Pastimes.ChopV(t, f.Ct));
                 axeM[n++] = FolkView.Body(f) * Matrix4x4.TRS(new Vector3(.07f, .3f, -.05f), Quaternion.AngleAxis(-(float)(ang * Mathf.Rad2Deg), Vector3.right), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(axe, 0, mat, axeM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(axe, 0, mat, axeM, n, null, ShadowCastingMode.On, true);
 
             int a = 0;
             foreach (int c in folk.CellsOf(Folk.T_CHOP))
@@ -58,7 +58,7 @@ namespace TerraMir
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
                 stuckM[a++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
             }
-            if (a > 0) Graphics.DrawMeshInstanced(stuck, 0, mat, stuckM, a, null, ShadowCastingMode.On, true);
+            if (a > 0) Draws.Instanced(stuck, 0, mat, stuckM, a, null, ShadowCastingMode.On, true);
 
             int m = 0;
             foreach (int c in folk.CellsOf(Folk.T_TELESCOPE))
@@ -70,7 +70,7 @@ namespace TerraMir
                 var hinge = Matrix4x4.TRS(new Vector3(0, .37f, 0), Turn(yw) * Quaternion.AngleAxis(-(float)(p * Mathf.Rad2Deg), Vector3.right), Vector3.one);
                 tubeM[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one) * hinge;
             }
-            if (m > 0) Graphics.DrawMeshInstanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
         }
     }
 }

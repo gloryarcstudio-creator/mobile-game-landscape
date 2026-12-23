@@ -104,14 +104,14 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
                 glowProps.SetVectorArray(ColorId, glowC);
-                Graphics.DrawMeshInstanced(glow, 0, glowMat, glowM, n, glowProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(glow, 0, glowMat, glowM, n, glowProps, ShadowCastingMode.Off, false);
             }
             if (s > 0)
             {
                 sparkProps.SetVectorArray(ColorId, sparkC);
-                Graphics.DrawMeshInstanced(spark, 0, sparkMat, sparkM, s, sparkProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(spark, 0, sparkMat, sparkM, s, sparkProps, ShadowCastingMode.Off, false);
             }
             // the accordion: on the player's matrix, .22 up and .13 forward, squeezing along x
             int m = 0;
@@ -120,7 +120,7 @@ namespace TerraMir
                 if (m >= accM.Length) break;
                 accM[m++] = FolkView.Body(p) * Matrix4x4.TRS(new Vector3(0, .22f, -.13f), Quaternion.identity, new Vector3((float)FirePits.Squeeze(t, p.Ph), 1, 1));
             }
-            if (m > 0) Graphics.DrawMeshInstanced(accordion, 0, accMat, accM, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(accordion, 0, accMat, accM, m, null, ShadowCastingMode.On, true);
         }
     }
 }

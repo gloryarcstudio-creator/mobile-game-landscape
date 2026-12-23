@@ -58,8 +58,8 @@ namespace TerraMir
                     if (p.W) whiteM[nw++] = m; else darkM[nd++] = m;
                 }
             }
-            if (nw > 0) Graphics.DrawMeshInstanced(white, 0, mat, whiteM, nw, null, ShadowCastingMode.Off, false);
-            if (nd > 0) Graphics.DrawMeshInstanced(dark, 0, mat, darkM, nd, null, ShadowCastingMode.Off, false);
+            if (nw > 0) Draws.Instanced(white, 0, mat, whiteM, nw, null, ShadowCastingMode.Off, false);
+            if (nd > 0) Draws.Instanced(dark, 0, mat, darkM, nd, null, ShadowCastingMode.Off, false);
 
             int k = 0;
             foreach (var p in tb.Puffs)
@@ -67,7 +67,7 @@ namespace TerraMir
                 if (k >= puffM.Length) break;
                 puffM[k++] = Matrix4x4.TRS(LandView.ToWorld(Tables.PuffX(p), p.Y, p.Z), Quaternion.identity, Vector3.one * (float)Tables.PuffScale(p));
             }
-            if (k > 0) Graphics.DrawMeshInstanced(puff, 0, puffMat, puffM, k, null, ShadowCastingMode.Off, false);
+            if (k > 0) Draws.Instanced(puff, 0, puffMat, puffM, k, null, ShadowCastingMode.Off, false);
         }
     }
 }

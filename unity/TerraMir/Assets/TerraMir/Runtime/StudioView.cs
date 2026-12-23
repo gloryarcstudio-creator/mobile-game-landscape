@@ -98,7 +98,7 @@ namespace TerraMir
                 }
             }
             for (int k = 0; k < 4; k++)
-                if (n[k] > 0) { bandProps[k].Clear(); bandProps[k].SetVectorArray(ColorId, bandC[k]); Graphics.DrawMeshInstanced(band[k], 0, bandMat[k], bandM[k], n[k], bandProps[k], ShadowCastingMode.Off, true); }
+                if (n[k] > 0) { bandProps[k].Clear(); bandProps[k].SetVectorArray(ColorId, bandC[k]); Draws.Instanced(band[k], 0, bandMat[k], bandM[k], n[k], bandProps[k], ShadowCastingMode.Off, true); }
 
             // the painters' brushes and palettes, the gardeners' cans and water
             int p = 0, g = 0, s = 0;
@@ -121,11 +121,11 @@ namespace TerraMir
             }
             if (p > 0)
             {
-                Graphics.DrawMeshInstanced(brush, 0, mat, brushM, p, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(palette, 0, mat, palM, p, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(brush, 0, mat, brushM, p, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(palette, 0, mat, palM, p, null, ShadowCastingMode.Off, true);
             }
-            if (g > 0) Graphics.DrawMeshInstanced(can, 0, mat, canM, g, null, ShadowCastingMode.Off, true);
-            if (s > 0) Graphics.DrawMeshInstanced(stream, 0, streamMat, streamM, s, null, ShadowCastingMode.Off, false);
+            if (g > 0) Draws.Instanced(can, 0, mat, canM, g, null, ShadowCastingMode.Off, true);
+            if (s > 0) Draws.Instanced(stream, 0, streamMat, streamM, s, null, ShadowCastingMode.Off, false);
 
             // the greenhouses' glass, glowing in the evening
             int gl = 0;
@@ -135,7 +135,7 @@ namespace TerraMir
             {
                 Greenhouse.Glow(EveningView.Eve, out double r, out double gg, out double bb);
                 glassMat.SetVector(GlowId, new Vector4((float)r, (float)gg, (float)bb, 0));
-                Graphics.DrawMeshInstanced(glass, 0, glassMat, glassM, gl, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(glass, 0, glassMat, glassM, gl, null, ShadowCastingMode.Off, true);
             }
         }
     }

@@ -51,7 +51,7 @@ namespace TerraMir
                 float a = (float)s.Ang;
                 horseM[n++] = W58(decor, c) * Matrix4x4.TRS(new Vector3(0, .5f, -.5f * a), AboutX(a), Vector3.one) * Matrix4x4.Translate(new Vector3(0, -.5f, 0));
             }
-            if (n > 0) Graphics.DrawMeshInstanced(horse, 0, mat, horseM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(horse, 0, mat, horseM, n, null, ShadowCastingMode.On, true);
             n = 0;
             foreach (int c in folk.CellsOf(Rides.T_SWINGBOAT))
             {
@@ -59,7 +59,7 @@ namespace TerraMir
                 if (View.Lands.Hidden(c) || !rides.Boats.TryGetValue(c, out var s)) continue;
                 boatM[n++] = W58(decor, c) * Matrix4x4.TRS(new Vector3(0, .96f, 0), AboutX(s.Ang), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(boat, 0, mat, boatM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(boat, 0, mat, boatM, n, null, ShadowCastingMode.On, true);
         }
     }
 }

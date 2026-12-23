@@ -43,7 +43,7 @@ namespace TerraMir
                 if (s <= 0) continue;
                 puffM[n++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.identity, Vector3.one * (float)s);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(puff, 0, mat, puffM, n, null, ShadowCastingMode.Off, false);
+            if (n > 0) Draws.Instanced(puff, 0, mat, puffM, n, null, ShadowCastingMode.Off, false);
         }
     }
 }

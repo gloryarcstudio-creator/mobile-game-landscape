@@ -66,9 +66,9 @@ namespace TerraMir
             }
             if (n == 0) return;
             props.Clear(); props.SetVectorArray(ColorId, cols);
-            Graphics.DrawMeshInstanced(body, 0, bodyMat, bodyM, n, props, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(head, 0, headMat, headM, n, null, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(blob, 0, blobMat, blobM, n, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(body, 0, bodyMat, bodyM, n, props, ShadowCastingMode.On, true);
+            Draws.Instanced(head, 0, headMat, headM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(blob, 0, blobMat, blobM, n, null, ShadowCastingMode.Off, false);
         }
     }
 }

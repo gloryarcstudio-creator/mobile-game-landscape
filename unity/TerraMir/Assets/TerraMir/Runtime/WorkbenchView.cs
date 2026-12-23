@@ -49,7 +49,7 @@ namespace TerraMir
                 decor.Local(c, P.Px, .4925 + P.Py, .02, out double x, out double y, out double z);
                 planeM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Turn(rot), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(plane, 0, mat, planeM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(plane, 0, mat, planeM, n, null, ShadowCastingMode.On, true);
 
             int k = 0;
             foreach (var p in wb.Shav)
@@ -57,7 +57,7 @@ namespace TerraMir
                 if (k >= shavM.Length) break;
                 shavM[k++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), AboutX(p.Rx) * Turn(p.Ry), Vector3.one);   // Euler XYZ
             }
-            if (k > 0) Graphics.DrawMeshInstanced(shaving, 0, mat, shavM, k, null, ShadowCastingMode.Off, true);
+            if (k > 0) Draws.Instanced(shaving, 0, mat, shavM, k, null, ShadowCastingMode.Off, true);
         }
     }
 }

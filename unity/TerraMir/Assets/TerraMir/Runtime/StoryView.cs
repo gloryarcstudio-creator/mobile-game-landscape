@@ -65,10 +65,10 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(book, 0, mat, bookM, n, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(page, 0, mat, pageM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(book, 0, mat, bookM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(page, 0, mat, pageM, n, null, ShadowCastingMode.On, true);
             }
-            if (nl > 0) Graphics.DrawMeshInstanced(lamp, 0, lampMat, lampM, nl, null, ShadowCastingMode.Off, false);
+            if (nl > 0) Draws.Instanced(lamp, 0, lampMat, lampM, nl, null, ShadowCastingMode.Off, false);
         }
     }
 }

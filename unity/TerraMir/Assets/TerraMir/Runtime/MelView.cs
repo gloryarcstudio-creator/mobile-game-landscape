@@ -231,7 +231,7 @@ namespace TerraMir
                 double x = S.C % w + .5, z = S.C / w + .5;
                 p.Mat.SetColor(ColorId, new Color(1, 1, 1, (float)S.F));
                 var m = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), View.Land.StandY(x, z) + .012, z + TerraMath.Wdz(x, z)), Quaternion.AngleAxis(-(float)(S.Ry * Mathf.Rad2Deg), Vector3.up), Vector3.one);
-                Graphics.DrawMesh(quad, m, p.Mat, 0, null, 0, null, false, false);
+                Draws.One(quad, m, p.Mat, 0, null, 0, null, false, false);
             }
         }
     }

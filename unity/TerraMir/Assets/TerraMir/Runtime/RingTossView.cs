@@ -49,7 +49,7 @@ namespace TerraMir
                     n++;
                 }
             }
-            for (int k = 0; k < 5; k++) if (ringN[k] > 0) Graphics.DrawMeshInstanced(ring[k], 0, mat, ringM[k], ringN[k], null, ShadowCastingMode.On, true);
+            for (int k = 0; k < 5; k++) if (ringN[k] > 0) Draws.Instanced(ring[k], 0, mat, ringM[k], ringN[k], null, ShadowCastingMode.On, true);
         }
     }
 }

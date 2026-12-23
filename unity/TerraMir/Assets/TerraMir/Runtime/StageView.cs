@@ -61,14 +61,14 @@ namespace TerraMir
                     ? FolkView.Body(P) * Matrix4x4.TRS(new Vector3(.02f, .24f, -.11f), AboutX(-.25) * AboutZ(.8 + System.Math.Sin(t * 38) * .03), Vector3.one)
                     : Base(decor, c) * Matrix4x4.TRS(new Vector3(.31f, .16f, .39f), AboutX(-.2) * AboutZ(.35), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(bal, 0, mat, balM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(bal, 0, mat, balM, n, null, ShadowCastingMode.On, true);
 
             // updateGazebos: the lantern
             int m = 0;
             if (Gazebo.Lit(EveningView.Eve))
                 foreach (int c in folk.CellsOf(Folk.T_GAZEBO))
                     if (!View.Lands.Hidden(c) && m < lampM.Length) lampM[m++] = Base(decor, c) * Matrix4x4.Translate(new Vector3(0, (float)Gazebo.LAMP_Y, 0));
-            if (m > 0) Graphics.DrawMeshInstanced(lamp, 0, lampMat, lampM, m, null, ShadowCastingMode.Off, false);
+            if (m > 0) Draws.Instanced(lamp, 0, lampMat, lampM, m, null, ShadowCastingMode.Off, false);
         }
     }
 }

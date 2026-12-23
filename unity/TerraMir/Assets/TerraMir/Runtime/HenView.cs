@@ -1785,7 +1785,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)(h.Peck * .7) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(shiver * Mathf.Rad2Deg, Vector3.forward);
                 mats[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, h.Crouch ? new Vector3(1.1f, .82f, 1.05f) : Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true);
             Roost();
             Strut();
             Hop();
@@ -2132,9 +2132,9 @@ namespace TerraMir
             var turn = Quaternion.AngleAxis(-(float)ng.Rot * Mathf.Rad2Deg, Vector3.up);
             var q = turn * Quaternion.AngleAxis(-(float)ng.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Nightingale.SCALE;
-            Graphics.DrawMesh(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (ng.Throat > 0) Graphics.DrawMesh(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (ng.Fly) Graphics.DrawMesh(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ng.Throat > 0) Draws.One(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ng.Fly) Draws.One(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateOriole172's drawing (ivD, YXZ: pitch, the turn; z mirrored: both the other way) at 1.6, 1.6 × stretch, 1.6; the
@@ -2148,8 +2148,8 @@ namespace TerraMir
             float s = (float)Oriole.SCALE;
             var pos = LandView.ToWorld(iv.X, iv.Y, iv.Z);
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
-            Graphics.DrawMesh(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (iv.Fly) Graphics.DrawMesh(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (iv.Fly) Draws.One(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateLoon272's drawing (z mirrored: turns and pitches the other way, offsets along z negated): the drops at their places,
@@ -2163,19 +2163,19 @@ namespace TerraMir
             float t = Time.time;
             ln.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in ln.DropAt)
-                Graphics.DrawMesh(gagDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(gagDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!ln.Shown) return;
             var a = ln.BodyAt();
             var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            Graphics.DrawMesh(gagMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(gagMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var head = body * Matrix4x4.TRS(new Vector3(0, .035f, -.1f), Quaternion.AngleAxis(-(float)(-ln.P * .85 + ln.Nod) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)ln.Sh * Mathf.Rad2Deg, Vector3.up), Vector3.one);
-            Graphics.DrawMesh(gagHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(gagHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (ln.Wg > .05)
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
                     var wing = body * Matrix4x4.Translate(new Vector3(sd * .05f, .045f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(sd > 0 ? 0f : -180f, Vector3.up))
                                * Matrix4x4.Rotate(Quaternion.AngleAxis((float)((.15 + .75 * ln.Fl) * ln.Wg) * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3((float)ln.Wg, 1, 1));
-                    Graphics.DrawMesh(gagWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(gagWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
         }
 
@@ -2191,17 +2191,17 @@ namespace TerraMir
             if (!pv.Shown) return;
             var b = pv.Bird;
             var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)b[4]);
-            Graphics.DrawMesh(pvlMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(pvlMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var fan = body * Matrix4x4.Translate(new Vector3((float)Peacock.PV[0], (float)Peacock.PV[1], -(float)Peacock.PV[2])) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)pv.Tilt * Mathf.Rad2Deg, Vector3.right));
             for (int n = 0; n < Peacock.NF; n++)
             {
                 var f = fan * Matrix4x4.Rotate(Quaternion.AngleAxis((float)pv.Th[n] * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.TRS(new Vector3(0, 0, -(float)pv.Dz0[n]), Quaternion.identity, new Vector3((float)pv.Ls[n], (float)pv.Ly[n], (float)pv.Ls[n]));
-                Graphics.DrawMesh(pvlFeatherMesh, f, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(pvlFeatherMesh, f, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             var h = pv.Hen;
             var hen = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)h[5]);
-            Graphics.DrawMesh(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(pvlHenMesh, hen, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(pvlHenHeadMesh, hen * Matrix4x4.Translate(new Vector3(0, .21f, -.05f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)(1.35 * pv.Peck) * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // bogTex as a disc in the XY plane: the radial gradient's alpha (1 at the centre, .75 at .18, .18 at .5, nothing at the rim)
@@ -2247,7 +2247,7 @@ namespace TerraMir
             for (int k = 0; k < pf.NHoles; k++)
             {
                 var h = pf.HoleAt[k];
-                Graphics.DrawMesh(pfnHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.identity, Vector3.one * (float)h[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pfnHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.identity, Vector3.one * (float)h[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (pf.NBodies == 0) return;
             var bodies = new Matrix4x4[pf.NBodies];
@@ -2256,16 +2256,16 @@ namespace TerraMir
                 var a = pf.BodyAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
                 bodies[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]);
-                Graphics.DrawMesh(pfnMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(pfnMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < pf.NWings; k++)
             {
                 var root = bodies[pf.WingOf[k]] * Matrix4x4.Translate(new Vector3(0, .072f, 0));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)pf.WingA[k] * Mathf.Rad2Deg, Vector3.up));
-                Graphics.DrawMesh(pfnWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(pfnWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pfnWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pfnWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < pf.NFish; k++) Graphics.DrawMesh(pfnFishMesh, bodies[pf.FishOf[k]], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < pf.NFish; k++) Draws.One(pfnFishMesh, bodies[pf.FishOf[k]], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSnake169's drawing (uzD; z mirrored: a bead's quaternion x and y the other way, the head's pitch and turn the other
@@ -2280,15 +2280,15 @@ namespace TerraMir
             for (int k = 0; k < Snake.N; k++)
             {
                 var a = uz.BeadAt[k];
-                Graphics.DrawMesh(uzBeadMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), new Quaternion(-(float)a[3], -(float)a[4], (float)a[5], (float)a[6]), new Vector3((float)a[7], (float)a[8], (float)a[9])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(uzBeadMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), new Quaternion(-(float)a[3], -(float)a[4], (float)a[5], (float)a[6]), new Vector3((float)a[7], (float)a[8], (float)a[9])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             var h = uz.HeadAt;
             var turn = Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right);
-            Graphics.DrawMesh(uzHeadMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), turn, Vector3.one * (float)h[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(uzHeadMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), turn, Vector3.one * (float)h[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (uz.TongueOn)
             {
                 var g = uz.TongueAt;
-                Graphics.DrawMesh(uzTongueMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), turn, new Vector3((float)g[3], (float)g[4], (float)g[5])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(uzTongueMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), turn, new Vector3((float)g[3], (float)g[4], (float)g[5])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -2302,12 +2302,12 @@ namespace TerraMir
             if (!lx.Shown) return;
             var a = lx.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)Lynx.SC);
-            Graphics.DrawMesh(lxMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(lxMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < 4; k++)
             {
                 var h = Lynx.HIP[k];
                 var leg = body * Matrix4x4.Translate(new Vector3((float)h[0], (float)h[1], -(float)h[2])) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lx.LegA[k] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Scale(new Vector3(1, (float)lx.LegY, 1));
-                Graphics.DrawMesh(lxLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lxLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -2325,7 +2325,7 @@ namespace TerraMir
                 var o = sh.StreakAt[k];
                 grdM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, Vector3.one);
             }
-            Graphics.DrawMeshInstanced(grdMesh, 0, grdMat, grdM, sh.NStreak, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(grdMesh, 0, grdMat, grdM, sh.NStreak, null, ShadowCastingMode.Off, false);
         }
 
         // updateDew232's drawing (rsaD; z mirrored): the beads, unlit and see-through; the glints as four-point stars facing the camera
@@ -2340,7 +2340,7 @@ namespace TerraMir
                 var o = dw.BeadAt[k];
                 dewBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
             }
-            if (dw.NBead > 0) Graphics.DrawMeshInstanced(dewBeadMesh, 0, dewBeadMat, dewBM, dw.NBead, null, ShadowCastingMode.Off, false);
+            if (dw.NBead > 0) Draws.Instanced(dewBeadMesh, 0, dewBeadMat, dewBM, dw.NBead, null, ShadowCastingMode.Off, false);
             if (dw.NGlint == 0 || Camera.main == null) return;
             var face = Camera.main.transform.rotation;
             for (int k = 0; k < dw.NGlint; k++)
@@ -2348,7 +2348,7 @@ namespace TerraMir
                 var o = dw.GlintAt[k];
                 dewGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), face * Quaternion.AngleAxis((float)o[3] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[4]);
             }
-            Graphics.DrawMeshInstanced(dewGlintMesh, 0, dewGlintMat, dewGM, dw.NGlint, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(dewGlintMesh, 0, dewGlintMat, dewGM, dw.NGlint, null, ShadowCastingMode.Off, false);
         }
 
         // updateGoldfinch247's drawing (gfD, YXZ; z mirrored: turns about y and x the other way, about z as it is): the thistle's
@@ -2365,37 +2365,37 @@ namespace TerraMir
             {
                 var a = gf.PlantAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)a[4] * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(thPlantMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, new Vector3(th, th * (float)a[5], th)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(thPlantMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, new Vector3(th, th * (float)a[5], th)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < gf.NHead; k++)
             {
                 var a = gf.HeadAt[k];
-                Graphics.DrawMesh(thHeadMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(thHeadMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < gf.NSeed; k++)
             {
                 var a = gf.SeedAt[k];
-                Graphics.DrawMesh(thSeedMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(thSeedMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < gf.NBird; k++)
             {
                 var a = gf.BirdAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(gfMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(gfMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < gf.NWing; k++)
             {
                 var a = gf.WingAt[k];
                 var y = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up);
                 var at = LandView.ToWorld(a[0], a[1], a[2]);
-                Graphics.DrawMesh(gfWLMesh, Matrix4x4.TRS(at, y * Quaternion.AngleAxis((float)a[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(gfWRMesh, Matrix4x4.TRS(at, y * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gfWLMesh, Matrix4x4.TRS(at, y * Quaternion.AngleAxis((float)a[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gfWRMesh, Matrix4x4.TRS(at, y * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (gfDownMesh == null || gfDownMat == null) return;
             for (int k = 0; k < gf.NDown; k++)
             {
                 var a = gf.DownAt[k];
-                Graphics.DrawMesh(gfDownMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), gfDownMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(gfDownMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.identity, Vector3.one * (float)a[3]), gfDownMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -2410,13 +2410,13 @@ namespace TerraMir
             if (bd.SettOn)
             {
                 var s = bd.SettAt;
-                Graphics.DrawMesh(bdgSettMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(bdgSettMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (!bd.Shown) return;
             var a = bd.BodyAt;
             var m = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4])
                 * Matrix4x4.Translate(new Vector3(0, .06f, -.1f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.06f, .1f));
-            Graphics.DrawMesh(bdgMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(bdgMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateBittern176's drawing (vpD: T·Ry·Rz(sway)·S, XYZ; z mirrored: the turn and the pitches the other way, the sway as it
@@ -2433,14 +2433,14 @@ namespace TerraMir
             var body = d * Matrix4x4.Translate(new Vector3(0, .17f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.17f, 0))
                 * Matrix4x4.Scale(new Vector3(1 + .06f * (float)a[6], 1 - .05f * (float)a[6], 1));
             var neck = body * Matrix4x4.Translate(new Vector3(0, .21f, -.06f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Scale(new Vector3((float)a[9], (float)a[8], (float)a[9]));
-            if (vp.LegsOn) Graphics.DrawMesh(vypLegsMesh, d, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(vypBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(vypNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (vp.WingOn) Graphics.DrawMesh(vypWingMesh, body * Matrix4x4.Scale(new Vector3((float)vp.WingW, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (vp.LegsOn) Draws.One(vypLegsMesh, d, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(vypBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(vypNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (vp.WingOn) Draws.One(vypWingMesh, body * Matrix4x4.Scale(new Vector3((float)vp.WingW, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (!vp.RingOn || vypRingMesh == null || vypRingMat == null) return;
             var r = vp.RingAt;
             vypProps.SetVector(ColorId, new Vector4(1, 1, 1, Mathf.Max(0, (float)r[4])));
-            Graphics.DrawMesh(vypRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), vypRingMat, 0, null, 0, vypProps, ShadowCastingMode.Off, false);
+            Draws.One(vypRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), vypRingMat, 0, null, 0, vypProps, ShadowCastingMode.Off, false);
         }
 
         // updateChafer158's drawing (zhA: T·Ry·Rx(-nose)·S; z mirrored: the turn and the tilt the other way): each beetle at its size;
@@ -2457,7 +2457,7 @@ namespace TerraMir
             {
                 var a = zh.BodyAt[k];
                 bodies[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)Chafers.SC);
-                Graphics.DrawMesh(zhMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(zhMesh, bodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (zhWingMat == null) return;
             var turn = Matrix4x4.Rotate(Quaternion.AngleAxis(-.35f * Mathf.Rad2Deg, Vector3.up));
@@ -2466,7 +2466,7 @@ namespace TerraMir
                 int sd = zh.WingSd[k];
                 var root = bodies[zh.WingOf[k]] * Matrix4x4.Translate(new Vector3(sd * .004f, .005f, -.004f));
                 if (sd < 0) root = root * Matrix4x4.Scale(new Vector3(-1, 1, 1));
-                Graphics.DrawMesh(zhWingMesh, root * turn * Matrix4x4.Rotate(Quaternion.AngleAxis((float)zh.WingFl[k] * Mathf.Rad2Deg, Vector3.forward)), zhWingMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(zhWingMesh, root * turn * Matrix4x4.Rotate(Quaternion.AngleAxis((float)zh.WingFl[k] * Mathf.Rad2Deg, Vector3.forward)), zhWingMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -2482,9 +2482,9 @@ namespace TerraMir
             var a = vd.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-.1f * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)Woodcock.SC);
             float wa = (float)vd.WingA * Mathf.Rad2Deg;
-            Graphics.DrawMesh(vdkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(vdkWLMesh, body * Matrix4x4.Translate(new Vector3(-.03f, .012f, -.005f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-wa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(vdkWRMesh, body * Matrix4x4.Translate(new Vector3(.03f, .012f, -.005f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(wa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vdkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vdkWLMesh, body * Matrix4x4.Translate(new Vector3(-.03f, .012f, -.005f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-wa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vdkWRMesh, body * Matrix4x4.Translate(new Vector3(.03f, .012f, -.005f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(wa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSwifts189's drawing (dummy, YXZ; z mirrored: pitch and the turn the other way): each swift turned, pitched and banked,
@@ -2498,7 +2498,7 @@ namespace TerraMir
             {
                 var a = sf.BirdAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(sfMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, new Vector3((float)a[6], (float)a[7], (float)a[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sfMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, new Vector3((float)a[6], (float)a[7], (float)a[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -2513,13 +2513,13 @@ namespace TerraMir
             if (gl.HoleOn)
             {
                 var h = gl.HoleAt;
-                Graphics.DrawMesh(ltgHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)(Glider.SC * .85)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ltgHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)(Glider.SC * .85)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (!gl.Shown) return;
             var a = gl.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), new Quaternion(-(float)a[3], -(float)a[4], (float)a[5], (float)a[6]), Vector3.one * (float)Glider.SC);
-            Graphics.DrawMesh(ltgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (gl.WingOn) Graphics.DrawMesh(ltgWingMesh, body * Matrix4x4.Scale(new Vector3((float)gl.WingS[0], 1, (float)gl.WingS[1])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ltgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (gl.WingOn) Draws.One(ltgWingMesh, body * Matrix4x4.Scale(new Vector3((float)gl.WingS[0], 1, (float)gl.WingS[1])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGoldeneye264's drawing (gglD0, YXZ; z mirrored: pitch and the turn the other way): the duck at her size, her wings
@@ -2533,22 +2533,22 @@ namespace TerraMir
             if (!gg.Shown) return;
             var o = gg.DuckAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-            Graphics.DrawMesh(gglMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(gglMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (gg.WingOn)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(0, .06f, 0));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)gg.WingA * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(gglWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(gglWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gglWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gglWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gg.NDrawn; k++)
             {
                 var a = gg.DuckletAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(gglDuckMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(gglDuckMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             var h = gg.HoleAt;
-            Graphics.DrawMesh(gglHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)h[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(gglHoleMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)h[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSandpiper214's drawing (sdpD, YXZ; z mirrored: pitch and the turn the other way): each bird turned, pitched and
@@ -2563,19 +2563,19 @@ namespace TerraMir
             {
                 var a = sd.BodyAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(sdpMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sdpMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sd.NWings; k++)
             {
                 var w = sd.WingAt[k];
                 var q = Quaternion.AngleAxis(-(float)w[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)w[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)w[5] * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(sdpWingMesh, Matrix4x4.TRS(LandView.ToWorld(w[0], w[1], w[2]), q, new Vector3((float)w[6], (float)w[7], (float)w[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sdpWingMesh, Matrix4x4.TRS(LandView.ToWorld(w[0], w[1], w[2]), q, new Vector3((float)w[6], (float)w[7], (float)w[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (sdpFoamMat == null) return;
             for (int k = 0; k < sd.NFoam; k++)
             {
                 var f = sd.FoamAt[k];
-                Graphics.DrawMesh(sdpFoamMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3(1, 1, (float)f[4])), sdpFoamMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(sdpFoamMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3(1, 1, (float)f[4])), sdpFoamMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -2591,15 +2591,15 @@ namespace TerraMir
             {
                 var o = ma.HoleAt[k];
                 var q = Quaternion.LookRotation(new Vector3(-(float)o[3], -(float)o[4], (float)o[5]), Vector3.up);
-                Graphics.DrawMesh(bgvHoleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, new Vector3((float)o[6], (float)o[7], 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bgvHoleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, new Vector3((float)o[6], (float)o[7], 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ma.NBirds; k++)
             {
                 var a = ma.BirdAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(bgvMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(bgvWingMesh, body * Matrix4x4.Rotate(Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(bgvWingLMesh, body * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bgvMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bgvWingMesh, body * Matrix4x4.Rotate(Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bgvWingLMesh, body * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -2615,17 +2615,17 @@ namespace TerraMir
             sv.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sv.Shown) return;
             var o = sv.BranchAt;
-            Graphics.DrawMesh(sovBranchMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)Owlets.RISE * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)o[4])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(sovBranchMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)Owlets.RISE * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)o[4])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Matrix4x4 lastHead = Matrix4x4.identity;
             for (int k = 0; k < sv.NOwlets; k++)
             {
                 var a = sv.OwletAt[k]; var h = sv.HeadAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]);
-                Graphics.DrawMesh(sovMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sovMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var head = body * Matrix4x4.Translate(new Vector3(0, .072f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)h[0] * Mathf.Rad2Deg, Vector3.up))
                            * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)h[1] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)h[2] * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(sovHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sovHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 lastHead = head;
             }
             Matrix4x4 mm = Matrix4x4.identity;
@@ -2633,14 +2633,14 @@ namespace TerraMir
             {
                 var m = sv.MotherAt;
                 mm = Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)m[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)m[5]);
-                Graphics.DrawMesh(owlMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                if (owlEyeMesh != null) Graphics.DrawMesh(owlEyeMesh, mm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(owlMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (owlEyeMesh != null) Draws.One(owlEyeMesh, mm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 if (sv.WingOn)
                 {
                     var root = mm * Matrix4x4.Translate(new Vector3(0, .14f, 0));
                     var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)sv.WingA * Mathf.Rad2Deg, Vector3.forward));
-                    Graphics.DrawMesh(sovWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                    Graphics.DrawMesh(sovWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(sovWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(sovWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             if (sv.PreyOn)
@@ -2648,7 +2648,7 @@ namespace TerraMir
                 Matrix4x4 pm;
                 if (sv.PreyMode == 0) pm = mm * Matrix4x4.Translate(new Vector3(0, .165f, -.075f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.2f * Mathf.Rad2Deg, Vector3.right));
                 else { float e = (float)sv.PreyE; pm = lastHead * Matrix4x4.Translate(new Vector3(0, .006f, -.034f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.3f * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Scale(new Vector3(1 - e, 1 - e, 1 - e * .7f)); }
-                Graphics.DrawMesh(sovPreyMesh, pm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sovPreyMesh, pm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -2665,27 +2665,27 @@ namespace TerraMir
             if (br.PropsOn)
             {
                 var o = br.StumpAt;
-                Graphics.DrawMesh(brdStumpMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(brdStumpMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 o = br.HoleAt;
-                Graphics.DrawMesh(brdHoleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brdHoleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < br.NSeeds; k++)
             {
                 var o = br.SeedAt[k];
-                Graphics.DrawMesh(brdSeedMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brdSeedMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (!br.Shown) return;
             var b = br.BodyAt; float s = (float)Chipmunk.SC;
             var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-            Graphics.DrawMesh(brdMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(brdMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var head = body * Matrix4x4.Translate(new Vector3(0, .045f, -.064f))
                        * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)br.HeadE[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)br.HeadE[1] * Mathf.Rad2Deg, Vector3.up));
-            Graphics.DrawMesh(brdHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(brdHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             float cs = (float)br.CheekS;
             for (int q = 0; q < 2; q++)
-                Graphics.DrawMesh(brdCheekMesh, head * Matrix4x4.Translate(new Vector3(q == 1 ? -.013f : .013f, -.002f, -.03f)) * Matrix4x4.Scale(new Vector3(cs * 1.15f, cs, cs)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brdCheekMesh, head * Matrix4x4.Translate(new Vector3(q == 1 ? -.013f : .013f, -.002f, -.03f)) * Matrix4x4.Scale(new Vector3(cs * 1.15f, cs, cs)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var tl = br.TailAt;
-            Graphics.DrawMesh(brdTailMesh, Matrix4x4.TRS(LandView.ToWorld(tl[0], tl[1], tl[2]), Quaternion.AngleAxis(-(float)tl[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)tl[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(brdTailMesh, Matrix4x4.TRS(LandView.ToWorld(tl[0], tl[1], tl[2]), Quaternion.AngleAxis(-(float)tl[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)tl[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateNightjar257's drawing (kzD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way, offsets along
@@ -2703,24 +2703,24 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right)
                         * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[6]);
-                Graphics.DrawMesh(kzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (kz.ThroatOn)
                 {
                     float th = (float)kz.Throat;
-                    Graphics.DrawMesh(kzThroatMesh, body * Matrix4x4.Translate(new Vector3(0, .014f, -.066f)) * Matrix4x4.Scale(new Vector3(1, .7f + .7f * th, .7f + .6f * th)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(kzThroatMesh, body * Matrix4x4.Translate(new Vector3(0, .014f, -.066f)) * Matrix4x4.Scale(new Vector3(1, .7f + .7f * th, .7f + .6f * th)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
                 if (kz.WingOn)
                 {
                     var root = body * Matrix4x4.Translate(new Vector3(0, .026f, -.008f));
                     var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)kz.WingA * Mathf.Rad2Deg, Vector3.forward));
-                    Graphics.DrawMesh(kzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                    Graphics.DrawMesh(kzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(kzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(kzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             if (kz.MothOn)
             {
                 var o = kz.MothAt;
-                Graphics.DrawMesh(kzMothMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 2.6f, 2.6f)),
+                Draws.One(kzMothMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 2.6f, 2.6f)),
                     kzMothMat != null ? kzMothMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -2739,24 +2739,24 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
             var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * s);
-            Graphics.DrawMesh(ppzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(ppzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (nh.WingOn)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(0, .034f, -.006f));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)nh.WingA * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(ppzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(ppzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ppzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ppzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (nh.SeedShown)
             {
                 var o = nh.SeedAt;
-                Graphics.DrawMesh(ppzSeedMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ppzSeedMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < nh.NFlakes; k++)
             {
                 var o = nh.FlakeAt[k]; float r = (float)o[3];
                 var fq = Quaternion.AngleAxis(-r * .7f * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-r * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(ppzFlakeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), fq, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ppzFlakeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), fq, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -2772,13 +2772,13 @@ namespace TerraMir
                 var o = pf.AirAt[k];
                 tphAM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[5]);
             }
-            if (pf.NAir > 0) Graphics.DrawMeshInstanced(tphAirMesh, 0, tphAirMat, tphAM, pf.NAir, null, ShadowCastingMode.Off, false);
+            if (pf.NAir > 0) Draws.Instanced(tphAirMesh, 0, tphAirMat, tphAM, pf.NAir, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < pf.NGround; k++)
             {
                 var o = pf.GroundAt[k];
                 tphGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[6]));
             }
-            if (pf.NGround > 0) Graphics.DrawMeshInstanced(tphGroundMesh, 0, tphGroundMat, tphGM, pf.NGround, null, ShadowCastingMode.Off, false);
+            if (pf.NGround > 0) Draws.Instanced(tphGroundMesh, 0, tphGroundMat, tphGM, pf.NGround, null, ShadowCastingMode.Off, false);
         }
 
         // updateJelly234's drawing (mdzD, rotations YXZ; z mirrored: turns and pitches the other way, rolls stay): each jelly's bell and
@@ -2797,8 +2797,8 @@ namespace TerraMir
                 mdzBM[k] = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)b[6], (float)b[7], (float)b[8]));
                 mdzAM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)a[6], (float)a[7], (float)a[8]));
             }
-            Graphics.DrawMeshInstanced(mdzBellMesh, 0, mat, mdzBM, n, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(mdzArmMesh, 0, mat, mdzAM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(mdzBellMesh, 0, mat, mdzBM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(mdzArmMesh, 0, mat, mdzAM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateVsm282's drawing (z mirrored: turns the other way, the funnel pieces' quaternions mirrored as (-x, -y, z, w)): the
@@ -2814,31 +2814,31 @@ namespace TerraMir
                 var o = ws.SegAt[k];
                 vsmGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), new Quaternion(-(float)o[3], -(float)o[4], (float)o[5], (float)o[6]), new Vector3((float)o[7], (float)o[8], (float)o[7]));
             }
-            if (ws.NSegs > 0) Graphics.DrawMeshInstanced(vsmSegMesh, 0, vsmSegMat, vsmGM, ws.NSegs, null, ShadowCastingMode.Off, false);
+            if (ws.NSegs > 0) Draws.Instanced(vsmSegMesh, 0, vsmSegMat, vsmGM, ws.NSegs, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < ws.NStreaks; k++)
             {
                 var o = ws.StreakAt[k];
                 vsmKM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
             }
-            if (ws.NStreaks > 0) Graphics.DrawMeshInstanced(vsmStreakMesh, 0, vsmStreakMat, vsmKM, ws.NStreaks, null, ShadowCastingMode.Off, false);
+            if (ws.NStreaks > 0) Draws.Instanced(vsmStreakMesh, 0, vsmStreakMat, vsmKM, ws.NStreaks, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < ws.NSpray; k++)
             {
                 var o = ws.SprayAt[k];
                 vsmPM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
             }
-            if (ws.NSpray > 0) Graphics.DrawMeshInstanced(vsmSprayMesh, 0, vsmSprayMat, vsmPM, ws.NSpray, null, ShadowCastingMode.Off, false);
+            if (ws.NSpray > 0) Draws.Instanced(vsmSprayMesh, 0, vsmSprayMat, vsmPM, ws.NSpray, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < ws.NRings; k++)
             {
                 var o = ws.RingAt[k];
                 vsmRM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
             }
-            if (ws.NRings > 0) Graphics.DrawMeshInstanced(vsmRingMesh, 0, vsmRingMat, vsmRM, ws.NRings, null, ShadowCastingMode.Off, false);
+            if (ws.NRings > 0) Draws.Instanced(vsmRingMesh, 0, vsmRingMat, vsmRM, ws.NRings, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < ws.NClouds; k++)
             {
                 var o = ws.CloudAt[k];
                 vsmCM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[6]));
             }
-            if (ws.NClouds > 0) Graphics.DrawMeshInstanced(vsmCloudMesh, 0, vsmCloudMat, vsmCM, ws.NClouds, null, ShadowCastingMode.Off, false);
+            if (ws.NClouds > 0) Draws.Instanced(vsmCloudMesh, 0, vsmCloudMat, vsmCM, ws.NClouds, null, ShadowCastingMode.Off, false);
         }
 
         // updateBsg290's drawing (bsgD, bsgE, rotations YXZ; z mirrored: turns and pitches the other way): the squirrel (the trees'
@@ -2853,7 +2853,7 @@ namespace TerraMir
             {
                 var a = bs.SqAt;
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(sqMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sqMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < bs.NMush; k++)
             {
@@ -2861,7 +2861,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right);
                 bsgM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, Vector3.one * (float)o[5]);
             }
-            if (bs.NMush > 0) Graphics.DrawMeshInstanced(mushMesh, 0, mat, bsgM, bs.NMush, null, ShadowCastingMode.Off, true);
+            if (bs.NMush > 0) Draws.Instanced(mushMesh, 0, mat, bsgM, bs.NMush, null, ShadowCastingMode.Off, true);
         }
 
         // updateEzh295's drawing (ezhD, rotations YXZ; z mirrored: turns and pitches the other way, rolls stay, offsets along z
@@ -2877,16 +2877,16 @@ namespace TerraMir
             {
                 var h = ez.HogAt;
                 var q = Quaternion.AngleAxis(-(float)h[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(hogMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), q, new Vector3((float)h[5], (float)h[6], (float)h[7])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(hogMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), q, new Vector3((float)h[5], (float)h[6], (float)h[7])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (ez.DogShown)
             {
                 var g = ez.DogAt;
                 var q = Quaternion.AngleAxis(-(float)g[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)g[5] * Mathf.Rad2Deg, Vector3.forward);
                 var dog = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), q, Vector3.one * (float)g[6]);
-                Graphics.DrawMesh(kdrDogMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kdrDogMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var tail = dog * Matrix4x4.TRS(new Vector3(0, .15f, .1f), Quaternion.AngleAxis(-(float)ez.DogTail * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ez.TailUp * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(kdrDogTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kdrDogTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -2913,12 +2913,12 @@ namespace TerraMir
                 bogGM[2 * k + 1] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[6], a[2]), flat, new Vector3(.45f, .45f, 1));
                 bogGC[2 * k + 1] = new Vector4((float)q[0], (float)q[1], (float)q[2], 1);
                 bogKProps.Clear(); bogKProps.SetColor(ColorId, new Color((float)c[0], (float)c[1], (float)c[2], 1));
-                Graphics.DrawMesh(bogCoreMesh, Matrix4x4.TRS(p, face, Vector3.one * (float)a[4]), bogCoreMat, 0, null, 0, bogKProps, ShadowCastingMode.Off, false);
+                Draws.One(bogCoreMesh, Matrix4x4.TRS(p, face, Vector3.one * (float)a[4]), bogCoreMat, 0, null, 0, bogKProps, ShadowCastingMode.Off, false);
             }
             bogHProps.Clear(); bogHProps.SetVectorArray(ColorId, bogHC);
-            Graphics.DrawMeshInstanced(bogDisc, 0, bogHaloMat, bogHM, n, bogHProps, ShadowCastingMode.Off, false);
+            Draws.Instanced(bogDisc, 0, bogHaloMat, bogHM, n, bogHProps, ShadowCastingMode.Off, false);
             bogGProps.Clear(); bogGProps.SetVectorArray(ColorId, bogGC);
-            Graphics.DrawMeshInstanced(bogDisc, 0, bogGlowMat, bogGM, 2 * n, bogGProps, ShadowCastingMode.Off, false);
+            Draws.Instanced(bogDisc, 0, bogGlowMat, bogGM, 2 * n, bogGProps, ShadowCastingMode.Off, false);
         }
 
         // updatePyl288's drawing (dummy, rotations XYZ here; z mirrored: tilts and turns the other way): each puff at its warped
@@ -2934,13 +2934,13 @@ namespace TerraMir
                 var a = py.PuffAt[k]; float sz = (float)a[5];
                 pylPM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up), new Vector3(sz, sz * .8f, sz));
             }
-            if (py.NPuffs > 0) Graphics.DrawMeshInstanced(pylCloudMesh, 0, pylCloudMat, pylPM, py.NPuffs, null, ShadowCastingMode.Off, false);
+            if (py.NPuffs > 0) Draws.Instanced(pylCloudMesh, 0, pylCloudMat, pylPM, py.NPuffs, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < py.NSpecks; k++)
             {
                 var a = py.SpeckAt[k];
                 pylSM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]);
             }
-            if (py.NSpecks > 0) Graphics.DrawMeshInstanced(pylSpeckMesh, 0, pylSpeckMat, pylSM, py.NSpecks, null, ShadowCastingMode.Off, false);
+            if (py.NSpecks > 0) Draws.Instanced(pylSpeckMesh, 0, pylSpeckMat, pylSM, py.NSpecks, null, ShadowCastingMode.Off, false);
         }
 
         // cshTex[v]: the canvas's alpha (CloudShadows.Alpha), its top row at v = 1 as three.js flips a canvas
@@ -2976,9 +2976,9 @@ namespace TerraMir
                 mnrWM[k] = body * Matrix4x4.Rotate(Quaternion.AngleAxis(fl, Vector3.forward));
                 mnrLM[k] = body * Matrix4x4.Rotate(Quaternion.AngleAxis(-fl, Vector3.forward));
             }
-            Graphics.DrawMeshInstanced(mnrMesh, 0, mat, mnrBM, n, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(mnrWRMesh, 0, mat, mnrWM, n, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(mnrWLMesh, 0, mat, mnrLM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(mnrMesh, 0, mat, mnrBM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(mnrWRMesh, 0, mat, mnrWM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(mnrWLMesh, 0, mat, mnrLM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateAlb375's drawing (albB, albW; z mirrored: turns about y and x the other way, about z as it is, the wings' place on the
@@ -2993,12 +2993,12 @@ namespace TerraMir
             var o = al.At;
             var q = Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward);
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, Vector3.one * (float)o[6]);
-            Graphics.DrawMesh(albMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(albMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var lift = Quaternion.AngleAxis((float)(.07 + al.Flap) * Mathf.Rad2Deg, Vector3.forward);
             for (int sd = -1; sd <= 1; sd += 2)
             {
                 var wing = body * Matrix4x4.TRS(new Vector3(sd * .028f, .012f, -.01f), Quaternion.AngleAxis(sd > 0 ? 0 : 180, Vector3.up) * lift, Vector3.one);
-                Graphics.DrawMesh(albWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(albWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -3014,13 +3014,13 @@ namespace TerraMir
                 var o = sf.DropAt[k];
                 prbDM[k] = Matrix4x4.Translate(LandView.ToWorld(o[0], o[1], o[2]));
             }
-            if (sf.NDrop > 0) Graphics.DrawMeshInstanced(prbDropMesh, 0, prbDropMat, prbDM, sf.NDrop, null, ShadowCastingMode.Off, false);
+            if (sf.NDrop > 0) Draws.Instanced(prbDropMesh, 0, prbDropMat, prbDM, sf.NDrop, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < sf.NFoam; k++)
             {
                 var o = sf.FoamAt[k];
                 prbFM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[6]));
             }
-            if (sf.NFoam > 0) Graphics.DrawMeshInstanced(prbFoamMesh, 0, mat, prbFM, sf.NFoam, null, ShadowCastingMode.Off, true);
+            if (sf.NFoam > 0) Draws.Instanced(prbFoamMesh, 0, mat, prbFM, sf.NFoam, null, ShadowCastingMode.Off, true);
         }
 
         // updateMnt376's drawing (mntB, mntW, mntD; z mirrored: turns about y and x the other way, about z as it is, the fins' place
@@ -3039,10 +3039,10 @@ namespace TerraMir
                     if (!mt.Shown[i]) continue;
                     var o = mt.At[i];
                     var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), turn * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[4]);
-                    Graphics.DrawMesh(mntMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(mntMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                     var flap = Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward);
                     for (int sd = -1; sd <= 1; sd += 2)
-                        Graphics.DrawMesh(mntFinMesh, body * Matrix4x4.TRS(new Vector3(sd * .035f, 0, 0), Quaternion.AngleAxis(sd > 0 ? 0 : 180, Vector3.up) * flap, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                        Draws.One(mntFinMesh, body * Matrix4x4.TRS(new Vector3(sd * .035f, 0, 0), Quaternion.AngleAxis(sd > 0 ? 0 : 180, Vector3.up) * flap, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             for (int k = 0; k < mt.NDrop; k++)
@@ -3050,7 +3050,7 @@ namespace TerraMir
                 var o = mt.DropAt[k];
                 mntDM[k] = Matrix4x4.Translate(LandView.ToWorld(o[0], o[1], o[2]));
             }
-            if (mt.NDrop > 0) Graphics.DrawMeshInstanced(mntDropMesh, 0, mntDropMat, mntDM, mt.NDrop, null, ShadowCastingMode.Off, false);
+            if (mt.NDrop > 0) Draws.Instanced(mntDropMesh, 0, mntDropMat, mntDM, mt.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateLrb373's drawing (lrbB, lrbF, lrbD; z mirrored: turns about y and x the other way, about z as it is, the fins' place
@@ -3069,13 +3069,13 @@ namespace TerraMir
                     var o = ff.At[i];
                     var q = Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward);
                     var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), q, Vector3.one * (float)FlyingFish.S);
-                    Graphics.DrawMesh(lrbMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(lrbMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                     double sw = 1.45 - 1.2 * o[6];
                     var lift = Quaternion.AngleAxis((float)(.12 * o[6]) * Mathf.Rad2Deg, Vector3.forward);
                     for (int sd = -1; sd <= 1; sd += 2)
                     {
                         var sweep = Quaternion.AngleAxis(-(float)(sd > 0 ? sw : System.Math.PI - sw) * Mathf.Rad2Deg, Vector3.up);
-                        Graphics.DrawMesh(lrbFinMesh, body * Matrix4x4.TRS(new Vector3(sd * .014f, 0, -.025f), sweep * lift, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                        Draws.One(lrbFinMesh, body * Matrix4x4.TRS(new Vector3(sd * .014f, 0, -.025f), sweep * lift, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                     }
                 }
             }
@@ -3084,7 +3084,7 @@ namespace TerraMir
                 var o = ff.DropAt[k];
                 lrbDM[k] = Matrix4x4.Translate(LandView.ToWorld(o[0], o[1], o[2]));
             }
-            if (ff.NDrop > 0) Graphics.DrawMeshInstanced(lrbDropMesh, 0, mntDropMat, lrbDM, ff.NDrop, null, ShadowCastingMode.Off, false);
+            if (ff.NDrop > 0) Draws.Instanced(lrbDropMesh, 0, mntDropMat, lrbDM, ff.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateMzv371's drawing (mzvS, mzvA, mzvC; z mirrored: turns about y and x the other way, about z as it is): the starfish
@@ -3101,15 +3101,15 @@ namespace TerraMir
                 var o = sf.StarAt[k];
                 mzvSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             }
-            Graphics.DrawMeshInstanced(mzvStarMesh, 0, mzvMat, mzvSM, Starfish.NS, mzvSProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(mzvStarMesh, 0, mzvMat, mzvSM, Starfish.NS, mzvSProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < Starfish.NA; k++)
             {
                 var o = sf.AnAt[k];
                 mzvAM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis((float)o[3] * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             }
-            Graphics.DrawMeshInstanced(mzvAnMesh, 0, mzvMat, mzvAM, Starfish.NA, mzvAProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(mzvAnMesh, 0, mzvMat, mzvAM, Starfish.NA, mzvAProps, ShadowCastingMode.Off, true);
             var c = sf.CrabAt;
-            Graphics.DrawMesh(krMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(krMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateIgu383's drawing (z mirrored: turned about y, then pitched about x, the other way): the iguanas and the salt drops.
@@ -3125,13 +3125,13 @@ namespace TerraMir
                 var o = ig.At[k];
                 iguM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             }
-            if (ig.NB > 0) Graphics.DrawMeshInstanced(iguMesh, 0, mat, iguM, ig.NB, null, ShadowCastingMode.Off, true);
+            if (ig.NB > 0) Draws.Instanced(iguMesh, 0, mat, iguM, ig.NB, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ig.NDrop; k++)
             {
                 var o = ig.DropAt[k];
                 iguDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
             }
-            if (ig.NDrop > 0) Graphics.DrawMeshInstanced(iguDropMesh, 0, mat, iguDM, ig.NDrop, null, ShadowCastingMode.Off, true);
+            if (ig.NDrop > 0) Draws.Instanced(iguDropMesh, 0, mat, iguDM, ig.NDrop, null, ShadowCastingMode.Off, true);
         }
         // the penguins of step U266: the body turned about y, pitched about x and rolled about z (YXZ, mirrored for Unity), the
         // flippers at (∓ .026, .062, 0) on it turned about z, the drops
@@ -3155,15 +3155,15 @@ namespace TerraMir
             }
             if (pg.NB > 0)
             {
-                Graphics.DrawMeshInstanced(pngMesh, 0, mat, pngM, pg.NB, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(pngFlipperMesh, 0, mat, pngFM, pg.NB * 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(pngMesh, 0, mat, pngM, pg.NB, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(pngFlipperMesh, 0, mat, pngFM, pg.NB * 2, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < pg.NDrop; k++)
             {
                 var o = pg.DropAt[k];
                 pngDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
             }
-            if (pg.NDrop > 0) Graphics.DrawMeshInstanced(pngDropMesh, 0, mat, pngDM, pg.NDrop, null, ShadowCastingMode.Off, true);
+            if (pg.NDrop > 0) Draws.Instanced(pngDropMesh, 0, mat, pngDM, pg.NDrop, null, ShadowCastingMode.Off, true);
         }
         // the cicada of step U267: the skin on the trunk; the cicada turned about y, then pitched about x (mirrored for Unity), and its
         // wings at (∓ .006, .022, .016) on it turned about z, then .12 about x, scaled; the cicada and its wings tinted
@@ -3174,13 +3174,13 @@ namespace TerraMir
             cc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cc.Shown) return;
             var s = cc.SkinAt;
-            Graphics.DrawMesh(ccdSkinMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ccdSkinMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (cc.NA == 0) return;
             var o = cc.AdultAt;
             var am = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             ccdAM[0] = am; ccdAC[0] = new Vector4((float)cc.AdultCol[0], (float)cc.AdultCol[1], (float)cc.AdultCol[2], 1);
             ccdAProps.Clear(); ccdAProps.SetVectorArray(ColorId, ccdAC);
-            Graphics.DrawMeshInstanced(ccdAdultMesh, 0, mzvMat, ccdAM, 1, ccdAProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(ccdAdultMesh, 0, mzvMat, ccdAM, 1, ccdAProps, ShadowCastingMode.Off, true);
             for (int f = 0; f < 2; f++)
             {
                 float sg = f == 1 ? 1 : -1;
@@ -3189,7 +3189,7 @@ namespace TerraMir
                 ccdWC[f] = new Vector4((float)cc.WingCol[0], (float)cc.WingCol[1], (float)cc.WingCol[2], 1);
             }
             ccdWProps.Clear(); ccdWProps.SetVectorArray(ColorId, ccdWC);
-            Graphics.DrawMeshInstanced(ccdWingMesh, 0, mzvMat, ccdWM, 2, ccdWProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(ccdWingMesh, 0, mzvMat, ccdWM, 2, ccdWProps, ShadowCastingMode.Off, true);
         }
         // the orcas of step U268: each turned about y, then pitched about x (mirrored for Unity), its fin at (0, .07, -.02) leaning
         // back, its height times the fin's; the spouts, white see-through
@@ -3218,10 +3218,10 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(kasMesh, 0, mat, kasM, n, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(kasFinMesh, 0, mat, kasFM, n, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kasMesh, 0, mat, kasM, n, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kasFinMesh, 0, mat, kasFM, n, null, ShadowCastingMode.Off, true);
             }
-            if (ns > 0) Graphics.DrawMeshInstanced(kasSpoutMesh, 0, kasSpoutMat, kasSM, ns, null, ShadowCastingMode.Off, false);
+            if (ns > 0) Draws.Instanced(kasSpoutMesh, 0, kasSpoutMat, kasSM, ns, null, ShadowCastingMode.Off, false);
         }
         // the whale shark of step U269: the front turned about y, then pitched about x (mirrored for Unity); the jaw on it at (0, -.04,
         // 1.01) opened by its height; the rear at (0, 0, -.12) and the tail on it at (0, 0, -.74), each swaying about y; the pilot fish;
@@ -3237,13 +3237,13 @@ namespace TerraMir
             if (kt.Shown)
             {
                 var q = Quaternion.AngleAxis(-(float)kt.AtRy * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)kt.AtP * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)kt.AtRoll * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(ktMesh, Matrix4x4.TRS(LandView.ToWorld(kt.AtX, kt.AtY, kt.AtZ), q, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ktMesh, Matrix4x4.TRS(LandView.ToWorld(kt.AtX, kt.AtY, kt.AtZ), q, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (kt.SpoutShown)
             {
                 ktSpoutMat.SetVector(ColorId, new Vector4(ktSpoutC.r, ktSpoutC.g, ktSpoutC.b, (float)kt.SpoutOpacity));
                 var q = Quaternion.AngleAxis(-(float)kt.SpoutRx * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)kt.SpoutRz * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(ktSpoutMesh, Matrix4x4.TRS(LandView.ToWorld(kt.SpoutX, kt.SpoutY, kt.SpoutZ), q, new Vector3((float)kt.SpoutW, (float)kt.SpoutH, (float)kt.SpoutW)), ktSpoutMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(ktSpoutMesh, Matrix4x4.TRS(LandView.ToWorld(kt.SpoutX, kt.SpoutY, kt.SpoutZ), q, new Vector3((float)kt.SpoutW, (float)kt.SpoutH, (float)kt.SpoutW)), ktSpoutMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
         // the hawk of step U521 (after the hens, as the prototype updates them): body and wings turned about y, pitched about x
@@ -3258,13 +3258,13 @@ namespace TerraMir
             {
                 var q = Quaternion.AngleAxis(-(float)hk.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)hk.Pitch * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)hk.Roll * Mathf.Rad2Deg, Vector3.forward);
                 var at = LandView.ToWorld(hk.X, hk.Y, hk.Z); float S = (float)Hawk.SCALE;
-                Graphics.DrawMesh(hkMesh, Matrix4x4.TRS(at, q, Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(hkWingMesh, Matrix4x4.TRS(at, q, new Vector3(S * (float)hk.WingX, S, S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(hkMesh, Matrix4x4.TRS(at, q, Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(hkWingMesh, Matrix4x4.TRS(at, q, new Vector3(S * (float)hk.WingX, S, S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (hk.ShadowShown)
             {
                 hkShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, (float)hk.ShadowOpacity));
-                Graphics.DrawMesh(hkShadowMesh, Matrix4x4.TRS(LandView.ToWorld(hk.ShadowX, hk.ShadowY, hk.ShadowZ), Quaternion.AngleAxis(-(float)hk.Rot * Mathf.Rad2Deg, Vector3.up), new Vector3((float)hk.ShadowW, 1, 1.1f)), hkShadowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(hkShadowMesh, Matrix4x4.TRS(LandView.ToWorld(hk.ShadowX, hk.ShadowY, hk.ShadowZ), Quaternion.AngleAxis(-(float)hk.Rot * Mathf.Rad2Deg, Vector3.up), new Vector3((float)hk.ShadowW, 1, 1.1f)), hkShadowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             int nf = 0;
             foreach (var f in hk.Feathers)
@@ -3273,7 +3273,7 @@ namespace TerraMir
                 Hawk.FeatherTurn(f, t, out double rx, out double ry);
                 hkFM[nf++] = Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), Quaternion.AngleAxis(-(float)ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)rx * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             }
-            if (nf > 0) Graphics.DrawMeshInstanced(hkFeatherMesh, 0, mat, hkFM, nf, null, ShadowCastingMode.Off, true);
+            if (nf > 0) Draws.Instanced(hkFeatherMesh, 0, mat, hkFM, nf, null, ShadowCastingMode.Off, true);
         }
         // the cat and the butterfly of step U523 (cbD, YXZ, z mirrored): the butterfly turned about y, its wings rolled about z
         // (-wa left, +wa right), 1.4 times the size; the hunting cat is drawn with the others (Purr)
@@ -3284,9 +3284,9 @@ namespace TerraMir
             cb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cb.Shown) return;
             var at = LandView.ToWorld(cb.X, cb.Y, cb.Z); var turn = Quaternion.AngleAxis(-(float)cb.DrawYaw * Mathf.Rad2Deg, Vector3.up); float S = (float)CatButterfly.SCALE, wa = (float)cb.Wa * Mathf.Rad2Deg;
-            Graphics.DrawMesh(cbBodyMesh, Matrix4x4.TRS(at, turn, Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(cbWLMesh, Matrix4x4.TRS(at, turn * Quaternion.AngleAxis(-wa, Vector3.forward), Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(cbWRMesh, Matrix4x4.TRS(at, turn * Quaternion.AngleAxis(wa, Vector3.forward), Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cbBodyMesh, Matrix4x4.TRS(at, turn, Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cbWLMesh, Matrix4x4.TRS(at, turn * Quaternion.AngleAxis(-wa, Vector3.forward), Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cbWRMesh, Matrix4x4.TRS(at, turn * Quaternion.AngleAxis(wa, Vector3.forward), Vector3.one * S), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the rooster fight of step U524 (ptbD, YXZ, z mirrored): each bird turned about y and pitched about x (both mirrored),
@@ -3305,15 +3305,15 @@ namespace TerraMir
                 var at = LandView.ToWorld(r.X + TerraMath.Wdx(r.X, r.Z), View.Land.StandY(r.X, r.Z) + r.Hop, r.Z + TerraMath.Wdz(r.X, r.Z));
                 var q = Quaternion.AngleAxis(-(float)r.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)r.Pitch * Mathf.Rad2Deg, Vector3.right);
                 var body = Matrix4x4.TRS(at, q, new Vector3(s * (float)(1 + .06 * r.Puff), s * (float)(1 + .1 * r.Puff), s));
-                Graphics.DrawMesh(k == 0 ? roMesh : ptbBlackMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(k == 0 ? roMesh : ptbBlackMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 for (int sg = 1; sg >= -1; sg -= 2)
-                    Graphics.DrawMesh(k == 0 ? wingMesh : ptbWingMesh, body * Matrix4x4.TRS(new Vector3(sg * .08f, .165f, .005f), Quaternion.AngleAxis(sg * (float)r.Wing * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(k == 0 ? wingMesh : ptbWingMesh, body * Matrix4x4.TRS(new Vector3(sg * .08f, .165f, .005f), Quaternion.AngleAxis(sg * (float)r.Wing * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int n = 0; n < pt.Nf; n++)
             {
                 var f = pt.Feathers[n];
                 var fq = Quaternion.AngleAxis(-(float)f.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f.Rx * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)f.Rz * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(n % 2 == 1 ? ptbFeatherKMesh : ptbFeatherRMesh, Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), fq, Vector3.one * 1.15f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(n % 2 == 1 ? ptbFeatherKMesh : ptbFeatherRMesh, Matrix4x4.TRS(LandView.ToWorld(f.X, f.Y, f.Z), fq, Vector3.one * 1.15f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -3335,19 +3335,19 @@ namespace TerraMir
             if (fx == null || lsyVixenMesh == null || lsyCubMesh == null || lsyDenMesh == null || lsyMouseMesh == null) return;
             fx.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (fx.DenShown)
-                Graphics.DrawMesh(lsyDenMesh, Matrix4x4.TRS(LandView.ToWorld(fx.Sx, View.Land.StandY(fx.Sx, fx.Sz) - .02, fx.Sz), Quaternion.AngleAxis(-(float)fx.Sry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, fx.Sv)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lsyDenMesh, Matrix4x4.TRS(LandView.ToWorld(fx.Sx, View.Land.StandY(fx.Sx, fx.Sz) - .02, fx.Sz), Quaternion.AngleAxis(-(float)fx.Sry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, fx.Sv)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var vm = Matrix4x4.identity;
             if (fx.VixenShown)
             {
                 vm = FoxPose(fx.V, FoxCubs.VIXEN, -.075, .12);
-                Graphics.DrawMesh(lsyVixenMesh, vm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lsyVixenMesh, vm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < fx.Cubs.Count && k < lsyCM.Length; k++)
             {
                 var c = fx.Cubs[k];
                 if (!fx.CubShown(c)) continue;
                 lsyCM[k] = FoxPose(c, FoxCubs.CUB, -.06, .1);
-                Graphics.DrawMesh(lsyCubMesh, lsyCM[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lsyCubMesh, lsyCM[k], mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (!fx.MouseShown) return;
             var mo = fx.Mo; Matrix4x4 mm;
@@ -3355,7 +3355,7 @@ namespace TerraMir
             if (mo.St == "mouth") mm = vm * Matrix4x4.Translate(new Vector3(0, .14f, -.255f)) * turn;
             else if (mo.St == "cub" && mo.Ci >= 0 && mo.Ci < lsyCM.Length) mm = lsyCM[mo.Ci] * Matrix4x4.Translate(new Vector3(0, .13f, -.215f)) * turn * Matrix4x4.Scale(Vector3.one * (float)mo.K);
             else mm = Matrix4x4.TRS(LandView.ToWorld(mo.X, View.Land.StandY(mo.X, mo.Z) + .016, mo.Z), Quaternion.AngleAxis(-(float)mo.Ry * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)System.Math.Max(.001, mo.K));
-            Graphics.DrawMesh(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lsyMouseMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the rooks of step U534: the scene gives three.js matrices
@@ -3364,13 +3364,13 @@ namespace TerraMir
             var gr = View.Rooks;
             if (gr == null || grBodyMesh == null || grWingMesh == null || grTwigMesh == null || grNestMesh == null) return;
             gr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < gr.NNest; k++) Graphics.DrawMesh(grNestMesh, ThreeM(gr.NestM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gr.NNest; k++) Draws.One(grNestMesh, ThreeM(gr.NestM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int n = 0; n < gr.Count; n++)
             {
-                Graphics.DrawMesh(grBodyMesh, ThreeM(gr.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                if (gr.WingOn[n]) Graphics.DrawMesh(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grBodyMesh, ThreeM(gr.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (gr.WingOn[n]) Draws.One(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < gr.NTwig; k++) Graphics.DrawMesh(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < gr.NTwig; k++) Draws.One(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the log raft of step U546: the scene gives three.js matrices for the raft, the raftsman and his pole
@@ -3380,9 +3380,9 @@ namespace TerraMir
             if (plt == null || pltRaftMesh == null || pltManMesh == null || pltPoleMesh == null) return;
             plt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!plt.Shown) return;
-            Graphics.DrawMesh(pltRaftMesh, ThreeM(plt.Raft), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(pltManMesh, ThreeM(plt.Man), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(pltPoleMesh, ThreeM(plt.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(pltRaftMesh, ThreeM(plt.Raft), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(pltManMesh, ThreeM(plt.Man), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(pltPoleMesh, ThreeM(plt.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the rowing race of step U547: the scene gives three.js matrices; the stripe on each hull in its boat's colour (red, blue)
@@ -3395,11 +3395,11 @@ namespace TerraMir
             for (int i = 0; i < 2; i++)
             {
                 var hm = ThreeM(rg.Hull[i]);
-                Graphics.DrawMesh(rgtBoatMesh, hm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(rgtStripeMesh, hm, mzvMat, 0, null, 0, rgtProps[i], ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(rgtBoatMesh, hm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(rgtStripeMesh, hm, mzvMat, 0, null, 0, rgtProps[i], ShadowCastingMode.Off, true);
+                Draws.One(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
-            for (int k = 0; k < 4; k++) Graphics.DrawMesh(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 4; k++) Draws.One(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
@@ -3414,10 +3414,10 @@ namespace TerraMir
                     var shadow = p.Shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     if (p.Clear != null) { Pictures(p, mesh); continue; }
                     if (p.Tint != null) { Tinted(p, mesh, shadow); continue; }
-                    if (p.N == 1) { Graphics.DrawMesh(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
+                    if (p.N == 1) { Draws.One(mesh, ThreeM(p.M[0]), SceneMat(p), 0, null, 0, null, shadow, p.Unlit < 0); continue; }
                     int n = Mathf.Min(p.N, sceneM.Length);
                     for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
-                    Graphics.DrawMeshInstanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
+                    Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
                 foreach (var l in scene.Lights) if (l.On) SceneLight(l);
                 foreach (var c in scene.Clouds) if (c.N > 0) SceneCloud(c);
@@ -3432,7 +3432,7 @@ namespace TerraMir
             var at = LandView.ToWorld(l.X, l.Y, l.Z);
             var m = l.Flat ? Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)(l.Ry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(90, Vector3.right), new Vector3((float)l.Wide, (float)l.Long, 1))
                            : Matrix4x4.TRS(at, Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity, Vector3.one * (float)(l.Size * .2867));
-            Graphics.DrawMesh(sceneDisc, m, bogGlowMat, 0, null, 0, sceneGlow, ShadowCastingMode.Off, false);
+            Draws.One(sceneDisc, m, bogGlowMat, 0, null, 0, sceneGlow, ShadowCastingMode.Off, false);
         }
         // many lights of a scene (step U627), as glows facing the camera; each is moved .9 toward it and made as much smaller, so that it looks the same and
         // the water does not cut it (a three.js point has one depth)
@@ -3451,7 +3451,7 @@ namespace TerraMir
                     float size = c.Pixels ? (float)c.Size * px * Mathf.Max(0, Vector3.Dot(at - eye, ahead)) : (float)(c.Size * .2867);
                     sceneM[k] = Matrix4x4.TRS(at + way * near, turn, Vector3.one * (size * (1 - near))); sceneC[k] = new Vector4((float)p[3] * a, (float)p[4] * a, (float)p[5] * a, 1);
                 }
-                sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(sceneDisc, 0, bogGlowMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(sceneDisc, 0, bogGlowMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false);
             }
         }
         // the pictures of a part, over all that is there (step U582: the speech bubbles, the prototype's sprites with depthTest false)
@@ -3462,7 +3462,7 @@ namespace TerraMir
                 var sprite = Shader.Find("TerraMir/Sprite"); if (sprite == null) return;
                 sceneOverMat = new Material(sprite) { renderQueue = 3010 }; sceneOverMat.SetFloat("_ZTest", (float)UnityEngine.Rendering.CompareFunction.Always); scenePicture = new MaterialPropertyBlock();
             }
-            for (int k = 0; k < p.N; k++) { scenePicture.SetVector(ColorId, new Vector4(1, 1, 1, (float)p.Clear[k])); Graphics.DrawMesh(mesh, ThreeM(p.M[k]), sceneOverMat, 0, null, 0, scenePicture, ShadowCastingMode.Off, false); }
+            for (int k = 0; k < p.N; k++) { scenePicture.SetVector(ColorId, new Vector4(1, 1, 1, (float)p.Clear[k])); Draws.One(mesh, ThreeM(p.M[k]), sceneOverMat, 0, null, 0, scenePicture, ShadowCastingMode.Off, false); }
         }
         // a part with a colour for each instance (step U562): lit all at once, or see-through one by one
         void Tinted(ResidentScene.Part p, Mesh mesh, ShadowCastingMode shadow)
@@ -3473,10 +3473,10 @@ namespace TerraMir
             if (p.Sheet)   // step U566: a sheet, without light, from both sides
             {
                 if (sceneSheetMat == null) { var wing = Shader.Find("TerraMir/Wing"); if (wing == null) return; sceneSheetMat = new Material(wing) { enableInstancing = true }; }
-                sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(mesh, 0, sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
+                sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
             }
-            if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
-            for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Graphics.DrawMesh(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }
+            if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Draws.Instanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
+            for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Draws.One(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }
         }
         // a part's material: the critters' own, or a plain colour without light
         Material SceneMat(ResidentScene.Part p)
@@ -3494,9 +3494,9 @@ namespace TerraMir
             var tr = View.TightRope;
             if (tr == null || trpRopeMesh == null || trpBandMesh == null || trpPoleMesh == null) return;
             tr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < tr.Bands; k++) Graphics.DrawMesh(trpBandMesh, ThreeM(tr.Band[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < tr.Ropes; k++) Graphics.DrawMesh(trpRopeMesh, ThreeM(tr.Rope[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (tr.PoleOn) Graphics.DrawMesh(trpPoleMesh, ThreeM(tr.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tr.Bands; k++) Draws.One(trpBandMesh, ThreeM(tr.Band[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tr.Ropes; k++) Draws.One(trpRopeMesh, ThreeM(tr.Rope[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (tr.PoleOn) Draws.One(trpPoleMesh, ThreeM(tr.Pole), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the watering of step U554: the scene moves its resident and gives three.js matrices for the can, the drops and the glints
@@ -3505,11 +3505,11 @@ namespace TerraMir
             var bw = View.BedWatering;
             if (bw == null || lvCanMesh == null || lvDropMesh == null || lvGlintMesh == null) return;
             bw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (bw.CanOn) Graphics.DrawMesh(lvCanMesh, ThreeM(bw.Can), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (bw.CanOn) Draws.One(lvCanMesh, ThreeM(bw.Can), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < bw.Drops; k++) lvDM[k] = ThreeM(bw.DropM[k]);
-            if (bw.Drops > 0) Graphics.DrawMeshInstanced(lvDropMesh, 0, lvDropMat != null ? lvDropMat : mat, lvDM, bw.Drops, null, ShadowCastingMode.Off, false);
+            if (bw.Drops > 0) Draws.Instanced(lvDropMesh, 0, lvDropMat != null ? lvDropMat : mat, lvDM, bw.Drops, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < bw.Glints; k++) lvGM[k] = ThreeM(bw.GlintM[k]);
-            if (bw.Glints > 0) Graphics.DrawMeshInstanced(lvGlintMesh, 0, prbDropMat != null ? prbDropMat : mat, lvGM, bw.Glints, null, ShadowCastingMode.Off, false);
+            if (bw.Glints > 0) Draws.Instanced(lvGlintMesh, 0, prbDropMat != null ? prbDropMat : mat, lvGM, bw.Glints, null, ShadowCastingMode.Off, false);
         }
 
         // the hammock of step U553: the scene moves its resident and gives three.js matrices for the cloth and its two ropes
@@ -3519,8 +3519,8 @@ namespace TerraMir
             if (hk == null || gmkClothMesh == null || gmkRopeMesh == null) return;
             hk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!hk.On) return;
-            Graphics.DrawMesh(gmkClothMesh, ThreeM(hk.Cloth), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            foreach (var r in hk.Rope) Graphics.DrawMesh(gmkRopeMesh, ThreeM(r), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(gmkClothMesh, ThreeM(hk.Cloth), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            foreach (var r in hk.Rope) Draws.One(gmkRopeMesh, ThreeM(r), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the drying mushrooms of step U552: the scene moves its resident and gives three.js matrices for the props
@@ -3529,11 +3529,11 @@ namespace TerraMir
             var gr = View.MushroomString;
             if (gr == null || grbStumpMesh == null || grbRackMesh == null || grbMushMesh == null || grbLineMesh == null || grbNeedleMesh == null) return;
             gr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (gr.StumpOn) Graphics.DrawMesh(grbStumpMesh, ThreeM(gr.Stump), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (gr.RackOn) Graphics.DrawMesh(grbRackMesh, ThreeM(gr.Rack), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            for (int k = 0; k < gr.Mush; k++) Graphics.DrawMesh(grbMushMesh, ThreeM(gr.MushM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            for (int k = 0; k < gr.Line; k++) Graphics.DrawMesh(grbLineMesh, ThreeM(gr.LineM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (gr.NeedleOn) Graphics.DrawMesh(grbNeedleMesh, ThreeM(gr.Needle), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gr.StumpOn) Draws.One(grbStumpMesh, ThreeM(gr.Stump), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (gr.RackOn) Draws.One(grbRackMesh, ThreeM(gr.Rack), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gr.Mush; k++) Draws.One(grbMushMesh, ThreeM(gr.MushM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gr.Line; k++) Draws.One(grbLineMesh, ThreeM(gr.LineM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gr.NeedleOn) Draws.One(grbNeedleMesh, ThreeM(gr.Needle), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the hail of step U550: the scene gives three.js matrices for the stones (no shadow, as in the prototype)
@@ -3544,7 +3544,7 @@ namespace TerraMir
             hs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (hs.Count == 0) return;
             for (int k = 0; k < hs.Count; k++) hlM[k] = ThreeM(hs.M[k]);
-            Graphics.DrawMeshInstanced(hlStoneMesh, 0, mat, hlM, hs.Count, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hlStoneMesh, 0, mat, hlM, hs.Count, null, ShadowCastingMode.Off, true);
         }
 
         // the market day of step U548: the scene gives three.js matrices for the stalls round the market (casting shadows)
@@ -3555,7 +3555,7 @@ namespace TerraMir
             bz.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bz.Shown) return;
             for (int k = 0; k < 3; k++)
-                if (bz.Vis[k] && bzrMeshes[k] != null) Graphics.DrawMesh(bzrMeshes[k], ThreeM(bz.M[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (bz.Vis[k] && bzrMeshes[k] != null) Draws.One(bzrMeshes[k], ThreeM(bz.M[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the sailing boat of step U544: the scene gives three.js matrices for the hull and the sail (no shadow, as in the prototype)
@@ -3565,8 +3565,8 @@ namespace TerraMir
             if (sb == null || sbHullMesh == null || sbSailMesh == null) return;
             sb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sb.Shown) return;
-            Graphics.DrawMesh(sbHullMesh, ThreeM(sb.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(sbSailMesh, ThreeM(sb.Sail), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(sbHullMesh, ThreeM(sb.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(sbSailMesh, ThreeM(sb.Sail), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the hot-air balloon of step U543: the scene gives a three.js matrix (no shadow, as in the prototype); the flame unturned
@@ -3576,9 +3576,9 @@ namespace TerraMir
             if (bl == null || blBalloonMesh == null) return;
             bl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bl.Shown) return;
-            Graphics.DrawMesh(blBalloonMesh, ThreeM(bl.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(blBalloonMesh, ThreeM(bl.M), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (bl.FlameOn && blFlameMesh != null && blFlameMat != null)
-                Graphics.DrawMesh(blFlameMesh, Matrix4x4.TRS(LandView.ToWorld(bl.Fx, bl.Fy, bl.Fz), Quaternion.identity, Vector3.one * (float)bl.Fs), blFlameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(blFlameMesh, Matrix4x4.TRS(LandView.ToWorld(bl.Fx, bl.Fy, bl.Fz), Quaternion.identity, Vector3.one * (float)bl.Fs), blFlameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // the glowing sea of step U540: the scene gives three.js matrices; the specks unlit, the halos added, no shadows
@@ -3589,8 +3589,8 @@ namespace TerraMir
             gls.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (gls.Shown == 0) return;
             for (int k = 0; k < gls.Shown; k++) { glsMM[k] = ThreeM(gls.M[k]); glsHM[k] = ThreeM(gls.H[k]); }
-            Graphics.DrawMeshInstanced(glsSpeckMesh, 0, glsSpeckMat, glsMM, gls.Shown, null, ShadowCastingMode.Off, false);
-            Graphics.DrawMeshInstanced(glsHaloMesh, 0, glsHaloMat, glsHM, gls.Shown, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(glsSpeckMesh, 0, glsSpeckMat, glsMM, gls.Shown, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(glsHaloMesh, 0, glsHaloMat, glsHM, gls.Shown, null, ShadowCastingMode.Off, false);
         }
 
         // the jackdaws on a chimney of step U539: the scene gives three.js matrices
@@ -3599,11 +3599,11 @@ namespace TerraMir
             var gal = View.Jackdaws;
             if (gal == null || galBodyMesh == null || galWingLMesh == null || galWingRMesh == null) return;
             gal.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < gal.NB; k++) Graphics.DrawMesh(galBodyMesh, ThreeM(gal.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gal.NB; k++) Draws.One(galBodyMesh, ThreeM(gal.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < gal.NW; k++)
             {
-                Graphics.DrawMesh(galWingLMesh, ThreeM(gal.LeftM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(galWingRMesh, ThreeM(gal.RightM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(galWingLMesh, ThreeM(gal.LeftM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(galWingRMesh, ThreeM(gal.RightM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -3622,7 +3622,7 @@ namespace TerraMir
                 vxC[k] = new Vector4((float)l[0], (float)l[1], (float)l[2], 1);
             }
             vxProps.SetVectorArray(ColorId, vxC);
-            Graphics.DrawMeshInstanced(vxBitMesh, 0, mzvMat, vxM, vx.Shown, vxProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(vxBitMesh, 0, mzvMat, vxM, vx.Shown, vxProps, ShadowCastingMode.Off, true);
         }
 
         // the maple seeds of step U537: the scene gives three.js matrices
@@ -3631,7 +3631,7 @@ namespace TerraMir
             var kl = View.MapleSeeds;
             if (kl == null || klSeedMesh == null) return;
             kl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < kl.Count; k++) Graphics.DrawMesh(klSeedMesh, ThreeM(kl.M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < kl.Count; k++) Draws.One(klSeedMesh, ThreeM(kl.M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the red deer rut of step U536: the stags reuse the deer and antler meshes; the scene gives three.js matrices
@@ -3643,8 +3643,8 @@ namespace TerraMir
             for (int k = 0; k < gon.Count; k++)
             {
                 var m = ThreeM(gon.M[k]);
-                Graphics.DrawMesh(deerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(antlerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(deerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(antlerMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -3655,8 +3655,8 @@ namespace TerraMir
             if (wf == null || wfBodyMesh == null || wfHeadMesh == null) return;
             wf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!wf.On) return;
-            Graphics.DrawMesh(wfBodyMesh, ThreeM(wf.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(wfHeadMesh, ThreeM(wf.HeadM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(wfBodyMesh, ThreeM(wf.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(wfHeadMesh, ThreeM(wf.HeadM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the fieldfares of step U533: the scene gives three.js matrices
@@ -3667,8 +3667,8 @@ namespace TerraMir
             ff.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int n = 0; n < ff.Count; n++)
             {
-                Graphics.DrawMesh(ffBodyMesh, ThreeM(ff.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                if (ff.WingOn[n]) Graphics.DrawMesh(ffWingMesh, ThreeM(ff.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ffBodyMesh, ThreeM(ff.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (ff.WingOn[n]) Draws.One(ffWingMesh, ThreeM(ff.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -3678,11 +3678,11 @@ namespace TerraMir
             var jy = View.JayCache;
             if (jy == null || jyBodyMesh == null || jyWingMesh == null || jyAcornMesh == null || jyLeafMesh == null) return;
             jy.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < jy.NLeaf; k++) Graphics.DrawMesh(jyLeafMesh, ThreeM(jy.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < jy.NLeaf; k++) Draws.One(jyLeafMesh, ThreeM(jy.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!jy.On) return;
-            if (jy.Shown) Graphics.DrawMesh(jyBodyMesh, ThreeM(jy.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (jy.WingOn) Graphics.DrawMesh(jyWingMesh, ThreeM(jy.WingM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (jy.AcornOn) Graphics.DrawMesh(jyAcornMesh, ThreeM(jy.AcornM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (jy.Shown) Draws.One(jyBodyMesh, ThreeM(jy.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (jy.WingOn) Draws.One(jyWingMesh, ThreeM(jy.WingM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (jy.AcornOn) Draws.One(jyAcornMesh, ThreeM(jy.AcornM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the black grouse lek of step U531: the scene gives three.js matrices (cocks first, then hens)
@@ -3694,8 +3694,8 @@ namespace TerraMir
             for (int k = 0; k < Grouse.NM + Grouse.NF; k++)
             {
                 bool m = k < Grouse.NM;
-                if (tt.BodyOn[k]) Graphics.DrawMesh(m ? ttMaleMesh : ttHenMesh, ThreeM(tt.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                if (tt.WingOn[k]) Graphics.DrawMesh(m ? ttWingMMesh : ttWingFMesh, ThreeM(tt.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (tt.BodyOn[k]) Draws.One(m ? ttMaleMesh : ttHenMesh, ThreeM(tt.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (tt.WingOn[k]) Draws.One(m ? ttWingMMesh : ttWingFMesh, ThreeM(tt.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -3710,9 +3710,9 @@ namespace TerraMir
             for (int n = 0; n < hb.NRun; n++) hbRunM[n] = ThreeM(hb.RunM[n]);
             for (int n = 0; n < hb.NUp; n++) hbUpM[n] = ThreeM(hb.UpM[n]);
             for (int n = 0; n < hb.NPaw; n++) hbPawM[n] = ThreeM(hb.PawM[n]);
-            if (hb.NRun > 0) Graphics.DrawMeshInstanced(hareMesh, 0, hareMat, hbRunM, hb.NRun, hbProps, ShadowCastingMode.On, true);
-            if (hb.NUp > 0) Graphics.DrawMeshInstanced(hbUpMesh, 0, hareMat, hbUpM, hb.NUp, hbProps, ShadowCastingMode.On, true);
-            if (hb.NPaw > 0) Graphics.DrawMeshInstanced(hbPawMesh, 0, hareMat, hbPawM, hb.NPaw, hbProps, ShadowCastingMode.Off, true);
+            if (hb.NRun > 0) Draws.Instanced(hareMesh, 0, hareMat, hbRunM, hb.NRun, hbProps, ShadowCastingMode.On, true);
+            if (hb.NUp > 0) Draws.Instanced(hbUpMesh, 0, hareMat, hbUpM, hb.NUp, hbProps, ShadowCastingMode.On, true);
+            if (hb.NPaw > 0) Draws.Instanced(hbPawMesh, 0, hareMat, hbPawM, hb.NPaw, hbProps, ShadowCastingMode.Off, true);
         }
 
         // the capercaillie lek of step U529: the scene gives three.js matrices
@@ -3723,10 +3723,10 @@ namespace TerraMir
             gl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int n = 0; n < gl.Count; n++)
             {
-                Graphics.DrawMesh(glhBodyMesh, ThreeM(gl.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(glhHeadMesh, ThreeM(gl.HeadM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(glhTailMesh, ThreeM(gl.TailM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                for (int w = 0; w < 2; w++) Graphics.DrawMesh(glhWingMesh, ThreeM(gl.WingM[n * 2 + w]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(glhBodyMesh, ThreeM(gl.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(glhHeadMesh, ThreeM(gl.HeadM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(glhTailMesh, ThreeM(gl.TailM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                for (int w = 0; w < 2; w++) Draws.One(glhWingMesh, ThreeM(gl.WingM[n * 2 + w]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -3737,12 +3737,12 @@ namespace TerraMir
             if (kk == null || kknChickMesh == null || kknGapeMesh == null || kknWingMesh == null || kknFoodMesh == null || kvrMesh == null || kvrWingMesh == null) return;
             if (kk.Perch.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kk.Perch.Rock = fl.BoulderTris(); }
             kk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kk.ChickShown) Graphics.DrawMesh(kknChickMesh, ThreeM(kk.ChickM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kk.GapeShown) Graphics.DrawMesh(kknGapeMesh, ThreeM(kk.GapeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (kk.ChickWings) for (int k = 0; k < 2; k++) Graphics.DrawMesh(kknWingMesh, ThreeM(kk.ChickWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kk.BirdShown) Graphics.DrawMesh(kvrMesh, ThreeM(kk.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kk.BirdWings) for (int k = 0; k < 2; k++) Graphics.DrawMesh(kvrWingMesh, ThreeM(kk.BirdWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kk.FoodShown) Graphics.DrawMesh(kknFoodMesh, ThreeM(kk.FoodM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kk.ChickShown) Draws.One(kknChickMesh, ThreeM(kk.ChickM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.GapeShown) Draws.One(kknGapeMesh, ThreeM(kk.GapeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kk.ChickWings) for (int k = 0; k < 2; k++) Draws.One(kknWingMesh, ThreeM(kk.ChickWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.BirdShown) Draws.One(kvrMesh, ThreeM(kk.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.BirdWings) for (int k = 0; k < 2; k++) Draws.One(kvrWingMesh, ThreeM(kk.BirdWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.FoodShown) Draws.One(kknFoodMesh, ThreeM(kk.FoodM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // the goat kids of step U527: the scene gives three.js matrices; the white and the brown kid tint the goat meshes
@@ -3755,8 +3755,8 @@ namespace TerraMir
             for (int n = 0; n < gk.Count; n++)
             {
                 var pr = kztProps[gk.Kid[n]];
-                Graphics.DrawMesh(kztBodyMesh, ThreeM(gk.BodyM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(kztHeadMesh, ThreeM(gk.HeadM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
+                Draws.One(kztBodyMesh, ThreeM(gk.BodyM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
+                Draws.One(kztHeadMesh, ThreeM(gk.HeadM[n]), mzvMat, 0, null, 0, pr, ShadowCastingMode.On, true);
             }
         }
 
@@ -3767,11 +3767,11 @@ namespace TerraMir
             if (kf == null || kryCrowMesh == null || kryWingMesh == null || kryCheeseMesh == null || foxMesh == null) return;
             if (kf.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kf.Rock = fl.BoulderTris(); }
             kf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kf.CrowShown) Graphics.DrawMesh(kryCrowMesh, ThreeM(kf.CrowM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kf.CrowShown) Draws.One(kryCrowMesh, ThreeM(kf.CrowM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kf.WingsShown)
-                for (int k = 0; k < 2; k++) Graphics.DrawMesh(kryWingMesh, ThreeM(kf.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kf.CheeseShown) Graphics.DrawMesh(kryCheeseMesh, ThreeM(kf.CheeseM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (kf.FoxShown) Graphics.DrawMesh(foxMesh, ThreeM(kf.FoxM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                for (int k = 0; k < 2; k++) Draws.One(kryWingMesh, ThreeM(kf.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kf.CheeseShown) Draws.One(kryCheeseMesh, ThreeM(kf.CheeseM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kf.FoxShown) Draws.One(foxMesh, ThreeM(kf.FoxM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // the sow with piglets of step U522: each turned about y, pitched about x (both mirrored for Unity) and rolled about z,
@@ -3794,11 +3794,11 @@ namespace TerraMir
             }
             for (int k = n; k < pgfC.Length; k++) pgfC[k] = Vector4.one;
             pgfProps.SetVectorArray(ColorId, pgfC);
-            if (n > 0) Graphics.DrawMeshInstanced(pgfBodyMesh, 0, mzvMat, pgfBM, n, pgfProps, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(pgfBodyMesh, 0, mzvMat, pgfBM, n, pgfProps, ShadowCastingMode.On, true);
             if (pg.PuddleShown)
             {
                 double px = pg.Px + TerraMath.Wdx(pg.Px, pg.Pz), pz = pg.Pz + TerraMath.Wdz(pg.Px, pg.Pz);
-                Graphics.DrawMesh(pgfPuddleMesh, Matrix4x4.TRS(LandView.ToWorld(px, View.Land.StandY(pg.Px, pg.Pz) + .004, pz), Quaternion.AngleAxis(-(float)pg.PuddleRy * Mathf.Rad2Deg, Vector3.up), new Vector3((float)pg.Pud, 1, (float)pg.Pud)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pgfPuddleMesh, Matrix4x4.TRS(LandView.ToWorld(px, View.Land.StandY(pg.Px, pg.Pz) + .004, pz), Quaternion.AngleAxis(-(float)pg.PuddleRy * Mathf.Rad2Deg, Vector3.up), new Vector3((float)pg.Pud, 1, (float)pg.Pud)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             int nd = 0;
             foreach (var p in pg.Drops)
@@ -3806,7 +3806,7 @@ namespace TerraMir
                 if (p.A >= p.L) continue;
                 pgfDM[nd++] = Matrix4x4.TRS(LandView.ToWorld(p.X + TerraMath.Wdx(p.X, p.Z), p.Y, p.Z + TerraMath.Wdz(p.X, p.Z)), Quaternion.identity, Vector3.one * (float)FarmPigs.DropScale(p));
             }
-            if (nd > 0) Graphics.DrawMeshInstanced(pgfMudMesh, 0, mat, pgfDM, nd, null, ShadowCastingMode.Off, true);
+            if (nd > 0) Draws.Instanced(pgfMudMesh, 0, mat, pgfDM, nd, null, ShadowCastingMode.Off, true);
         }
         void WhaleSharkSwim()
         {
@@ -3817,24 +3817,24 @@ namespace TerraMir
             {
                 var o = ws.BodyAt;
                 var bm = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(wshMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(wshJawMesh, bm * Matrix4x4.TRS(new Vector3(0, -.04f, -1.01f), Quaternion.identity, new Vector3(1, (float)ws.JawS, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(wshMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(wshJawMesh, bm * Matrix4x4.TRS(new Vector3(0, -.04f, -1.01f), Quaternion.identity, new Vector3(1, (float)ws.JawS, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 var rm = bm * Matrix4x4.TRS(new Vector3(0, 0, .12f), Quaternion.AngleAxis(-(float)ws.RearA * Mathf.Rad2Deg, Vector3.up), Vector3.one);
-                Graphics.DrawMesh(wshRearMesh, rm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(wshTailMesh, rm * Matrix4x4.TRS(new Vector3(0, 0, .74f), Quaternion.AngleAxis(-(float)ws.TailA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(wshRearMesh, rm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(wshTailMesh, rm * Matrix4x4.TRS(new Vector3(0, 0, .74f), Quaternion.AngleAxis(-(float)ws.TailA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < WhaleShark.PILOTS; k++)
                 {
                     var p = ws.PilotAt[k];
                     wshPM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.AngleAxis(-(float)p[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
                 }
-                Graphics.DrawMeshInstanced(wshPilotMesh, 0, mat, wshPM, WhaleShark.PILOTS, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(wshPilotMesh, 0, mat, wshPM, WhaleShark.PILOTS, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ws.NK; k++)
             {
                 var o = ws.KAt[k];
                 wshKM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
             }
-            if (ws.NK > 0) Graphics.DrawMeshInstanced(wshSpeckMesh, 0, mat, wshKM, ws.NK, null, ShadowCastingMode.Off, true);
+            if (ws.NK > 0) Draws.Instanced(wshSpeckMesh, 0, mat, wshKM, ws.NK, null, ShadowCastingMode.Off, true);
         }
         // the frigatebirds of step U270: the males turned about y and pitched about x, the females also banked about z (YXZ, mirrored
         // for Unity); the males' pouches at (0, .15, .16); on each bird the right wing at (.06, .19, .02) swept back by the fold about y,
@@ -3862,11 +3862,11 @@ namespace TerraMir
                 frgRM[n] = bm * Matrix4x4.TRS(new Vector3(.06f, .19f, -.02f), Quaternion.AngleAxis(-fold, Vector3.up) * Quaternion.AngleAxis(lift, Vector3.forward), new Vector3(sx, 1, 1));
                 frgLM[n] = bm * Matrix4x4.TRS(new Vector3(-.06f, .19f, -.02f), Quaternion.AngleAxis(fold, Vector3.up) * Quaternion.AngleAxis(-lift, Vector3.forward), new Vector3(sx, 1, 1));
             }
-            Graphics.DrawMeshInstanced(frgMaleMesh, 0, mat, frgBM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(frgPouchMesh, 0, mat, frgPM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(frgFemaleMesh, 0, mat, frgFM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(frgWingRMesh, 0, mat, frgRM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(frgWingLMesh, 0, mat, frgLM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(frgMaleMesh, 0, mat, frgBM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(frgPouchMesh, 0, mat, frgPM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(frgFemaleMesh, 0, mat, frgFM, Frigatebirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(frgWingRMesh, 0, mat, frgRM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(frgWingLMesh, 0, mat, frgLM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
         }
 
         // updateCnd392's drawing (z mirrored: turned about y the other way, banked about z as it is): each condor's body, and its
@@ -3888,8 +3888,8 @@ namespace TerraMir
                 n++;
             }
             if (n == 0) return;
-            Graphics.DrawMeshInstanced(cndMesh, 0, mat, cndBM, n, null, ShadowCastingMode.Off, true);
-            if (cndShadowMat != null) Graphics.DrawMeshInstanced(cndShadowMesh, 0, cndShadowMat, cndSM, n, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(cndMesh, 0, mat, cndBM, n, null, ShadowCastingMode.Off, true);
+            if (cndShadowMat != null) Draws.Instanced(cndShadowMesh, 0, cndShadowMat, cndSM, n, null, ShadowCastingMode.Off, false);
         }
 
         // updateHmb393's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -3911,8 +3911,8 @@ namespace TerraMir
                     hmbWM[k * 2 + w] = bm * Matrix4x4.TRS(new Vector3(sg * .03f, .014f, -.004f), Quaternion.AngleAxis(sg * (float)hb.Flap[k] * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(90, Vector3.right), new Vector3(.05f, .028f, 1));
                 }
             }
-            Graphics.DrawMeshInstanced(hmbMesh, 0, mat, hmbBM, 2, null, ShadowCastingMode.Off, true);
-            if (hmbWingMat != null) Graphics.DrawMeshInstanced(hmbWingMesh, 0, hmbWingMat, hmbWM, 4, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(hmbMesh, 0, mat, hmbBM, 2, null, ShadowCastingMode.Off, true);
+            if (hmbWingMat != null) Draws.Instanced(hmbWingMesh, 0, hmbWingMat, hmbWM, 4, null, ShadowCastingMode.Off, false);
         }
 
         // updateArm394's drawing (z mirrored: turned about y and x the other way): each armadillo's body, or its rolled-up ball, the
@@ -3929,12 +3929,12 @@ namespace TerraMir
                 if (ar.BodyOn[k]) armBM[nb++] = ArmPose(ar.BodyAt[k]);
                 if (ar.BallOn[k]) armLM[nl++] = ArmPose(ar.BallAt[k]);
             }
-            if (nb > 0) Graphics.DrawMeshInstanced(armMesh, 0, mat, armBM, nb, null, ShadowCastingMode.Off, true);
-            if (nl > 0) Graphics.DrawMeshInstanced(armBallMesh, 0, mat, armLM, nl, null, ShadowCastingMode.Off, true);
+            if (nb > 0) Draws.Instanced(armMesh, 0, mat, armBM, nb, null, ShadowCastingMode.Off, true);
+            if (nl > 0) Draws.Instanced(armBallMesh, 0, mat, armLM, nl, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ar.NHole; k++) { var o = ar.HoleAt[k]; armHM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (ar.NHole > 0) Graphics.DrawMeshInstanced(armHoleMesh, 0, mat, armHM, ar.NHole, null, ShadowCastingMode.Off, true);
+            if (ar.NHole > 0) Draws.Instanced(armHoleMesh, 0, mat, armHM, ar.NHole, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ar.NDirt; k++) armDM[k] = ArmPose(ar.DirtAt[k]);
-            if (ar.NDirt > 0) Graphics.DrawMeshInstanced(armDirtMesh, 0, mat, armDM, ar.NDirt, null, ShadowCastingMode.Off, true);
+            if (ar.NDirt > 0) Draws.Instanced(armDirtMesh, 0, mat, armDM, ar.NDirt, null, ShadowCastingMode.Off, true);
         }
 
         // [x, y, z, turn about y, then about x, size] (YXZ) to a matrix, z mirrored
@@ -3949,20 +3949,20 @@ namespace TerraMir
             if (an == null || atrMesh == null || atrLegFMesh == null || atrLegHMesh == null || atrTailMesh == null || atrTongueMesh == null || atrMoundMesh == null || atrScarMesh == null || atrBugMesh == null) return;
             an.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!an.Shown) return;
-            Graphics.DrawMesh(atrMesh, ArmPose(an.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(atrMesh, ArmPose(an.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             int nf = 0, nh = 0;
             for (int k = 0; k < 4; k++)
                 if (an.LegOn[k]) { if (k < 2) atrFM[nf++] = ArmPose(an.LegAt[k]); else atrHM[nh++] = ArmPose(an.LegAt[k]); }
-            if (nf > 0) Graphics.DrawMeshInstanced(atrLegFMesh, 0, mat, atrFM, nf, null, ShadowCastingMode.Off, true);
-            if (nh > 0) Graphics.DrawMeshInstanced(atrLegHMesh, 0, mat, atrHM, nh, null, ShadowCastingMode.Off, true);
+            if (nf > 0) Draws.Instanced(atrLegFMesh, 0, mat, atrFM, nf, null, ShadowCastingMode.Off, true);
+            if (nh > 0) Draws.Instanced(atrLegHMesh, 0, mat, atrHM, nh, null, ShadowCastingMode.Off, true);
             var tl = an.TailAt;
             var tq = Quaternion.AngleAxis(-(float)tl[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)tl[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)tl[5] * Mathf.Rad2Deg, Vector3.forward);
-            Graphics.DrawMesh(atrTailMesh, Matrix4x4.TRS(LandView.ToWorld(tl[0], tl[1], tl[2]), tq, Vector3.one * (float)tl[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(atrTailMesh, Matrix4x4.TRS(LandView.ToWorld(tl[0], tl[1], tl[2]), tq, Vector3.one * (float)tl[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (an.TongueOn)
             {
                 var tg = an.TongueAt;
                 var gq = Quaternion.AngleAxis(-(float)tg[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)tg[4] * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(atrTongueMesh, Matrix4x4.TRS(LandView.ToWorld(tg[0], tg[1], tg[2]), gq, new Vector3((float)tg[5], (float)tg[5], (float)tg[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(atrTongueMesh, Matrix4x4.TRS(LandView.ToWorld(tg[0], tg[1], tg[2]), gq, new Vector3((float)tg[5], (float)tg[5], (float)tg[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             int ns = 0;
             for (int k = 0; k < 3; k++)
@@ -3971,10 +3971,10 @@ namespace TerraMir
                 atrMM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
                 if (an.ScarOn[k]) atrSM[ns++] = ArmPose(an.ScarAt[k]);
             }
-            Graphics.DrawMeshInstanced(atrMoundMesh, 0, mat, atrMM, 3, null, ShadowCastingMode.Off, true);
-            if (ns > 0) Graphics.DrawMeshInstanced(atrScarMesh, 0, mat, atrSM, ns, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(atrMoundMesh, 0, mat, atrMM, 3, null, ShadowCastingMode.Off, true);
+            if (ns > 0) Draws.Instanced(atrScarMesh, 0, mat, atrSM, ns, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < an.NBug; k++) atrGM[k] = ArmPose(an.BugAt[k]);
-            if (an.NBug > 0) Graphics.DrawMeshInstanced(atrBugMesh, 0, mat, atrGM, an.NBug, null, ShadowCastingMode.Off, true);
+            if (an.NBug > 0) Draws.Instanced(atrBugMesh, 0, mat, atrGM, an.NBug, null, ShadowCastingMode.Off, true);
         }
 
         // updateIbs396's drawing (z mirrored: turned about y and x the other way, about z as it is): each ibis standing (its body
@@ -4002,10 +4002,10 @@ namespace TerraMir
                 ibsNM[k] = ArmPose(ib.NeckAt[k]);
                 ibsHM[k] = ArmPose(ib.HeadAt[k]);
             }
-            if (ns > 0) Graphics.DrawMeshInstanced(ibsMesh, 0, mat, ibsBM, ns, null, ShadowCastingMode.Off, true);
-            if (nf > 0) Graphics.DrawMeshInstanced(ibsFlyMesh, 0, mat, ibsFM, nf, null, ShadowCastingMode.Off, true);
-            if (nw > 0) Graphics.DrawMeshInstanced(ibsWingMesh, 0, mat, ibsWM, nw, null, ShadowCastingMode.Off, true);
-            if (n > 0) { Graphics.DrawMeshInstanced(ibsNeckMesh, 0, mat, ibsNM, n, null, ShadowCastingMode.Off, true); Graphics.DrawMeshInstanced(ibsHeadMesh, 0, mat, ibsHM, n, null, ShadowCastingMode.Off, true); }
+            if (ns > 0) Draws.Instanced(ibsMesh, 0, mat, ibsBM, ns, null, ShadowCastingMode.Off, true);
+            if (nf > 0) Draws.Instanced(ibsFlyMesh, 0, mat, ibsFM, nf, null, ShadowCastingMode.Off, true);
+            if (nw > 0) Draws.Instanced(ibsWingMesh, 0, mat, ibsWM, nw, null, ShadowCastingMode.Off, true);
+            if (n > 0) { Draws.Instanced(ibsNeckMesh, 0, mat, ibsNM, n, null, ShadowCastingMode.Off, true); Draws.Instanced(ibsHeadMesh, 0, mat, ibsHM, n, null, ShadowCastingMode.Off, true); }
         }
 
         // updateTcn397's drawing (z mirrored: turned about y and x the other way, about z as it is): each toucan's body (pitched
@@ -4030,10 +4030,10 @@ namespace TerraMir
                     }
                 if (tu.BerOn[k]) { var o = tu.BerAt[k]; tcnRM[nr++] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
             }
-            Graphics.DrawMeshInstanced(tcnMesh, 0, mat, tcnBM, n, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(tcnHeadMesh, 0, mat, tcnHM, n, null, ShadowCastingMode.Off, true);
-            if (nw > 0) Graphics.DrawMeshInstanced(tcnWingMesh, 0, mat, tcnWM, nw, null, ShadowCastingMode.Off, true);
-            if (nr > 0) Graphics.DrawMeshInstanced(tcnBerryMesh, 0, mat, tcnRM, nr, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(tcnMesh, 0, mat, tcnBM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(tcnHeadMesh, 0, mat, tcnHM, n, null, ShadowCastingMode.Off, true);
+            if (nw > 0) Draws.Instanced(tcnWingMesh, 0, mat, tcnWM, nw, null, ShadowCastingMode.Off, true);
+            if (nr > 0) Draws.Instanced(tcnBerryMesh, 0, mat, tcnRM, nr, null, ShadowCastingMode.Off, true);
         }
 
         // updateKpc398's drawing (z mirrored: turned about y and x the other way, about z as it is): each monkey's body and head, its
@@ -4059,16 +4059,16 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(kpcMesh, 0, mat, kpcBM, n, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(kpcHeadMesh, 0, mat, kpcHM, n, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(kpcArmMesh, 0, mat, kpcAM, n * 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kpcMesh, 0, mat, kpcBM, n, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kpcHeadMesh, 0, mat, kpcHM, n, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kpcArmMesh, 0, mat, kpcAM, n * 2, null, ShadowCastingMode.Off, true);
             }
-            if (ns > 0) Graphics.DrawMeshInstanced(kpcStoneMesh, 0, mat, kpcSM, ns, null, ShadowCastingMode.Off, true);
+            if (ns > 0) Draws.Instanced(kpcStoneMesh, 0, mat, kpcSM, ns, null, ShadowCastingMode.Off, true);
             var a = kc.AnvAt;
-            Graphics.DrawMesh(kpcAnvilMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (kc.NutOn) { var u = kc.NutAt; Graphics.DrawMesh(kpcNutMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); }
+            Draws.One(kpcAnvilMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kc.NutOn) { var u = kc.NutAt; Draws.One(kpcNutMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); }
             for (int k = 0; k < kc.NShell; k++) kpcLM[k] = ArmPose(kc.ShellAt[k]);
-            if (kc.NShell > 0) Graphics.DrawMeshInstanced(kpcShellMesh, 0, mat, kpcLM, kc.NShell, null, ShadowCastingMode.Off, true);
+            if (kc.NShell > 0) Draws.Instanced(kpcShellMesh, 0, mat, kpcLM, kc.NShell, null, ShadowCastingMode.Off, true);
         }
 
         // updateTpr399's drawing (z mirrored: turned about y and x the other way): the mother (dipping as she ducks) and the striped
@@ -4079,12 +4079,12 @@ namespace TerraMir
             if (tp == null || tprMesh == null || tprCalfMesh == null || tprLegMesh == null || tprDropMesh == null) return;
             tp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!tp.Shown) return;
-            Graphics.DrawMesh(tprMesh, ArmPose(tp.BodyAt[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(tprCalfMesh, ArmPose(tp.BodyAt[1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(tprMesh, ArmPose(tp.BodyAt[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(tprCalfMesh, ArmPose(tp.BodyAt[1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 8; k++) tprLM[k] = ArmPose(tp.LegAt[k]);
-            Graphics.DrawMeshInstanced(tprLegMesh, 0, mat, tprLM, 8, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(tprLegMesh, 0, mat, tprLM, 8, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < tp.NDrop; k++) tprDM[k] = ArmPose(tp.DropAt[k]);
-            if (tp.NDrop > 0) Graphics.DrawMeshInstanced(tprDropMesh, 0, mat, tprDM, tp.NDrop, null, ShadowCastingMode.Off, true);
+            if (tp.NDrop > 0) Draws.Instanced(tprDropMesh, 0, mat, tprDM, tp.NDrop, null, ShadowCastingMode.Off, true);
         }
 
         // updateNsh400's drawing (z mirrored: turned about y and x the other way, about z as it is): the five coatis in single file,
@@ -4103,13 +4103,13 @@ namespace TerraMir
                 nshTM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)a[6]);
             }
-            Graphics.DrawMeshInstanced(nshMesh, 0, mat, nshBM, Coatis.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(nshHeadMesh, 0, mat, nshHM, Coatis.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(nshTailMesh, 0, mat, nshTM, Coatis.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(nshMesh, 0, mat, nshBM, Coatis.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(nshHeadMesh, 0, mat, nshHM, Coatis.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(nshTailMesh, 0, mat, nshTM, Coatis.N, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 4 * Coatis.N; k++) nshLM[k] = ArmPose(ns.LegAt[k]);
-            Graphics.DrawMeshInstanced(nshLegMesh, 0, mat, nshLM, 4 * Coatis.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(nshLegMesh, 0, mat, nshLM, 4 * Coatis.N, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ns.NBit; k++) nshXM[k] = ArmPose(ns.BitAt[k]);
-            if (ns.NBit > 0) Graphics.DrawMeshInstanced(nshBitMesh, 0, mat, nshXM, ns.NBit, null, ShadowCastingMode.Off, true);
+            if (ns.NBit > 0) Draws.Instanced(nshBitMesh, 0, mat, nshXM, ns.NBit, null, ShadowCastingMode.Off, true);
         }
 
         // [x, y, z, turn about y, then about x, then about z, size] (YXZ), z mirrored: turned about y and x the other way, about z as it is
@@ -4124,11 +4124,11 @@ namespace TerraMir
             if (ip == null || ipeFlowerMesh == null || ipePetalMesh == null || ipeCarpetMesh == null) return;
             ip.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < ip.NFlower; k++) ipeFM[k] = YxzPose(ip.FlowerAt[k]);
-            if (ip.NFlower > 0) Graphics.DrawMeshInstanced(ipeFlowerMesh, 0, mat, ipeFM, ip.NFlower, null, ShadowCastingMode.Off, true);
+            if (ip.NFlower > 0) Draws.Instanced(ipeFlowerMesh, 0, mat, ipeFM, ip.NFlower, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ip.NPetal; k++) ipePM[k] = YxzPose(ip.PetalAt[k]);
-            if (ip.NPetal > 0) Graphics.DrawMeshInstanced(ipePetalMesh, 0, mat, ipePM, ip.NPetal, null, ShadowCastingMode.Off, true);
+            if (ip.NPetal > 0) Draws.Instanced(ipePetalMesh, 0, mat, ipePM, ip.NPetal, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ip.NCarpet; k++) ipeCM[k] = YxzPose(ip.CarpetAt[k]);
-            if (ip.NCarpet > 0) Graphics.DrawMeshInstanced(ipeCarpetMesh, 0, mat, ipeCM, ip.NCarpet, null, ShadowCastingMode.Off, true);
+            if (ip.NCarpet > 0) Draws.Instanced(ipeCarpetMesh, 0, mat, ipeCM, ip.NCarpet, null, ShadowCastingMode.Off, true);
         }
 
         // updateJgr402's drawing (z mirrored: turned about y and x the other way, about z as it is): the spotted body crouching and
@@ -4140,13 +4140,13 @@ namespace TerraMir
             if (jg == null || jgrMesh == null || jgrHeadMesh == null || jgrTailMesh == null || jgrLegMesh == null || jgrDropMesh == null) return;
             jg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!jg.Shown) return;
-            Graphics.DrawMesh(jgrMesh, ArmPose(jg.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(jgrHeadMesh, YxzPose(jg.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(jgrTailMesh, ArmPose(jg.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(jgrMesh, ArmPose(jg.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(jgrHeadMesh, YxzPose(jg.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(jgrTailMesh, ArmPose(jg.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 4; k++) jgrLM[k] = ArmPose(jg.LegAt[k]);
-            Graphics.DrawMeshInstanced(jgrLegMesh, 0, mat, jgrLM, 4, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(jgrLegMesh, 0, mat, jgrLM, 4, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < jg.NDrop; k++) jgrDM[k] = ArmPose(jg.DropAt[k]);
-            if (jg.NDrop > 0) Graphics.DrawMeshInstanced(jgrDropMesh, 0, mat, jgrDM, jg.NDrop, null, ShadowCastingMode.Off, true);
+            if (jg.NDrop > 0) Draws.Instanced(jgrDropMesh, 0, mat, jgrDM, jg.NDrop, null, ShadowCastingMode.Off, true);
         }
 
         // updateLct403's drawing (z mirrored: turned about y and x the other way, about z as it is): the sandy nest mound, the cleared
@@ -4158,17 +4158,17 @@ namespace TerraMir
             if (la == null || lctNestMesh == null || lctStripMesh == null || lctAntMesh == null || lctLeafMesh == null) return;
             la.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!la.Shown) return;
-            Graphics.DrawMesh(lctNestMesh, ArmPose(la.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lctNestMesh, ArmPose(la.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < LeafcutterAnts.STRIP; k++)
             {
                 var s = la.StripAt[k];
                 lctSM[k] = Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)s[4], 1, (float)s[5]));
             }
-            Graphics.DrawMeshInstanced(lctStripMesh, 0, mat, lctSM, LeafcutterAnts.STRIP, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lctStripMesh, 0, mat, lctSM, LeafcutterAnts.STRIP, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < LeafcutterAnts.ANTS; k++) lctAM[k] = ArmPose(la.AntAt[k]);
-            Graphics.DrawMeshInstanced(lctAntMesh, 0, mat, lctAM, LeafcutterAnts.ANTS, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lctAntMesh, 0, mat, lctAM, LeafcutterAnts.ANTS, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < la.NLeaf; k++) lctLM[k] = YxzPose(la.LeafAt[k]);
-            if (la.NLeaf > 0) Graphics.DrawMeshInstanced(lctLeafMesh, 0, mat, lctLM, la.NLeaf, null, ShadowCastingMode.Off, true);
+            if (la.NLeaf > 0) Draws.Instanced(lctLeafMesh, 0, mat, lctLM, la.NLeaf, null, ShadowCastingMode.Off, true);
         }
 
         // updateMcw404's drawing (z mirrored: turned about y and x the other way, about z as it is): the scarlet macaws, clinging to
@@ -4182,13 +4182,13 @@ namespace TerraMir
             for (int k = 0; k < mc.NBird; k++) { mcwBM[k] = ArmPose(mc.BodyAt[k]); mcwFM[k] = ArmPose(mc.FoldAt[k]); mcwRM[k] = YxzPose(mc.WingRAt[k]); mcwLM[k] = YxzPose(mc.WingLAt[k]); }
             if (mc.NBird > 0)
             {
-                Graphics.DrawMeshInstanced(mcwMesh, 0, mat, mcwBM, mc.NBird, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(mcwFoldMesh, 0, mat, mcwFM, mc.NBird, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(mcwWRMesh, 0, mat, mcwRM, mc.NBird, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(mcwWLMesh, 0, mat, mcwLM, mc.NBird, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(mcwMesh, 0, mat, mcwBM, mc.NBird, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(mcwFoldMesh, 0, mat, mcwFM, mc.NBird, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(mcwWRMesh, 0, mat, mcwRM, mc.NBird, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(mcwWLMesh, 0, mat, mcwLM, mc.NBird, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < mc.NCrumb; k++) mcwCM[k] = ArmPose(mc.CrumbAt[k]);
-            if (mc.NCrumb > 0) Graphics.DrawMeshInstanced(mcwCrumbMesh, 0, mat, mcwCM, mc.NCrumb, null, ShadowCastingMode.Off, true);
+            if (mc.NCrumb > 0) Draws.Instanced(mcwCrumbMesh, 0, mat, mcwCM, mc.NCrumb, null, ShadowCastingMode.Off, true);
         }
 
         // updateHwl405's drawing (z mirrored: turned about y and x the other way, about z as it is): the four howlers on the two
@@ -4200,10 +4200,10 @@ namespace TerraMir
             hw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (hw.NDrawn == 0) return;
             for (int k = 0; k < hw.NDrawn; k++) { hwlBM[k] = ArmPose(hw.BodyAt[k]); hwlHM[k] = ArmPose(hw.HeadAt[k]); hwlJM[k] = ArmPose(hw.JawAt[k]); hwlTM[k] = YxzPose(hw.TailAt[k]); }
-            Graphics.DrawMeshInstanced(hwlMesh, 0, mat, hwlBM, hw.NDrawn, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(hwlHeadMesh, 0, mat, hwlHM, hw.NDrawn, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(hwlJawMesh, 0, mat, hwlJM, hw.NDrawn, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(hwlTailMesh, 0, mat, hwlTM, hw.NDrawn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hwlMesh, 0, mat, hwlBM, hw.NDrawn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hwlHeadMesh, 0, mat, hwlHM, hw.NDrawn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hwlJawMesh, 0, mat, hwlJM, hw.NDrawn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hwlTailMesh, 0, mat, hwlTM, hw.NDrawn, null, ShadowCastingMode.Off, true);
         }
 
         // updateBto406's drawing (z mirrored): the mother and calf while up, nose up then down, and the puffs of spray. No shadows cast,
@@ -4214,9 +4214,9 @@ namespace TerraMir
             if (bt == null || btoMesh == null || btoPuffMesh == null) return;
             bt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < bt.NBody; k++) btoBM[k] = ArmPose(bt.BodyAt[k]);
-            if (bt.NBody > 0) Graphics.DrawMeshInstanced(btoMesh, 0, mat, btoBM, bt.NBody, null, ShadowCastingMode.Off, true);
+            if (bt.NBody > 0) Draws.Instanced(btoMesh, 0, mat, btoBM, bt.NBody, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bt.NPuff; k++) btoPM[k] = ArmPose(bt.PuffAt[k]);
-            if (bt.NPuff > 0) Graphics.DrawMeshInstanced(btoPuffMesh, 0, btoPuffMat != null ? btoPuffMat : mat, btoPM, bt.NPuff, null, ShadowCastingMode.Off, false);
+            if (bt.NPuff > 0) Draws.Instanced(btoPuffMesh, 0, btoPuffMat != null ? btoPuffMat : mat, btoPM, bt.NPuff, null, ShadowCastingMode.Off, false);
         }
 
         // updateSlv407's drawing (z mirrored): the body (turned, pitched onto the trunk, swaying), the head turned toward the view
@@ -4227,9 +4227,9 @@ namespace TerraMir
             if (sl == null || slvMesh == null || slvHeadMesh == null || slvBranchMesh == null) return;
             sl.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sl.Shown) return;
-            Graphics.DrawMesh(slvMesh, YxzPose(sl.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(slvHeadMesh, ArmPose(sl.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(slvBranchMesh, ArmPose(sl.BranchAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(slvMesh, YxzPose(sl.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(slvHeadMesh, ArmPose(sl.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(slvBranchMesh, ArmPose(sl.BranchAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSyc408's drawing (z mirrored): the three mounds, the owls' bodies bowing and heads turning, the wings flapping on a hop.
@@ -4241,11 +4241,11 @@ namespace TerraMir
             sy.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (sy.NMound == 0) return;
             for (int k = 0; k < sy.NMound; k++) sycMM[k] = ArmPose(sy.MoundAt[k]);
-            Graphics.DrawMeshInstanced(sycMoundMesh, 0, mat, sycMM, sy.NMound, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(sycMoundMesh, 0, mat, sycMM, sy.NMound, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < sy.NBody; k++) { sycBM[k] = ArmPose(sy.BodyAt[k]); sycHM[k] = ArmPose(sy.HeadAt[k]); }
-            if (sy.NBody > 0) { Graphics.DrawMeshInstanced(sycMesh, 0, mat, sycBM, sy.NBody, null, ShadowCastingMode.Off, true); Graphics.DrawMeshInstanced(sycHeadMesh, 0, mat, sycHM, sy.NBody, null, ShadowCastingMode.Off, true); }
+            if (sy.NBody > 0) { Draws.Instanced(sycMesh, 0, mat, sycBM, sy.NBody, null, ShadowCastingMode.Off, true); Draws.Instanced(sycHeadMesh, 0, mat, sycHM, sy.NBody, null, ShadowCastingMode.Off, true); }
             for (int k = 0; k < sy.NWing; k++) sycWM[k] = YxzPose(sy.WingAt[k]);
-            if (sy.NWing > 0) Graphics.DrawMeshInstanced(sycWingMesh, 0, mat, sycWM, sy.NWing, null, ShadowCastingMode.Off, true);
+            if (sy.NWing > 0) Draws.Instanced(sycWingMesh, 0, mat, sycWM, sy.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateHpy409's drawing (z mirrored): the nest, the chick with its head and begging wings, and the parent with its head and
@@ -4256,16 +4256,16 @@ namespace TerraMir
             if (hp == null || hpyNestMesh == null || hpyMesh == null || hpyHeadMesh == null || hpyWingMesh == null || hpyChickMesh == null || hpyChickHeadMesh == null || hpyChickWingMesh == null) return;
             hp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!hp.NestShown) return;
-            Graphics.DrawMesh(hpyNestMesh, ArmPose(hp.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(hpyChickMesh, ArmPose(hp.ChickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(hpyChickHeadMesh, ArmPose(hp.ChickHeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hpyNestMesh, ArmPose(hp.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hpyChickMesh, ArmPose(hp.ChickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hpyChickHeadMesh, ArmPose(hp.ChickHeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hp.NChickWing; k++) hpyCWM[k] = YxzPose(hp.ChickWingAt[k]);
-            if (hp.NChickWing > 0) Graphics.DrawMeshInstanced(hpyChickWingMesh, 0, mat, hpyCWM, hp.NChickWing, null, ShadowCastingMode.Off, true);
+            if (hp.NChickWing > 0) Draws.Instanced(hpyChickWingMesh, 0, mat, hpyCWM, hp.NChickWing, null, ShadowCastingMode.Off, true);
             if (!hp.Shown) return;
-            Graphics.DrawMesh(hpyMesh, ArmPose(hp.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(hpyHeadMesh, ArmPose(hp.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hpyMesh, ArmPose(hp.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hpyHeadMesh, ArmPose(hp.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hp.NWing; k++) hpyWM[k] = YxzPose(hp.WingAt[k]);
-            if (hp.NWing > 0) Graphics.DrawMeshInstanced(hpyWingMesh, 0, mat, hpyWM, hp.NWing, null, ShadowCastingMode.Off, true);
+            if (hp.NWing > 0) Draws.Instanced(hpyWingMesh, 0, mat, hpyWM, hp.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateVlk412's drawing: the puffs a little flat, each in its grey (linear, SmoothTint), and at dusk the orange glow in the
@@ -4284,13 +4284,13 @@ namespace TerraMir
                     vlkC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], 1);
                 }
                 vlkProps.Clear(); vlkProps.SetVectorArray(ColorId, vlkC);
-                Graphics.DrawMeshInstanced(vlkPuffMesh, 0, mzvMat, vlkM, vl.NPuff, vlkProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(vlkPuffMesh, 0, mzvMat, vlkM, vl.NPuff, vlkProps, ShadowCastingMode.Off, false);
             }
             if (vl.GlowShown && vlkGlowMat != null)
             {
                 var g = vl.GlowAt; var gc = Lin(SmokingHill.GLOW);
                 vlkGProps.Clear(); vlkGProps.SetVector(ColorId, new Vector4(gc.r, gc.g, gc.b, (float)vl.GlowA));
-                Graphics.DrawMesh(vlkGlowMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[5])), vlkGlowMat, 0, null, 0, vlkGProps, ShadowCastingMode.Off, false);
+                Draws.One(vlkGlowMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[5])), vlkGlowMat, 0, null, 0, vlkGProps, ShadowCastingMode.Off, false);
             }
         }
 
@@ -4307,12 +4307,12 @@ namespace TerraMir
                     int n = kr.NCoral[kd]; if (n == 0) continue;
                     for (int k = 0; k < n; k++) { krlM[k] = ArmPose(kr.CoralAt[kd][k]); var c = Lin(kr.CoralCol[kd][k]); krlC[k] = new Vector4(c.r, c.g, c.b, 1); }
                     krlProps.Clear(); krlProps.SetVectorArray(ColorId, krlC);
-                    Graphics.DrawMeshInstanced(krlMeshes[kd], 0, mzvMat, krlM, n, krlProps, ShadowCastingMode.Off, true);
+                    Draws.Instanced(krlMeshes[kd], 0, mzvMat, krlM, n, krlProps, ShadowCastingMode.Off, true);
                 }
             if (kr.NFish == 0) return;
             for (int k = 0; k < kr.NFish; k++) { krlFM[k] = ArmPose(kr.FishAt[k]); var c = Lin(kr.FishCol[k]); krlFC[k] = new Vector4(c.r, c.g, c.b, 1); }
             krlFProps.Clear(); krlFProps.SetVectorArray(ColorId, krlFC);
-            Graphics.DrawMeshInstanced(krlFishMesh, 0, mzvMat, krlFM, kr.NFish, krlFProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(krlFishMesh, 0, mzvMat, krlFM, kr.NFish, krlFProps, ShadowCastingMode.Off, true);
         }
 
         // updateTkl414's drawing (z mirrored: turned about y the other way): the pool (matFlat, its own colours), the steam's puffs
@@ -4325,17 +4325,17 @@ namespace TerraMir
             if (tk.PoolShown)
             {
                 var o = tk.PoolAt;
-                Graphics.DrawMesh(tklPoolMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(tklPoolMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (tk.NPuff > 0)
             {
                 for (int k = 0; k < tk.NPuff; k++) { var o = tk.PuffAt[k]; tklSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
-                Graphics.DrawMeshInstanced(tklSteamMesh, 0, tklSteamMat != null ? tklSteamMat : mat, tklSM, tk.NPuff, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tklSteamMesh, 0, tklSteamMat != null ? tklSteamMat : mat, tklSM, tk.NPuff, null, ShadowCastingMode.Off, false);
             }
             if (tk.NBubble > 0)
             {
                 for (int k = 0; k < tk.NBubble; k++) { var o = tk.BubbleAt[k]; tklBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
-                Graphics.DrawMeshInstanced(tklBubbleMesh, 0, tklBubbleMat != null ? tklBubbleMat : mat, tklBM, tk.NBubble, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tklBubbleMesh, 0, tklBubbleMat != null ? tklBubbleMat : mat, tklBM, tk.NBubble, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -4350,12 +4350,12 @@ namespace TerraMir
             {
                 for (int k = 0; k < ot.NShell; k++) { otsSM[k] = YxzPose(ot.ShellAt[k]); var c = Lin(ot.ShellCol[k]); otsC[k] = new Vector4(c.r, c.g, c.b, 1); }
                 otsProps.Clear(); otsProps.SetVectorArray(ColorId, otsC);
-                Graphics.DrawMeshInstanced(otsShellMesh, 0, mzvMat, otsSM, ot.NShell, otsProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(otsShellMesh, 0, mzvMat, otsSM, ot.NShell, otsProps, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ot.NBody; k++) otsBM[k] = ArmPose(ot.BodyAt[k]);
-            if (ot.NBody > 0) Graphics.DrawMeshInstanced(otsBodyMesh, 0, mat, otsBM, ot.NBody, null, ShadowCastingMode.Off, true);
+            if (ot.NBody > 0) Draws.Instanced(otsBodyMesh, 0, mat, otsBM, ot.NBody, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ot.NTail; k++) otsTM[k] = ArmPose(ot.TailAt[k]);
-            if (ot.NTail > 0) Graphics.DrawMeshInstanced(otsTailMesh, 0, mat, otsTM, ot.NTail, null, ShadowCastingMode.Off, true);
+            if (ot.NTail > 0) Draws.Instanced(otsTailMesh, 0, mat, otsTM, ot.NTail, null, ShadowCastingMode.Off, true);
         }
 
         // updateLvr416's drawing (z mirrored: turned about y and x the other way): the dark crust ribbons (SmoothTint), the glowing
@@ -4374,14 +4374,14 @@ namespace TerraMir
                 lvrGM[k] = SegPose(lv.GlowAt[k]); var g = lv.GlowCol[k]; lvrGC[k] = new Vector4((float)g[0], (float)g[1], (float)g[2], ga);
             }
             lvrCProps.Clear(); lvrCProps.SetVectorArray(ColorId, lvrCC);
-            Graphics.DrawMeshInstanced(lvrCrustMesh, 0, mzvMat, lvrCM, lv.NSeg, lvrCProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(lvrCrustMesh, 0, mzvMat, lvrCM, lv.NSeg, lvrCProps, ShadowCastingMode.Off, true);
             if (lvrGlowMat != null)
             {
                 lvrGProps.Clear(); lvrGProps.SetVectorArray(ColorId, lvrGC);
-                Graphics.DrawMeshInstanced(lvrGlowMesh, 0, lvrGlowMat, lvrGM, lv.NSeg, lvrGProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(lvrGlowMesh, 0, lvrGlowMat, lvrGM, lv.NSeg, lvrGProps, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < lv.NSpark; k++) { var o = lv.SparkAt[k]; lvrSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[4], (float)o[5])); }
-            if (lv.NSpark > 0) Graphics.DrawMeshInstanced(lvrSparkMesh, 0, lvrSparkMat != null ? lvrSparkMat : mat, lvrSM, lv.NSpark, null, ShadowCastingMode.Off, false);
+            if (lv.NSpark > 0) Draws.Instanced(lvrSparkMesh, 0, lvrSparkMat != null ? lvrSparkMat : mat, lvrSM, lv.NSpark, null, ShadowCastingMode.Off, false);
         }
 
         // [x, y, z, turn about y, then about x, width, height, length] (YXZ), z mirrored: turned about y and x the other way
@@ -4396,19 +4396,19 @@ namespace TerraMir
             if (ch == null || chmBranchMesh == null || chmBodyMesh == null || chmEyeMesh == null || chmPupilMesh == null || chmFlyMesh == null || chmTongueMesh == null || mzvMat == null) return;
             ch.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ch.Shown) return;
-            Graphics.DrawMesh(chmBranchMesh, ArmPose(ch.BranchAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(chmBranchMesh, ArmPose(ch.BranchAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var bc = ch.BodyCol; chmProps.Clear(); chmProps.SetVector(ColorId, new Vector4((float)bc[0], (float)bc[1], (float)bc[2], 1));
-            Graphics.DrawMesh(chmBodyMesh, ArmPose(ch.BodyAt), mzvMat, 0, null, 0, chmProps, ShadowCastingMode.Off, true);
+            Draws.One(chmBodyMesh, ArmPose(ch.BodyAt), mzvMat, 0, null, 0, chmProps, ShadowCastingMode.Off, true);
             for (int e = 0; e < 2; e++)
             {
-                var o = ch.EyeAt[e]; Graphics.DrawMesh(chmEyeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                var u = ch.PupilAt[e]; Graphics.DrawMesh(chmPupilMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), chmPupilMat != null ? chmPupilMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                var o = ch.EyeAt[e]; Draws.One(chmEyeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                var u = ch.PupilAt[e]; Draws.One(chmPupilMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), chmPupilMat != null ? chmPupilMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
-            if (ch.FlyShown) Graphics.DrawMesh(chmFlyMesh, SegPose(ch.FlyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ch.FlyShown) Draws.One(chmFlyMesh, SegPose(ch.FlyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ch.TongueShown)
             {
                 var g = ch.TongueAt;
-                Graphics.DrawMesh(chmTongueMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.FromToRotation(Vector3.up, new Vector3((float)g[3], (float)g[4], -(float)g[5])),
+                Draws.One(chmTongueMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.FromToRotation(Vector3.up, new Vector3((float)g[3], (float)g[4], -(float)g[5])),
                     new Vector3((float)g[6], (float)g[7], (float)g[8])), chmTongueMat != null ? chmTongueMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -4421,9 +4421,9 @@ namespace TerraMir
             if (ak == null || aklBodyMesh == null || aklTailMesh == null || aklWakeMesh == null) return;
             ak.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ak.Shown) return;
-            Graphics.DrawMesh(aklBodyMesh, ArmPose(ak.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(aklTailMesh, ArmPose(ak.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (ak.WakeShown) Graphics.DrawMesh(aklWakeMesh, SegPose(ak.WakeAt), aklWakeMat != null ? aklWakeMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(aklBodyMesh, ArmPose(ak.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(aklTailMesh, ArmPose(ak.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ak.WakeShown) Draws.One(aklWakeMesh, SegPose(ak.WakeAt), aklWakeMat != null ? aklWakeMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateVlm419's drawing (z mirrored): each stroke a thin box turned from straight up along it, and the flash ball at the
@@ -4439,12 +4439,12 @@ namespace TerraMir
                 var g = hl.SegAt[k];
                 vlmM[k] = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.FromToRotation(Vector3.up, new Vector3((float)g[3], (float)g[4], -(float)g[5])), new Vector3((float)g[6], (float)g[7], (float)g[8]));
             }
-            if (hl.NSeg > 0) Graphics.DrawMeshInstanced(vlmSegMesh, 0, vlmSegMat != null ? vlmSegMat : mat, vlmM, hl.NSeg, null, ShadowCastingMode.Off, false);
+            if (hl.NSeg > 0) Draws.Instanced(vlmSegMesh, 0, vlmSegMat != null ? vlmSegMat : mat, vlmM, hl.NSeg, null, ShadowCastingMode.Off, false);
             if (hl.FlashShown && vlmFlashMat != null)
             {
                 var f = hl.FlashAt; var fc = Lin(HillLightning.FLASH); float a = 1 - Mathf.Sqrt(1 - Mathf.Clamp01((float)hl.FlashA));
                 vlmProps.Clear(); vlmProps.SetVector(ColorId, new Vector4(fc.r, fc.g, fc.b, a));
-                Graphics.DrawMesh(vlmFlashMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.identity, Vector3.one * (float)f[3]), vlmFlashMat, 0, null, 0, vlmProps, ShadowCastingMode.Off, false);
+                Draws.One(vlmFlashMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.identity, Vector3.one * (float)f[3]), vlmFlashMat, 0, null, 0, vlmProps, ShadowCastingMode.Off, false);
             }
         }
 
@@ -4459,24 +4459,24 @@ namespace TerraMir
             int n = gm.NMush;
             if (n == 0) return;
             for (int k = 0; k < n; k++) glmM[k] = YxzPose(gm.MushAt[k]);
-            Graphics.DrawMeshInstanced(glmStemMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(glmCapMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(glmStemMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(glmCapMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
             var lc = Lin(GlowMushrooms.GLOW);
             if (gm.GlowShown && glmGlowMat != null)
             {
                 glmProps.Clear(); glmProps.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.GlowA));
-                Graphics.DrawMeshInstanced(glmGlowMesh, 0, glmGlowMat, glmM, n, glmProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(glmGlowMesh, 0, glmGlowMat, glmM, n, glmProps, ShadowCastingMode.Off, false);
             }
             if (gm.RingShown && gm.NRing > 0 && glmRingMat != null)
             {
                 for (int k = 0; k < gm.NRing; k++) { var o = gm.RingAt[k]; glmRM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
                 glmRProps.Clear(); glmRProps.SetVector(ColorId, new Vector4(lc.r, lc.g, lc.b, (float)gm.RingA));
-                Graphics.DrawMeshInstanced(glmRingMesh, 0, glmRingMat, glmRM, gm.NRing, glmRProps, ShadowCastingMode.Off, false);
+                Draws.Instanced(glmRingMesh, 0, glmRingMat, glmRM, gm.NRing, glmRProps, ShadowCastingMode.Off, false);
             }
             if (gm.NSpore > 0)
             {
                 for (int k = 0; k < gm.NSpore; k++) { var o = gm.SporeAt[k]; glmDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-                Graphics.DrawMeshInstanced(glmSporeMesh, 0, glmSporeMat != null ? glmSporeMat : mat, glmDM, gm.NSpore, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(glmSporeMesh, 0, glmSporeMat != null ? glmSporeMat : mat, glmDM, gm.NSpore, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -4488,8 +4488,8 @@ namespace TerraMir
             if (pf == null || fguBodyMesh == null || fguSpikesMesh == null) return;
             pf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!pf.Shown) return;
-            Graphics.DrawMesh(fguBodyMesh, SegPose(pf.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (pf.SpikesShown) Graphics.DrawMesh(fguSpikesMesh, SegPose(pf.SpikesAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(fguBodyMesh, SegPose(pf.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (pf.SpikesShown) Draws.One(fguSpikesMesh, SegPose(pf.SpikesAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateBgm422's drawing (z mirrored: turned about y the other way, the head's hinge about z as it is): the hippo's body, its
@@ -4502,11 +4502,11 @@ namespace TerraMir
             bg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bg.Shown) return;
             var body = ArmPose(bg.BodyAt); var hinge = new Vector3(.24f, .02f, 0);
-            Graphics.DrawMesh(bgmBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(bgmHeadMesh, body * Matrix4x4.TRS(hinge, Quaternion.AngleAxis((float)bg.A * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(bgmJawMesh, body * Matrix4x4.TRS(hinge, Quaternion.AngleAxis(-(float)bg.B * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bgmBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bgmHeadMesh, body * Matrix4x4.TRS(hinge, Quaternion.AngleAxis((float)bg.A * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bgmJawMesh, body * Matrix4x4.TRS(hinge, Quaternion.AngleAxis(-(float)bg.B * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bg.NDrop; k++) { var o = bg.DropAt[k]; bgmDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (bg.NDrop > 0) Graphics.DrawMeshInstanced(bgmDropMesh, 0, bgmDropMat != null ? bgmDropMat : mat, bgmDM, bg.NDrop, null, ShadowCastingMode.Off, false);
+            if (bg.NDrop > 0) Draws.Instanced(bgmDropMesh, 0, bgmDropMat != null ? bgmDropMat : mat, bgmDM, bg.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateMrn423's drawing (z mirrored: turned about y the other way, the head's tilt and the jaw's hinge about z as they are):
@@ -4518,18 +4518,18 @@ namespace TerraMir
             if (mr == null || mrnRockMesh == null || mrnNeckMesh == null || mrnHeadMesh == null || mrnJawMesh == null || mzvMat == null) return;
             mr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!mr.Shown) return;
-            Graphics.DrawMesh(mrnRockMesh, ArmPose(mr.RockAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(mrnRockMesh, ArmPose(mr.RockAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mr.NSeg > 0)
             {
                 for (int k = 0; k < mr.NSeg; k++) { mrnNM[k] = SegPose(mr.NeckAt[k]); var c = Lin(MorayEel.COL[k]); mrnNC[k] = new Vector4(c.r, c.g, c.b, 1); }
                 mrnProps.Clear(); mrnProps.SetVectorArray(ColorId, mrnNC);
-                Graphics.DrawMeshInstanced(mrnNeckMesh, 0, mzvMat, mrnNM, mr.NSeg, mrnProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(mrnNeckMesh, 0, mzvMat, mrnNM, mr.NSeg, mrnProps, ShadowCastingMode.Off, true);
             }
             if (mr.HeadShown)
             {
                 var head = YxzPose(mr.HeadAt);
-                Graphics.DrawMesh(mrnHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(mrnJawMesh, head * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)mr.B * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(mrnHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(mrnJawMesh, head * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)mr.B * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -4546,14 +4546,14 @@ namespace TerraMir
             for (int a = 0; a < 2; a++)
             {
                 var body = YxzPose(el.BodyAt[a]);
-                Graphics.DrawMesh(eleBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                if (a == 0) Graphics.DrawMesh(eleTuskMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(eleBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (a == 0) Draws.One(eleTuskMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int sd = 1; sd >= -1; sd -= 2)
-                    Graphics.DrawMesh(eleEarMesh, body * Matrix4x4.TRS(new Vector3(.24f, .43f, -.12f * sd), Quaternion.AngleAxis(-sd * (.25f + (float)el.EarFl[a]) * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(eleEarMesh, body * Matrix4x4.TRS(new Vector3(.24f, .43f, -.12f * sd), Quaternion.AngleAxis(-sd * (.25f + (float)el.EarFl[a]) * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int q = 0; q < 4; q++)
                 {
                     var L = Elephants.LEGS[q];
-                    Graphics.DrawMesh(eleLegMesh, body * Matrix4x4.TRS(new Vector3((float)L[0], .24f, -(float)L[1]), Quaternion.AngleAxis((float)(L[2] * el.LegSw[a]) * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(eleLegMesh, body * Matrix4x4.TRS(new Vector3((float)L[0], .24f, -(float)L[1]), Quaternion.AngleAxis((float)(L[2] * el.LegSw[a]) * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
                 for (int i = 0; i < 7; i++)
                 {
@@ -4561,9 +4561,9 @@ namespace TerraMir
                     eleKM[a * 7 + i] = body * Matrix4x4.TRS(new Vector3((float)o[0], (float)o[1], 0), Quaternion.AngleAxis((float)o[2] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)o[3], (float)o[4], (float)o[4]));
                 }
             }
-            Graphics.DrawMeshInstanced(eleTrunkMesh, 0, mat, eleKM, 14, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(eleTrunkMesh, 0, mat, eleKM, 14, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < el.NDrop; k++) { var o = el.DropAt[k]; eleDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (el.NDrop > 0) Graphics.DrawMeshInstanced(eleDropMesh, 0, mat, eleDM, el.NDrop, null, ShadowCastingMode.Off, false);
+            if (el.NDrop > 0) Draws.Instanced(eleDropMesh, 0, mat, eleDM, el.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateZbr425's drawing (z mirrored: turned about y and the roll and tail's swish about x the other way, the head's turn, the
@@ -4591,12 +4591,12 @@ namespace TerraMir
                     zbrLM[n * 4 + q] = w * Matrix4x4.TRS(new Vector3((float)L[0], .25f, -(float)L[1]), Quaternion.AngleAxis((float)(L[2] * zb.LegSw[n]) * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
                 }
             }
-            Graphics.DrawMeshInstanced(zbrBodyMesh, 0, mat, zbrBM, zb.NShown, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(zbrHeadMesh, 0, mat, zbrHM, zb.NShown, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(zbrTailMesh, 0, mat, zbrTM, zb.NShown, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(zbrLegMesh, 0, mat, zbrLM, zb.NShown * 4, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(zbrBodyMesh, 0, mat, zbrBM, zb.NShown, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(zbrHeadMesh, 0, mat, zbrHM, zb.NShown, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(zbrTailMesh, 0, mat, zbrTM, zb.NShown, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(zbrLegMesh, 0, mat, zbrLM, zb.NShown * 4, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < zb.NDust; k++) { var d = zb.DustAt[k]; float sc = (float)d[3]; zbrDM[k] = Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, new Vector3(sc, sc * .7f, sc)); }
-            if (zb.NDust > 0) Graphics.DrawMeshInstanced(zbrDustMesh, 0, mat, zbrDM, zb.NDust, null, ShadowCastingMode.Off, false);
+            if (zb.NDust > 0) Draws.Instanced(zbrDustMesh, 0, mat, zbrDM, zb.NDust, null, ShadowCastingMode.Off, false);
         }
 
         // updateGrf426's drawing (z mirrored: turned about y the other way, the neck's lean and the legs' swing about z as they are,
@@ -4611,17 +4611,17 @@ namespace TerraMir
             for (int a = 0; a < 2; a++)
             {
                 var body = ArmPose(gf.BodyAt[a]);
-                Graphics.DrawMesh(grfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(grfNeckMesh, body * Matrix4x4.TRS(new Vector3(.16f, .74f, 0), Quaternion.AngleAxis((float)gf.NeckA[a] * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grfNeckMesh, body * Matrix4x4.TRS(new Vector3(.16f, .74f, 0), Quaternion.AngleAxis((float)gf.NeckA[a] * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int q = 0; q < 4; q++)
                 {
                     var L = Giraffes.LEGS[q];
                     grfLM[a * 4 + q] = body * Matrix4x4.TRS(new Vector3((float)L[0], (float)L[1], -(float)L[2]), Quaternion.AngleAxis((float)(L[3] * gf.LegSw[a]) * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
                 }
             }
-            Graphics.DrawMeshInstanced(grfLegMesh, 0, mat, grfLM, 8, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(grfLegMesh, 0, mat, grfLM, 8, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < gf.NLeaf; k++) grfFM[k] = ArmPose(gf.LeafAt[k]);
-            if (gf.NLeaf > 0) Graphics.DrawMeshInstanced(grfLeafMesh, 0, mat, grfFM, gf.NLeaf, null, ShadowCastingMode.Off, true);
+            if (gf.NLeaf > 0) Draws.Instanced(grfLeafMesh, 0, mat, grfFM, gf.NLeaf, null, ShadowCastingMode.Off, true);
         }
 
         // updateAmf427's drawing (z mirrored: turned about y the other way, the tentacles' tilt and the fish's roll about z as they
@@ -4634,15 +4634,15 @@ namespace TerraMir
             cf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cf.Shown) return;
             var b = cf.BodyAt;
-            Graphics.DrawMesh(amfColumnMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.identity, Vector3.one * (float)b[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(amfColumnMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.identity, Vector3.one * (float)b[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ClownFish.NT; k++)
             {
                 var o = cf.TentAt[k];
                 amfTM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)o[5], (float)o[6], (float)o[5]));
             }
-            Graphics.DrawMeshInstanced(amfTentacleMesh, 0, mat, amfTM, ClownFish.NT, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(amfTentacleMesh, 0, mat, amfTM, ClownFish.NT, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 2; k++) amfFM[k] = YxzPose(cf.FishAt[k]);
-            Graphics.DrawMeshInstanced(amfFishMesh, 0, mat, amfFM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(amfFishMesh, 0, mat, amfFM, 2, null, ShadowCastingMode.Off, true);
         }
 
         // updateSrk428's drawing (z mirrored: turned about y the other way, the lean about z as it is): the two burrow mounds, the
@@ -4654,11 +4654,11 @@ namespace TerraMir
             mk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!mk.Shown) return;
             for (int k = 0; k < 2; k++) { var o = mk.MoundAt[k]; srkMM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            Graphics.DrawMeshInstanced(srkMoundMesh, 0, mat, srkMM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(srkMoundMesh, 0, mat, srkMM, 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < mk.NShown; k++) srkKM[k] = YxzPose(mk.KatAt[k]);
-            if (mk.NShown > 0) Graphics.DrawMeshInstanced(srkBodyMesh, 0, mat, srkKM, mk.NShown, null, ShadowCastingMode.Off, true);
+            if (mk.NShown > 0) Draws.Instanced(srkBodyMesh, 0, mat, srkKM, mk.NShown, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < mk.NDirt; k++) { var o = mk.DirtAt[k]; srkDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (mk.NDirt > 0) Graphics.DrawMeshInstanced(srkDirtMesh, 0, mat, srkDM, mk.NDirt, null, ShadowCastingMode.Off, false);
+            if (mk.NDirt > 0) Draws.Instanced(srkDirtMesh, 0, mat, srkDM, mk.NDirt, null, ShadowCastingMode.Off, false);
         }
 
         // updateKrt429's drawing (z mirrored: turned about y the other way, the parts' places on it mirrored, the fin flaps turned
@@ -4673,7 +4673,7 @@ namespace TerraMir
             if (!cf.Shown) return;
             var w = ArmPose(cf.BodyAt);
             var bc = cf.BodyCol; krtProps.Clear(); krtProps.SetVector(ColorId, new Vector4((float)bc[0], (float)bc[1], (float)bc[2], 1));
-            Graphics.DrawMesh(krtBodyMesh, w, mzvMat, 0, null, 0, krtProps, ShadowCastingMode.Off, true);
+            Draws.One(krtBodyMesh, w, mzvMat, 0, null, 0, krtProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < Cuttlefish.NS; k++)
             {
                 var o = cf.StripeAt[k]; var c = cf.StripeCol[k];
@@ -4681,7 +4681,7 @@ namespace TerraMir
                 krtSC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], 1);
             }
             krtSProps.Clear(); krtSProps.SetVectorArray(ColorId, krtSC);
-            Graphics.DrawMeshInstanced(krtStripeMesh, 0, mzvMat, krtSM, Cuttlefish.NS, krtSProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(krtStripeMesh, 0, mzvMat, krtSM, Cuttlefish.NS, krtSProps, ShadowCastingMode.Off, true);
             var lc = Cuttlefish.LIGHT;
             for (int k = 0; k < Cuttlefish.NF; k++)
             {
@@ -4690,15 +4690,15 @@ namespace TerraMir
                 krtFC[k] = new Vector4((float)lc[0], (float)lc[1], (float)lc[2], 1);
             }
             krtFProps.Clear(); krtFProps.SetVectorArray(ColorId, krtFC);
-            Graphics.DrawMeshInstanced(krtFinMesh, 0, mzvMat, krtFM, Cuttlefish.NF, krtFProps, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(krtHeadMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(krtFinMesh, 0, mzvMat, krtFM, Cuttlefish.NF, krtFProps, ShadowCastingMode.Off, true);
+            Draws.One(krtHeadMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (cf.TentShown)
             {
                 for (int k = 0; k < 2; k++) krtTM[k] = w * Matrix4x4.TRS(new Vector3(.12f, 0, k == 1 ? -.006f : .006f), Quaternion.identity, new Vector3((float)cf.Ext, 1, 1));
-                Graphics.DrawMeshInstanced(krtTentacleMesh, 0, mat, krtTM, 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(krtTentacleMesh, 0, mat, krtTM, 2, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < cf.NInk; k++) { var o = cf.InkAt[k]; krtIM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (cf.NInk > 0) Graphics.DrawMeshInstanced(krtInkMesh, 0, mat, krtIM, cf.NInk, null, ShadowCastingMode.Off, true);
+            if (cf.NInk > 0) Draws.Instanced(krtInkMesh, 0, mat, krtIM, cf.NInk, null, ShadowCastingMode.Off, true);
         }
 
         // updateRhn430's drawing (z mirrored: turned about y the other way, rolled about x the other way, the parts' places on it
@@ -4711,13 +4711,13 @@ namespace TerraMir
             rh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rh.Shown) return;
             var p = rh.PoolAt;
-            Graphics.DrawMesh(rhnPoolMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rhnPoolMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var w = ArmPose(rh.BodyAt);
             if (rh.Roll != 0) w = w * Matrix4x4.Translate(new Vector3(0, .22f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)rh.Roll * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.22f, 0));
             var tc = new Vector4((float)rh.Tint[0], (float)rh.Tint[1], (float)rh.Tint[2], 1);
             rhnProps.Clear(); rhnProps.SetVector(ColorId, tc);
-            Graphics.DrawMesh(rhnBodyMesh, w, mzvMat, 0, null, 0, rhnProps, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(rhnHeadMesh, w * Matrix4x4.TRS(new Vector3(.22f, .32f, 0), Quaternion.AngleAxis((float)rh.Hd * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mzvMat, 0, null, 0, rhnProps, ShadowCastingMode.Off, true);
+            Draws.One(rhnBodyMesh, w, mzvMat, 0, null, 0, rhnProps, ShadowCastingMode.Off, true);
+            Draws.One(rhnHeadMesh, w * Matrix4x4.TRS(new Vector3(.22f, .32f, 0), Quaternion.AngleAxis((float)rh.Hd * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mzvMat, 0, null, 0, rhnProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < 4; k++)
             {
                 var g = Rhino.LEGS[k];
@@ -4725,11 +4725,11 @@ namespace TerraMir
                 rhnLC[k] = tc;
             }
             rhnLProps.Clear(); rhnLProps.SetVectorArray(ColorId, rhnLC);
-            Graphics.DrawMeshInstanced(rhnLegMesh, 0, mzvMat, rhnLM, 4, rhnLProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(rhnLegMesh, 0, mzvMat, rhnLM, 4, rhnLProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < 2; k++) rhnYM[k] = YxzPose(rh.BirdAt[k]);
-            Graphics.DrawMeshInstanced(rhnBirdMesh, 0, mat, rhnYM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(rhnBirdMesh, 0, mat, rhnYM, 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < rh.NDrop; k++) { var o = rh.DropAt[k]; rhnDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (rh.NDrop > 0) Graphics.DrawMeshInstanced(rhnDropMesh, 0, mat, rhnDM, rh.NDrop, null, ShadowCastingMode.Off, false);
+            if (rh.NDrop > 0) Draws.Instanced(rhnDropMesh, 0, mat, rhnDM, rh.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateDgn431's drawing (z mirrored: turned about y and x the other way, about z as it is, the fluke's place mirrored): the
@@ -4742,19 +4742,19 @@ namespace TerraMir
             dg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!dg.Shown) return;
             var w = YxzPose(dg.BodyAt);
-            Graphics.DrawMesh(dgnBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(dgnTailMesh, w * Matrix4x4.TRS(new Vector3(-.22f, 0, 0), Quaternion.AngleAxis((float)dg.TailA * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dgnBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dgnTailMesh, w * Matrix4x4.TRS(new Vector3(-.22f, 0, 0), Quaternion.AngleAxis((float)dg.TailA * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dg.NBlade; k++)
             {
                 var o = dg.BladeAt[k];
                 dgnGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)o[6], (float)o[7], (float)o[8]));
             }
-            if (dg.NBlade > 0) Graphics.DrawMeshInstanced(dgnBladeMesh, 0, mat, dgnGM, dg.NBlade, null, ShadowCastingMode.Off, true);
+            if (dg.NBlade > 0) Draws.Instanced(dgnBladeMesh, 0, mat, dgnGM, dg.NBlade, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dg.NPuff; k++) { var o = dg.PuffAt[k]; dgnPM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[3] * .6f, (float)o[3])); }
-            if (dg.NPuff > 0) Graphics.DrawMeshInstanced(dgnPuffMesh, 0, mat, dgnPM, dg.NPuff, null, ShadowCastingMode.Off, false);
+            if (dg.NPuff > 0) Draws.Instanced(dgnPuffMesh, 0, mat, dgnPM, dg.NPuff, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < dg.NSpray; k++) { var o = dg.SprayAt[k]; dgnSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (dg.NSpray > 0) Graphics.DrawMeshInstanced(dgnSprayMesh, 0, mat, dgnSM, dg.NSpray, null, ShadowCastingMode.Off, false);
+            if (dg.NSpray > 0) Draws.Instanced(dgnSprayMesh, 0, mat, dgnSM, dg.NSpray, null, ShadowCastingMode.Off, false);
         }
 
         // updateWtg432's drawing (z mirrored: turned about y the other way, the tilt about z as it is, the parts' places on the body
@@ -4766,7 +4766,7 @@ namespace TerraMir
             if (wt == null || wtgBodyMesh == null || wtgHeadMesh == null || wtgLegMesh == null || wtgTailMesh == null || wtgBurrowMesh == null || wtgDustMesh == null) return;
             wt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!wt.Shown) return;
-            Graphics.DrawMesh(wtgBurrowMesh, ArmPose(wt.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(wtgBurrowMesh, ArmPose(wt.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             int nl = 0;
             for (int k = 0; k < wt.NHog; k++)
             {
@@ -4782,13 +4782,13 @@ namespace TerraMir
             }
             if (wt.NHog > 0)
             {
-                Graphics.DrawMeshInstanced(wtgBodyMesh, 0, mat, wtgBM, wt.NHog, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(wtgHeadMesh, 0, mat, wtgHM, wt.NHog, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(wtgTailMesh, 0, mat, wtgTM, wt.NHog, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(wtgLegMesh, 0, mat, wtgLM, nl, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(wtgBodyMesh, 0, mat, wtgBM, wt.NHog, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(wtgHeadMesh, 0, mat, wtgHM, wt.NHog, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(wtgTailMesh, 0, mat, wtgTM, wt.NHog, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(wtgLegMesh, 0, mat, wtgLM, nl, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < wt.NDust; k++) { var o = wt.DustAt[k]; wtgDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[3] * .7f, (float)o[3])); }
-            if (wt.NDust > 0) Graphics.DrawMeshInstanced(wtgDustMesh, 0, mat, wtgDM, wt.NDust, null, ShadowCastingMode.Off, false);
+            if (wt.NDust > 0) Draws.Instanced(wtgDustMesh, 0, mat, wtgDM, wt.NDust, null, ShadowCastingMode.Off, false);
         }
 
         // updateWvr433's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on the birds
@@ -4807,7 +4807,7 @@ namespace TerraMir
                 wvrNM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)o[6], (float)o[7], (float)o[8]));
             }
-            if (wv.NNest > 0) Graphics.DrawMeshInstanced(wvrNestMesh, 0, mat, wvrNM, wv.NNest, null, ShadowCastingMode.Off, true);
+            if (wv.NNest > 0) Draws.Instanced(wvrNestMesh, 0, mat, wvrNM, wv.NNest, null, ShadowCastingMode.Off, true);
             var half = Matrix4x4.Rotate(Quaternion.AngleAxis(180, Vector3.up));
             for (int k = 0; k < wv.NBird; k++)
             {
@@ -4822,21 +4822,21 @@ namespace TerraMir
                     wvrWC[2 * k + s] = new Vector4((float)wc[0], (float)wc[1], (float)wc[2], 1);
                 }
                 if (k == wv.GrassOf)
-                    Graphics.DrawMesh(wvrGrassMesh, w * Matrix4x4.TRS(new Vector3(.08f, .014f, 0), Quaternion.AngleAxis(-(float)wv.GrassA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(wvrGrassMesh, w * Matrix4x4.TRS(new Vector3(.08f, .014f, 0), Quaternion.AngleAxis(-(float)wv.GrassA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (wv.NBird > 0)
             {
                 wvrBProps.Clear(); wvrBProps.SetVectorArray(ColorId, wvrBC);
-                Graphics.DrawMeshInstanced(wvrBirdMesh, 0, mzvMat, wvrBM, wv.NBird, wvrBProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(wvrBirdMesh, 0, mzvMat, wvrBM, wv.NBird, wvrBProps, ShadowCastingMode.Off, true);
                 wvrWProps.Clear(); wvrWProps.SetVectorArray(ColorId, wvrWC);
-                Graphics.DrawMeshInstanced(wvrWingMesh, 0, mzvMat, wvrWM, 2 * wv.NBird, wvrWProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(wvrWingMesh, 0, mzvMat, wvrWM, 2 * wv.NBird, wvrWProps, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < wv.NFibre; k++)
             {
                 var o = wv.FibreAt[k]; float r = (float)o[3] * Mathf.Rad2Deg;
                 wvrFM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-r * .7f, Vector3.up) * Quaternion.AngleAxis(-r, Vector3.right) * Quaternion.AngleAxis(r * .3f, Vector3.forward), Vector3.one * (float)wv.FibreS);
             }
-            if (wv.NFibre > 0) Graphics.DrawMeshInstanced(wvrFibreMesh, 0, mat, wvrFM, wv.NFibre, null, ShadowCastingMode.Off, true);
+            if (wv.NFibre > 0) Draws.Instanced(wvrFibreMesh, 0, mat, wvrFM, wv.NFibre, null, ShadowCastingMode.Off, true);
         }
 
         // updatePrf434's drawing (z mirrored: turned about y the other way, the pitch about z as it is, the fin's turn about y the
@@ -4853,12 +4853,12 @@ namespace TerraMir
                 prfBM[k] = w;
                 prfFM[k] = w * Matrix4x4.TRS(new Vector3(-.095f, 0, 0), Quaternion.AngleAxis(-(float)pf.FinA[k] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
             }
-            Graphics.DrawMeshInstanced(prfBodyMesh, 0, mat, prfBM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(prfFinMesh, 0, mat, prfFM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(prfBodyMesh, 0, mat, prfBM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(prfFinMesh, 0, mat, prfFM, 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < pf.NChip; k++) { var o = pf.ChipAt[k]; prfCM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)pf.ChipS); }
-            if (pf.NChip > 0) Graphics.DrawMeshInstanced(prfChipMesh, 0, mat, prfCM, pf.NChip, null, ShadowCastingMode.Off, true);
+            if (pf.NChip > 0) Draws.Instanced(prfChipMesh, 0, mat, prfCM, pf.NChip, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < pf.NSand; k++) { var o = pf.SandAt[k]; prfSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], (float)o[3] * .7f, (float)o[3])); }
-            if (pf.NSand > 0) Graphics.DrawMeshInstanced(prfSandMesh, 0, mat, prfSM, pf.NSand, null, ShadowCastingMode.Off, false);
+            if (pf.NSand > 0) Draws.Instanced(prfSandMesh, 0, mat, prfSM, pf.NSand, null, ShadowCastingMode.Off, false);
         }
 
         // updateScb435's drawing (z mirrored: turned about y the other way, the pitch and the ball's roll about z as they are, the
@@ -4871,23 +4871,23 @@ namespace TerraMir
             sc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sc.Shown) return;
             var pa = sc.PatAt;
-            Graphics.DrawMesh(scbPatMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.identity, Vector3.one * (float)pa[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (sc.BallShown) Graphics.DrawMesh(scbBallMesh, YxzPose(sc.BallAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(scbPatMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.identity, Vector3.one * (float)pa[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (sc.BallShown) Draws.One(scbBallMesh, YxzPose(sc.BallAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (sc.BodyShown)
             {
                 var w = YxzPose(sc.BodyAt);
-                Graphics.DrawMesh(scbBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(scbBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (sc.Wings)
                 {
                     float a = (float)sc.WingA * Mathf.Rad2Deg;
                     scbWM[0] = w * Matrix4x4.TRS(new Vector3(0, .03f, -.008f), Quaternion.AngleAxis(-a, Vector3.right), Vector3.one);
                     scbWM[1] = w * Matrix4x4.TRS(new Vector3(0, .03f, .008f), Quaternion.AngleAxis(a, Vector3.right), Vector3.one)
                         * Matrix4x4.TRS(new Vector3(-.028f, 0, 0), Quaternion.AngleAxis(180, Vector3.up), Vector3.one);
-                    Graphics.DrawMeshInstanced(scbWingMesh, 0, mat, scbWM, 2, null, ShadowCastingMode.Off, true);
+                    Draws.Instanced(scbWingMesh, 0, mat, scbWM, 2, null, ShadowCastingMode.Off, true);
                 }
             }
             for (int k = 0; k < sc.NSpeck; k++) { var o = sc.SpeckAt[k]; scbDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)sc.SpeckS); }
-            if (sc.NSpeck > 0) Graphics.DrawMeshInstanced(scbSpeckMesh, 0, mat, scbDM, sc.NSpeck, null, ShadowCastingMode.Off, true);
+            if (sc.NSpeck > 0) Draws.Instanced(scbSpeckMesh, 0, mat, scbDM, sc.NSpeck, null, ShadowCastingMode.Off, true);
         }
 
         // updateKkr436's drawing (z mirrored: turned about y and x the other way, about z as it is, the claws' places mirrored):
@@ -4901,27 +4901,27 @@ namespace TerraMir
             if (kc.PalmShown)
             {
                 var pa = kc.PalmAt;
-                Graphics.DrawMesh(kkrPalmMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(kkrPalmMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (!kc.Shown) return;
-            Graphics.DrawMesh(kkrRockMesh, ArmPose(kc.RockAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(kkrRockMesh, ArmPose(kc.RockAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var w = YxzPose(kc.BodyAt);
-            Graphics.DrawMesh(kkrBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(kkrBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < 2; q++)
             {
                 float sg = q == 1 ? -1 : 1;
                 kkrCM[q] = w * Matrix4x4.TRS(new Vector3(.05f, .035f, -.04f * sg), Quaternion.AngleAxis(-(float)kc.ClawY[q] * Mathf.Rad2Deg, Vector3.up)
                     * Quaternion.AngleAxis((float)kc.ClawZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (q == 1 ? .8f : 1));
             }
-            Graphics.DrawMeshInstanced(kkrClawMesh, 0, mat, kkrCM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(kkrClawMesh, 0, mat, kkrCM, 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < kc.NNut; k++)
             {
                 var o = kc.NutAt[k];
                 kkrNM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
             }
-            if (kc.NNut > 0) Graphics.DrawMeshInstanced(kkrNutMesh, 0, mat, kkrNM, kc.NNut, null, ShadowCastingMode.Off, true);
+            if (kc.NNut > 0) Draws.Instanced(kkrNutMesh, 0, mat, kkrNM, kc.NNut, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < kc.NHalf; k++) { var o = kc.HalfAt[k]; kkrHM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (kc.NHalf > 0) Graphics.DrawMeshInstanced(kkrHalfMesh, 0, mat, kkrHM, kc.NHalf, null, ShadowCastingMode.Off, true);
+            if (kc.NHalf > 0) Draws.Instanced(kkrHalfMesh, 0, mat, kkrHM, kc.NHalf, null, ShadowCastingMode.Off, true);
             int nb = Mathf.Min(kc.NBit, CoconutCrab.ND);
             for (int k = 0; k < nb; k++)
             {
@@ -4932,7 +4932,7 @@ namespace TerraMir
             if (nb > 0)
             {
                 kkrDProps.Clear(); kkrDProps.SetVectorArray(ColorId, kkrDC);
-                Graphics.DrawMeshInstanced(kkrBitMesh, 0, mzvMat, kkrDM, nb, kkrDProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(kkrBitMesh, 0, mzvMat, kkrDM, nb, kkrDProps, ShadowCastingMode.Off, true);
             }
         }
 
@@ -4946,11 +4946,11 @@ namespace TerraMir
             ln.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ln.Shown) return;
             var w = YxzPose(ln.BodyAt);
-            Graphics.DrawMesh(lnsBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lnsBodyMesh, w, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var hd = w * Matrix4x4.TRS(new Vector3(.36f, .26f, 0), Quaternion.AngleAxis(-(float)ln.HeadY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)ln.HeadZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-            Graphics.DrawMesh(lnsHeadMesh, hd, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(lnsJawMesh, hd * Matrix4x4.TRS(new Vector3(.12f, -.03f, 0), Quaternion.AngleAxis((float)ln.JawZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(lnsTailMesh, w * Matrix4x4.TRS(new Vector3(-.38f, .06f, 0), Quaternion.AngleAxis(-(float)ln.TailY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)ln.TailZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
+            Draws.One(lnsHeadMesh, hd, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lnsJawMesh, hd * Matrix4x4.TRS(new Vector3(.12f, -.03f, 0), Quaternion.AngleAxis((float)ln.JawZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lnsTailMesh, w * Matrix4x4.TRS(new Vector3(-.38f, .06f, 0), Quaternion.AngleAxis(-(float)ln.TailY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)ln.TailZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
                 mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             int nl = 0;
             for (int q = 0; q < 2; q++)
@@ -4963,8 +4963,8 @@ namespace TerraMir
                     nl++;
                 }
             }
-            Graphics.DrawMeshInstanced(lncBodyMesh, 0, mat, lncBM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(lncLegMesh, 0, mat, lncLM, 8, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lncBodyMesh, 0, mat, lncBM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lncLegMesh, 0, mat, lncLM, 8, null, ShadowCastingMode.Off, true);
         }
 
         // updateGel438's drawing (z mirrored: turned about y the other way, about z as it is): each eel's six segments one on another,
@@ -4996,10 +4996,10 @@ namespace TerraMir
                     gelHC[nh] = new Vector4((float)c[0], (float)c[1], (float)c[2], 1); nh++;
                 }
             }
-            if (n > 0) { gelSProps.Clear(); gelSProps.SetVectorArray(ColorId, gelSC); Graphics.DrawMeshInstanced(gelSegMesh, 0, mzvMat, gelSM, n, gelSProps, ShadowCastingMode.Off, true); }
-            if (nh > 0) { gelHProps.Clear(); gelHProps.SetVectorArray(ColorId, gelHC); Graphics.DrawMeshInstanced(gelHeadMesh, 0, mzvMat, gelHM, nh, gelHProps, ShadowCastingMode.Off, true); }
+            if (n > 0) { gelSProps.Clear(); gelSProps.SetVectorArray(ColorId, gelSC); Draws.Instanced(gelSegMesh, 0, mzvMat, gelSM, n, gelSProps, ShadowCastingMode.Off, true); }
+            if (nh > 0) { gelHProps.Clear(); gelHProps.SetVectorArray(ColorId, gelHC); Draws.Instanced(gelHeadMesh, 0, mzvMat, gelHM, nh, gelHProps, ShadowCastingMode.Off, true); }
             for (int k = 0; k < ge.NPk; k++) { var o = ge.PkAt[k]; gelKM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)ge.PkS); }
-            if (ge.NPk > 0) Graphics.DrawMeshInstanced(gelSpeckMesh, 0, mat, gelKM, ge.NPk, null, ShadowCastingMode.Off, true);
+            if (ge.NPk > 0) Draws.Instanced(gelSpeckMesh, 0, mat, gelKM, ge.NPk, null, ShadowCastingMode.Off, true);
         }
 
         // updateImp439's drawing (z mirrored: turned about y the other way, about z as it is, the legs' places mirrored): the six
@@ -5023,12 +5023,12 @@ namespace TerraMir
                     nl++;
                 }
             }
-            Graphics.DrawMeshInstanced(impBodyMesh, 0, mat, impBM, Impalas.NA, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(impNeckMesh, 0, mat, impNM, Impalas.NA, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(impLegMesh, 0, mat, impLM, nl, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(impHornsMesh, impNM[0], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(impBodyMesh, 0, mat, impBM, Impalas.NA, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(impNeckMesh, 0, mat, impNM, Impalas.NA, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(impLegMesh, 0, mat, impLM, nl, null, ShadowCastingMode.Off, true);
+            Draws.One(impHornsMesh, impNM[0], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < im.NDust; k++) { var o = im.DustAt[k]; float sc = (float)o[3]; impDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(sc, sc * .7f, sc)); }
-            if (im.NDust > 0) Graphics.DrawMeshInstanced(impDustMesh, 0, mat, impDM, im.NDust, null, ShadowCastingMode.Off, true);
+            if (im.NDust > 0) Draws.Instanced(impDustMesh, 0, mat, impDM, im.NDust, null, ShadowCastingMode.Off, true);
         }
 
         // updateGby440's drawing (z mirrored: turned about y and x the other way, about z as it is): the burrow and its sand pile, the
@@ -5041,30 +5041,30 @@ namespace TerraMir
             gb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!gb.Shown) return;
             var b = gb.BurrowAt;
-            Graphics.DrawMesh(gbyBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.identity, Vector3.one * (float)b[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(gbyBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.identity, Vector3.one * (float)b[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var p = gb.PileAt;
-            Graphics.DrawMesh(gbyPileMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.AngleAxis(-(float)p[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)p[4], (float)p[5], (float)p[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (gb.GobyShown) Graphics.DrawMesh(gbyGobyMesh, YxzPose(gb.GobyAt) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)gb.GobyFlick * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(gbyPileMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.AngleAxis(-(float)p[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)p[4], (float)p[5], (float)p[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gb.GobyShown) Draws.One(gbyGobyMesh, YxzPose(gb.GobyAt) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)gb.GobyFlick * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var sh = YxzPose(gb.ShrimpAt);
-            if (gb.ShrimpShown) Graphics.DrawMesh(gbyShrimpMesh, sh, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (gb.BallShown) Graphics.DrawMesh(gbyBallMesh, sh * Matrix4x4.Translate(new Vector3(.1f, .012f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gb.ShrimpShown) Draws.One(gbyShrimpMesh, sh, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (gb.BallShown) Draws.One(gbyBallMesh, sh * Matrix4x4.Translate(new Vector3(.1f, .012f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (gb.Feel1)
             {
                 var f = gb.Feel1At;
-                Graphics.DrawMesh(gbyFeelerMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.FromToRotation(Vector3.right, new Vector3((float)f[3], (float)f[4], -(float)f[5])), new Vector3((float)f[6], (float)f[7], (float)f[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gbyFeelerMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.FromToRotation(Vector3.right, new Vector3((float)f[3], (float)f[4], -(float)f[5])), new Vector3((float)f[6], (float)f[7], (float)f[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (gb.Feel2)
             {
                 var f = gb.Feel2At;
-                Graphics.DrawMesh(gbyFeelerMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)f[5], (float)f[6], (float)f[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gbyFeelerMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)f[5], (float)f[6], (float)f[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gb.NPuff; k++) { var o = gb.PuffAt[k]; float sc = (float)o[3]; gbyDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(sc, sc * .6f, sc)); }
-            if (gb.NPuff > 0) Graphics.DrawMeshInstanced(gbyPuffMesh, 0, mat, gbyDM, gb.NPuff, null, ShadowCastingMode.Off, true);
+            if (gb.NPuff > 0) Draws.Instanced(gbyPuffMesh, 0, mat, gbyDM, gb.NPuff, null, ShadowCastingMode.Off, true);
             if (gb.BubbleShown && gbyBubbleMesh != null && gbyBubbleMat != null)
             {
                 var u = gb.BubbleAt;
                 gbyProps.Clear(); gbyProps.SetVector(ColorId, new Vector4(1, 1, 1, (float)gb.BubbleA));
-                Graphics.DrawMesh(gbyBubbleMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), gbyBubbleMat, 0, null, 0, gbyProps, ShadowCastingMode.Off, false);
+                Draws.One(gbyBubbleMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), gbyBubbleMat, 0, null, 0, gbyProps, ShadowCastingMode.Off, false);
             }
         }
 
@@ -5079,10 +5079,10 @@ namespace TerraMir
             if (!hb.Shown) return;
             var o = hb.WallAt;
             var wl = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
-            Graphics.DrawMesh(kloWallMesh, wl, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (hb.BillShown) Graphics.DrawMesh(kloBillMesh, wl * Matrix4x4.Translate(new Vector3((float)hb.BillX, .005f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(kloWallMesh, wl, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (hb.BillShown) Draws.One(kloBillMesh, wl * Matrix4x4.Translate(new Vector3((float)hb.BillX, .005f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var body = YxzPose(hb.BodyAt);
-            Graphics.DrawMesh(kloBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(kloBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int w = 0; w < 2; w++)
             {
                 float sg = w == 0 ? 1 : -1;
@@ -5090,11 +5090,11 @@ namespace TerraMir
                 if (sg < 0) wm *= Matrix4x4.Rotate(Quaternion.AngleAxis(180, Vector3.up));
                 kloWM[w] = wm;
             }
-            Graphics.DrawMeshInstanced(kloWingMesh, 0, mat, kloWM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(kloWingMesh, 0, mat, kloWM, 2, null, ShadowCastingMode.Off, true);
             int n = 0;
             for (int k = 0; k < hb.NFig; k++) { var f = hb.FigAt[k]; kloFM[n++] = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.identity, Vector3.one * (float)hb.K); }
             if (hb.Carry) kloFM[n++] = body * Matrix4x4.Translate(new Vector3(.2f, -.005f, 0));
-            if (n > 0) Graphics.DrawMeshInstanced(kloFigMesh, 0, mat, kloFM, n, null, ShadowCastingMode.Off, true);
+            if (n > 0) Draws.Instanced(kloFigMesh, 0, mat, kloFM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateHvk442's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5118,12 +5118,12 @@ namespace TerraMir
                     hvkFM[q * 2 + f] = fm;
                 }
             }
-            Graphics.DrawMeshInstanced(hvkBodyMesh, 0, mat, hvkBM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(hvkFinMesh, 0, mat, hvkFM, 4, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hvkBodyMesh, 0, mat, hvkBM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(hvkFinMesh, 0, mat, hvkFM, 4, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hv.NCover; k++) { var o = hv.CoverAt[k]; hvkCM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])); }
-            if (hv.NCover > 0) Graphics.DrawMeshInstanced(hvkCoverMesh, 0, mat, hvkCM, hv.NCover, null, ShadowCastingMode.Off, true);
+            if (hv.NCover > 0) Draws.Instanced(hvkCoverMesh, 0, mat, hvkCM, hv.NCover, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hv.NPuff; k++) { var o = hv.PuffAt[k]; float sc = (float)o[3]; hvkDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(sc, sc * .6f, sc)); }
-            if (hv.NPuff > 0) Graphics.DrawMeshInstanced(hvkPuffMesh, 0, mat, hvkDM, hv.NPuff, null, ShadowCastingMode.Off, true);
+            if (hv.NPuff > 0) Draws.Instanced(hvkPuffMesh, 0, mat, hvkDM, hv.NPuff, null, ShadowCastingMode.Off, true);
         }
 
         // updateSkt443's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5138,10 +5138,10 @@ namespace TerraMir
             var o = sk.At;
             var root = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
             for (int l = 0; l < 2; l++) sktLM[l] = root * Matrix4x4.TRS(new Vector3(.02f, (float)sk.LegY[l], l == 1 ? .04f : -.04f), Quaternion.AngleAxis((float)sk.LegZ[l] * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-            Graphics.DrawMeshInstanced(sktLegMesh, 0, mat, sktLM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(sktLegMesh, 0, mat, sktLM, 2, null, ShadowCastingMode.Off, true);
             var body = root * Matrix4x4.Translate(new Vector3(0, .46f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)sk.Pt * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Translate(new Vector3(0, -.46f, 0));
-            Graphics.DrawMesh(sktBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(sktHeadMesh, body * Matrix4x4.TRS(new Vector3(.12f, .55f, 0), Quaternion.AngleAxis((float)sk.Hd * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(sktBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(sktHeadMesh, body * Matrix4x4.TRS(new Vector3(.12f, .55f, 0), Quaternion.AngleAxis((float)sk.Hd * Mathf.Rad2Deg, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (sk.Wings)
             {
                 for (int w = 0; w < 2; w++)
@@ -5151,15 +5151,15 @@ namespace TerraMir
                     if (sg < 0) wm *= Matrix4x4.Rotate(Quaternion.AngleAxis(180, Vector3.up));
                     sktWM[w] = wm;
                 }
-                Graphics.DrawMeshInstanced(sktWingMesh, 0, mat, sktWM, 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(sktWingMesh, 0, mat, sktWM, 2, null, ShadowCastingMode.Off, true);
             }
             if (sk.HopperShown)
             {
                 var g = sk.HopperAt;
-                Graphics.DrawMesh(sktHopperMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)sk.K), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sktHopperMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)sk.K), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sk.NPuff; k++) { var p = sk.PuffAt[k]; float sc = (float)p[3]; sktDM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, new Vector3(sc, sc * .7f, sc)); }
-            if (sk.NPuff > 0) Graphics.DrawMeshInstanced(sktDustMesh, 0, mat, sktDM, sk.NPuff, null, ShadowCastingMode.Off, true);
+            if (sk.NPuff > 0) Draws.Instanced(sktDustMesh, 0, mat, sktDM, sk.NPuff, null, ShadowCastingMode.Off, true);
         }
 
         // updateLnf444's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5172,8 +5172,8 @@ namespace TerraMir
             lf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lf.Shown) return;
             var body = YxzPose(lf.BodyAt);
-            Graphics.DrawMesh(lnfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(lnfSpinesMesh, body * Matrix4x4.Scale(new Vector3(1, (float)lf.SpineH, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lnfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lnfSpinesMesh, body * Matrix4x4.Scale(new Vector3(1, (float)lf.SpineH, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int w = 0; w < 2; w++)
             {
                 float sg = w == 0 ? 1 : -1;
@@ -5182,12 +5182,12 @@ namespace TerraMir
                 if (sg < 0) fm *= Matrix4x4.Rotate(Quaternion.AngleAxis(180, Vector3.right));
                 lnfFM[w] = fm;
             }
-            Graphics.DrawMeshInstanced(lnfFanMesh, 0, mat, lnfFM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(lnfTailMesh, body * Matrix4x4.Translate(new Vector3(-.065f, 0, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lf.TailY * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lnfFanMesh, 0, mat, lnfFM, 2, null, ShadowCastingMode.Off, true);
+            Draws.One(lnfTailMesh, body * Matrix4x4.Translate(new Vector3(-.065f, 0, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lf.TailY * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (lf.PreyShown)
             {
                 var y = lf.PreyAt;
-                Graphics.DrawMesh(lnfPreyMesh, Matrix4x4.TRS(LandView.ToWorld(y[0], y[1], y[2]), Quaternion.AngleAxis(-(float)y[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)lf.BodyAt[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(lnfPreyMesh, Matrix4x4.TRS(LandView.ToWorld(y[0], y[1], y[2]), Quaternion.AngleAxis(-(float)y[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)lf.BodyAt[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5201,7 +5201,7 @@ namespace TerraMir
             be.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!be.Shown) return;
             var o = be.TreeAt;
-            Graphics.DrawMesh(shkTreeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(shkTreeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < BeeEaters.NB; q++)
             {
                 var body = YxzPose(be.BodyAt[q]);
@@ -5215,15 +5215,15 @@ namespace TerraMir
                     shkWM[q * 2 + w] = wm;
                 }
             }
-            Graphics.DrawMeshInstanced(shkBirdMesh, 0, mat, shkBM, BeeEaters.NB, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(shkWingMesh, 0, mat, shkWM, BeeEaters.NB * 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(shkBirdMesh, 0, mat, shkBM, BeeEaters.NB, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(shkWingMesh, 0, mat, shkWM, BeeEaters.NB * 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < be.NBee; k++)
             {
                 var c = be.BeeAt[k];
                 var m = Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]);
                 shkYM[k] = c[5] != 0 ? m * Matrix4x4.Translate(new Vector3(.11f, .01f, 0)) : m;
             }
-            if (be.NBee > 0) Graphics.DrawMeshInstanced(shkBeeMesh, 0, mat, shkYM, be.NBee, null, ShadowCastingMode.Off, true);
+            if (be.NBee > 0) Draws.Instanced(shkBeeMesh, 0, mat, shkYM, be.NBee, null, ShadowCastingMode.Off, true);
         }
 
         // updateRkb446's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5236,33 +5236,33 @@ namespace TerraMir
             rk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rk.Shown) return;
             var o = rk.BurrowAt;
-            Graphics.DrawMesh(rkbBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rkbBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var body = YxzPose(rk.BodyAt);
             if (rk.BodyShown)
             {
-                Graphics.DrawMesh(rkbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(rkbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int c = 0; c < 2; c++) rkbCM[c] = body * Matrix4x4.Translate(new Vector3(.06f, .006f, c == 0 ? -.012f : .012f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)rk.ClubZ * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMeshInstanced(rkbClubMesh, 0, mat, rkbCM, 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(rkbClubMesh, 0, mat, rkbCM, 2, null, ShadowCastingMode.Off, true);
             }
             if (rk.EyesShown)
             {
                 for (int e = 0; e < 2; e++)
                     rkbEM[e] = body * Matrix4x4.Translate(new Vector3(.07f, .022f, e == 0 ? -.008f : .008f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)rk.EyeY[e] * Mathf.Rad2Deg, Vector3.up))
                         * Matrix4x4.Rotate(Quaternion.AngleAxis(-.2f * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMeshInstanced(rkbEyeMesh, 0, mat, rkbEM, 2, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(rkbEyeMesh, 0, mat, rkbEM, 2, null, ShadowCastingMode.Off, true);
             }
             if (rk.SnailShown)
             {
                 var a = rk.SnailAt;
-                Graphics.DrawMesh(rkbSnailMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)rk.BodyAt[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(rkbSnailMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)rk.BodyAt[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < rk.NChip; k++) rkbKM[k] = YxzPose(new[] { rk.ChipAt[k][0], rk.ChipAt[k][1], rk.ChipAt[k][2], rk.ChipAt[k][3], rk.ChipAt[k][4], 0, rk.ChipAt[k][5] });
-            if (rk.NChip > 0) Graphics.DrawMeshInstanced(rkbChipMesh, 0, mat, rkbKM, rk.NChip, null, ShadowCastingMode.Off, true);
+            if (rk.NChip > 0) Draws.Instanced(rkbChipMesh, 0, mat, rkbKM, rk.NChip, null, ShadowCastingMode.Off, true);
             if (rk.FlashShown && rkbFlashMesh != null && rkbFlashMat != null)
             {
                 var u = rk.FlashAt;
                 rkbProps.Clear(); rkbProps.SetVector(ColorId, new Vector4(1, 1, 1, (float)rk.FlashA));
-                Graphics.DrawMesh(rkbFlashMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), rkbFlashMat, 0, null, 0, rkbProps, ShadowCastingMode.Off, false);
+                Draws.One(rkbFlashMesh, Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.identity, Vector3.one * (float)u[3]), rkbFlashMat, 0, null, 0, rkbProps, ShadowCastingMode.Off, false);
             }
         }
 
@@ -5277,7 +5277,7 @@ namespace TerraMir
             bb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bb.Shown) return;
             var o = bb.RockAt;
-            Graphics.DrawMesh(bbnRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bbnRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < Baboons.N; q++)
             {
                 var a = bb.At[q];
@@ -5295,11 +5295,11 @@ namespace TerraMir
                     bbnLM[q * 4 + l] = lm * Matrix4x4.Rotate(Quaternion.AngleAxis((float)bb.LimbZ[q][l] * Mathf.Rad2Deg, Vector3.forward));
                 }
             }
-            Graphics.DrawMeshInstanced(bbnBodyMesh, 0, mat, bbnBM, Baboons.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bbnHeadMesh, 0, mat, bbnHM, Baboons.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bbnTailMesh, 0, mat, bbnTM, Baboons.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bbnLimbMesh, 0, mat, bbnLM, Baboons.N * 4, null, ShadowCastingMode.Off, true);
-            if (bb.MouthShown) Graphics.DrawMesh(bbnMouthMesh, bbnHM[0], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bbnBodyMesh, 0, mat, bbnBM, Baboons.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bbnHeadMesh, 0, mat, bbnHM, Baboons.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bbnTailMesh, 0, mat, bbnTM, Baboons.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bbnLimbMesh, 0, mat, bbnLM, Baboons.N * 4, null, ShadowCastingMode.Off, true);
+            if (bb.MouthShown) Draws.One(bbnMouthMesh, bbnHM[0], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateFbt448's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5326,12 +5326,12 @@ namespace TerraMir
                 fbtLM[nw] = body * Matrix4x4.Rotate(Quaternion.AngleAxis((float)ff.WingL[i] * Mathf.Rad2Deg, Vector3.right)) * span;
                 nw++;
             }
-            Graphics.DrawMeshInstanced(fbtBodyMesh, 0, mat, fbtBM, FlyingFoxes.N, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(fbtCloakMesh, 0, mat, fbtCM, FlyingFoxes.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(fbtBodyMesh, 0, mat, fbtBM, FlyingFoxes.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(fbtCloakMesh, 0, mat, fbtCM, FlyingFoxes.N, null, ShadowCastingMode.Off, true);
             if (nw > 0)
             {
-                Graphics.DrawMeshInstanced(fbtWingRMesh, 0, mat, fbtRM, nw, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(fbtWingLMesh, 0, mat, fbtLM, nw, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(fbtWingRMesh, 0, mat, fbtRM, nw, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(fbtWingLMesh, 0, mat, fbtLM, nw, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5345,26 +5345,26 @@ namespace TerraMir
             fe.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fe.Shown) return;
             var body = YxzPose(fe.BodyAt);
-            Graphics.DrawMesh(orlBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(orlBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = body * Matrix4x4.Translate(new Vector3(.115f, .065f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)fe.HeadY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)fe.HeadZ * Mathf.Rad2Deg, Vector3.forward));
-            Graphics.DrawMesh(orlHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(orlHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (fe.WingsShown)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(.01f, .03f, 0));
-                Graphics.DrawMesh(orlWingRMesh, root * Matrix4x4.Rotate(Quaternion.AngleAxis((float)fe.WingA * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(orlWingLMesh, root * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)fe.WingA * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(orlWingRMesh, root * Matrix4x4.Rotate(Quaternion.AngleAxis((float)fe.WingA * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(orlWingLMesh, root * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)fe.WingA * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (fe.FishShown)
             {
                 var fish = body * Matrix4x4.Translate(new Vector3(.01f, -.09f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)fe.FishZ * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(Vector3.one * (float)fe.FishS);
-                Graphics.DrawMesh(orlFishMesh, fish, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(orlFishMesh, fish, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < fe.NDrop; k++)
             {
                 var d = fe.DropAt[k];
                 orlDM[k] = Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]);
             }
-            if (fe.NDrop > 0) Graphics.DrawMeshInstanced(orlDropMesh, 0, bgmDropMat != null ? bgmDropMat : mat, orlDM, fe.NDrop, null, ShadowCastingMode.Off, false);
+            if (fe.NDrop > 0) Draws.Instanced(orlDropMesh, 0, bgmDropMat != null ? bgmDropMat : mat, orlDM, fe.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateSkr450's drawing (z mirrored: turned about y the other way, about z as it is, the parts' places on it mirrored): the
@@ -5378,9 +5378,9 @@ namespace TerraMir
             fc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fc.Shown) return;
             var pa = fc.PatchAt;
-            Graphics.DrawMesh(skrPatchMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)pa[4], 1, (float)pa[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(skrPatchMesh, Matrix4x4.TRS(LandView.ToWorld(pa[0], pa[1], pa[2]), Quaternion.AngleAxis(-(float)pa[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)pa[4], 1, (float)pa[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < fc.NBurrow; k++) { var h = fc.BurrowAt[k]; skrHM[k] = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.identity, Vector3.one * (float)h[3]); }
-            if (fc.NBurrow > 0) Graphics.DrawMeshInstanced(skrBurrowMesh, 0, mat, skrHM, fc.NBurrow, null, ShadowCastingMode.Off, true);
+            if (fc.NBurrow > 0) Draws.Instanced(skrBurrowMesh, 0, mat, skrHM, fc.NBurrow, null, ShadowCastingMode.Off, true);
             int nm = 0, nf = 0, nc = 0, nk = 0;
             for (int k = 0; k < fc.NBody; k++)
             {
@@ -5400,13 +5400,13 @@ namespace TerraMir
                     skrKM[nk++] = m * Matrix4x4.Translate(new Vector3(.04f, .028f, .03f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-.3f * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)fc.PinZ[k][1] * Mathf.Rad2Deg, Vector3.forward));
                 }
             }
-            if (nm > 0) Graphics.DrawMeshInstanced(skrBodyMMesh, 0, mat, skrMM, nm, null, ShadowCastingMode.Off, true);
-            if (nf > 0) Graphics.DrawMeshInstanced(skrBodyFMesh, 0, mat, skrFM, nf, null, ShadowCastingMode.Off, true);
-            if (fc.NBody > 0) Graphics.DrawMeshInstanced(skrLegsMesh, 0, mat, skrLM, fc.NBody, null, ShadowCastingMode.Off, true);
-            if (nc > 0) Graphics.DrawMeshInstanced(skrClawMesh, 0, mat, skrCM, nc, null, ShadowCastingMode.Off, true);
-            if (nk > 0) Graphics.DrawMeshInstanced(skrPincerMesh, 0, mat, skrKM, nk, null, ShadowCastingMode.Off, true);
+            if (nm > 0) Draws.Instanced(skrBodyMMesh, 0, mat, skrMM, nm, null, ShadowCastingMode.Off, true);
+            if (nf > 0) Draws.Instanced(skrBodyFMesh, 0, mat, skrFM, nf, null, ShadowCastingMode.Off, true);
+            if (fc.NBody > 0) Draws.Instanced(skrLegsMesh, 0, mat, skrLM, fc.NBody, null, ShadowCastingMode.Off, true);
+            if (nc > 0) Draws.Instanced(skrClawMesh, 0, mat, skrCM, nc, null, ShadowCastingMode.Off, true);
+            if (nk > 0) Draws.Instanced(skrPincerMesh, 0, mat, skrKM, nk, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < fc.NPellet; k++) { var p = fc.PelletAt[k]; skrDM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]); }
-            if (fc.NPellet > 0) Graphics.DrawMeshInstanced(skrPelletMesh, 0, mat, skrDM, fc.NPellet, null, ShadowCastingMode.Off, true);
+            if (fc.NPellet > 0) Draws.Instanced(skrPelletMesh, 0, mat, skrDM, fc.NPellet, null, ShadowCastingMode.Off, true);
         }
 
         // updateJcn451's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5419,9 +5419,9 @@ namespace TerraMir
             jc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!jc.Shown) return;
             for (int k = 0; k < jc.NPad; k++) { var o = jc.PadAt[k]; jcnPM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])); }
-            if (jc.NPad > 0) Graphics.DrawMeshInstanced(jcnPadMesh, 0, mat, jcnPM, jc.NPad, null, ShadowCastingMode.Off, true);
+            if (jc.NPad > 0) Draws.Instanced(jcnPadMesh, 0, mat, jcnPM, jc.NPad, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < jc.NFlower; k++) { var o = jc.FlowerAt[k]; jcnFM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (jc.NFlower > 0) Graphics.DrawMeshInstanced(jcnFlowerMesh, 0, mat, jcnFM, jc.NFlower, null, ShadowCastingMode.Off, true);
+            if (jc.NFlower > 0) Draws.Instanced(jcnFlowerMesh, 0, mat, jcnFM, jc.NFlower, null, ShadowCastingMode.Off, true);
             int nl = 0;
             for (int k = 0; k <= jc.NChick; k++)
             {
@@ -5433,7 +5433,7 @@ namespace TerraMir
                 var body = root * Matrix4x4.Translate(new Vector3(0, lift, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)o[6] * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(Vector3.one * (float)o[8]);
                 if (k == 0)
                 {
-                    Graphics.DrawMesh(jcnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(jcnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                     if (jc.WingsShown)
                     {
                         for (int w = 0; w < 2; w++)
@@ -5441,13 +5441,13 @@ namespace TerraMir
                             int sw = w == 0 ? 1 : -1;
                             jcnWM[w] = body * Matrix4x4.Translate(new Vector3(-.01f, .19f, -.034f * sw)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-sw * (float)jc.WingX * Mathf.Rad2Deg, Vector3.right));
                         }
-                        Graphics.DrawMeshInstanced(jcnWingMesh, 0, mat, jcnWM, 2, null, ShadowCastingMode.Off, true);
+                        Draws.Instanced(jcnWingMesh, 0, mat, jcnWM, 2, null, ShadowCastingMode.Off, true);
                     }
                 }
                 else jcnCM[k - 1] = body;
             }
-            if (jc.NChick > 0) Graphics.DrawMeshInstanced(jcnChickMesh, 0, mat, jcnCM, jc.NChick, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(jcnLegMesh, 0, mat, jcnLM, nl, null, ShadowCastingMode.Off, true);
+            if (jc.NChick > 0) Draws.Instanced(jcnChickMesh, 0, mat, jcnCM, jc.NChick, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(jcnLegMesh, 0, mat, jcnLM, nl, null, ShadowCastingMode.Off, true);
         }
 
         // updateSpn452's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5460,18 +5460,18 @@ namespace TerraMir
             sp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sp.Shown) return;
             var body = YxzPose(sp.BodyAt);
-            Graphics.DrawMesh(spnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(spnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int sd = 1; sd >= -1; sd -= 2)
-                Graphics.DrawMesh(spnFinMesh, body * Matrix4x4.Translate(new Vector3(.01f, -.005f, -.024f * sd)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-sd * (.4f + (float)sp.Fin) * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(spnTailMesh, body * Matrix4x4.Translate(new Vector3(-.075f, 0, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)sp.TailY * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(spnFinMesh, body * Matrix4x4.Translate(new Vector3(.01f, -.005f, -.024f * sd)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-sd * (.4f + (float)sp.Fin) * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(spnTailMesh, body * Matrix4x4.Translate(new Vector3(-.075f, 0, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)sp.TailY * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (sp.UrchinShown)
             {
                 var u = sp.UrchinAt;
                 var m = Matrix4x4.TRS(LandView.ToWorld(u[0], u[1], u[2]), Quaternion.AngleAxis(-(float)u[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)u[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)u[5]) * Matrix4x4.Translate(new Vector3(0, -.022f, 0));
-                Graphics.DrawMesh(spnUrchinMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(spnUrchinMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sp.NDust; k++) { var o = sp.DustAt[k]; spnDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (sp.NDust > 0) Graphics.DrawMeshInstanced(spnDustMesh, 0, spnDustMat != null ? spnDustMat : mat, spnDM, sp.NDust, null, ShadowCastingMode.Off, false);
+            if (sp.NDust > 0) Draws.Instanced(spnDustMesh, 0, spnDustMat != null ? spnDustMat : mat, spnDM, sp.NDust, null, ShadowCastingMode.Off, false);
         }
 
         // updateAgm453's drawing (z mirrored: turned about y the other way, about z as it is): the three rocks, each lizard's body
@@ -5486,7 +5486,7 @@ namespace TerraMir
             for (int k = 0; k < ag.NRock; k++)
             {
                 var o = ag.RockAt[k];
-                Graphics.DrawMesh(agmRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(agmRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             var tint = mzvMat != null ? mzvMat : mat;
             for (int k = 0; k < ag.NLiz; k++)
@@ -5495,15 +5495,15 @@ namespace TerraMir
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)a[4])
                     * Matrix4x4.Translate(new Vector3(0, (float)a[5], 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)a[6] * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.up));
                 var bc = ag.BodyCol[k]; agmProps.Clear(); agmProps.SetVector(ColorId, new Vector4((float)bc[0], (float)bc[1], (float)bc[2], 1));
-                Graphics.DrawMesh(agmBodyMesh, body, tint, 0, null, 0, agmProps, ShadowCastingMode.Off, true);
+                Draws.One(agmBodyMesh, body, tint, 0, null, 0, agmProps, ShadowCastingMode.Off, true);
                 var hc = ag.HeadCol[k]; agmProps.Clear(); agmProps.SetVector(ColorId, new Vector4((float)hc[0], (float)hc[1], (float)hc[2], 1));
                 var head = body * Matrix4x4.Translate(new Vector3(.036f, .024f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)ag.Nod[k] * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(agmHeadMesh, head, tint, 0, null, 0, agmProps, ShadowCastingMode.Off, true);
+                Draws.One(agmHeadMesh, head, tint, 0, null, 0, agmProps, ShadowCastingMode.Off, true);
             }
             if (ag.FlyShown)
             {
                 var f = ag.FlyAt;
-                Graphics.DrawMesh(agmFlyMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)f[4], (float)f[5], (float)f[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(agmFlyMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)f[4], (float)f[5], (float)f[4])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5521,29 +5521,29 @@ namespace TerraMir
             {
                 var o = ft.BirdAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-                Graphics.DrawMesh(ftnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(ftnTailMesh, body * Matrix4x4.Translate(new Vector3(-.085f, .005f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)o[7] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ftnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ftnTailMesh, body * Matrix4x4.Translate(new Vector3(-.085f, .005f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)o[7] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (!ft.Flying[k]) continue;
                 var at = body * Matrix4x4.Translate(new Vector3(.01f, .02f, 0));
                 bool fo = ft.Folded[k];
                 var wr = fo ? at * Matrix4x4.Rotate(Quaternion.AngleAxis(1.25f * Mathf.Rad2Deg, Vector3.up)) : at;
                 var wl = fo ? at * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.25f * Mathf.Rad2Deg, Vector3.up)) : at;
-                Graphics.DrawMesh(ftnWingRMesh, wr * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ft.WingX[k][0] * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(ftnWingLMesh, wl * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ft.WingX[k][1] * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ftnWingRMesh, wr * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ft.WingX[k][0] * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ftnWingLMesh, wl * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ft.WingX[k][1] * Mathf.Rad2Deg, Vector3.right)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             var ne = ft.NestAt;
-            Graphics.DrawMesh(ftnNestMesh, Matrix4x4.TRS(LandView.ToWorld(ne[0], ne[1], ne[2]), Quaternion.identity, Vector3.one * (float)ne[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ftnNestMesh, Matrix4x4.TRS(LandView.ToWorld(ne[0], ne[1], ne[2]), Quaternion.identity, Vector3.one * (float)ne[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var ch = ft.ChickAt;
-            Graphics.DrawMesh(ftnChickMesh, Matrix4x4.TRS(LandView.ToWorld(ch[0], ch[1], ch[2]), Quaternion.AngleAxis(-(float)ch[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)ch[4]) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)ch[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ftnChickMesh, Matrix4x4.TRS(LandView.ToWorld(ch[0], ch[1], ch[2]), Quaternion.AngleAxis(-(float)ch[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)ch[4]) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)ch[5] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ft.FishShown)
             {
                 var f = ft.FishAt;
                 var fm = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)f[5])
                     * Matrix4x4.Translate(new Vector3(.14f, .012f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.4f * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[6] * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(ftnFishMesh, fm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ftnFishMesh, fm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ft.NDrop; k++) { var o = ft.DropAt[k]; ftnDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (ft.NDrop > 0) Graphics.DrawMeshInstanced(ftnDropMesh, 0, ftnDropMat != null ? ftnDropMat : mat, ftnDM, ft.NDrop, null, ShadowCastingMode.Off, false);
+            if (ft.NDrop > 0) Draws.Instanced(ftnDropMesh, 0, ftnDropMat != null ? ftnDropMat : mat, ftnDM, ft.NDrop, null, ShadowCastingMode.Off, false);
         }
 
         // updateNkt455's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
@@ -5556,19 +5556,19 @@ namespace TerraMir
             su.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!su.Shown) return;
             var s = su.ShrubAt;
-            Graphics.DrawMesh(nktShrubMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(nktShrubMesh, Matrix4x4.TRS(LandView.ToWorld(s[0], s[1], s[2]), Quaternion.AngleAxis(-(float)s[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)s[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var tint = mzvMat != null ? mzvMat : mat;
             for (int q = 0; q < 3; q++)
             {
                 var o = su.BirdAt[q];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
-                Graphics.DrawMesh(q < 2 ? nktMaleMesh : nktFemaleMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(q < 2 ? nktMaleMesh : nktFemaleMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 var w = su.WingAt[q]; var wc = Lin(Sunbirds.WING[q < 2 ? 0 : 1]);
                 nktProps.Clear(); nktProps.SetVector(ColorId, new Vector4(wc.r, wc.g, wc.b, 1));
                 var wr = body * Matrix4x4.Translate(new Vector3(.004f, .01f, -.012f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.up));
                 var wl = body * Matrix4x4.Translate(new Vector3(.004f, .01f, .012f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)w[2] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[3] * Mathf.Rad2Deg, Vector3.up));
-                Graphics.DrawMesh(nktWingRMesh, wr, tint, 0, null, 0, nktProps, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(nktWingLMesh, wl, tint, 0, null, 0, nktProps, ShadowCastingMode.Off, true);
+                Draws.One(nktWingRMesh, wr, tint, 0, null, 0, nktProps, ShadowCastingMode.Off, true);
+                Draws.One(nktWingLMesh, wl, tint, 0, null, 0, nktProps, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5583,10 +5583,10 @@ namespace TerraMir
             if (cs.GrouperShown)
             {
                 var body = YxzPose(cs.GrouperAt);
-                Graphics.DrawMesh(chsGrouperMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(chsJawMesh, body * Matrix4x4.Translate(new Vector3(.068f, -.018f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)cs.JawZ * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chsGrouperMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chsJawMesh, body * Matrix4x4.Translate(new Vector3(.068f, -.018f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)cs.JawZ * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int q = 0; q < cs.NWrasse; q++) Graphics.DrawMesh(chsWrasseMesh, YxzPose(cs.WrasseAt[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int q = 0; q < cs.NWrasse; q++) Draws.One(chsWrasseMesh, YxzPose(cs.WrasseAt[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateDkb457's drawing (z mirrored: turned about x and y the other way, about z as it is, the parts' places on it mirrored):
@@ -5601,24 +5601,24 @@ namespace TerraMir
             var o = dk.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-            Graphics.DrawMesh(dkbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dkbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             float R = (float)dk.Raise;
             var quills = body * Matrix4x4.Translate(new Vector3(.05f, .1f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)dk.QuillX * Mathf.Rad2Deg, Vector3.right))
                 * Matrix4x4.Scale(new Vector3(1 + .25f * R, 1 + 1.3f * R, 1 + .9f * R)) * Matrix4x4.Translate(new Vector3(-.05f, -.1f, 0));
-            Graphics.DrawMesh(dkbQuillsMesh, quills, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dkbQuillsMesh, quills, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var n = dk.BurrowAt;
-            Graphics.DrawMesh(dkbBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dkbBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (dk.JackalShown)
             {
                 var j = YxzPose(dk.JackalAt);
-                Graphics.DrawMesh(dkbJackalMesh, j, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dkbJackalMesh, j, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 foreach (var l in Porcupine.LEGS)
-                    Graphics.DrawMesh(dkbLegMesh, j * Matrix4x4.Translate(new Vector3((float)l[0], .15f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis(.45f * (float)(dk.Gait * l[2]) * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(dkbLegMesh, j * Matrix4x4.Translate(new Vector3((float)l[0], .15f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis(.45f * (float)(dk.Gait * l[2]) * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < dk.NDust; k++)
             {
                 var p = dk.DustAt[k];
-                Graphics.DrawMesh(dkbDustMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.AngleAxis(-(float)p[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)p[4], (float)p[5], (float)p[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dkbDustMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.AngleAxis(-(float)p[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)p[4], (float)p[5], (float)p[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5634,7 +5634,7 @@ namespace TerraMir
             for (int k = 0; k < ks.G.Count && k < Seahorses.NG; k++)
             {
                 var o = ks.BladeAt[k];
-                Graphics.DrawMesh(konBladeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(konBladeMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             var tint = mzvMat != null ? mzvMat : mat;
@@ -5642,13 +5642,13 @@ namespace TerraMir
             {
                 var body = YxzPose(ks.HorseAt[q]); var c = ks.HorseCol[q];
                 konProps.Clear(); konProps.SetVector(ColorId, new Vector4((float)c[0], (float)c[1], (float)c[2], 1));
-                Graphics.DrawMesh(konBodyMesh, body, tint, 0, null, 0, konProps, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(konFinMesh, body * Matrix4x4.Translate(new Vector3(-.024f, .058f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ks.FinY[q] * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(konBodyMesh, body, tint, 0, null, 0, konProps, ShadowCastingMode.Off, true);
+                Draws.One(konFinMesh, body * Matrix4x4.Translate(new Vector3(-.024f, .058f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)ks.FinY[q] * Mathf.Rad2Deg, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ks.NFry; k++)
             {
                 var o = ks.FryAt[k]; float f = (float)o[3];
-                Graphics.DrawMesh(konFryMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(f, f * 1.6f, f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(konFryMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(f, f * 1.6f, f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5666,32 +5666,32 @@ namespace TerraMir
                 var o = pg.BodyAt;
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up)
                     * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-                Graphics.DrawMesh(pglBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                if (pg.TongueShown) Graphics.DrawMesh(pglTongueMesh, body * Matrix4x4.Translate(new Vector3(.245f, .06f, 0)) * Matrix4x4.Scale(new Vector3((float)pg.Lick, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pglBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (pg.TongueShown) Draws.One(pglTongueMesh, body * Matrix4x4.Translate(new Vector3(.245f, .06f, 0)) * Matrix4x4.Scale(new Vector3((float)pg.Lick, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (pg.BallShown)
             {
                 var o = pg.BallAt;
                 var axis = new Vector3(Mathf.Sin((float)o[3]), 0, Mathf.Cos((float)o[3]));
                 var rot = Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, axis) * Quaternion.AngleAxis(-(float)o[5] * Mathf.Rad2Deg, Vector3.up);
-                Graphics.DrawMesh(pglBallMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), rot, Vector3.one * (float)o[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pglBallMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), rot, Vector3.one * (float)o[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             var m = pg.MoundAt;
-            Graphics.DrawMesh(pglMoundMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)m[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(pglMoundMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)m[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (pg.BadgerShown)
             {
                 var j = YxzPose(pg.BadgerAt);
-                Graphics.DrawMesh(pglBadgerMesh, j, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pglBadgerMesh, j, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < 4; k++)
                 {
                     var l = Pangolin.LEGS[k];
-                    Graphics.DrawMesh(pglLegMesh, j * Matrix4x4.Translate(new Vector3((float)l[0], .09f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)pg.LegZ[k] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(pglLegMesh, j * Matrix4x4.Translate(new Vector3((float)l[0], .09f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)pg.LegZ[k] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             for (int k = 0; k < pg.NTer; k++)
             {
                 var o = pg.TerAt[k]; float f = (float)o[3];
-                Graphics.DrawMesh(pglTermiteMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(f, f * .7f, f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pglTermiteMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(f, f * .7f, f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5707,22 +5707,22 @@ namespace TerraMir
             for (int q = 0; q < 2; q++)
             {
                 var m = Matrix4x4.TRS(LandView.ToWorld(gc.X, gc.ValveY, gc.Z), Quaternion.AngleAxis(-(float)(gc.Ry + q * System.Math.PI) * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)gc.S) * hinge;
-                Graphics.DrawMesh(trdValveMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trdValveMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (gc.MantleShown)
             {
                 var o = gc.MantleAt;
-                Graphics.DrawMesh(trdMantleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trdMantleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[6])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (gc.FishShown)
             {
                 var o = gc.FishAt;
-                Graphics.DrawMesh(trdFishMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trdFishMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gc.NJet; k++)
             {
                 var o = gc.JetAt[k];
-                Graphics.DrawMesh(trdBubbleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trdBubbleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5735,20 +5735,20 @@ namespace TerraMir
             lo.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lo.Shown) return;
             var n = lo.TreeAt;
-            Graphics.DrawMesh(leoTreeMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(leoTreeMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var o = lo.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), new Vector3((float)o[6], (float)o[7], (float)o[6]));
-            Graphics.DrawMesh(leoBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(leoBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < 4; q++)
             {
                 var l = Leopard.LEGS[q];
-                Graphics.DrawMesh(leoLegMesh, body * Matrix4x4.Translate(new Vector3((float)l[0], .06f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lo.LegX[q] * Mathf.Rad2Deg, Vector3.right)
+                Draws.One(leoLegMesh, body * Matrix4x4.Translate(new Vector3((float)l[0], .06f, -(float)l[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lo.LegX[q] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)lo.LegZ[q] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            Graphics.DrawMesh(leoTailMesh, body * Matrix4x4.Translate(new Vector3(-.15f, .08f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lo.TailX * Mathf.Rad2Deg, Vector3.right)
+            Draws.One(leoTailMesh, body * Matrix4x4.Translate(new Vector3(-.15f, .08f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)lo.TailX * Mathf.Rad2Deg, Vector3.right)
                 * Quaternion.AngleAxis((float)lo.TailZ * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(leoJawMesh, body * Matrix4x4.Translate(new Vector3(.15f, .07f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)lo.JawZ * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(leoJawMesh, body * Matrix4x4.Translate(new Vector3(.15f, .07f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)lo.JawZ * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateBrc462's drawing (z mirrored: turned about y the other way): the milling barracudas and the sardines' ball. No shadows
@@ -5762,12 +5762,12 @@ namespace TerraMir
             for (int k = 0; k < bc.NFish; k++)
             {
                 var o = bc.FishAt[k];
-                Graphics.DrawMesh(brcFishMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brcFishMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < bc.NSard; k++)
             {
                 var o = bc.SardAt[k];
-                Graphics.DrawMesh(brcSardineMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brcSardineMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5782,21 +5782,21 @@ namespace TerraMir
             var o = cp.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up)
                 * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-            Graphics.DrawMesh(cplBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cplBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = body * Matrix4x4.Translate(new Vector3(.06f, .28f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)cp.HeadZ * Mathf.Rad2Deg, Vector3.forward));
-            Graphics.DrawMesh(cplHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cplHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (cp.FishShown)
-                Graphics.DrawMesh(cplFishMesh, head * Matrix4x4.Translate(new Vector3(.115f, .118f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.571f * Mathf.Rad2Deg, Vector3.up)) * Matrix4x4.Scale(Vector3.one * (float)cp.FishS),
+                Draws.One(cplFishMesh, head * Matrix4x4.Translate(new Vector3(.115f, .118f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-1.571f * Mathf.Rad2Deg, Vector3.up)) * Matrix4x4.Scale(Vector3.one * (float)cp.FishS),
                     mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (cp.CanopyShown)
             {
                 var c = cp.CanopyAt;
-                Graphics.DrawMesh(cplCanopyMesh, body * Matrix4x4.Translate(new Vector3((float)c[0], (float)c[1], 0)) * Matrix4x4.Scale(new Vector3((float)c[2], (float)c[3], (float)c[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(cplCanopyMesh, body * Matrix4x4.Translate(new Vector3((float)c[0], (float)c[1], 0)) * Matrix4x4.Scale(new Vector3((float)c[2], (float)c[3], (float)c[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < cp.NRip; k++)
             {
                 var r = cp.RipAt[k];
-                Graphics.DrawMesh(cplRippleMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(cplRippleMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5809,21 +5809,21 @@ namespace TerraMir
             kt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!kt.Shown) return;
             var k = kt.RockAt;
-            Graphics.DrawMesh(plhRocksMesh, Matrix4x4.TRS(LandView.ToWorld(k[0], k[1], k[2]), Quaternion.AngleAxis(-(float)k[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)k[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(plhRocksMesh, Matrix4x4.TRS(LandView.ToWorld(k[0], k[1], k[2]), Quaternion.AngleAxis(-(float)k[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)k[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!kt.BodyShown) return;
             var tint = mzvMat != null ? mzvMat : mat;
             for (int q = 0; q < SeaKrait.N; q++)
             {
                 var o = kt.SegAt[q]; var c = Lin(SeaKrait.BANDS[q % 2]);
                 plhProps.Clear(); plhProps.SetVector(ColorId, new Vector4(c.r, c.g, c.b, 1));
-                Graphics.DrawMesh(plhSegMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(plhSegMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7])), tint, 0, null, 0, plhProps, ShadowCastingMode.Off, true);
             }
             var h = kt.HeadAt;
             var head = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)h[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)h[5]);
-            Graphics.DrawMesh(plhHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(plhHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (kt.TongueShown)
-                Graphics.DrawMesh(plhTongueMesh, head * Matrix4x4.Translate(new Vector3(.03f, -.004f, 0)) * Matrix4x4.Scale(new Vector3((float)kt.TongueX, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(plhTongueMesh, head * Matrix4x4.Translate(new Vector3(.03f, -.004f, 0)) * Matrix4x4.Scale(new Vector3((float)kt.TongueX, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGlg465's drawing (z mirrored: turned about y and x the other way, about z as it is): the hollow on tree A; out of it the
@@ -5835,21 +5835,21 @@ namespace TerraMir
             gg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!gg.Shown) return;
             var n = gg.HollowAt;
-            Graphics.DrawMesh(glgHollowMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(glgHollowMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)n[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (gg.BodyShown)
             {
                 var o = gg.BodyAt;
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[6]);
-                Graphics.DrawMesh(glgBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(glgBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 glgProps.Clear(); glgProps.SetVector(ColorId, new Vector4((float)gg.EyeCol[0], (float)gg.EyeCol[1], (float)gg.EyeCol[2], 1));
-                Graphics.DrawMesh(glgEyeMesh, body, glgEyeMat != null ? glgEyeMat : mat, 0, null, 0, glgEyeMat != null ? glgProps : null, ShadowCastingMode.Off, false);
+                Draws.One(glgEyeMesh, body, glgEyeMat != null ? glgEyeMat : mat, 0, null, 0, glgEyeMat != null ? glgProps : null, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < gg.NMoth; k++)
             {
                 var m = gg.MothAt[k];
                 Quaternion mx = Quaternion.AngleAxis(-(float)m[3] * Mathf.Rad2Deg, Vector3.right), my = Quaternion.AngleAxis(-(float)m[4] * Mathf.Rad2Deg, Vector3.up);
-                Graphics.DrawMesh(glgMothMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), m[6] > 0 ? my * mx : mx * my,
+                Draws.One(glgMothMesh, Matrix4x4.TRS(LandView.ToWorld(m[0], m[1], m[2]), m[6] > 0 ? my * mx : mx * my,
                     Vector3.one * (float)m[5]), glgMothMat != null ? glgMothMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -5867,18 +5867,18 @@ namespace TerraMir
             {
                 var o = sq.SqAt[k]; var c = sq.SqCol[k];
                 sqdProps.Clear(); sqdProps.SetVector(ColorId, new Vector4((float)c[0], (float)c[1], (float)c[2], 1));
-                Graphics.DrawMesh(sqdBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(sqdBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7])), tint, 0, null, 0, sqdProps, ShadowCastingMode.Off, true);
             }
             if (sq.JackShown)
             {
                 var j = sq.JackAt;
-                Graphics.DrawMesh(sqdJackMesh, Matrix4x4.TRS(LandView.ToWorld(j[0], j[1], j[2]), Quaternion.AngleAxis(-(float)j[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)j[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sqdJackMesh, Matrix4x4.TRS(LandView.ToWorld(j[0], j[1], j[2]), Quaternion.AngleAxis(-(float)j[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)j[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sq.NInk; k++)
             {
                 var i = sq.InkAt[k];
-                Graphics.DrawMesh(sqdInkMesh, Matrix4x4.TRS(LandView.ToWorld(i[0], i[1], i[2]), Quaternion.AngleAxis(-(float)i[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)i[4], (float)i[5], (float)i[6])),
+                Draws.One(sqdInkMesh, Matrix4x4.TRS(LandView.ToWorld(i[0], i[1], i[2]), Quaternion.AngleAxis(-(float)i[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)i[4], (float)i[5], (float)i[6])),
                     sqdInkMat != null ? sqdInkMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -5892,17 +5892,17 @@ namespace TerraMir
             hx.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!hx.Shown) return;
             var k0 = hx.RockAt;
-            Graphics.DrawMesh(dmnRocksMesh, Matrix4x4.TRS(LandView.ToWorld(k0[0], k0[1], k0[2]), Quaternion.identity, Vector3.one * (float)k0[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(dmnRocksMesh, Matrix4x4.TRS(LandView.ToWorld(k0[0], k0[1], k0[2]), Quaternion.identity, Vector3.one * (float)k0[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hx.NBody; k++)
             {
                 var o = hx.BodyAt[k];
-                Graphics.DrawMesh(dmnBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(dmnBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (hx.EagleShown)
             {
                 var g = hx.EagleAt;
-                Graphics.DrawMesh(dmnEagleMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)g[4] * Mathf.Rad2Deg, Vector3.right),
+                Draws.One(dmnEagleMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)g[4] * Mathf.Rad2Deg, Vector3.right),
                     Vector3.one * (float)g[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -5918,18 +5918,18 @@ namespace TerraMir
             for (int k = 0; k < vd.NBody; k++)
             {
                 var o = vd.BodyAt[k];
-                Graphics.DrawMesh(vrtBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward)
+                Draws.One(vrtBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < vd.NRing; k++)
             {
                 var r = vd.RingAt[k];
-                Graphics.DrawMesh(vrtRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[5])), vrtRingMat != null ? vrtRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(vrtRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[5])), vrtRingMat != null ? vrtRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < vd.NDrop; k++)
             {
                 var p = vd.DropAt[k];
-                Graphics.DrawMesh(vrtDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), vrtDropMat != null ? vrtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(vrtDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), vrtDropMat != null ? vrtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -5945,24 +5945,24 @@ namespace TerraMir
             {
                 var o = ok.BodyAt;
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
-                Graphics.DrawMesh(okpBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(okpBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < 4; k++)
                 {
                     var g = Okapi.LEGS[k];
-                    Graphics.DrawMesh(okpLegMesh, body * Matrix4x4.TRS(new Vector3((float)g[0], .32f, -(float)g[1]), Quaternion.AngleAxis((float)ok.LegSw[k] * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
+                    Draws.One(okpLegMesh, body * Matrix4x4.TRS(new Vector3((float)g[0], .32f, -(float)g[1]), Quaternion.AngleAxis((float)ok.LegSw[k] * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
                         mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
                 var head = body * Matrix4x4.TRS(new Vector3(.2f, .44f, 0), Quaternion.AngleAxis(-(float)ok.HeadY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)ok.HeadZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-                Graphics.DrawMesh(okpHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(okpHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (ok.TongueShown)
-                    Graphics.DrawMesh(okpTongueMesh, head * Matrix4x4.TRS(new Vector3(.3f, .235f, 0), Quaternion.AngleAxis(-1.1f * Mathf.Rad2Deg, Vector3.forward), new Vector3(1, (float)ok.TongueE, 1)),
+                    Draws.One(okpTongueMesh, head * Matrix4x4.TRS(new Vector3(.3f, .235f, 0), Quaternion.AngleAxis(-1.1f * Mathf.Rad2Deg, Vector3.forward), new Vector3(1, (float)ok.TongueE, 1)),
                         mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ok.NLeaf; k++)
             {
                 var f = ok.LeafAt[k];
                 Quaternion fx = Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.right), fy = Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.up);
-                Graphics.DrawMesh(okpLeafMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), f[6] > 0 ? fy * fx : fx * fy, Vector3.one * (float)f[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(okpLeafMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), f[6] > 0 ? fy * fx : fx * fy, Vector3.one * (float)f[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -5975,23 +5975,23 @@ namespace TerraMir
             ht.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ht.Shown) return;
             var n = ht.NestAt;
-            Graphics.DrawMesh(htcNestMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)n[4], (float)n[5], (float)n[4])),
+            Draws.One(htcNestMesh, Matrix4x4.TRS(LandView.ToWorld(n[0], n[1], n[2]), Quaternion.AngleAxis(-(float)n[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)n[4], (float)n[5], (float)n[4])),
                 mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ht.DimpleShown)
             {
                 var o = ht.DimpleAt;
-                Graphics.DrawMesh(htcDimpleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(htcDimpleMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ht.NBody; k++)
             {
                 var b = ht.BodyAt[k];
-                Graphics.DrawMesh(htcBodyMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)b[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(htcBodyMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)b[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)b[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ht.NTrack; k++)
             {
                 var r = ht.TrackAt[k];
-                Graphics.DrawMesh(htcTrackMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], 1, (float)r[3])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(htcTrackMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], 1, (float)r[3])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -6007,12 +6007,12 @@ namespace TerraMir
             {
                 var o = tu.BodyAt[k];
                 trkBodies[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
-                Graphics.DrawMesh(trkBodyMesh, trkBodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trkBodyMesh, trkBodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < tu.NWing; k++)
             {
                 var w = tu.WingAt[k];
-                Graphics.DrawMesh(trkWingMesh, trkBodies[(int)w[0]] * Matrix4x4.TRS(new Vector3(-.01f, .07f, 0), Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)w[2])),
+                Draws.One(trkWingMesh, trkBodies[(int)w[0]] * Matrix4x4.TRS(new Vector3(-.01f, .07f, 0), Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)w[2])),
                     mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -6035,25 +6035,25 @@ namespace TerraMir
             if (mf.BodyShown)
             {
                 var o = mf.BodyAt;
-                Graphics.DrawMesh(molBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right)
+                Draws.One(molBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (mf.GullShown)
             {
                 var g = mf.GullAt;
                 var gull = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)g[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)g[5]);
-                Graphics.DrawMesh(molGullMesh, gull, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(molGullMesh, gull, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < 2; k++)
                 {
                     var w = mf.WingAt[k];
-                    Graphics.DrawMesh(molWingMesh, gull * Matrix4x4.TRS(new Vector3(-.01f, .06f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)w[1])),
+                    Draws.One(molWingMesh, gull * Matrix4x4.TRS(new Vector3(-.01f, .06f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right), new Vector3(1, 1, (float)w[1])),
                         mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             for (int k = 0; k < mf.NRing; k++)
             {
                 var r = mf.RingAt[k];
-                Graphics.DrawMesh(molRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), molRingMat != null ? molRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(molRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), molRingMat != null ? molRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -6070,11 +6070,11 @@ namespace TerraMir
                 var o = kb.BodyAt[k]; var tl = kb.TailAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7]));
-                Graphics.DrawMesh(klbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(klbBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 var swing = Quaternion.AngleAxis((float)tl[1] * Mathf.Rad2Deg, Vector3.forward);
                 var tail = tl[0] > 0 ? body * Matrix4x4.TRS(new Vector3(-.04f, .03f, 0), swing, Vector3.one)
                     : Matrix4x4.TRS(body.MultiplyPoint3x4(new Vector3(-.04f, .03f, 0)), swing, Vector3.one * (float)o[5]);
-                Graphics.DrawMesh(klbTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(klbTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -6089,24 +6089,24 @@ namespace TerraMir
             for (int k = 0; k < tn.NFish; k++)
             {
                 var o = tn.FishAt[k];
-                Graphics.DrawMesh(tunBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(tunBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < tn.NBait; k++)
             {
                 var o = tn.BaitAt[k];
-                Graphics.DrawMesh(tunBaitMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(tunBaitMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < tn.NRing; k++)
             {
                 var r = tn.RingAt[k];
-                Graphics.DrawMesh(tunRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), tunRingMat != null ? tunRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(tunRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), tunRingMat != null ? tunRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < tn.NDrop; k++)
             {
                 var p = tn.DropAt[k];
-                Graphics.DrawMesh(tunDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), tunDropMat != null ? tunDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(tunDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), tunDropMat != null ? tunDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -6121,7 +6121,7 @@ namespace TerraMir
             for (int k = 0; k < kl.NRock; k++)
             {
                 var o = kl.RockAt[k];
-                Graphics.DrawMesh(klpRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])),
+                Draws.One(klpRockMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], (float)o[5], (float)o[4])),
                     mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < kl.NBody; k++)
@@ -6129,8 +6129,8 @@ namespace TerraMir
                 var o = kl.BodyAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     new Vector3((float)o[5], (float)o[6], (float)o[7]));
-                Graphics.DrawMesh(klpBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                if (k == 0 && kl.NHorn > 0) Graphics.DrawMesh(klpHornsMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(klpBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (k == 0 && kl.NHorn > 0) Draws.One(klpHornsMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -6148,23 +6148,23 @@ namespace TerraMir
                 var o = bw.BodyAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)o[5] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[6]);
-                Graphics.DrawMesh(brvBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(brvBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int sd = 0; sd < 2; sd++)
                 {
                     var w = bw.WingAt[k * 2 + sd];
-                    Graphics.DrawMesh(brvWingMesh, body * Matrix4x4.TRS(new Vector3(-.005f, .012f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.up),
+                    Draws.One(brvWingMesh, body * Matrix4x4.TRS(new Vector3(-.005f, .012f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.up),
                         new Vector3(1, 1, (float)w[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
             for (int k = 0; k < bw.NRing; k++)
             {
                 var r = bw.RingAt[k];
-                Graphics.DrawMesh(brvRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), brvRingMat != null ? brvRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(brvRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), brvRingMat != null ? brvRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < bw.NDrop; k++)
             {
                 var p = bw.DropAt[k];
-                Graphics.DrawMesh(brvDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), brvDropMat != null ? brvDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(brvDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), brvDropMat != null ? brvDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -6182,11 +6182,11 @@ namespace TerraMir
                 var o = vu.BodyAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)o[5] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[6]);
-                Graphics.DrawMesh(gypBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gypBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int sd = 0; sd < 2; sd++)
                 {
                     var w = vu.WingAt[k * 2 + sd];
-                    Graphics.DrawMesh(gypWingMesh, body * Matrix4x4.TRS(new Vector3(-.005f, .11f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.up),
+                    Draws.One(gypWingMesh, body * Matrix4x4.TRS(new Vector3(-.005f, .11f, 0), Quaternion.AngleAxis(-(float)w[0] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)w[1] * Mathf.Rad2Deg, Vector3.up),
                         new Vector3(1, 1, (float)w[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
@@ -6204,17 +6204,17 @@ namespace TerraMir
             var o = sf.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward)
                 * Quaternion.AngleAxis(-(float)o[5] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[6]);
-            Graphics.DrawMesh(slfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(slfSailMesh, body * Matrix4x4.TRS(new Vector3(0, .02f, 0), Quaternion.identity, new Vector3(1, (float)sf.SailAt, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(slfBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(slfSailMesh, body * Matrix4x4.TRS(new Vector3(0, .02f, 0), Quaternion.identity, new Vector3(1, (float)sf.SailAt, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < sf.NRing; k++)
             {
                 var r = sf.RingAt[k];
-                Graphics.DrawMesh(slfRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), slfRingMat != null ? slfRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(slfRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), slfRingMat != null ? slfRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             for (int k = 0; k < sf.NDrop; k++)
             {
                 var p = sf.DropAt[k];
-                Graphics.DrawMesh(slfDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), slfDropMat != null ? slfDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(slfDropMesh, Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]), slfDropMat != null ? slfDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -6227,7 +6227,7 @@ namespace TerraMir
             mg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!mg.Shown) return;
             var md = mg.MoundAt;
-            Graphics.DrawMesh(mngMoundMesh, Matrix4x4.TRS(LandView.ToWorld(md[0], md[1], md[2]), Quaternion.AngleAxis(-(float)md[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)md[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(mngMoundMesh, Matrix4x4.TRS(LandView.ToWorld(md[0], md[1], md[2]), Quaternion.AngleAxis(-(float)md[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)md[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!TermitesOn) MongooseBodies(mg, null);   // else after the termites (step U394)
         }
 
@@ -6237,9 +6237,9 @@ namespace TerraMir
         {
             for (int k = 0; k < mg.NBody; k++)
             {
-                if (tm != null && tm.Shown && tm.Hopping[k]) { Graphics.DrawMesh(mngBodyMesh, ThreeM(tm.HopM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); continue; }
+                if (tm != null && tm.Shown && tm.Hopping[k]) { Draws.One(mngBodyMesh, ThreeM(tm.HopM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); continue; }
                 var o = mg.BodyAt[k];
-                Graphics.DrawMesh(mngBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(mngBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -6258,8 +6258,8 @@ namespace TerraMir
             if (!tm.Shown) return;
             for (int k = 0; k < tm.NT; k++)
             {
-                Graphics.DrawMesh(trmBodyMesh, ThreeM(tm.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(trmWingMesh, ThreeM(tm.WingM[k]), trmWingMat != null ? trmWingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(trmBodyMesh, ThreeM(tm.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trmWingMesh, ThreeM(tm.WingM[k]), trmWingMat != null ? trmWingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -6273,10 +6273,10 @@ namespace TerraMir
             if (!np.Shown) return;
             for (int k = 0; k < np.NBird; k++)
             {
-                Graphics.DrawMesh(npgBodyMesh, ThreeM(np.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(npgHeadMesh, ThreeM(np.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(npgBodyMesh, ThreeM(np.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(npgHeadMesh, ThreeM(np.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < np.NWing; k++) Graphics.DrawMesh(npgWingMesh, ThreeM(np.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < np.NWing; k++) Draws.One(npgWingMesh, ThreeM(np.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSrp519's drawing (step U396): the shrike's body, tail and, in flight, wings, the three thorns on its bush and the
@@ -6288,11 +6288,11 @@ namespace TerraMir
             if (sr == null || srpBodyMesh == null || srpTailMesh == null || srpWingMesh == null || srpPreyMesh == null || srpThornMesh == null) return;
             sr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sr.Shown) return;
-            Graphics.DrawMesh(srpBodyMesh, ThreeM(sr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(srpTailMesh, ThreeM(sr.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < sr.NWing; k++) Graphics.DrawMesh(srpWingMesh, ThreeM(sr.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < sr.NPrey; k++) Graphics.DrawMesh(srpPreyMesh, ThreeM(sr.PreyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < 3; k++) Graphics.DrawMesh(srpThornMesh, ThreeM(sr.ThornM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(srpBodyMesh, ThreeM(sr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(srpTailMesh, ThreeM(sr.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sr.NWing; k++) Draws.One(srpWingMesh, ThreeM(sr.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sr.NPrey; k++) Draws.One(srpPreyMesh, ThreeM(sr.PreyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 3; k++) Draws.One(srpThornMesh, ThreeM(sr.ThornM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateTrt521's drawing (step U397): the turtle's body and flippers (one side mirrored), her eggs, the flipper tracks, the
@@ -6305,17 +6305,17 @@ namespace TerraMir
             if (!tu.Shown) return;
             if (tu.BodyShown)
             {
-                Graphics.DrawMesh(trtBodyMesh, ThreeM(tu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(trtBodyMesh, ThreeM(tu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < 2; k++)
                 {
-                    Graphics.DrawMesh(trtFrontMesh, ThreeM(tu.FrontM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                    Graphics.DrawMesh(trtRearMesh, ThreeM(tu.RearM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(trtFrontMesh, ThreeM(tu.FrontM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(trtRearMesh, ThreeM(tu.RearM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
-            for (int k = 0; k < tu.NEgg; k++) Graphics.DrawMesh(trtEggMesh, ThreeM(tu.EggM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < tu.NTrack; k++) Graphics.DrawMesh(trtTrackMesh, ThreeM(tu.TrackM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < tu.NSand; k++) Graphics.DrawMesh(trtSandMesh, ThreeM(tu.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (tu.PatchShown) Graphics.DrawMesh(trtPatchMesh, ThreeM(tu.PatchM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tu.NEgg; k++) Draws.One(trtEggMesh, ThreeM(tu.EggM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tu.NTrack; k++) Draws.One(trtTrackMesh, ThreeM(tu.TrackM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < tu.NSand; k++) Draws.One(trtSandMesh, ThreeM(tu.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (tu.PatchShown) Draws.One(trtPatchMesh, ThreeM(tu.PatchM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateBao522's drawing (step U398): the baobab, its open flowers or buds, the fruit bats and their wings at their three.js
@@ -6326,11 +6326,11 @@ namespace TerraMir
             if (bo == null || baoTreeMesh == null || baoFlowerMesh == null || baoBudMesh == null || baoBatMesh == null || baoWingMesh == null) return;
             bo.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bo.Shown) return;
-            Graphics.DrawMesh(baoTreeMesh, ThreeM(bo.TreeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < bo.NFlower; k++) Graphics.DrawMesh(baoFlowerMesh, ThreeM(bo.FlowerM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < bo.NBud; k++) Graphics.DrawMesh(baoBudMesh, ThreeM(bo.BudM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < bo.NBat; k++) Graphics.DrawMesh(baoBatMesh, ThreeM(bo.BatM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < bo.NWing; k++) Graphics.DrawMesh(baoWingMesh, ThreeM(bo.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(baoTreeMesh, ThreeM(bo.TreeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bo.NFlower; k++) Draws.One(baoFlowerMesh, ThreeM(bo.FlowerM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bo.NBud; k++) Draws.One(baoBudMesh, ThreeM(bo.BudM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bo.NBat; k++) Draws.One(baoBatMesh, ThreeM(bo.BatM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bo.NWing; k++) Draws.One(baoWingMesh, ThreeM(bo.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateCsp523's drawing (step U399): each jelly's bell and arms at their three.js matrices (z mirrored on both sides); no
@@ -6343,8 +6343,8 @@ namespace TerraMir
             if (!cp.Shown) return;
             for (int k = 0; k < cp.NJelly; k++)
             {
-                Graphics.DrawMesh(cspBellMesh, ThreeM(cp.BellM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(cspArmsMesh, ThreeM(cp.ArmM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(cspBellMesh, ThreeM(cp.BellM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(cspArmsMesh, ThreeM(cp.ArmM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -6358,10 +6358,10 @@ namespace TerraMir
             if (!mb.Shown) return;
             for (int k = 0; k < mb.NBird; k++)
             {
-                Graphics.DrawMesh(msbBodyMesh, ThreeM(mb.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(msbTailMesh, ThreeM(mb.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(msbBodyMesh, ThreeM(mb.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(msbTailMesh, ThreeM(mb.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < mb.NWing; k++) Graphics.DrawMesh(msbWingMesh, ThreeM(mb.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < mb.NWing; k++) Draws.One(msbWingMesh, ThreeM(mb.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateKzv525's drawing (step U401): each boxfish's body, tail and two fins and the sand puffs at their three.js matrices (z
@@ -6374,11 +6374,11 @@ namespace TerraMir
             if (!bx.Shown) return;
             for (int k = 0; k < bx.NFish; k++)
             {
-                Graphics.DrawMesh(kzvBodyMesh, ThreeM(bx.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(kzvTailMesh, ThreeM(bx.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(kzvBodyMesh, ThreeM(bx.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(kzvTailMesh, ThreeM(bx.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < bx.NFin; k++) Graphics.DrawMesh(kzvFinMesh, ThreeM(bx.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < bx.NPuff; k++) Graphics.DrawMesh(kzvPuffMesh, ThreeM(bx.PuffM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bx.NFin; k++) Draws.One(kzvFinMesh, ThreeM(bx.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < bx.NPuff; k++) Draws.One(kzvPuffMesh, ThreeM(bx.PuffM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateRbk526's drawing (step U402): each bird's body and head, the males' breast bands and the flying birds' wings at their
@@ -6391,11 +6391,11 @@ namespace TerraMir
             if (!sg.Shown) return;
             for (int k = 0; k < sg.NBird; k++)
             {
-                Graphics.DrawMesh(rbkBodyMesh, ThreeM(sg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(rbkHeadMesh, ThreeM(sg.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(rbkBodyMesh, ThreeM(sg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(rbkHeadMesh, ThreeM(sg.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < sg.NBand; k++) Graphics.DrawMesh(rbkBandMesh, ThreeM(sg.BandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < sg.NWing; k++) Graphics.DrawMesh(rbkWingMesh, ThreeM(sg.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sg.NBand; k++) Draws.One(rbkBandMesh, ThreeM(sg.BandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sg.NWing; k++) Draws.One(rbkWingMesh, ThreeM(sg.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateMns527's drawing (step U403): the seal's body and two front flippers and the flicked sand at their three.js matrices
@@ -6406,9 +6406,9 @@ namespace TerraMir
             if (mn == null || mnsBodyMesh == null || mnsFinMesh == null || mnsSandMesh == null) return;
             mn.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!mn.Shown) return;
-            Graphics.DrawMesh(mnsBodyMesh, ThreeM(mn.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < 2; k++) Graphics.DrawMesh(mnsFinMesh, ThreeM(mn.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < mn.NSand; k++) Graphics.DrawMesh(mnsSandMesh, ThreeM(mn.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(mnsBodyMesh, ThreeM(mn.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 2; k++) Draws.One(mnsFinMesh, ThreeM(mn.FinM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < mn.NSand; k++) Draws.One(mnsSandMesh, ThreeM(mn.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateRks528's drawing (step U404): the roller's body, its tail and, while it flies, its two wings at their three.js matrices
@@ -6419,9 +6419,9 @@ namespace TerraMir
             if (rk == null || rksBodyMesh == null || rksTailMesh == null || rksWingMesh == null) return;
             rk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rk.Shown) return;
-            Graphics.DrawMesh(rksBodyMesh, ThreeM(rk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(rksTailMesh, ThreeM(rk.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < rk.NWing; k++) Graphics.DrawMesh(rksWingMesh, ThreeM(rk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rksBodyMesh, ThreeM(rk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rksTailMesh, ThreeM(rk.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < rk.NWing; k++) Draws.One(rksWingMesh, ThreeM(rk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateLng529's drawing (step U405): the five lobsters' bodies and their two antennae each at their three.js matrices (z
@@ -6432,8 +6432,8 @@ namespace TerraMir
             if (lg == null || lngBodyMesh == null || lngAntMesh == null) return;
             lg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lg.Shown) return;
-            for (int k = 0; k < lg.NBody; k++) Graphics.DrawMesh(lngBodyMesh, ThreeM(lg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < lg.NAnt; k++) Graphics.DrawMesh(lngAntMesh, ThreeM(lg.AntM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lg.NBody; k++) Draws.One(lngBodyMesh, ThreeM(lg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lg.NAnt; k++) Draws.One(lngAntMesh, ThreeM(lg.AntM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateXrs530's drawing (step U406): the squirrels (body, tail and tail tip), the two burrows' mounds and holes and the sand
@@ -6446,16 +6446,16 @@ namespace TerraMir
             if (!xr.Shown) return;
             for (int k = 0; k < xr.NBody; k++)
             {
-                Graphics.DrawMesh(xrsBodyMesh, ThreeM(xr.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(xrsTailMesh, ThreeM(xr.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(xrsTail2Mesh, ThreeM(xr.Tail2M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(xrsBodyMesh, ThreeM(xr.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(xrsTailMesh, ThreeM(xr.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(xrsTail2Mesh, ThreeM(xr.Tail2M[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < xr.NHole; k++)
             {
-                Graphics.DrawMesh(xrsMoundMesh, ThreeM(xr.MoundM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(xrsHoleMesh, ThreeM(xr.HoleM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(xrsMoundMesh, ThreeM(xr.MoundM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(xrsHoleMesh, ThreeM(xr.HoleM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < xr.NSand; k++) Graphics.DrawMesh(xrsSandMesh, ThreeM(xr.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < xr.NSand; k++) Draws.One(xrsSandMesh, ThreeM(xr.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateAet531's drawing (step U407): the ray's body, its two wings (the second mirrored) and the sand puffs at their three.js
@@ -6466,9 +6466,9 @@ namespace TerraMir
             if (er == null || aetBodyMesh == null || aetWingMesh == null || aetSandMesh == null) return;
             er.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!er.Shown) return;
-            Graphics.DrawMesh(aetBodyMesh, ThreeM(er.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < 2; k++) Graphics.DrawMesh(aetWingMesh, ThreeM(er.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < er.NSand; k++) Graphics.DrawMesh(aetSandMesh, ThreeM(er.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(aetBodyMesh, ThreeM(er.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 2; k++) Draws.One(aetWingMesh, ThreeM(er.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < er.NSand; k++) Draws.One(aetSandMesh, ThreeM(er.SandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateHmk532's drawing (step U408): the bird, its wings while flying (the second mirrored), the stick in its bill and the nest
@@ -6479,10 +6479,10 @@ namespace TerraMir
             if (hk == null || hmkBodyMesh == null || hmkWingMesh == null || hmkStickMesh == null || hmkNestMesh == null) return;
             hk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!hk.Shown) return;
-            Graphics.DrawMesh(hmkBodyMesh, ThreeM(hk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < hk.NWing; k++) Graphics.DrawMesh(hmkWingMesh, ThreeM(hk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (hk.NStick > 0) Graphics.DrawMesh(hmkStickMesh, ThreeM(hk.StickM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(hmkNestMesh, ThreeM(hk.NestM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hmkBodyMesh, ThreeM(hk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < hk.NWing; k++) Draws.One(hmkWingMesh, ThreeM(hk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (hk.NStick > 0) Draws.One(hmkStickMesh, ThreeM(hk.StickM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(hmkNestMesh, ThreeM(hk.NestM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateTrb533's drawing (step U409): the trumpetfish's body and tail fan and the damselfish at their three.js matrices (z
@@ -6493,9 +6493,9 @@ namespace TerraMir
             if (tb == null || trbBodyMesh == null || trbTailMesh == null || trbFishMesh == null) return;
             tb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!tb.Shown) return;
-            Graphics.DrawMesh(trbBodyMesh, ThreeM(tb.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(trbTailMesh, ThreeM(tb.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (tb.FishShown) Graphics.DrawMesh(trbFishMesh, ThreeM(tb.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(trbBodyMesh, ThreeM(tb.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(trbTailMesh, ThreeM(tb.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (tb.FishShown) Draws.One(trbFishMesh, ThreeM(tb.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSng534's drawing (step U410): the sengis' bodies and snouts, the trail strips and the leaves at their three.js matrices
@@ -6508,11 +6508,11 @@ namespace TerraMir
             if (!sn.Shown) return;
             for (int k = 0; k < sn.NBody; k++)
             {
-                Graphics.DrawMesh(sngBodyMesh, ThreeM(sn.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(sngSnoutMesh, ThreeM(sn.SnoutM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sngBodyMesh, ThreeM(sn.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(sngSnoutMesh, ThreeM(sn.SnoutM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            for (int k = 0; k < sn.NStrip; k++) Graphics.DrawMesh(sngTrailMesh, ThreeM(sn.StripM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < sn.NLeaf; k++) Graphics.DrawMesh(sngLeafMesh, ThreeM(sn.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sn.NStrip; k++) Draws.One(sngTrailMesh, ThreeM(sn.StripM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < sn.NLeaf; k++) Draws.One(sngLeafMesh, ThreeM(sn.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGlt535's drawing (step U411): the sea cucumber, its pearlfish while out and the sand casts at their three.js matrices
@@ -6523,9 +6523,9 @@ namespace TerraMir
             if (cu == null || gltBodyMesh == null || gltFishMesh == null || gltCastMesh == null) return;
             cu.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cu.Shown) return;
-            Graphics.DrawMesh(gltBodyMesh, ThreeM(cu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (cu.FishShown) Graphics.DrawMesh(gltFishMesh, ThreeM(cu.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < cu.NCast; k++) Graphics.DrawMesh(gltCastMesh, ThreeM(cu.CastM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(gltBodyMesh, ThreeM(cu.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (cu.FishShown) Draws.One(gltFishMesh, ThreeM(cu.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < cu.NCast; k++) Draws.One(gltCastMesh, ThreeM(cu.CastM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateQla536's drawing (step U412): the queleas and their wings (two each, the second mirrored) at their three.js matrices
@@ -6538,8 +6538,8 @@ namespace TerraMir
             if (!qa.Shown) return;
             for (int k = 0; k < qa.NBody; k++) qlaBM[k] = ThreeM(qa.BodyM[k]);
             for (int k = 0; k < qa.NWing; k++) qlaWM[k] = ThreeM(qa.WingM[k]);
-            if (qa.NBody > 0) Graphics.DrawMeshInstanced(qlaBodyMesh, 0, mat, qlaBM, qa.NBody, null, ShadowCastingMode.Off, true);
-            if (qa.NWing > 0) Graphics.DrawMeshInstanced(qlaWingMesh, 0, mat, qlaWM, qa.NWing, null, ShadowCastingMode.Off, true);
+            if (qa.NBody > 0) Draws.Instanced(qlaBodyMesh, 0, mat, qlaBM, qa.NBody, null, ShadowCastingMode.Off, true);
+            if (qa.NWing > 0) Draws.Instanced(qlaWingMesh, 0, mat, qlaWM, qa.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateSrg537's drawing (step U413): the needlefish, their splash rings (see-through) and droplets at their three.js matrices
@@ -6553,9 +6553,9 @@ namespace TerraMir
             for (int k = 0; k < sg.NBody; k++) srgBM[k] = ThreeM(sg.BodyM[k]);
             for (int k = 0; k < sg.NRing; k++) srgRM[k] = ThreeM(sg.RingM[k]);
             for (int k = 0; k < sg.NDrop; k++) srgDM[k] = ThreeM(sg.DropM[k]);
-            if (sg.NBody > 0) Graphics.DrawMeshInstanced(srgBodyMesh, 0, mat, srgBM, sg.NBody, null, ShadowCastingMode.Off, true);
-            if (sg.NRing > 0) Graphics.DrawMeshInstanced(srgRingMesh, 0, srgRingMat != null ? srgRingMat : mat, srgRM, sg.NRing, null, ShadowCastingMode.Off, false);
-            if (sg.NDrop > 0) Graphics.DrawMeshInstanced(srgDropMesh, 0, mat, srgDM, sg.NDrop, null, ShadowCastingMode.Off, true);
+            if (sg.NBody > 0) Draws.Instanced(srgBodyMesh, 0, mat, srgBM, sg.NBody, null, ShadowCastingMode.Off, true);
+            if (sg.NRing > 0) Draws.Instanced(srgRingMesh, 0, srgRingMat != null ? srgRingMat : mat, srgRM, sg.NRing, null, ShadowCastingMode.Off, false);
+            if (sg.NDrop > 0) Draws.Instanced(srgDropMesh, 0, mat, srgDM, sg.NDrop, null, ShadowCastingMode.Off, true);
         }
 
         // updateKdu538's drawing (step U414): the kudu (bodies, heads with necks, tails, four legs each, the bull's horns) and their
@@ -6571,13 +6571,13 @@ namespace TerraMir
             for (int k = 0; k < ku.NShrub; k++) kduFM[k] = ThreeM(ku.ShrubM[k]);
             if (ku.NBody > 0)
             {
-                Graphics.DrawMeshInstanced(kduBodyMesh, 0, mat, kduBM, ku.NBody, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(kduHeadMesh, 0, mat, kduHM, ku.NBody, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(kduTailMesh, 0, mat, kduTM, ku.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kduBodyMesh, 0, mat, kduBM, ku.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kduHeadMesh, 0, mat, kduHM, ku.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(kduTailMesh, 0, mat, kduTM, ku.NBody, null, ShadowCastingMode.Off, true);
             }
-            if (ku.NLeg > 0) Graphics.DrawMeshInstanced(kduLegMesh, 0, mat, kduLM, ku.NLeg, null, ShadowCastingMode.Off, true);
-            if (ku.NShrub > 0) Graphics.DrawMeshInstanced(kduShrubMesh, 0, mat, kduFM, ku.NShrub, null, ShadowCastingMode.Off, true);
-            if (ku.HornShown) { kduHrM[0] = ThreeM(ku.HornM); Graphics.DrawMeshInstanced(kduHornMesh, 0, mat, kduHrM, 1, null, ShadowCastingMode.Off, true); }
+            if (ku.NLeg > 0) Draws.Instanced(kduLegMesh, 0, mat, kduLM, ku.NLeg, null, ShadowCastingMode.Off, true);
+            if (ku.NShrub > 0) Draws.Instanced(kduShrubMesh, 0, mat, kduFM, ku.NShrub, null, ShadowCastingMode.Off, true);
+            if (ku.HornShown) { kduHrM[0] = ThreeM(ku.HornM); Draws.Instanced(kduHornMesh, 0, mat, kduHrM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateApl539's drawing (step U415): the sea hare and its two flaps, the algae tufts, the wrasse and the ink puffs
@@ -6592,11 +6592,11 @@ namespace TerraMir
             for (int k = 0; k < sh.NWing; k++) aplWM[k] = ThreeM(sh.WingM[k]);
             for (int k = 0; k < sh.NAlga; k++) aplGM[k] = ThreeM(sh.AlgaM[k]);
             for (int k = 0; k < sh.NInk; k++) aplIM[k] = ThreeM(sh.InkM[k]);
-            Graphics.DrawMeshInstanced(aplBodyMesh, 0, mat, aplBM, 1, null, ShadowCastingMode.Off, true);
-            if (sh.NWing > 0) Graphics.DrawMeshInstanced(aplWingMesh, 0, mat, aplWM, sh.NWing, null, ShadowCastingMode.Off, true);
-            if (sh.NAlga > 0) Graphics.DrawMeshInstanced(aplAlgaMesh, 0, mat, aplGM, sh.NAlga, null, ShadowCastingMode.Off, true);
-            if (sh.FishShown) { aplFM[0] = ThreeM(sh.FishM); Graphics.DrawMeshInstanced(aplFishMesh, 0, mat, aplFM, 1, null, ShadowCastingMode.Off, true); }
-            if (sh.NInk > 0) Graphics.DrawMeshInstanced(aplInkMesh, 0, aplInkMat != null ? aplInkMat : mat, aplIM, sh.NInk, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(aplBodyMesh, 0, mat, aplBM, 1, null, ShadowCastingMode.Off, true);
+            if (sh.NWing > 0) Draws.Instanced(aplWingMesh, 0, mat, aplWM, sh.NWing, null, ShadowCastingMode.Off, true);
+            if (sh.NAlga > 0) Draws.Instanced(aplAlgaMesh, 0, mat, aplGM, sh.NAlga, null, ShadowCastingMode.Off, true);
+            if (sh.FishShown) { aplFM[0] = ThreeM(sh.FishM); Draws.Instanced(aplFishMesh, 0, mat, aplFM, 1, null, ShadowCastingMode.Off, true); }
+            if (sh.NInk > 0) Draws.Instanced(aplInkMesh, 0, aplInkMat != null ? aplInkMat : mat, aplIM, sh.NInk, null, ShadowCastingMode.Off, false);
         }
 
         // updateLcn540's drawing (step U416): the wild dogs (bodies, heads, tails, four legs each) at their three.js matrices (z
@@ -6611,11 +6611,11 @@ namespace TerraMir
             for (int k = 0; k < wd.NLeg; k++) lcnLM[k] = ThreeM(wd.LegM[k]);
             if (wd.NBody > 0)
             {
-                Graphics.DrawMeshInstanced(lcnBodyMesh, 0, mat, lcnBM, wd.NBody, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(lcnHeadMesh, 0, mat, lcnHM, wd.NBody, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(lcnTailMesh, 0, mat, lcnTM, wd.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(lcnBodyMesh, 0, mat, lcnBM, wd.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(lcnHeadMesh, 0, mat, lcnHM, wd.NBody, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(lcnTailMesh, 0, mat, lcnTM, wd.NBody, null, ShadowCastingMode.Off, true);
             }
-            if (wd.NLeg > 0) Graphics.DrawMeshInstanced(lcnLegMesh, 0, mat, lcnLM, wd.NLeg, null, ShadowCastingMode.Off, true);
+            if (wd.NLeg > 0) Draws.Instanced(lcnLegMesh, 0, mat, lcnLM, wd.NLeg, null, ShadowCastingMode.Off, true);
         }
 
         // updateCalf219's drawing (step U417): the calf and its tail at their three.js matrices (z mirrored on both sides); no
@@ -6627,8 +6627,8 @@ namespace TerraMir
             cf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cf.Shown) return;
             clfBM[0] = ThreeM(cf.BodyM); clfTM[0] = ThreeM(cf.TailM);
-            Graphics.DrawMeshInstanced(clfBodyMesh, 0, mat, clfBM, 1, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(clfTailMesh, 0, mat, clfTM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(clfBodyMesh, 0, mat, clfBM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(clfTailMesh, 0, mat, clfTM, 1, null, ShadowCastingMode.Off, true);
         }
 
         // updateBcl346's drawing (step U418): the seabirds and their wings at their three.js matrices (z mirrored on both sides),
@@ -6640,9 +6640,9 @@ namespace TerraMir
             bc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bc.Shown) return;
             for (int k = 0; k < bc.NB; k++) { bclBM[k] = ThreeM(bc.BodyM[k]); bclLM[k] = ThreeM(bc.WingLM[k]); bclRM[k] = ThreeM(bc.WingRM[k]); }
-            Graphics.DrawMeshInstanced(bclBodyMesh, 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bclWingLMesh, 0, mzvMat, bclLM, bc.NB, bclProps, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bclWingRMesh, 0, mzvMat, bclRM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(bclBodyMesh, 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(bclWingLMesh, 0, mzvMat, bclLM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(bclWingRMesh, 0, mzvMat, bclRM, bc.NB, bclProps, ShadowCastingMode.Off, true);
         }
 
         // updateDeer347's drawing (step U419): the deer's bodies and heads at their three.js matrices (z mirrored on both sides),
@@ -6655,9 +6655,9 @@ namespace TerraMir
             if (!dr.Shown) return;
             for (int k = 0; k < dr.NB; k++) { derBM[k] = ThreeM(dr.BodyM[k]); derHM[k] = ThreeM(dr.HeadM[k]); }
             derAM[0] = ThreeM(dr.AntM);
-            Graphics.DrawMeshInstanced(derBodyMesh, 0, mzvMat, derBM, dr.NB, derProps, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(derHeadMesh, 0, mzvMat, derHM, dr.NB, derProps, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(derAntMesh, 0, mzvMat, derAM, 1, derAProps, ShadowCastingMode.On, true);
+            Draws.Instanced(derBodyMesh, 0, mzvMat, derBM, dr.NB, derProps, ShadowCastingMode.On, true);
+            Draws.Instanced(derHeadMesh, 0, mzvMat, derHM, dr.NB, derProps, ShadowCastingMode.On, true);
+            Draws.Instanced(derAntMesh, 0, mzvMat, derAM, 1, derAProps, ShadowCastingMode.On, true);
         }
 
         // updateApb348's drawing (step U420): the bees at their three.js matrices (z mirrored on both sides); no shadows, as in
@@ -6669,7 +6669,7 @@ namespace TerraMir
             ab.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ab.Shown) return;
             for (int k = 0; k < ab.NB; k++) apbM[k] = ThreeM(ab.BeeM[k]);
-            Graphics.DrawMeshInstanced(apbMesh, 0, mat, apbM, ab.NB, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(apbMesh, 0, mat, apbM, ab.NB, null, ShadowCastingMode.Off, true);
         }
 
         // updateBk349's drawing (step U421): the hive roofs, the smoke puffs (see-through) and, while he is out, the beekeeper,
@@ -6681,16 +6681,16 @@ namespace TerraMir
             if (bk == null || bkRoofMesh == null || bkFigMesh == null || bkArmMesh == null || bkGloveMesh == null || bkSmokerMesh == null || bkFrameMesh == null || bkPuffMesh == null) return;
             bk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < bk.NRoof; k++) bkRM[k] = ThreeM(bk.RoofM[k]);
-            if (bk.NRoof > 0) Graphics.DrawMeshInstanced(bkRoofMesh, 0, mat, bkRM, bk.NRoof, null, ShadowCastingMode.Off, true);
+            if (bk.NRoof > 0) Draws.Instanced(bkRoofMesh, 0, mat, bkRM, bk.NRoof, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < bk.NPuff; k++) bkPM[k] = ThreeM(bk.PuffM[k]);
-            if (bk.NPuff > 0) Graphics.DrawMeshInstanced(bkPuffMesh, 0, bkPuffMat != null ? bkPuffMat : mat, bkPM, bk.NPuff, null, ShadowCastingMode.Off, false);
+            if (bk.NPuff > 0) Draws.Instanced(bkPuffMesh, 0, bkPuffMat != null ? bkPuffMat : mat, bkPM, bk.NPuff, null, ShadowCastingMode.Off, false);
             if (!bk.FigShown) return;
             bkFM[0] = ThreeM(bk.FigM); bkAM[0] = ThreeM(bk.ArmM[0]); bkAM[1] = ThreeM(bk.ArmM[1]); bkGM[0] = ThreeM(bk.GloveM[0]); bkGM[1] = ThreeM(bk.GloveM[1]); bkSM[0] = ThreeM(bk.SmokerM);
-            Graphics.DrawMeshInstanced(bkFigMesh, 0, mat, bkFM, 1, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bkArmMesh, 0, mat, bkAM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bkGloveMesh, 0, mat, bkGM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(bkSmokerMesh, 0, mat, bkSM, 1, null, ShadowCastingMode.Off, true);
-            if (bk.FrameShown) { bkFrM[0] = ThreeM(bk.FrameM); Graphics.DrawMeshInstanced(bkFrameMesh, 0, mat, bkFrM, 1, null, ShadowCastingMode.Off, true); }
+            Draws.Instanced(bkFigMesh, 0, mat, bkFM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bkArmMesh, 0, mat, bkAM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bkGloveMesh, 0, mat, bkGM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(bkSmokerMesh, 0, mat, bkSM, 1, null, ShadowCastingMode.Off, true);
+            if (bk.FrameShown) { bkFrM[0] = ThreeM(bk.FrameM); Draws.Instanced(bkFrameMesh, 0, mat, bkFrM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateOr351's drawing (step U422): the telescope and, while he is out, the bird watcher, his arms and hands, at their
@@ -6702,12 +6702,12 @@ namespace TerraMir
             bw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bw.TelShown) return;
             orTM[0] = ThreeM(bw.TelM);
-            Graphics.DrawMeshInstanced(orTelMesh, 0, mat, orTM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(orTelMesh, 0, mat, orTM, 1, null, ShadowCastingMode.Off, true);
             if (!bw.FigShown) return;
             orFM[0] = ThreeM(bw.FigM); orAM[0] = ThreeM(bw.ArmM[0]); orAM[1] = ThreeM(bw.ArmM[1]); orHM[0] = ThreeM(bw.HandM[0]); orHM[1] = ThreeM(bw.HandM[1]);
-            Graphics.DrawMeshInstanced(orFigMesh, 0, mat, orFM, 1, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(orArmMesh, 0, mat, orAM, 2, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(orHandMesh, 0, mat, orHM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(orFigMesh, 0, mat, orFM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(orArmMesh, 0, mat, orAM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(orHandMesh, 0, mat, orHM, 2, null, ShadowCastingMode.Off, true);
         }
 
         // updateFrt355's drawing (step U423): the leaping trout at their three.js matrices and the splash drops (unlit 0xf2fbff,
@@ -6718,8 +6718,8 @@ namespace TerraMir
             if (ft == null || frtFishMesh == null || frtDropMesh == null) return;
             ft.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < ft.NFish; k++) frtFM[k] = ThreeM(ft.FishM[k]);
-            if (ft.NFish > 0) Graphics.DrawMeshInstanced(frtFishMesh, 0, mat, frtFM, ft.NFish, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < ft.NDrop; k++) Graphics.DrawMesh(frtDropMesh, ThreeM(ft.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (ft.NFish > 0) Draws.Instanced(frtFishMesh, 0, mat, frtFM, ft.NFish, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < ft.NDrop; k++) Draws.One(frtDropMesh, ThreeM(ft.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateDrk356's drawing (step U424): two rings pulsing on the water at each drinking deer's muzzle (0xf4fbff at .55,
@@ -6729,7 +6729,7 @@ namespace TerraMir
             var dk = View.DeerDrink;
             if (dk == null || drkRingMesh == null) return;
             dk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < dk.NR; k++) Graphics.DrawMesh(drkRingMesh, ThreeM(dk.RingM[k]), drkRingMat != null ? drkRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < dk.NR; k++) Draws.One(drkRingMesh, ThreeM(dk.RingM[k]), drkRingMat != null ? drkRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // rdnPool: CircleGeometry(.24, 22) laid flat (rotateX(-π/2)), its texture coordinates across the disc, z mirrored like the
@@ -6762,13 +6762,13 @@ namespace TerraMir
             if (rdnPoolMesh != null && rdnPoolMat != null)
             {
                 rdnPoolMat.mainTextureOffset = new Vector2(0, (float)br.TexV);
-                Graphics.DrawMesh(rdnPoolMesh, Matrix4x4.Translate(LandView.ToWorld(sp.C[0], sp.Y + .03, sp.C[1])), rdnPoolMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(rdnPoolMesh, Matrix4x4.Translate(LandView.ToWorld(sp.C[0], sp.Y + .03, sp.C[1])), rdnPoolMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             rdnWM[0] = ThreeM(sp.WoodM);
-            Graphics.DrawMeshInstanced(rdnWoodMesh, 0, mat, rdnWM, 1, null, ShadowCastingMode.On, true);
+            Draws.Instanced(rdnWoodMesh, 0, mat, rdnWM, 1, null, ShadowCastingMode.On, true);
             for (int k = 0; k < sp.NStone; k++) rdnSM[k] = ThreeM(sp.StoneM[k]);
-            if (sp.NStone > 0) Graphics.DrawMeshInstanced(rdnStoneMesh, 0, mat, rdnSM, sp.NStone, null, ShadowCastingMode.On, true);
-            for (int k = 0; k < sp.NB; k++) Graphics.DrawMesh(rdnBubMesh, ThreeM(sp.BubM[k]), rdnBubMat != null ? rdnBubMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (sp.NStone > 0) Draws.Instanced(rdnStoneMesh, 0, mat, rdnSM, sp.NStone, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < sp.NB; k++) Draws.One(rdnBubMesh, ThreeM(sp.BubM[k]), rdnBubMat != null ? rdnBubMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateGsl358's drawing (step U426): the seals (the v65 seal mesh) at their three.js matrices (z mirrored), each tinted by its
@@ -6780,7 +6780,7 @@ namespace TerraMir
             gs.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!gs.Shown) return;
             for (int k = 0; k < gs.NB; k++) gslM[k] = ThreeM(gs.SealM[k]);
-            Graphics.DrawMeshInstanced(gslMesh, 0, mzvMat, gslM, gs.NB, gslProps, ShadowCastingMode.On, true);
+            Draws.Instanced(gslMesh, 0, mzvMat, gslM, gs.NB, gslProps, ShadowCastingMode.On, true);
         }
 
         // updateSku359's drawing (step U427): the gull (white) and the skua (dark) at their three.js matrices (z mirrored), tinted
@@ -6795,9 +6795,9 @@ namespace TerraMir
             int g = sk.GullShown ? 0 : 1;
             for (int k = g; k < 2; k++) skuBM[k - g] = ThreeM(sk.BodyM[k]);
             for (int k = 2 * g; k < 4; k++) skuWM[k - 2 * g] = ThreeM(sk.WingM[k]);
-            Graphics.DrawMeshInstanced(skuBodyMesh, 0, mzvMat, skuBM, 2 - g, g == 0 ? skuBProps : skuB1Props, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(skuWingMesh, 0, mzvMat, skuWM, 4 - 2 * g, g == 0 ? skuWProps : skuW1Props, ShadowCastingMode.Off, true);
-            if (sk.NFish > 0) { skuFM[0] = ThreeM(sk.FishM); Graphics.DrawMeshInstanced(skuFishMesh, 0, mat, skuFM, 1, null, ShadowCastingMode.Off, true); }
+            Draws.Instanced(skuBodyMesh, 0, mzvMat, skuBM, 2 - g, g == 0 ? skuBProps : skuB1Props, ShadowCastingMode.On, true);
+            Draws.Instanced(skuWingMesh, 0, mzvMat, skuWM, 4 - 2 * g, g == 0 ? skuWProps : skuW1Props, ShadowCastingMode.Off, true);
+            if (sk.NFish > 0) { skuFM[0] = ThreeM(sk.FishM); Draws.Instanced(skuFishMesh, 0, mat, skuFM, 1, null, ShadowCastingMode.Off, true); }
         }
 
         // updateGnt361's drawing (step U428): the gannets and their wings at their three.js matrices (z mirrored), the ones under water
@@ -6813,11 +6813,11 @@ namespace TerraMir
             for (int k = 0; k < Gannets.N; k++)
             {
                 if (gn.BirdOn[k]) { gntBM[nb++] = ThreeM(gn.BodyM[k]); gntWM[nw++] = ThreeM(gn.WingM[k * 2]); gntWM[nw++] = ThreeM(gn.WingM[k * 2 + 1]); }
-                if (gn.SplOn[k]) Graphics.DrawMesh(gntSplashMesh, ThreeM(gn.SplM[k]), gntSplMat != null ? gntSplMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                if (gn.SplOn[k]) Draws.One(gntSplashMesh, ThreeM(gn.SplM[k]), gntSplMat != null ? gntSplMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             if (nb == 0) return;
-            Graphics.DrawMeshInstanced(gntBodyMesh, 0, mat, gntBM, nb, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(gntWingMesh, 0, mat, gntWM, nw, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(gntBodyMesh, 0, mat, gntBM, nb, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(gntWingMesh, 0, mat, gntWM, nw, null, ShadowCastingMode.Off, true);
         }
 
         // updateEid362's drawing (step U429): the ducks, drakes and ducklings at their three.js matrices (z mirrored), a duckling under
@@ -6836,7 +6836,7 @@ namespace TerraMir
         {
             int c = 0;
             for (int k = 0; k < n; k++) if (up[k]) to[c++] = ThreeM(m[k]);
-            if (c > 0) Graphics.DrawMeshInstanced(mesh, 0, mat, to, c, null, ShadowCastingMode.Off, true);
+            if (c > 0) Draws.Instanced(mesh, 0, mat, to, c, null, ShadowCastingMode.Off, true);
         }
 
         // updateFil365's drawing (step U432): the body, the head with its eyes (unlit, as the owl's of step U159), the throat and, while
@@ -6847,14 +6847,14 @@ namespace TerraMir
             if (fo == null || filBodyMesh == null || filHeadMesh == null || filEyesMesh == null || filThroatMesh == null || filWingMesh == null) return;
             fo.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fo.Shown) return;
-            Graphics.DrawMesh(filBodyMesh, ThreeM(fo.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(filBodyMesh, ThreeM(fo.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var hm = ThreeM(fo.HM);
-            Graphics.DrawMesh(filHeadMesh, hm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(filEyesMesh, hm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
-            Graphics.DrawMesh(filThroatMesh, ThreeM(fo.TM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(filHeadMesh, hm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(filEyesMesh, hm, eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(filThroatMesh, ThreeM(fo.TM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!fo.Wings) return;
             filWM[0] = ThreeM(fo.WM[0]); filWM[1] = ThreeM(fo.WM[1]);
-            Graphics.DrawMeshInstanced(filWingMesh, 0, mat, filWM, 2, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(filWingMesh, 0, mat, filWM, 2, null, ShadowCastingMode.Off, true);
         }
 
         // updateBrf368's drawing (step U434): the bear of step U84 (1.5 times as big, its head pitched about its neck) and, while it
@@ -6866,8 +6866,8 @@ namespace TerraMir
             if (bf == null || bearMesh == null || frtFishMesh == null) return;
             bf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bf.Shown) return;
-            Graphics.DrawMesh(bearMesh, ThreeM(bf.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (bf.FishShown) Graphics.DrawMesh(frtFishMesh, ThreeM(bf.FM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bearMesh, ThreeM(bf.BM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (bf.FishShown) Draws.One(frtFishMesh, ThreeM(bf.FM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateKln369's drawing (step U435): the otters (the pup after its mother) and, while the diver comes up and cracks its shell,
@@ -6878,8 +6878,8 @@ namespace TerraMir
             if (ko == null || klnBodyMesh == null || klnStoneMesh == null) return;
             ko.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < ko.NB; k++) klnBM[k] = ThreeM(ko.BM[k]);
-            if (ko.NB > 0) Graphics.DrawMeshInstanced(klnBodyMesh, 0, mat, klnBM, ko.NB, null, ShadowCastingMode.Off, true);
-            if (ko.NS > 0) Graphics.DrawMesh(klnStoneMesh, ThreeM(ko.SM[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (ko.NB > 0) Draws.Instanced(klnBodyMesh, 0, mat, klnBM, ko.NB, null, ShadowCastingMode.Off, true);
+            if (ko.NS > 0) Draws.One(klnStoneMesh, ThreeM(ko.SM[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateMfl370's drawing (step U436): the bodies and heads (put68, kid68), the rams' horns at their heads, all casting shadows,
@@ -6894,12 +6894,12 @@ namespace TerraMir
                 for (int k = 0; k < mf.NB; k++) { mflBM[k] = ThreeM(mf.BodyM[k]); mflHM[k] = ThreeM(mf.HeadM[k]); }
                 int nr = Mathf.Min(2, mf.NB);
                 for (int k = 0; k < nr; k++) mflRM[k] = mflHM[k];
-                Graphics.DrawMeshInstanced(mflBodyMesh, 0, mat, mflBM, mf.NB, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(mflHeadMesh, 0, mat, mflHM, mf.NB, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(mflHornMesh, 0, mat, mflRM, nr, null, ShadowCastingMode.On, true);
+                Draws.Instanced(mflBodyMesh, 0, mat, mflBM, mf.NB, null, ShadowCastingMode.On, true);
+                Draws.Instanced(mflHeadMesh, 0, mat, mflHM, mf.NB, null, ShadowCastingMode.On, true);
+                Draws.Instanced(mflHornMesh, 0, mat, mflRM, nr, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < mf.ND; k++) mflDM[k] = ThreeM(mf.DustM[k]);
-            if (mf.ND > 0) Graphics.DrawMeshInstanced(mflDustMesh, 0, mflDustMat != null ? mflDustMat : mat, mflDM, mf.ND, null, ShadowCastingMode.Off, false);
+            if (mf.ND > 0) Draws.Instanced(mflDustMesh, 0, mflDustMat != null ? mflDustMat : mat, mflDM, mf.ND, null, ShadowCastingMode.Off, false);
         }
 
         // updatePrg372's drawing (step U437): the male and the female (the male scaled to nothing once he has flown off), their four
@@ -6912,9 +6912,9 @@ namespace TerraMir
             if (pg.NB == 0) return;
             for (int k = 0; k < pg.NB; k++) prgBM[k] = ThreeM(pg.BodyM[k]);
             for (int k = 0; k < pg.NW; k++) prgWM[k] = ThreeM(pg.WingM[k]);
-            Graphics.DrawMeshInstanced(prgBodyMesh, 0, mat, prgBM, pg.NB, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMeshInstanced(prgWingMesh, 0, mat, prgWM, pg.NW, null, ShadowCastingMode.Off, true);
-            if (pg.NPrey > 0) Graphics.DrawMesh(prgPreyMesh, ThreeM(pg.PreyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(prgBodyMesh, 0, mat, prgBM, pg.NB, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(prgWingMesh, 0, mat, prgWM, pg.NW, null, ShadowCastingMode.Off, true);
+            if (pg.NPrey > 0) Draws.One(prgPreyMesh, ThreeM(pg.PreyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updatePka374's drawing (step U438): the two pikas, the tufts they carry (a tuft not carried is scaled to nothing in the
@@ -6927,9 +6927,9 @@ namespace TerraMir
             if (pk.NB == 0) return;
             int nt = 0;
             for (int k = 0; k < pk.NB; k++) { pkaBM[k] = ThreeM(pk.BodyM[k]); if (k < pk.NG && pk.P[k].Carry) pkaTM[nt++] = ThreeM(pk.TuftM[k]); }
-            Graphics.DrawMeshInstanced(pkaBodyMesh, 0, mat, pkaBM, pk.NB, null, ShadowCastingMode.Off, true);
-            if (nt > 0) Graphics.DrawMeshInstanced(pkaTuftMesh, 0, mat, pkaTM, nt, null, ShadowCastingMode.Off, true);
-            if (pk.NH > 0) Graphics.DrawMesh(pkaHayMesh, ThreeM(pk.HayM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(pkaBodyMesh, 0, mat, pkaBM, pk.NB, null, ShadowCastingMode.Off, true);
+            if (nt > 0) Draws.Instanced(pkaTuftMesh, 0, mat, pkaTM, nt, null, ShadowCastingMode.Off, true);
+            if (pk.NH > 0) Draws.One(pkaHayMesh, ThreeM(pk.HayM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateOdp354's drawing (step U439): the stones (taking shadows), the dipper's body (casting a shadow), legs unless it
@@ -6941,13 +6941,13 @@ namespace TerraMir
             if (dp == null || odpStoneMesh == null || olpBodyMesh == null || olpLegsMesh == null || olpWingMesh == null || olpLarvaMesh == null || olpDropMesh == null || olpRingMesh == null) return;
             dp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < dp.NStone; k++) odpSM[k] = ThreeM(dp.StoneM[k]);
-            if (dp.NStone > 0) Graphics.DrawMeshInstanced(odpStoneMesh, 0, mat, odpSM, dp.NStone, null, ShadowCastingMode.Off, true);
-            if (dp.NBody > 0) Graphics.DrawMesh(olpBodyMesh, ThreeM(dp.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (dp.NLegs > 0) Graphics.DrawMesh(olpLegsMesh, ThreeM(dp.LegsM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < dp.NWing; k++) Graphics.DrawMesh(olpWingMesh, ThreeM(dp.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (dp.NLarva > 0) Graphics.DrawMesh(olpLarvaMesh, ThreeM(dp.LarvaM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < dp.NDrop; k++) Graphics.DrawMesh(olpDropMesh, ThreeM(dp.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
-            for (int k = 0; k < dp.NRing; k++) Graphics.DrawMesh(olpRingMesh, ThreeM(dp.RingM[k]), olpRingMat != null ? olpRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            if (dp.NStone > 0) Draws.Instanced(odpStoneMesh, 0, mat, odpSM, dp.NStone, null, ShadowCastingMode.Off, true);
+            if (dp.NBody > 0) Draws.One(olpBodyMesh, ThreeM(dp.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (dp.NLegs > 0) Draws.One(olpLegsMesh, ThreeM(dp.LegsM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < dp.NWing; k++) Draws.One(olpWingMesh, ThreeM(dp.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (dp.NLarva > 0) Draws.One(olpLarvaMesh, ThreeM(dp.LarvaM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < dp.NDrop; k++) Draws.One(olpDropMesh, ThreeM(dp.DropM[k]), frtDropMat != null ? frtDropMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < dp.NRing; k++) Draws.One(olpRingMesh, ThreeM(dp.RingM[k]), olpRingMat != null ? olpRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateLamb184's drawing (step U440): the lambs (casting shadows) and their tails (casting none) at their three.js
@@ -6959,8 +6959,8 @@ namespace TerraMir
             lm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (lm.NB == 0) return;
             for (int k = 0; k < lm.NB; k++) { ygBM[k] = ThreeM(lm.BodyM[k]); ygTM[k] = ThreeM(lm.TailM[k]); }
-            Graphics.DrawMeshInstanced(ygBodyMesh, 0, mat, ygBM, lm.NB, null, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(ygTailMesh, 0, mat, ygTM, lm.NB, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(ygBodyMesh, 0, mat, ygBM, lm.NB, null, ShadowCastingMode.On, true);
+            Draws.Instanced(ygTailMesh, 0, mat, ygTM, lm.NB, null, ShadowCastingMode.Off, true);
         }
 
         // updateBrood153's drawing (step U441): the hen and her chicks at their three.js matrices (z mirrored), all casting
@@ -6971,9 +6971,9 @@ namespace TerraMir
             if (br == null || nhHenMesh == null || nhChickMesh == null) return;
             br.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!br.On) return;
-            Graphics.DrawMesh(nhHenMesh, ThreeM(br.HenM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(nhHenMesh, ThreeM(br.HenM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < br.NC; k++) nhCM[k] = ThreeM(br.ChickM[k]);
-            if (br.NC > 0) Graphics.DrawMeshInstanced(nhChickMesh, 0, mat, nhCM, br.NC, null, ShadowCastingMode.On, true);
+            if (br.NC > 0) Draws.Instanced(nhChickMesh, 0, mat, nhCM, br.NC, null, ShadowCastingMode.On, true);
         }
 
         // updateAnthill163's drawing (step U442): the mounds (casting shadows), the ants and their needles (casting none) at
@@ -6984,11 +6984,11 @@ namespace TerraMir
             if (ah == null || ahMoundMesh == null || ahAntMesh == null || ahNeedleMesh == null) return;
             ah.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < ah.NM; k++) ahMM[k] = ThreeM(ah.MoundM[k]);
-            if (ah.NM > 0) Graphics.DrawMeshInstanced(ahMoundMesh, 0, mat, ahMM, ah.NM, null, ShadowCastingMode.On, true);
+            if (ah.NM > 0) Draws.Instanced(ahMoundMesh, 0, mat, ahMM, ah.NM, null, ShadowCastingMode.On, true);
             for (int k = 0; k < ah.NA; k++) ahAM[k] = ThreeM(ah.AntM[k]);
-            if (ah.NA > 0) Graphics.DrawMeshInstanced(ahAntMesh, 0, mat, ahAM, ah.NA, null, ShadowCastingMode.Off, true);
+            if (ah.NA > 0) Draws.Instanced(ahAntMesh, 0, mat, ahAM, ah.NA, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ah.NN; k++) ahNM[k] = ThreeM(ah.NeedleM[k]);
-            if (ah.NN > 0) Graphics.DrawMeshInstanced(ahNeedleMesh, 0, mat, ahNM, ah.NN, null, ShadowCastingMode.Off, true);
+            if (ah.NN > 0) Draws.Instanced(ahNeedleMesh, 0, mat, ahNM, ah.NN, null, ShadowCastingMode.Off, true);
         }
 
         // sprGeo (step U431): RingGeometry(.7, 1, 40, 5, 0, PI) in the XY plane, coloured by SprayRainbow.Color
@@ -7030,10 +7030,10 @@ namespace TerraMir
             var sr = View.SprayRainbow;
             if (sr == null || sprMistMesh == null) return;
             sr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < sr.NMist; k++) Graphics.DrawMesh(sprMistMesh, ThreeM(sr.MistM[k]), sprMistMat != null ? sprMistMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            for (int k = 0; k < sr.NMist; k++) Draws.One(sprMistMesh, ThreeM(sr.MistM[k]), sprMistMat != null ? sprMistMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!sr.RingOn || sprRingMesh == null || sprRingMat == null) return;
             sprRingMat.SetFloat(SprOpacityId, (float)sr.Opacity);
-            Graphics.DrawMesh(sprRingMesh, ThreeM(sr.RingM), sprRingMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(sprRingMesh, ThreeM(sr.RingM), sprRingMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateKrn363's drawing (step U430): the father, the chick and its two wings at their three.js matrices (z mirrored). None casts
@@ -7044,10 +7044,10 @@ namespace TerraMir
             if (kr == null || krnFatherMesh == null || krnChickMesh == null || krnWingMesh == null) return;
             kr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (kr.NC == 0) return;
-            Graphics.DrawMesh(krnFatherMesh, ThreeM(kr.AM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(krnChickMesh, ThreeM(kr.CM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(krnFatherMesh, ThreeM(kr.AM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(krnChickMesh, ThreeM(kr.CM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < kr.NCW; k++) krnWM[k] = ThreeM(kr.CWM[k]);
-            Graphics.DrawMeshInstanced(krnWingMesh, 0, mat, krnWM, kr.NCW, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(krnWingMesh, 0, mat, krnWM, kr.NCW, null, ShadowCastingMode.Off, true);
         }
 
         // updateGhc480's drawing (z mirrored: turned about y the other way): the burrows (wider than high), the crabs out of them
@@ -7059,11 +7059,11 @@ namespace TerraMir
             gh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!gh.Shown) return;
             for (int k = 0; k < gh.NHole; k++) { var h = gh.HoleAt[k]; ghcHM[k] = Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.identity, new Vector3(1.3f * (float)h[3], (float)h[3], 1.3f * (float)h[3])); }
-            if (gh.NHole > 0) Graphics.DrawMeshInstanced(ghcBurrowMesh, 0, mat, ghcHM, gh.NHole, null, ShadowCastingMode.Off, true);
+            if (gh.NHole > 0) Draws.Instanced(ghcBurrowMesh, 0, mat, ghcHM, gh.NHole, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < gh.NBody; k++) { var o = gh.BodyAt[k]; ghcBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]); }
-            if (gh.NBody > 0) Graphics.DrawMeshInstanced(ghcBodyMesh, 0, mat, ghcBM, gh.NBody, null, ShadowCastingMode.Off, true);
+            if (gh.NBody > 0) Draws.Instanced(ghcBodyMesh, 0, mat, ghcBM, gh.NBody, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < gh.NSand; k++) { var p = gh.SandAt[k]; ghcSM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]); }
-            if (gh.NSand > 0) Graphics.DrawMeshInstanced(ghcSandMesh, 0, mat, ghcSM, gh.NSand, null, ShadowCastingMode.Off, true);
+            if (gh.NSand > 0) Draws.Instanced(ghcSandMesh, 0, mat, ghcSM, gh.NSand, null, ShadowCastingMode.Off, true);
         }
 
         // updateOry481's drawing (z mirrored: turned about y the other way, about z as it is): the burrow turned about y; the
@@ -7075,15 +7075,15 @@ namespace TerraMir
             ov.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ov.Shown) return;
             var h = ov.HoleAt;
-            Graphics.DrawMesh(oryBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)h[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(oryBurrowMesh, Matrix4x4.TRS(LandView.ToWorld(h[0], h[1], h[2]), Quaternion.AngleAxis(-(float)h[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)h[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ov.NBody > 0)
             {
                 var o = ov.BodyAt;
-                Graphics.DrawMesh(oryBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
+                Draws.One(oryBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward),
                     Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < ov.NDirt; k++) { var p = ov.DirtAt[k]; oryDM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]); }
-            if (ov.NDirt > 0) Graphics.DrawMeshInstanced(oryDirtMesh, 0, mat, oryDM, ov.NDirt, null, ShadowCastingMode.Off, true);
+            if (ov.NDirt > 0) Draws.Instanced(oryDirtMesh, 0, mat, oryDM, ov.NDirt, null, ShadowCastingMode.Off, true);
         }
 
         // updateLum482's drawing (z mirrored: turned about y the other way): the waves (their colour (.12, .75, 1) × glow) turned
@@ -7101,14 +7101,14 @@ namespace TerraMir
                 lumWM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3(1, 1, (float)o[4]));
                 lumWC[k] = new Vector4(.12f * gl, .75f * gl, gl, 1);
             }
-            if (ls.NWave > 0) { lumWProps.Clear(); lumWProps.SetVectorArray(ColorId, lumWC); Graphics.DrawMeshInstanced(lumWaveMesh, 0, lumMat, lumWM, ls.NWave, lumWProps, ShadowCastingMode.Off, false); }
+            if (ls.NWave > 0) { lumWProps.Clear(); lumWProps.SetVectorArray(ColorId, lumWC); Draws.Instanced(lumWaveMesh, 0, lumMat, lumWM, ls.NWave, lumWProps, ShadowCastingMode.Off, false); }
             for (int k = 0; k < ls.NGlint; k++)
             {
                 var o = ls.GlintAt[k]; float b = (float)o[4];
                 lumGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
                 lumGC[k] = new Vector4(.2f * b, .85f * b, b, 1);
             }
-            if (ls.NGlint > 0) { lumGProps.Clear(); lumGProps.SetVectorArray(ColorId, lumGC); Graphics.DrawMeshInstanced(lumGlintMesh, 0, lumMat, lumGM, ls.NGlint, lumGProps, ShadowCastingMode.Off, false); }
+            if (ls.NGlint > 0) { lumGProps.Clear(); lumGProps.SetVectorArray(ColorId, lumGC); Draws.Instanced(lumGlintMesh, 0, lumMat, lumGM, ls.NGlint, lumGProps, ShadowCastingMode.Off, false); }
         }
 
         // updateSrv483's drawing (z mirrored: turned about y and x the other way, about z as it is, the mouse's place on the body
@@ -7121,15 +7121,15 @@ namespace TerraMir
             sv.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sv.Shown) return;
             for (int k = 0; k < sv.NGrass; k++) { var g = sv.GrassAt[k]; srvGM[k] = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)g[4], (float)g[5], (float)g[4])); }
-            if (sv.NGrass > 0) Graphics.DrawMeshInstanced(srvGrassMesh, 0, mat, srvGM, sv.NGrass, null, ShadowCastingMode.Off, true);
+            if (sv.NGrass > 0) Draws.Instanced(srvGrassMesh, 0, mat, srvGM, sv.NGrass, null, ShadowCastingMode.Off, true);
             var o = sv.BodyAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
-            Graphics.DrawMesh(srvBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (sv.NMouse > 0) Graphics.DrawMesh(srvMouseMesh, body * Matrix4x4.TRS(new Vector3(.255f, .255f, 0), Quaternion.AngleAxis(-1.4f * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(srvBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (sv.NMouse > 0) Draws.One(srvMouseMesh, body * Matrix4x4.TRS(new Vector3(.255f, .255f, 0), Quaternion.AngleAxis(-1.4f * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (sv.NBird > 0)
             {
                 var f = sv.BirdAt;
-                Graphics.DrawMesh(srvBirdMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[4] * Mathf.Rad2Deg, Vector3.forward)
+                Draws.One(srvBirdMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)f[4] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)f[5] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)f[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -7147,7 +7147,7 @@ namespace TerraMir
                 var o = yt.FishAt[k];
                 tngFM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
             }
-            Graphics.DrawMeshInstanced(tngFishMesh, 0, mat, tngFM, yt.NFish, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(tngFishMesh, 0, mat, tngFM, yt.NFish, null, ShadowCastingMode.Off, true);
         }
 
         // updateCht485's drawing (z mirrored: turned about y and x the other way, about z as it is): the boulder; the mother on it
@@ -7160,16 +7160,16 @@ namespace TerraMir
             ch.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ch.Shown) return;
             var r = ch.RockAt;
-            Graphics.DrawMesh(chtRockMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(chtRockMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, Vector3.one * (float)r[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var o = ch.MomAt;
-            Graphics.DrawMesh(chtBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(chtBodyMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ch.NCub; k++)
             {
                 var c = ch.CubAt[k];
                 var m = Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)c[4] * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)c[5] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)c[6]);
-                Graphics.DrawMesh(chtBodyMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(chtMantleMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chtBodyMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chtMantleMesh, m, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -7182,9 +7182,9 @@ namespace TerraMir
             ks.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ks.Shown) return;
             for (int k = 0; k < ks.NBundle; k++) { var o = ks.BundleAt[k]; knrBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (ks.NBundle > 0) Graphics.DrawMeshInstanced(knrBundleMesh, 0, knrBMat, knrBM, ks.NBundle, knrBProps, ShadowCastingMode.Off, false);
+            if (ks.NBundle > 0) Draws.Instanced(knrBundleMesh, 0, knrBMat, knrBM, ks.NBundle, knrBProps, ShadowCastingMode.Off, false);
             for (int k = 0; k < ks.NSlick; k++) { var o = ks.SlickAt[k]; knrSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3((float)o[3], 1, (float)o[4])); }
-            if (ks.NSlick > 0) Graphics.DrawMeshInstanced(knrSlickMesh, 0, knrSMat, knrSM, ks.NSlick, knrSProps, ShadowCastingMode.Off, false);
+            if (ks.NSlick > 0) Draws.Instanced(knrSlickMesh, 0, knrSMat, knrSM, ks.NSlick, knrSProps, ShadowCastingMode.Off, false);
         }
 
         // updateGzl487's drawing (z mirrored: turned about y the other way, about z as it is): each gazelle turned about y and pitched
@@ -7201,9 +7201,9 @@ namespace TerraMir
                 var o = gz.BodyAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
                 var neck = body * Matrix4x4.TRS(new Vector3(.07f, .19f, 0), Quaternion.AngleAxis((float)o[6] * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-                Graphics.DrawMesh(gzlBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(gzlNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                if (gz.G[k].Q == 0) Graphics.DrawMesh(gzlHornsMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gzlBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gzlNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (gz.G[k].Q == 0) Draws.One(gzlHornsMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -7225,14 +7225,14 @@ namespace TerraMir
             }
             if (fz.NFloat > 0)
             {
-                Graphics.DrawMeshInstanced(fzlFloatMesh, 0, mat, fzlFM, fz.NFloat, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(fzlCrestMesh, 0, mat, fzlFM, fz.NFloat, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(fzlTentMesh, 0, mat, fzlTM, fz.NFloat, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(fzlFloatMesh, 0, mat, fzlFM, fz.NFloat, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(fzlCrestMesh, 0, mat, fzlFM, fz.NFloat, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(fzlTentMesh, 0, mat, fzlTM, fz.NFloat, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < fz.NRing; k++)
             {
                 var r = fz.RingAt[k];
-                Graphics.DrawMesh(fzlRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), fzlRingMat != null ? fzlRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(fzlRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), fzlRingMat != null ? fzlRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -7247,8 +7247,8 @@ namespace TerraMir
             if (!lv.Shown) return;
             for (int k = 0; k < lv.NBody; k++) lvbBM[k] = YzxTRS(lv.BodyAt[k]);
             for (int k = 0; k < lv.NWing; k++) lvbWM[k] = YzxTRS(lv.WingAt[k]);
-            if (lv.NBody > 0) Graphics.DrawMeshInstanced(lvbBodyMesh, 0, mat, lvbBM, lv.NBody, null, ShadowCastingMode.Off, true);
-            if (lv.NWing > 0) Graphics.DrawMeshInstanced(lvbWingMesh, 0, mat, lvbWM, lv.NWing, null, ShadowCastingMode.Off, true);
+            if (lv.NBody > 0) Draws.Instanced(lvbBodyMesh, 0, mat, lvbBM, lv.NBody, null, ShadowCastingMode.Off, true);
+            if (lv.NWing > 0) Draws.Instanced(lvbWingMesh, 0, mat, lvbWM, lv.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateNpl490's drawing (z mirrored: turned about y and x the other way, about z as it is): the wrasse turned, nosing down and
@@ -7261,12 +7261,12 @@ namespace TerraMir
             nw.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!nw.Shown) return;
             var body = YzxTRS(nw.BodyAt);
-            Graphics.DrawMesh(nplBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(nplTailMesh, body * Matrix4x4.TRS(new Vector3(-.25f, 0, 0), Quaternion.AngleAxis(-(float)nw.TailA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(nplBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(nplTailMesh, body * Matrix4x4.TRS(new Vector3(-.25f, 0, 0), Quaternion.AngleAxis(-(float)nw.TailA * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < nw.NFollow; k++) nplFM[k] = YzxTRS(nw.FollowAt[k]);
-            if (nw.NFollow > 0) Graphics.DrawMeshInstanced(nplFollowMesh, 0, mat, nplFM, nw.NFollow, null, ShadowCastingMode.Off, true);
+            if (nw.NFollow > 0) Draws.Instanced(nplFollowMesh, 0, mat, nplFM, nw.NFollow, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < nw.NBit; k++) { var o = nw.BitAt[k]; nplDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]); }
-            if (nw.NBit > 0) Graphics.DrawMeshInstanced(nplBitMesh, 0, nplBitMat, nplDM, nw.NBit, nplDProps, ShadowCastingMode.Off, false);
+            if (nw.NBit > 0) Draws.Instanced(nplBitMesh, 0, nplBitMat, nplDM, nw.NBit, nplDProps, ShadowCastingMode.Off, false);
         }
 
         // updateCsr491's drawing (z mirrored: turned about y and x the other way, about z as it is): the guineafowl turned, pecking or
@@ -7279,8 +7279,8 @@ namespace TerraMir
             if (!cs.Shown) return;
             for (int k = 0; k < cs.NBody; k++) csrBM[k] = YzxTRS(cs.BodyAt[k]);
             for (int k = 0; k < cs.NWing; k++) csrWM[k] = YzxTRS(cs.WingAt[k]);
-            if (cs.NBody > 0) Graphics.DrawMeshInstanced(csrBodyMesh, 0, mat, csrBM, cs.NBody, null, ShadowCastingMode.Off, true);
-            if (cs.NWing > 0) Graphics.DrawMeshInstanced(csrWingMesh, 0, mat, csrWM, cs.NWing, null, ShadowCastingMode.Off, true);
+            if (cs.NBody > 0) Draws.Instanced(csrBodyMesh, 0, mat, csrBM, cs.NBody, null, ShadowCastingMode.Off, true);
+            if (cs.NWing > 0) Draws.Instanced(csrWingMesh, 0, mat, csrWM, cs.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateHmr492's drawing (z mirrored: turned about y the other way): each hammerhead turned, its tail on it (.25 back) sweeping
@@ -7299,13 +7299,13 @@ namespace TerraMir
             }
             if (hh.NShark > 0)
             {
-                Graphics.DrawMeshInstanced(hmrBodyMesh, 0, mat, hmrBM, hh.NShark, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(hmrTailMesh, 0, mat, hmrTM, hh.NShark, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(hmrBodyMesh, 0, mat, hmrBM, hh.NShark, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(hmrTailMesh, 0, mat, hmrTM, hh.NShark, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < hh.NRing; k++)
             {
                 var r = hh.RingAt[k];
-                Graphics.DrawMesh(hmrRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), fzlRingMat != null ? fzlRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(hmrRingMesh, Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[3])), fzlRingMat != null ? fzlRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -7319,9 +7319,9 @@ namespace TerraMir
             cp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!cp.Shown) return;
             for (int k = 0; k < cp.NBody; k++) cmpBM[k] = YzxTRS(cp.BodyAt[k]);
-            if (cp.NBody > 0) Graphics.DrawMeshInstanced(cmpBodyMesh, 0, mat, cmpBM, cp.NBody, null, ShadowCastingMode.Off, true);
-            if (cp.NNest > 0) Graphics.DrawMesh(cmpNestMesh, YzxTRS(cp.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (cp.NFig > 0) { var f = cp.FigAt; Graphics.DrawMesh(cmpFigMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.identity, Vector3.one * (float)f[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); }
+            if (cp.NBody > 0) Draws.Instanced(cmpBodyMesh, 0, mat, cmpBM, cp.NBody, null, ShadowCastingMode.Off, true);
+            if (cp.NNest > 0) Draws.One(cmpNestMesh, YzxTRS(cp.NestAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (cp.NFig > 0) { var f = cp.FigAt; Draws.One(cmpFigMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.identity, Vector3.one * (float)f[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true); }
         }
 
         // updateMdk494's drawing (z mirrored: turned about y the other way, about z as it is): the mudskippers turned and tipped up (more
@@ -7338,8 +7338,8 @@ namespace TerraMir
                 mdkBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
             }
             for (int k = 0; k < md.NFin; k++) mdkDM[k] = mdkBM[md.FinOf[k]] * Matrix4x4.Scale(new Vector3(1, (float)md.FinY[k], 1));
-            if (md.NFish > 0) Graphics.DrawMeshInstanced(mdkBodyMesh, 0, mat, mdkBM, md.NFish, null, ShadowCastingMode.Off, true);
-            if (md.NFin > 0) Graphics.DrawMeshInstanced(mdkFinMesh, 0, mat, mdkDM, md.NFin, null, ShadowCastingMode.Off, true);
+            if (md.NFish > 0) Draws.Instanced(mdkBodyMesh, 0, mat, mdkBM, md.NFish, null, ShadowCastingMode.Off, true);
+            if (md.NFin > 0) Draws.Instanced(mdkFinMesh, 0, mat, mdkDM, md.NFin, null, ShadowCastingMode.Off, true);
         }
 
         // updateKms496's drawing (z mirrored: turned about y and x the other way, about z as it is; the wings' offsets across mirrored):
@@ -7355,9 +7355,9 @@ namespace TerraMir
             for (int k = 0; k < ks.NWing; k++)
                 kmsWM[k] = kmsBM[ks.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .065f, -(float)ks.WingZ[k]), Quaternion.AngleAxis(-(float)ks.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             for (int k = 0; k < ks.NShell; k++) kmsSM[k] = YxzPose(ks.ShellAt[k]);
-            if (ks.NBird > 0) Graphics.DrawMeshInstanced(kmsBodyMesh, 0, mat, kmsBM, ks.NBird, null, ShadowCastingMode.Off, true);
-            if (ks.NWing > 0) Graphics.DrawMeshInstanced(kmsWingMesh, 0, mat, kmsWM, ks.NWing, null, ShadowCastingMode.Off, true);
-            if (ks.NShell > 0) Graphics.DrawMeshInstanced(kmsShellMesh, 0, mat, kmsSM, ks.NShell, null, ShadowCastingMode.Off, true);
+            if (ks.NBird > 0) Draws.Instanced(kmsBodyMesh, 0, mat, kmsBM, ks.NBird, null, ShadowCastingMode.Off, true);
+            if (ks.NWing > 0) Draws.Instanced(kmsWingMesh, 0, mat, kmsWM, ks.NWing, null, ShadowCastingMode.Off, true);
+            if (ks.NShell > 0) Draws.Instanced(kmsShellMesh, 0, mat, kmsSM, ks.NShell, null, ShadowCastingMode.Off, true);
         }
 
         // updateKrk497's drawing (z mirrored): the caracal turned, lying low or crouching, pitched as it leaps, sits and washes. No
@@ -7367,7 +7367,7 @@ namespace TerraMir
             var kc = View.Caracal;
             if (kc == null || krkBodyMesh == null) return;
             kc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kc.Shown) Graphics.DrawMesh(krkBodyMesh, YzxTRS(kc.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kc.Shown) Draws.One(krkBodyMesh, YzxTRS(kc.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateGko498's drawing (z mirrored): the geckos by three.js's matrices with z mirrored on both sides (the kite's way), the
@@ -7380,12 +7380,12 @@ namespace TerraMir
             if (!gk.Shown) return;
             for (int k = 0; k < gk.NBody; k++) gkoBM[k] = ThreeM(gk.BodyM[k]);
             for (int k = 0; k < gk.NTongue; k++) gkoTM[k] = gkoBM[gk.TongueOf[k]] * Matrix4x4.Translate(new Vector3(.06f, .008f, 0));
-            if (gk.NBody > 0) Graphics.DrawMeshInstanced(gkoBodyMesh, 0, mat, gkoBM, gk.NBody, null, ShadowCastingMode.Off, true);
-            if (gk.NTongue > 0) Graphics.DrawMeshInstanced(gkoTongueMesh, 0, mat, gkoTM, gk.NTongue, null, ShadowCastingMode.Off, true);
+            if (gk.NBody > 0) Draws.Instanced(gkoBodyMesh, 0, mat, gkoBM, gk.NBody, null, ShadowCastingMode.Off, true);
+            if (gk.NTongue > 0) Draws.Instanced(gkoTongueMesh, 0, mat, gkoTM, gk.NTongue, null, ShadowCastingMode.Off, true);
             if (gk.NFly > 0)
             {
                 var f = gk.FlyAt;
-                Graphics.DrawMesh(gkoFlyMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(gkoFlyMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -7398,9 +7398,9 @@ namespace TerraMir
             lt.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lt.Shown) return;
             var b = YzxTRS(lt.BodyAt);
-            Graphics.DrawMesh(ltrBodyMesh, b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(ltrHeadMesh, b * Matrix4x4.TRS(new Vector3((float)lt.HeadAt[0], .04f, 0), Quaternion.AngleAxis((float)lt.HeadAt[1] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)lt.HeadAt[2]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(ltrLegsMesh, b * Matrix4x4.TRS(new Vector3(0, .04f, 0), Quaternion.identity, new Vector3(1, (float)lt.LegY, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ltrBodyMesh, b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ltrHeadMesh, b * Matrix4x4.TRS(new Vector3((float)lt.HeadAt[0], .04f, 0), Quaternion.AngleAxis((float)lt.HeadAt[1] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)lt.HeadAt[2]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ltrLegsMesh, b * Matrix4x4.TRS(new Vector3(0, .04f, 0), Quaternion.identity, new Vector3(1, (float)lt.LegY, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateWtn500's drawing (z mirrored: turned about y and x the other way, about z as it is, the wings' offsets across mirrored):
@@ -7415,12 +7415,12 @@ namespace TerraMir
             for (int k = 0; k < wn.NBird; k++) wtnBM[k] = YzxTRS(wn.BirdAt[k]);
             for (int k = 0; k < wn.NWing; k++)
                 wtnWM[k] = wtnBM[wn.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .04f, -(float)wn.WingZ[k]), Quaternion.AngleAxis(-(float)wn.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (wn.NBird > 0) Graphics.DrawMeshInstanced(wtnBodyMesh, 0, mat, wtnBM, wn.NBird, null, ShadowCastingMode.Off, true);
-            if (wn.NWing > 0) Graphics.DrawMeshInstanced(wtnWingMesh, 0, mat, wtnWM, wn.NWing, null, ShadowCastingMode.Off, true);
-            if (wn.NFish > 0) Graphics.DrawMesh(wtnFishMesh, wtnBM[wn.FishOf] * Matrix4x4.Translate(new Vector3(.088f, .044f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(wtnTwigMesh, YzxTRS(wn.TwigAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (wn.NBird > 0) Draws.Instanced(wtnBodyMesh, 0, mat, wtnBM, wn.NBird, null, ShadowCastingMode.Off, true);
+            if (wn.NWing > 0) Draws.Instanced(wtnWingMesh, 0, mat, wtnWM, wn.NWing, null, ShadowCastingMode.Off, true);
+            if (wn.NFish > 0) Draws.One(wtnFishMesh, wtnBM[wn.FishOf] * Matrix4x4.Translate(new Vector3(.088f, .044f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(wtnTwigMesh, YzxTRS(wn.TwigAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var g = wn.EggAt;
-            Graphics.DrawMesh(wtnEggMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, Vector3.one * (float)g[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(wtnEggMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, Vector3.one * (float)g[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateEgr495's drawing (z mirrored: turned about y and x the other way, about z as it is, the wings' offsets across
@@ -7435,8 +7435,8 @@ namespace TerraMir
             for (int k = 0; k < eg.NBird; k++) egrBM[k] = YzxTRS(eg.BirdAt[k]);
             for (int k = 0; k < eg.NWing; k++)
                 egrWM[k] = egrBM[eg.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .085f, -(float)eg.WingZ[k]), Quaternion.AngleAxis(-(float)eg.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (eg.NBird > 0) Graphics.DrawMeshInstanced(egrBodyMesh, 0, mat, egrBM, eg.NBird, null, ShadowCastingMode.Off, true);
-            if (eg.NWing > 0) Graphics.DrawMeshInstanced(egrWingMesh, 0, mat, egrWM, eg.NWing, null, ShadowCastingMode.Off, true);
+            if (eg.NBird > 0) Draws.Instanced(egrBodyMesh, 0, mat, egrBM, eg.NBird, null, ShadowCastingMode.Off, true);
+            if (eg.NWing > 0) Draws.Instanced(egrWingMesh, 0, mat, egrWM, eg.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateDrg501's drawing (z mirrored: turned about y and x the other way, about z as it is, the offsets across mirrored, the
@@ -7450,13 +7450,13 @@ namespace TerraMir
             dg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!dg.Shown) return;
             var b = YzxTRS(dg.BirdAt);
-            Graphics.DrawMesh(drgBodyMesh, b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(drgBodyMesh, b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dg.NWing; k++)
-                Graphics.DrawMesh(drgWingMesh, b * Matrix4x4.TRS(new Vector3(0, .042f, -(float)dg.WingZ[k]), Quaternion.AngleAxis(-(float)dg.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(drgStickMesh, YzxTRS(dg.StickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (dg.Grub == 1) Graphics.DrawMesh(drgGrubMesh, YzxTRS(dg.GrubAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(drgWingMesh, b * Matrix4x4.TRS(new Vector3(0, .042f, -(float)dg.WingZ[k]), Quaternion.AngleAxis(-(float)dg.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(drgStickMesh, YzxTRS(dg.StickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (dg.Grub == 1) Draws.One(drgGrubMesh, YzxTRS(dg.GrubAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             else if (dg.Grub == 2)
-                Graphics.DrawMesh(drgGrubMesh, b * Matrix4x4.TRS(new Vector3(.072f, .038f, 0), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * (float)(dg.GrubSh / Drongo.SIZE)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(drgGrubMesh, b * Matrix4x4.TRS(new Vector3(.072f, .038f, 0), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * (float)(dg.GrubSh / Drongo.SIZE)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateDrm502's drawing (z mirrored: turned about y and x the other way, about z as it is): the plover, bobbing as it walks
@@ -7468,7 +7468,7 @@ namespace TerraMir
             if (dm == null || drmBodyMesh == null) return;
             dm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!dm.Shown) return;
-            Graphics.DrawMesh(drmBodyMesh, YzxTRS(dm.BirdAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(drmBodyMesh, YzxTRS(dm.BirdAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateOxp503's drawing (z mirrored: a rider's three.js matrix mirrored on both sides; a flyer turned about y and x the other
@@ -7483,8 +7483,8 @@ namespace TerraMir
             for (int k = 0; k < ox.NBird; k++) oxpBM[k] = ox.Flying[k] ? YzxTRS(ox.FlyAt[k]) : ThreeM(ox.RideM[k]);
             for (int k = 0; k < ox.NWing; k++)
                 oxpWM[k] = oxpBM[ox.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .026f, -(float)ox.WingZ[k]), Quaternion.AngleAxis(-(float)ox.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (ox.NBird > 0) Graphics.DrawMeshInstanced(oxpBodyMesh, 0, mat, oxpBM, ox.NBird, null, ShadowCastingMode.Off, true);
-            if (ox.NWing > 0) Graphics.DrawMeshInstanced(oxpWingMesh, 0, mat, oxpWM, ox.NWing, null, ShadowCastingMode.Off, true);
+            if (ox.NBird > 0) Draws.Instanced(oxpBodyMesh, 0, mat, oxpBM, ox.NBird, null, ShadowCastingMode.Off, true);
+            if (ox.NWing > 0) Draws.Instanced(oxpWingMesh, 0, mat, oxpWM, ox.NWing, null, ShadowCastingMode.Off, true);
         }
 
         // updateRfh504's drawing (z mirrored: turned about y the other way, about z as it is, the parts' places across mirrored): the
@@ -7498,22 +7498,22 @@ namespace TerraMir
             rf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rf.Shown) return;
             var body = YzxTRS(rf.BodyAt);
-            Graphics.DrawMesh(rfhBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rfhBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < 2; q++)
-                Graphics.DrawMesh(rfhLegMesh, body * Matrix4x4.TRS(new Vector3(0, .1f, q == 0 ? -.012f : .012f), Quaternion.AngleAxis((float)rf.LegA[q] * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
+                Draws.One(rfhLegMesh, body * Matrix4x4.TRS(new Vector3(0, .1f, q == 0 ? -.012f : .012f), Quaternion.AngleAxis((float)rf.LegA[q] * Mathf.Rad2Deg, Vector3.forward), Vector3.one),
                     mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var neck = body * Matrix4x4.TRS(new Vector3(.045f, .145f, 0), Quaternion.AngleAxis((float)rf.NeckA * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-            Graphics.DrawMesh(rfhNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rfhNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = neck * Matrix4x4.TRS(new Vector3(.09f, 0, 0), Quaternion.AngleAxis((float)rf.HeadA * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-            Graphics.DrawMesh(rfhHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(rfhHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (rf.FishHeld)
-                Graphics.DrawMesh(rfhFishMesh, head * Matrix4x4.TRS(new Vector3(.07f, -.004f, 0), Quaternion.AngleAxis(-(90 + .3f * Mathf.Rad2Deg), Vector3.up), Vector3.one),
+                Draws.One(rfhFishMesh, head * Matrix4x4.TRS(new Vector3(.07f, -.004f, 0), Quaternion.AngleAxis(-(90 + .3f * Mathf.Rad2Deg), Vector3.up), Vector3.one),
                     mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < rf.NDart; k++) Graphics.DrawMesh(rfhFishMesh, YzxTRS(rf.DartAt[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < rf.NDart; k++) Draws.One(rfhFishMesh, YzxTRS(rf.DartAt[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < rf.NRing; k++)
             {
                 var g = rf.RingAt[k];
-                Graphics.DrawMesh(rfhRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[3])), rfhRingMat != null ? rfhRingMat : mat,
+                Draws.One(rfhRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[3])), rfhRingMat != null ? rfhRingMat : mat,
                     0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -7542,10 +7542,10 @@ namespace TerraMir
             }
             if (ot.NFox > 0)
             {
-                Graphics.DrawMeshInstanced(otcBodyMesh, 0, mat, otcBM, ot.NFox, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(otcHeadMesh, 0, mat, otcHM, ot.NFox, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(otcBodyMesh, 0, mat, otcBM, ot.NFox, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(otcHeadMesh, 0, mat, otcHM, ot.NFox, null, ShadowCastingMode.Off, true);
             }
-            if (ot.NLeg > 0) Graphics.DrawMeshInstanced(otcLegMesh, 0, mat, otcLM, ot.NLeg, null, ShadowCastingMode.Off, true);
+            if (ot.NLeg > 0) Draws.Instanced(otcLegMesh, 0, mat, otcLM, ot.NLeg, null, ShadowCastingMode.Off, true);
         }
 
         // updateNod506's drawing (z mirrored: turned about y and x the other way, about z as it is, the wings' places across mirrored):
@@ -7562,9 +7562,9 @@ namespace TerraMir
             for (int k = 0; k < nd.NWing; k++)
                 nodWM[k] = nodBM[nd.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .038f, -(float)nd.WingZ[k]), Quaternion.AngleAxis(-(float)nd.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             for (int k = 0; k < nd.NFish; k++) nodFM[k] = nodBM[nd.FishOf[k]] * Matrix4x4.Translate(new Vector3(.082f, .038f, 0));
-            if (nd.NBird > 0) Graphics.DrawMeshInstanced(nodBodyMesh, 0, mat, nodBM, nd.NBird, null, ShadowCastingMode.Off, true);
-            if (nd.NWing > 0) Graphics.DrawMeshInstanced(nodWingMesh, 0, mat, nodWM, nd.NWing, null, ShadowCastingMode.Off, true);
-            if (nd.NFish > 0) Graphics.DrawMeshInstanced(nodFishMesh, 0, mat, nodFM, nd.NFish, null, ShadowCastingMode.Off, true);
+            if (nd.NBird > 0) Draws.Instanced(nodBodyMesh, 0, mat, nodBM, nd.NBird, null, ShadowCastingMode.Off, true);
+            if (nd.NWing > 0) Draws.Instanced(nodWingMesh, 0, mat, nodWM, nd.NWing, null, ShadowCastingMode.Off, true);
+            if (nd.NFish > 0) Draws.Instanced(nodFishMesh, 0, mat, nodFM, nd.NFish, null, ShadowCastingMode.Off, true);
         }
 
         // updatePgz507's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places across mirrored):
@@ -7578,21 +7578,21 @@ namespace TerraMir
             if (pz == null || pgzBodyMesh == null || pgzWingMesh == null || pgzFishMesh == null || pgzStickMesh == null || pgzRingMesh == null) return;
             pz.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!pz.Shown) return;
-            Graphics.DrawMesh(pgzStickMesh, YzxTRS(pz.StickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(pgzStickMesh, YzxTRS(pz.StickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (pz.BirdShown)
             {
                 var body = YzxTRS(pz.BodyAt);
-                Graphics.DrawMesh(pgzBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(pgzBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < pz.NWing; k++)
-                    Graphics.DrawMesh(pgzWingMesh, body * Matrix4x4.TRS(new Vector3(0, .045f, -(float)pz.WingZ[k]), Quaternion.AngleAxis(-(float)pz.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one),
+                    Draws.One(pgzWingMesh, body * Matrix4x4.TRS(new Vector3(0, .045f, -(float)pz.WingZ[k]), Quaternion.AngleAxis(-(float)pz.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one),
                         mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (pz.FishShown)
-                    Graphics.DrawMesh(pgzFishMesh, body * Matrix4x4.TRS(new Vector3(.09f, .048f, 0), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(pgzFishMesh, body * Matrix4x4.TRS(new Vector3(.09f, .048f, 0), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < pz.NRing; k++)
             {
                 var g = pz.RingAt[k];
-                Graphics.DrawMesh(pgzRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[3])), rfhRingMat != null ? rfhRingMat : mat,
+                Draws.One(pgzRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3((float)g[3], (float)g[4], (float)g[3])), rfhRingMat != null ? rfhRingMat : mat,
                     0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -7606,7 +7606,7 @@ namespace TerraMir
             rm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rm.Shown || rm.NFish == 0) return;
             for (int k = 0; k < rm.NFish; k++) rmrBM[k] = ThreeM(rm.M[k]);
-            Graphics.DrawMeshInstanced(rmrBodyMesh, 0, mat, rmrBM, rm.NFish, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(rmrBodyMesh, 0, mat, rmrBM, rm.NFish, null, ShadowCastingMode.Off, true);
         }
 
         // updateVrn509's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places across mirrored):
@@ -7620,20 +7620,20 @@ namespace TerraMir
             vr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!vr.Shown) return;
             var body = YzxTRS(vr.BodyAt);
-            Graphics.DrawMesh(vrnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vrnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = body * Matrix4x4.TRS(new Vector3(.13f, .06f, 0), Quaternion.AngleAxis(-(float)vr.HeadY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)vr.HeadZ * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
-            Graphics.DrawMesh(vrnHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vrnHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (vr.TongueShown)
-                Graphics.DrawMesh(vrnTongueMesh, head * Matrix4x4.TRS(new Vector3(.15f, -.006f, 0), Quaternion.identity, new Vector3((float)vr.TongueS, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(vrnTailMesh, body * Matrix4x4.TRS(new Vector3(-.13f, .045f, 0), Quaternion.AngleAxis(-(float)vr.TailY * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(vrnTongueMesh, head * Matrix4x4.TRS(new Vector3(.15f, -.006f, 0), Quaternion.identity, new Vector3((float)vr.TongueS, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(vrnTailMesh, body * Matrix4x4.TRS(new Vector3(-.13f, .045f, 0), Quaternion.AngleAxis(-(float)vr.TailY * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int q = 0; q < 4; q++)
             {
                 var L = NileMonitor.LEGS[q]; var a = vr.LegAt[q];
                 vrnLM[q] = body * Matrix4x4.TRS(new Vector3((float)L[0], .05f, -(float)L[1]), Quaternion.AngleAxis(-(float)a[0] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[1] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             }
-            Graphics.DrawMeshInstanced(vrnLegMesh, 0, mat, vrnLM, 4, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(vrnLegMesh, 0, mat, vrnLM, 4, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < vr.NDirt; k++) { var p = vr.DirtAt[k]; vrnDM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, Vector3.one * (float)p[3]); }
-            if (vr.NDirt > 0) Graphics.DrawMeshInstanced(vrnDirtMesh, 0, mat, vrnDM, vr.NDirt, null, ShadowCastingMode.Off, true);
+            if (vr.NDirt > 0) Draws.Instanced(vrnDirtMesh, 0, mat, vrnDM, vr.NDirt, null, ShadowCastingMode.Off, true);
         }
 
         // updatePsk510's drawing (z mirrored: turned about y and x the other way, about z as it is): the four sanderlings, pitched as
@@ -7647,15 +7647,15 @@ namespace TerraMir
             ps.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ps.Shown) return;
             for (int k = 0; k < ps.NBird; k++) pskBM[k] = YzxTRS(ps.BirdAt[k]);
-            if (ps.NBird > 0) Graphics.DrawMeshInstanced(pskBirdMesh, 0, mat, pskBM, ps.NBird, null, ShadowCastingMode.Off, true);
+            if (ps.NBird > 0) Draws.Instanced(pskBirdMesh, 0, mat, pskBM, ps.NBird, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ps.NFoam; k++)
             {
                 var f = ps.FoamAt[k];
                 pskFM[k] = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)f[4], (float)f[5], (float)f[6]));
             }
-            if (ps.NFoam > 0) Graphics.DrawMeshInstanced(pskFoamMesh, 0, mat, pskFM, ps.NFoam, null, ShadowCastingMode.Off, true);
+            if (ps.NFoam > 0) Draws.Instanced(pskFoamMesh, 0, mat, pskFM, ps.NFoam, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ps.NWater; k++) pskWM[k] = ThreeM(ps.WaterM[k]);
-            if (ps.NWater > 0) Graphics.DrawMeshInstanced(pskWaterMesh, 0, pskWaterMat != null ? pskWaterMat : mat, pskWM, ps.NWater, null, ShadowCastingMode.Off, false);
+            if (ps.NWater > 0) Draws.Instanced(pskWaterMesh, 0, pskWaterMat != null ? pskWaterMat : mat, pskWM, ps.NWater, null, ShadowCastingMode.Off, false);
         }
 
         // updateOst511's drawing at its three.js matrices (z mirrored on both sides): each ostrich's body, pitched, and dropped as the
@@ -7672,12 +7672,12 @@ namespace TerraMir
             for (int q = 0; q < os.NBird; q++)
             {
                 int at = q * Ostriches.PARTS;
-                Graphics.DrawMesh(ostMeshes[q * 4], ThreeM(os.M[at]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(ostMeshes[q * 4 + 1], ThreeM(os.M[at + 1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ostMeshes[q * 4], ThreeM(os.M[at]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ostMeshes[q * 4 + 1], ThreeM(os.M[at + 1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < 2; k++)
                 {
-                    Graphics.DrawMesh(ostMeshes[q * 4 + 2], ThreeM(os.M[at + 2 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                    Graphics.DrawMesh(ostMeshes[q * 4 + 3], ThreeM(os.M[at + 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(ostMeshes[q * 4 + 2], ThreeM(os.M[at + 2 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(ostMeshes[q * 4 + 3], ThreeM(os.M[at + 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
             }
         }
@@ -7694,20 +7694,20 @@ namespace TerraMir
             if (!gw.Shown) return;
             for (int k = 0; k < gw.NWhale; k++)
             {
-                Graphics.DrawMesh(grnBodyMesh, ThreeM(gw.M[k * 3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(grnFinMesh, ThreeM(gw.M[k * 3 + 1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(grnTailMesh, ThreeM(gw.M[k * 3 + 2]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grnBodyMesh, ThreeM(gw.M[k * 3]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grnFinMesh, ThreeM(gw.M[k * 3 + 1]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(grnTailMesh, ThreeM(gw.M[k * 3 + 2]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gw.NSplash; k++)
             {
                 var p = gw.SplashAt[k]; float sz = (float)p[3];
                 grnSM[k] = Matrix4x4.TRS(LandView.ToWorld(p[0], p[1], p[2]), Quaternion.identity, new Vector3(sz, sz, sz));
             }
-            if (gw.NSplash > 0) Graphics.DrawMeshInstanced(grnSplashMesh, 0, grnSprayMat != null ? grnSprayMat : mat, grnSM, gw.NSplash, null, ShadowCastingMode.Off, false);
+            if (gw.NSplash > 0) Draws.Instanced(grnSplashMesh, 0, grnSprayMat != null ? grnSprayMat : mat, grnSM, gw.NSplash, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < gw.NRing; k++)
             {
                 var g = gw.RingAt[k]; float r3 = (float)g[3];
-                Graphics.DrawMesh(grnRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3(r3, 1, r3)), grnRingMat != null ? grnRingMat : mat,
+                Draws.One(grnRingMesh, Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3(r3, 1, r3)), grnRingMat != null ? grnRingMat : mat,
                     0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
@@ -7723,9 +7723,9 @@ namespace TerraMir
             if (!hn.Shown) return;
             for (int q = 0; q < hn.NHyena; q++)
             {
-                Graphics.DrawMesh(hynBodyMesh, ThreeM(hn.B[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(hynHeadMesh, ThreeM(hn.Hm[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                for (int k = 0; k < 4; k++) Graphics.DrawMesh(hynLegMesh, ThreeM(hn.Lm[q * 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(hynBodyMesh, ThreeM(hn.B[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(hynHeadMesh, ThreeM(hn.Hm[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                for (int k = 0; k < 4; k++) Draws.One(hynLegMesh, ThreeM(hn.Lm[q * 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -7738,8 +7738,8 @@ namespace TerraMir
             if (lk == null || lrkBodyMesh == null || lrkWingMesh == null) return;
             lk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lk.Shown) return;
-            for (int k = 0; k < lk.NBird; k++) Graphics.DrawMesh(lrkBodyMesh, ThreeM(lk.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < lk.NWing; k++) Graphics.DrawMesh(lrkWingMesh, ThreeM(lk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lk.NBird; k++) Draws.One(lrkBodyMesh, ThreeM(lk.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lk.NWing; k++) Draws.One(lrkWingMesh, ThreeM(lk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateDkd515's drawing at its three.js matrices (z mirrored on both sides): each dik-dik's body; on it the head, bent down
@@ -7753,11 +7753,11 @@ namespace TerraMir
             if (!dk.Shown) return;
             for (int q = 0; q < dk.NDik; q++)
             {
-                Graphics.DrawMesh(dkdBodyMesh, ThreeM(dk.B[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(dkdHeadMesh, ThreeM(dk.Hm[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                for (int k = 0; k < 4; k++) Graphics.DrawMesh(dkdLegMesh, ThreeM(dk.Lm[q * 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dkdBodyMesh, ThreeM(dk.B[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dkdHeadMesh, ThreeM(dk.Hm[q]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                for (int k = 0; k < 4; k++) Draws.One(dkdLegMesh, ThreeM(dk.Lm[q * 4 + k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            if (dk.NDik > 0) Graphics.DrawMesh(dkdHornsMesh, ThreeM(dk.Hm[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (dk.NDik > 0) Draws.One(dkdHornsMesh, ThreeM(dk.Hm[0]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateFrb516's drawing at its three.js matrices (z mirrored on both sides): the frigate's body, banked and pitched; its two
@@ -7769,10 +7769,10 @@ namespace TerraMir
             if (fr == null || frbBodyMesh == null || frbWingRMesh == null || frbWingLMesh == null || frbFishMesh == null) return;
             fr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fr.Shown) return;
-            Graphics.DrawMesh(frbBodyMesh, ThreeM(fr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(frbWingRMesh, ThreeM(fr.WingRM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(frbWingLMesh, ThreeM(fr.WingLM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (fr.FishShown) Graphics.DrawMesh(frbFishMesh, ThreeM(fr.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(frbBodyMesh, ThreeM(fr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(frbWingRMesh, ThreeM(fr.WingRM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(frbWingLMesh, ThreeM(fr.WingLM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (fr.FishShown) Draws.One(frbFishMesh, ThreeM(fr.FishM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // three.js's matrix (16 numbers, column by column) as a Unity matrix with z mirrored on both sides: the entries with one z
@@ -7801,15 +7801,15 @@ namespace TerraMir
             if (!tt.Shown) return;
             var b = tt.BodyAt; var h = tt.HeadAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)b[4]);
-            Graphics.DrawMesh(ttsShellMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ttsShellMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = body * Matrix4x4.TRS(new Vector3(0, (float)h[0], -(float)h[1]), Quaternion.AngleAxis(-(float)h[2] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)h[3]);
-            Graphics.DrawMesh(ttsHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ttsHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < 4; k++)
             {
                 var l = tt.LegAt[k];
                 ttsLM[k] = body * Matrix4x4.TRS(new Vector3((float)l[0], (float)l[1], -(float)l[2]), Quaternion.AngleAxis(-(float)l[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)l[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3(1, (float)l[5], 1));
             }
-            Graphics.DrawMeshInstanced(ttsLegMesh, 0, mat, ttsLM, 4, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(ttsLegMesh, 0, mat, ttsLM, 4, null, ShadowCastingMode.Off, true);
         }
 
         // updateKvl381's drawing (z mirrored: turned about y, then leaning about x, the other way): each plume in its colour (linear,
@@ -7827,7 +7827,7 @@ namespace TerraMir
                 kvlC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], 1);
             }
             kvlProps.Clear(); kvlProps.SetVectorArray(ColorId, kvlC);
-            Graphics.DrawMeshInstanced(kvlMesh, 0, mzvMat, kvlM, kv.NDrawn, kvlProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(kvlMesh, 0, mzvMat, kvlM, kv.NDrawn, kvlProps, ShadowCastingMode.Off, true);
         }
 
         // updateGey380's drawing (z mirrored): the rim and its pool, the column's puffs (pale blues in turn, SmoothTint), the drops
@@ -7840,7 +7840,7 @@ namespace TerraMir
             if (!gy.Shown) return;
             var r = gy.RimAt;
             geyRM[0] = Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], (float)r[4], (float)r[5]));
-            Graphics.DrawMeshInstanced(geyRimMesh, 0, mat, geyRM, 1, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(geyRimMesh, 0, mat, geyRM, 1, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < gy.NCol; k++)
             {
                 var o = gy.ColAt[k]; var c = Lin(Geyser.COL[k % 2]);
@@ -7850,20 +7850,20 @@ namespace TerraMir
             if (gy.NCol > 0)
             {
                 geyCProps.Clear(); geyCProps.SetVectorArray(ColorId, geyCC);
-                Graphics.DrawMeshInstanced(geyColMesh, 0, mzvMat, geyCM, gy.NCol, geyCProps, ShadowCastingMode.Off, true);
+                Draws.Instanced(geyColMesh, 0, mzvMat, geyCM, gy.NCol, geyCProps, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gy.NDrop; k++)
             {
                 var o = gy.DropAt[k]; float s = (float)o[3];
                 geyDM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(s, s * 1.5f, s));
             }
-            if (gy.NDrop > 0) Graphics.DrawMeshInstanced(geyDropMesh, 0, mat, geyDM, gy.NDrop, null, ShadowCastingMode.Off, true);
+            if (gy.NDrop > 0) Draws.Instanced(geyDropMesh, 0, mat, geyDM, gy.NDrop, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < gy.NSteam; k++)
             {
                 var o = gy.SteamAt[k]; float s = (float)o[3];
                 geySM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, new Vector3(s, s * .85f, s));
             }
-            if (gy.NSteam > 0) Graphics.DrawMeshInstanced(geySteamMesh, 0, mat, geySM, gy.NSteam, null, ShadowCastingMode.Off, true);
+            if (gy.NSteam > 0) Draws.Instanced(geySteamMesh, 0, mat, geySM, gy.NSteam, null, ShadowCastingMode.Off, true);
         }
 
         // brkTex: the brook's streaks, a 32 × 128 canvas (#5d9cc2, 30 light streaks laid over it, each a little see-through), its
@@ -7913,13 +7913,13 @@ namespace TerraMir
                 brookMesh.Clear(); brookMesh.vertices = v; brookMesh.uv = uv; brookMesh.triangles = tri; brookMesh.RecalculateNormals(); brookMesh.RecalculateBounds();
             }
             brookMat.mainTextureOffset = new Vector2(0, (float)br.TexV);
-            Graphics.DrawMesh(brookMesh, Matrix4x4.identity, brookMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(brookMesh, Matrix4x4.identity, brookMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < br.NFoam; k++)
             {
                 var f = br.FoamAt[k];
                 brookFM[k] = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)f[5]);
             }
-            if (br.NFoam > 0) Graphics.DrawMeshInstanced(brookFoamMesh, 0, brookFoamMat, brookFM, br.NFoam, null, ShadowCastingMode.Off, false);
+            if (br.NFoam > 0) Draws.Instanced(brookFoamMesh, 0, brookFoamMat, brookFM, br.NFoam, null, ShadowCastingMode.Off, false);
         }
 
         // updateOsm379's drawing (z mirrored): the body and the 24 arm segments in the octopus's colour (linear, SmoothTint), the ink
@@ -7936,20 +7936,20 @@ namespace TerraMir
             var b = oc.BodyAt;
             osmBM[0] = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)b[4], (float)b[5], (float)b[4]));
             osmBProps.Clear(); osmBProps.SetVectorArray(ColorId, osmBC);
-            Graphics.DrawMeshInstanced(osmMesh, 0, mzvMat, osmBM, 1, osmBProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(osmMesh, 0, mzvMat, osmBM, 1, osmBProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < Octopus.ARMS; k++)
             {
                 var a = oc.ArmAt[k];
                 osmAM[k] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)a[5]);
             }
             osmAProps.Clear(); osmAProps.SetVectorArray(ColorId, osmAC);
-            Graphics.DrawMeshInstanced(osmArmMesh, 0, mzvMat, osmAM, Octopus.ARMS, osmAProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(osmArmMesh, 0, mzvMat, osmAM, Octopus.ARMS, osmAProps, ShadowCastingMode.Off, true);
             for (int k = 0; k < oc.NInk; k++)
             {
                 var g = oc.InkAt[k]; float s = (float)g[3];
                 osmIM[k] = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), Quaternion.identity, new Vector3(s, s * .75f, s));
             }
-            if (oc.NInk > 0) Graphics.DrawMeshInstanced(osmInkMesh, 0, mat, osmIM, oc.NInk, null, ShadowCastingMode.Off, true);
+            if (oc.NInk > 0) Draws.Instanced(osmInkMesh, 0, mat, osmIM, oc.NInk, null, ShadowCastingMode.Off, true);
         }
 
         // updateRha390's drawing (z mirrored): the male, his legs on him at (∓ .05, .24, 0) swung about x, and the chicks
@@ -7960,13 +7960,13 @@ namespace TerraMir
             rh.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rh.Shown) return;
             var mm = YawPitch(rh.MaleAt);
-            Graphics.DrawMesh(rhaMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(rhaMesh, mm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             float sw = (float)rh.Swing * Mathf.Rad2Deg;
             rhaLM[0] = mm * Matrix4x4.TRS(new Vector3(-.05f, .24f, 0), Quaternion.AngleAxis(-sw, Vector3.right), Vector3.one);
             rhaLM[1] = mm * Matrix4x4.TRS(new Vector3(.05f, .24f, 0), Quaternion.AngleAxis(sw, Vector3.right), Vector3.one);
-            Graphics.DrawMeshInstanced(rhaLegMesh, 0, mat, rhaLM, 2, null, ShadowCastingMode.On, true);
+            Draws.Instanced(rhaLegMesh, 0, mat, rhaLM, 2, null, ShadowCastingMode.On, true);
             for (int k = 0; k < Rheas.N; k++) rhaCM[k] = YawPitch(rh.ChickAt[k]);
-            Graphics.DrawMeshInstanced(rhaChickMesh, 0, mat, rhaCM, Rheas.N, null, ShadowCastingMode.On, true);
+            Draws.Instanced(rhaChickMesh, 0, mat, rhaCM, Rheas.N, null, ShadowCastingMode.On, true);
         }
 
         // updateDrf378's drawing (z mirrored): the four birds turned about y, then pitched about x; the male's feather ball the same
@@ -7977,8 +7977,8 @@ namespace TerraMir
             br.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!br.Shown) return;
             for (int k = 0; k < Bustards.N; k++) drfM[k] = YawPitch(br.At[k]);
-            Graphics.DrawMeshInstanced(drfMesh, 0, mat, drfM, Bustards.N, null, ShadowCastingMode.On, true);
-            if (br.PuffShown) Graphics.DrawMesh(drfPuffMesh, YawPitch(br.PuffAt), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.Instanced(drfMesh, 0, mat, drfM, Bustards.N, null, ShadowCastingMode.On, true);
+            if (br.PuffShown) Draws.One(drfPuffMesh, YawPitch(br.PuffAt), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // [x, y, z, turn about y, pitch about x (YXZ), size] in the prototype's frame to a Unity matrix
@@ -8000,17 +8000,17 @@ namespace TerraMir
                 cpbBM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
                 cpbHM[k] = cpbBM[k] * Matrix4x4.TRS(new Vector3(0, .24f, -.2f), Quaternion.AngleAxis(-(float)h[0] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h[1] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             }
-            Graphics.DrawMeshInstanced(cpbMesh, 0, mat, cpbBM, n, null, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(cpbHeadMesh, 0, mat, cpbHM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(cpbMesh, 0, mat, cpbBM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(cpbHeadMesh, 0, mat, cpbHM, n, null, ShadowCastingMode.On, true);
             if (!cb.BirdShown) return;
             var b = cb.BirdAt;
             var bm = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)Capybaras.BIRD_S);
-            Graphics.DrawMesh(cpbBirdMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cpbBirdMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!cb.WingsShown) return;
             var wm = bm * Matrix4x4.Translate(new Vector3(0, .055f, 0));
             float fa = (float)cb.Flap * Mathf.Rad2Deg;
-            Graphics.DrawMesh(cpbWRMesh, wm * Matrix4x4.Rotate(Quaternion.AngleAxis(fa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(cpbWLMesh, wm * Matrix4x4.Rotate(Quaternion.AngleAxis(-fa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cpbWRMesh, wm * Matrix4x4.Rotate(Quaternion.AngleAxis(fa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(cpbWLMesh, wm * Matrix4x4.Rotate(Quaternion.AngleAxis(-fa, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateLts388's drawing (z mirrored: turns about y and x go the other way, about z the same): floating leaves, raised cups on
@@ -8025,33 +8025,33 @@ namespace TerraMir
                 var o = lt.PadAt[k];
                 ltsPM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
             }
-            if (lt.NPad > 0) Graphics.DrawMeshInstanced(ltsPadMesh, 0, mat, ltsPM, lt.NPad, null, ShadowCastingMode.Off, true);
+            if (lt.NPad > 0) Draws.Instanced(ltsPadMesh, 0, mat, ltsPM, lt.NPad, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lt.NCup; k++)
             {
                 var o = lt.CupAt[k];
                 ltsCM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             }
-            if (lt.NCup > 0) Graphics.DrawMeshInstanced(ltsCupMesh, 0, mat, ltsCM, lt.NCup, null, ShadowCastingMode.Off, true);
+            if (lt.NCup > 0) Draws.Instanced(ltsCupMesh, 0, mat, ltsCM, lt.NCup, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lt.NStk; k++)
             {
                 var o = lt.StkAt[k];
                 ltsSM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), new Vector3(1, (float)o[5], 1));
             }
-            if (lt.NStk > 0) Graphics.DrawMeshInstanced(ltsStkMesh, 0, mat, ltsSM, lt.NStk, null, ShadowCastingMode.Off, true);
+            if (lt.NStk > 0) Draws.Instanced(ltsStkMesh, 0, mat, ltsSM, lt.NStk, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lt.NPet; k++)
             {
                 var o = lt.PetAt[k];
                 ltsTM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]);
             }
-            if (lt.NPet > 0) Graphics.DrawMeshInstanced(ltsPetMesh, 0, mat, ltsTM, lt.NPet, null, ShadowCastingMode.Off, true);
+            if (lt.NPet > 0) Draws.Instanced(ltsPetMesh, 0, mat, ltsTM, lt.NPet, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lt.NRec; k++)
             {
                 var o = lt.RecAt[k];
                 ltsRM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]);
             }
-            if (lt.NRec > 0) Graphics.DrawMeshInstanced(ltsRecMesh, 0, mat, ltsRM, lt.NRec, null, ShadowCastingMode.Off, true);
+            if (lt.NRec > 0) Draws.Instanced(ltsRecMesh, 0, mat, ltsRM, lt.NRec, null, ShadowCastingMode.Off, true);
             if (lt.DropShown && ltsDropMesh != null && ltsDropMat != null)
-                Graphics.DrawMesh(ltsDropMesh, Matrix4x4.TRS(LandView.ToWorld(lt.DropAt[0], lt.DropAt[1], lt.DropAt[2]), Quaternion.identity, Vector3.one), ltsDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(ltsDropMesh, Matrix4x4.TRS(LandView.ToWorld(lt.DropAt[0], lt.DropAt[1], lt.DropAt[2]), Quaternion.identity, Vector3.one), ltsDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateCloudSh245's drawing (z mirrored: turns the other way; the quad's v runs with Unity's z, so the map lies mirrored as
@@ -8068,7 +8068,7 @@ namespace TerraMir
                 var o = cs.At[k];
                 cshMats[k].SetVector(ColorId, new Vector4(cc.r, cc.g, cc.b, (float)o[6]));
                 var m = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5]));
-                Graphics.DrawMesh(cshQuad, m, cshMats[k], 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(cshQuad, m, cshMats[k], 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -8103,7 +8103,7 @@ namespace TerraMir
                 for (int k = 0; k < n; k++)
                 {
                     var o = list[k];
-                    Graphics.DrawMesh(brkQuad, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5])), m, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(brkQuad, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)o[4], 1, (float)o[5])), m, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
             }
         }
@@ -8119,26 +8119,26 @@ namespace TerraMir
             if (sh.CloudShown)
             {
                 var c = sh.CloudAt;
-                Graphics.DrawMesh(tchCloudMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(tchCloudMesh, Matrix4x4.TRS(LandView.ToWorld(c[0], c[1], c[2]), Quaternion.AngleAxis(-(float)c[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)c[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sh.NVeil; k++)
             {
                 var v = sh.VeilAt[k];
                 tchVM[k] = Matrix4x4.TRS(LandView.ToWorld(v[0], v[1], v[2]), Quaternion.identity, new Vector3((float)v[3], (float)v[4], (float)v[3]));
             }
-            if (sh.NVeil > 0) Graphics.DrawMeshInstanced(tchVeilMesh, 0, tchVeilMat, tchVM, sh.NVeil, null, ShadowCastingMode.Off, false);
+            if (sh.NVeil > 0) Draws.Instanced(tchVeilMesh, 0, tchVeilMat, tchVM, sh.NVeil, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < sh.NStreaks; k++)
             {
                 var p = sh.StreakAt[k];
                 tchSM[k] = Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2]));
             }
-            if (sh.NStreaks > 0) Graphics.DrawMeshInstanced(tchStreakMesh, 0, tchRainMat, tchSM, sh.NStreaks, null, ShadowCastingMode.Off, false);
+            if (sh.NStreaks > 0) Draws.Instanced(tchStreakMesh, 0, tchRainMat, tchSM, sh.NStreaks, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < sh.NRings; k++)
             {
                 var r = sh.RingAt[k];
                 tchRM[k] = Matrix4x4.TRS(LandView.ToWorld(r[0], r[1], r[2]), Quaternion.identity, new Vector3((float)r[3], 1, (float)r[3]));
             }
-            if (sh.NRings > 0) Graphics.DrawMeshInstanced(tchRingMesh, 0, tchRingMat, tchRM, sh.NRings, null, ShadowCastingMode.Off, false);
+            if (sh.NRings > 0) Draws.Instanced(tchRingMesh, 0, tchRingMat, tchRM, sh.NRings, null, ShadowCastingMode.Off, false);
         }
 
         // updateLgk321's drawing (lgkD, rotations YXZ; z mirrored: turns and pitches the other way, offsets along z negated, rolls
@@ -8157,26 +8157,26 @@ namespace TerraMir
                 {
                     var d = lg.DuckAt[k]; float th = (float)lg.WingTh[k] * Mathf.Rad2Deg;
                     var duck = Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.AngleAxis(-(float)d[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)d[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)d[5]);
-                    Graphics.DrawMesh(lgkMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    Graphics.DrawMesh(lgkWRMesh, duck * Matrix4x4.TRS(new Vector3(.05f, .025f, 0), Quaternion.AngleAxis(th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    Graphics.DrawMesh(lgkWLMesh, duck * Matrix4x4.TRS(new Vector3(-.05f, .025f, 0), Quaternion.AngleAxis(-th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(lgkMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(lgkWRMesh, duck * Matrix4x4.TRS(new Vector3(.05f, .025f, 0), Quaternion.AngleAxis(th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(lgkWLMesh, duck * Matrix4x4.TRS(new Vector3(-.05f, .025f, 0), Quaternion.AngleAxis(-th, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
                 var tw = lg.TwigAt;
-                Graphics.DrawMesh(lgkTwigMesh, Matrix4x4.TRS(LandView.ToWorld(tw[0], tw[1], tw[2]), Quaternion.AngleAxis(-(float)lg.A * Mathf.Rad2Deg, Vector3.up), new Vector3((float)tw[3], (float)tw[4], (float)tw[4])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lgkTwigMesh, Matrix4x4.TRS(LandView.ToWorld(tw[0], tw[1], tw[2]), Quaternion.AngleAxis(-(float)lg.A * Mathf.Rad2Deg, Vector3.up), new Vector3((float)tw[3], (float)tw[4], (float)tw[4])), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (lg.FrogShown)
             {
                 var f = lg.FrogAt;
                 var q = Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)f[5] * Mathf.Rad2Deg, Vector3.forward);
                 var frog = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), q, new Vector3((float)f[6], (float)f[7], (float)f[8]));
-                Graphics.DrawMesh(lgkFrogMesh, frog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lgkFrogMesh, frog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (lg.Sac > 0)
-                    Graphics.DrawMesh(lgkSacMesh, frog * Matrix4x4.TRS(new Vector3(0, -.042f, .032f), Quaternion.identity, Vector3.one * (float)(.6 + .9 * lg.Sac)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(lgkSacMesh, frog * Matrix4x4.TRS(new Vector3(0, -.042f, .032f), Quaternion.identity, Vector3.one * (float)(.6 + .9 * lg.Sac)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < lg.NDrops; k++)
             {
                 var d = lg.DropAt[k];
-                Graphics.DrawMesh(lgkDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(lgkDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -8232,17 +8232,17 @@ namespace TerraMir
                                                    ta[2] != 0 ? new Vector3(1.6f, 1.6f, 1) : Vector3.one);
                 kdrCatC[0] = Lin(CatUpTree.CAT_COL);
                 kdrProps.Clear(); kdrProps.SetVectorArray(ColorId, kdrCatC);
-                Graphics.DrawMeshInstanced(catMesh, 0, hareMat, kdrCatM, 1, kdrProps, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, kdrTailM, 1, kdrProps, ShadowCastingMode.On, true);
+                Draws.Instanced(catMesh, 0, hareMat, kdrCatM, 1, kdrProps, ShadowCastingMode.On, true);
+                Draws.Instanced(catTailMesh, 0, hareMat, kdrTailM, 1, kdrProps, ShadowCastingMode.On, true);
             }
             if (kd.DogShown)
             {
                 var g = kd.DogAt;
                 var q = Quaternion.AngleAxis(-(float)g[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)g[4] * Mathf.Rad2Deg, Vector3.right);
                 var dog = Matrix4x4.TRS(LandView.ToWorld(g[0], g[1], g[2]), q, Vector3.one * (float)g[5]);
-                Graphics.DrawMesh(kdrDogMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kdrDogMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var tail = dog * Matrix4x4.TRS(new Vector3(0, .15f, .1f), Quaternion.AngleAxis(-(float)kd.DogTail * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(.75f * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(kdrDogTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kdrDogTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8256,25 +8256,25 @@ namespace TerraMir
             if (crp == null || crpMesh == null || crpHeadMesh == null || crpLegMesh == null || crpLogMesh == null || crpDropMesh == null) return;
             crp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             foreach (var d in crp.DropAt)
-                Graphics.DrawMesh(crpDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(crpDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (crp.LogShown)
             {
                 var L = crp.LogAt;
-                Graphics.DrawMesh(crpLogMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(crpLogMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < crp.Shown; k++)
             {
                 var b = crp.Body[k];
                 var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[6]);
-                Graphics.DrawMesh(crpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(crpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var head = body * Matrix4x4.TRS(new Vector3(0, .03f, -(float)(.105 + .03 * b[7])), Quaternion.AngleAxis(-(float)b[8] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[9] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(crpHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(crpHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 for (int l = 0; l < 4; l++)
                 {
                     var H = LogTurtles.HIP[l];
                     var leg = body * Matrix4x4.TRS(new Vector3((float)H[0], (float)H[1], -(float)H[2]), Quaternion.AngleAxis(-(float)b[10 + l] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)b[14], 1, (float)b[14]));
-                    Graphics.DrawMesh(crpLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(crpLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
             }
         }
@@ -8289,23 +8289,23 @@ namespace TerraMir
             if (lys == null || lysMesh == null || lysWRMesh == null || lysWLMesh == null || lysFtMesh == null || lysDrMesh == null) return;
             lys.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             foreach (var d in lys.DropAt)
-                Graphics.DrawMesh(lysDrMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(lysDrMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             for (int k = 0; k < lys.Shown; k++)
             {
                 var b = lys.Bird[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)b[5]);
-                Graphics.DrawMesh(lysMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(lysMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (b[6] > .02)
                 {
-                    Graphics.DrawMesh(lysWRMesh, body * Matrix4x4.Translate(new Vector3(.045f, .06f, .01f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    Graphics.DrawMesh(lysWLMesh, body * Matrix4x4.Translate(new Vector3(-.045f, .06f, .01f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)b[6] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(lysWRMesh, body * Matrix4x4.Translate(new Vector3(.045f, .06f, .01f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(lysWLMesh, body * Matrix4x4.Translate(new Vector3(-.045f, .06f, .01f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)b[6] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
                 if (b[7] > .05)
                     for (int s = 0; s < 2; s++)
                     {
                         float f = (float)b[8 + s], sd = s == 0 ? -1 : 1;
                         var foot = body * Matrix4x4.TRS(new Vector3(sd * .03f, -.035f + .015f * Mathf.Max(0, f), .04f - .05f * f), Quaternion.identity, Vector3.one * (float)b[7]);
-                        Graphics.DrawMesh(lysFtMesh, foot, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                        Draws.One(lysFtMesh, foot, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
                     }
             }
         }
@@ -8321,7 +8321,7 @@ namespace TerraMir
             {
                 var d = bg.Drawn[k];
                 var q = Quaternion.AngleAxis(-(float)d[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)d[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)d[5] * Mathf.Rad2Deg, Vector3.up);
-                Graphics.DrawMesh(sqMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), q, Vector3.one * (float)d[6]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sqMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), q, Vector3.one * (float)d[6]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8350,7 +8350,7 @@ namespace TerraMir
                 var c = Lin(pass == 0 ? 0x2c2822 : 0xffdc96);
                 var m = pass == 0 ? tlkDotMat : tlkGlintMat;
                 m.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)(pass == 0 ? mg.DotOpacity : mg.GlintOpacity)));
-                Graphics.DrawMeshInstanced(tlkMesh, 0, m, ms, Midges.N, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(tlkMesh, 0, m, ms, Midges.N, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -8365,19 +8365,19 @@ namespace TerraMir
             bool was = dd.St != "off";
             dd.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             foreach (var p in dd.DropAt)
-                Graphics.DrawMesh(dtpDropMesh, Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dtpDropMesh, Matrix4x4.Translate(LandView.ToWorld(p[0], p[1], p[2])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!dd.Shown && !(was && dd.St == "off")) return;
             var a = dd.DuckAt;
             var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
             var duck = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one);
-            Graphics.DrawMesh(duckMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(duckMesh, duck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (!dd.Shown || !dd.Feet) return;
             for (int f = 0; f < 2; f++)
             {
                 float sd = f != 0 ? 1 : -1;
                 var foot = duck * Matrix4x4.Translate(new Vector3(sd * .06f, -.004f, .1f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(sd * .75f * Mathf.Rad2Deg, Vector3.forward))
                            * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)dd.Pad * sd * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.022f, 0));
-                Graphics.DrawMesh(dtpFeetMesh, foot, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(dtpFeetMesh, foot, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -8393,30 +8393,30 @@ namespace TerraMir
             float t = Time.time;
             pl.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in pl.DropAt)
-                Graphics.DrawMesh(plkDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(plkDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!pl.Shown) return;
             float s = (float)Pelicans.SCALE;
             for (int i = 0; i < pl.B.Count; i++)
             {
                 var b = pl.B[i]; var a = pl.BodyAt(i);
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-                Graphics.DrawMesh(plkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(plkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var head = body * Matrix4x4.TRS(new Vector3(0, .045f, -.13f), Quaternion.AngleAxis(-(float)b.Nk * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(plkHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(plkHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 float pc = (float)b.Pch;
                 var pouch = head * Matrix4x4.TRS(new Vector3(0, .118f, -.085f), Quaternion.AngleAxis(-.12f * Mathf.Rad2Deg, Vector3.right), new Vector3(1 + .5f * pc, 1 + 1.7f * pc, 1 + .15f * pc))
                             * Matrix4x4.Translate(new Vector3(0, -.008f * pc, 0));
-                Graphics.DrawMesh(plkPouchMesh, pouch, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(plkPouchMesh, pouch, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (b.Wg > .05)
                     for (int sd = -1; sd <= 1; sd += 2)
                     {
                         var wing = body * Matrix4x4.Translate(new Vector3(sd * .07f, .05f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(sd > 0 ? 0f : -180f, Vector3.up))
                                    * Matrix4x4.Rotate(Quaternion.AngleAxis((.08f + .55f * (float)(b.Fl * b.Wg)) * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3((float)b.Wg, 1, 1));
-                        Graphics.DrawMesh(plkWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                        Draws.One(plkWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                     }
             }
             foreach (var f in pl.FishAt)
-                Graphics.DrawMesh(plkFishMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(plkFishMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)f[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateRoe262's drawing (kslDraw; z mirrored: turns and bends the other way, offsets along z negated): the doe and the fawn
@@ -8435,17 +8435,17 @@ namespace TerraMir
                 var a = roe.A[k]; var b = roe.BodyAt(k); float h0 = k != 0 ? .035f : 0f;
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)b[5]);
                 if (b[6] != 0) body = body * Matrix4x4.Translate(new Vector3(0, -(.28f + h0) * (float)b[6], 0));
-                Graphics.DrawMesh(k != 0 ? roeFawnMesh : roeDoeMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(roeRumpMesh, body * Matrix4x4.TRS(new Vector3(0, .33f + h0, .165f), Quaternion.identity, Vector3.one * (float)a.Rf), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(k != 0 ? roeFawnMesh : roeDoeMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(roeRumpMesh, body * Matrix4x4.TRS(new Vector3(0, .33f + h0, .165f), Quaternion.identity, Vector3.one * (float)a.Rf), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 var neck = body * Matrix4x4.TRS(new Vector3(0, .34f + h0, -.13f), Quaternion.AngleAxis(-(float)a.Hy * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a.Nk * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(roeNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(roeHeadMesh, neck * Matrix4x4.TRS(new Vector3(0, .26f, 0), Quaternion.AngleAxis(-(float)a.Hd * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(roeNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(roeHeadMesh, neck * Matrix4x4.TRS(new Vector3(0, .26f, 0), Quaternion.AngleAxis(-(float)a.Hd * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 for (int l = 0; l < 4; l++)
                 {
                     var leg = body * Matrix4x4.TRS(new Vector3((float)Roe.HIP[l][0], .28f + h0, -(float)Roe.HIP[l][1]), Quaternion.AngleAxis(-(float)a.Lg[l] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
                     if (k != 0) leg = leg * Matrix4x4.Scale(new Vector3(1, 1.13f, 1));
                     if (a.Lie > .45) leg = leg * Matrix4x4.Scale(new Vector3(1, .001f, 1));
-                    Graphics.DrawMesh(roeLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(roeLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
             }
         }
@@ -8466,32 +8466,32 @@ namespace TerraMir
             {
                 var a = mg.DogAt;
                 dog = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)a[5]);
-                Graphics.DrawMesh(kpsMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kpsMesh, dog, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var tail = dog * Matrix4x4.TRS(new Vector3(0, .15f, .1f), Quaternion.AngleAxis(-(float)a[6] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-                Graphics.DrawMesh(kpsTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kpsTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             int k = 0;
             foreach (var b in mg.MagAt)
             {
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)b[5]);
-                Graphics.DrawMesh(mpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(mpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!double.IsNaN(b[6]))
                 {
                     var hinge = body * Matrix4x4.Translate(new Vector3(0, .012f, 0));
                     var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward));
-                    Graphics.DrawMesh(mgdWingMesh, hinge * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                    Graphics.DrawMesh(mgdWingMesh, hinge * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(mgdWingMesh, hinge * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(mgdWingMesh, hinge * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
                 if (mg.Bone == 3 && mg.BoneMag == k)
-                    Graphics.DrawMesh(mgdBoneMesh, body * Matrix4x4.TRS(new Vector3(0, .024f, -.118f), quarter, Vector3.one * (float)(1 / MagpieTease.MAG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(mgdBoneMesh, body * Matrix4x4.TRS(new Vector3(0, .024f, -.118f), quarter, Vector3.one * (float)(1 / MagpieTease.MAG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 k++;
             }
             if (mg.Bone == 1 && mg.DogShown)
-                Graphics.DrawMesh(mgdBoneMesh, dog * Matrix4x4.TRS(new Vector3(0, .165f, -.235f), quarter, Vector3.one * (float)(1 / MagpieTease.DOG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(mgdBoneMesh, dog * Matrix4x4.TRS(new Vector3(0, .165f, -.235f), quarter, Vector3.one * (float)(1 / MagpieTease.DOG_S)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             else if (mg.Bone == 2)
             {
                 var o = mg.BoneAt;
-                Graphics.DrawMesh(mgdBoneMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(mgdBoneMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8525,8 +8525,8 @@ namespace TerraMir
             }
             if (n == 0) return;
             ktnProps.Clear(); ktnProps.SetVectorArray(ColorId, ktnC);
-            Graphics.DrawMeshInstanced(catMesh, 0, hareMat, ktnM, n, ktnProps, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, ktnTM, n, ktnProps, ShadowCastingMode.On, true);
+            Draws.Instanced(catMesh, 0, hareMat, ktnM, n, ktnProps, ShadowCastingMode.On, true);
+            Draws.Instanced(catTailMesh, 0, hareMat, ktnTM, n, ktnProps, ShadowCastingMode.On, true);
         }
 
         // updateKps293's drawing (rotations YXZ, z mirrored: turns and pitches the other way): the dog at its warped place turned,
@@ -8540,7 +8540,7 @@ namespace TerraMir
             ks.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             if (kpsDropMat != null)
                 foreach (var d in ks.DropAt)
-                    Graphics.DrawMesh(kpsDropMesh, Matrix4x4.Translate(LandView.ToWorld(d[0], d[1], d[2])), kpsDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(kpsDropMesh, Matrix4x4.Translate(LandView.ToWorld(d[0], d[1], d[2])), kpsDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!ks.DogShown) return;
             var a = ks.DogAt;
             var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
@@ -8549,8 +8549,8 @@ namespace TerraMir
             float g = (float)ks.Col;
             kpsC[0] = new Vector4(g, g, g, 1);
             kpsProps.Clear(); kpsProps.SetVectorArray(ColorId, kpsC);
-            Graphics.DrawMeshInstanced(kpsMesh, 0, hareMat, kpsM, 1, kpsProps, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(kpsTailMesh, 0, hareMat, kpsTM, 1, kpsProps, ShadowCastingMode.On, true);
+            Draws.Instanced(kpsMesh, 0, hareMat, kpsM, 1, kpsProps, ShadowCastingMode.On, true);
+            Draws.Instanced(kpsTailMesh, 0, hareMat, kpsTM, 1, kpsProps, ShadowCastingMode.On, true);
         }
 
         // updateMooseSwim237's drawing (put68 and kid68, z mirrored): the moose at its warped place turned and rolled (YXZ), sized,
@@ -8564,16 +8564,16 @@ namespace TerraMir
             ls.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             if (lswDropMat != null)
                 foreach (var d in ls.DropAt)
-                    Graphics.DrawMesh(lswDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, new Vector3(1, 1.6f, 1)), lswDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(lswDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, new Vector3(1, 1.6f, 1)), lswDropMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!ls.Shown) return;
             var a = ls.At;
             var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)a[4] * Mathf.Rad2Deg, Vector3.forward);
             lswM[0] = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[5]);
             lswHM[0] = lswM[0] * Matrix4x4.TRS(new Vector3((float)MooseSwim.HEAD[0], (float)MooseSwim.HEAD[1], -(float)MooseSwim.HEAD[2]), Quaternion.AngleAxis(-(float)a[6] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             lswProps.Clear(); lswProps.SetVectorArray(ColorId, lswC);
-            Graphics.DrawMeshInstanced(lswMesh, 0, hareMat, lswM, 1, lswProps, ShadowCastingMode.On, true);
-            Graphics.DrawMeshInstanced(lswHeadMesh, 0, hareMat, lswHM, 1, lswProps, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(lswAntMesh, lswHM[0], mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.Instanced(lswMesh, 0, hareMat, lswM, 1, lswProps, ShadowCastingMode.On, true);
+            Draws.Instanced(lswHeadMesh, 0, hareMat, lswHM, 1, lswProps, ShadowCastingMode.On, true);
+            Draws.One(lswAntMesh, lswHM[0], mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateGrebe205's drawing (z mirrored: turns and pitches the other way): each shown bird at its warped place on the water,
@@ -8587,23 +8587,23 @@ namespace TerraMir
             float t = Time.time;
             gb.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in gb.DropAt)
-                Graphics.DrawMesh(chgDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(chgDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (gb.FwAt != null)
             {
                 var f = gb.FwAt;
                 var flat = Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-90f, Vector3.right);
-                Graphics.DrawMesh(chgWeedMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), flat, Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chgWeedMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), flat, Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             foreach (var b in gb.BodyAt)
             {
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
                 var hq = Quaternion.AngleAxis(-(float)(-b[4] * .85 + b[5]) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)b[6] * Mathf.Rad2Deg, Vector3.up);
                 var head = body * Matrix4x4.TRS(new Vector3(0, .04f, -.085f), hq, new Vector3((float)b[7], 1, 1));
-                Graphics.DrawMesh(chgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(chgHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(chgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(chgHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (b[8] == 0) continue;
                 var bill = head.MultiplyPoint3x4(new Vector3(0, .128f, -.095f));
-                Graphics.DrawMesh(chgWeedMesh, Matrix4x4.TRS(bill, Quaternion.AngleAxis(-(float)(b[3] + b[6]) * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(chgWeedMesh, Matrix4x4.TRS(bill, Quaternion.AngleAxis(-(float)(b[3] + b[6]) * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -8626,19 +8626,19 @@ namespace TerraMir
                 kvrTailM[0] = body * Matrix4x4.TRS(new Vector3(0, .075f, .11f), Quaternion.AngleAxis(-(float)c[8] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)c[9] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
                 kvrCatC[0] = Lin(Cats.COL[kv.Col]);
                 kvrProps.Clear(); kvrProps.SetVectorArray(ColorId, kvrCatC);
-                Graphics.DrawMeshInstanced(catMesh, 0, hareMat, kvrCatM, 1, kvrProps, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, kvrTailM, 1, kvrProps, ShadowCastingMode.On, true);
+                Draws.Instanced(catMesh, 0, hareMat, kvrCatM, 1, kvrProps, ShadowCastingMode.On, true);
+                Draws.Instanced(catTailMesh, 0, hareMat, kvrTailM, 1, kvrProps, ShadowCastingMode.On, true);
             }
             foreach (var b in kv.BirdAt)
             {
                 var q = Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right);
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[5]);
-                Graphics.DrawMesh(kvrMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kvrMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (b[6] == 0) continue;
                 var hinge = body * Matrix4x4.Translate(new Vector3(0, .03f, 0));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(kvrWingMesh, hinge * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Graphics.DrawMesh(kvrWingMesh, hinge * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kvrWingMesh, hinge * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kvrWingMesh, hinge * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8652,11 +8652,11 @@ namespace TerraMir
             su.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (su.HolesShown)
                 foreach (var o in su.HoleAt)
-                    Graphics.DrawMesh(susMoundMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(susMoundMesh, Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)o[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             foreach (var b in su.BodyAt)
             {
                 var q = Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right);
-                Graphics.DrawMesh(susMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(susMesh, Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[5]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (su.KiteShown)
             {
@@ -8689,10 +8689,10 @@ namespace TerraMir
 
         void MobBird(Mesh body, Mesh wing, Matrix4x4 m, float ang)
         {
-            Graphics.DrawMesh(body, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(body, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var flap = Matrix4x4.Rotate(Quaternion.AngleAxis(ang * Mathf.Rad2Deg, Vector3.forward));
-            Graphics.DrawMesh(wing, m * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(wing, m * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(wing, m * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(wing, m * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateRaccoon284's drawing: the body (entA: the turn, the size, pitched about (0, .075, 0); z mirrored: the turn and pitch
@@ -8707,30 +8707,30 @@ namespace TerraMir
             float t = Time.time;
             en.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in en.DropAt)
-                Graphics.DrawMesh(entDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(entDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!en.Shown) return;
             var p = en.P;
             var pivot = new Vector3(0, .075f, 0);
             var body = Matrix4x4.TRS(LandView.ToWorld(en.X, en.Y, en.Z), Quaternion.AngleAxis(-(float)p.Yaw * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)en.S)
                        * Matrix4x4.Translate(pivot) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)p.Pitch * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(-pivot);
-            Graphics.DrawMesh(entMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(entMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var head = body * Matrix4x4.Translate(new Vector3(0, .095f, -.085f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)p.Hy * Mathf.Rad2Deg, Vector3.up))
                        * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)p.Head * Mathf.Rad2Deg, Vector3.right));
-            Graphics.DrawMesh(entHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(entHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var tail = body * Matrix4x4.Translate(new Vector3(0, .08f, .085f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)p.Tail * Mathf.Rad2Deg, Vector3.up))
                        * Matrix4x4.Rotate(Quaternion.AngleAxis(-.35f * Mathf.Rad2Deg, Vector3.right));
-            Graphics.DrawMesh(entTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(entTailMesh, tail, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < 4; k++)
             {
                 var h = Raccoon.Hips[k];
                 var leg = body * Matrix4x4.Translate(new Vector3((float)h[0], .062f, -(float)h[1])) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)p.Legs[k] * Mathf.Rad2Deg, Vector3.right));
-                Graphics.DrawMesh(entLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(entLegMesh, leg, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (p.Food > .02)
             {
                 float f = (float)p.Food;
                 var food = body * Matrix4x4.Translate(new Vector3(0, .075f, -.115f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(.9f * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Scale(Vector3.one * f);
-                Graphics.DrawMesh(entFoodMesh, food, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(entFoodMesh, food, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8746,11 +8746,11 @@ namespace TerraMir
             {
                 var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right);
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]);
-                Graphics.DrawMesh(pdMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(pdMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward));
                 var wing = pdWingMesh[(int)a[7]];
-                Graphics.DrawMesh(wing, body * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
-                Graphics.DrawMesh(wing, body * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(wing, body * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(wing, body * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
 
@@ -8765,28 +8765,28 @@ namespace TerraMir
             float t = Time.time;
             os.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in os.DropAt)
-                Graphics.DrawMesh(ospDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(ospDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             if (!os.Shown) return;
             var p = os.P;
             float s = (float)Osprey.SCALE, fold = (float)p.Fold;
             var q = Quaternion.AngleAxis(-(float)p.Yaw * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)p.Roll * Mathf.Rad2Deg, Vector3.forward)
                     * Quaternion.AngleAxis(-(float)p.Pitch * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(LandView.ToWorld(os.Px, p.Y, os.Pz), q, Vector3.one * s);
-            Graphics.DrawMesh(ospMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(ospMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int sd = -1; sd <= 1; sd += 2)
             {
                 float turn = (sd > 0 ? 0 : Mathf.PI) + sd * .9f * fold, lift = .08f + .6f * (float)p.Flap + 1.1f * (float)p.Up;
                 var wing = body * Matrix4x4.Translate(new Vector3(sd * .03f, .014f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-turn * Mathf.Rad2Deg, Vector3.up))
                            * Matrix4x4.Rotate(Quaternion.AngleAxis(lift * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3(1 - .45f * fold, 1, 1));
-                Graphics.DrawMesh(ospWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ospWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (p.Feet > .05 || p.Fish != 0)
             {
                 float f = (float)p.Feet;
                 var feet = body * Matrix4x4.Translate(new Vector3(0, -.02f, -(.02f + .05f * f))) * Matrix4x4.Rotate(Quaternion.AngleAxis(1.2f * f * Mathf.Rad2Deg, Vector3.right));
-                Graphics.DrawMesh(ospFeetMesh, feet, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ospFeetMesh, feet, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            if (p.Fish != 0) Graphics.DrawMesh(ospFishMesh, body * Matrix4x4.Translate(new Vector3(0, -.07f, -.01f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (p.Fish != 0) Draws.One(ospFishMesh, body * Matrix4x4.Translate(new Vector3(0, -.07f, -.01f)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateTern277's drawing: each shown tern (trnA: the turn, then pitch; z mirrored: both the other way) at its warped place,
@@ -8800,23 +8800,23 @@ namespace TerraMir
             float t = Time.time;
             tn.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             foreach (var d in tn.DropAt)
-                Graphics.DrawMesh(trnDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(trnDropMesh, Matrix4x4.TRS(LandView.ToWorld(d[0], d[1], d[2]), Quaternion.identity, Vector3.one * (float)d[3]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             float s = (float)Terns.SCALE;
             foreach (var a in tn.BirdAt)
             {
                 var q = Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right);
                 var body = Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * s);
-                Graphics.DrawMesh(trnMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(trnMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 bool fold = a[6] != 0;
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
                     float turn = (sd > 0 ? 0 : Mathf.PI) + (fold ? sd * -.9f : 0), flap = fold ? .5f : .1f + .55f * (float)a[5];
                     var wing = body * Matrix4x4.Translate(new Vector3(sd * .02f, .012f, -.01f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-turn * Mathf.Rad2Deg, Vector3.up))
                                * Matrix4x4.Rotate(Quaternion.AngleAxis(flap * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(new Vector3(fold ? .55f : 1, 1, 1));
-                    Graphics.DrawMesh(trnWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(trnWingMesh, wing, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 }
                 if (a[7] != 0)
-                    Graphics.DrawMesh(trnFishMesh, body * Matrix4x4.Translate(new Vector3(0, .004f, -.125f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(trnFishMesh, body * Matrix4x4.Translate(new Vector3(0, .004f, -.125f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.up)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -8835,7 +8835,7 @@ namespace TerraMir
             {
                 var pos = LandView.ToWorld(o.X + TerraMath.Wdx(o.X, o.Z), wy + .003 + o.Bob, o.Z + TerraMath.Wdz(o.X, o.Z));
                 var q = Quaternion.AngleAxis(-(float)o.Ry * Mathf.Rad2Deg, Vector3.up);
-                Graphics.DrawMesh(vdMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s, s * (1 - .12f * (float)o.Sweep))), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(vdMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s, s * (1 - .12f * (float)o.Sweep))), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -8852,12 +8852,12 @@ namespace TerraMir
             var pos = LandView.ToWorld(fz.X + TerraMath.Wdx(fz.X, fz.Z), fz.Y + fz.HopY, fz.Z + TerraMath.Wdz(fz.X, fz.Z));
             var q = Quaternion.AngleAxis(-(float)fz.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)fz.Pitch * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Graphics.DrawMesh(fzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(fzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (!fz.Wing) return;
             var root = body * Matrix4x4.Translate(new Vector3(0, .07f, -.005f));
             var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)fz.WingA * Mathf.Rad2Deg, Vector3.forward));
-            Graphics.DrawMesh(fzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(fzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(fzWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(fzWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateLapwing196's drawing (lwD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way) at the warped
@@ -8874,12 +8874,12 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)lw.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)lw.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)lw.Roll * Mathf.Rad2Deg, Vector3.forward);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Graphics.DrawMesh(lwMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lwMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!lw.Wing) return;
             var root = body * Matrix4x4.Translate(new Vector3(0, .07f, -.005f));
             var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)lw.WingA * Mathf.Rad2Deg, Vector3.forward));
-            Graphics.DrawMesh(lwWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(lwWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lwWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lwWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateSparrow183's drawing: each sparrow (vbD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way)
@@ -8899,20 +8899,20 @@ namespace TerraMir
                 var pos = LandView.ToWorld(b.X + TerraMath.Wdx(b.X, b.Z), b.Y, b.Z + TerraMath.Wdz(b.X, b.Z));
                 var q = Quaternion.AngleAxis(-(float)b.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b.Pitch * Mathf.Rad2Deg, Vector3.right)
                         * Quaternion.AngleAxis((float)b.Roll * Mathf.Rad2Deg, Vector3.forward);
-                Graphics.DrawMesh(vbMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                if (b.Wing) Graphics.DrawMesh(vbWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)b.WingX, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(vbMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                if (b.Wing) Draws.One(vbWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)b.WingX, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (vb.On)
                 foreach (var p in vb.Puffs)
                 {
                     var f = vb.PuffAt(p);
-                    Graphics.DrawMesh(vbPuffMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(vbPuffMesh, Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)f[4]), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
             if (vb.Patch)
             {
                 float k = (float)vb.PatchK;
                 var at = LandView.ToWorld(vb.Cx + TerraMath.Wdx(vb.Cx, vb.Cz), vb.Cy + .012, vb.Cz + TerraMath.Wdz(vb.Cx, vb.Cz));
-                Graphics.DrawMesh(vbPatchMesh, Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)vb.Az * Mathf.Rad2Deg, Vector3.up), new Vector3(.24f * k, 1, .24f * k)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(vbPatchMesh, Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)vb.Az * Mathf.Rad2Deg, Vector3.up), new Vector3(.24f * k, 1, .24f * k)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -8930,25 +8930,25 @@ namespace TerraMir
             float s = (float)Cormorant.SCALE;
             double wx = bk.Warped ? TerraMath.Wdx(bk.X, bk.Z) : 0, wz = bk.Warped ? TerraMath.Wdz(bk.X, bk.Z) : 0;
             var body = Matrix4x4.TRS(LandView.ToWorld(bk.X + wx, bk.Y, bk.Z + wz), Quaternion.AngleAxis(-(float)bk.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)bk.Pitch * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-            Graphics.DrawMesh(bkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(bkMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var mirror = Matrix4x4.Scale(new Vector3(-1, 1, 1));
             if (bk.Wing == 1)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(0, .095f, 0));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)bk.WingA * Mathf.Rad2Deg, Vector3.forward));
-                Graphics.DrawMesh(bkWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(bkWingMesh, root * mirror * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bkWingMesh, root * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bkWingMesh, root * mirror * flap, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             else if (bk.Wing == 2)
             {
                 float k = (float)bk.Spread;
                 var root = body * Matrix4x4.Translate(new Vector3(0, .1f, .005f));
                 var turn = Matrix4x4.TRS(Vector3.zero, Quaternion.AngleAxis((float)bk.Lift * k * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(1.25f * k * Mathf.Rad2Deg, Vector3.right), new Vector3(.25f + .75f * k, 1, 1));
-                Graphics.DrawMesh(bkWingMesh, root * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(bkWingMesh, root * mirror * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bkWingMesh, root * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bkWingMesh, root * mirror * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (bk.Fish > .02)
-                Graphics.DrawMesh(bkFishMesh, body * Matrix4x4.TRS(new Vector3(0, .158f, -.16f), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * (float)bk.Fish), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bkFishMesh, body * Matrix4x4.TRS(new Vector3(0, .158f, -.16f), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * (float)bk.Fish), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateCrab182's drawing: each crab (krD, YXZ: the turn, then rz; z mirrored: the turn the other way, rz as it is) at the
@@ -8967,10 +8967,10 @@ namespace TerraMir
                 if (!c.Shown) continue;
                 var pos = LandView.ToWorld(c.X + TerraMath.Wdx(c.X, c.Z), c.Y, c.Z + TerraMath.Wdz(c.X, c.Z));
                 var body = Matrix4x4.TRS(pos, Quaternion.AngleAxis(-(float)c.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)c.Rz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * s);
-                Graphics.DrawMesh(krMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(krMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var raise = Quaternion.AngleAxis((float)c.Raise * Mathf.Rad2Deg, Vector3.right);
                 for (int sx = -1; sx <= 1; sx += 2)
-                    Graphics.DrawMesh(krClawMesh, body * Matrix4x4.TRS(new Vector3(sx * .03f, .022f, -.022f), Quaternion.AngleAxis(sx * .3f * Mathf.Rad2Deg, Vector3.up) * raise, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(krClawMesh, body * Matrix4x4.TRS(new Vector3(sx * .03f, .022f, -.022f), Quaternion.AngleAxis(sx * .3f * Mathf.Rad2Deg, Vector3.up) * raise, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -8988,17 +8988,17 @@ namespace TerraMir
             var pos = LandView.ToWorld(ud.X + TerraMath.Wdx(ud.X, ud.Z), ud.Y + ud.HopY, ud.Z + TerraMath.Wdz(ud.X, ud.Z));
             var turn = Quaternion.AngleAxis(-(float)ud.Rot * Mathf.Rad2Deg, Vector3.up);
             var body = Matrix4x4.TRS(pos, turn * Quaternion.AngleAxis(-(float)ud.Pitch * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-            Graphics.DrawMesh(udMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(udCrestMesh, body * Matrix4x4.TRS(new Vector3(0, .1f, -.054f), Quaternion.AngleAxis((1 - k) * 1.05f * Mathf.Rad2Deg, Vector3.right), new Vector3(1, .45f + .55f * k, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(udMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(udCrestMesh, body * Matrix4x4.TRS(new Vector3(0, .1f, -.054f), Quaternion.AngleAxis((1 - k) * 1.05f * Mathf.Rad2Deg, Vector3.right), new Vector3(1, .45f + .55f * k, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ud.Wing)
             {
                 var flap = Quaternion.AngleAxis((float)ud.WingA * Mathf.Rad2Deg, Vector3.forward);
                 var root = body * Matrix4x4.Translate(new Vector3(0, .068f, 0));
-                Graphics.DrawMesh(udWingMesh, root * Matrix4x4.Rotate(flap), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMesh(udWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * Matrix4x4.Rotate(flap), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(udWingMesh, root * Matrix4x4.Rotate(flap), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(udWingMesh, root * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * Matrix4x4.Rotate(flap), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (ud.Grub)
-                Graphics.DrawMesh(udGrubMesh, Matrix4x4.TRS(LandView.ToWorld(ud.GrubAt[0], ud.GrubAt[1], ud.GrubAt[2]), turn * Quaternion.AngleAxis((float)ud.GrubUp * 6 * Mathf.Rad2Deg, Vector3.forward), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(udGrubMesh, Matrix4x4.TRS(LandView.ToWorld(ud.GrubAt[0], ud.GrubAt[1], ud.GrubAt[2]), turn * Quaternion.AngleAxis((float)ud.GrubUp * 6 * Mathf.Rad2Deg, Vector3.forward), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateWagtail181's drawing (wgD, YXZ: pitch, the turn; z mirrored: both the other way) at the warped place, 1.5; the tail
@@ -9014,10 +9014,10 @@ namespace TerraMir
             var pos = LandView.ToWorld(wg.X + TerraMath.Wdx(wg.X, wg.Z), wg.Y, wg.Z + TerraMath.Wdz(wg.X, wg.Z));
             var q = Quaternion.AngleAxis(-(float)wg.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)wg.Pitch * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Graphics.DrawMesh(wgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(wgTailMesh, body * Matrix4x4.TRS(new Vector3(0, .062f, .05f), Quaternion.AngleAxis(-(float)wg.Wag * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (wg.Flap) Graphics.DrawMesh(wgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)wg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (wg.Mid) Graphics.DrawMesh(wgMidgeMesh, Matrix4x4.Translate(LandView.ToWorld(wg.Midge[0], wg.Midge[1], wg.Midge[2])), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(wgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(wgTailMesh, body * Matrix4x4.TRS(new Vector3(0, .062f, .05f), Quaternion.AngleAxis(-(float)wg.Wag * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (wg.Flap) Draws.One(wgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)wg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (wg.Mid) Draws.One(wgMidgeMesh, Matrix4x4.Translate(LandView.ToWorld(wg.Midge[0], wg.Midge[1], wg.Midge[2])), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateKingfisher130's drawing (kgD, YXZ: pitch, yaw; z mirrored: both the other way) at the warped place, 1.5, casting
@@ -9032,16 +9032,16 @@ namespace TerraMir
             if (kg.TwigShown)
             {
                 Vector3 from = LandView.ToWorld(kg.TwigB[0], kg.TwigB[1], kg.TwigB[2]), to = LandView.ToWorld(kg.TwigT[0], kg.TwigT[1], kg.TwigT[2]);
-                Graphics.DrawMesh(kgTwigMesh, Matrix4x4.TRS(from, Quaternion.LookRotation(from - to, Vector3.up), new Vector3(1, 1, (float)kg.TwigLen)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(kgTwigMesh, Matrix4x4.TRS(from, Quaternion.LookRotation(from - to, Vector3.up), new Vector3(1, 1, (float)kg.TwigLen)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             if (!kg.Shown) return;
             float s = (float)Kingfisher.SCALE;
             var pos = LandView.ToWorld(kg.X + TerraMath.Wdx(kg.X, kg.Z), kg.Y, kg.Z + TerraMath.Wdz(kg.X, kg.Z));
             var q = Quaternion.AngleAxis(-(float)kg.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)kg.P * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Graphics.DrawMesh(kgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kg.FishShown) Graphics.DrawMesh(kgFishMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (kg.Flap) Graphics.DrawMesh(kgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)kg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(kgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kg.FishShown) Draws.One(kgFishMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (kg.Flap) Draws.One(kgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)kg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateBlackbird149's drawing (drD, YXZ: pitch, the turn, roll; z mirrored: pitch and the turn the other way) at the warped
@@ -9057,12 +9057,12 @@ namespace TerraMir
             var pos = LandView.ToWorld(dr.X + TerraMath.Wdx(dr.X, dr.Z), dr.Y, dr.Z + TerraMath.Wdz(dr.X, dr.Z));
             var q = Quaternion.AngleAxis(-(float)dr.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)dr.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)dr.Roll * Mathf.Rad2Deg, Vector3.forward);
-            Graphics.DrawMesh(drMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (dr.Flap) Graphics.DrawMesh(drWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)dr.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(drMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (dr.Flap) Draws.One(drWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)dr.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (dr.Worm)
             {
                 Vector3 from = LandView.ToWorld(dr.Hole[0], dr.Hole[1], dr.Hole[2]), to = LandView.ToWorld(dr.Tip[0], dr.Tip[1], dr.Tip[2]);
-                Graphics.DrawMesh(drWormMesh, Matrix4x4.TRS(from, Quaternion.LookRotation(from - to, Vector3.up), new Vector3(1, 1, (float)dr.Len)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(drWormMesh, Matrix4x4.TRS(from, Quaternion.LookRotation(from - to, Vector3.up), new Vector3(1, 1, (float)dr.Len)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -9077,17 +9077,17 @@ namespace TerraMir
             if (!ks.Shown) return;
             float s = (float)Kestrel.SCALE, rot = (float)ks.Rot;
             var body = Matrix4x4.TRS(LandView.ToWorld(ks.X, ks.Y, ks.Z), Quaternion.AngleAxis(-rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ks.Pitch * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-            Graphics.DrawMesh(ksMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ksMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var wide = new Vector3((float)ks.Wsx, 1, 1);
-            Graphics.DrawMesh(ksWingLMesh, body * Matrix4x4.TRS(new Vector3(-.018f, .016f, -.008f), Quaternion.AngleAxis(-(float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(ksWingRMesh, body * Matrix4x4.TRS(new Vector3(.018f, .016f, -.008f), Quaternion.AngleAxis((float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Graphics.DrawMesh(ksTailMesh, body * Matrix4x4.TRS(new Vector3(0, .004f, .06f), Quaternion.AngleAxis(-(float)ks.Tp * Mathf.Rad2Deg, Vector3.right), new Vector3((float)ks.Tsx, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ksWingLMesh, body * Matrix4x4.TRS(new Vector3(-.018f, .016f, -.008f), Quaternion.AngleAxis(-(float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ksWingRMesh, body * Matrix4x4.TRS(new Vector3(.018f, .016f, -.008f), Quaternion.AngleAxis((float)ks.Wa * Mathf.Rad2Deg, Vector3.forward), wide), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(ksTailMesh, body * Matrix4x4.TRS(new Vector3(0, .004f, .06f), Quaternion.AngleAxis(-(float)ks.Tp * Mathf.Rad2Deg, Vector3.right), new Vector3((float)ks.Tsx, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ks.Vole == 1)
             {
                 double sn = System.Math.Sin(ks.Rot), cs = System.Math.Cos(ks.Rot);
-                Graphics.DrawMesh(ksVoleMesh, Matrix4x4.TRS(LandView.ToWorld(ks.Gx + sn * .13 + cs * .04, ks.Gy + .004, ks.Gz + cs * .13 - sn * .04), Quaternion.AngleAxis(-(rot + 2.2f) * Mathf.Rad2Deg, Vector3.up), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(ksVoleMesh, Matrix4x4.TRS(LandView.ToWorld(ks.Gx + sn * .13 + cs * .04, ks.Gy + .004, ks.Gz + cs * .13 - sn * .04), Quaternion.AngleAxis(-(rot + 2.2f) * Mathf.Rad2Deg, Vector3.up), Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
-            else if (ks.Vole == 2) Graphics.DrawMesh(ksVoleMesh, body * Matrix4x4.Translate(new Vector3(0, -.062f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            else if (ks.Vole == 2) Draws.One(ksVoleMesh, body * Matrix4x4.Translate(new Vector3(0, -.062f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateOtter118's drawing (otD, YXZ: pitch, yaw, then the roll; z mirrored: pitch and yaw turn the other way) at 1.6; the
@@ -9103,9 +9103,9 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)ot.Yaw * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ot.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)ot.Roll * Mathf.Rad2Deg, Vector3.forward);
             float s = (float)Otter.SCALE;
-            Graphics.DrawMesh(otMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(otMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ot.Fish > 0)
-                Graphics.DrawMesh(otFishMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, -.012f * s, -.15f * s), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * s * (float)ot.Fish), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(otFishMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, -.012f * s, -.15f * s), Quaternion.AngleAxis(-90, Vector3.up), Vector3.one * s * (float)ot.Fish), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateMagpie120's drawing (mpD, YXZ: pitch, then yaw; z mirrored: both turn the other way) at 1.4, the wings while it
@@ -9120,14 +9120,14 @@ namespace TerraMir
             var pos = LandView.ToWorld(mg.X, mg.Y, mg.Z);
             var q = Quaternion.AngleAxis(-(float)mg.Yaw * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)mg.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Magpie.SCALE;
-            Graphics.DrawMesh(mpMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (mg.Fly) Graphics.DrawMesh(mpWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)mg.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(mpMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (mg.Fly) Draws.One(mpWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)mg.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mg.Coin == 2)
-                Graphics.DrawMesh(mpCoinMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.Translate(new Vector3(0, .027f * s, -.108f * s)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.right)) * Matrix4x4.Scale(Vector3.one * 1.1f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(mpCoinMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.Translate(new Vector3(0, .027f * s, -.108f * s)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.right)) * Matrix4x4.Scale(Vector3.one * 1.1f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             else if (mg.Coin == 1)
-                Graphics.DrawMesh(mpCoinMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.CoinY, mg.Cz), Quaternion.identity, Vector3.one * 1.3f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(mpCoinMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.CoinY, mg.Cz), Quaternion.identity, Vector3.one * 1.3f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mg.Spark && Camera.main != null)
-                Graphics.DrawMesh(mpSparkMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.SparkY, mg.Cz), Camera.main.transform.rotation * Quaternion.AngleAxis((float)mg.SparkRz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)mg.SparkS), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(mpSparkMesh, Matrix4x4.TRS(LandView.ToWorld(mg.Cx, mg.SparkY, mg.Cz), Camera.main.transform.rotation * Quaternion.AngleAxis((float)mg.SparkRz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)mg.SparkS), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateLark113's drawing (lkD, YXZ: pitch, then the turn; z mirrored: both turn the other way) at 2.1; the wings while
@@ -9141,8 +9141,8 @@ namespace TerraMir
             var pos = LandView.ToWorld(lk.X, lk.Y, lk.Z);
             var q = Quaternion.AngleAxis(-(float)lk.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)lk.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Lark.SCALE;
-            Graphics.DrawMesh(lkMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            if (lk.Flap) Graphics.DrawMesh(lkWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)lk.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(lkMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            if (lk.Flap) Draws.One(lkWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)lk.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
         // updateCuckoo110's drawing (ckD, YXZ: pitch, then the turn; z mirrored: both turn the other way), stretched up as it
@@ -9156,8 +9156,8 @@ namespace TerraMir
             var pos = LandView.ToWorld(ck.X, ck.Y, ck.Z);
             var q = Quaternion.AngleAxis(-(float)ck.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ck.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Cuckoo.SCALE;
-            Graphics.DrawMesh(ckMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)ck.Stretch, s)), mat, 0);
-            if (ck.Fly) Graphics.DrawMesh(ckWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)ck.Wing, s, s)), mat, 0);
+            Draws.One(ckMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)ck.Stretch, s)), mat, 0);
+            if (ck.Fly) Draws.One(ckWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)ck.Wing, s, s)), mat, 0);
         }
 
         // updateCow106's drawing (aniD, YXZ: the head tilt, the turn, 0; z mirrored: both turn the other way) at 1.1; the tail
@@ -9175,8 +9175,8 @@ namespace TerraMir
             }
             if (cw.Shown > 0)
             {
-                Graphics.DrawMeshInstanced(cowMesh, 0, mat, cowM, cw.Shown, null, ShadowCastingMode.Off, true);
-                Graphics.DrawMeshInstanced(cowTailMesh, 0, mat, cowTM, cw.Shown, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(cowMesh, 0, mat, cowM, cw.Shown, null, ShadowCastingMode.Off, true);
+                Draws.Instanced(cowTailMesh, 0, mat, cowTM, cw.Shown, null, ShadowCastingMode.Off, true);
             }
         }
 
@@ -9190,8 +9190,8 @@ namespace TerraMir
             bb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (bb.Shown)
             {
-                Graphics.DrawMesh(bbSowMesh, Swine(bb.SowAt), mat, 0);
-                for (int i = 0; i < 4; i++) Graphics.DrawMesh(bbPigMesh, Swine(bb.PigAt[i]), mat, 0);
+                Draws.One(bbSowMesh, Swine(bb.SowAt), mat, 0);
+                for (int i = 0; i < 4; i++) Draws.One(bbPigMesh, Swine(bb.PigAt[i]), mat, 0);
             }
             for (int i = 0; i < bb.DirtN; i++)
             {
@@ -9199,13 +9199,13 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)D[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)D[4] * Mathf.Rad2Deg, Vector3.up);
                 bbDirtM[i] = Matrix4x4.TRS(LandView.ToWorld(D[0], D[1], D[2]), q, Vector3.one * (float)D[5]);
             }
-            if (bb.DirtN > 0) Graphics.DrawMeshInstanced(bbDirtMesh, 0, mat, bbDirtM, bb.DirtN, null, ShadowCastingMode.Off, false);
+            if (bb.DirtN > 0) Draws.Instanced(bbDirtMesh, 0, mat, bbDirtM, bb.DirtN, null, ShadowCastingMode.Off, false);
             for (int i = 0; i < bb.PatchN; i++)
             {
                 var A = bb.PatchAt[i];
                 bbPatchM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], 1, (float)A[5]));
             }
-            if (bb.PatchN > 0) Graphics.DrawMeshInstanced(bbPatchMesh, 0, mat, bbPatchM, bb.PatchN, null, ShadowCastingMode.Off, true);
+            if (bb.PatchN > 0) Draws.Instanced(bbPatchMesh, 0, mat, bbPatchM, bb.PatchN, null, ShadowCastingMode.Off, true);
         }
 
         static Matrix4x4 Swine(double[] P)
@@ -9228,7 +9228,7 @@ namespace TerraMir
                 var m = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)P[4]);
                 if (P[5] > .001) m = m * Matrix4x4.Translate(new Vector3(0, 0, .11f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)P[5] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, 0, -.11f));
                 else if (P[6] != 0) m = m * Matrix4x4.Translate(new Vector3(0, .1f, -.11f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)P[6] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Translate(new Vector3(0, -.1f, .11f));
-                Graphics.DrawMesh(bearMesh, m, mat, 0);
+                Draws.One(bearMesh, m, mat, 0);
             }
         }
 
@@ -9249,8 +9249,8 @@ namespace TerraMir
                 for (int s = 0; s < 2; s++)
                     crowWM[nw++] = crowM[i] * Matrix4x4.Translate(new Vector3(s != 0 ? -.03f : .03f, .075f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)A[6] : (float)A[6]) * Mathf.Rad2Deg, Vector3.forward));
             }
-            if (cw.Shown > 0) Graphics.DrawMeshInstanced(crowMesh, 0, mat, crowM, cw.Shown, null, ShadowCastingMode.On, true);
-            if (nw > 0) Graphics.DrawMeshInstanced(crowWingMesh, 0, mat, crowWM, nw, null, ShadowCastingMode.Off, false);
+            if (cw.Shown > 0) Draws.Instanced(crowMesh, 0, mat, crowM, cw.Shown, null, ShadowCastingMode.On, true);
+            if (nw > 0) Draws.Instanced(crowWingMesh, 0, mat, crowWM, nw, null, ShadowCastingMode.Off, false);
         }
 
         // updateSwan85's drawing (z mirrored: turns about y and x go the other way, about z they stay): on the water each swan
@@ -9262,15 +9262,15 @@ namespace TerraMir
             if (sn == null || swanMesh == null || cygMesh == null || swanFlyMesh == null || swanWingMesh == null) return;
             double t = Time.time;
             sn.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
-            for (int i = 0; i < sn.SwanN; i++) Graphics.DrawMesh(swanMesh, OnWater(sn.SwanAt[i]), mat, 0);
-            for (int i = 0; i < sn.CygN; i++) Graphics.DrawMesh(cygMesh, OnWater(sn.CygAt[i]), mat, 0);
+            for (int i = 0; i < sn.SwanN; i++) Draws.One(swanMesh, OnWater(sn.SwanAt[i]), mat, 0);
+            for (int i = 0; i < sn.CygN; i++) Draws.One(cygMesh, OnWater(sn.CygAt[i]), mat, 0);
             for (int i = 0; i < sn.FlyN; i++)
             {
                 var P = sn.FlyAt[i];
                 var body = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)P[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * 1.5f);
-                Graphics.DrawMesh(swanFlyMesh, body, mat, 0);
+                Draws.One(swanFlyMesh, body, mat, 0);
                 for (int s = 0; s < 2; s++)
-                    Graphics.DrawMesh(swanWingMesh, body * Matrix4x4.Translate(new Vector3(s != 0 ? -.05f : .05f, .03f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)P[5] : (float)P[5]) * Mathf.Rad2Deg, Vector3.forward)), mat, 0);
+                    Draws.One(swanWingMesh, body * Matrix4x4.Translate(new Vector3(s != 0 ? -.05f : .05f, .03f, -.02f)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)P[5] : (float)P[5]) * Mathf.Rad2Deg, Vector3.forward)), mat, 0);
             }
         }
 
@@ -9293,7 +9293,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)P[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)P[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)P[5] * Mathf.Rad2Deg, Vector3.forward);
                 reedM[i] = Matrix4x4.TRS(LandView.ToWorld(P[0], P[1], P[2]), q, new Vector3((float)P[6], (float)P[7], (float)P[8]));
             }
-            if (rd.Shown > 0) Graphics.DrawMeshInstanced(reedMesh, 0, mat, reedM, rd.Shown, null, ShadowCastingMode.Off, false);
+            if (rd.Shown > 0) Draws.Instanced(reedMesh, 0, mat, reedM, rd.Shown, null, ShadowCastingMode.Off, false);
         }
 
         // updateBeaver78's drawing: the lodge turned about y (z mirrored: the other way); the beaver (dummy, YXZ: pitch, turn, 0;
@@ -9307,13 +9307,13 @@ namespace TerraMir
             bv.Update(Mathf.Min(Time.deltaTime, .1f), t, Waterwheel.WaterY(t));
             if (!bv.LodgeShown) return;
             var L = bv.LodgeAt;
-            Graphics.DrawMesh(bvLodgeMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0);
+            Draws.One(bvLodgeMesh, Matrix4x4.TRS(LandView.ToWorld(L[0], L[1], L[2]), Quaternion.AngleAxis(-(float)L[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one), mat, 0);
             if (!bv.Shown) return;
             var A = bv.At;
             var q = Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)Beaver.SCALE);
-            Graphics.DrawMesh(bvMesh, body, mat, 0);
-            if (bv.Carry && bvBrMesh != null) Graphics.DrawMesh(bvBrMesh, body, mat, 0);
+            Draws.One(bvMesh, body, mat, 0);
+            if (bv.Carry && bvBrMesh != null) Draws.One(bvBrMesh, body, mat, 0);
             if (bv.Chips == 0 || bvChMesh == null) return;
             for (int i = 0; i < bv.Chips; i++)
             {
@@ -9321,7 +9321,7 @@ namespace TerraMir
                 var cq = Quaternion.AngleAxis(-(float)C[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)C[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)C[5] * Mathf.Rad2Deg, Vector3.forward);
                 bvChM[i] = Matrix4x4.TRS(LandView.ToWorld(C[0], C[1], C[2]), cq, Vector3.one * (float)C[6]);
             }
-            Graphics.DrawMeshInstanced(bvChMesh, 0, mat, bvChM, bv.Chips, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(bvChMesh, 0, mat, bvChM, bv.Chips, null, ShadowCastingMode.Off, false);
         }
 
         // updateDolph77's drawing (dummy, YXZ: pitch, turn, 0; z mirrored: x and y turn the other way), 1.35 times the size,
@@ -9340,7 +9340,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.right);
                 dlpM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)Dolphins.SCALE);
             }
-            Graphics.DrawMeshInstanced(dlpMesh, 0, mat, dlpM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(dlpMesh, 0, mat, dlpM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateMurmur's drawing: the flock ahead of the camera, its centre D along the way through the screen point (murV, from
@@ -9364,7 +9364,7 @@ namespace TerraMir
             }
             var c = Lin(0x22242a);
             murMat.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)(.9 * mur.K)));
-            Graphics.DrawMeshInstanced(murMesh, 0, murMat, murM, Murmur.N, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(murMesh, 0, murMat, murM, Murmur.N, null, ShadowCastingMode.Off, false);
         }
 
         // updateDucklings' drawing (dummy): turned about y (z mirrored: the other way), sized by dlK; they cast shadows
@@ -9380,7 +9380,7 @@ namespace TerraMir
                 var A = dls.At[i];
                 dlM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)dls.K);
             }
-            Graphics.DrawMeshInstanced(dlMesh, 0, mat, dlM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(dlMesh, 0, mat, dlM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateFeeders' drawing (fbD, YXZ: peck, turn, 0; z mirrored: x and y turn the other way), the summer birds' brown
@@ -9401,7 +9401,7 @@ namespace TerraMir
                 fbC[i] = col;
             }
             fbProps.Clear(); fbProps.SetVectorArray(ColorId, fbC);
-            Graphics.DrawMeshInstanced(fbMesh, 0, hareMat, fbM, n, fbProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(fbMesh, 0, hareMat, fbM, n, fbProps, ShadowCastingMode.Off, true);
         }
 
         // updateBirds' drawing (dummy, XYZ with no x turn): turned about y and rolled about z (z mirrored: y turns the other way,
@@ -9418,7 +9418,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 skyM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3((float)A[5], (float)A[6], (float)A[7]));
             }
-            Graphics.DrawMeshInstanced(skyMesh, 0, mat, skyM, SkyBirds.N, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(skyMesh, 0, mat, skyM, SkyBirds.N, null, ShadowCastingMode.Off, true);
         }
 
         // updateMushes' drawing (dummy): turned about y (z mirrored: the other way), sized by how grown; they cast shadows
@@ -9438,7 +9438,7 @@ namespace TerraMir
                     var A = At[i];
                     M[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)A[4]);
                 }
-                Graphics.DrawMeshInstanced(look == 0 ? mushMesh : amaMesh, 0, mat, M, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(look == 0 ? mushMesh : amaMesh, 0, mat, M, n, null, ShadowCastingMode.On, true);
             }
         }
 
@@ -9455,7 +9455,7 @@ namespace TerraMir
                 var A = bees.At[i];
                 beeM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one);
             }
-            Graphics.DrawMeshInstanced(beeMesh, 0, mat, beeM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(beeMesh, 0, mat, beeM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateSnails' drawing (dummy): turned about y (z mirrored: the other way), sized by how far out each is, its length
@@ -9472,7 +9472,7 @@ namespace TerraMir
                 var A = snails.At[i];
                 snailM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[4], (float)A[5]));
             }
-            Graphics.DrawMeshInstanced(snailMesh, 0, mat, snailM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(snailMesh, 0, mat, snailM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateGrasshop's drawing (dummy, XYZ with no x turn): turned about y and tilted about z as it jumps (z mirrored: y turns
@@ -9490,7 +9490,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 grsM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, Vector3.one * (float)A[5]);
             }
-            Graphics.DrawMeshInstanced(grsMesh, 0, mat, grsM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(grsMesh, 0, mat, grsM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateDogs' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0), scale (g, g × (1 - .25 lie), g), the coat DOG_COL[k];
@@ -9511,8 +9511,8 @@ namespace TerraMir
                 dogC[i] = Lin(Dogs.COL[dogs.Col[i]]);
             }
             dogProps.Clear(); dogProps.SetVectorArray(ColorId, dogC);
-            Graphics.DrawMeshInstanced(dogMesh, 0, hareMat, dogM, n, dogProps, ShadowCastingMode.On, true);
-            if (dogTailMesh != null) Graphics.DrawMeshInstanced(dogTailMesh, 0, hareMat, dogTM, n, dogProps, ShadowCastingMode.On, true);
+            Draws.Instanced(dogMesh, 0, hareMat, dogM, n, dogProps, ShadowCastingMode.On, true);
+            if (dogTailMesh != null) Draws.Instanced(dogTailMesh, 0, hareMat, dogTM, n, dogProps, ShadowCastingMode.On, true);
         }
 
         // updateFox's drawing (foxD, YXZ: pitch, turn, roll; z mirrored: x and y turn the other way, z stays), 1.35 times the
@@ -9529,8 +9529,8 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)fox.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)fox.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)fox.Roll * Mathf.Rad2Deg, Vector3.forward);
             var m = Matrix4x4.TRS(at, q, Vector3.one * (float)fox.Size);
-            Graphics.DrawMesh(foxMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (fox.MouseShown && foxMouseMesh != null) Graphics.DrawMesh(foxMouseMesh, m * MouseAt, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(foxMesh, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (fox.MouseShown && foxMouseMesh != null) Draws.One(foxMouseMesh, m * MouseAt, mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // a flat round dot in the XY plane, both faces: the moths' murTex point (.28 under the prototype's 32° view is .08 across,
@@ -9568,7 +9568,7 @@ namespace TerraMir
             }
             var c = Lin(0xfff6e4);
             mothMat.SetVector(ColorId, new Vector4(c.r, c.g, c.b, (float)moths.K));
-            Graphics.DrawMeshInstanced(mothMesh, 0, mothMat, mothM, n, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(mothMesh, 0, mothMat, mothM, n, null, ShadowCastingMode.Off, false);
         }
 
         // updateHogs' drawing (dummy, XYZ): nodding about x, turned about y (z mirrored: both turn the other way), scaled; the
@@ -9588,8 +9588,8 @@ namespace TerraMir
                 hogM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, s);
                 if (hogs.List[i].Apple) hogAM[na++] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[6], A[2]), q, s);
             }
-            Graphics.DrawMeshInstanced(hogMesh, 0, mat, hogM, n, null, ShadowCastingMode.On, true);
-            if (na > 0 && hogAppleMesh != null) Graphics.DrawMeshInstanced(hogAppleMesh, 0, mat, hogAM, na, null, ShadowCastingMode.On, true);
+            Draws.Instanced(hogMesh, 0, mat, hogM, n, null, ShadowCastingMode.On, true);
+            if (na > 0 && hogAppleMesh != null) Draws.Instanced(hogAppleMesh, 0, mat, hogAM, na, null, ShadowCastingMode.On, true);
         }
 
         // updateBats' drawing (dummy, XYZ with no x turn): turned about y and banked about z (z mirrored: y turns the other way,
@@ -9608,7 +9608,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 batM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
             }
-            Graphics.DrawMeshInstanced(batMesh, 0, mat, batM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(batMesh, 0, mat, batM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateOwl's drawing: owlD in YXZ order (look about y, then pitch about x), the body 1.3 times the size and its wings'
@@ -9622,8 +9622,8 @@ namespace TerraMir
             var at = LandView.ToWorld(owl.X, owl.Y, owl.Z);
             var q = Quaternion.AngleAxis(-(float)owl.Look * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)owl.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Owl.SCALE;
-            Graphics.DrawMesh(owlMesh, Matrix4x4.TRS(at, q, new Vector3((float)owl.Sx, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (owlEyeMesh != null) Graphics.DrawMesh(owlEyeMesh, Matrix4x4.TRS(at, q, Vector3.one * s), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(owlMesh, Matrix4x4.TRS(at, q, new Vector3((float)owl.Sx, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (owlEyeMesh != null) Draws.One(owlEyeMesh, Matrix4x4.TRS(at, q, Vector3.one * s), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // updateStorks' drawing (dummy, XYZ with no x turn): the standing ones turned about y, the flying ones turned about y and
@@ -9644,8 +9644,8 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)F[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)F[4] * Mathf.Rad2Deg, Vector3.forward);
                 storkFM[i] = Matrix4x4.TRS(LandView.ToWorld(F[0], F[1], F[2]), q, new Vector3((float)F[5], 1, 1));
             }
-            if (storks.NStand > 0) Graphics.DrawMeshInstanced(storkMesh, 0, mat, storkM, storks.NStand, null, ShadowCastingMode.On, true);
-            if (storks.NFly > 0 && storkFlyMesh != null) Graphics.DrawMeshInstanced(storkFlyMesh, 0, mat, storkFM, storks.NFly, null, ShadowCastingMode.On, true);
+            if (storks.NStand > 0) Draws.Instanced(storkMesh, 0, mat, storkM, storks.NStand, null, ShadowCastingMode.On, true);
+            if (storks.NFly > 0 && storkFlyMesh != null) Draws.Instanced(storkFlyMesh, 0, mat, storkFM, storks.NFly, null, ShadowCastingMode.On, true);
         }
 
         // updateFrogs' drawing: each frog turned about y (z mirrored: the other way), scaled (x, y, z) as its throat puffs; no shadows
@@ -9660,7 +9660,7 @@ namespace TerraMir
                 var A = frogs.At[i];
                 frogM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)A[4], (float)A[5], (float)A[6]));
             }
-            if (n > 0) Graphics.DrawMeshInstanced(frogMesh, 0, mat, frogM, n, null, ShadowCastingMode.Off, true);
+            if (n > 0) Draws.Instanced(frogMesh, 0, mat, frogM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateLilies' drawing: each pad turned about y (z mirrored: the other way), scaled by its size, on the water's height
@@ -9677,7 +9677,7 @@ namespace TerraMir
                 lilies.Pose(i, t, wy, out double x, out double y, out double z, out double rot);
                 lilyM[i] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)lilies.List[i].S);
             }
-            Graphics.DrawMeshInstanced(lilyMesh, 0, mat, lilyM, n, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(lilyMesh, 0, mat, lilyM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updateGulls' drawing: guD in YXZ order (z mirrored: the turn and the pitch change sign, the bank stays), scale guK × 1.15,
@@ -9698,8 +9698,8 @@ namespace TerraMir
                 guM[i] = Matrix4x4.TRS(at, q, Vector3.one * s);
                 guWM[i] = Matrix4x4.TRS(at, q, new Vector3(s * (float)A[6], s, s));
             }
-            Graphics.DrawMeshInstanced(guMesh, 0, mat, guM, n, null, ShadowCastingMode.On, true);
-            if (guWingMesh != null) Graphics.DrawMeshInstanced(guWingMesh, 0, mat, guWM, n, null, ShadowCastingMode.On, true);
+            Draws.Instanced(guMesh, 0, mat, guM, n, null, ShadowCastingMode.On, true);
+            if (guWingMesh != null) Draws.Instanced(guWingMesh, 0, mat, guWM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateWoodpecker's drawing: wpD in YXZ order (rot about y, then pitch about x), scale 1.5; the wings (x scaled as they beat)
@@ -9712,9 +9712,9 @@ namespace TerraMir
             var at = LandView.ToWorld(wp.X, wp.Y, wp.Z);
             var q = Quaternion.AngleAxis(-(float)wp.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)wp.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Woodpecker.SCALE;
-            Graphics.DrawMesh(wpMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(wpMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (wp.Fly && wpWingMesh != null)
-                Graphics.DrawMesh(wpWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Woodpecker.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(wpWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Woodpecker.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateDragonflies' drawing: dfD turned about y alone (z mirrored: it turns the other way), scale max(.001, g) × 1.6, each
@@ -9737,8 +9737,8 @@ namespace TerraMir
                 dfC[i] = Lin(Dragonflies.COL[dfs.Col[i]]);
             }
             dfProps.Clear(); dfProps.SetVectorArray(ColorId, dfC);
-            Graphics.DrawMeshInstanced(dfMesh, 0, hareMat, dfM, n, dfProps, ShadowCastingMode.Off, true);
-            if (dfWingMesh != null && dfWingMat != null) Graphics.DrawMeshInstanced(dfWingMesh, 0, dfWingMat, dfWM, n, null, ShadowCastingMode.Off, false);
+            Draws.Instanced(dfMesh, 0, hareMat, dfM, n, dfProps, ShadowCastingMode.Off, true);
+            if (dfWingMesh != null && dfWingMat != null) Draws.Instanced(dfWingMesh, 0, dfWingMat, dfWM, n, null, ShadowCastingMode.Off, false);
         }
 
         // updateHeron's drawing: hrD in YXZ order (rot about y, then pitch about x), scale 1.4; the wings (x scaled as they beat)
@@ -9752,9 +9752,9 @@ namespace TerraMir
             var at = LandView.ToWorld(x, y, z);
             var q = Quaternion.AngleAxis(-(float)heron.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)heron.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Heron.SCALE;
-            Graphics.DrawMesh(heronMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(heronMesh, Matrix4x4.TRS(at, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (heron.Fly && heronWingMesh != null)
-                Graphics.DrawMesh(heronWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Heron.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(heronWingMesh, Matrix4x4.TRS(at, q, new Vector3((float)Heron.Wings(Time.time), s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
         // updateSwallows' drawing: swD (YXZ, no x turn) turned about y, banked about z (z mirrored: y turns the other way, z
@@ -9771,7 +9771,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 swM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
             }
-            if (sws.Shown > 0) Graphics.DrawMeshInstanced(swMesh, 0, mat, swM, sws.Shown, null, ShadowCastingMode.Off, true);
+            if (sws.Shown > 0) Draws.Instanced(swMesh, 0, mat, swM, sws.Shown, null, ShadowCastingMode.Off, true);
         }
 
         // updateSquirrels' drawing: sqD in YXZ order (rot about y, then pitch about x), scale max(.001, g) × 1.6
@@ -9788,7 +9788,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)o.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o.Pitch * Mathf.Rad2Deg, Vector3.right);
                 sqM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Squirrels.Size(o));
             }
-            if (n > 0) Graphics.DrawMeshInstanced(sqMesh, 0, mat, sqM, n, null, ShadowCastingMode.Off, true);
+            if (n > 0) Draws.Instanced(sqMesh, 0, mat, sqM, n, null, ShadowCastingMode.Off, true);
         }
 
         // updatePigeons' drawing: rotation (0, b, g) in XYZ order (z mirrored: y turns the other way, z stays), scale (wings, 1, 1)
@@ -9803,7 +9803,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 doveM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3((float)A[5], 1, 1));
             }
-            if (doves.Shown > 0) Graphics.DrawMeshInstanced(doveMesh, 0, mat, doveM, doves.Shown, null, ShadowCastingMode.Off, true);
+            if (doves.Shown > 0) Draws.Instanced(doveMesh, 0, mat, doveM, doves.Shown, null, ShadowCastingMode.Off, true);
         }
 
         // updateDucks' drawing: rotation (rock, rot, 0) in XYZ order; the ducks not out are not drawn (the prototype shrinks them)
@@ -9823,7 +9823,7 @@ namespace TerraMir
                 double dip = View.DuckFeeder != null ? View.DuckFeeder.Dip(k) : 0; if (dip > 0) q = Quaternion.AngleAxis(-(float)d.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)dip * Mathf.Rad2Deg, Vector3.right);   // eats a crumb (step U588)
                 duckM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(duckMesh, 0, mat, duckM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(duckMesh, 0, mat, duckM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateSheep's drawing (aniD, YXZ order): rotation y rot, then x tl, scale max(.01, grow)
@@ -9840,7 +9840,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 sheepM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
             }
-            if (n > 0) Graphics.DrawMeshInstanced(sheepMesh, 0, mat, sheepM, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(sheepMesh, 0, mat, sheepM, n, null, ShadowCastingMode.On, true);
         }
 
         // updateCats' drawing (aniD, YXZ order, no tilt): rotation (0, rot, 0) (step U523: while hunting the butterfly (ht, rot + ht[5], 0), its height times ht[2]), scale max(.01, grow) × 1.25, the coat h.col; tailD at (0, .075, -.11) on the
@@ -9865,8 +9865,8 @@ namespace TerraMir
             }
             if (n == 0) return;
             catProps.Clear(); catProps.SetVectorArray(ColorId, catC);
-            Graphics.DrawMeshInstanced(catMesh, 0, hareMat, catM, n, catProps, ShadowCastingMode.On, true);
-            if (catTailMesh != null) Graphics.DrawMeshInstanced(catTailMesh, 0, hareMat, catTM, n, catProps, ShadowCastingMode.On, true);
+            Draws.Instanced(catMesh, 0, hareMat, catM, n, catProps, ShadowCastingMode.On, true);
+            if (catTailMesh != null) Draws.Instanced(catTailMesh, 0, hareMat, catTM, n, catProps, ShadowCastingMode.On, true);
         }
 
         // updateDeer's drawing (aniD, YXZ order): rotation y rot, then x tl, scale max(.01, grow) × .85; the antlers on the first deer
@@ -9887,8 +9887,8 @@ namespace TerraMir
                 n++;
             }
             if (n == 0) return;
-            Graphics.DrawMeshInstanced(deerMesh, 0, mat, deerM, n, null, ShadowCastingMode.On, true);
-            if (herd.Antlers && antlerMesh != null) Graphics.DrawMeshInstanced(antlerMesh, 0, mat, antlerM, 1, null, ShadowCastingMode.On, true);
+            Draws.Instanced(deerMesh, 0, mat, deerM, n, null, ShadowCastingMode.On, true);
+            if (herd.Antlers && antlerMesh != null) Draws.Instanced(antlerMesh, 0, mat, antlerM, 1, null, ShadowCastingMode.On, true);
         }
 
         // updateHares' drawing: rotation (tilt, rot, 0) in XYZ order, scale grow × 1.3, in this season's coat
@@ -9907,7 +9907,7 @@ namespace TerraMir
             }
             if (n == 0) return;
             hareProps.Clear(); hareProps.SetVectorArray(ColorId, hareC);
-            Graphics.DrawMeshInstanced(hareMesh, 0, hareMat, hareM, n, hareProps, ShadowCastingMode.On, true);
+            Draws.Instanced(hareMesh, 0, hareMat, hareM, n, hareProps, ShadowCastingMode.On, true);
         }
 
         static Quaternion Turn(double pitch, double rot) =>
@@ -9939,9 +9939,9 @@ namespace TerraMir
                 }
             }
             if (n == 0) return;
-            Graphics.DrawMeshInstanced(tkMesh, 0, mat, tkM, n, null, ShadowCastingMode.Off, true);
-            if (tkFanMesh != null) Graphics.DrawMeshInstanced(tkFanMesh, 0, mat, tkFanM, n, null, ShadowCastingMode.Off, true);
-            if (tkWingMesh != null) Graphics.DrawMeshInstanced(tkWingMesh, 0, mat, tkWingM, wn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(tkMesh, 0, mat, tkM, n, null, ShadowCastingMode.Off, true);
+            if (tkFanMesh != null) Draws.Instanced(tkFanMesh, 0, mat, tkFanM, n, null, ShadowCastingMode.Off, true);
+            if (tkWingMesh != null) Draws.Instanced(tkWingMesh, 0, mat, tkWingM, wn, null, ShadowCastingMode.Off, true);
         }
 
         // updateRooster102's drawing: rotation (.6 pitch, rot, 0), scale 1.15; each wing = body × (±.08, .165, -.005) × rotZ(±wing)
@@ -9963,8 +9963,8 @@ namespace TerraMir
                     wingM[wn++] = body * Matrix4x4.TRS(new Vector3(sg * .08f, .165f, .005f), Quaternion.AngleAxis(sg * (float)h.Wing * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
             }
             if (r == 0) return;
-            Graphics.DrawMeshInstanced(roMesh, 0, mat, roM, r, null, ShadowCastingMode.Off, true);
-            if (wingMesh != null) Graphics.DrawMeshInstanced(wingMesh, 0, mat, wingM, wn, null, ShadowCastingMode.Off, true);
+            Draws.Instanced(roMesh, 0, mat, roM, r, null, ShadowCastingMode.Off, true);
+            if (wingMesh != null) Draws.Instanced(wingMesh, 0, mat, wingM, wn, null, ShadowCastingMode.Off, true);
         }
     }
 }

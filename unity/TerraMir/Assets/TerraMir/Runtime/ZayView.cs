@@ -96,11 +96,11 @@ namespace TerraMir
                 double cx = kv.Key % w + .5, cz = kv.Key / w + .5, ox = TerraMath.Wdx(cx, cz), oz = TerraMath.Wdz(cx, cz);
                 float fl = (float)S.Fl;
                 spotM[0] = Matrix4x4.TRS(LandView.ToWorld(S.Jx + ox, S.Jy, S.Jz + oz), Quaternion.AngleAxis(-(float)(S.Ry * Mathf.Rad2Deg), Vector3.up), new Vector3(.2f * fl, 1, .26f * fl));
-                Graphics.DrawMeshInstanced(spot, 0, spotMat, spotM, 1, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(spot, 0, spotMat, spotM, 1, null, ShadowCastingMode.Off, false);
                 var q = Quaternion.AngleAxis(-(float)(S.Mry * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(S.Mrx * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis((float)(S.Mrz * Mathf.Rad2Deg), Vector3.forward);
                 mirM[0] = Matrix4x4.TRS(LandView.ToWorld(S.Mx + ox, S.My, S.Mz + oz), q, Vector3.one * (float)S.Ms);
-                Graphics.DrawMeshInstanced(glass, 0, glassMat, mirM, 1, null, ShadowCastingMode.Off, false);
-                Graphics.DrawMeshInstanced(frame, 0, frameMat, mirM, 1, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(glass, 0, glassMat, mirM, 1, null, ShadowCastingMode.Off, false);
+                Draws.Instanced(frame, 0, frameMat, mirM, 1, null, ShadowCastingMode.Off, false);
             }
         }
     }

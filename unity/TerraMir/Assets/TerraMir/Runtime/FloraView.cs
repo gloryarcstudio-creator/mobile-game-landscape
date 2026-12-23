@@ -148,7 +148,7 @@ namespace TerraMir
         }
         void Draw(Kind k,int pass,int count)
         {
-            Graphics.DrawMeshInstanced(pass==1?k.LowMesh:k.Mesh,0,k.Mat,batch,count,null,
+            Draws.Instanced(pass==1?k.LowMesh:k.Mesh,0,k.Mat,batch,count,null,
                 pass==1?ShadowCastingMode.Off:ShadowCastingMode.On,true);
         }
 

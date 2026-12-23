@@ -91,9 +91,9 @@ namespace TerraMir
                     d++;
                 }
             }
-            if (a > 0) Graphics.DrawMeshInstanced(disc, 0, mat, discM, a, null, ShadowCastingMode.On, true);
-            if (b > 0) Graphics.DrawMeshInstanced(clay, 0, mat, clayM, b, null, ShadowCastingMode.On, true);
-            if (d > 0) { jugProps.Clear(); jugProps.SetVectorArray(ColorId, jugC); Graphics.DrawMeshInstanced(jug, 0, tintMat, jugM, d, jugProps, ShadowCastingMode.On, true); }
+            if (a > 0) Draws.Instanced(disc, 0, mat, discM, a, null, ShadowCastingMode.On, true);
+            if (b > 0) Draws.Instanced(clay, 0, mat, clayM, b, null, ShadowCastingMode.On, true);
+            if (d > 0) { jugProps.Clear(); jugProps.SetVectorArray(ColorId, jugC); Draws.Instanced(jug, 0, tintMat, jugM, d, jugProps, ShadowCastingMode.On, true); }
 
             int n = 0, m = 0;
             foreach (int c in folk.CellsOf(Folk.T_SPIN))
@@ -115,8 +115,8 @@ namespace TerraMir
                     m++;
                 }
             }
-            if (n > 0) Graphics.DrawMeshInstanced(wheel, 0, mat, wheelM, n, null, ShadowCastingMode.On, true);
-            if (m > 0) { yarnProps.Clear(); yarnProps.SetVectorArray(ColorId, yarnC); Graphics.DrawMeshInstanced(yarn, 0, tintMat2, yarnM, m, yarnProps, ShadowCastingMode.On, true); }
+            if (n > 0) Draws.Instanced(wheel, 0, mat, wheelM, n, null, ShadowCastingMode.On, true);
+            if (m > 0) { yarnProps.Clear(); yarnProps.SetVectorArray(ColorId, yarnC); Draws.Instanced(yarn, 0, tintMat2, yarnM, m, yarnProps, ShadowCastingMode.On, true); }
         }
     }
 }

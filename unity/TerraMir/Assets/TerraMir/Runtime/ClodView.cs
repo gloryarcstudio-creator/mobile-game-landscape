@@ -73,7 +73,7 @@ namespace TerraMir
             }
             if (n == 0) return;
             props.SetVectorArray("_Color", col);
-            Graphics.DrawMeshInstanced(cube, 0, mat, m, n, props, ShadowCastingMode.Off, true);
+            Draws.Instanced(cube, 0, mat, m, n, props, ShadowCastingMode.Off, true);
         }
     }
 }

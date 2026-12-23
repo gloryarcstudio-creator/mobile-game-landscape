@@ -83,7 +83,7 @@ namespace TerraMir
                 if(n>0) Draw(kind,n);
             }
         }
-        void Draw(int kind,int n) => Graphics.DrawMeshInstanced(meshes[kind],0,material,batch,n,null,ShadowCastingMode.Off,true);
+        void Draw(int kind,int n) => Draws.Instanced(meshes[kind],0,material,batch,n,null,ShadowCastingMode.Off,true);
         static Mesh Plant(bool fern,bool winter)
         {
             var v=new List<Vector3>();var col=new List<Color>();var tri=new List<int>();var normals=new List<Vector3>();

@@ -67,7 +67,7 @@ namespace TerraMir
             mat.SetFloat(OpacityId, (float)(a * .85));
             rb.Place(Rig.yaw, out double x, out double y, out double z);
             var rot = Quaternion.AngleAxis(-(float)(Rig.yaw * Mathf.Rad2Deg), Vector3.up);   // rotation.y = cam.yaw
-            Graphics.DrawMesh(ring, Matrix4x4.TRS(LandView.ToWorld(x, y, z), rot, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y, z), rot, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
     }
 }

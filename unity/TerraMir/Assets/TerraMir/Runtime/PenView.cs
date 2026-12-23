@@ -64,7 +64,7 @@ namespace TerraMir
                     rabM[b.Col][rabN[b.Col]++] = w * Matrix4x4.TRS(L(b.X, Pens.Hop(b), b.Z), Turn(b.R) * AboutX(Pens.Nib(b, t, c)), Vector3.one * (float)b.Vis);
                 }
             }
-            for (int k = 0; k < 4; k++) if (rabN[k] > 0) Graphics.DrawMeshInstanced(rabbit[k], 0, mat, rabM[k], rabN[k], null, ShadowCastingMode.On, true);
+            for (int k = 0; k < 4; k++) if (rabN[k] > 0) Draws.Instanced(rabbit[k], 0, mat, rabM[k], rabN[k], null, ShadowCastingMode.On, true);
 
             int n = 0;
             foreach (int c in folk.CellsOf(Pens.T_GOAT))
@@ -84,9 +84,9 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(goat, 0, mat, goatM, n, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(head, 0, mat, headM, n, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(rope, 0, mat, ropeM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(goat, 0, mat, goatM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(head, 0, mat, headM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(rope, 0, mat, ropeM, n, null, ShadowCastingMode.On, true);
             }
         }
     }

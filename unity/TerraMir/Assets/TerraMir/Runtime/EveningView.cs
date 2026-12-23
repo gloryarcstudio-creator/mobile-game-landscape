@@ -141,12 +141,12 @@ namespace TerraMir
             Vector3 h = CmRay(cm.Nx, Comet.NY, d), fw = Cam.transform.forward;
             var hc = C(Evening.Lin(Comet.HEAD)); hc.a = (float)cm.HeadOp; cmHeadP.SetVector(ColorId, hc);
             cmCoreP.SetVector(ColorId, new Vector4(1, 1, 1, (float)cm.CoreOp));
-            Graphics.DrawMesh(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.9f * d / 7)), cmMat, 0, null, 0, cmHeadP, ShadowCastingMode.Off, false);
-            Graphics.DrawMesh(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.3f * d / 7)), cmMat, 0, null, 0, cmCoreP, ShadowCastingMode.Off, false);
+            Draws.One(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.9f * d / 7)), cmMat, 0, null, 0, cmHeadP, ShadowCastingMode.Off, false);
+            Draws.One(cmGlow, Matrix4x4.TRS(h, Cam.transform.rotation, Vector3.one * (.3f * d / 7)), cmMat, 0, null, 0, cmCoreP, ShadowCastingMode.Off, false);
             CmQuad(0, h, CmRay(cm.Nx + .36 * cm.Sx, Comet.NY + .26, d), .004f * d, .022f * d, Comet.ION, (float)(cm.K * .85), fw);
             CmQuad(6, h, CmRay(cm.Nx + .24 * cm.Sx, Comet.NY + .22, d), .007f * d, .045f * d, Comet.DUST, (float)(cm.K * .6), fw);
             cmTail.vertices = cmV; cmTail.colors = cmC; cmTail.RecalculateBounds();
-            Graphics.DrawMesh(cmTail, Matrix4x4.identity, cmMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(cmTail, Matrix4x4.identity, cmMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // cmQuad: a band from the head H (half width wh, alpha k) to the tail end T (half width wt, alpha 0), across the view
@@ -311,7 +311,7 @@ namespace TerraMir
             {
                 var hc = C(Evening.Lin(HeatLightning.COL)); hc.a = (float)hl.Opacity;
                 heatMat.SetVector(ColorId, hc);
-                Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(hl.X, hl.Y, hl.Z), Cam.transform.rotation, new Vector3((float)hl.Sx, (float)hl.Sy, 1)), heatMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(heatMesh, Matrix4x4.TRS(LandView.ToWorld(hl.X, hl.Y, hl.Z), Cam.transform.rotation, new Vector3((float)hl.Sx, (float)hl.Sy, 1)), heatMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
 
             if (stm != null && stm.Visible && stmBoltMat != null && Cam != null)
@@ -321,10 +321,10 @@ namespace TerraMir
                 var stmSc = C(Evening.Lin(Thunderstorm.SPRITE)); stmSc.a = (float)stm.SprOp; stmSprMat.SetVector(ColorId, stmSc);
                 for (int sg = 0; sg < stm.Count; sg++)
                 {
-                    Graphics.DrawMesh(stmBox, ThreeM(stm.M[sg]), stmBoltMat, 0, null, 0, null, ShadowCastingMode.Off, false);
-                    Graphics.DrawMesh(stmBox, ThreeM(stm.G[sg]), stmGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(stmBox, ThreeM(stm.M[sg]), stmBoltMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(stmBox, ThreeM(stm.G[sg]), stmGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                 }
-                Graphics.DrawMesh(heatMesh, Matrix4x4.TRS(LandView.ToWorld(stm.X, stm.Y, stm.Z), Cam.transform.rotation, new Vector3((float)stm.Sx, (float)stm.Sy, 1)), stmSprMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(heatMesh, Matrix4x4.TRS(LandView.ToWorld(stm.X, stm.Y, stm.Z), Cam.transform.rotation, new Vector3((float)stm.Sx, (float)stm.Sy, 1)), stmSprMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
 
             var mp = View.MoonPath;   // step U545: the moon path on the sea
@@ -339,11 +339,11 @@ namespace TerraMir
                 if (mp.On && moonMat != null)
                 {
                     moonMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)mp.SpOp));
-                    Graphics.DrawMesh(moonDisc, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.SpSx, (float)mp.SpSy, 1)), moonMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                    Draws.One(moonDisc, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.SpSx, (float)mp.SpSy, 1)), moonMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                     if (moonGlowMat != null)
                     {
                         moonGlowMat.SetVector(ColorId, new Vector4((float)mp.GlR, (float)mp.GlG, (float)mp.GlB, (float)mp.GlOp));
-                        Graphics.DrawMesh(moonHalo, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.GlSx, (float)mp.GlSy, 1)), moonGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                        Draws.One(moonHalo, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.GlSx, (float)mp.GlSy, 1)), moonGlowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
                     }
                 }
                 if (mp.Count > 0 && moonGlintMat != null)
@@ -351,7 +351,7 @@ namespace TerraMir
                     float mo = (float)mp.Opacity;
                     for (int g = 0; g < mp.Count; g++) { moonM[g] = ThreeM(mp.M[g]); var cl = mp.Col[g]; moonC[g] = new Vector4((float)cl[0] * mo, (float)cl[1] * mo, (float)cl[2] * mo, 1); }
                     moonProps.Clear(); moonProps.SetVectorArray(ColorId, moonC);
-                    Graphics.DrawMeshInstanced(moonGlint, 0, moonGlintMat, moonM, mp.Count, moonProps, ShadowCastingMode.Off, false);
+                    Draws.Instanced(moonGlint, 0, moonGlintMat, moonM, mp.Count, moonProps, ShadowCastingMode.Off, false);
                 }
             }
 
@@ -381,12 +381,12 @@ namespace TerraMir
                 {
                     var wc = C(Evening.Lin(Evening.WIN)); wc.a = (float)Evening.WinOpacity(e);
                     winMat.SetVector(ColorId, wc);   // already linear: SetColor would convert it again
-                    Graphics.DrawMeshInstanced(quad, 0, winMat, winM, null, ShadowCastingMode.Off, false);
+                    Draws.Instanced(quad, 0, winMat, winM, null, ShadowCastingMode.Off, false);
                 }
                 if (poolMat != null && doorM.Count > 0)
                 {
                     poolMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)Evening.PoolOpacity(e, t)));
-                    Graphics.DrawMeshInstanced(pool, 0, poolMat, doorM, null, ShadowCastingMode.Off, false);
+                    Draws.Instanced(pool, 0, poolMat, doorM, null, ShadowCastingMode.Off, false);
                 }
             }
             else winT = 0;
@@ -411,12 +411,12 @@ namespace TerraMir
                 {
                     var lc = C(Evening.Lin(Evening.LAMP)); lc.a = (float)Evening.LampOpacity(e, t);
                     lampMat.SetVector(ColorId, lc);
-                    Graphics.DrawMeshInstanced(ball, 0, lampMat, lampM, null, ShadowCastingMode.Off, false);
+                    Draws.Instanced(ball, 0, lampMat, lampM, null, ShadowCastingMode.Off, false);
                 }
                 if (poolMat != null && lampP.Count > 0)
                 {
                     poolMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)Evening.PoolOpacity(e, t)));
-                    Graphics.DrawMeshInstanced(pool, 0, poolMat, lampP, null, ShadowCastingMode.Off, false);
+                    Draws.Instanced(pool, 0, poolMat, lampP, null, ShadowCastingMode.Off, false);
                 }
             }
 
@@ -427,7 +427,7 @@ namespace TerraMir
                 var bc = C(Evening.Lin(Evening.BEAM)); bc.a = (float)Evening.BeamOpacity(e);
                 beamMat.SetVector(ColorId, bc);
                 var rot = Quaternion.Euler(0, -(float)(Evening.BeamYaw(t) * Mathf.Rad2Deg), 0);
-                Graphics.DrawMesh(cone, Matrix4x4.TRS(LandView.ToWorld(lamp[0], lamp[1], lamp[2]), rot, Vector3.one), beamMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(cone, Matrix4x4.TRS(LandView.ToWorld(lamp[0], lamp[1], lamp[2]), rot, Vector3.one), beamMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
     }

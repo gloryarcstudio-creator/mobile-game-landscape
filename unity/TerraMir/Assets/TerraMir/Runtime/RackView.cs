@@ -71,8 +71,8 @@ namespace TerraMir
             if (n > 0)
             {
                 props.Clear(); props.SetVectorArray(ColorId, fishC);
-                Graphics.DrawMeshInstanced(fish, 0, fishMat, fishM, n, props, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(line, 0, mat, fishM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(fish, 0, fishMat, fishM, n, props, ShadowCastingMode.On, true);
+                Draws.Instanced(line, 0, mat, fishM, n, null, ShadowCastingMode.On, true);
             }
 
             int m = 0;
@@ -90,7 +90,7 @@ namespace TerraMir
                     tubeM[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, new Vector3(1, (float)P[3], 1));
                 }
             }
-            if (m > 0) Graphics.DrawMeshInstanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(tube, 0, mat, tubeM, m, null, ShadowCastingMode.On, true);
         }
     }
 }

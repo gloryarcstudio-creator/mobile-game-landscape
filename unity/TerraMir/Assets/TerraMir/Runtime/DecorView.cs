@@ -74,7 +74,7 @@ namespace TerraMir
                 {
                     int m = Mathf.Min(batch.Length, k.Mats.Count - a);
                     k.Mats.CopyTo(a, batch, 0, m);
-                    Graphics.DrawMeshInstanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
+                    Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
                 }
             Rockers();
             Ghost();
@@ -93,7 +93,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);
                 batch[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .6 * (1 - System.Math.Cos(a)), z), q, Vector3.one);
             }
-            if (m > 0) Graphics.DrawMeshInstanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
+            if (m > 0) Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
         }
 
         // dragShow: the decoration over the cell under the finger, .32 above the ground (or the water), and the ring
@@ -104,11 +104,11 @@ namespace TerraMir
             if (decor.Lifted < 0 || c < 0 || !kinds.TryGetValue(decor.LiftedT, out var k)) return;
             decor.Pose(c, out double x, out _, out double z, out _);
             double y = System.Math.Max(land.CurY[c], LandShape.WATER);
-            Graphics.DrawMesh(k.Whole, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(k.Whole, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (ring == null) return;
             var col = Lin(decor.OverWhy.Length > 0 ? 0xff7d63 : 0x8be28a); col.a = .9f;
             ringMat.SetVector(ColorId, col);
-            Graphics.DrawMesh(ring, At(x, y + .06, z, 0, Vector3.one), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(ring, At(x, y + .06, z, 0, Vector3.one), ringMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // THREE.RingGeometry(inner, outer, segments).rotateX(-PI/2): a flat ring facing up

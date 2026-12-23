@@ -47,7 +47,7 @@ namespace TerraMir
                           * Quaternion.AngleAxis(-(float)(v.Rot * Mathf.Rad2Deg), Vector3.up)
                           * Quaternion.AngleAxis((float)(Voyage.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
                     var m = Matrix4x4.TRS(LandView.ToWorld(v.X, Voyage.Bob(t), v.Z), q, Vector3.one * (float)Voyage.SCALE);
-                    Graphics.DrawMesh(ship, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(ship, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
             }
 
@@ -60,11 +60,11 @@ namespace TerraMir
             var qs = Quaternion.AngleAxis(-(float)(TradeShip.Roll(t) * Mathf.Rad2Deg), Vector3.right)
                    * Quaternion.AngleAxis(-(float)(s.Rot * Mathf.Rad2Deg), Vector3.up)
                    * Quaternion.AngleAxis((float)(TradeShip.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
-            Graphics.DrawMesh(trade, Matrix4x4.TRS(LandView.ToWorld(px, TradeShip.Bob(t), pz), qs, Vector3.one * (float)TradeShip.SCALE), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(trade, Matrix4x4.TRS(LandView.ToWorld(px, TradeShip.Bob(t), pz), qs, Vector3.one * (float)TradeShip.SCALE), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (s.St == "dock" && mark != null)
             {
                 var qm = Quaternion.AngleAxis(-(float)(t * .8 * Mathf.Rad2Deg), Vector3.up);
-                Graphics.DrawMesh(mark, Matrix4x4.TRS(LandView.ToWorld(px, LandShape.WATER + 1.95 + System.Math.Sin(t * 2.2) * .08, pz), qm, Vector3.one * 1.2f), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
+                Draws.One(mark, Matrix4x4.TRS(LandView.ToWorld(px, LandShape.WATER + 1.95 + System.Math.Sin(t * 2.2) * .08, pz), qm, Vector3.one * 1.2f), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
         }
     }

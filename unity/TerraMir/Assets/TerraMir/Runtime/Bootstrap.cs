@@ -166,6 +166,8 @@ namespace TerraMir
             var melv = view.gameObject.AddComponent<MelView>();           // step U134: the chalk drawings on the paths
             melv.View = view;
 
+            view.gameObject.AddComponent<NotebookView>().View = view;     // step U642: the notebook of sightings looks
+
             var clouds = view.gameObject.AddComponent<CloudView>();
             clouds.View = view; clouds.Cam = cam;
 

@@ -24,7 +24,7 @@ namespace TerraMir
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
                 if (b.Type == "petrushka") petrushka = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "bear") bear = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "bear") { bear = BuildingView.ToMesh(b, gamma); bear.name = "Building puppet_bear"; }   // a name of its own (step U642, Core/Notebook)
             }
             if (petrushka == null || bear == null) { Debug.LogError("TerraMir: puppetmesh.bytes lacks Petrushka or the bear"); enabled = false; return; }
             mat = new Material(smooth) { enableInstancing = true };
@@ -55,8 +55,8 @@ namespace TerraMir
             }
             if (n > 0)
             {
-                Graphics.DrawMeshInstanced(petrushka, 0, mat, aM, n, null, ShadowCastingMode.On, true);
-                Graphics.DrawMeshInstanced(bear, 0, mat, bM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(petrushka, 0, mat, aM, n, null, ShadowCastingMode.On, true);
+                Draws.Instanced(bear, 0, mat, bM, n, null, ShadowCastingMode.On, true);
             }
         }
     }

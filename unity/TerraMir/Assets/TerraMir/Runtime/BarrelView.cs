@@ -73,8 +73,8 @@ namespace TerraMir
                 canM[w++] = F != null ? FolkView.Body(F) * Matrix4x4.TRS(new Vector3(.11f, .2f, -.12f), AboutX(F.Pour ? .75 : 0), Vector3.one)
                                       : W * Matrix4x4.TRS(new Vector3(.25f, 0, -.16f), Turn(.6), Vector3.one);
             }
-            if (n > 0) Graphics.DrawMeshInstanced(disc, 0, discMat, discM, n, discProps, ShadowCastingMode.Off, true);
-            if (w > 0) Graphics.DrawMeshInstanced(can, 0, canMat, canM, w, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(disc, 0, discMat, discM, n, discProps, ShadowCastingMode.Off, true);
+            if (w > 0) Draws.Instanced(can, 0, canMat, canM, w, null, ShadowCastingMode.On, true);
         }
     }
 }

@@ -41,7 +41,7 @@ namespace TerraMir
         static Quaternion Xyz(double x, double y, double z) =>
             Quaternion.AngleAxis(-(float)(x * Mathf.Rad2Deg), Vector3.right) * Quaternion.AngleAxis(-(float)(y * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis((float)(z * Mathf.Rad2Deg), Vector3.forward);
 
-        void Draw(Mesh m, Matrix4x4 at) => Graphics.DrawMesh(m, at, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+        void Draw(Mesh m, Matrix4x4 at) => Draws.One(m, at, mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
         void LateUpdate()
         {

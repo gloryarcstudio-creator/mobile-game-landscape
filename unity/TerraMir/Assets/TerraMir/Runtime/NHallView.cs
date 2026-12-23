@@ -87,16 +87,16 @@ namespace TerraMir
             flag.vertices = fv; flag.normals = fn;
             var fm = Matrix4x4.TRS(LandView.ToWorld(p[0] + NHall.FLAG[0], p[1] + NHall.FLAG[1], p[2] + NHall.FLAG[2]),
                                    Quaternion.AngleAxis(-(float)((h.Wind.A + NHall.FLAG_ROT) * Mathf.Rad2Deg), Vector3.up), Vector3.one);
-            Graphics.DrawMesh(flag, fm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(flag, fm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             // the accordion player: scale k, swaying (rotation.z) while he plays; the bellows open (scale.x) between the ends
             if (h.K <= .01) return;
             var am = Matrix4x4.TRS(LandView.ToWorld(p[0] + NHall.PLAYER[0], p[1] + NHall.PLAYER[1], p[2] + NHall.PLAYER[2]),
                                    Quaternion.AngleAxis((float)(h.Sway(t) * Mathf.Rad2Deg), Vector3.forward), Vector3.one * (float)h.K);
-            Graphics.DrawMesh(body, am, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(body, am, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             float bw = (float)h.Bellows(t), by0 = (float)NHall.BELLOWS[1], bz = -(float)NHall.BELLOWS[2];
-            Graphics.DrawMesh(bel, am * Matrix4x4.TRS(new Vector3(0, by0, bz), Quaternion.identity, new Vector3(bw, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(end, am * Matrix4x4.Translate(new Vector3(-(.06f * bw + .02f), by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Graphics.DrawMesh(end, am * Matrix4x4.Translate(new Vector3(.06f * bw + .02f, by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(bel, am * Matrix4x4.TRS(new Vector3(0, by0, bz), Quaternion.identity, new Vector3(bw, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(end, am * Matrix4x4.Translate(new Vector3(-(.06f * bw + .02f), by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(end, am * Matrix4x4.Translate(new Vector3(.06f * bw + .02f, by0, bz)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
     }
 }
