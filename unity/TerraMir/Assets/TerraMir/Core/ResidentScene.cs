@@ -14,6 +14,8 @@ namespace TerraMir.Core
         {
             public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+            double[][] own;                            // matrices of its own, written again each frame: for a part with many things (step U669)
+            public double[] Next() { own ??= new double[M.Length + 1][]; int k = N; var m = own[k] ??= new double[16]; if (k < M.Length) M[N++] = m; return m; }
             public double[] Clear;                     // a picture in its own colours over all that is there, each one so clear, 0..1 (step U582; null: none)
             public void Show(double[] m, double a) { if (N < M.Length) { Clear[N] = a; M[N++] = m; } }
             public bool Sheet;                         // a flat sheet seen from both sides, each in its own colour, without light (step U566)
@@ -202,6 +204,13 @@ namespace TerraMir.Core
             return k;
         }
 
+        // How far from a house's walls "by the house" goes: 1, its ring, as on the page. The game's land goes in steps, and once a village stands hardly a
+        // cell of a ring is level; so there the scenes look further (step U670), the ring first.
+        public int HomeReach = 1;
+        protected bool ByHouse(int c, Building b) { int o = FromHouse(c, b); return o == 0 ? sites.InRing(c, b) : o > 0 && o < HomeReach; }
+        // 0 in the ring of a house of two by two cells, 1 in the next … −1 in the house
+        protected int FromHouse(int c, Building b) { int i = c % land.W, j = c / land.W; return Math.Max(Math.Max(b.I - i, i - b.I - 1), Math.Max(b.J - j, j - b.J - 1)) - 1; }
+
         // the free open cells of the rings round the finished houses within `reach` of the view and on screen, in order, not before a door, not
         // within 3.2 of a hall (step U582)
         protected List<int> RingCells(bool any, double reach)
@@ -211,11 +220,11 @@ namespace TerraMir.Core
             {
                 if (b.T != "house" || !b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J)) || !(Hyp(b.I + 1 - tx, b.J + 1 - tz) < reach)) continue;
                 if (!any && !OnView(b.I + 1, land.StandY(b.I + 1, b.J + 1), b.J + 1, .85, .85)) continue;
-                for (int j = b.J - 1; j <= b.J + 2; j++)
-                    for (int i = b.I - 1; i <= b.I + 2; i++)
+                for (int j = b.J - HomeReach; j <= b.J + 1 + HomeReach; j++)
+                    for (int i = b.I - HomeReach; i <= b.I + 1 + HomeReach; i++)
                     {
                         if (!land.Inb(i, j)) continue;
-                        int c = land.Idx(i, j); if (!sites.InRing(c, b) || j == b.J + 2 && (i == b.I || i == b.I + 1) || !PlCell(c) || L.Contains(c)) continue;
+                        int c = land.Idx(i, j); if (!ByHouse(c, b) || j == b.J + 2 && (i == b.I || i == b.I + 1) || !PlCell(c) || L.Contains(c)) continue;
                         double cx = i + .5, cz = j + .5; if (halls.Exists(h => { int g = Construction.Big(h.T) ? 2 : 1; return Hyp(cx - h.I - g, cz - h.J - g) < 3.2; })) continue;
                         L.Add(c);
                     }

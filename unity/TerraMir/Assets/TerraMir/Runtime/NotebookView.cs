@@ -66,7 +66,7 @@ namespace TerraMir
                     var s = v.Stable.H.Rl > 0 ? v.Stable.B() : null;
                     if (s != null) { var p = Evening.Origin(land, s.I, s.J); see(p[0] + v.Stable.H.X, p[1], p[2] + v.Stable.H.Z); }
                 },
-                ["brk323"] = see => { var w = v.Whitecaps; for (int k = 0; k < w.NCrest && k < Notebook.LOOK; k++) see(w.Crest[k][12], w.Crest[k][13], w.Crest[k][14]); },
+                ["brk323"] = see => { var w = v.Whitecaps; for (int k = 0; k < w.NCrest && k < Notebook.LOOK; k++) At(see, w.Crest[k]); },
                 ["bog315"] = see => { foreach (var w in v.Wisps.L) if (w.G > .3) see(w.X, w.Y, w.Z); },
                 ["bgd307"] = see => { var s = v.SquirrelTag; if (s.St != "off") for (int k = 0; k < s.Shown; k++) At(see, s.Drawn[k]); },
                 ["ktn306"] = see => { if (v.CatKittens.MumShown) At(see, v.CatKittens.MumAt); },

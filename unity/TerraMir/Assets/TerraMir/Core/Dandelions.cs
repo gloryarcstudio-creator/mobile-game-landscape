@@ -20,7 +20,7 @@ namespace TerraMir.Core
         readonly List<Flower> flowers = new List<Flower>(); public int Flowers => flowers.Count;
         readonly Fluff[] fluff = new Fluff[N];
         public double Flying(Func<Fluff, double> of) { double a = 0; foreach (var p in fluff) a += of(p); return a; }
-        double cx = -99, cz = -99; int next;           // dnCx, dnCz, dnSI
+        readonly double[] at = new double[16]; double cx = -99, cz = -99; int next;           // dnCx, dnCz, dnSI
         public readonly Part Stem, Yellow, Clock, Seed;
 
         public Dandelions(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 103) : base(land, lands, sites, folk, seed)
@@ -66,14 +66,15 @@ namespace TerraMir.Core
                     if (!Free(d.C) || Rocky(d.I, d.J)) continue;
                     double g = Clamp((u - .25 - d.H * .05) / .06) * (1 - Clamp((u - 1.28 - d.H * .03) / .04)) * Shown; if (g < .02) continue;
                     double big = g * 1.5, p = Clamp((u - (.6 + d.H * .06)) / .06), left = 1 - Clamp((u - (.74 + d.H * .42)) / .025), sw = Reduced ? 0 : Math.Sin(t * 2.1 + d.H * 9) * .06 * (.4 + ws), tall = big * (.8 + .35 * p);
-                    double x = d.X + TerraMath.Wdx(d.X, d.Z), y = land.StandY(d.X, d.Z), z = d.Z + TerraMath.Wdz(d.X, d.Z); var at = M4.Xyz(x, y, z, sw * Math.Cos(wa), d.Ry, sw * Math.Sin(wa));
-                    Stem.Add(M4.Mul(at, M4.S(big, tall, big)));
-                    if (p < 1) { double w = big * (1 - p * .7); Yellow.Add(M4.Mul(at, M4.S(w, tall, w))); }
+                    double x = d.X + TerraMath.Wdx(d.X, d.Z), y = land.StandY(d.X, d.Z), z = d.Z + TerraMath.Wdz(d.X, d.Z); M4.Xyz(x, y, z, sw * Math.Cos(wa), d.Ry, sw * Math.Sin(wa), 1, at);
+                    M4.Scaled(at, big, tall, big, Stem.Next());
+                    if (p < 1) { double w = big * (1 - p * .7); M4.Scaled(at, w, tall, w, Yellow.Next()); }
                     double full = p * left; if (full <= .03) continue;
-                    double o = big * (.35 + .65 * full) * p; Clock.Add(M4.Mul(at, M4.S(o, tall, o)));
+                    double o = big * (.35 + .65 * full) * p; M4.Scaled(at, o, tall, o, Clock.Next());
                     if (near && p > .95 && (left < 1 && left > 0 && Rand() < dt * 3 || gust && Rand() < .12 * (.3 + ws))) Blow(x, y + .15 * tall, z);
                 }
             }
+            bool flying = false; foreach (var p in fluff) if (p.A < p.L) { flying = true; break; }
             double vx = Math.Sin(wa) * (.12 + ws * .45), vz = Math.Cos(wa) * (.12 + ws * .45); Live = 0;
             foreach (var p in fluff)
             {
@@ -83,7 +84,7 @@ namespace TerraMir.Core
                     Live++; p.A += dt; double e = p.A / p.L; p.X += dt * (vx + Math.Sin(t * 1.3 + p.Ph) * .06); p.Z += dt * (vz + Math.Cos(t * 1.1 + p.Ph) * .06); p.Y += dt * (.11 + Math.Sin(t * 1.7 + p.Ph) * .09 - e * .12);
                     sc = Math.Min(1, Math.Min(p.A * 3, (1 - e) * 4));
                 }
-                Seed.Add(M4.Xyz(p.X, p.Y, p.Z, Math.Sin(t + p.Ph) * .4, p.Ph + t * .5, 0, Math.Max(sc * 1.8, .0001)));
+                if (flying) M4.Xyz(p.X, p.Y, p.Z, Math.Sin(t + p.Ph) * .4, p.Ph + t * .5, 0, Math.Max(sc * 1.8, .0001), Seed.Next());
             }
             if (Live == 0) Seed.N = 0;
             if (Live > 6 && !Said) { Said = true; if (ChronOnce == null || ChronOnce("dand1")) Say("Ветер несёт пушинки одуванчиков"); }   // «Ветер впервые понёс над лугом пушинки одуванчиков»

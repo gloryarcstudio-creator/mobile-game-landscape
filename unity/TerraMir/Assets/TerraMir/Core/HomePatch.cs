@@ -45,13 +45,13 @@ namespace TerraMir.Core
             foreach (var b in homes)
             {
                 var L = new List<int>();
-                for (int j = b.J - 1; j <= b.J + 2; j++)
-                    for (int i = b.I - 1; i <= b.I + 2; i++)
+                for (int j = b.J - HomeReach; j <= b.J + 1 + HomeReach; j++)
+                    for (int i = b.I - HomeReach; i <= b.I + 1 + HomeReach; i++)
                     {
                         if (!land.Inb(i, j) || j == b.J + 2 && (i == b.I || i == b.I + 1)) continue;
-                        int c = land.Idx(i, j); if (sites.InRing(c, b) && PlCell(c) && !folk.IsShore(c) && Flat(c) && Spare(c) && Seen(c, u[0], u[1])) L.Add(c);
+                        int c = land.Idx(i, j); if (ByHouse(c, b) && PlCell(c) && !folk.IsShore(c) && Flat(c) && Spare(c) && Seen(c, u[0], u[1])) L.Add(c);
                     }
-                Sort(L, (p, q) => Score(p, u) - Score(q, u));
+                Sort(L, (p, q) => Score(p, u) + FromHouse(p, b) * 3 - Score(q, u) - FromHouse(q, b) * 3);
                 foreach (int c in L)
                 {
                     double cx = c % land.W + .5, cz = c / land.W + .5; var f = Nearest(cx, cz); if (f == null) return false;

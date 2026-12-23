@@ -21,10 +21,25 @@ namespace TerraMir.Core
         }
         public static double[] Mul(double[] a, params double[][] b) { foreach (var m in b) a = Mul(a, m); return a; }
 
-        // Object3D with rotation.order 'XYZ': at x, y, z, turned (a, b, c), scaled s
-        public static double[] Xyz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RX(a), RY(b), RZ(c), S(s, s, s));
+        // Object3D with rotation.order 'XYZ': at x, y, z, turned (a, b, c), scaled s; into r where it is given (step U669: nothing new each frame)
+        public static double[] Xyz(double x, double y, double z, double a, double b, double c, double s = 1, double[] r = null)
+        {
+            double ca = Math.Cos(a), sa = Math.Sin(a), cb = Math.Cos(b), sb = Math.Sin(b), cc = Math.Cos(c), sc = Math.Sin(c), x1 = sb * sa, x2 = -sb * ca; r ??= new double[16];
+            r[0] = cb * cc * s; r[1] = (x1 * cc + ca * sc) * s; r[2] = (x2 * cc + sa * sc) * s; r[3] = 0; r[4] = -cb * sc * s; r[5] = (-x1 * sc + ca * cc) * s; r[6] = (-x2 * sc + sa * cc) * s; r[7] = 0;
+            r[8] = sb * s; r[9] = -sa * cb * s; r[10] = ca * cb * s; r[11] = 0; r[12] = x; r[13] = y; r[14] = z; r[15] = 1; return r;
+        }
         // … with 'YXZ'
-        public static double[] Yxz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RY(b), RX(a), RZ(c), S(s, s, s));
+        public static double[] Yxz(double x, double y, double z, double a, double b, double c, double s = 1, double[] r = null)
+        {
+            double ca = Math.Cos(a), sa = Math.Sin(a), cb = Math.Cos(b), sb = Math.Sin(b), cc = Math.Cos(c), sc = Math.Sin(c), x1 = sb * sa, z1 = cb * sa; r ??= new double[16];
+            r[0] = (cb * cc + x1 * sc) * s; r[1] = ca * sc * s; r[2] = (-sb * cc + z1 * sc) * s; r[3] = 0; r[4] = (-cb * sc + x1 * cc) * s; r[5] = ca * cc * s; r[6] = (sb * sc + z1 * cc) * s; r[7] = 0;
+            r[8] = sb * ca * s; r[9] = -sa * s; r[10] = cb * ca * s; r[11] = 0; r[12] = x; r[13] = y; r[14] = z; r[15] = 1; return r;
+        }
+        // m with its columns scaled by x, y, z: Mul(m, S(x, y, z)), into r
+        public static double[] Scaled(double[] m, double x, double y, double z, double[] r)
+        {
+            for (int q = 0; q < 4; q++) { r[q] = m[q] * x; r[4 + q] = m[4 + q] * y; r[8 + q] = m[8 + q] * z; r[12 + q] = m[12 + q]; } return r;
+        }
 
         // turned by a quaternion q = x, y, z, w, then by c about its own z, scaled s: what faces the camera when q is the camera's (step U566)
         public static double[] Bill(double x, double y, double z, double[] q, double c, double s)

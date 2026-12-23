@@ -1,0 +1,82 @@
+// Runs the game without Unity.  Game.dll [seconds=N] [late] [tour] [cam=x,z,dist] [warm=N] [save] : late: all lands open, every kind of building, 60 residents; tour: the camera visits the whole map
+using System; using System.Collections.Generic; using System.Diagnostics; using System.Globalization; using System.Linq; using System.Reflection; using UnityEngine; using TerraMir; using TerraMir.Core;
+static class Play
+{
+    static string Opt(string[] a, string k, string d) { foreach (var x in a) if (x == k) return "1"; else if (x.StartsWith(k + "=")) return x.Substring(k.Length + 1); return d; }
+    static bool poke; static readonly Dictionary<string, int> busy = new Dictionary<string, int>(); static readonly HashSet<string> ran = new HashSet<string>(); static double Num(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+    static void Main(string[] a)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+        var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
+        var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
+        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); Prof.On = false;
+        var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
+        poke = Opt(a, "poke", "") != ""; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 6; j < view.Land.H; j += 12) for (int i = 6; i < view.Land.W; i += 12) tour.Add((i, j));
+        for (double t = 0; t < warm; t += dt) Step(dt);
+        foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
+        for (int k = 0; k < n; k++)
+        {
+            if (tour.Count > 0) { var q = tour[k / 600 % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
+            Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris;
+        }
+        Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
+        foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame");
+        if (Opt(a, "mesh", "") != "") foreach (var p in Rec.By.OrderByDescending(p => p.Value[2]).Take(25)) Console.WriteLine($"  {p.Key}: {p.Value[0]} calls, {p.Value[1]} instances, {p.Value[2]} triangles");
+        if (Prof.On) Prof.Show(n); if (poke) Console.WriteLine("places seen: " + placed.Count + " of " + places.Count + "; never: " + string.Join(" ", places.Keys.Where(k => !placed.ContainsKey(k))));
+        Console.WriteLine("notebook: " + view.Notebook.Seen("x") + ", chronicle; scenes that ran: " + ran.Count + " of " + view.Scenes.Count + "; never: " + string.Join(" ", view.Scenes.Select(x => x.GetType().Name).Where(x => !ran.Contains(x)))); Console.WriteLine($"of {fN / oN:f0} residents free {fFree / oN:f1}, idle {fIdle / oN:f1}, with a role {fRole / oN:f1}; lawn cells within 6 of the view {lawns / oN:f1}; " + string.Join("; ", states.OrderByDescending(p => p.Value).Take(14).Select(p => $"{p.Key} {p.Value / (double)oN:f1}")));
+        Rings(view); Console.WriteLine("busy, % of the time: " + string.Join("; ", busy.OrderByDescending(p => p.Value).Take(40).Select(p => $"{p.Key} {100.0 * p.Value / n:f0}")));
+        foreach (var q in view.Scenes) { string sn = q.GetType().Name; if (ran.Contains(sn)) continue; var m = q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null); if (m == null) continue; okd.TryGetValue(sn, out var c); int went = 0; for (int k = 0; k < 6 && went == 0; k++) { try { if ((bool)m.Invoke(q, new object[] { true })) went = k + 1; } catch (Exception e) { Console.WriteLine(sn + " start: " + (e.InnerException ?? e).Message); break; } } Console.WriteLine($"  {sn}: ok {(c == null ? -1 : 100.0 * c[1] / c[0]):f0} %, start now {went}, cool {q.Cool:f0}"); }
+        Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
+    }
+    static Dictionary<string, Action<Action<double, double, double>>> places; static readonly Dictionary<string, int> placed = new Dictionary<string, int>(); static readonly HashSet<string> bad = new HashSet<string>(); static LandView V;
+    // every place of the notebook is asked once a second, seen or not
+    static void Poke()
+    {
+        V ??= UnityEngine.Object.FindFirstObjectByType<LandView>(); places ??= (Dictionary<string, Action<Action<double, double, double>>>)typeof(NotebookView).GetMethod("Places", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { V });
+        foreach (var p in places) try { p.Value((x, y, z) => { placed.TryGetValue(p.Key, out int n); placed[p.Key] = n + 1; if (double.IsNaN(x + y + z) || x < -40 || x > V.Land.W + 60 || y < -5 || y > 120 || z < -60 || z > V.Land.H + 60) if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " at " + x + ", " + y + ", " + z); }); } catch (Exception e) { if (bad.Add(p.Key)) Console.WriteLine("PLACE " + p.Key + " throws " + e.Message); }
+    }
+    // why the scenes that never ran do not: how often Ok() holds, and what Start(true) says now (why: the scene's Why, when it has one)
+    static readonly Dictionary<string, int[]> okd = new Dictionary<string, int[]>(); static readonly BindingFlags ALL = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    static double fN, fFree, fIdle, fRole, lawns, yards; static int oN; static readonly Dictionary<string, int> states = new Dictionary<string, int>();
+    // the ring cells of the finished houses near the view: what rules them out
+    static void Rings(LandView v)
+    {
+        var L = v.Land; var q0 = v.Scenes[0]; var pl = typeof(ResidentScene).GetMethod("PlCell", ALL); int tot = 0, free = 0, shore = 0, flat = 0, good = 0, path = 0, obj = 0, bld = 0, hid = 0, homes = 0;
+        foreach (var b in v.Sites.List) if (b.T == "house" && b.Done)
+        {
+            homes++; Console.Write($"house {b.I},{b.J} h{L.Heights[L.Idx(b.I, b.J)]}: ");
+            for (int j = b.J - 1; j <= b.J + 2; j++) { for (int i = b.I - 1; i <= b.I + 2; i++) { int c = L.Idx(i, j); if (!L.Inb(i, j)) continue; char ch; bool f = true; foreach (var d in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (L.Inb(i + d.Item1, j + d.Item2) && L.Heights[L.Idx(i + d.Item1, j + d.Item2)] != L.Heights[c]) f = false;
+                if (L.Bld[c] != 0) { bld++; ch = 'B'; } else { tot++; if (v.Lands.Hidden(c)) { hid++; ch = '?'; } else if (L.Obj[c] != 0) { obj++; ch = 'o'; } else if (L.Path[c] != 0) { path++; ch = 'p'; } else if (!(bool)pl.Invoke(q0, new object[] { c })) ch = 'x'; else if (v.Folk.IsShore(c)) { shore++; ch = 's'; } else if (!f) { flat++; ch = '/'; } else { good++; ch = '.'; } } Console.Write(ch); } Console.Write(" "); }
+            Console.WriteLine();
+        }
+        Console.WriteLine($"rings of {homes} houses: {tot} cells, hidden {hid}, things {obj}, paths {path}, shore {shore}, not flat {flat}, good {good}");
+    }
+    static void Oks(LandView v)
+    {
+        oN++; var q0 = v.Scenes[0]; var lawn = typeof(ResidentScene).GetMethod("Lawn", ALL); int ci = (int)v.Tables.CamX, cj = (int)v.Tables.CamZ; fN += v.Folk.People.Count;
+        foreach (var f in v.Folk.People) { if (v.Folk.SceneFree(f)) fFree++; if (f.State == "idle") fIdle++; if (f.Role != null) fRole++; string st = f.State + "/" + f.Next; states.TryGetValue(st, out int sn); states[st] = sn + 1; }
+        for (int j = cj - 6; j <= cj + 6; j++) for (int i = ci - 6; i <= ci + 6; i++) if (v.Land.Inb(i, j) && (bool)lawn.Invoke(q0, new object[] { v.Land.Idx(i, j) })) lawns++;
+ foreach (var q in v.Scenes) { var m = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (m == null || m.ReturnType != typeof(bool)) continue; if (!okd.TryGetValue(q.GetType().Name, out var c)) okd[q.GetType().Name] = c = new int[4]; c[0]++; if ((bool)m.Invoke(q, null)) c[1]++; } }
+    static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
+    // a village of the middle of the game: 22 residents, the first workplaces and seven houses
+    static void Mid(LandView v)
+    {
+        var S = v.Sites; v.Folk.Spawn(22); int no = 0; string miss = ""; v.Lands.Open[1] = true; v.Lands.Found = true; for (int k = 0; k < 10; k++) Step(.05f);
+        foreach (var kind in "house lumber gather house quarry house sawmill fisher house farm store house market house pier bakery museum tools house teahouse".Split(' '))
+        {
+            S.Stock.Wood = S.Stock.Planks = S.Stock.Stone = S.Stock.Food = 300; if (kind == "bakery") foreach (var m in S.List) if (m.T == "mill" && m.Ruin) { m.Ruin = false; S.Finish(m); }
+            string why = S.LockReason(kind); if (why == "" && S.SuggestSpot(kind, out int i, out int j)) { var b = S.Place(i, j, kind); if (b != null) { S.Finish(b); if (kind == "house" && no % 3 == 0) b.Lvl = 2; no++; Step(.05f); continue; } } miss += kind + " (" + why + ") ";
+        }
+        S.Settle(); Console.WriteLine("mid: " + no + " built, not: " + miss);
+    }
+    static void Late(LandView v)
+    {
+        for (int k = 0; k < v.Lands.Open.Length; k++) v.Lands.Open[k] = true; v.Lands.Found = v.Lands.FoundC = v.Lands.FoundD = true; for (int k = 0; k < 40; k++) Step(.05f);
+        var S = v.Sites; int no = 0; var miss = new HashSet<string>(); if (v.Folk.People.Count < 30) v.Folk.Spawn(30 - v.Folk.People.Count);
+        void Rich() { S.Stock.Wood = S.Stock.Planks = S.Stock.Stone = S.Stock.Food = 900; }
+        foreach (var b in S.List.ToArray()) if (b.Ruin) { b.Ruin = false; S.Finish(b); }
+        for (int round = 0; round < 5; round++) foreach (var kind in Construction.Kinds.Keys.Concat(Construction.Designs.Keys)) { if (kind == "hall") continue; Rich(); string why = S.LockReason(kind); if (why == "" && !S.SuggestSpot(kind, out int i, out int j)) why = "no spot"; else if (why == "") { S.SuggestSpot(kind, out i, out j); var b = S.Place(i, j, kind); if (b != null) { S.Finish(b); no++; Step(.05f); continue; } why = "refused"; } miss.Add(kind + ": " + why); }
+        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); S.Settle(); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
+    }
+}

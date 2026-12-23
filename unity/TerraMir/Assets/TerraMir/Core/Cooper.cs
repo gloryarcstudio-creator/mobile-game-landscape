@@ -37,16 +37,16 @@ namespace TerraMir.Core
             var houses = sites.List.FindAll(b => b.T == "house" && b.Done && !lands.Hidden(land.Idx(b.I, b.J)) && Hyp(b.I + 1 - tx, b.J + 1 - tz) < 12);
             Sort(houses, (a, b) => Hyp(a.I + 1 - tx, a.J + 1 - tz) - Hyp(b.I + 1 - tx, b.J + 1 - tz));
             foreach (var b in houses)
-                for (int j = b.J - 1; j <= b.J + 2; j++)
-                    for (int i = b.I - 1; i <= b.I + 2; i++)
+                for (int j = b.J - HomeReach; j <= b.J + 1 + HomeReach; j++)
+                    for (int i = b.I - HomeReach; i <= b.I + 1 + HomeReach; i++)
                     {
                         if (!land.Inb(i, j)) continue;
-                        int c = land.Idx(i, j); if (cost.ContainsKey(c) || !sites.InRing(c, b) || !PlCell(c) || folk.IsShore(c) || Barrels.Exists(q => q.C == c) || !Seen(c, u[0], u[1])) continue;
+                        int c = land.Idx(i, j); if (cost.ContainsKey(c) || !ByHouse(c, b) || !PlCell(c) || folk.IsShore(c) || Barrels.Exists(q => q.C == c) || !Seen(c, u[0], u[1])) continue;
                         if (Array.Exists(DIRS, d => land.Inb(i + d[0], j + d[1]) && land.Heights[land.Idx(i + d[0], j + d[1])] != land.Heights[c])) continue;
                         double k = Hyp(i + .5 - px, j + .5 - pz);
                         for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(i + di, j + dj) && land.Obj[land.Idx(i + di, j + dj)] == Flora.T_TREE) k += 4;
                         for (int st = 1; st <= 3; st++) { int q = CellAt(i + .5 + u[0] * st, j + .5 + u[1] * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] == Flora.T_TREE) k += 3; }
-                        cost[c] = k + Crowd(i + .5, j + .5, 1.4) * 6 + Hyp(b.I + 1 - tx, b.J + 1 - tz); L.Add(c);
+                        cost[c] = k + Crowd(i + .5, j + .5, 1.4) * 6 + Hyp(b.I + 1 - tx, b.J + 1 - tz) + FromHouse(c, b) * 3; L.Add(c);
                     }
             Sort(L, (a, b) => cost[a] - cost[b]);
             for (int s = 0; s < Math.Min(12, L.Count); s++)

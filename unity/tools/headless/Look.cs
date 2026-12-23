@@ -1,0 +1,1 @@
+namespace TerraMir { public sealed class IslandLook : UnityEngine.MonoBehaviour { public bool Available => true; public bool IsEnhanced => true; public void SetEnhanced(bool on) { } public void Toggle() { } } }

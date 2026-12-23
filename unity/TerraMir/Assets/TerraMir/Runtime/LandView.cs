@@ -1040,6 +1040,7 @@ namespace TerraMir
                 CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24, Aspect = () => Camera.main != null ? Camera.main.aspect : 1.6,
                 Tan = () => Camera.main != null ? System.Math.Tan(Camera.main.fieldOfView * System.Math.PI / 360) : .2867
             });
+            bool Bulky(ResidentScene s) => s is RugBeating || s is ClothDyeing || s is Strongman;
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -1054,11 +1055,13 @@ namespace TerraMir
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
                 scene.BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
                                             || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5;
-                scene.Clod = Clods.Bit;
+                scene.Clod = Clods.Bit; scene.HomeReach = 4;   // step U670
                 scene.DogsNear = (x, z, r) => Dogs.List.FindAll(d => TerraMath.JsHypot(d.X - x, d.Z - z) < r).Count;
                 if (scene is YardScene yard)
                 {
-                    yard.YardFree = () => !Scenes.Exists(s => s != scene && s is YardScene && s.St != "off" && s.St != "left");
+// polOk, kraOk, slcOk: the rug, the dyeing and the strongman wait for one another (step U669: until then every yard scene waited
+                    // for all the others, and the hay meadow, which stays all the summer, kept eleven of them from ever starting)
+                    if (Bulky(scene)) yard.YardFree = () => !Scenes.Exists(s => s != scene && Bulky(s) && s.St != "off");
                     yard.BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r;
                     yard.BeastNear = (x, z) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < 6;
                 }

@@ -10,7 +10,7 @@ namespace TerraMir.Core
 {
     public abstract class YardScene : ResidentScene
     {
-        public Func<bool> YardFree;                    // no other yard scene is at work (null: yes)
+        public Func<bool> YardFree;                    // none of the scenes it waits for is at work (null: it waits for none)
         public Func<double, double, bool> BeastNear;   // the bear or a wild horse too near a point (null: none)
         public Func<double, double, double, bool> BearNear;      // the bear within a distance of a point (step U583; null: none)
         protected readonly List<Folk.Person> close = new List<Folk.Person>();
@@ -18,7 +18,7 @@ namespace TerraMir.Core
         protected YardScene(LandShape land, Lands lands, Construction sites, Folk folk, int seed) : base(land, lands, sites, folk, seed) { }
 
         protected override double Patience => 70;
-        public virtual bool Ok() => EveNow < .7 && !(Wet > .15) && CamDist() < 44 && (YardFree == null || YardFree());   // orkOk and none of the others
+        public virtual bool Ok() => EveNow < .7 && !(Wet > .15) && CamDist() < 44 && (YardFree == null || YardFree());   // orkOk, and for three of them (polOk, kraOk, slcOk) none of the other two
 
         // knW: a point of the frame, x across, z away from the camera
         protected static double[] KnW(double lx, double lz, double cx, double cz, double ry) { double c = Math.Cos(ry), s = Math.Sin(ry); return new[] { cx + lx * c + lz * s, cz - lx * s + lz * c }; }

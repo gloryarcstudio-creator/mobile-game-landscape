@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>TerraMir.Core</AssemblyName><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0169;CS0414;CS0219</NoWarn><Optimize>true</Optimize></PropertyGroup>
+  <ItemGroup><Compile Include="../../../TerraMir/Assets/TerraMir/Core/**/*.cs" /></ItemGroup>
+</Project>
