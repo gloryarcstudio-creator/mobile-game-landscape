@@ -957,6 +957,9 @@ namespace TerraMir
             Scenes.Add(new WreathMakers(Land, Lands, Sites, Folk));   // step U593
             Scenes.Add(new HatChase(Land, Lands, Sites, Folk));   // step U594
             Scenes.Add(new FarmMilking(Land, Lands, Sites, Folk, Cows, Flock));   // step U595
+            Scenes.Add(new ShepherdHorn(Land, Lands, Sites, Folk, Flock));   // step U596
+            Scenes.Add(new Badminton(Land, Lands, Sites, Folk));   // step U597
+            Scenes.Add(new PramWalk(Land, Lands, Sites, Folk));   // step U598
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

@@ -41,7 +41,7 @@ namespace TerraMir.Core
                 for (int i = (int)Math.Floor(tx) - 8; i <= (int)Math.Floor(tx) + 8; i++)
                 {
                     if (!land.Inb(i, j)) continue;
-                    int c = land.Idx(i, j); double k = Hyp(i + .5 - tx, j + .5 - tz); if (k > 7.5 || !PlCell(c) || folk.IsShore(c)) continue;
+                    int c = land.Idx(i, j); double k = Hyp(i + .5 - tx, j + .5 - tz); if (k > 7.5 || !PlCell(c) || folk.IsShore(c) || SceneNear != null && SceneNear(i + .5, j + .5, 2)) continue;
                     if (Array.Exists(DIRS, q => !land.Inb(i + q[0], j + q[1]) || land.Heights[land.Idx(i + q[0], j + q[1])] != land.Heights[c]) || !Seen(c, u[0], u[1])) continue;
                     for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { if (!land.Inb(i + di, j + dj)) continue; int n = land.Idx(i + di, j + dj); if (land.Obj[n] == Flora.T_TREE || land.Bld[n] != 0) k += 3; }
                     L.Add(new[] { k, c });
