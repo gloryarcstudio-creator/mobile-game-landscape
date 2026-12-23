@@ -56,14 +56,21 @@ namespace TerraMir.Core
         public static void Shape(List<float> c, int s, double share, int plain, List<float> into, List<int> tri, int tile = -1)
         {
             int n = c.Count / s / 3 * 3; var p = new float[n * 3]; for (int k = 0; k < n; k++) for (int q = 0; q < 3; q++) p[k * 3 + q] = c[k * s + q];
-            var rest = new List<float>(c.Count); double[] o = new double[3], x = new double[3], y = new double[3], z = new double[3]; List<float> pos = null, nor = null; List<int> own = null;
+            var rest = new List<float>(c.Count); double[] o = new double[3], x = new double[3], y = new double[3], z = new double[3]; var boxes = new List<double[][]>(); var paint = new List<int>();
             for (int k = 0; k < n;)
             {
                 bool box = Rounding.Box(p, k, o, x, y, z) && Rounding.Least(x, y, z) >= Rounding.LEAST; if (box && plain >= 0) for (int q = 0; q < Rounding.CORNERS && box; q++) box = c[(k + q) * s + plain] == 0;
                 if (!box) { for (int q = k * s; q < (k + 3) * s; q++) rest.Add(c[q]); k += 3; continue; }
-                if (pos == null) { pos = new List<float>(); nor = new List<float>(); own = new List<int>(); } pos.Clear(); nor.Clear(); own.Clear(); Rounding.Make(o, x, y, z, share, false, pos, nor, own); int at = into.Count / s; foreach (int q in own) tri.Add(at + q);
-                for (int q = 0; q < pos.Count; q += 3) { into.Add(pos[q]); into.Add(pos[q + 1]); into.Add(pos[q + 2]); into.Add(nor[q]); into.Add(nor[q + 1]); into.Add(nor[q + 2]); for (int i = 6; i < s; i++) into.Add(c[k * s + i]); }
-                k += Rounding.CORNERS;
+                boxes.Add(new[] { o, x, y, z }); paint.Add(k); o = new double[3]; x = new double[3]; y = new double[3]; z = new double[3]; k += Rounding.CORNERS;
+            }
+            if (boxes.Count > 0)
+            {
+                if (share >= Rounding.LIVING) Rounding.Stand(boxes, share); var pos = new List<float>(); var nor = new List<float>(); var own = new List<int>();
+                for (int k = 0; k < boxes.Count; k++)
+                {
+                    pos.Clear(); nor.Clear(); own.Clear(); var b = boxes[k]; Rounding.Make(b[0], b[1], b[2], b[3], share, false, pos, nor, own); int at = into.Count / s; foreach (int q in own) tri.Add(at + q);
+                    for (int q = 0; q < pos.Count; q += 3) { into.Add(pos[q]); into.Add(pos[q + 1]); into.Add(pos[q + 2]); into.Add(nor[q]); into.Add(nor[q + 1]); into.Add(nor[q + 2]); for (int i = 6; i < s; i++) into.Add(c[paint[k] * s + i]); }
+                }
             }
             if (rest.Count == 0) return; Refine(rest, s, LEAST, tile); Join(rest, s, into, tri);
         }

@@ -9,8 +9,17 @@ namespace TerraMir.Core
     public static class Rounding
     {
         public const int CORNERS = 36;                                          // of a box, three to a triangle
-        public const double LIVING = .62, STRIPED = .34, MADE = .3, LARGE = .045, LEAST = .007, MOST = .05;     // how much of half the shortest side goes into the bevel: animals, a piglet with its stripes laid on the sides, things; a side from which on it has two steps;
-                                                                                                 // a side under which nothing is done; the widest bevel
+        public const double LIVING = .62, STRIPED = .34, MADE = .3, LARGE = .045, LEAST = .007, MOST = .05, BULK = .07;     // how much of half the shortest side goes into the bevel: animals, a piglet with its stripes laid on the sides, things; a side from which on it has two steps;
+                                                                                                 // a side under which nothing is done; the widest bevel of a thing and of an animal
+
+        // which of the scenes' models are animals (step U729): the rest of them are things
+        static readonly HashSet<string> ALIVE = new HashSet<string> { "rs_bis_", "rs_zbk_", "rs_crn_", "rs_gs_", "rs_hrs_", "rs_elk_", "rs_ml_mole", "rs_sl_", "rs_egl_", "rs_sbk_dog", "rs_sbk_tail", "rs_osl_body", "rs_osl_head", "rs_osl_leg", "rs_osl_tail", "rs_ls_chick",
+            "rs_bh_horse", "rs_bh_leg", "rs_pg_horse", "rs_pg_rook", "rs_pik_body", "rs_pik_tail", "rs_pik_fry", "rs_fks_dove", "rs_fks_wing", "rs_og_parrot" };
+        public static double Share(string type, bool animals)
+        {
+            if (!animals) return MADE; if (type == "boar_pig") return STRIPED; if (!type.StartsWith("rs_", StringComparison.Ordinal) && !type.StartsWith("kb_", StringComparison.Ordinal)) return LIVING;
+            foreach (var a in ALIVE) if (type.StartsWith(a, StringComparison.Ordinal)) return LIVING; return MADE;
+        }
 
         // p: nine numbers a triangle. Whether the CORNERS corners from k on are a box; o: its middle, a, b, c: halves of its sides
         public static bool Box(float[] p, int k, double[] o, double[] a, double[] b, double[] c)
@@ -36,6 +45,25 @@ namespace TerraMir.Core
             return true;
         }
 
+        // how far the edges of a box are drawn in
+        public static double Bevel(double[] a, double[] b, double[] c, double share) => Math.Min(share >= LIVING ? BULK : MOST, Least(a, b, c) * .5 * share);
+
+        // The legs of an animal end where its body's edge was before that was rounded: those of the boxes (o, a, b, c each) that stand upright under a larger one grow up into it.
+        public static void Stand(List<double[][]> boxes, double share)
+        {
+            double Up(double[][] q) => Math.Abs(q[1][1]) + Math.Abs(q[2][1]) + Math.Abs(q[3][1]); double Wide(double[][] q, int i) => Math.Abs(q[1][i]) + Math.Abs(q[2][i]) + Math.Abs(q[3][i]);
+            foreach (var leg in boxes)
+            {
+                double h = Up(leg), w = Wide(leg, 0), d = Wide(leg, 2), top = leg[0][1] + h, to = top; if (h < 1.2 * Math.Max(w, d)) continue;
+                foreach (var body in boxes)
+                {
+                    double H = Up(body), W = Wide(body, 0), D = Wide(body, 2), foot = body[0][1] - H, r = Bevel(body[1], body[2], body[3], share); if (body == leg || W * H * D < 2 * w * h * d || Math.Abs(leg[0][0] - body[0][0]) > W || Math.Abs(leg[0][2] - body[0][2]) > D) continue;
+                    if (top > foot - .04 && top < foot + r * .8) to = Math.Max(to, foot + r * .8);
+                }
+                if (to <= top) continue; int tall = 1; for (int i = 2; i < 4; i++) if (Math.Abs(leg[i][1]) > Math.Abs(leg[tall][1])) tall = i; double more = (to - top) * .5, l = leg[tall][1]; for (int i = 0; i < 3; i++) { double step = leg[tall][i] / Math.Abs(l) * more; leg[tall][i] += step; leg[0][i] += l > 0 ? step : -step; }
+            }
+        }
+
         // the shortest side
         public static double Least(double[] a, double[] b, double[] c) => 2 * Math.Sqrt(Math.Min(Dot(a, a), Math.Min(Dot(b, b), Dot(c, c))));
         static double Dot(double[] a, double[] b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -43,7 +71,7 @@ namespace TerraMir.Core
         // the box with round edges: where its corners are, which way the light meets them, and its triangles; turn: the triangles go the other way round
         public static void Make(double[] o, double[] a, double[] b, double[] c, double share, bool turn, List<float> pos, List<float> nor, List<int> tri)
         {
-            double A = Math.Sqrt(Dot(a, a)), B = Math.Sqrt(Dot(b, b)), C = Math.Sqrt(Dot(c, c)), least = Math.Min(A, Math.Min(B, C)), r = Math.Min(MOST, least * share); bool fine = least * 2 >= LARGE;
+            double A = Math.Sqrt(Dot(a, a)), B = Math.Sqrt(Dot(b, b)), C = Math.Sqrt(Dot(c, c)), least = Math.Min(A, Math.Min(B, C)), r = Bevel(a, b, c, share); bool fine = least * 2 >= LARGE;
             var ax = new[] { a, b, c }; var h = new[] { A, B, C }; int first = pos.Count / 3; bool right = Dot(Cross(a, b), c) > 0;
             for (int f = 0; f < 6; f++)                                         // the faces: along axis n, on the side s
             {

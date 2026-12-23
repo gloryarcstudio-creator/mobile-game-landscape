@@ -14,6 +14,7 @@ namespace TerraMir
         public static SightTouch Touch;                        // step U721: looks for what is under the finger, or goes with it; null on all other frames
         public static FlameView Flames;                       // step U724: draws the flames in place of their meshes, or null
         public static SmokeView Puffs;                       // step U725: the same for smoke, steam, dust, ink and spray (Core/Hazes.cs)
+        public static DropletView Drops;                     // step U729: the same for drops of water and glints (Core/Droplets.cs)
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
@@ -65,6 +66,7 @@ namespace TerraMir
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
+            if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, n, props, cast, receive);
         }
 
@@ -75,6 +77,7 @@ namespace TerraMir
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < at.Count; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Puffs.Add(at[k]); return; }
+            if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Drops.Add(at[k]); return; }
             Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
         }
 
@@ -88,6 +91,7 @@ namespace TerraMir
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
+            if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
         }
     }

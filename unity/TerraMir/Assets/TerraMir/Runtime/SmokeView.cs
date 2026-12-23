@@ -51,9 +51,10 @@ namespace TerraMir
         }
 
         // how far a ball stretched by m reaches along a direction
-        float Reach(in Matrix4x4 m, Vector3 to)
+        float Reach(in Matrix4x4 m, Vector3 to) => Reach(m, to, look.Half);
+        internal static float Reach(in Matrix4x4 m, Vector3 to, Vector3 half)
         {
-            float x = Vector3.Dot(m.GetColumn(0), to) * look.Half.x, y = Vector3.Dot(m.GetColumn(1), to) * look.Half.y, z = Vector3.Dot(m.GetColumn(2), to) * look.Half.z; return Mathf.Sqrt(x * x + y * y + z * z);
+            float x = Vector3.Dot(m.GetColumn(0), to) * half.x, y = Vector3.Dot(m.GetColumn(1), to) * half.y, z = Vector3.Dot(m.GetColumn(2), to) * half.z; return Mathf.Sqrt(x * x + y * y + z * z);
         }
 
         public void DrawSoft()

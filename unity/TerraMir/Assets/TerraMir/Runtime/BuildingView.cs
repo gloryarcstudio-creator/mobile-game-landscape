@@ -48,7 +48,7 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) SiteView.Clad(go.GetComponent<MeshFilter>().sharedMesh, gamma);
+                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Clad(own, gamma); Round(own); }
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
@@ -84,7 +84,6 @@ namespace TerraMir
         // steps U727 and U728: the boxes of a model get round edges and its balls more faces (Core/Curves). Living: the models read now are animals, whose edges are rounder
         internal static bool Living;
         static readonly List<float> loose = new List<float>(), joined = new List<float>(); static readonly List<int> ends = new List<int>();
-        static double Share(string type) => !Living || type.StartsWith("rs_") || type.StartsWith("kb_") ? Rounding.MADE : type == "boar_pig" ? Rounding.STRIPED : Rounding.LIVING;
         static void Round(double share, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
         {
             loose.Clear(); foreach (int k in tri) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); }
@@ -124,7 +123,7 @@ namespace TerraMir
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
-            if (Soft && most == double.MaxValue && !decor) Round(Share(b.Type), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
+            if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
             if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;

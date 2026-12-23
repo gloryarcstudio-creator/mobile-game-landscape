@@ -78,10 +78,29 @@ namespace TerraMir
             petal = new Mesh { name = "Petal" };
             petal.vertices = new[] { new Vector3(-.1f, -.065f, 0), new Vector3(.1f, -.065f, 0), new Vector3(-.1f, .065f, 0), new Vector3(.1f, .065f, 0) };
             petal.triangles = new[] { 0, 2, 1, 1, 2, 3, 0, 1, 2, 1, 3, 2 };
+            if (View.Land.ArtRevision >= 455) Leaf(petal);
             petal.RecalculateBounds();
             petalMats = new Material[Petals.Cols.Length];
             for (int q = 0; q < Petals.Cols.Length; q++) { petalMats[q] = new Material(unlit) { enableInstancing = true }; petalMats[q].SetVector(ColorId, Lin(Petals.Cols[q])); }
             Folk.PartyBegan += Burst;
+        }
+
+        // step U729: a petal has the shape of one, a little hollow, seen from both sides
+        static void Leaf(Mesh m)
+        {
+            const int N = 12; var v = new Vector3[N + 1]; var t = new int[N * 6]; v[0] = new Vector3(.01f, 0, .018f);
+            for (int k = 0; k < N; k++)
+            {
+                float a = k * 2 * Mathf.PI / N, x = Mathf.Cos(a), y = Mathf.Sin(a), wide = .068f * (1 - .45f * Mathf.Max(0, -x)), notch = k == 0 ? .82f : 1; v[k + 1] = new Vector3(x * .095f * notch, y * wide, .01f * x * x);
+                int b = k + 1, c = (k + 1) % N + 1, q = k * 6; t[q] = 0; t[q + 1] = b; t[q + 2] = c; t[q + 3] = 0; t[q + 4] = c; t[q + 5] = b;
+            }
+            m.Clear(); m.vertices = v; m.triangles = t;
+        }
+
+        // what flies right before the camera would cover half the screen: it grows smaller there (step U729)
+        float Near(Vector3 at)
+        {
+            var cam = Camera.main; if (cam == null || View.Land.ArtRevision < 455) return 1; float far = (float)View.Tables.CamDist; return Mathf.Clamp01((Vector3.Distance(cam.transform.position, at) / Mathf.Max(1, far) - .2f) / .5f);
         }
 
         // updateFest: the petals move, then each is drawn where it flies, turned by
@@ -100,7 +119,7 @@ namespace TerraMir
                     double x = q.X + TerraMath.Wdx(q.X, q.Z), z = q.Z + TerraMath.Wdz(q.X, q.Z);
                     float a = (float)((t * q.Sp + q.Ph) * Mathf.Rad2Deg), b = (float)((q.Ph + t * .7) * Mathf.Rad2Deg), c = (float)(t * q.Sp * .6 * Mathf.Rad2Deg);
                     var rot = Quaternion.AngleAxis(-a, Vector3.right) * Quaternion.AngleAxis(-b, Vector3.up) * Quaternion.AngleAxis(c, Vector3.forward);
-                    petalM[n++] = Matrix4x4.TRS(LandView.ToWorld(x, q.Y, z), rot, Vector3.one * (float)System.Math.Max(Petals.Scale(q), .001));
+                    var at = LandView.ToWorld(x, q.Y, z); petalM[n++] = Matrix4x4.TRS(at, rot, Vector3.one * Mathf.Max((float)Petals.Scale(q) * Near(at), .001f));
                 }
                 if (n > 0) Draws.Instanced(petal, 0, petalMats[col], petalM, n, null, ShadowCastingMode.Off, false);
             }
@@ -141,7 +160,7 @@ namespace TerraMir
                     float gy = (float)land.StandY(p.X, p.Z) + .02f;
                     if (p.Y < gy) { p.Y = gy; p.VX = p.VZ = 0; p.RS = 0; }
                     if (p.T <= 0) continue;
-                    paperM[n++] = Matrix4x4.TRS(LandView.ToWorld(p.X, p.Y, p.Z), Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Min(1, p.T * 2));
+                    var at = LandView.ToWorld(p.X, p.Y, p.Z); paperM[n++] = Matrix4x4.TRS(at, Quaternion.Euler(p.R * Mathf.Rad2Deg, p.R * .7f * Mathf.Rad2Deg, 0), Vector3.one * Mathf.Max(Mathf.Min(1, p.T * 2) * Near(at), .001f));
                 }
                 if (n > 0) Draws.Instanced(paper, 0, paperMats[col], paperM, n, null, ShadowCastingMode.Off, false);
             }

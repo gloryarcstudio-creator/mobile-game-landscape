@@ -83,7 +83,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) Clad(m, gamma);
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Clad(m, gamma); BuildingView.Round(m); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) Clad(blades, gamma);
                 clads = true;
             }
