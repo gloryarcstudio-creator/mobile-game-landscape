@@ -149,6 +149,11 @@ namespace TerraMir.Core
                 var G = kids.HsG; int i = G == null ? -1 : G.Team.IndexOf(h);
                 return i < 0 ? "играет в прятки" : i == 0 ? (G.Ph == "count" ? "считает до десяти, водит в прятках" : "водит в прятках, ищет друзей") : i < G.St.Count && G.St[i] == "hid" ? "прячется" : "играет в прятки";
             }
+            if (h.Pk == Kids.PK_SCHOOL && kids.School != null)
+            {
+                if (h.St == "walk" && h.Next == "play") return kids.School.Lesson ? "спешит на урок в школу" : "идёт в школу";
+                if (h.St == "play") return h.SchIn ? "на уроке в школе" : !kids.School.Time ? "уроки кончились, идёт со школьного двора" : kids.School.Lesson ? "бежит в класс, звенит звонок" : "бегает по школьному двору на переменке";
+            }
             if (h.St == "play" && h.Pk == Kids.PK_HUT) return kids.HUT.Exists(q => q.C == h.Play && q.G >= 1) ? "сидит в шалаше" : "строит шалаш";
             if (h.St == "play") return PLAY.TryGetValue(h.Pk, out string s) ? s : "играет";
             if (h.St == "fest")                              // festHall72: at the nearer of the two

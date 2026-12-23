@@ -55,6 +55,7 @@ namespace TerraMir
             void Sky(Action<double, double, double> see, Vector3 p) => see(p.x, p.y, -p.z);
             return new Dictionary<string, Action<Action<double, double, double>>>
             {
+                ["school"] = see => { var s = v.School; if (s.Recess >= 1 && s.At != null) see(s.At[0] - .15, s.At[1] + .3, s.At[2] + 1.42); },   // schYardPos (step U648)
                 ["boats"] = see => { foreach (var b in v.Rowing.B) if (b.St != "none" && b.G > .9 && b.Rk > .9) see(WX(b.X, b.Z), water + .2, WZ(b.X, b.Z)); },
                 ["brf368"] = see => { var b = v.BrookBear; if (b.Shown) see(b.X, b.Y, b.Z); },
                 ["rdn357"] = see => { var b = v.BrookSpring; if (b.C != null) see(b.C[0], b.Y, b.C[1]); },

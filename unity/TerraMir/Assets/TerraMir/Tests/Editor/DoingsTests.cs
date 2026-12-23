@@ -10,7 +10,7 @@ namespace TerraMir.Tests
 {
     public class DoingsTests
     {
-        static readonly string[] NOBODY = { "Butterflies", "Dandelions", "FallingStars", "FarmGeese", "Fireflies", "JamPot", "PondMist", "PondPike", "RainPuddles", "RopeSwings", "WaterStars", "WindDecor" };   // no resident of their own
+        static readonly string[] NOBODY = { "Butterflies", "Dandelions", "FallingStars", "FarmGeese", "Fireflies", "JamPot", "PondMist", "PondPike", "RainPuddles", "RopeSwings", "School", "WaterStars", "WindDecor" };   // no resident of their own
         static readonly string[] STAGED = { "Laundry", "FarmMilking", "HatChase", "YokeCarrier" };   // told by their stages
 
         [Test]
@@ -28,7 +28,7 @@ namespace TerraMir.Tests
         {
             var bad = new List<string>();
             foreach (var f in typeof(Kids).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral && f.Name.StartsWith("PK_")))
-                if (f.Name != "PK_HIDE" && f.Name != "PK_HUT" && !Doings.PLAY.ContainsKey((int)f.GetRawConstantValue())) bad.Add(f.Name);
+                if (f.Name != "PK_HIDE" && f.Name != "PK_HUT" && f.Name != "PK_SCHOOL" && !Doings.PLAY.ContainsKey((int)f.GetRawConstantValue())) bad.Add(f.Name);
             Assert.IsEmpty(string.Join(" ", bad));
         }
 
@@ -68,6 +68,9 @@ namespace TerraMir.Tests
             var r = new SceneRig(); var d = new Doings(r.land, r.sites, r.folk, null);
             Assert.AreEqual("Тёма лепит куличики в песочнице. Дети растут в домах второго и третьего уровня", d.Of(new Kids.Kid { K = 0, St = "play", Pk = 27 }));
             Assert.AreEqual("бежит домой", d.Kid(new Kids.Kid { St = "walk", Next = "in" })); Assert.AreEqual("играет у дома", d.Kid(new Kids.Kid()));
+            var kids = new Kids(r.folk, r.land, r.lands, r.sites); kids.School = new School(r.land, r.lands, r.sites, r.folk, kids) { Now = 40 }; d = new Doings(r.land, r.sites, r.folk, kids);   // step U648
+            var h = new Kids.Kid { St = "play", Pk = Kids.PK_SCHOOL }; Assert.AreEqual("бегает по школьному двору на переменке", d.Kid(h)); kids.School.Now = 10; h.SchIn = true; Assert.AreEqual("на уроке в школе", d.Kid(h));
+            h.SchIn = false; kids.School.Now = 160; Assert.AreEqual("уроки кончились, идёт со школьного двора", d.Kid(h));
             Assert.AreEqual("Пёс Дружок сидит у будки и виляет хвостом", d.Of(new Dog())); Assert.AreEqual("Пёс Шарик спит у своей будки", d.Of(new Dog { K = 1, St = "sleep" }));
         }
     }

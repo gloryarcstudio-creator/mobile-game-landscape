@@ -185,13 +185,13 @@ namespace TerraMir
             }
 
             // updateSchool: the birch's crown beside the finished school, summer green (baked into sch_crown), and the bell on
-            // its post, which keeps still: in the always-summer valley the children are on holiday (step U90)
+            // its post, which swings when the lessons and the breaks begin (steps U90 and U648)
             var sb = sites.List.Find(x => x.T == "school" && x.Done && !x.Ruin);
             if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && meshes.TryGetValue("sch_crown", out var crownM) && meshes.TryGetValue("sch_bell", out var bellM))
             {
                 var so = Evening.Origin(land, sb.I, sb.J);
                 Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-                Draws.One(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(bellM, Matrix4x4.TRS(LandView.ToWorld(so[0] + .66, so[1] + .955, so[2] + .55), Quaternion.AngleAxis(-(float)(View.School != null ? View.School.Swing : 0) * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
 
             UpdateDock(dt);

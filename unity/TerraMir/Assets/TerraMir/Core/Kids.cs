@@ -49,6 +49,8 @@ namespace TerraMir.Core
         public BalloonSeller Seller;                     // null: none
         public const int PK_LUZ = 1044;                  // h.pk 'luz': jumping in the puddles the rain has left (step U621)
         public RainPuddles Rainy;                        // null: none
+        public const int PK_SCHOOL = 1045;               // h.pk 'school': at the school (step U648)
+        public School School;                            // null: nobody goes there
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -115,6 +117,7 @@ namespace TerraMir.Core
             public BalloonSeller.Balloon Bln;            // h.bln: the balloon it carries (step U612)
             public int LuzK = -1;                        // h.luzK: the last jump that has splashed (step U621)
             public bool BlnG; public double BlnU;        // h.blnG, h.blnU: it has got one from the seller, how long after it came
+            public bool SchIn, SchE, SchX; public double SchOut;   // h.schIn: in the classroom; h.schE, schX: has come into the yard, may leave it; h.schOut: how long the day is over (step U648)
             public string St = "home", Next = "";
             public List<int> Path;
         }
@@ -976,8 +979,16 @@ namespace TerraMir.Core
         // kidTryPlay(h): the puddles six times in ten (the school, the maypole and the ice before them are not ported or
         // wintry), soap bubbles three times in ten (step U102; the winter games between never start), then a playground
         // decoration with room (the other named games come in the next steps)
+        // kidSchool (step U648)
+        bool GoSchool(Kid h)
+        {
+            var S = School.House(); if (S == null) return false; var gates = School.Gates(S); if (!Go(h, gates.Contains, "play", 60)) return false;
+            h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_SCHOOL; h.SchIn = h.SchE = h.SchX = false; return true;
+        }
+
         bool TryPlay(Kid h)
         {
+            if (School != null && School.Time && R() < .75 && GoSchool(h)) return true;
             if (Puddles != null && Puddles.List.Count > 0 && R() < .6 && Puddle(h)) return true;
             if (Bubbles != null && R() < .3 && Bubble(h)) return true;
             if (Hops != null && R() < .3 && Hop(h)) return true;   // step U103
@@ -1119,6 +1130,7 @@ namespace TerraMir.Core
                 hop = .075 * Math.Pow(Math.Max(0, -Math.Cos(rph)), 3);
                 return;
             }
+            if (h.Pk == PK_SCHOOL && School != null) { School.Pose(h, t, pdt, out lift, out hop); return; }   // step U648
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
             if (h.Pk == PK_ORGAN && Grinder != null) { Grinder.Dance(h.Slot, t - h.T0, t, cx, cz, out h.X, out h.Z, out h.Rot, out hop); return; }   // step U578
             if (h.Pk == PK_BALLOON && Seller != null) { Seller.Pose(h, t, cx, cz, out hop); return; }   // step U612
@@ -1335,12 +1347,21 @@ namespace TerraMir.Core
         }
 
         static int Lvl(Building b) => b.Lvl > 0 ? b.Lvl : 1;
+        // whoever leaves the school from inside it, or from where no step leads on, starts from its cell at the yard's edge
+        void LeaveSchool(Kid h)
+        {
+            int c = CellAt(h.X, h.Z), ci = c % land.W, cj = c / land.W; bool stuck = land.Bld[c] != 0;
+            for (int k = 0; k < 4 && stuck; k++) { int i = ci + (k == 0 ? 1 : k == 1 ? -1 : 0), j = cj + (k == 2 ? 1 : k == 3 ? -1 : 0); if (land.Inb(i, j) && folk.CanStep(c, land.Idx(i, j))) stuck = false; }
+            if (h.Grow < .5 || stuck) { h.X = h.Play % land.W + .5; h.Z = h.Play / land.W + .5; }
+            h.SchIn = false;
+        }
+
         public int WithHome() { int k = 0; foreach (var h in List) if (h.B != null) k++; return k; }
 
         // updateKids(dt, t)
         public void Update(double dt, double t)
         {
-            Now = t;
+            Now = t; if (School != null) School.Now = t;
             if ((kidT -= dt) <= 0)
             {
                 kidT = 2.5;
@@ -1364,7 +1385,7 @@ namespace TerraMir.Core
                 if ((h.Think -= dt) <= 0)
                 {
                     h.Think = .8 + R() * .6;
-                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in")) { h.Play = -1; if (!Go(h, Door(h), "in", 40)) h.St = "in"; }
+                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in") && !(h.St == "play" && h.Pk == PK_SCHOOL && EveNow() < .7)) { h.Play = -1; if (!Go(h, Door(h), "in", h.Pk == PK_SCHOOL ? 64 : 40)) h.St = "in"; }
                     else if (!wantIn && h.St == "in" && h.Grow <= .01 && R() < .35)
                     {
                         var p = Land(CellAt(b.I + 1, b.J + 2.15), b) ? new double[] { b.I + 1, b.J + 2.15 } : Spot(b);
@@ -1374,7 +1395,7 @@ namespace TerraMir.Core
                             var q = Spot(b); h.Tx = q != null ? q[0] : h.X; h.Tz = q != null ? q[1] : h.Z; h.Wait = 0;
                         }
                     }
-                    else if (fest && !wantIn && (h.St == "home" || h.St == "play") && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
+                    else if (fest && !wantIn && (h.St == "home" || h.St == "play" && h.Pk != PK_SCHOOL) && !h.Fested) { h.Fested = true; h.Play = -1; Go(h, Fest(), "fest", 30); }
                 }
                 double hop = 0, lift = double.NaN; h.Tilt = 0;
                 if (h.St == "walk")
@@ -1420,7 +1441,8 @@ namespace TerraMir.Core
                 else if (h.St == "play")
                 {
                     h.Pt -= dt;
-                    bool ok = h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7
+                    bool ok = h.Pk == PK_SCHOOL ? School != null && School.Stay(h, dt)
+                            : h.Pk == PK_PUDDLE ? Puddles != null && Puddles.At(h.Play) > .2 && EveNow() < .7
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LEAP ? LfStay(h, t)
@@ -1464,7 +1486,11 @@ namespace TerraMir.Core
                             : h.Pk == PK_CREAM ? folk.CreamOk() && h.Cart >= 0 && land.Obj[h.Cart] == Folk.T_ICECART && folk.People.Exists(p => p.Rest && p.Icv == 1 && p.RestC == h.Cart)
                             : h.Pk == PK_BUBBLE || h.Pk == PK_HOP ? EveNow() < .65 && !(Rain != null && Rain(.4)) && Hgt(h.Play) >= 2 && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : PlayKind(h.Play) == h.Pk;
-                    if (!ok || h.Pt <= 0) { h.Play = -1; if (!Go(h, Near(h), "home", 40)) { h.Ok = false; continue; } }
+                    if (!ok || h.Pt <= 0)
+                    {
+                        if (h.Pk == PK_SCHOOL && h.Play >= 0) LeaveSchool(h);   // step U648
+                        h.Play = -1; if (!Go(h, Near(h), "home", h.Pk == PK_SCHOOL ? 64 : 40)) { h.Ok = false; continue; }
+                    }
                     else { pdt = dt; Pose(h, t, out lift, out hop); pdt = .05; }
                 }
                 else if (h.St == "fest")
@@ -1484,11 +1510,13 @@ namespace TerraMir.Core
                     }
                     else h.Grow = Math.Max(0, h.Grow - dt * 2.5);
                 }
-                if (h.St != "in") h.Grow = Math.Min(1, h.Grow + dt * 2);
+                if (h.St == "play" && h.Pk == PK_SCHOOL && h.SchIn) h.Grow = Math.Max(0, h.Grow - dt * 2.5);   // in the classroom
+                else if (h.St != "in") h.Grow = Math.Min(1, h.Grow + dt * 2);
                 if (h.Grow <= .01) continue;
-                if (h.St == "play") { int pi = h.Play % land.W, pj = h.Play / land.W; h.Wx = TerraMath.Wdx(pi + .5, pj + .5); h.Wz = TerraMath.Wdz(pi + .5, pj + .5); }
+                bool yard = h.St == "play" && h.Pk == PK_SCHOOL;
+                if (h.St == "play" && !yard) { int pi = h.Play % land.W, pj = h.Play / land.W; h.Wx = TerraMath.Wdx(pi + .5, pj + .5); h.Wz = TerraMath.Wdz(pi + .5, pj + .5); }
                 else { h.Wx = TerraMath.Wdx(h.X, h.Z); h.Wz = TerraMath.Wdz(h.X, h.Z); }
-                h.Gy = land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
+                h.Gy = yard && !double.IsNaN(lift) ? lift : land.StandY(h.X, h.Z); h.Y = (double.IsNaN(lift) ? h.Gy : lift) + hop; h.Shown = true;
             }
             UpdateSeesaws(dt, t);
             Rides?.Update(dt, this);   // updateRockHorses, updateSwingBoats: after the children, as in the prototype's frame

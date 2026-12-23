@@ -1,8 +1,8 @@
 // Checks the school of step U90 against the prototype's B.school, lockReason, placeCheck (with schYard and schYardUse),
 // the big place's clearing and finishBuilding: a house of the second level and 16 residents first; every 4×4 place
 // in the start world where the prototype allows it, and the two where only the yard is missing (golden); its yard
-// cleared of trees along with the place; a festival, a toast, 3 comfort and its panel line when it opens. In the
-// always-summer valley the children are on holiday, so no lessons run.
+// cleared of trees along with the place; a festival, a toast, 3 comfort and its panel line when it opens. Since step U648 the
+// lessons run in this valley's endless summer too, so the texts no longer name the seasons (the lessons: LessonsTests).
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -115,7 +115,7 @@ namespace TerraMir.Tests
             CollectionAssert.Contains(toasts, Construction.SCHOOL_OPEN);
             Assert.AreEqual(12, folk.FestT, 1e-9, "startFest(12)");
             Assert.AreEqual(before + 3, sites.Comfort());
-            Assert.AreEqual("Дети ходят сюда на уроки весной, осенью и зимой, летом у них каникулы. Школа добавляет 3 уюта", sites.Info(b));
+            Assert.AreEqual("Днём дети ходят сюда на уроки, а по звонку выбегают на перемену. Школа добавляет 3 уюта", sites.Info(b));
             Assert.AreEqual("Уже построено", sites.LockReason("school"));
         }
     }

@@ -15,7 +15,7 @@ NOT_HERE = set('''geese floe snowdrop mole srl318 lnk287 kls276 hock255 pozem251
 eggs197 roof195 herb193 firstsnow192 window190 harvest173 nbox164 sow160 plough159 dig154 saw152 brush147 icecut143 bake138 leafsmoke135 glide134 umbrella127 lime124 ermine123
 frost112 rake109 epiph107 breath105 roofsnow101 shear100 rug99 sweep94 blizzard88 croc83 tumble80 turtle79 cabbage pile fair apple cobweb ski sleigh maslen snowman sled icefish
 banya aurora carol icicle angel shovel parrot lizard eagle ptarmigan camel ibex monkey reindeer flamingo marmot climber morpho jerboa seal sloth dogsled glk304 lvw312 tsg314
-sfort203 bullfinch lantern school nest156'''.split())
+sfort203 bullfinch lantern nest156'''.split())
 FAR = set('eclipse243 comet178 balloon96 moon90 kitefest81 storm76 heatflash kite rainbow murmur firework star ship'.split())
 MESH = {'bfly': 'rs_bfl_wings', 'kupala': 'rs_kup_wreath', 'beekeeper': 'rs_bee_smoker', 'swarm75': 'rs_roj_cluster', 'bzr327': 'bzr_pies bzr_toys bzr_honey', 'mlk309': 'rs_mlk_saucer',
         'ptb305': 'ptb_black', 'crayfish201': 'rs_crf_bucket', 'milk122': 'rs_mk_pail', 'hat121': 'rs_ht_hat', 'shepherd119': 'rs_shp_horn', 'wash116': 'rs_ws_cloth', 'yoke114': 'rs_yk_yoke',
@@ -28,7 +28,7 @@ KID = {'ropeswing': 89, 'whb340': 1035, 'hut328': 1033, 'mel320': 1032, 'grl273'
 MAN = {'swim': 'Swim', 'painter': 'Paint', 'workbench': 'Wb', 'shadoof': 'Shd', 'gorodki': 'Gor', 'puppet': 'Pup', 'loom': 'Loom', 'archery': 'Arch', 'gazebo': 'Gz', 'basket': 'Bask', 'balalaika': 'Bal',
        'grind': 'Grind', 'story': 'Story', 'tea': 'Tea', 'rainbarrel': 'Pour', 'fishrack': 'Rack', 'spinner': 'Spin', 'checkers': 'Chk', 'house89': 'Hw', 'stargazer': 'Tele'}
 HINT = {
- 'snail': 'После дождя к домам и тропинкам выползают улитки', 'stork': 'Живут на гнезде аиста. Гнездо есть в списке украшений', 'bee': 'Летают от ульев к цветам', 'bfly': 'Порхают над лугами',
+ 'school': 'Днём дети идут в школу. Когда звенит звонок на перемену, они выбегают во двор', 'snail': 'После дождя к домам и тропинкам выползают улитки', 'stork': 'Живут на гнезде аиста. Гнездо есть в списке украшений', 'bee': 'Летают от ульев к цветам', 'bfly': 'Порхают над лугами',
  'paper': 'Дети пускают по прудам бумажные кораблики', 'crane': 'Пара журавлей живёт у озера на Большом острове. Иногда они танцуют: кланяются, подпрыгивают и раскрывают крылья',
  'swarm75': 'Пчёлы иногда вылетают из улья роем и повисают на дереве рядом', 'bog315': 'Тёмными ночами в конце лета над тихой водой у берега загораются бледные огоньки, плывут, мерцают и гаснут',
  'glh297': 'На поляне глухарь распускает хвост веером и поёт, к нему выходит соперник, они наскакивают друг на друга, и чужак убегает',

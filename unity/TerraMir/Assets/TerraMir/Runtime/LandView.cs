@@ -62,6 +62,7 @@ namespace TerraMir
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
+        public School School { get; private set; }                 // step U648: the lessons and the breaks
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
@@ -985,6 +986,7 @@ namespace TerraMir
             Scenes.Add(new KiteFest(Land, Lands, Sites, Folk, Kids) { PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U610
             Scenes.Add(new MarketBuyers(Land, Lands, Sites, Folk, MarketDay));   // step U611
             var seller = new BalloonSeller(Land, Lands, Sites, Folk, Kids); Kids.Seller = seller; Scenes.Add(seller);   // step U612
+            School = new School(Land, Lands, Sites, Folk, Kids); Kids.School = School; Scenes.Add(School);   // step U648
             var geese = new FarmGeese(Land, Lands, Sites, Folk, Hens) { Pond = Lilies.Enclosed }; Scenes.Add(geese);   // step U613
             Scenes.Add(new BullyGander(Land, Lands, Sites, Folk, geese));   // step U614
             Scenes.Add(new RainPuddles(Land, Lands, Sites, Folk, Kids) { Sky = () => Weather.Sky(EveningView.Eve, Weather.Cur == "storm" ? "rain" : Weather.Cur, Weather.K) });   // steps U615, U621
