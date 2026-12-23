@@ -462,6 +462,7 @@ namespace TerraMir
         void OnDestroy()
         {
             if (biomeMap != null) Destroy(biomeMap);
+            if (seaMap != null) Destroy(seaMap);
             if (waterMat != null) Destroy(waterMat);
             if (landMat != null) Destroy(landMat);
         }
@@ -1455,6 +1456,7 @@ namespace TerraMir
             waterMat = new Material(waterShader != null ? waterShader : Shader.Find("Standard"));
 
             BindBiomeMap();
+            if (Land.ArtRevision >= 455) DrawSeaFloor();
             waterMat.SetTexture("_Ripples", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandWater"));
             landMat.SetTexture("_Snow", Resources.Load<Texture2D>("TerraMir/Textures/LivingSnow"));
             landMat.SetTexture("_Grass", Resources.Load<Texture2D>("TerraMir/Textures/LivingGrass"));
@@ -1516,10 +1518,24 @@ namespace TerraMir
         // Goes up each time the drawn ground changes, so trees and bushes can settle on it again.
         public int GroundVersion { get; private set; }
 
+        // step U684: the depth of the sea for Water.shader; while the ground moves the picture is sent ten times a second
+        SeaFloor seaFloor; Texture2D seaMap; Color32[] seaPx; bool seaOld; float seaAt;
+        void DrawSeaFloor()
+        {
+            if (seaFloor == null)
+            {
+                seaFloor = new SeaFloor(Surface); seaPx = new Color32[seaFloor.W * seaFloor.H];
+                seaMap = new Texture2D(seaFloor.W, seaFloor.H, TextureFormat.RGBA32, false, true) { name = "Глубина моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                waterMat.SetTexture("_SeaFloor", seaMap); float w = Land.W + 2 * SeaFloor.PAD, h = Land.H + 2 * SeaFloor.PAD; waterMat.SetVector("_SeaMap", new Vector4(1 / w, 1 / h, SeaFloor.PAD / w, SeaFloor.PAD / h));
+            }
+            for (int k = 0; k < seaPx.Length; k++) { byte d = seaFloor.Depth[k]; seaPx[k] = new Color32(d, d, d, 255); }
+            seaMap.SetPixels32(seaPx); seaMap.Apply(false, false); seaOld = false; seaAt = Time.time;
+        }
+
         // After Surface.Rebuild: refresh the chunks that overlap the changed vertices.
         public void RefreshChanged()
         {
-            GroundVersion++;
+            GroundVersion++; if (seaFloor != null) { seaFloor.Changed(); seaOld = true; }
             int S = LandSurface.S;
             foreach (var ch in chunks)
             {
@@ -1560,6 +1576,7 @@ namespace TerraMir
         {
             ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
+            if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644

@@ -11,6 +11,8 @@ Shader "TerraMir/Water"
         _DepthRange ("Optical depth", Range(1, 15)) = 2.05
         _Reef ("Clear water over the reef: centre, half size", Vector) = (0,0,0,0)
         _ReefClear ("How clear it is", Range(0, 1)) = 0
+        [NoScaleOffset] _SeaFloor ("Depth of the sea under each point, 4 m in all", 2D) = "white" {}
+        _SeaMap ("Its scale and offset", Vector) = (1,1,0,0)
     }
     SubShader
     {
@@ -34,6 +36,8 @@ Shader "TerraMir/Water"
             float _DepthRange;
             float4 _Reef;
             float _ReefClear;
+            sampler2D _SeaFloor;
+            float4 _SeaMap;
             float3 _Night;   // what the evening takes away of red, green and blue (0: nothing)
             struct v2f
             {
@@ -60,6 +64,13 @@ Shader "TerraMir/Water"
                 float3 view = normalize(toCamera);
                 depth *= abs(toCamera.y) / max(.001, i.eye);
                 float2 wp = i.world.xz;
+                // Step U684: past the edge of a bank that falls away from the camera the view goes on to the bottom of the sea; the depth under
+                // the point itself grows evenly, so it leads the colour from the one to the other.
+                float under = 4.*tex2D(_SeaFloor,float2(wp.x,-wp.y)*_SeaMap.xy+_SeaMap.zw).r;
+                // The ground ends with the map: its last cells go over to the depth under the point too, so that the shelf has no edge there.
+                float2 cell = float2(wp.x,-wp.y), rim = min(cell, 1./_MapScale.xy-cell);
+                depth = lerp(depth, max(depth,under), step(.0001,_SeaMap.z)*(1.-smoothstep(0.,3.5,min(rim.x,rim.y))));
+                depth = min(depth, under*1.3+.06);
                 float3 zones = tex2D(_Biomes,float2(wp.x,-wp.y)*_MapScale.xy).rgb;
                 float detail=1.-smoothstep(.105,.66,length(fwidth(wp)));
                 float t=_Time.y;
