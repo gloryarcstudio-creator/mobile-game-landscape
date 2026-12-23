@@ -968,6 +968,7 @@ namespace TerraMir
             Scenes.Add(new Wedding(Land, Lands, Sites, Folk) { SkyK = () => Weather.K, PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U603
             Scenes.Add(LampLighter = new LampLighter(Land, Lands, Sites, Folk));   // step U604
             Scenes.Add(new Kupala(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Will = () => Sites.Hall != null && Sites.Hall.Done && (Sites.Campaign.Active ? Sites.Campaign.Stage >= 1 : Folk.Journal != null && Folk.Journal.GoalIdx() >= 3) });   // step U605
+            Scenes.Add(new Haymaking(Land, Lands, Sites, Folk));   // step U606
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
