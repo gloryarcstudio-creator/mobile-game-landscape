@@ -999,6 +999,7 @@ namespace TerraMir
             Scenes.Add(new Butterflies(Land, Lands, Sites, Folk));   // step U625
             Scenes.Add(new PondMist(Land, Lands, Sites, Folk));   // step U627
             Scenes.Add(new WaterStars(Land, Lands, Sites, Folk));   // step U627
+            Scenes.Add(new HorseHerd(Land, Lands, Sites, Folk));   // step U637
             Scenes.Add(FallingStars = new FallingStars(Land, Lands, Sites, Folk)   // step U626
             {
                 CamPY = () => Camera.main != null ? Camera.main.transform.position.y : 24, Aspect = () => Camera.main != null ? Camera.main.aspect : 1.6,
