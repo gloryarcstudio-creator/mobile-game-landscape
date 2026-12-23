@@ -81,6 +81,7 @@ namespace TerraMir.Core
         }
 
         // k: the entry offered so far, or −1
+        int goal;
         bool Turn(What what, int k)
         {
             if (what == What.Improve)
@@ -110,8 +111,8 @@ namespace TerraMir.Core
             }
             if (what == What.Goal)
             {
-                int g = Journal != null ? Journal.GoalIdx() : 0; if (Journal == null || g < 4 || g >= Journal.Goals.Length) return false;   // the first four are the guide's own
-                K = g; string s = Journal.Goals[g].T; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s);
+                if (Journal == null || Journal.GoalIdx() < 4) return false; int g = k >= 4 && !Journal.GoalDone(k) && Journal.Why(k) == "" ? k : Journal.GoalAfter(goal);   // step U708: any goal that can be worked at, by turns
+                if (g < 0) return false; K = goal = g; string s = Journal.Goals[g].T; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s);
             }
             if (what == What.Wish) { if (Wishes?.Now == null) return false; string s = Wishes.Now.t; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s); }
             if (Book == null) return false;

@@ -23,7 +23,6 @@ namespace TerraMir
             GUILayout.Space(8 * u); line("Поселение", true);
             line("Жителей: " + View.Folk.People.Count + "   ·   свободных: " + View.Folk.FreeFolk() + (campaign.Stage < 4 ? "" : "   ·   домов: " + town.HouseN() + "   ·   в поселении: " + IslandCampaign.PlayTime(View.Folk.Journal.PlayT)), false);   // steps U493, U494
             line("Земля: " + EARTH[Mathf.Min(3, campaign.Stage)], false);
-            if (action("Открыть журнал заданий", true)) { campaignOpen = false; OpenJournal(); }
         }
         static readonly string[] EARTH = { "можно менять кромку мелководья. Первый дом откроет низкие террасы.", "можно менять низкие террасы и ближайшую кромку воды.", "можно менять средние террасы и три клетки от естественного берега.", "можно менять все слои и до пяти клеток от берега." };
 

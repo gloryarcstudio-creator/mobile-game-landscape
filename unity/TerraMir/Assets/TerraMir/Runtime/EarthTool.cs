@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U707";
+        public const string Cycle = "U708";
 
         public LandView View;
         public CameraRig Rig;
@@ -707,7 +707,7 @@ namespace TerraMir
             else if (m.At != null) { selB = m.At; Rig.FlyTo(selB.I + 1, selB.J + 1, Mathf.Min(Rig.dist, 18)); }
         }
 
-        void OpenJournal() { jGoals = false; bookOpen = chronOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
+        void OpenJournal() { jGoals = false; jTab = 0; bookOpen = chronOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
 
         // showGoal(k): «Показать» in the journal takes the camera to the place and picks the mode and tool for the goal
         void ShowGoal(int k)
@@ -1733,6 +1733,7 @@ namespace TerraMir
         {
             if (bookOpen && View.Notebook != null) { DrawBook(u, left, right, top, bottom); return; }   // step U642
             if (chronOpen && View.Chronicle != null) { DrawChronicle(u, left, right, top, bottom); return; }   // step U643
+            if (View.Land.ArtRevision >= 455) { DrawJournalCards(u, left, right, top, bottom); return; }   // step U708
             var jr = View.Folk.Journal;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);

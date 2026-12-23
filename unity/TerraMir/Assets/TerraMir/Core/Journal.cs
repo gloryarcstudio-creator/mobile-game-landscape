@@ -12,7 +12,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Journal
+    public sealed partial class Journal
     {
         public sealed class Goal { public string T; public Func<bool> D; }
         public sealed class Deed { public string T; public int N; public Func<int> V; public string R; public int RN; }
@@ -271,10 +271,11 @@ namespace TerraMir.Core
         // first basket (bayReady && !bay.deliveries keeps quiet); the last one calls the finale (step U646)
         public void Check()
         {
+            var bay = folk != null ? folk.Bay : null;
+            if (InCampaign) Reached((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0);   // step U708
             int gi = GoalIdx();
             CheckDeeds();
-            var bay = folk != null ? folk.Bay : null;
-            if ((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && gi > LastGoal && gi < Goals.Length)
+            if (!InCampaign && (bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && gi > LastGoal && gi < Goals.Length)
                 GoalReached?.Invoke("Цель выполнена: «" + Goals[gi - 1].T + "»");
             if ((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && LastGoal < Goals.Length && gi >= Goals.Length) Finished?.Invoke();
             LastGoal = gi;

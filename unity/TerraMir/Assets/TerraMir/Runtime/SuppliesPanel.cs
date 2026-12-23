@@ -8,14 +8,18 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
+        void Aim(float u)
+        {
+            if (aimName != null && aimU == u) return;
+            aimU = u; aimName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            aimNote = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleRight }; aimTick = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(20 * u), alignment = TextAnchor.MiddleCenter }; aimTick.normal.textColor = new Color(.12f, .40f, .43f);
+        }
+        GUIStyle AimTick(float u) { Aim(u); return aimTick; }
+
         // a row of a sheet: picture, name, a word on the right, a bar (none when below 0), a button or a tick
         bool SheetRow(Rect r, Texture pic, string name, string more, float part, string act, bool can, bool tick, float u)
         {
-            if (aimName == null || aimU != u)
-            {
-                aimU = u; aimName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
-                aimNote = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleRight }; aimTick = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(20 * u), alignment = TextAnchor.MiddleCenter }; aimTick.normal.textColor = new Color(.12f, .40f, .43f);
-            }
+            Aim(u);
             GUI.Box(r, GUIContent.none, hintStyle); if (pic != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 2 * u, 46 * u, 46 * u), pic);
             float x = r.x + 60 * u, right = r.xMax - (act != "" ? 124 : tick ? 60 : 14) * u, h = part >= 0 ? 22 * u : r.height - 8 * u;
             GUI.Label(new Rect(x, r.y + 4 * u, right - x, h), name, aimName); if (more != "") GUI.Label(new Rect(x, r.y + 4 * u, right - x, h), more, aimNote);
