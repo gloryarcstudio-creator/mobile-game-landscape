@@ -101,7 +101,8 @@ namespace TerraMir.Tests
                 if (q % (step * 4) == 0) foreach (var p in s.Parts) if (p.Clear == null) for (int k = 0; k < p.N; k++) for (int i = 0; i < 16; i++) Same(p.M[k][i], p.Mesh + " " + k + " " + i);
                 Assert.AreEqual(r.Length, at, "all of the row " + q);
             }
-            Assert.IsTrue(called, "the scene came"); Assert.AreEqual(rows.Length, row);
+            if (who.Length > 0) Assert.IsTrue(called, "the scene came");   // a scene without residents calls nobody (step U601)
+            Assert.AreEqual(rows.Length, row);
         }
     }
 }

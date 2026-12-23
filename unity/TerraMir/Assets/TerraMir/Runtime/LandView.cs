@@ -961,6 +961,8 @@ namespace TerraMir
             Scenes.Add(new Badminton(Land, Lands, Sites, Folk));   // step U597
             Scenes.Add(new PramWalk(Land, Lands, Sites, Folk));   // step U598
             Scenes.Add(new CrayfishCatcher(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U599
+            Scenes.Add(new WildHoney(Land, Lands, Sites, Folk) { TreeTaken = c => TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c) });   // step U600
+            Scenes.Add(new HorseBath(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple });   // step U601
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
