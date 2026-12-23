@@ -1,0 +1,44 @@
+// Step U692: what the plain buildings of the page are faced with on the U455 island: roof tiles, thatch, boards, plaster and stone from the picture that
+// the island's own houses use (VillageSurfaces, eight tiles across and four down). A face is judged by its colour, its slope and its size, and the
+// picture is laid over it by its own place, so that the two triangles of a wall agree; the building keeps its colours (Cladding.shader multiplies them
+// by the picture divided by its mean).
+using System;
+
+namespace TerraMir.Core
+{
+    public static class Cladding
+    {
+        public const int NONE = 0, THATCH = 1, TILES = 2, BOARDS = 3, SIDING = 4, PLASTER = 5, STONE = 6, FLAGS = 7, LEAVES = 8, PAINTED = 9, CLOTH = 10;
+        public struct Stuff { public int Col, Row; public double Size, Strength; }   // its tile, how many cells the tile covers, how much of it is seen
+        public static readonly Stuff[] STUFF =
+        {
+            new Stuff { Col = 0, Row = 3, Size = 1, Strength = 0 }, new Stuff { Col = 2, Row = 0, Size = .62, Strength = .8 }, new Stuff { Col = 5, Row = 2, Size = 1.05, Strength = .62 }, new Stuff { Col = 1, Row = 2, Size = .95, Strength = .6 },
+            new Stuff { Col = 0, Row = 0, Size = .7, Strength = 1 }, new Stuff { Col = 1, Row = 1, Size = 1, Strength = 1 }, new Stuff { Col = 2, Row = 2, Size = .8, Strength = 1 }, new Stuff { Col = 7, Row = 1, Size = 1.1, Strength = .8 }, new Stuff { Col = 4, Row = 1, Size = .6, Strength = .6 },
+            new Stuff { Col = 3, Row = 0, Size = .9, Strength = .62 }, new Stuff { Col = 5, Row = 0, Size = 1.1, Strength = .7 },   // stone painted over, as a lighthouse is; linen
+        };
+
+        // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across
+        public static int Of(double r, double g, double b, double up, double wide, double high)
+        {
+            double big = Math.Max(wide, high), small = Math.Min(wide, high); if (big < .2 || small < .065) return NONE;
+            double v = Math.Max(r, Math.Max(g, b)), d = v - Math.Min(r, Math.Min(g, b)), s = v > 0 ? d / v : 0, h = d <= 0 ? 0 : v == r ? 60 * ((g - b) / d) : v == g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4); if (h < 0) h += 360;
+            bool wood = h >= 4 && h <= 46 && s > .27 && v < (h < 18 ? .7 : .92), straw = h > 38 && h < 64 && s > .46 && v > .7, leaf = h >= 62 && h <= 118 && s > .42, grey = s < .2 && v < .82, warm = h > 25 && h < 80;
+            if (up < -.25) return NONE;
+            if (up > .93) return straw ? THATCH : leaf ? big > 1.3 ? NONE : LEAVES : wood && !(big > 1.8 && v > .6) ? BOARDS : s < .36 && v < .8 ? FLAGS : NONE;
+            if (up > .2) return straw ? THATCH : leaf ? LEAVES : s < .24 && v > .8 ? NONE : grey && (warm || s < .05) ? FLAGS : wood && (v > .75 || small < .3 || s > .6 && h > 20) ? BOARDS : TILES;   // sawn boards, steps and ramps
+            return straw ? THATCH : leaf ? LEAVES : wood ? BOARDS : grey && s < .12 ? STONE : h > 170 && h < 230 && s < .3 ? SIDING : h > 230 && h < 330 || s > .35 && !(h < 18 && v < .82) ? CLOTH : s < .12 || h < 18 && s > .5 ? PAINTED : PLASTER;
+        }
+
+        // the face of three points (x, y, z each, y up): what it is faced with, and where its corners lie on the picture, in tiles; uv: six numbers
+        public static int Face(double[] p, double r, double g, double b, double[] uv)
+        {
+            double ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+            Array.Clear(uv, 0, 6); if (l < 1e-9) return NONE; nx /= l; ny /= l; nz /= l;
+            // along: level; across: up the slope
+            double tx = nz, tz = -nx, t = Math.Sqrt(tx * tx + tz * tz); if (t < .3) { tx = 1; tz = 0; double q = nx * tx; tx -= q * nx; double ty0 = -q * ny; tz -= q * nz; t = Math.Sqrt(tx * tx + tz * tz + ty0 * ty0); }
+            tx /= t; tz /= t; double cx = ny * tz, cy = nz * tx - nx * tz, cz = -ny * tx; if (cy < 0) { cx = -cx; cy = -cy; cz = -cz; }
+            double u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (int k = 0; k < 3; k++) { double u = p[k * 3] * tx + p[k * 3 + 2] * tz, v = p[k * 3] * cx + p[k * 3 + 1] * cy + p[k * 3 + 2] * cz; uv[k * 2] = u; uv[k * 2 + 1] = v; u0 = Math.Min(u0, u); u1 = Math.Max(u1, u); v0 = Math.Min(v0, v); v1 = Math.Max(v1, v); }
+            int what = Of(r, g, b, ny, u1 - u0, v1 - v0); double size = STUFF[what].Size; for (int k = 0; k < 6; k++) uv[k] = uv[k] / size + 8; return what;
+        }
+    }
+}

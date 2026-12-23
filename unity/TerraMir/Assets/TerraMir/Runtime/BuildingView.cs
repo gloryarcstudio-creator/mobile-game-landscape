@@ -29,6 +29,8 @@ namespace TerraMir
             var mat = new Material(shader);
             var art = View.GetComponent<HeadlandArt>();
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U692
+            if (clad != null) mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
             var all = new List<BuildingMesh>();
             foreach (var file in new[] { "buildings448", "harbour" })
             {
@@ -46,6 +48,7 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma);
+                if (clad != null) SiteView.Clad(go.GetComponent<MeshFilter>().sharedMesh, gamma);
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;

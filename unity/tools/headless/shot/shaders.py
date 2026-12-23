@@ -31,7 +31,7 @@ def fields(src, name):
 def fill(v, fs): return ' '.join('%s.%s = (%s)%s;' % (v, n, SEM[s], SW[t]) for t, n, s in fs if s in SEM)
 def textures(s):
     def decl(m): return ' '.join('Texture2D %s; SamplerState sampler%s;' % (n.strip(), n.strip()) for n in m.group(1).split(','))
-    s = re.sub(r'sampler2D\s+([^;]+);', decl, s); return re.sub(r'tex2D\s*\(\s*(\w+)\s*,', r'\1.Sample(sampler\1,', s)
+    s = re.sub(r'sampler2D\s+([^;]+);', decl, s); s = re.sub(r'tex2Dgrad\s*\(\s*(\w+)\s*,', r'\1.SampleGrad(sampler\1,', s); return re.sub(r'tex2D\s*\(\s*(\w+)\s*,', r'\1.Sample(sampler\1,', s)
 def convert(path):
     s = plain(read(path)); name = re.search(r'Shader\s+"([^"]+)"', s).group(1); o = {'name': name, 'props': {}, 'tex': {}}
     if 'Properties' in s:

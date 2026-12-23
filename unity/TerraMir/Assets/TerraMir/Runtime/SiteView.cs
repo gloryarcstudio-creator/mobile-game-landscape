@@ -78,8 +78,30 @@ namespace TerraMir
                     meshes[item.Key] = item.Value;
                     painted.Add(item.Value);
                 }
-            mat = new Material(smooth);
+            mat = new Material(smooth); clads = false;
+            var clad = Shader.Find("TerraMir/Cladding");
+            if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
+            {
+                mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) Clad(m, gamma);
+                if (blades != null) Clad(blades, gamma);
+                clads = true;
+            }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
+        }
+
+        // step U692: the boards, tiles, plaster and stone of Core/Cladding over a mesh of single triangles
+        static bool clads;                             // bridges, stairs and piers too
+        internal static void Clad(Mesh m, bool gamma)
+        {
+            var v = m.vertices; var c = m.colors; var uv = new Vector2[v.Length]; var on = new List<Vector4>(v.Length); var p = new double[9]; var at = new double[6];
+            for (int t = 0; t + 2 < v.Length; t += 3)
+            {
+                for (int k = 0; k < 3; k++) { p[k * 3] = v[t + k].x; p[k * 3 + 1] = v[t + k].y; p[k * 3 + 2] = -v[t + k].z; }
+                var paint = gamma ? c[t] : c[t].gamma; int what = Cladding.Face(p, paint.r, paint.g, paint.b, at); var s = Cladding.STUFF[what];
+                for (int k = 0; k < 3; k++) { uv[t + k] = new Vector2((float)at[k * 2], (float)at[k * 2 + 1]); on.Add(new Vector4(s.Col, s.Row, what, 1)); c[t + k].a = (float)s.Strength; }
+            }
+            m.uv = uv; m.SetUVs(1, on); m.colors = c;
         }
 
         // a non-indexed three.js mesh -> Unity, z mirrored, one normal per triangle (flatShading)
@@ -379,6 +401,7 @@ namespace TerraMir
             var m = new Mesh { name = name };
             if (n > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.colors = col; m.normals = nr; m.triangles = tri;
+            if (clads) Clad(m, gamma);
             m.RecalculateBounds();
             return m;
         }
