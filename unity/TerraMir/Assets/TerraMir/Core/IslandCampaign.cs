@@ -139,6 +139,12 @@ namespace TerraMir.Core
             if(v==null || !b.Done || b.Ruin || b.VenueSince<=0 || now<=b.VenueSince) return 0;
             return (int)Math.Min(3,(now-b.VenueSince)/(v.Minutes*60));
         }
+        // step U705: how full the till is, in festivals, 0 to 3, with the part of the one that goes on
+        public double Filled(Building b,long now)
+        {
+            var v=b==null?null:Venue(b.T);
+            return v==null || !b.Done || b.Ruin || b.VenueSince<=0 ? 0 : Math.Max(0,Math.Min(3,(now-b.VenueSince)/(v.Minutes*60d)));
+        }
         // step U458: leisure places whose till holds three festivals and earns nothing more until collected
         public int FullVenues(long now){int n=0;foreach(var b in town.List)if(Batches(b,now)>=3)n++;return n;}
         // step U464: what the leisure tills earned while the game was closed, and the note shown on return

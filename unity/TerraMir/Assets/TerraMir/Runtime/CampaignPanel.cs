@@ -7,7 +7,6 @@ namespace TerraMir
     {
         bool campaignOpen;
         int campaignTab, selectedWonder=-1;
-        Building venueSelected;
         Vector2 campaignScroll;
 
         void OpenCampaign(int tab)
@@ -29,7 +28,7 @@ namespace TerraMir
             y+=46*u;int fullTills=campaign.FullVenues(town.NowSeconds());string[] tabs={"Поселение",fullTills>0?"Досуг · "+fullTills+" полн.":"Досуг","Острова"};float tabW=(iw-12*u)/3;
             for(int i=0;i<tabs.Length;i++)
                 if(GUI.Button(new Rect(x+i*(tabW+6*u),y,tabW,38*u),tabs[i],i==campaignTab?btnOn:btn) && i!=campaignTab)
-                { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;venueSelected=null;chartLand=-1;chartKey=""; }
+                { campaignTab=i;campaignScroll=Vector2.zero;selectedWonder=-1;chartLand=-1;chartKey=""; }
             y+=46*u;
             var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
             if(campaignTab==2) {ChartMap(scroll,u,out float chartW);chartW+=14*u;scroll=new Rect(scroll.x+chartW,scroll.y,scroll.width-chartW,scroll.height);}   // step U704
@@ -61,32 +60,7 @@ namespace TerraMir
             }
             else if(campaignTab==1)
             {
-                Line("Места досуга: "+campaign.Used+" из "+campaign.Slots,true);
-                Line("Каждый этап даёт ещё два места. Касса каждого здания вмещает три праздника.");
-                long tillNow=town.NowSeconds();int readyTills=campaign.Ready(tillNow),readyCoins=campaign.Waiting(tillNow);   // step U465
-                if(readyTills>=2 && Action("Забрать всё · "+readyCoins+" "+IslandCampaign.CoinWord(readyCoins)+" из "+readyTills+" касс")){int got=campaign.CollectAll();View.SaveNow();Toast("Выручка собрана: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}
-                if(readyCoins>0 && Action("Забрать ×2 за рекламу · +"+2*readyCoins+" · "+town.AdsLeft+" из "+Construction.AdsPerDay,town.AdsLeft>0)){int got=campaign.CollectAllDoubled();if(got>0){View.SaveNow();Toast("Выручка удвоена: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}}
-                if(venueSelected!=null && (!town.List.Contains(venueSelected) || !venueSelected.Done))venueSelected=null;
-                if(venueSelected!=null)
-                {
-                    var v=IslandCampaign.Venue(venueSelected.T);int n=campaign.Batches(venueSelected,town.NowSeconds());
-                    Line(v.Name,true);{string nextFest=campaign.NextText(venueSelected,town.NowSeconds());if(nextFest.Length>0)Line(nextFest);}   // step U466
-                    Line("За праздник: "+(v.Coins*venueSelected.Lvl)+" "+IslandCampaign.CoinWord(v.Coins*venueSelected.Lvl)+(v.Goods!=""?" и "+venueSelected.Lvl+" ("+v.GoodsName+")":"")+". Период: "+v.Minutes+" мин.");
-                    if(Action("Забрать "+(n*v.Coins*venueSelected.Lvl)+" "+IslandCampaign.CoinWord(n*v.Coins*venueSelected.Lvl),n>0)){int got=campaign.Collect(venueSelected);View.SaveNow();if(got>0)Toast("Выручка: +"+got+" "+IslandCampaign.CoinWord(got),false,2.6f);}   // step U479
-                    if(venueSelected.Lvl==1 && Action("Улучшить за 14 монет · удвоить доход"+campaign.CoinsShort(14),town.Stock.Coins>=14)){if(campaign.Improve(venueSelected)){View.SaveNow();Toast(IslandCampaign.Venue(venueSelected.T).Name+": доход удвоен",false,3f);}}   // step U479
-                    if(Action("Показать постройку")){campaignOpen=false;Rig.FlyTo(venueSelected.I+1,venueSelected.J+1,18);}
-                    GUILayout.Space(10*u);
-                }
-                foreach(var b in town.List) {
-                    var v=IslandCampaign.Venue(b.T);if(v==null || !b.Done || b==venueSelected) continue;
-                    int tb=campaign.Batches(b,town.NowSeconds());if(Action(v.Name+" · в кассе "+tb+" из 3"+(tb>=3?" · полна":"")+IslandCampaign.LevelTag(b.Lvl,town.Stock.Coins))) {venueSelected=b;campaignScroll=Vector2.zero;}
-                }
-                foreach(var v in IslandCampaign.Venues){
-                    string why=campaign.VenueLock(v);Line(v.Name+" · "+v.Offer);
-                    if(why.Length==0) {
-                        if(Action("Построить · "+Construction.CostText(v.Key)+(town.ShortText(v.Key) is var lack && lack.Length>0 ? " · "+lack : ""))) {campaignOpen=false;SetEarth(false);clearMode=false;SetBuild(true);buildTab=BuildTab.Town;ChooseKind(v.Key);}
-                    } else Line(why);
-                }
+                LeisureTab(contentWidth,u,Line,Action);
             }
             else
             {

@@ -52,6 +52,14 @@ namespace TerraMir.Tests
             keep = 10; m.Update(2 * Meanwhile.TURN + 1, "campaign"); Assert.AreEqual(Meanwhile.What.Goal, m.Now, "the coins are for the expedition");
         }
 
+        // the till on a venue's card (step U705)
+        [Test]
+        public void TheTillFillsAsTheClockGoes()
+        {
+            var b = Done("songcourt"); var c = town.Campaign; b.VenueSince = now; Assert.AreEqual(0, c.Filled(b, now)); Assert.AreEqual(.5, c.Filled(b, now + 60), 1e-9); Assert.AreEqual(0, c.Batches(b, now + 60));
+            Assert.AreEqual(2.25, c.Filled(b, now + 270), 1e-9); Assert.AreEqual(2, c.Batches(b, now + 270)); Assert.AreEqual(3, c.Filled(b, now + 9999)); b.Done = false; Assert.AreEqual(0, c.Filled(b, now + 270));
+        }
+
         [Test]
         public void AThingToLookAtUntilItIsNoted()
         {

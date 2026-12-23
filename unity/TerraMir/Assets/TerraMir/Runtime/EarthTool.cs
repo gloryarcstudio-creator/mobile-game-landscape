@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U704";
+        public const string Cycle = "U705";
 
         public LandView View;
         public CameraRig Rig;
@@ -1589,7 +1589,7 @@ namespace TerraMir
                 if (act != null && Button(new Rect(bx + bw - 2 * pb - ub - 3 * gap, cy, ub, 40 * u), act, true, (!bank || View.Sites.ReadySeals(View.Sites.NowSeconds()) > 0) && (!tea || View.Stock.Seals > 0)))
                 {
                     if(entertainment && venueCoins > 0) { int got = View.Sites.Campaign.Collect(selB); if (got > 0) { Toast("Выручка: +" + got + " " + IslandCampaign.CoinWord(got), false); View.SaveNow(); } }
-                    else if(entertainment) { venueSelected=selB;OpenCampaign(1); }
+                    else if(entertainment) OpenCampaign(1);
                     else if (bank) { int got = View.Sites.CollectSeals(); if (got > 0) { Toast("Получено марок: " + got, false); View.SaveNow(); } }
                     else if (tea) { if (View.Sites.OpenTeaTerrace(selB)) { Toast("Летняя терраса открыта · уют +5", false); View.SaveNow(); } }
                     else if (ruin) View.Sites.Restore(selB);
