@@ -111,6 +111,37 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U685: what goes on now: the nearest to where the player looks, once it has been seen for two seconds; not in the sky, not where the land is closed
+        [Test]
+        public void WhatGoesOnNow()
+        {
+            var list = new Sight[7]; for (int k = 0; k < 7; k++) list[k] = new Sight { k = k == 6 ? "rainbow" : "s" + k, n = "Птица" + k, h = "Там", m = new[] { "m" + k } };
+            var b = Book(new SightSet { groups = new[] { "Поле" }, list = list }, out _, new List<string>()); b.AimX = b.AimZ = 10; b.Reach = (x, y, z) => x < 100;
+            var at = new double[] { 90, 40, 70, 50, 120, 60, 45 }; var there = new HashSet<int> { 0, 1, 2, 3, 4, 6 };
+            void Pass(double t) { for (; t > .05; t -= .1) { b.Update(.1); foreach (int k in there) b.Look(b.Of("m" + k), at[k], 5, 10, 1); } }
+            Pass(1.5); b.Offer(true); Assert.IsEmpty(b.Offers);
+            Pass(1); b.Offer(true); CollectionAssert.AreEqual(new[] { 1, 3, 2 }, b.Offers); Assert.AreEqual(0, b.Count);
+            b.Place(3, out double px, out double py, out double pz); Assert.AreEqual(new[] { 50.0, 5, 10 }, new[] { px, py, pz });
+            there.Remove(3); there.Add(5); Pass(1); b.Offer(false); CollectionAssert.AreEqual(new[] { 1, 3, 2 }, b.Offers);    // not over yet
+            Pass(1); b.Offer(false); CollectionAssert.AreEqual(new[] { 1, 0, 2 }, b.Offers);                                  // its row goes to another, the rest stay where they are
+            Pass(1); b.Offer(false); CollectionAssert.AreEqual(new[] { 1, 0, 2 }, b.Offers);                                  // though a nearer one has come
+            b.CamX = 35; b.OnScreen = (x, y, z) => new double[3]; Pass(.1); Assert.IsTrue(b.Seen("s1")); b.Offer(false); CollectionAssert.AreEqual(new[] { 5, 0, 2 }, b.Offers);
+            there.Clear(); Pass(3); b.Offer(false); CollectionAssert.AreEqual(new[] { -1, -1, -1 }, b.Offers); Assert.IsFalse(b.GoesOn(-1));
+            b.Offer(true); Assert.IsEmpty(b.Offers);
+        }
+
+        // of many of a kind the nearest one is shown
+        [Test]
+        public void TheNearestOfAFlock()
+        {
+            var b = Book(Small(), out var rig, new List<string>()); b.AimX = 60; b.AimZ = 10; var stork = b.Of("stork");
+            for (int k = 0; k < 30; k++) { b.Update(.1); foreach (double x in new[] { 90.0, 64, 40 }) b.Look(stork, x, 5, 10, 1); }
+            b.Offer(true); b.Place(0, out double px, out _, out _); Assert.AreEqual(64, px); CollectionAssert.AreEqual(new[] { 0 }, b.Offers);
+            var f = rig.folk.People[2]; f.X = 62; f.Z = 10; f.Y = 3; f.Paint = f.Rest = true;
+            for (int k = 0; k < 30; k++) { b.Update(.1); b.Scan(); }
+            b.Offer(true); CollectionAssert.AreEqual(new[] { 2 }, b.Offers);
+        }
+
         [Test]
         public void TheSave()
         {

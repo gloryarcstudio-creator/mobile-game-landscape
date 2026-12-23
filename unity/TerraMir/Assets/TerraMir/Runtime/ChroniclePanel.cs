@@ -20,7 +20,7 @@ namespace TerraMir
             if (!b && !c) return 0;
             float gap = 6 * u, bw = b && c ? (w - gap) * .5f : w;
             if (c && GUI.Button(new Rect(x, y, bw, 40 * u), "Летопись: " + ch.List.Count, btnOn)) { chronOpen = true; naming = false; chronScroll = Vector2.zero; }
-            if (b && GUI.Button(new Rect(x + (c ? bw + gap : 0), y, bw, 40 * u), "Блокнот: " + book.Count + " из " + book.List.Length, btnOn)) { bookOpen = true; bookGroup = -1; bookScroll = Vector2.zero; }
+            if (b && GUI.Button(new Rect(x + (c ? bw + gap : 0), y, bw, 40 * u), "Блокнот: " + book.Count + " из " + book.List.Length, btnOn)) { bookOpen = true; book.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; }
             return 48 * u;
         }
 

@@ -39,17 +39,30 @@ namespace TerraMir
                 bookH = new float[book.List.Length]; bookKey = key;
                 for (int k = 0; k < bookH.Length; k++) if (book.List[k].g == bookGroup) bookH[k] = bookSeen.CalcHeight(new GUIContent(BookText(book, k)), tw) + 8 * u;
             }
-            float total = book.Groups.Length * (headH + 6 * u);
+            book.Offer(false);
+            float nowH = book.Offers.Count > 0 ? 34 * u + book.Offers.Count * (headH + 4 * u) : 0, total = nowH + book.Groups.Length * (headH + 6 * u);
             foreach (float h in bookH) total += h;
             Draw(view, ref bookScroll, 0, total);
             bookScroll = GUI.BeginScrollView(view, bookScroll, new Rect(0, 0, iw, total));
-            float y = 0; int open = bookGroup;
+            float y = nowH; int open = bookGroup;
+            if (nowH > 0)                                        // step U685: what goes on now; the button takes the camera there
+            {
+                string show = "Показать"; float bw = W(show);
+                GUI.Label(new Rect(0, 2 * u, iw, 26 * u), Notebook.GOING, labelBold);
+                for (int n = 0; n < book.Offers.Count; n++)
+                {
+                    int k = book.Offers[n]; float ry = 30 * u + n * (headH + 4 * u);
+                    GUI.Label(new Rect(0, ry + 10 * u, iw - bw - 8 * u, headH - 10 * u), k < 0 ? Notebook.OVER : book.List[k].n, k < 0 ? bookNot : label);
+                    if (k < 0 || !GUI.Button(new Rect(iw - bw, ry, bw, headH), show, btnOn)) continue;
+                    GUI.EndScrollView(); bookOpen = journalOpen = false; GoSee(book, k); return;
+                }
+            }
             for (int g = 0; g < book.Groups.Length; g++)
             {
                 bool now = g == bookGroup;
                 if (GUI.Button(new Rect(0, y, iw, headH), (now ? "– " : "+ ") + book.Groups[g] + ": " + book.SeenIn(g) + " из " + book.SizeOf(g), now ? btnOn : btn))
                 {
-                    open = now ? -1 : g; bookScroll.y = open < 0 ? 0 : g * (headH + 6 * u);
+                    open = now ? -1 : g; bookScroll.y = open < 0 ? 0 : nowH + g * (headH + 6 * u);
                 }
                 y += headH + 6 * u;
                 if (!now) continue;
@@ -68,6 +81,14 @@ namespace TerraMir
             GUI.EndScrollView();
             bookGroup = open;
             if (GUI.Button(new Rect(card.x + pad, card.yMax - pad - closeH, cw - 2 * pad, closeH), "Назад в журнал", btn)) bookOpen = false;
+        }
+
+        // the camera to an entry's place, so that a thing on a hill comes to the middle of the screen too
+        void GoSee(Notebook book, int k)
+        {
+            book.Place(k, out double x, out double y, out double z);
+            float up = ((float)y - 1.2f) / Mathf.Tan(Rig.pitch);
+            Rig.FlyTo((float)x - up * Mathf.Sin(Rig.yaw), (float)z - up * Mathf.Cos(Rig.yaw), book.List[k].f != 0 ? 20 : 14);
         }
 
         static string BookText(Notebook book, int k) => "<b>" + book.List[k].n + "</b>\n" + book.Line(k);

@@ -27,6 +27,17 @@ static class Play
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
         if (Opt(a, "zones", "") != "") Zones(view);
+        if (Opt(a, "now", "") is var nw && nw != "")   // now=N: the notebook's «Показать» pressed N times: whether the thing is noted then
+        {
+            var bk = view.Notebook; var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); int ok = 0, of = 0;
+            for (int k = 0; k < Num(nw); k++)
+            {
+                for (float t = 0; t < 8; t += dt) Step(dt); bk.Offer(true); if (bk.Offers.Count == 0) { Console.WriteLine("nothing to offer"); continue; }
+                int e = bk.Offers[k % bk.Offers.Count]; bk.Place(e, out double px, out double py, out double pz); typeof(EarthTool).GetMethod("GoSee", ALL).Invoke(tool, new object[] { bk, e }); float w = 0; for (; w < 5 && bk.When[e] < 0; w += dt) Step(dt);
+                of++; if (bk.When[e] >= 0) ok++; Console.WriteLine($"{bk.List[e].k} {bk.List[e].n} at {px:0.0}, {py:0.0}, {pz:0.0}: {(bk.When[e] >= 0 ? $"noted after {w:0.0} s" : "NOT noted")}; offered {string.Join(", ", bk.Offers.Select(q => bk.List[q].k))}");
+            }
+            Console.WriteLine($"noted {ok} of {of}");
+        }
         if (Opt(a, "walks", "") != "") Console.WriteLine($"walks: {view.Walks.Walks}; walking {view.Folk.People.Count(f => f.State == "walk" && f.Next == HomeWalks.NEXT)}; within 12 of the view {view.Folk.People.Count(f => Math.Abs(f.X - rig.tx) < 12 && Math.Abs(f.Z - rig.tz) < 12)}; at home (4) {view.Folk.People.Count(f => view.Walks.Home(f) is Building h && Math.Abs(h.I + 1 - f.X) < 4 && Math.Abs(h.J + 1 - f.Z) < 4)}; homes: {string.Join(" ", view.Folk.People.Select(view.Walks.Home).GroupBy(h => h == null ? "-" : h.I + "," + h.J).Select(g => g.Key + "x" + g.Count()))}; houses {string.Join(" ", view.Sites.List.Where(b => b.T == "house").Select(b => b.I + "," + b.J + (b.Done ? "" : "!") + "L" + b.Lvl))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
         if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(to); return; }

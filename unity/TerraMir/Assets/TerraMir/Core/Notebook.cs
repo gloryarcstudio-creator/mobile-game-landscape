@@ -39,9 +39,22 @@ namespace TerraMir.Core
         public Func<bool> Quiet = () => true;                  // no message is on the screen
         public event Action<string, float> Toast;
 
+        // Step U685: what goes on right now and is not noted yet. A place that is out of the picture or too far is kept; the sheet offers
+        // the three nearest to where the player looks. A place counts while the looks find it again and again, so that a fish that has
+        // jumped is not offered; the lights and shades of the sky (SKY) are where the camera looks from and are never offered.
+        public const int NOW = 3;
+        const double HOLD = 1.3, STEADY = 2;
+        static readonly HashSet<string> SKY = new HashSet<string> { "eclipse243", "comet178", "moon90", "storm76", "heatflash", "rainbow", "murmur", "star", "cloudsh245", "brk323" };
+        public Func<double, double, double, bool> Reach = (x, y, z) => true;   // whether the place is on open land or in its waters, not under them
+        public double AimX, AimZ;                              // where the camera looks
+        readonly double[] spotX, spotY, spotZ, spotT, since; double clock;
+        public readonly List<int> Offers = new List<int>();    // the entries offered, −1: one that is over with nothing to take its place
+
         public Notebook(SightSet set)
         {
             Groups = set.groups; List = set.list; When = new int[List.Length];
+            int n = List.Length; spotX = new double[n]; spotY = new double[n]; spotZ = new double[n]; spotT = new double[n]; since = new double[n];
+            for (int k = 0; k < n; k++) spotT[k] = -9;
             for (int k = 0; k < List.Length; k++)
             {
                 When[k] = -1; at[List[k].k] = k;
@@ -77,15 +90,41 @@ namespace TerraMir.Core
             foreach (int k in entries)
             {
                 if (When[k] >= 0) continue;
-                if (InView(x, y, z, List[k].f != 0)) Mark(k); else all = false;
+                if (InView(x, y, z, List[k].f != 0)) Mark(k); else { all = false; Spot(k, x, y, z); }
             }
             return all;
+        }
+
+        void Spot(int k, double x, double y, double z)
+        {
+            if (spotT[k] == clock && Off(x, z) >= Off(spotX[k], spotZ[k]) || SKY.Contains(List[k].k) || !Reach(x, y, z)) return;
+            if (clock - spotT[k] > HOLD) since[k] = clock;
+            spotT[k] = clock; spotX[k] = x; spotY[k] = y; spotZ[k] = z;
+        }
+
+        double Off(double x, double z) => (x - AimX) * (x - AimX) + (z - AimZ) * (z - AimZ);
+        public bool GoesOn(int k) => k >= 0 && When[k] < 0 && clock - spotT[k] < HOLD && spotT[k] - since[k] >= STEADY;
+        public void Place(int k, out double x, out double y, out double z) { x = spotX[k]; y = spotY[k]; z = spotZ[k]; }
+
+        // anew: as the sheet opens; else only what is over gives its row to another, so that no button moves under the finger
+        public void Offer(bool anew)
+        {
+            if (anew) Offers.Clear();
+            for (int n = 0; n < NOW; n++)
+            {
+                if (n < Offers.Count && GoesOn(Offers[n])) continue;
+                if (!anew && n >= Offers.Count) return;
+                int best = -1;
+                for (int k = 0; k < List.Length; k++) if (GoesOn(k) && !Offers.Contains(k) && (best < 0 || Off(spotX[k], spotZ[k]) < Off(spotX[best], spotZ[best]))) best = k;
+                if (n < Offers.Count) Offers[n] = best; else if (best >= 0) Offers.Add(best); else return;
+            }
         }
 
         public void See(string key, double x, double y, double z)
         {
             int k = Index(key);
-            if (k >= 0 && When[k] < 0 && InView(x, y, z, List[k].f != 0)) Mark(k);
+            if (k < 0 || When[k] >= 0) return;
+            if (InView(x, y, z, List[k].f != 0)) Mark(k); else Spot(k, x, y, z);
         }
 
         // the residents at their pastimes and the children at their games
@@ -97,11 +136,11 @@ namespace TerraMir.Core
                 if (When[k] >= 0) continue;
                 if (s.kid > 0 && Kids != null)
                 {
-                    foreach (var h in Kids.List) if (h.Pk == s.kid && h.St == "play" && h.Play >= 0 && h.Grow > .01 && InView(h.X, h.Y + .2, h.Z, false)) { Mark(k); break; }
+                    foreach (var h in Kids.List) if (h.Pk == s.kid && h.St == "play" && h.Play >= 0 && h.Grow > .01) { if (InView(h.X, h.Y + .2, h.Z, false)) { Mark(k); break; } Spot(k, h.X, h.Y + .2, h.Z); }
                 }
                 else if (!string.IsNullOrEmpty(s.man) && Folk != null)
                 {
-                    foreach (var f in Folk.People) if (Does(f, s.man) && InView(f.X, f.Y + .3, f.Z, false)) { Mark(k); break; }
+                    foreach (var f in Folk.People) if (Does(f, s.man)) { if (InView(f.X, f.Y + .3, f.Z, false)) { Mark(k); break; } Spot(k, f.X, f.Y + .3, f.Z); }
                 }
             }
         }
@@ -147,6 +186,7 @@ namespace TerraMir.Core
         // updateObs(dt) but for the looking
         public void Update(double dt)
         {
+            clock += dt;
             if (Folk == null) return;
             if (!Open)
             {
@@ -171,6 +211,7 @@ namespace TerraMir.Core
         static string Small(string n) => n.StartsWith(KUPALA) ? n : char.ToLowerInvariant(n[0]) + n.Substring(1);
 
         public const string HELP = "Чтобы заметить птицу, зверя или событие, приблизьте к нему камеру, пока оно на экране. Подсказки говорят, где и когда искать.";
+        public const string GOING = "Прямо сейчас, ещё не замечено", OVER = "Уже закончилось";
         public string Summary() => "Замечено " + Count + " из " + List.Length;
         public int SeenIn(int group) { int n = 0; for (int k = 0; k < List.Length; k++) if (List[k].g == group && When[k] >= 0) n++; return n; }
         public int SizeOf(int group) { int n = 0; foreach (var s in List) if (s.g == group) n++; return n; }

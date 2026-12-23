@@ -1398,7 +1398,12 @@ namespace TerraMir
             if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");
             else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
             {
-                Folk = Folk, Kids = Kids, OnScreen = OnScreen, PlayT = () => Folk.Journal.PlayT, Opens = () => Folk.Journal.GoalIdx() >= Journal.WISH_FROM
+                Folk = Folk, Kids = Kids, OnScreen = OnScreen, PlayT = () => Folk.Journal.PlayT, Opens = () => Folk.Journal.GoalIdx() >= Journal.WISH_FROM,
+                Reach = (x, y, z) =>                              // step U685
+                {
+                    int i = Mathf.FloorToInt((float)x), j = Mathf.FloorToInt((float)z);
+                    return Land.Inb(i, j) && !Lands.Hidden(Land.Idx(i, j)) && y > Land.SampleY(x, z) - .5 && y < 40;
+                }
             };
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514

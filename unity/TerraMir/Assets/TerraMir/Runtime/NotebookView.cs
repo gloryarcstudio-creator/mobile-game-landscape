@@ -21,7 +21,7 @@ namespace TerraMir
             if (View == null || View.Notebook == null) return;
             if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); places = Places(View); next = 1; }
             var cam = Camera.main;
-            if (cam != null) { var c = cam.transform.position; book.CamX = c.x; book.CamY = c.y; book.CamZ = -c.z; }
+            if (cam != null) { var c = cam.transform.position; book.CamX = c.x; book.CamY = c.y; book.CamZ = -c.z; book.AimX = View.Tables.CamX; book.AimZ = View.Tables.CamZ; }
             if (Draws.Watching)
             {
                 Draws.Watching = false; next = (float)Notebook.EVERY;
