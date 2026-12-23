@@ -24,7 +24,7 @@ namespace TerraMir.Tests
                 f.Path = null; f.Y = rig.land.StandY(f.X, f.Z); if (f.State == "walk") Assert.IsTrue(s.Arrive(f));
             };
             rig.Run(s, Rows, 421, 5, 420, 5, () => new double[] { System.Array.IndexOf(BerryPicker.STATES, s.St), System.Array.IndexOf(BerryPicker.SUBS, s.Sub), s.Cool, s.U, s.Px, s.Pz, s.Dur, s.W, s.Pk, s.Now, s.Got, s.Fill, s.Left, s.Bx, s.Bz, s.Ba, s.Patches.Count, s.Berries.FindAll(o => o.St < 2).Count, s.Said ? 1 : 0 }, 19, 77, 3);
-            Assert.AreEqual(1, rig.says, "told once, near the view");
+            Assert.AreEqual(0, rig.says, "too far from the view for a message");
         }
 
         static readonly double[][] Rows =
