@@ -6,7 +6,7 @@
 // more, plus a little hash. At least two stalls or no market day. The stalls pop up over .6 s, face the market and shrink away at
 // the end. A bell when it opens near the view (not ported), coins now and then (their random draws are kept). The first market day
 // near the view goes in the chronicle, with a message. Every 40 to 70 s a try, 360 to 540 s after a market day (150 s at the start).
-// Not ported: residents walking to the stalls to buy (seekBzr in the prototype's folk), the tap tip. Nothing is saved. The stalls are
+// The residents who come to buy: MarketBuyers (step U611). Not ported: the tap tip. Nothing is saved. The stalls are
 // given as three.js matrices (16 numbers, column by column, prototype coordinates).
 using System;
 using System.Collections.Generic;

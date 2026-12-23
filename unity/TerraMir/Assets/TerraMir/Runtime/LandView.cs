@@ -974,6 +974,7 @@ namespace TerraMir
             Scenes.Add(new Dandelions(Land, Lands, Sites, Folk) { Rocky = (i, j) => Agamas != null && Agamas.Init && Agamas.R.Exists(r => TerraMath.JsHypot(i + .5 - r.X, j + .5 - r.Z) < .5 + r.R)
                                                                               || Baboons != null && Baboons.Init && i == (int)Baboons.X && j == (int)Baboons.Z });   // step U609
             Scenes.Add(new KiteFest(Land, Lands, Sites, Folk, Kids) { PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U610
+            Scenes.Add(new MarketBuyers(Land, Lands, Sites, Folk, MarketDay));   // step U611
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
