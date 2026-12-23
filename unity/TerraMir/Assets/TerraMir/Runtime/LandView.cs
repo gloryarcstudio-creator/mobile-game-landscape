@@ -983,6 +983,9 @@ namespace TerraMir
                                                                 Crowded = (x, z) => Swans != null && Swans.St != "off" && (TerraMath.JsHypot(Swans.A.X - x, Swans.A.Z - z) < 3 || TerraMath.JsHypot(Swans.B.X - x, Swans.B.Z - z) < 3)
                                                                     || Osprey.St != "off" && TerraMath.JsHypot(Osprey.Cx - x, Osprey.Cz - z) < 3.5 || Loon.St != "off" && TerraMath.JsHypot(Loon.Cx - x, Loon.Cz - z) < 3.5
                                                                     || Terns.St != "off" && TerraMath.JsHypot(Terns.Cx - x, Terns.Cz - z) < 3.5 });   // step U616
+            Scenes.Add(new Threshing(Land, Lands, Sites, Folk) { Meadow = Flock.Land, Mud = c => FarmPigs.On && c == FarmPigs.Pc,
+                                                                 Beasts = (b, x, z) => Flock.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count + Cows.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count
+                                                                     + Hens.List.FindAll(h => h.B == b && TerraMath.JsHypot(h.X - x, h.Z - z) < 1).Count });   // step U617
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
