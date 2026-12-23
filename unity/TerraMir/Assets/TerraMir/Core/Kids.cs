@@ -42,7 +42,7 @@ namespace TerraMir.Core
         // KID_CAP: how many children a decoration takes at once
         public static readonly Dictionary<int, int> KID_CAP = new Dictionary<int, int> {
             { 27, 3 }, { 28, 2 }, { 29, 2 }, { 33, 2 }, { 35, 4 }, { 47, 2 }, { 48, 3 }, { 61, 3 }, { 65, 2 }, { 66, 2 },
-            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 }, { PK_PUPPET, 4 }, { PK_HIDE, 5 }, { PK_PAPER, 3 }, { PK_ORGAN, 4 } };
+            { 82, 1 }, { 83, 2 }, { 87, 4 }, { 88, 4 }, { 89, 2 }, { 90, 3 }, { 92, 2 }, { PK_PUDDLE, 2 }, { PK_BUBBLE, 2 }, { PK_HOP, 2 }, { PK_POTATO, 3 }, { PK_CREAM, 3 }, { PK_NET, 2 }, { PK_ROPE, 2 }, { PK_LEAP, 2 }, { PK_HOOP, 2 }, { PK_TOP, 2 }, { PK_PLANE, 2 }, { PK_BALL, 4 }, { PK_TAG, 8 }, { PK_BLIND, 10 }, { PK_PUPPET, 4 }, { PK_HIDE, 5 }, { PK_PAPER, 3 }, { PK_ORGAN, 4 } };
         public const int PK_ORGAN = 1042;                // h.pk 'organ': dancing by the organ grinder (step U578)
         public OrganGrinder Grinder;                     // null: none
         public const int PK_BALLOON = 1043;              // h.pk 'bln': at the balloon seller's (step U612)
@@ -50,7 +50,9 @@ namespace TerraMir.Core
         public const int PK_LUZ = 1044;                  // h.pk 'luz': jumping in the puddles the rain has left (step U621)
         public RainPuddles Rainy;                        // null: none
         public const int PK_SCHOOL = 1045;               // h.pk 'school': at the school (step U648)
+        public const int PK_POTATO = 1046;               // h.pk 'potato': baking potatoes in a fire (step U652)
         public School School;                            // null: nobody goes there
+        public PotatoFire Fire;                          // the fire with the potatoes (LandView sets it, step U652)
         public const int PK_PUDDLE = 1001;               // h.pk 'puddle': jumping in a puddle after the rain (step U83)
         public const int PK_BUBBLE = 1002;               // h.pk 'bubble': soap bubbles (step U102)
         public const int PK_HOP = 1003;                  // h.pk 'hop': hopscotch (step U103)
@@ -97,6 +99,7 @@ namespace TerraMir.Core
             public double StlPh;                         // h.stlPh: its stride on stilts
             public int Pk;                               // h.pk: the decoration kind it plays on (or PK_PUDDLE)
             public double Pn = double.NaN;               // h.pn: the jump it is at in the puddle
+            public double Baked = double.NaN;            // h.kbv: how far it is with its potato (step U652)
             public double Lc = -1;                       // h.lc: the last round of bubbles it blew
             public double KiteE = -1;                    // h.kite.e: how far its kite has climbed (-1: h.kite null; step U142)
             public int Cart = -1, Cone;                  // h.cart: the ice-cream cart it stands at; h.cone: its cone (1..3, the scoop's colour + 1)
@@ -281,6 +284,7 @@ namespace TerraMir.Core
                 h.Slot = q;
                 if (h.Pk == PK_BALLOON) h.Pt = 6;
                 if (h.Pk == PK_LUZ) h.Pt += 8;
+                if (h.Pk == PK_POTATO) h.Pt += 14;
                 if (h.Pk == 88) h.Pt += 12;
                 if (h.Pk == 89) h.Pt += 10;
                 if (h.Pk == PK_SACK) h.Pt += 16;
@@ -596,6 +600,15 @@ namespace TerraMir.Core
         {
             if (Rainy == null || !Rainy.JumpOk || !Rainy.List.Exists(p => p.S > .5) || !Go(h, x => { var p = Rainy.Here(x); return p != null && p.S > .5 && At(x, h) < 2; }, "play", 14)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_LUZ; h.LuzK = -1; return true;
+        }
+
+        // kidBake(h): to the fire with the potatoes, three at most, or to a lawn cell where one may be lit (step U652)
+        public bool Bake(Kid h)
+        {
+            if (Fire == null || !Fire.Room || List.FindAll(o => o != h && o.Pk == PK_POTATO && (o.St == "play" || o.St == "walk" && o.Next == "play")).Count >= KID_CAP[PK_POTATO]) return false;
+            if (Fire.C >= 0) { if (!Go(h, x => x == Fire.C, "play", 14)) return false; }
+            else { if (Fire.Rest > 0 || !Go(h, x => HpCell(x, h), "play", 14)) return false; Fire.Choose(h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z)); }
+            h.Play = Fire.C; h.Pk = PK_POTATO; return true;
         }
 
         // hpPose: round the cell's middle (.42 out, one way or the other by the cell's hash), the hoop .38 rad ahead on the same
@@ -989,6 +1002,7 @@ namespace TerraMir.Core
         bool TryPlay(Kid h)
         {
             if (School != null && School.Time && R() < .75 && GoSchool(h)) return true;
+            if (Fire != null && Fire.Room && R() < .5 && Bake(h)) return true;   // step U652
             if (Puddles != null && Puddles.List.Count > 0 && R() < .6 && Puddle(h)) return true;
             if (Bubbles != null && R() < .3 && Bubble(h)) return true;
             if (Hops != null && R() < .3 && Hop(h)) return true;   // step U103
@@ -1131,6 +1145,7 @@ namespace TerraMir.Core
                 return;
             }
             if (h.Pk == PK_SCHOOL && School != null) { School.Pose(h, t, pdt, out lift, out hop); return; }   // step U648
+            if (h.Pk == PK_POTATO && Fire != null) { Fire.Pose(h, t, c, cx, cz, out lift, out hop); return; }   // step U652
             if (h.Pk == PK_LEAP) { LeapPose(h, t, c, cx, cz, i, j, out lift, out hop); return; }   // step U108
             if (h.Pk == PK_ORGAN && Grinder != null) { Grinder.Dance(h.Slot, t - h.T0, t, cx, cz, out h.X, out h.Z, out h.Rot, out hop); return; }   // step U578
             if (h.Pk == PK_BALLOON && Seller != null) { Seller.Pose(h, t, cx, cz, out hop); return; }   // step U612
@@ -1446,6 +1461,7 @@ namespace TerraMir.Core
                             : h.Pk == PK_NET ? NetOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_ROPE ? RopeOk() && land.Obj[h.Play] == 0 && land.Bld[h.Play] == 0
                             : h.Pk == PK_LEAP ? LfStay(h, t)
+                            : h.Pk == PK_POTATO ? Fire != null && Fire.Stays(h)
                             : h.Pk == PK_ORGAN ? Grinder != null && Grinder.St == "play" && Grinder.Rep < 3 && h.Play == Grinder.C
                             : h.Pk == PK_BALLOON ? Seller != null && Seller.Stays(h)
                             : h.Pk == PK_LUZ ? Rainy != null && Rainy.JumpOk && Rainy.Here(h.Play) is RainPuddles.Puddle left && left.S > .25

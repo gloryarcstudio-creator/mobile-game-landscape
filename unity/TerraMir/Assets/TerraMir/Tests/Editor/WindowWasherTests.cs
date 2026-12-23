@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new WindowWasher(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 190);
             rig.Run(s, Rows, 801, 5, 400, 25, () => new double[] { System.Array.IndexOf(WindowWasher.STATES, s.St), s.Cool, s.E, s.W, s.After, s.Nt, s.Tw, s.Twx, s.Twy, s.Sq, s.Gx, s.Gz, s.Fx, s.Fz, s.Fc }, 19, 1065, 2);
+            rig.Heard(27, 0, 53003.899615392, 58430, 3.45, 0.135, 0.26, 37);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 

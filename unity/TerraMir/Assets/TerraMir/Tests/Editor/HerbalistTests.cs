@@ -17,6 +17,7 @@ namespace TerraMir.Tests
             var s = new Herbalist(rig.land, rig.lands, rig.sites, rig.folk);
             rig.Wire(s, 193); rig.Each = () => { if (s.St != "go2" || s.Arr) return; var f = s.F; f.X = s.Fc % rig.land.W + .5; f.Z = s.Fc / rig.land.W + .5; f.Path = null; if (f.State == "walk") Assert.IsTrue(s.Arrive(f)); };
             rig.Run(s, Rows, 6801, 5, 400, 400, () => new double[] { System.Array.IndexOf(Herbalist.STATES, s.St), s.Cool, s.E, s.W, s.Hung, s.Picked, s.At, s.Dry, s.Drawn, s.Fx, s.Fz, s.Lc, s.Fc, s.Times }, 19, 1068, 2);
+            rig.Heard(16, 0, 20280, 15480, 0.8, 0.064, 0, 40);
             Assert.AreEqual(2, rig.says, "each time: more than four minutes lie between them");
         }
 

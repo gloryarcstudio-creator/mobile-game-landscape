@@ -987,6 +987,7 @@ namespace TerraMir
             Scenes.Add(new MarketBuyers(Land, Lands, Sites, Folk, MarketDay));   // step U611
             var seller = new BalloonSeller(Land, Lands, Sites, Folk, Kids); Kids.Seller = seller; Scenes.Add(seller);   // step U612
             School = new School(Land, Lands, Sites, Folk, Kids); Kids.School = School; Scenes.Add(School);   // step U648
+            var fire = new PotatoFire(Land, Lands, Sites, Folk, Kids) { Smoke = (x, y, z, l) => Smoke.At(x, y, z, l) }; Kids.Fire = fire; Scenes.Add(fire);   // step U652
             var geese = new FarmGeese(Land, Lands, Sites, Folk, Hens) { Pond = Lilies.Enclosed }; Scenes.Add(geese);   // step U613
             Scenes.Add(new BullyGander(Land, Lands, Sites, Folk, geese));   // step U614
             Scenes.Add(new RainPuddles(Land, Lands, Sites, Folk, Kids) { Sky = () => Weather.Sky(EveningView.Eve, Weather.Cur == "storm" ? "rain" : Weather.Cur, Weather.K) });   // steps U615, U621
