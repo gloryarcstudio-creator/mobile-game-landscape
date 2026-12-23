@@ -14,7 +14,12 @@ namespace TerraMir
         bool Welcome(Away a) { if (a == null) return false; welcome = a; welcomeOpen = true; welcomeScroll = Vector2.zero; return true; }
 
         // the messages that came while the sheet was open, one after another once it is closed
-        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || helloOpen || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
+        // step U718: news of the valley waits while a sheet in the middle is read or an answer to the player's press stands, and lets the news before it be read;
+        // the last few of it are kept. What answers a press is said at once
+        const int HELD = 3; const float LEAST = 2; bool pressing, toastTells; float toastFrom;
+        bool Later => View.Land.ArtRevision >= 455 && (Reading || Time.unscaledTime < toastUntil && (toastTells || Time.unscaledTime < toastFrom + LEAST));
+        bool Reading => View.Land.ArtRevision >= 455 && (campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen);
+        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || helloOpen || Reading || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
 
         void DrawWelcome(float u, float left, float right, float top, float bottom) { welcomeSays = true; WelcomeRows(u, left, right, top, bottom); welcomeSays = false; }
         void WelcomeRows(float u, float left, float right, float top, float bottom)

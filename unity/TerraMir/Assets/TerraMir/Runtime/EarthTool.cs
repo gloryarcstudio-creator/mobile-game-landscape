@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U717";
+        public const string Cycle = "U718";
 
         public LandView View;
         public CameraRig Rig;
@@ -491,7 +491,8 @@ namespace TerraMir
         {
             if (stageOpen || helloOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
-            toastMsg = msg; toastBad = bad; toastUntil = Time.unscaledTime + seconds;
+            if (!pressing && Later) { while (heldToasts.Count >= HELD) heldToasts.Dequeue(); heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U718
+            toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + seconds; toastTells = pressing;
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
@@ -900,8 +901,12 @@ namespace TerraMir
             LaterToasts(); SayHeld();
             FullTillWatch();
             HelloTurn(); StageTurn(); PhotoTurn();                                     // step U646
-            BackKey();                                       // step U647
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
+            pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
+        }
+
+        void Fingers()
+        {
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
@@ -1228,7 +1233,8 @@ namespace TerraMir
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" };
 
-        void OnGUI()
+        void OnGUI() { pressing = true; try { DrawAll(); } finally { pressing = false; } }
+        void DrawAll()
         {
             Styles();
             drawn.Clear(); badgeN = 0;

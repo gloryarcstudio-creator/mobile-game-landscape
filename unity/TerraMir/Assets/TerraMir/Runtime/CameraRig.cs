@@ -17,7 +17,12 @@ namespace TerraMir
         bool flying; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
-        public void FlyTo(float x, float z, float d) { fling.Stop(); flying = true; flyX = x; flyZ = z; flyDist = d; Follow = null; }
+        public void FlyTo(float x, float z, float d, bool plain = false) { fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
+        // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
+        // in the campaign the point it looks at is the one behind which the place itself is seen
+        const float PLANE = 1.2f; float flyUp;
+        float High(float x, float z) => View == null || View.Land.ArtRevision < 455 ? 0 : (float)System.Math.Max(View.Land.StandY(x, z), TerraMir.Core.LandShape.WATER) - PLANE;
+        Vector2 Behind(float x, float z, float up) { float back = up / Mathf.Tan(pitch); return up == 0 ? new Vector2(x, z) : new Vector2(Mathf.Clamp(x - back * Mathf.Sin(yaw), 1, View.Land.W - 1), Mathf.Clamp(z - back * Mathf.Cos(yaw), 1, View.Land.H - 1)); }
         // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
         public object Follow { get; private set; } System.Func<Vector2> followAt;   // step U716: or a child
         float followD; Vector2 grabAt;
@@ -146,7 +151,7 @@ namespace TerraMir
             if (Follow != null)
             {
                 float k = Mathf.Min(1, Mathf.Min(Time.deltaTime, .05f) * 3.2f);
-                var to = followAt(); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
+                var to = followAt(); to = Behind(to.x, to.y, High(to.x, to.y)); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
                 if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
             if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
@@ -158,8 +163,8 @@ namespace TerraMir
                 else
                 {
                     float e = 1f - Mathf.Exp(-4f * Time.deltaTime);
-                    tx += (flyX - tx) * e; tz += (flyZ - tz) * e; dist += (flyDist - dist) * e;
-                    if (Mathf.Abs(tx - flyX) + Mathf.Abs(tz - flyZ) < .05f && Mathf.Abs(dist - flyDist) < .1f) flying = false;
+                    var to = Behind(flyX, flyZ, flyUp); tx += (to.x - tx) * e; tz += (to.y - tz) * e; dist += (flyDist - dist) * e;
+                    if (Mathf.Abs(tx - to.x) + Mathf.Abs(tz - to.y) < .05f && Mathf.Abs(dist - flyDist) < .1f) flying = false;
                 }
             }
             Apply();
