@@ -32,6 +32,8 @@ static class Robot
         if (C.CanCelebrate && C.Celebrate()) Say("THE FEAST");
         if (ads && S.AdsLeft > 0) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderByDescending(q => S.LeftSeconds(q)).FirstOrDefault(); if (b != null && S.LeftSeconds(b) > 900 && S.AdBoost(b)) Say("an ad for " + b.T); }
         if (skip) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderBy(q => S.LeftSeconds(q)).FirstOrDefault(); int keep = C.Stage >= 2 ? v.Voyage.Fare(Math.Max(1, v.Voyage.NextLand())) : 0; if (b != null && K.Coins >= S.SkipCost(b) + keep) { int c = S.SkipCost(b); if (S.Skip(b)) Say($"ends the clock of {b.T} for {c}"); } }
+        if (v.Voyage.Exploring && ads && S.AdsLeft > 0 && v.Voyage.LeftSeconds > 900 && v.Voyage.AdBoost()) Say("an ad for the expedition");
+        if (v.Voyage.Exploring && skip && K.Coins >= v.Voyage.SkipCost + 8) { int c = v.Voyage.SkipCost; if (v.Voyage.Skip()) Say($"ends the expedition for {c}"); }
         var card = Guide.Phase(v.Works, S); string k = card[3]; Once("card: " + card[0]); var bay = v.Folk.Bay;
         if (Guide.Waiting(S, k) == null)
         {
@@ -40,7 +42,7 @@ static class Robot
             else if (k == "sail") { if (bay.Phase == "visit" && !bay.StiltPlan && K.Wood < 4) { wait = "the fishers' boardwalk: 4 wood"; return; } string r = bay.Sail(); if (r == "sail") Say("sails: " + bay.Phase); else Once("cannot sail: «" + r + "»"); }
             else if (k == "office") { if (K.Stone >= 10) { if (bay.StartOffice()) Say("lays the harbour office"); } else if (Count("quarry") == 0) { if (!Want("quarry", timber)) return; } else wait = "the office: 10 stone"; }
         }
-        int next = v.Voyage.NextLand(); if (C.Stage >= 2 && next != 0 && v.Voyage.St == "none") { string why = v.Voyage.CharterReason(next); if (why == "") { why = v.Voyage.SendCharter(next); if (why == "") Say("an expedition to " + Voyage.LANDS[next].Name); else Once("no expedition: " + why); } else wait = "expedition: " + why; }
+        int next = v.Voyage.NextLand(); if (C.Stage >= 2 && next != 0 && v.Voyage.St == "none") { string why = v.Voyage.CharterReason(next); if (why == "") { why = v.Voyage.SendCharter(next); if (why == "") Say($"an expedition to {Voyage.LANDS[next].Name}, {Construction.LeftText(v.Voyage.LeftSeconds)}"); else Once("no expedition: " + why); } else wait = "expedition: " + why; }
         int need = C.Stage == 0 ? 1 : C.Stage == 1 ? 3 : C.Stage == 2 ? 5 : C.Stage == 3 ? 7 : 9;
         if (Count("house") < need) { if (!Want("house", timber)) return; }
         if (C.Stage >= 1 && C.Used < C.Slots) { var venue = IslandCampaign.Venues.Where(q => C.Stage >= q.Stage).OrderBy(q => Count(q.Key)).First().Key; if (!Want(venue, timber)) return; }

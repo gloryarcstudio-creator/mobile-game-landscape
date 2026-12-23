@@ -103,6 +103,10 @@ namespace TerraMir
                 }
                 Line("Изучено памятников: "+campaign.KnownCount+" из "+IslandCampaign.Wonders.Length);   // step U470
                 if(voyage.BoatLine()!="") Line(voyage.BoatLine(),true);   // steps U497, U514
+                if(voyage.Exploring) {   // step U700: the exploring goes by the clock, sped up as a building site is
+                    if(Action("Открыть сейчас · "+voyage.SkipCost+" "+IslandCampaign.CoinWord(voyage.SkipCost)+campaign.CoinsShort(voyage.SkipCost),voyage.CanSkip) && voyage.Skip()) {campaignOpen=false;View.SaveNow();}
+                    if(Action("Реклама: −30 мин · "+View.Sites.AdsLeft+" из "+Construction.AdsPerDay,View.Sites.AdsLeft>0) && voyage.AdBoost()) {View.SaveNow();Toast("Разведка ускорена на 30 минут",false);}
+                }
                 foreach(int k in Voyage.ORDER) {
                     bool open=View.Lands.LandOpen(k);Line(Voyage.LANDS[k].Name+(open?" · открыто"+campaign.LandTag(k):k==next?" · следующий берег":" · за облаками"),true);
                     if(open) {
@@ -120,8 +124,8 @@ namespace TerraMir
                     } else if(k==next) {
                         string why=voyage.CharterReason(k);
                         if(why!="")Line(why);
-                        if(Action("Отправить лодку · "+voyage.Fare(k)+" монет и 4 еды",why=="")) {
-                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась к берегу «"+Voyage.LANDS[k].Name+"»",false,4f);   /* step U496 */}else Toast(error,true,4f);
+                        if(Action("Отправить лодку · "+voyage.Fare(k)+" монет и 4 еды"+(Pace.Trip(k,true)>0?" · разведка "+Construction.LeftText(Pace.Trip(k,true)):""),why=="")) {
+                            string error=voyage.SendCharter(k);if(error==""){campaignOpen=false;View.SaveNow();Toast("Лодка отправилась к берегу «"+Voyage.LANDS[k].Name+"»"+(voyage.LeftSeconds>0?". Разведка займёт "+Construction.LeftText(voyage.LeftSeconds):""),false,4f);   /* step U496 */}else Toast(error,true,4f);
                         }
                     }
                     for(int i=0;i<IslandCampaign.Wonders.Length;i++) if(IslandCampaign.Wonders[i].Region==k && Action(IslandCampaign.Wonders[i].Name+campaign.WonderTag(i))) {selectedWonder=i;campaignScroll=Vector2.zero;}

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U699";
+        public const string Cycle = "U700";
 
         public LandView View;
         public CameraRig Rig;
@@ -1575,7 +1575,7 @@ namespace TerraMir
             {
                 var d = Construction.Kinds[placeKind];
                 string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
-                string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(Construction.TimerSeconds(placeKind)) : "");   // step U504: how long it will build
+                string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(View.Sites.NextTimer(placeKind)) : "");   // step U504: how long it will build
                 int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length == 0 ? d.Name + ": место подходит" : placeWhy, put && placeWhy.Length == 0 && lack.Length == 0);
                 if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
                 if (d.Desc.Length > 0) Hint(d.Desc, left, right, gap, ref above);   // the cost already stands in the bar

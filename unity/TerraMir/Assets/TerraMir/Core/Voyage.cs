@@ -53,6 +53,26 @@ namespace TerraMir.Core
         public double X, Z, Rot, Wait;
         public int Pend;                                 // voyPend: the voyage to set out again after loading
         double pendT = 2.5, ruinT;
+        // Step U700: in the campaign the shore is explored by the clock, which goes on with the game closed. The boat gets there in a minute, lies off
+        // the shore, and the clouds part when the time is up. Unix seconds; 0: when the ship arrives, as on the page (and in older saves)
+        public long Due;
+        int Bound => St == "out" ? K : St == "none" ? Pend : 0;
+        public bool Exploring => Due > 0 && Bound > 0 && !lands.LandOpen(Bound);
+        public int LeftSeconds => Exploring ? (int)Math.Max(0, Due - sites.NowSeconds()) : 0;
+        public int SkipCost => Pace.Coins(LeftSeconds, Pace.TripCoin);
+        public bool CanSkip => Exploring && stock.Coins >= SkipCost;
+        public bool Skip()
+        {
+            if (!CanSkip) return false;
+            stock.Coins -= SkipCost; Due = sites.NowSeconds(); return true;
+        }
+        public bool AdBoost()                            // as at a building site: half an hour less, out of the day's ads
+        {
+            if (!Exploring || !sites.SpendAd()) return false;
+            Due = Math.Max(1, Due - Construction.AdSkipSeconds); return true;
+        }
+        void SetClock(int k) { int s = sites.Campaign.Active ? Pace.Trip(k, Charter) : 0; Due = s > 0 ? sites.NowSeconds() + s : 0; }
+        public string TripLine() => Exploring ? LANDS[Bound].Name + " · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : "";
 
         public event Action<string, bool, float> Toast;  // message, bad, seconds
         public Action<double, double> FlyTo;             // flyTo(L.cx, L.cz) in camera mode
@@ -82,7 +102,7 @@ namespace TerraMir.Core
         {
             string reason=CharterReason(k); if(reason!="")return reason;
             if(Start(k,true,true)!="ok")return "Нет прохода к берегу. Проверьте выход из бухты";
-            stock.Coins-=Fare(k);stock.Food-=4;return "";
+            stock.Coins-=Fare(k);stock.Food-=4;SetClock(k);return "";
         }
 
         public int NextLand() { foreach (int k in ORDER) if (!lands.LandOpen(k)) return k; return 0; }
@@ -185,10 +205,12 @@ namespace TerraMir.Core
                 var d = VOY_COST[k]; string miss = Lack(d);
                 if (miss.Length > 0) { Toast?.Invoke(miss, true, 2.6f); return "lack"; }
                 for (int n = 0; n < 4; n++) Add(n, -d[n]);
-                Toast?.Invoke("Корабль сошёл со стапеля и поплыл " + LANDS[k].To + ". Следите за облаками!", false, 4.2f);
+                Charter = charter; SetClock(k);
+                Toast?.Invoke("Корабль сошёл со стапеля и поплыл " + LANDS[k].To + ". " + (Due > 0 ? "Разведка займёт " + Construction.LeftText(Pace.Trip(k, charter)) : "Следите за облаками!"), false, 4.2f);
             }
             Charter=charter; St = "out"; K = k; Path = p; Pi = 0;
-            X = p[0] % land.W + .5; Z = p[0] / land.W + .5;
+            if (free && Due > 0 && sites.NowSeconds() > Due - Pace.Trip(k, charter) + 60) Pi = p.Count - 1;   // it set out before the game was closed and lies off the shore
+            X = p[Pi] % land.W + .5; Z = p[Pi] / land.W + .5;
             Rot = double.IsNaN(b.Rot) ? 0 : b.Rot; Wait = 1.2;
             return "ok";
         }
@@ -199,7 +221,7 @@ namespace TerraMir.Core
             if (RuinNote != null && (ruinT -= dt) <= 0) { Toast?.Invoke(RuinNote, false, 6f); RuinNote = null; }
             if (Pend > 0)
             {
-                if (lands.LandOpen(Pend)) Pend = 0;
+                if (lands.LandOpen(Pend)) { Pend = 0; Due = 0; }
                 else if ((pendT -= dt) <= 0)
                 {
                     int k = Pend; Pend = 0;
@@ -208,11 +230,12 @@ namespace TerraMir.Core
                         var d = VOY_COST[k];
                         if(Charter) {stock.Coins+=Fare(k);stock.Food+=4;}
                         else for (int n = 0; n < 4; n++) Add(n, d[n]);
-                        Toast?.Invoke(BACK_HOME, true, 4.6f);
+                        Due = 0; Toast?.Invoke(BACK_HOME, true, 4.6f);
                     }
                 }
             }
             if (St == "none") return;
+            if (St == "out" && Due > 0 && sites.NowSeconds() >= Due) { Due = 0; Found(K); }
             if (St == "land")
             {
                 if ((Wait -= dt) <= 0) { St = "back"; Path.Reverse(); Pi = 0; }
@@ -221,7 +244,7 @@ namespace TerraMir.Core
             if ((Wait -= dt) > 0) return;
             if (Pi >= Path.Count)
             {
-                if (St == "out") { St = "land"; Wait = 3; Found(K); }
+                if (St == "out") { if (Due > 0) return; St = "land"; Wait = 3; Found(K); }
                 else St = "none";
                 return;
             }
@@ -265,13 +288,14 @@ namespace TerraMir.Core
 
         // step U514: where the campaign boat is, for the islands tab and the pier's panel; "" when it is home
         public string BoatLine() => St == "none" && Pend == 0 ? "" : St != "none" && K > 0 && K < LANDS.Length
-            ? (St == "back" ? "Лодка возвращается домой" : "Лодка идёт к берегу «" + LANDS[K].Name + "»") : "Корабль выполняет рейс";
+            ? (St == "back" ? "Лодка возвращается домой" : (Due > 0 && Pi >= Path.Count ? "Разведчики изучают берег «" : "Лодка идёт к берегу «") + LANDS[K].Name + "»" + (Due > 0 ? " · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : ""))
+            : Exploring ? "Разведчики изучают берег «" + LANDS[Pend].Name + "» · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : "Корабль выполняет рейс";
 
         // yardInfo()
         public string Info()
         {
             int k = NextLand();
-            if (St == "out") return "Корабль в плавании: плывёт " + LANDS[K].To;
+            if (St == "out") return "Корабль в плавании: плывёт " + LANDS[K].To + (Due > 0 ? " · осталось " + Construction.LeftText(Math.Max(1, LeftSeconds)) : "");
             if (St == "land") return "Корабль у берега новой земли";
             if (St == "back") return "Корабль возвращается на верфь";
             if (k == 0) return "Все новые земли открыты: Южная, Дальняя и Тёплая земля, Горный, Лесной, Большой и Птичий остров, Коралловый атолл";

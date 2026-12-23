@@ -1410,6 +1410,7 @@ namespace TerraMir
             };
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
+            Sites.TripInfo = Voyage.TripLine;   // step U700
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Sites.MarketInfo = Ship.MarketLine;   // step U517
@@ -1430,7 +1431,7 @@ namespace TerraMir
             var save = artPreview ? null : SaveStore.Read(out readable);
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
-                Loaded = true; Voyage.Charter=save.charter;
+                Loaded = true; Voyage.Charter=save.charter; Voyage.Due = save.vy > 0 ? System.Math.Max(0, save.vyDue) : 0;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
                 LoadShip(save);                               // step U91
                 FallingStars.Wishes = Mathf.Max(0, save.starN);   // step U626
@@ -1659,6 +1660,7 @@ namespace TerraMir
             var data = SaveGame.Capture(Land, Lands, Works, Sites, Folk);
             data.charter=Voyage!=null && Voyage.SaveK>0 && Voyage.Charter;
             data.vy = Voyage != null ? Voyage.SaveK : 0;   // vy (step U87)
+            data.vyDue = data.vy > 0 ? Voyage.Due : 0;     // step U700
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642

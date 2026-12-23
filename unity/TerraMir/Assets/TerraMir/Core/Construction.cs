@@ -148,6 +148,7 @@ namespace TerraMir.Core
         public Stock Stock => Works.Stock;
         public Folk Folk;                                   // set by the owner; wakes residents and checks who is free
         public Func<string> MarketInfo;                     // step U517: the trade ship (TradeShip.MarketLine)
+        public Func<string> TripInfo;                       // step U700: the land being explored and the time left, "" when there is none (Voyage.TripLine)
         public Func<string> PierInfo;                       // step U514: the campaign boat's whereabouts (Voyage.BoatLine)
         public Func<string> YardInfo;                       // yardInfo(): the shipyard's line in the panel (Core/Voyage, step U86)
         public event Action<string, bool> Toast;
@@ -780,19 +781,22 @@ namespace TerraMir.Core
         }
 
         // ---------- step U499: build timers in campaign worlds, sped up with coins or a rewarded ad ----------
-        // Glory's long timers (12-17): by the prototype's build time 3–4 → 10 min, 5 → 20 min, 6 → 30 min, 7 → 1 h, 10 → 2 h, 12 and more → 4 h.
-        public static int TimerSeconds(string kind)
+        public static int TimerSeconds(string kind) => Pace.Build(Kinds.TryGetValue(kind, out var d) ? d.Time : 5);
+        // step U700: the very first house, woodcutters' lodge, gatherer's hut and storytellers' yard are ready in minutes (Pace.First)
+        public int TimerSeconds(Building b) =>
+            Campaign.Active && b.Lvl <= 1 && Pace.First.TryGetValue(b.T, out int quick) && List.Find(x => x.T == b.T && !x.Ruin) == b ? quick : TimerSeconds(b.T);
+        public int NextTimer(string kind)   // what a building placed now would take
         {
-            double t = Kinds.TryGetValue(kind, out var d) ? d.Time : 5;
-            return t <= 4 ? 600 : t <= 5 ? 1200 : t <= 6 ? 1800 : t <= 7 ? 3600 : t <= 10 ? 7200 : 14400;
+            string t = Designs.TryGetValue(kind, out var dz) ? "house" : kind;
+            return Campaign.Active && (dz == null || dz.Level <= 1) && Pace.First.TryGetValue(t, out int quick) && !List.Exists(x => x.T == t && !x.Ruin) ? quick : TimerSeconds(t);
         }
-        double ClockProg(Building b, long now) => b.BuildSince <= 0 ? b.Prog : Math.Max(b.Prog, (now - b.BuildSince) / (double)TimerSeconds(b.T));
+        double ClockProg(Building b, long now) => b.BuildSince <= 0 ? b.Prog : Math.Max(b.Prog, (now - b.BuildSince) / (double)TimerSeconds(b));
         public int LeftSeconds(Building b)
         {
             if (b.Done || !Campaign.Active) return 0;
             long now = NowSeconds();
-            if (b.BuildSince <= 0) return (int)Math.Ceiling((1 - b.Prog) * TimerSeconds(b.T));
-            return (int)Math.Max(0, b.BuildSince + TimerSeconds(b.T) - now);
+            if (b.BuildSince <= 0) return (int)Math.Ceiling((1 - b.Prog) * TimerSeconds(b));
+            return (int)Math.Max(0, b.BuildSince + TimerSeconds(b) - now);
         }
         public static string LeftText(int secs)
         {
@@ -800,8 +804,7 @@ namespace TerraMir.Core
             int m = (secs + 59) / 60;
             return m < 60 ? m + " мин" : m / 60 + " ч" + (m % 60 > 0 ? " " + m % 60 + " мин" : "");
         }
-        // one coin for each started ten minutes left
-        public int SkipCost(Building b) => Math.Max(1, (LeftSeconds(b) + 599) / 600);
+        public int SkipCost(Building b) => Pace.Coins(LeftSeconds(b), Pace.SiteCoin);
         public bool CanSkip(Building b) => Campaign.Active && b != null && !b.Done && !b.Ruin && List.Contains(b) && Stock.Coins >= SkipCost(b);
         public bool Skip(Building b)
         {
@@ -819,7 +822,7 @@ namespace TerraMir.Core
             if (!CanAdBoost(b)) return false;
             UseAd();
             long now = NowSeconds();
-            if (b.BuildSince <= 0) b.BuildSince = now - (long)(b.Prog * TimerSeconds(b.T));
+            if (b.BuildSince <= 0) b.BuildSince = now - (long)(b.Prog * TimerSeconds(b));
             b.BuildSince -= AdSkipSeconds;
             b.Prog = Math.Min(1, ClockProg(b, now)); Version++;
             if (b.Prog >= 1) Finish(b);
