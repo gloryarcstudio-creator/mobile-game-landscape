@@ -1,6 +1,7 @@
 // Living flames (step U724). The page's fires are cones of one colour: the fire pits, the bonfires, the torches, the fire under a kettle or a tar barrel, the balloon's
 // burner. From ArtRevision 455 none of these meshes is drawn: Draws hands each of their places over, and a flame of the same size burns there (Shaders/Fire).
-// It runs after the views, so it also draws the soft puffs that they have handed to SmokeView (step U725) and the drops of DropletView (step U729).
+// It runs after the views, so it also draws the soft puffs that they have handed to SmokeView (step U725) and the drops of DropletView (step U729)
+// and the rings of RippleView (step U742).
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -32,7 +33,7 @@ namespace TerraMir
             var foot = m.MultiplyPoint3x4(new Vector3(b.center.x, b.min.y, b.center.z)); int own = (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19) + n % 3; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, Mathf.Max(high, wide * .8f), 1 + own));
         }
 
-        void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); }
+        void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Ripples != null) Draws.Ripples.Draw(); if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); }
         void OnDestroy() { if (Draws.Flames == this) Draws.Flames = null; }
     }
 }

@@ -256,7 +256,7 @@ namespace UnityEngine
     }
     public class MaterialPropertyBlock
     {
-        public readonly Dictionary<int, Vector4> P = new Dictionary<int, Vector4>(); public readonly Dictionary<int, Vector4[]> A = new Dictionary<int, Vector4[]>(); public void Clear() { P.Clear(); A.Clear(); } public void SetColor(int k, Color c) => P[k] = c.linear; public void SetVector(int k, Vector4 v) => P[k] = v; public void SetFloat(int k, float v) => P[k] = new Vector4(v, 0, 0, 0);
+        public readonly Dictionary<int, Vector4> P = new Dictionary<int, Vector4>(); public readonly Dictionary<int, Vector4[]> A = new Dictionary<int, Vector4[]>(); public void Clear() { P.Clear(); A.Clear(); } public Vector4 GetVector(int k) => P.TryGetValue(k, out var v) ? v : default; public void SetColor(int k, Color c) => P[k] = c.linear; public void SetVector(int k, Vector4 v) => P[k] = v; public void SetFloat(int k, float v) => P[k] = new Vector4(v, 0, 0, 0);
         public void SetVectorArray(int k, Vector4[] v) { if (A.TryGetValue(k, out var o) && o.Length < v.Length) throw new ArgumentException("the array grows from " + o.Length + " to " + v.Length + " (Unity keeps the first size)"); if (!Rec.Keep) { if (o == null) A[k] = v; return; } A[k] = (Vector4[])v.Clone(); } public void SetVectorArray(string k, Vector4[] v) => SetVectorArray(Shader.PropertyToID(k), v);
         public MaterialPropertyBlock Copy() { var c = new MaterialPropertyBlock(); foreach (var p in P) c.P[p.Key] = p.Value; foreach (var p in A) c.A[p.Key] = (Vector4[])p.Value.Clone(); return c; }
     }

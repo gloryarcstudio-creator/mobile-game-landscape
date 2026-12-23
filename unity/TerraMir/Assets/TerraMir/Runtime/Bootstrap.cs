@@ -83,6 +83,7 @@ namespace TerraMir
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;
             view.gameObject.AddComponent<DropletView>().View = view;     // step U729: clear drops and soft glints
+            view.gameObject.AddComponent<RippleView>().View = view;      // step U742: waves in place of the hoops on the water
             view.gameObject.AddComponent<FlameView>().View = view;       // step U724: living flames in place of the cones
             var salute = view.gameObject.AddComponent<SaluteView>();     // step U636: the salute over the hall
             salute.View = view; salute.Cam = cam;

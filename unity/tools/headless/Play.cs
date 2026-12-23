@@ -36,6 +36,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
+            if (Ringed(rig, Opt(a, "ring", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
@@ -50,6 +51,7 @@ static class Play
         if (crowd != "") Console.WriteLine($"groups: one who stands about is in a group of {gSum / Math.Max(1, gN):0.0} on average, {gMost} at most; {view.Meets.Met} talks");
         if (crowd != "") Console.WriteLine($"crowd: {cPairs / (double)cFrames:0.000} pairs closer than .15 a frame, {cClose / (double)cFrames:0.000} closer than .08; aside {cSum / cFrames / Math.Max(1, view.Folk.People.Count):0.0000} on average, {cMost:0.000} at most, the longest step {cStep:0.000}; {string.Join(", ", cWho.OrderByDescending(q => q.Value).Take(8).Select(q => q.Key + " " + q.Value))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
+        if (rings.Count > 0) Console.WriteLine("rings: " + string.Join(", ", rings.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value)));
         if (Opt(a, "zones", "") != "") Zones(view);
         if (Opt(a, "pics", "") != "")   // pics=1: the decorations of the catalogue with their meshes: name, triangles, size
         {
@@ -169,6 +171,16 @@ static class Play
     // state (hold=N: so many seconds later; without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
     static int caught; static double folkNear, hold; static bool natural;        // natural=1: the scene is let to start by itself
     static ResidentScene Wanted(LandView v, string what) => what == "" ? null : v.Scenes.FirstOrDefault(x => x.GetType().Name == what.Split(',', ':')[0]);
+    // ring=MESH,dist: the run ends with the camera on a ring on the water (Core/WaterRings) that this mesh stood for, .3 s old; ring=all counts the rings of each mesh
+    static readonly Dictionary<string, int> rings = new Dictionary<string, int>(); static WaterRings.Ring ringed;
+    static bool Ringed(CameraRig rig, string what, float dt)
+    {
+        var rv = Draws.Ripples; if (what == "" || rv == null) return false; var pond = (WaterRings.Pond)typeof(RippleView).GetField("pond", ALL).GetValue(rv); var names = new Dictionary<int, string>();
+        foreach (System.Collections.DictionaryEntry e in (System.Collections.IDictionary)typeof(RippleView).GetField("looks", ALL).GetValue(rv)) names[(int)e.Value.GetType().GetField("Kind").GetValue(e.Value)] = ((Mesh)e.Key).name.Split(' ')[^1];
+        foreach (var r in pond.Rings) if (r.Age <= dt * 1.5) rings[names[r.Kind]] = rings.GetValueOrDefault(names[r.Kind]) + 1;
+        if (what == "all") return false; var q = what.Split(','); ringed ??= pond.Rings.Find(r => names[r.Kind] == q[0]); if (ringed == null) return false; rig.tx = (float)ringed.X; rig.tz = -(float)ringed.Z; rig.dist = q.Length > 1 ? (float)Num(q[1]) : 5; rig.Apply();
+        if (ringed.Age < .3 && ringed.Gone == 0) return false; Console.WriteLine($"a ring of {q[0]} at {ringed.X:0.0}, {-ringed.Z:0.0}, radius {ringed.R:0.00}, {pond.Rings.Count} on the water"); return true;
+    }
     static bool Catch(LandView v, CameraRig rig, string what, int k)
     {
         var q = Wanted(v, what); if (q == null) { if (what != "" && k == 0) Console.WriteLine("no scene " + what); return false; } bool named = what.Contains(':');
