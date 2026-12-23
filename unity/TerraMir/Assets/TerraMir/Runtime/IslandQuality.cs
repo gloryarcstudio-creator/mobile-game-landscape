@@ -1,21 +1,47 @@
+using TerraMir.Core;
 using UnityEngine;
 namespace TerraMir
 {
     public static class IslandQuality
     {
-        const string Key="TerraMir.VisualQuality.U443";
-        public static bool High => PlayerPrefs.GetInt(Key, Application.isMobilePlatform ? 0 : 1)==1;
+        const string Key="TerraMir.VisualQuality.U443", EASED="TerraMir.Easing", EASED_BY="TerraMir.Easing.Version";
+        const int ECONOMY=0, HIGH=1, AUTO=2;                                    // step U736: on a phone the game finds out by itself what it can afford (Core/Smoothness, PaceView)
+        static int Level => PlayerPrefs.GetInt(Key, Application.isMobilePlatform ? AUTO : HIGH);
+        public static bool High => Level==HIGH;
+        public static bool Auto => Level==AUTO;
         public static event System.Action<bool> Changed;
-        public static string Label => High ? "Высокая" : "Экономная";
-        public static void Toggle() { PlayerPrefs.SetInt(Key,High?0:1); PlayerPrefs.Save(); Apply(); }
+        public static string Label => High ? "высокая" : Auto ? "авто" : "экономная";
+        public static void Toggle() { PlayerPrefs.SetInt(Key,High?ECONOMY:Auto||!Application.isMobilePlatform?HIGH:AUTO); PlayerPrefs.Save(); Apply(); }
+
+        // what the phone has been found to need; a new version of the game is measured anew
+        public static Smoothness Keeper = new Smoothness(PlayerPrefs.GetString(EASED_BY,"")==EarthTool.Cycle ? (Easing)PlayerPrefs.GetInt(EASED,0) : Easing.None);
+        public static void Keep() { PlayerPrefs.SetInt(EASED,(int)Keeper.Taken); PlayerPrefs.SetString(EASED_BY,EarthTool.Cycle); PlayerPrefs.Save(); Apply(); }
+        static bool Eased(Easing e) => Auto && (Keeper.Taken & e) != 0;
+        public static bool Plain => Eased(Easing.Plain);                       // no colour pass over the picture (IslandLook)
+
+        static Vector2Int whole;                                                // the screen's own size, before the picture was made smaller
+        public static float Sharpness { get; private set; } = 1;
+        static void Size(float s)
+        {
+            if (!Application.isMobilePlatform || s == Sharpness) return; if (whole.x == 0) whole = new Vector2Int(Screen.width, Screen.height);
+            Sharpness = s; Screen.SetResolution(Mathf.RoundToInt(whole.x*s), Mathf.RoundToInt(whole.y*s), true);
+        }
+        // the part of the screen without the camera's notch, in the same measure as Screen.width, also on a phone that goes on telling it in its own
+        public static Rect Safe
+        {
+            get { var a = Screen.safeArea; if (Sharpness < 1 && (a.xMax > Screen.width*1.02f || a.yMax > Screen.height*1.02f)) { float k = (float)Screen.width/whole.x; a = new Rect(a.x*k, a.y*k, a.width*k, a.height*k); } return a; }
+        }
+
         public static void Apply()
         {
-            bool high=High;
+            bool high=High, low=Eased(Easing.Shadows);
             QualitySettings.antiAliasing=high?4:2;
             QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
-            QualitySettings.shadowDistance=high?90:45;
+            QualitySettings.shadowDistance=high?90:low?28:45;
             QualitySettings.shadowCascades=high?2:0;
-            QualitySettings.shadowResolution=high?ShadowResolution.High:ShadowResolution.Medium;
+            QualitySettings.shadowResolution=high?ShadowResolution.High:low?ShadowResolution.Low:ShadowResolution.Medium;
+            Application.targetFrameRate=Eased(Easing.Calm)?30:60;
+            Size(Auto?(float)Keeper.Scale:1);
             Changed?.Invoke(high);
         }
     }

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U735";
+        public const string Cycle = "U736";
 
         public LandView View;
         public CameraRig Rig;
@@ -479,6 +479,9 @@ namespace TerraMir
             string note = IslandCampaign.AwayNote(held, campaign.FullVenues(now), seals);
             later.Add(new LaterToast { At = Time.unscaledTime + delay, Secs = 5.2f, Msg = note, Queued = false });
         }
+        // step U736: what the menu tells of the game itself, for whoever reports how it runs on their phone
+        static string Pacing => "Версия " + Cycle + (PaceView.PerSecond > 0 ? "\nКадров в секунду: " + PaceView.PerSecond : "") + (IslandQuality.Sharpness < 1 ? ", чёткость " + Mathf.RoundToInt(IslandQuality.Sharpness * 100) + "%" : "");
+
         void OnApplicationPause(bool paused)
         {
             if (View == null || View.Sites == null || !View.Sites.Campaign.Active) return;
@@ -496,7 +499,7 @@ namespace TerraMir
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
-        static float U => Mathf.Clamp(Mathf.Min(Screen.safeArea.width / 960f, Screen.safeArea.height / 540f), .65f, 2.4f);
+        static float U => Mathf.Clamp(Mathf.Min(IslandQuality.Safe.width / 960f, IslandQuality.Safe.height / 540f), .65f, 2.4f);
 
         void SetEarth(bool on)
         {
@@ -1242,7 +1245,7 @@ namespace TerraMir
             Styles();
             drawn.Clear(); badgeN = 0;
             float u = U, pad = 8 * u, gap = 6 * u, h = 40 * u;
-            var sa = Screen.safeArea;
+            var sa = IslandQuality.Safe;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
             if (View.Photo) { DrawToast(u, left, right, top); Finish(); return; }   // step U646
@@ -1342,7 +1345,7 @@ namespace TerraMir
             {
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
-                float pw = Mathf.Min((stocksOpen ? 540 : 420)*u,right-left), ph = Mathf.Min((stocksOpen ? 640 : 434)*u,bottom-top-58*u);
+                float pw = Mathf.Min((stocksOpen ? 540 : 420)*u,right-left), ph = Mathf.Min((stocksOpen ? 640 : SoundView.Now != null ? 366 : 322)*u,bottom-top-58*u);
                 var panel = new Rect(stocksOpen ? left : right-pw,top+50*u,pw,ph); GUI.Box(panel,"",box);   // step U671: the menu opens under its own button
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 if(stocksOpen)
@@ -1360,9 +1363,9 @@ namespace TerraMir
                     { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; }
                     if(Key(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"eye","Спрятать кнопки",false,true,true)) { SetPhoto(true); Finish(); return; }   // step U646
                     py+=46*u;
-                    GUI.Label(new Rect(px,py,iw,34*u),"Два пальца или колесо мыши меняют масштаб.",label); py+=36*u;
+                    GUI.Label(new Rect(px,py,iw,22*u),Application.isMobilePlatform ? "Два пальца меняют масштаб." : "Два пальца или колесо мыши меняют масштаб.",label); py+=28*u;
                     bool phone = Phone.Tells && View.Sites.Campaign.Active; float quality = phone ? (iw-8*u)/2 : iw;   // step U720
-                    if(Key(new Rect(px,py,quality,38*u),"screen","Графика: " + IslandQuality.Label,false,true,true)) IslandQuality.Toggle();
+                    if(Key(new Rect(px,py,quality,38*u),"screen","Графика · " + IslandQuality.Label,false,true,true)) IslandQuality.Toggle();
                     if(phone && Key(new Rect(px+quality+8*u,py,quality,38*u),"bell",Remind == 1 ? "Напоминать · вкл" : "Напоминать · выкл",false,true,true)) RemindSwitch();
                     py+=44*u;
                     var sound = SoundView.Now;   // step U628
@@ -1386,6 +1389,7 @@ namespace TerraMir
                         else { resetArm=-1; settingsOpen=false; SetEarth(false); SetBuild(false); View.NewWorld(); }
                     }
                 }
+                if(settingsOpen) GUI.Label(new Rect(px,panel.yMax-46*u,iw-90*u,36*u),Pacing,label);
                 if(Button(new Rect(panel.xMax-100*u,panel.yMax-46*u,82*u,34*u),"Закрыть")) stocksOpen=settingsOpen=false;
                 DrawToast(u,left,right,top,panel.x > left ? Sheet.Right : Sheet.Left,pw);
                 Finish(); return;

@@ -12,7 +12,7 @@ namespace TerraMir
         AmbientOcclusion contactShadows;
 
         public bool Available => cameraLayer != null;
-        public bool IsEnhanced => Available && cameraLayer.enabled;
+        public bool IsEnhanced => Available && PlayerPrefs.GetInt(Preference, 1) != 0;
 
         void Awake()
         {
@@ -51,21 +51,22 @@ namespace TerraMir
             cameraLayer.volumeTrigger = transform;
             cameraLayer.fog.enabled = false;  // The island and its weather already render their own fog.
             cameraLayer.antialiasingMode = PostProcessLayer.Antialiasing.None; // IslandQuality manages MSAA.
-            cameraLayer.enabled = PlayerPrefs.GetInt(Preference, 1) != 0;
+            cameraLayer.enabled = IsEnhanced && !IslandQuality.Plain;
             IslandQuality.Changed += ApplyQuality;
         }
 
         void ApplyQuality(bool high)
         {
             contactShadows.enabled.Override(high && !Application.isMobilePlatform && SystemInfo.supportsComputeShaders);
+            if (cameraLayer != null) cameraLayer.enabled = IsEnhanced && !IslandQuality.Plain;   // step U736
         }
 
         public void Toggle()
         {
             if (!Available) return;
-            cameraLayer.enabled = !cameraLayer.enabled;
-            PlayerPrefs.SetInt(Preference, cameraLayer.enabled ? 1 : 0);
+            PlayerPrefs.SetInt(Preference, IsEnhanced ? 0 : 1);
             PlayerPrefs.Save();
+            cameraLayer.enabled = IsEnhanced && !IslandQuality.Plain;
         }
 
         void OnDestroy()

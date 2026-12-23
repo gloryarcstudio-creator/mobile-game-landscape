@@ -17,7 +17,6 @@ namespace TerraMir
             // «Начать мир заново» loads the scene again; this hook builds the new game then
             if (!hooked) { hooked = true; UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => Boot(); }
             if (Object.FindFirstObjectByType<LandView>() != null) return;
-            Application.targetFrameRate = 60;
             IslandQuality.Apply();
 
             var sky = Hex(0xbfe7f8);                                   // BIOMES.meadow.sky (setBiome at start)
@@ -175,6 +174,8 @@ namespace TerraMir
             clouds.View = view; clouds.Cam = cam;
 
             new GameObject("Sound").AddComponent<SoundView>().View = view;   // step U628: tones, wind, rain, the sea and music
+
+            view.gameObject.AddComponent<PaceView>();                      // step U736: keeps the picture smooth on a slow phone
 
             var tool = view.gameObject.AddComponent<EarthTool>();
             tool.View = view; tool.Rig = rig; tool.Look = look;
