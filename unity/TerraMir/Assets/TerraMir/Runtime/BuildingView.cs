@@ -81,25 +81,26 @@ namespace TerraMir
             Creases.Soften(p, q, angle, most); for (int k = 0; k < n; k++) nr[k] = new Vector3(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]);
         }
 
-        // step U727: the boxes of a model get round edges (Core/Rounding), the rest its soft light as before; Living: the models read now are animals, whose edges are rounder
+        // steps U727 and U728: the boxes of a model get round edges and its balls more faces (Core/Curves). Living: the models read now are animals, whose edges are rounder
         internal static bool Living;
-        static readonly List<float> boxP = new List<float>(), boxN = new List<float>(); static readonly List<int> boxT = new List<int>();
-        static void RoundEdges(string type, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri, double angle)
+        static readonly List<float> loose = new List<float>(), joined = new List<float>(); static readonly List<int> ends = new List<int>();
+        static double Share(string type) => !Living || type.StartsWith("rs_") || type.StartsWith("kb_") ? Rounding.MADE : type == "boar_pig" ? Rounding.STRIPED : Rounding.LIVING;
+        static void Round(double share, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
         {
-            int n = v.Length - v.Length % 3; var p = new float[n * 3]; for (int k = 0; k < n; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = v[k].z; }
-            double share = !Living || type.StartsWith("rs_") || type.StartsWith("kb_") ? Rounding.MADE : type == "boar_pig" ? Rounding.STRIPED : Rounding.LIVING; double[] o = new double[3], a = new double[3], c = new double[3], d = new double[3];
-            var rest = new List<int>(); var boxes = new List<Vector3>(); var light = new List<Vector3>(); var paint = new List<Color>(); var ends = new List<int>();
-            for (int k = 0; k < n;)
-            {
-                if (!Rounding.Box(p, k, o, a, c, d) || Rounding.Least(a, c, d) < Rounding.LEAST) { rest.Add(k); rest.Add(k + 1); rest.Add(k + 2); k += 3; continue; }
-                boxP.Clear(); boxN.Clear(); boxT.Clear(); Rounding.Make(o, a, c, d, share, false, boxP, boxN, boxT); int at = boxes.Count; foreach (int q in boxT) ends.Add(at + q);
-                for (int q = 0; q < boxP.Count; q += 3) { boxes.Add(new Vector3(boxP[q], boxP[q + 1], boxP[q + 2])); light.Add(new Vector3(boxN[q], boxN[q + 1], boxN[q + 2])); paint.Add(col[k]); }
-                k += Rounding.CORNERS;
-            }
-            if (boxes.Count == 0) { Soften(v, nr, n, angle); return; }
-            int r = rest.Count; var V = new Vector3[r + boxes.Count]; var N = new Vector3[V.Length]; var C = new Color[V.Length]; var T = new int[r + ends.Count];
-            for (int k = 0; k < r; k++) { V[k] = v[rest[k]]; N[k] = nr[rest[k]]; C[k] = col[rest[k]]; } for (int k = 0; k + 2 < r; k += 3) { T[k] = k; T[k + 1] = k + 2; T[k + 2] = k + 1; }
-            if (r > 0) Soften(V, N, r, angle); boxes.CopyTo(V, r); light.CopyTo(N, r); paint.CopyTo(C, r); for (int k = 0; k < ends.Count; k++) T[r + k] = r + ends[k]; v = V; nr = N; col = C; tri = T;
+            loose.Clear(); foreach (int k in tri) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); }
+            joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray();
+            for (int k = 0, a = 0; k < n; k++, a += 9) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], 1); }
+        }
+        static void Three(Vector3 p) { loose.Add(p.x); loose.Add(p.y); loose.Add(p.z); }
+
+        // the same for a finished model with boards, thatch and stone on it (SiteView.Clad, which wants single triangles and so comes first)
+        internal static void Round(Mesh m)
+        {
+            const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetUVs(1, on); if (uv.Length != v.Length || on.Count != v.Length) return;
+            loose.Clear(); foreach (int k in m.triangles) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); loose.Add(col[k].a); loose.Add(uv[k].x); loose.Add(uv[k].y); loose.Add(on[k].x); loose.Add(on[k].y); loose.Add(on[k].z); loose.Add(on[k].w); }
+            joined.Clear(); ends.Clear(); Curves.Shape(loose, S, Rounding.MADE, 9, joined, ends, 14); int n = joined.Count / S; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; uv = new Vector2[n]; on.Clear();
+            for (int k = 0, a = 0; k < n; k++, a += S) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], joined[a + 9]); uv[k] = new Vector2(joined[a + 10], joined[a + 11]); on.Add(new Vector4(joined[a + 12], joined[a + 13], joined[a + 14], joined[a + 15])); }
+            m.Clear(); if (n > 65535) m.indexFormat = IndexFormat.UInt32; m.vertices = v; m.normals = nr; m.colors = col; m.uv = uv; m.SetUVs(1, on); m.triangles = ends.ToArray(); m.RecalculateBounds();
         }
 
         // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
@@ -121,8 +122,9 @@ namespace TerraMir
                 f = f.sqrMagnitude > 0 ? f.normalized : Vector3.up;
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
-            if (Soft && most == double.MaxValue) RoundEdges(b.Type, ref v, ref nr, ref col, ref tri, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE);
-            else if (Soft) Soften(v, nr, n - n % 3, b.Type.StartsWith("dec") || b.Type.StartsWith("bare_") ? Creases.ANGLE : Creases.LIVE, most);
+            bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
+            if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
+            if (Soft && most == double.MaxValue && !decor) Round(Share(b.Type), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
             if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;

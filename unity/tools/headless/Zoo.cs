@@ -1,4 +1,4 @@
-// zoo=N (or zoo=cow,pig,…): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all.
+// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all.
 using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using TerraMir; using TerraMir.Core; using UnityEngine; using UnityEngine.Rendering;
 sealed class Zoo : MonoBehaviour
 {
@@ -11,6 +11,10 @@ sealed class Zoo : MonoBehaviour
         {
             var hen = UnityEngine.Object.FindFirstObjectByType<HenView>(); mat = typeof(HenView).GetField("mat", ALL).GetValue(hen) as Material;
             var all = typeof(HenView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(hen) as Mesh).Where(m => m != null && m.name.StartsWith("Building ")).GroupBy(m => m.name).Select(g => g.First()).ToList(); double big(Mesh m) => m.bounds.size.x * m.bounds.size.y * m.bounds.size.z;
+            if (What.StartsWith("decor:"))
+            {
+                var d = UnityEngine.Object.FindFirstObjectByType<DecorView>(); mat = typeof(DecorView).GetField("mat", ALL).GetValue(d) as Material; var kinds = (System.Collections.IDictionary)typeof(DecorView).GetField("kinds", ALL).GetValue(d); all.Clear(); foreach (var k in kinds.Values) all.Add((Mesh)k.GetType().GetField("Whole", ALL).GetValue(k)); What = What.Substring(6);
+            }
             if (char.IsDigit(What[0])) { var q = What.Split(':'); int n = int.Parse(q[0]), p = q.Length > 1 ? int.Parse(q[1]) : 0; list = all.Where(m => m.vertexCount > 300 && big(m) > .0005).Skip(n * p).Take(n).ToList(); }
             else list = What.Split(',').Select(w => all.Find(m => m.name == "Building " + w)).Where(m => m != null).ToList();
             Console.WriteLine("zoo: " + string.Join(" ", list.Select(m => m.name.Substring(9))));
