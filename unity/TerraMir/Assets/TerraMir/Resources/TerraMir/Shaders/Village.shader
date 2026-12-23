@@ -5,15 +5,28 @@ Shader "TerraMir/Village"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf ThreeLambert fullforwardshadows addshadow
+        #pragma surface surf ThreeLambert vertex:vert fullforwardshadows addshadow
         #pragma multi_compile_instancing
         #pragma target 3.0
         #include "ThreeLambert.cginc"
         sampler2D _MainTex;
-        struct Input { float2 uv_MainTex; float4 color : COLOR; };
+        // The lit windows (step U679). HeadlandArt gives the panes of glass the vertex alpha 0; _Lamps is the evening, 0..1. Each building has
+        // its own moment to put the light on and its own warmth; one that is still going up (scaled down in y) stays dark.
+        float _Lamps;
+        struct Input { float2 uv_MainTex; float4 color : COLOR; float lamp; float warm; };
+        void vert(inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o);
+            float own = frac(dot(floor(float2(unity_ObjectToWorld._m03, unity_ObjectToWorld._m23) + .5), float2(.6180, .4142)));
+            o.lamp = smoothstep(.12 + own * .5, .3 + own * .5, _Lamps) * step(.97, unity_ObjectToWorld._m11);
+            o.warm = frac(own * 7.3);
+        }
         void surf(Input i, inout SurfaceOutput o)
         {
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb;
+            float lit = (1 - i.color.a) * i.lamp;
+            o.Albedo *= 1 - lit;
+            o.Emission = lerp(float3(1, .69, .25), float3(1, .47, .12), i.warm) * lit;   // 0xffd88a to 0xffb661, linear
             o.Alpha = 1; o.Gloss = 1;
         }
         ENDCG

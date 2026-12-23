@@ -23,3 +23,6 @@ More options: `kids=1` counts the children's games; `zones=1` lists the pieces o
 tells how much garbage each menu button and label leaves in a frame; `save=1` starts from the save the last run left in UNITY_SAVE. `late` lays bridges
 to the other islands as a player would. The report's «5th worst» leaves out most of what only happens once (the first run of a method is slow here, not
 in the built game).
+
+`catch=Class:state,dist` starts that scene (a class of LandView's Scenes) as soon as it can be, and ends the run with the camera on it once it is in that
+state: `shot/shoot.sh wash.png "late cam=16,16,12 seconds=170 dt=.1 catch=WindowWasher:soap,9" nogui` is a picture of the scene at work.

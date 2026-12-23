@@ -134,6 +134,9 @@ namespace TerraMir
             for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
             return walls[n] = w;
         }
+        // drawn with the island's own mesh, whose windows light up themselves (step U679); the hall is BuildingView's
+        public bool Lamps(Building b) => b.T == "hall" ? art != null && art.Meshes.ContainsKey("hall")
+            : (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
         public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style).StartsWith("bld_house");
 

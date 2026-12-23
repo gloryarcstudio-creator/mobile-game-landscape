@@ -106,6 +106,15 @@ namespace TerraMir.Core
         }
 
         public bool HasWindows(string key) => win.ContainsKey(key);
+        public Func<Building, bool> Own;   // drawn with windows of its own that light up themselves (step U679), so none are laid over it; null: no building
+
+        // the three colours that the panes of the island's own buildings have, and nothing else of them (village455.bytes): the windows, a front window, the hall's tower
+        static readonly int[] GLASS = { 0x214e68, 0x296777, 0x176f87 };
+        public static bool Glass(double r, double g, double b)
+        {
+            foreach (int h in GLASS) if (Math.Abs(r * 255 - (h >> 16 & 255)) < 1.5 && Math.Abs(g * 255 - (h >> 8 & 255)) < 1.5 && Math.Abs(b * 255 - (h & 255)) < 1.5) return true;
+            return false;
+        }
 
         // hkey(b) for houses, the kind otherwise
         public static string Key(Building b) => b.T == "house" ? "h_" + (b.Style ?? "cottage") + Math.Min(3, b.Lvl > 0 ? b.Lvl : 1) : b.T;
@@ -138,7 +147,7 @@ namespace TerraMir.Core
                 if (!win.TryGetValue(key, out var w) || w.Length < 3) continue;
                 var m = Origin(land, b, out double ry);
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
-                for (int q = 0; q + 2 < w.Length; q += 3)
+                for (int q = 0; q + 2 < w.Length && !(Own != null && Own(b)); q += 3)
                 {
                     if (Windows.Count >= WIN_MAX) break;
                     Windows.Add(new[] { m[0] + w[q] * rc + w[q + 2] * rs, m[1] + w[q + 1], m[2] - w[q] * rs + w[q + 2] * rc });

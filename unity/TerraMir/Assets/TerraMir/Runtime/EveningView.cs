@@ -33,7 +33,7 @@ namespace TerraMir
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
         static readonly int ColorId = Shader.PropertyToID("_Color");
-        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night");
+        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night"), LampsId = Shader.PropertyToID("_Lamps");
 
         void Start()
         {
@@ -325,6 +325,7 @@ namespace TerraMir
                 if (Sun != null) { Sun.color = Of(Dusk.Sun(e)); Sun.intensity *= (float)(Dusk.SunK(e) / (1 - .2 * e)); }   // the page's own fifth taken back
                 hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear;
                 Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
+                Shader.SetGlobalFloat(LampsId, (float)e);   // the windows of the island's own buildings (step U679)
                 var n = Dusk.Night(e); Shader.SetGlobalVector(NightId, new Vector4((float)n[0], (float)n[1], (float)n[2], 0));
             }
 
@@ -389,6 +390,7 @@ namespace TerraMir
                 if ((winT -= Time.deltaTime) <= 0)
                 {
                     winT = 1;
+                    if (eve.Own == null && dusk) { var houses = View.GetComponent<SiteView>(); if (houses != null) eve.Own = houses.Lamps; }
                     eve.Refresh(View.Sites, View.Land, View.Lands);
                     winM.Clear(); doorM.Clear();
                     for (int wi = 0; wi < eve.Windows.Count; wi++)

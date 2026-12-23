@@ -20,6 +20,7 @@ static class Play
         for (int k = 0; k < n; k++)
         {
             if (tour.Count > 0) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
+            if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
@@ -70,6 +71,16 @@ static class Play
         foreach (var f in v.Folk.People) { if (v.Folk.SceneFree(f)) fFree++; if (f.State == "idle") fIdle++; if (f.Role != null) fRole++; string st = f.State + "/" + f.Next; states.TryGetValue(st, out int sn); states[st] = sn + 1; }
         for (int j = cj - 6; j <= cj + 6; j++) for (int i = ci - 6; i <= ci + 6; i++) if (v.Land.Inb(i, j) && (bool)lawn.Invoke(q0, new object[] { v.Land.Idx(i, j) })) lawns++;
  foreach (var q in v.Scenes) { var m = q.GetType().GetMethod("Ok", ALL, null, Type.EmptyTypes, null); if (m == null || m.ReturnType != typeof(bool)) continue; if (!okd.TryGetValue(q.GetType().Name, out var c)) okd[q.GetType().Name] = c = new int[4]; c[0]++; if ((bool)m.Invoke(q, null)) c[1]++; } }
+    // catch=Class or Class:state,dist: the scene is started as soon as it can be, and the run ends with the camera on it a moment after it comes to the state
+    static int caught;
+    static bool Catch(LandView v, CameraRig rig, string what, int k)
+    {
+        if (what == "") return false; var w = what.Split(',', ':'); var q = v.Scenes.FirstOrDefault(x => x.GetType().Name == w[0]); if (q == null) { if (k == 0) Console.WriteLine("no scene " + w[0]); return false; }
+        if (q.St == "off") { caught = 0; if (k % 20 == 0) q.GetType().GetMethod("Start", ALL, null, new[] { typeof(bool) }, null)?.Invoke(q, new object[] { true }); return false; }
+        if (what.Contains(':') && q.St != w[1]) return false; rig.dist = (float)(what.Contains(',') ? Num(w[^1]) : 8);
+        double up = (v.Land.SampleY(q.X, q.Z) + .4 - 1.2) / Math.Tan(rig.pitch); rig.tx = (float)(q.X - up * Math.Sin(rig.yaw)); rig.tz = (float)(q.Z - up * Math.Cos(rig.yaw)); rig.Apply();
+        if (caught++ == 0) Console.WriteLine($"caught {w[0]} {q.St} at {q.X:0.0}, {q.Z:0.0}, frame {k}"); return caught > 4;
+    }
     static double Step(float dt) { if (poke && Time.frameCount % 20 == 7) Poke(); double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint); return ms; }
     // a finger put on the scene for a moment, at a point of the picture (y down)
     static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < .5f; t += dt) Step(dt); }

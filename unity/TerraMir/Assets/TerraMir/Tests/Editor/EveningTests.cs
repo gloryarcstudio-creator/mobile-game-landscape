@@ -93,6 +93,20 @@ namespace TerraMir.Tests
             Assert.AreEqual(2, eve.Windows.Count, "a site is dark");
         }
 
+        // step U679: the island's own buildings light their panes themselves; the pool before the door stays
+        [Test]
+        public void NoWindowsAreLaidOverABuildingThatHasItsOwn()
+        {
+            var h = new Building { T = "house", I = 15, J = 13, Done = true, Prog = 1, Lvl = 1, Style = "cottage" };
+            sites.List.Add(h); sites.IndexBuildings();
+            eve.Own = b => b == h; eve.Refresh(sites, land, lands);
+            Assert.AreEqual(2, eve.Windows.Count, "only the hall's"); Assert.AreEqual(2, eve.Doors.Count, "both doors");
+            eve.Own = b => true; eve.Refresh(sites, land, lands);
+            Assert.AreEqual(0, eve.Windows.Count); Assert.AreEqual(2, eve.Doors.Count);
+            Assert.IsTrue(Evening.Glass(33 / 255.0, 78 / 255.0, 104 / 255.0) && Evening.Glass(41 / 255.0, 103 / 255.0, 119 / 255.0) && Evening.Glass(23 / 255.0, 111 / 255.0, 135 / 255.0));
+            Assert.IsFalse(Evening.Glass(20 / 255.0, 123 / 255.0, 142 / 255.0), "a shutter"); Assert.IsFalse(Evening.Glass(1, .95, .81), "a frame");
+        }
+
         [Test]
         public void TheLighthouseBeamsOnceRestored()
         {

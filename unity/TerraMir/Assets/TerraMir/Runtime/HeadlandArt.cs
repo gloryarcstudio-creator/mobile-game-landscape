@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using TerraMir.Core;
 
 namespace TerraMir
 {
@@ -37,7 +38,9 @@ namespace TerraMir
                         normals[j] = new Vector3(rd.ReadSingle(), rd.ReadSingle(), -rd.ReadSingle());
                         uv[j] = new Vector2(rd.ReadSingle(), rd.ReadSingle());
                         var rgb = new Color(rd.ReadSingle(), rd.ReadSingle(), rd.ReadSingle(), 1);
+                        bool glass = Evening.Glass(rgb.r, rgb.g, rgb.b);
                         colors[j] = QualitySettings.activeColorSpace == ColorSpace.Linear ? rgb.linear : rgb;
+                        if (glass) colors[j].a = 0;   // Village.shader lights the panes in the evening (step U679)
                     }
                     for (int j = 0; j < indexCount; j += 3)
                     {
