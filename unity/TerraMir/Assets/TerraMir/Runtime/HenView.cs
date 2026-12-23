@@ -305,7 +305,7 @@ namespace TerraMir
         Mesh sbHullMesh, sbSailMesh;   // step U544: the sailing boat
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
-        Mesh sceneDisc; MaterialPropertyBlock sceneGlow;   // step U565: the scenes' glows
+        Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat;   // step U565: the scenes' glows; U566: their sheets
         readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
@@ -3438,6 +3438,11 @@ namespace TerraMir
             if (sceneTints == null) { sceneTints = new MaterialPropertyBlock(); sceneTint = new MaterialPropertyBlock(); }
             int n = Mathf.Min(p.N, sceneM.Length);
             for (int k = 0; k < n; k++) { var c = p.Tint[k]; sceneC[k] = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)p.Alpha); sceneM[k] = ThreeM(p.M[k]); }
+            if (p.Sheet)   // step U566: a sheet, without light, from both sides
+            {
+                if (sceneSheetMat == null) { var wing = Shader.Find("TerraMir/Wing"); if (wing == null) return; sceneSheetMat = new Material(wing) { enableInstancing = true }; }
+                sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(mesh, 0, sceneSheetMat, sceneM, n, sceneTints, ShadowCastingMode.Off, false); return;
+            }
             if (p.Alpha >= 1) { sceneTints.SetVectorArray(ColorId, sceneC); Graphics.DrawMeshInstanced(mesh, 0, mzvMat != null ? mzvMat : mat, sceneM, n, sceneTints, shadow, true); return; }
             for (int k = 0; k < n; k++) { sceneTint.SetVector(ColorId, sceneC[k]); Graphics.DrawMesh(mesh, sceneM[k], SceneMat(p), 0, null, 0, sceneTint, shadow, false); }
         }

@@ -931,6 +931,9 @@ namespace TerraMir
                 BankTaken = (x, z) => Raccoon.St != "off" && TerraMath.JsHypot(Raccoon.Ex - x, Raccoon.Ez - z) < 2.5 || Otter.St != "off" && Otter.S >= 0 && TerraMath.JsHypot(Otter.S % Land.W + .5 - x, Otter.S / Land.W + .5 - z) < 2.5
                                       || DogSwim.St != "off" && DogSwim.C >= 0 && TerraMath.JsHypot(DogSwim.C % Land.W + .5 - x, DogSwim.C / Land.W + .5 - z) < 2.5
             });
+            Scenes.Add(new Conjurer(Land, Lands, Sites, Folk));   // step U566
+            Scenes.Add(new BrassBand(Land, Lands, Sites, Folk));   // step U567
+            Scenes.Add(new BucketChain(Land, Lands, Sites, Folk));   // step U568
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);
@@ -938,6 +941,7 @@ namespace TerraMir
                 scene.CamX = () => Tables.CamX; scene.CamZ = () => Tables.CamZ; scene.CamDist = () => Tables.CamDist;
                 scene.CamPX = () => Camera.main != null ? Camera.main.transform.position.x : Tables.CamX; scene.CamPZ = () => Camera.main != null ? -Camera.main.transform.position.z : Tables.CamZ + 1;
                 scene.Project = OnScreen; scene.ChronOnce = Folk.ChronOnce;
+                scene.CamQ = () => { var q = Camera.main != null ? Camera.main.transform.rotation : Quaternion.identity; return new double[] { -q.x, -q.y, q.z, q.w }; };   // the same turn with z the other way
                 scene.Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) || MushroomString.St != "off" && MushroomString.C == c || Scenes.Exists(s => s != scene && s.St != "off" && s.C == c);
                 scene.KidsNear = (x, z, r) => Kids.List.FindAll(k => TerraMath.JsHypot(k.X - x, k.Z - z) < r).Count;
                 scene.SceneNear = (x, z, r) => Scenes.Exists(s => s != scene && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r);
@@ -949,7 +953,7 @@ namespace TerraMir
                 }
             }
             // the scenes that borrow a resident: none takes another's, and each takes its own on arrival
-            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.F == f);
+            Folk.SceneHolds = f => f == MushroomString.F || f == TreeHammock.F || f == BedWatering.F || f == TightRope.F || Scenes.Exists(s => s.Holds(f));
             Folk.SceneArrive = f => MushroomString.Arrive(f) || TreeHammock.Arrive(f) || BedWatering.Arrive(f) || TightRope.Arrive(f) || Scenes.Exists(s => s.Arrive(f));
             JayCache.Taken = c => Fieldfares.St != "off" && Fieldfares.Trees.Contains(c) || Rooks.St != "off" && Rooks.Birds.Exists(r => r.C == c);
             var ffTaken = Fieldfares.Taken;

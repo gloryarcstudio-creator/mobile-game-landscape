@@ -14,6 +14,7 @@ namespace TerraMir.Core
         {
             public string Mesh; public double[][] M; public int N, Unlit = -1; public double Alpha = 1; public bool Shadow;
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
+            public bool Sheet;                         // a flat sheet seen from both sides, each in its own colour, without light (step U566)
             public double[][] Tint;                    // each one's own linear colour over the white mesh (step U562; null: none)
             public void Add(double[] m, double[] c) { if (N < M.Length) { Tint[N] = c; M[N++] = m; } }
             public void Set(int k, double[] m) { M[k] = m; if (N < k + 1) N = k + 1; }   // the k-th; those before it stay as they were
@@ -25,6 +26,7 @@ namespace TerraMir.Core
         }
         // a part with a colour for each instance; alpha under 1: drawn see-through, without light
         protected Part NewTinted(string mesh, int max, bool shadow, double alpha = 1) { var p = NewPart(mesh, max, shadow, -1, alpha); p.Tint = new double[max][]; return p; }
+        protected Part NewSheet(string mesh, int max) { var p = NewTinted(mesh, max, false); p.Sheet = true; return p; }
         // a soft glow (glowTex, added to what is behind): facing the camera, Size as the three.js point's; or flat on the water, Wide by Long,
         // turned Ry (step U565)
         public sealed class Light { public int Colour; public bool Flat, On; public double X, Y, Z, Size, Ry, Wide, Long, Alpha; }
@@ -40,6 +42,7 @@ namespace TerraMir.Core
         public Func<double> WaterY = () => LandShape.WATER;      // water.position.y (step U565)
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 35, CamPX = () => 0, CamPZ = () => 30;
         public Func<double, double, double, double[]> Project;   // a point to the screen
+        public Func<double[]> CamQ = () => new double[] { 0, 0, 0, 1 };   // camera.quaternion x, y, z, w, as three.js has it (step U566)
         public Func<int, bool> Busy;                   // a cell another scene or the building being placed holds (null: none)
         public Func<double, double, double, int> KidsNear;       // children within a distance of a point (null: none)
         public Func<double, double, double, int> DogsNear;       // dogs, likewise (step U558)
@@ -217,17 +220,21 @@ namespace TerraMir.Core
         }
 
         // the folk's arrival (Folk.SceneArrive): true when it was ours
-        public bool Arrive(Folk.Person f)
+        public virtual bool Arrive(Folk.Person f)
         {
             if (f.Next != Hook) return false;
             f.State = "idle"; f.Next = "idle"; f.Wait = 99; if (f == F) Arr = true;
             return true;
         }
 
+        // the scene has this resident (Folk.SceneHolds)
+        public virtual bool Holds(Folk.Person f) => f != null && f == F;
+
         // the resident stands up and goes on in a moment (a, a + b); it stays in F until the scene ends
-        protected void Free(double a, double b)
+        protected void Free(double a, double b) => Free(F, a, b);
+        protected void Free(Folk.Person f, double a, double b)
         {
-            var f = F; if (f == null || !folk.People.Contains(f)) return;
+            if (f == null || !folk.People.Contains(f)) return;
             f.RotX = 0; f.RotZ = 0; f.SitY = 0; f.Wait = Math.Min(f.Wait, a + Rand() * b);
             if (f.Next == Hook && f.State == "walk") f.Next = "idle";
         }

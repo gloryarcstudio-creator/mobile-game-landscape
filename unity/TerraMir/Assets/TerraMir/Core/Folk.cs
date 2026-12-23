@@ -615,6 +615,7 @@ namespace TerraMir.Core
 
         void Swap(int a, int b) { double td = heapD[a]; heapD[a] = heapD[b]; heapD[b] = td; int tc = heapC[a]; heapC[a] = heapC[b]; heapC[b] = tc; }
 
+        public double Far(int c) => distA[c];   // dist[c]: how far the last search went to a cell, 3 a step on a path, 5 off it (step U566)
         public List<int> BfsPath(int s, Func<int, bool> goal)
         {
             int n = land.N;

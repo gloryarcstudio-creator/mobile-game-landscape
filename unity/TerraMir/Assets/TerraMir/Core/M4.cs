@@ -26,6 +26,14 @@ namespace TerraMir.Core
         // … with 'YXZ'
         public static double[] Yxz(double x, double y, double z, double a, double b, double c, double s = 1) => Mul(T(x, y, z), RY(b), RX(a), RZ(c), S(s, s, s));
 
+        // turned by a quaternion q = x, y, z, w, then by c about its own z, scaled s: what faces the camera when q is the camera's (step U566)
+        public static double[] Bill(double x, double y, double z, double[] q, double c, double s)
+        {
+            double qx = q[0], qy = q[1], qz = q[2], qw = q[3], x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
+            var r = new double[] { 1 - (yy + zz), xy + wz, xz - wy, 0, xy - wz, 1 - (xx + zz), yz + wx, 0, xz + wy, yz - wx, 1 - (xx + yy), 0, x, y, z, 1 };
+            return Mul(r, RZ(c), S(s, s, s));
+        }
+
         // a unit stick along y laid from a to b, its near end `back` before a, as Quaternion.setFromUnitVectors(up, b − a) turns it (step U562)
         public static double[] Stick(double[] a, double[] b, double back = 0)
         {

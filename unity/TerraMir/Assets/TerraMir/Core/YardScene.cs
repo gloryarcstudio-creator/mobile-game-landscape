@@ -12,7 +12,7 @@ namespace TerraMir.Core
     {
         public Func<bool> YardFree;                    // no other yard scene is at work (null: yes)
         public Func<double, double, bool> BeastNear;   // the bear or a wild horse too near a point (null: none)
-        readonly List<Folk.Person> close = new List<Folk.Person>();
+        protected readonly List<Folk.Person> close = new List<Folk.Person>();
 
         protected YardScene(LandShape land, Lands lands, Construction sites, Folk folk, int seed) : base(land, lands, sites, folk, seed) { }
 
@@ -25,10 +25,10 @@ namespace TerraMir.Core
         // knCell
         protected bool Yard(int c, int h) => land.Heights[c] == h && land.Obj[c] == 0 && land.Bld[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !sites.WaterAt(c) && !lands.Hidden(c) && !Held(c);
 
-        sealed class Site { public int C; public double K, X, Z, Ry; }
+        protected sealed class Site { public int C; public double K, X, Z, Ry; }
 
-        // the patch xs × zs must be free; the resident starts at (sx, sz)
-        protected bool Seek(bool any, double[] xs, double[] zs, double sx, double sz, double jitter = .3)
+        // the places where the patch xs × zs is free, the best first
+        protected List<Site> Patches(bool any, double[] xs, double[] zs, double jitter)
         {
             double tx = CamX(), tz = CamZ(), px = CamPX(), pz = CamPZ(), dx = tx - px, dz = tz - pz; int ci = (int)Math.Floor(tx), cj = (int)Math.Floor(tz), R = any ? 10 : 7; var L = new List<Site>();
             var halls = sites.List.FindAll(b => (b.T == "hall" || b.T == "nhall") && b.Done);
@@ -47,7 +47,13 @@ namespace TerraMir.Core
                     for (int st = 1; st <= 3; st++) { int q = CellAt(cx + (px - cx) / l * st, cz + (pz - cz) / l * st); if (land.Bld[q] != 0) k += 8; else if (land.Obj[q] == Flora.T_TREE) k += 3; }
                     L.Add(new Site { C = c, K = k + Worse(cx, cz), X = cx, Z = cz, Ry = ry });
                 }
-            Sort(L, (a, b) => a.K - b.K);
+            Sort(L, (a, b) => a.K - b.K); return L;
+        }
+
+        // the patch xs × zs must be free; the resident starts at (sx, sz)
+        protected bool Seek(bool any, double[] xs, double[] zs, double sx, double sz, double jitter = .3)
+        {
+            var L = Patches(any, xs, zs, jitter);
             for (int s = 0; s < Math.Min(4, L.Count); s++)
             {
                 var S = L[s]; var p = KnW(sx, sz, S.X, S.Z, S.Ry); int goal = CellAt(p[0], p[1]), tried = 0;

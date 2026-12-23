@@ -51,36 +51,49 @@ namespace TerraMir.Tests
         {
             seed = from; says = 0; chron = 0;
             s.Rand = Lehmer; s.Eve = () => .1; s.WetK = () => 0; s.WindS = () => .4; s.CamX = () => 17.45; s.CamZ = () => 13.95; s.CamDist = () => 35;
-            s.CamPX = () => 22.41948197348931; s.CamPZ = () => 39.789674350062526; s.Project = Project; s.ChronOnce = key => chron++ == 0; s.Cool = 1;
-            folk.SceneArrive = s.Arrive; folk.SceneHolds = f => f == s.F; s.Toast += (m, secs) => says++;
+            s.CamPX = () => 22.41948197348931; s.CamPZ = () => 39.789674350062526; s.Project = Project; s.CamQ = () => new[] { -0.3506857909776887, 0.08877652282816441, 0.033415736351384576, 0.9316767645299457 }; s.ChronOnce = key => chron++ == 0; s.Cool = 1;
+            folk.SceneArrive = s.Arrive; folk.SceneHolds = s.Holds; s.Toast += (m, secs) => says++;
         }
 
-        // one frame of .05 s; true on the frame the scene calls its resident, who is then put on the cell at once (the folk are not run)
-        public bool Frame(ResidentScene s, double t, int cell = -1)
+        // one frame of .05 s; true on the frame the scene calls its resident, who is then put on the cell at once (the folk are not run);
+        // several residents: each on its own cell
+        public bool Frame(ResidentScene s, double t, params int[] cells)
         {
             foreach (var p in folk.People) p.Y = land.StandY(p.X, p.Z) + p.SitY;   // as the folk's own frame leaves it
             string before = s.St; s.Update(.05, t);
             if (before == "go" || s.St != "go") return false;
-            int c = cell >= 0 ? cell : s.C; var f = s.F;
-            Assert.IsFalse(folk.SceneFree(f), "another scene leaves the resident alone");
-            f.X = c % land.W + .5; f.Z = c / land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f));
+            var crew = s is CompanyScene b ? b.Band : new System.Collections.Generic.List<Folk.Person> { s.F };
+            for (int k = 0; k < crew.Count; k++)
+            {
+                int c = cells.Length > k && cells[k] >= 0 ? cells[k] : s.C; var f = crew[k];
+                Assert.IsFalse(folk.SceneFree(f), "another scene leaves the resident alone");
+                f.X = c % land.W + .5; f.Z = c / land.W + .5; f.Path = null; Assert.IsTrue(s.Arrive(f));
+            }
             return true;
         }
 
         // the rows of a run: every `few` frames until `till`, then every `rare`; the matrices on every fourth of them
-        public void Run(ResidentScene s, double[][] rows, int frames, int few, int till, int rare, Func<double[]> state, int startAt, int cell, int who, int stand = -1)
+        public void Run(ResidentScene s, double[][] rows, int frames, int few, int till, int rare, Func<double[]> state, int startAt, int cell, int who, int stand = -1) =>
+            RunCrew(s, rows, frames, few, till, rare, state, startAt, cell, 1, new[] { who }, new[] { stand });
+
+        // the same for a scene of several residents (step U566): a row has the poses of `most` of them, zeros for those who are not there
+        public void RunCrew(ResidentScene s, double[][] rows, int frames, int few, int till, int rare, Func<double[]> state, int startAt, int cell, int most, int[] who, int[] stand)
         {
+            Folk.Person One(int k) => s is CompanyScene b ? k < b.Band.Count ? b.Band[k] : null : s.F;
             double t = 20; int row = 0; bool called = false;
             for (int q = 0; q < frames; q++)
             {
                 t += .05;
-                if (Frame(s, t, stand)) { called = true; Assert.AreEqual(startAt, q, "starts"); Assert.AreEqual(cell, s.C, "the cell"); Assert.AreSame(folk.People[who], s.F, "the resident"); }
+                if (Frame(s, t, stand)) { called = true; Assert.AreEqual(startAt, q, "starts"); Assert.AreEqual(cell, s.C, "the cell"); for (int k = 0; k < who.Length; k++) Assert.AreSame(folk.People[who[k]], One(k), "the resident"); Assert.IsNull(who.Length < most ? One(who.Length) : null); }
                 int step = q < till ? few : rare; if (q % step != 0) continue;
-                var r = rows[row++]; int at = 0; var f = s.F; int now = q;
+                var r = rows[row++]; int at = 0, now = q;
                 void Same(double v, string what) { Assert.AreEqual(r[at], v, 1e-9, what + " " + now); at++; }
                 Same(q, "frame"); Assert.AreEqual((long)r[at++], seed, "seed " + q);
                 var g = state(); for (int i = 0; i < g.Length; i++) Same(g[i], "scene " + i);
-                double[] b = f != null ? new[] { f.X, f.Z, f.Rot, f.RotX, f.RotZ, f.SitY } : new double[6]; for (int i = 0; i < 6; i++) Same(b[i], "resident " + i);
+                for (int k = 0; k < most; k++)
+                {
+                    var f = One(k); double[] b = f != null ? new[] { f.X, f.Z, f.Rot, f.RotX, f.RotZ, f.SitY } : new double[6]; for (int i = 0; i < 6; i++) Same(b[i], "resident " + k + " " + i);
+                }
                 foreach (var p in s.Parts) Same(p.N, p.Mesh);
                 if (q % (step * 4) == 0) foreach (var p in s.Parts) for (int k = 0; k < p.N; k++) for (int i = 0; i < 16; i++) Same(p.M[k][i], p.Mesh + " " + k + " " + i);
                 Assert.AreEqual(r.Length, at, "all of the row " + q);
