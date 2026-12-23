@@ -64,6 +64,7 @@ namespace TerraMir.Core
             public int CarryN;
             public Building Role;        // f.role: the workplace, null for a free resident
             public bool Hw;              // f.hw: at a housewarming, hopping while the party lasts (step U17)
+            public bool Wd;              // f.wd while the wedding is on: a guest, hopping (step U603)
             public bool BayParcel;       // f.bayParcel: carries the fishers' basket from the pier (step U20)
             public bool Load;            // f.load: a workshop's worker carries its raw stuff from the store (step U25)
             public string JobPr;         // f.job.pr: the workshop kind whose raw stuff is being worked
@@ -1447,7 +1448,7 @@ namespace TerraMir.Core
                 else if (f.Rest && f.WwW) f.RotZ = Math.Sin(t * .8 + f.Ph) * .03;
                 if (f.Rest && f.Fishing) FishFolk?.Invoke(f, dt, t);   // the prototype's second chain (skating and swimming come with the seasons)
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06
-                           : f.Cheer && FestT > 0 || f.Hw && HwT > 0 ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
+                           : f.Cheer && FestT > 0 || f.Hw && HwT > 0 || f.Wd ? Math.Abs(Math.Sin(t * 6.5 + f.Ph)) * .16
                            : f.Dance && f.Rest ? Math.Abs(Math.Sin(t * 6 + f.Ph)) * .12 : 0;
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
             }
