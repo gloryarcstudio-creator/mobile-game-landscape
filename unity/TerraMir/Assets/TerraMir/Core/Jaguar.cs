@@ -80,13 +80,17 @@ namespace TerraMir.Core
 
         bool InLake(int c) => Lake != null && Lake.Set.Contains(c);
 
+        // Step U673: how much deeper than the page's .15 the shelf may lie (the terraces of U455 go down in steps of .3); the jaguar then
+        // keeps its paws no deeper than .15, so its back stays above the water.
+        public double Deeper;
+
         // jgrShelf(x, z, lo, hi): the ground from lo to hi under the sea, no building or bridge, not the lake
         public bool Shelf(double x, double z, double lo = .15, double hi = .02)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j); double wl = WaterY(), y = land.StandY(x, z);
-            return y >= wl - lo && y <= wl - hi && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && !InLake(c);
+            return y >= wl - lo - Deeper && y <= wl - hi && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && !InLake(c);
         }
 
         bool Wet(double x, double z)               // ibsWet(x, z)
@@ -115,7 +119,7 @@ namespace TerraMir.Core
                 if (y <= wl - .03)
                 {
                     double x = i + .5 + nx * (t + .1), z = j + .5 + nz * (t + .1);
-                    if (y < wl - .12 || !Shelf(x, z) || !Avoid(x, z)) return null;
+                    if (y < wl - .12 - Deeper || !Shelf(x, z) || !Avoid(x, z)) return null;
                     return new[] { x, z, Math.Atan2(nx, nz) };
                 }
             }
@@ -275,7 +279,7 @@ namespace TerraMir.Core
                 X = Fx + (p[0] - Fx) * f; Z = Fz + (p[1] - Fz) * f; walking = true; Ry += Wrap(p[2] - Ry) * Math.Min(1, d * 4);
                 if (f >= 1) { St = "walk"; T = 0; }
             }
-            Y = land.StandY(X, Z);
+            Y = land.StandY(X, Z); if (Deeper > 0) Y = Math.Max(Y, WaterY() - .15);
             if (St != "away" && Vis > .5 && !Shelf(X, Z, St == "walk" || St == "stalk" ? .16 : .26, -.03)) Bad++;
             if (walking) Ph += d * 6.5;
             double sk = SZ * K * Vis, cr = Math.Cos(Ry), sr = Math.Sin(Ry), bob = walking ? Math.Abs(Math.Cos(Ph)) * .012 * m : 0, sw = walking ? Math.Sin(Ph) * .45 * m : 0, c = Cr, lg = Lg;

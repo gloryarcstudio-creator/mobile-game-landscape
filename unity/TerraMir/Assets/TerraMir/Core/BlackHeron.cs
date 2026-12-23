@@ -54,10 +54,19 @@ namespace TerraMir.Core
             for (int k = 0; k < NR; k++) RipAt[k] = new double[4];
         }
 
+        public Func<LandShape, List<int>> Shallows;   // step U673: other shallows than the hippo's lake (IslandWaters)
+        HashSet<int> own;
+        bool In(double x, double z)
+        {
+            if (Shallows == null) return bgm.In(x, z);
+            int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
+            return own != null && land.Inb(i, j) && own.Contains(land.Idx(i, j));
+        }
+
         // cplWet(x, z): in the lake, .02–.25 deep
         public bool Wet(double x, double z)
         {
-            if (!bgm.In(x, z)) return false;
+            if (!In(x, z)) return false;
             double dp = LandShape.WATER - land.SampleY(x, z);
             return dp >= .02 && dp <= .25;
         }
@@ -75,9 +84,10 @@ namespace TerraMir.Core
         {
             Sites++;
             double[] best = null; double bs = 1e9;
-            Array.Clear(Why, 0, Why.Length); Why[0] = bgm.Cells.Count;
+            var cells = Shallows != null ? Shallows(land) : bgm.Cells; if (Shallows != null) own = new HashSet<int>(cells);
+            Array.Clear(Why, 0, Why.Length); Why[0] = cells.Count;
             int w = land.W;
-            foreach (int c in bgm.Cells)
+            foreach (int c in cells)
                 for (int sb = 0; sb < 16; sb++)
                 {
                     double x = c % w + .125 + .25 * (sb % 4), z = c / w + .125 + .25 * (sb / 4);

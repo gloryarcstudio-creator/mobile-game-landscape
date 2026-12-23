@@ -18,7 +18,7 @@ namespace TerraMir.Core
     public sealed class RiverDolphins
     {
         public const string CHRON = "bto406";       // «В озере Дальней земли живут розовые речные дельфины: мама с детёнышем то и дело выныривают подышать»
-        public const string SEEN_T = "Розовые дельфины в озере";
+        public const string SEEN_T = "Розовые дельфины в заливе";
         public const int PUFFS = 10;
         static readonly int[][] DIRS = { new[] { 1, 0 }, new[] { -1, 0 }, new[] { 0, 1 }, new[] { 0, -1 } };
         static readonly double[] AHEAD = { 0, .3, .6, .9 };
@@ -36,6 +36,8 @@ namespace TerraMir.Core
 
         // BTO
         public Capybaras.Lake L;                    // the lake, or null
+        public Func<Capybaras.Lake> Water;          // step U673: other water than the capybaras' lake, and its middle
+        public double AtX = 23.5, AtZ = 88.8;
         public readonly List<int> Inn = new List<int>(), Tg = new List<int>();   // inner cells; cells with all 4 sides in the lake
         public readonly HashSet<int> InnS = new HashSet<int>();
         public bool Hold, Said;                     // Hold: frozen (G.btoHold)
@@ -59,7 +61,7 @@ namespace TerraMir.Core
         }
 
         // btoOk()
-        public bool Ok() => lands.LandOpen(5) && CamDist() < 34 && TerraMath.JsHypot(CamX() - 23.5, CamZ() - 88.8) < 18;
+        public bool Ok() => lands.LandOpen(5) && CamDist() < 34 && TerraMath.JsHypot(CamX() - AtX, CamZ() - AtZ) < 18;
 
         int CellAt(double x, double z) => Guide.CellAt(land, x, z);
 
@@ -94,7 +96,7 @@ namespace TerraMir.Core
         public bool Site()
         {
             Sites++; Why = "";
-            L = cpb.FindLake(); Inn.Clear(); InnS.Clear(); Tg.Clear();
+            L = Water != null ? Water() : cpb.FindLake(); Inn.Clear(); InnS.Clear(); Tg.Clear();
             if (L == null) { Why = "nolake"; return false; }
             int w = land.W;
             foreach (int c in L.Cells)

@@ -61,13 +61,21 @@ namespace TerraMir.Core
             for (int q = 0; q < 3; q++) BirdAt[q] = new double[9];
         }
 
+        public Func<LandShape, List<int>> Shallows;   // step U673: other shallows than the elephants' lake (IslandWaters)
+
         // jcnSite()
         public bool Site()
         {
             Sites++;
             double LX = Elephants.LX, LZ = Elephants.LZ;
             var deep = new List<double[]>(); var L = new List<int[]>();
-            for (int j = (int)Math.Floor(LZ - 5); j <= (int)Math.Ceiling(LZ + 5); j++)
+            if (Shallows != null)
+                foreach (int c in Shallows(land))
+                {
+                    if (land.Heights[c] < 0) deep.Add(new[] { c % land.W + .5, c / land.W + .5 });
+                    L.Add(new[] { c % land.W, c / land.W });
+                }
+            else for (int j = (int)Math.Floor(LZ - 5); j <= (int)Math.Ceiling(LZ + 5); j++)
                 for (int i = (int)Math.Floor(LX - 5); i <= (int)Math.Ceiling(LX + 5); i++)
                 {
                     if (!land.Inb(i, j)) continue;
