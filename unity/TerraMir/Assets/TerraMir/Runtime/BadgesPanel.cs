@@ -1,5 +1,6 @@
 // Step U711: draws Core/Badges over the buildings while the map is looked at. A touch on the coins empties that till, and the sum rises from the roof; a touch on
-// a clock opens the site's panel, where it can be sped up. They stay away from the buttons and from each other, and from far off they are not drawn.
+// a clock opens the site's panel, where it can be sped up. A touch on the face of the one who asks
+// opens their card with the wish, a touch on the ship's picture its goods. They stay away from the buttons and from each other, and from far off they are not drawn.
 using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
@@ -16,8 +17,9 @@ namespace TerraMir
         // first of all in OnGUI, so that the buttons lie over them; what the last frame drew after them is the interface to stay clear of
         void DrawBadges(float u)
         {
+            View.Signs = BadgesOn && View.Sites != null && View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && Rig.dist <= BADGE_FAR;   // while something is placed the pin shows where
             badgeN = 0; if (!BadgesOn || View.IsArtPreview || earthMode || clearMode || buildMode || View.Decor.Lifted >= 0 || journalOpen || tradeOpen || shipOpen || decorOpen || shopOpen || stocksOpen || settingsOpen || sites == null) return;
-            if (Time.unscaledTime >= badgeNext) { badgeNext = Time.unscaledTime + .25f; Badges.Fill(View.Sites, badges); }
+            if (Time.unscaledTime >= badgeNext) { badgeNext = Time.unscaledTime + .25f; Badges.Fill(View.Sites, badges, View.Wishes?.Now, View.Folk, View.Ship); }
             if (badgeText == null || badgeU != u)
             {
                 badgeU = u; badgeText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; badgeText.padding = new RectOffset(0, 0, 0, 0);
@@ -27,11 +29,12 @@ namespace TerraMir
             badgeAt.Clear(); float now = Time.unscaledTime;
             if (Rig.dist <= BADGE_FAR) for (int k = 0; k < badges.Count; k++)
             {
-                var b = badges[k]; if (b.B == selB || !sites.Above(b.B, out var top)) continue; var p = cam.WorldToScreenPoint(top); if (p.z <= 0) continue;
-                bool gain = b.Kind == Badge.Of.Coins || b.Kind == Badge.Of.Seals; float w = (b.Kind == Badge.Of.Seals ? 74 : gain ? 38 + 8 * b.Text.Length : b.Text.Length > 7 ? 86 : 60) * u, h = (gain ? 28 : 26) * u; var r = new Rect(p.x - w / 2, Screen.height - p.y - h - (gain ? 2 * u * (1 + Mathf.Sin(now * 2.4f + k)) : 0), w, h);
+                var b = badges[k]; if (b.B != null && b.B == selB || !SignAt(b, out var top)) continue; var p = cam.WorldToScreenPoint(top); if (p.z <= 0) continue;
+                bool gain = b.Kind == Badge.Of.Coins || b.Kind == Badge.Of.Seals, face = b.Kind == Badge.Of.Wish || b.Kind == Badge.Of.Ship; float w = face ? 50 * u : (b.Kind == Badge.Of.Seals ? 74 : gain ? 38 + 8 * b.Text.Length : b.Text.Length > 7 ? 86 : 60) * u, h = (face ? 50 : gain ? 28 : 26) * u; var r = new Rect(p.x - w / 2, Screen.height - p.y - h - (gain ? 2 * u * (1 + Mathf.Sin(now * 2.4f + k)) : 0), w, h);
                 if (r.y < 6 * u && r.y > -60 * u) r.y = 6 * u;
                 if (r.xMax < 0 || r.x > Screen.width || r.yMax < 0 || r.y > Screen.height || Meets(badgeHud, r)) continue; for (int n = 0; n < 3 && Meets(badgeAt, r); n++) r.y -= h + 2 * u; if (Meets(badgeAt, r)) continue;
                 badgeAt.Add(r); drawn.Add(r); badgeN++;
+                if (face) { if (Portrait(b, r, u)) { TouchSign(b); badgeNext = 0; } continue; }
                 if (gain) { bool hit = GUI.Button(r, b.Text, b.Kind == Badge.Of.Coins ? badgeCoin : badgeSeal); if (b.Kind == Badge.Of.Coins) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 6 * u, 16 * u, 16 * u), IslandUI.Coin()); if (hit) { Gain(b, top); badgeNext = 0; break; } continue; }
                 GUI.Box(r, GUIContent.none, hintStyle); GUI.Label(new Rect(r.x, r.y + 1 * u, w, 17 * u), b.Text, badgeText); Bar(new Rect(r.x + 7 * u, r.yMax - 7 * u, w - 14 * u, 4 * u), (float)b.Part); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { selB = b.B; break; }
             }
@@ -42,6 +45,26 @@ namespace TerraMir
             }
         }
         static bool Meets(List<Rect> rects, Rect r) { foreach (var q in rects) if (q.Overlaps(r)) return true; return false; }
+
+        // over the roof, or over the mast of the ship at the pier
+        bool SignAt(Badge b, out Vector3 top)
+        {
+            if (b.B != null) return sites.Above(b.B, out top); var s = View.Ship; top = default; if (s == null || s.St != "dock") return false;
+            top = LandView.ToWorld(s.X + TerraMath.Wdx(s.X, s.Z), LandShape.WATER + 1.7, s.Z + TerraMath.Wdz(s.X, s.Z)); return true;
+        }
+
+        // a face, or a picture, in a golden frame
+        bool Portrait(Badge b, Rect r, float u)
+        {
+            bool hit = GUI.Button(r, GUIContent.none, badgeSeal); var inside = new Rect(r.x + 4 * u, r.y + 4 * u, r.width - 8 * u, r.height - 8 * u); GUI.Box(inside, GUIContent.none, hintStyle);
+            if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); var tex = b.Who >= 0 && folkView != null ? folkView.Face(b.Who) : AnyPicture(b.Pic); if (tex != null) GUI.DrawTexture(inside, tex); return hit;
+        }
+
+        void TouchSign(Badge b)
+        {
+            SoundView.Now?.Sounds.Tap(); selB = null; View.PickedKid = null;
+            if (b.Kind == Badge.Of.Ship) { View.Picked = null; shipOpen = true; } else if (b.Who >= 0) { View.Picked = View.Folk.People[b.Who]; rcardNext = 0; } else ShowWish();
+        }
 
         void Gain(Badge b, Vector3 top)
         {

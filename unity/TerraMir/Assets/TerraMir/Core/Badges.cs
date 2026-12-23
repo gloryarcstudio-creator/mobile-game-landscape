@@ -1,5 +1,6 @@
 // Step U711: the signs over the buildings on the map in the campaign: the time left at a building site, the coins that wait in a till, the seals of the port
-// bank. Before, only the next-step card told of a clock, and only of one; the rest had to be touched one after another.
+// bank. Before, only the next-step card told of a clock, and only of one; the rest had to be touched one after another. Step U717: the resident who asks for
+// something looks out over the building it is for, and the trade ship at the pier shows what it brings; the page has a yellow pin over both.
 using System;
 using System.Collections.Generic;
 
@@ -7,14 +8,15 @@ namespace TerraMir.Core
 {
     public sealed class Badge
     {
-        public enum Of { Site, Waits, Coins, Seals }
+        public enum Of { Site, Waits, Coins, Seals, Wish, Ship }
         public Building B; public Of Kind; public string Text; public double Part;   // Part: how far the building or how full the till is, 0..1
+        public int Who = -1; public string Pic = "";   // the resident who asks; or the picture: of the thing wished for, of the ship's rarity
     }
 
     public static class Badges
     {
         // coins and seals first: they are the ones to be touched, and what stands behind makes room for them
-        public static void Fill(Construction town, List<Badge> to)
+        public static void Fill(Construction town, List<Badge> to, Wish wish = null, Folk folk = null, TradeShip ship = null)
         {
             to.Clear(); if (!town.Campaign.Active) return; long now = town.NowSeconds(); int seals = town.ReadySeals(now), ready = 0;
             foreach (var b in town.List)
@@ -26,6 +28,13 @@ namespace TerraMir.Core
                 else if (b.T == "portbank" && seals > 0) got = new Badge { B = b, Kind = Badge.Of.Seals, Text = "+" + seals + (seals == 1 ? " марка" : " марки"), Part = seals / 2.0 };
                 if (got != null) to.Insert(ready++, got);
             }
+            var at = wish == null || wish.bt == "" ? null : town.List.Find(b => b.I == wish.i && b.J == wish.j && !b.Ruin);
+            if (at != null)
+            {
+                int who = -1; for (int k = 0; folk != null && k < folk.People.Count && who < 0; k++) if (Folk.Name(k) == wish.who) who = k;
+                to.Insert(ready++, new Badge { B = at, Kind = Badge.Of.Wish, Text = "", Who = who, Pic = wish.dk != "" ? wish.dk : "mailbox" });
+            }
+            if (ship != null && ship.St == "dock" && ship.Off != null && ship.Seen()) to.Insert(ready, new Badge { Kind = Badge.Of.Ship, Text = "", Pic = ship.Off.K });
         }
     }
 }

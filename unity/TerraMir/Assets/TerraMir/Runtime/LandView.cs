@@ -64,6 +64,7 @@ namespace TerraMir
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
         public School School { get; private set; }                 // step U648: the lessons and the breaks
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
+        public bool Signs;                                        // the signs of the map stand in for the page's yellow pins (step U717)
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)

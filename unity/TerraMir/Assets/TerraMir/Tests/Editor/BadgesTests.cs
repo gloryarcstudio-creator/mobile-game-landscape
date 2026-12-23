@@ -37,6 +37,17 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void TheOneWhoAsksAndTheShipAtThePier()
+        {
+            var farm = Add("farm", true, 0); farm.I = farm.J = 14; Add("house", false, now); var folk = new Folk(town.Land, town.Lands, 10, 10, 3, town.Stock); while (folk.People.Count < 3) folk.People.Add(new Folk.Person());
+            var wish = new Wish { bt = "farm", i = 14, j = 14, who = Folk.Name(2), dk = "hay" }; Badges.Fill(town, list, wish, folk); Assert.AreEqual(2, list.Count); Assert.AreEqual(Badge.Of.Wish, list[0].Kind); Assert.AreSame(farm, list[0].B); Assert.AreEqual(2, list[0].Who);
+            wish.who = "Никто"; Badges.Fill(town, list, wish, folk); Assert.AreEqual(-1, list[0].Who, "that resident has left"); Assert.AreEqual("hay", list[0].Pic); wish.dk = ""; Badges.Fill(town, list, wish, folk); Assert.AreEqual("mailbox", list[0].Pic);
+            wish.bt = ""; Badges.Fill(town, list, wish, folk); Assert.AreEqual(1, list.Count, "a wish for no one building"); wish.bt = "farm"; wish.i = 3; Badges.Fill(town, list, wish, folk); Assert.AreEqual(1, list.Count, "its building is gone");
+            var ship = new TradeShip(town.Land, town.Lands, town, town.Stock, null, folk) { St = "dock", X = 20.5, Z = 20.5, Off = new TradeShip.Offer { K = "vase" } }; Badges.Fill(town, list, null, folk, ship); Assert.AreEqual(2, list.Count);
+            Assert.AreEqual(Badge.Of.Ship, list[0].Kind); Assert.AreEqual("vase", list[0].Pic); Assert.IsNull(list[0].B); ship.St = "in"; Badges.Fill(town, list, null, folk, ship); Assert.AreEqual(1, list.Count, "still on its way");
+        }
+
+        [Test]
         public void SealsOfTheBankAndNothingOutsideTheCampaign()
         {
             var bank = Add("portbank", true, 0); town.BankSince = now; Assert.IsTrue(town.WorksAs("portbank")); now += Construction.SealInterval * 2; var s = Signs(); Assert.AreEqual(1, s.Count);

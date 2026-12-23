@@ -3411,7 +3411,7 @@ namespace TerraMir
         void WishMark()
         {
             var w = View.Wishes?.Now;
-            if (w == null || w.bt == "" || wishMark == null || View.Photo) return;
+            if (w == null || w.bt == "" || wishMark == null || View.Photo || View.Signs) return;
             float t = Time.time, top = w.bt == "hall" ? 2.9f : 2.2f;
             var at = LandView.ToWorld(w.i + 1, LandShape.LevelY(View.Land.Heights[View.Land.Idx(w.i, w.j)]) + top, w.j + 1) + Vector3.up * (Mathf.Sin(t * 2.2f) * .09f);
             Draws.One(wishMark, Matrix4x4.TRS(at, Quaternion.AngleAxis(-t * .8f * Mathf.Rad2Deg, Vector3.up), Vector3.one * 1.4f), mat, 0, null, 0, null, ShadowCastingMode.Off, false);

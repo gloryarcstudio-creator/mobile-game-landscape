@@ -26,9 +26,9 @@ namespace TerraMir.Core
         {
             var c = new ResidentCard { Name = Folk.Name(k), Line = Upper(now), Home = home }; bool asks = wish != null && wish.who == c.Name;
             c.Note = asks ? wish.t : (f.Role != null ? "Работает: " + Low(Construction.DisplayName(f.Role)) : "Без постоянной работы, помогает на стройках") + ". " + (home != null ? "Живёт: " + Low(Construction.DisplayName(home)) : "Живёт у ратуши") + ".";
-            c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (asks) c.Add(Do.Wish, "Показать просьбу", false);
-            if (f.Role != null) { c.Add(Do.Work, "Где работает", false, f.Role); if (home != null) c.Add(Do.Home, "Где живёт", false, home); c.Add(Do.Dismiss, "Освободить", false, f.Role); return c; }
-            if (home != null) c.Add(Do.Home, "Где живёт", false, home); foreach (var b in Wanted(town, f)) c.Add(Do.Employ, WORK.TryGetValue(b.T, out string to) ? to : "На работу: " + Low(Construction.DisplayName(b)), false, b); return c;
+            if (asks) c.Add(Do.Wish, "Показать просьбу", true); c.Add(Do.Follow, with ? "Не следить" : "Следить", !with && !asks);   // the wish first of all, and nothing of work beside it
+            if (f.Role != null) { c.Add(Do.Work, "Где работает", false, f.Role); if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (!asks) c.Add(Do.Dismiss, "Освободить", false, f.Role); return c; }
+            if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (asks) return c; foreach (var b in Wanted(town, f)) c.Add(Do.Employ, WORK.TryGetValue(b.T, out string to) ? to : "На работу: " + Low(Construction.DisplayName(b)), false, b); return c;
         }
 
         // a child: what it plays at and where it lives

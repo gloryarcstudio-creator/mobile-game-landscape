@@ -29,7 +29,7 @@ namespace TerraMir.Tests
             Assert.AreEqual(Folk.Name(0), c.Name); Assert.AreEqual("Несёт дерево на склад", c.Line); Assert.AreEqual("Без постоянной работы, помогает на стройках. Живёт у ратуши.", c.Note); CollectionAssert.AreEqual(new[] { "Следить" }, Words(c)); Assert.IsTrue(c.Acts[0].First);
             var q = Add("quarry", 24, 20); folk.People[0].Role = q; c = Of(0, "ждёт работы", home, true);
             StringAssert.StartsWith("Работает: " + char.ToLowerInvariant(Construction.DisplayName(q)[0]), c.Note); StringAssert.Contains("Живёт: ", c.Note); CollectionAssert.AreEqual(new[] { "Не следить", "Где работает", "Где живёт", "Освободить" }, Words(c)); Assert.IsFalse(c.Acts[0].First); Assert.AreSame(q, c.Acts[1].At); Assert.AreSame(home, c.Acts[2].At);
-            var w = new Wish { who = Folk.Name(0), t = "просит скамью" }; c = Of(0, "гуляет", home, false, w); Assert.AreEqual("просит скамью", c.Note, "the wish instead"); Assert.AreEqual("Показать просьбу", c.Acts[1].Text);
+            var w = new Wish { who = Folk.Name(0), t = "просит скамью" }; c = Of(0, "гуляет", home, false, w); Assert.AreEqual("просит скамью", c.Note, "the wish instead"); CollectionAssert.AreEqual(new[] { "Показать просьбу", "Следить", "Где работает", "Где живёт" }, Words(c)); Assert.IsTrue(c.Acts[0].First); Assert.IsFalse(c.Acts[1].First);
             w.who = Folk.Name(1); Assert.IsFalse(Words(Of(0, "гуляет", home, false, w)).Contains("Показать просьбу"), "somebody else's wish");
         }
 

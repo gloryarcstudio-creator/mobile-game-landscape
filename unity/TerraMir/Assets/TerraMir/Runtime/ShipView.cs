@@ -61,7 +61,7 @@ namespace TerraMir
                    * Quaternion.AngleAxis(-(float)(s.Rot * Mathf.Rad2Deg), Vector3.up)
                    * Quaternion.AngleAxis((float)(TradeShip.Pitch(t) * Mathf.Rad2Deg), Vector3.forward);
             Draws.One(trade, Matrix4x4.TRS(LandView.ToWorld(px, TradeShip.Bob(t), pz), qs, Vector3.one * (float)TradeShip.SCALE), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (s.St == "dock" && mark != null && !View.Photo)
+            if (s.St == "dock" && mark != null && !View.Photo && !View.Signs)
             {
                 var qm = Quaternion.AngleAxis(-(float)(t * .8 * Mathf.Rad2Deg), Vector3.up);
                 Draws.One(mark, Matrix4x4.TRS(LandView.ToWorld(px, LandShape.WATER + 1.95 + System.Math.Sin(t * 2.2) * .08, pz), qm, Vector3.one * 1.2f), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
