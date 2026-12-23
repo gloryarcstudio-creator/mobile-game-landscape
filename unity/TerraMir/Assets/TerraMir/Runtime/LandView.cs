@@ -976,6 +976,8 @@ namespace TerraMir
             Scenes.Add(new KiteFest(Land, Lands, Sites, Folk, Kids) { PlayT = () => Folk.Journal != null ? Folk.Journal.PlayT : 0 });   // step U610
             Scenes.Add(new MarketBuyers(Land, Lands, Sites, Folk, MarketDay));   // step U611
             var seller = new BalloonSeller(Land, Lands, Sites, Folk, Kids); Kids.Seller = seller; Scenes.Add(seller);   // step U612
+            var geese = new FarmGeese(Land, Lands, Sites, Folk, Hens) { Pond = Lilies.Enclosed }; Scenes.Add(geese);   // step U613
+            Scenes.Add(new BullyGander(Land, Lands, Sites, Folk, geese));   // step U614
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

@@ -53,11 +53,12 @@ namespace TerraMir.Core
         }
 
         // henSpot(b): ten tries at a random point of the 4 × 4 cells around the farm's corner
-        public bool Spot(Building b, out double x, out double z)
+        public bool Spot(Building b, out double x, out double z) => Spot(b, Rand, out x, out z);
+        public bool Spot(Building b, Func<double> rand, out double x, out double z)   // the farm's geese draw their own (step U613)
         {
             for (int n = 0; n < 10; n++)
             {
-                double px = b.I - 1 + Rand() * 4, pz = b.J - 1 + Rand() * 4;
+                double px = b.I - 1 + rand() * 4, pz = b.J - 1 + rand() * 4;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
                 if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue;
                 x = TerraMath.Clamp(px, i + .15, i + .85); z = TerraMath.Clamp(pz, j + .15, j + .85);
