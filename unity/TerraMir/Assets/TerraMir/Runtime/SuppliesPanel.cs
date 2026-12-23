@@ -42,7 +42,7 @@ namespace TerraMir
         {
             var town = View.Sites; var st = View.Stock; bool active = town.Campaign.Active; long now = town.NowSeconds(); int till = active ? town.Campaign.Waiting(now) : 0, seals = town.ReadySeals(now); float y = 0;   // steps U469, U480
             int cells = active ? 3 : 2; float gap = 6 * u, cw = (w - gap * (cells - 1)) / cells;
-            bool Purse(int k, string text, bool on) { bool hit = GUI.Button(new Rect(k * (cw + gap), 0, cw, 40 * u), text, on ? btnOn : btn); return hit; }
+            bool Purse(int k, string text, bool on) { var r = new Rect(k * (cw + gap), 0, cw, 40 * u); if (!Pictured) return GUI.Button(r, text, on ? btnOn : btn); GlyphStyles(u); bool hit = GUI.Button(r, text, on ? wideBtnOn : wideBtn); if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.x + 9 * u, r.y + 8 * u, SIDE * u, SIDE * u), k == 0 ? "coin" : k == 1 ? "seal" : "amber"); return hit; }
             if (Purse(0, "Монеты " + st.Coins + (till > 0 ? " · +" + till : ""), till > 0) && active) { stocksOpen = false; OpenCampaign(1); return; }
             if (Purse(1, "Марки " + st.Seals + (seals > 0 ? " · +" + seals : ""), seals > 0)) { var bank = town.List.Find(b => b.T == "portbank" && b.Done); if (bank != null) { stocksOpen = false; selB = bank; Rig.FlyTo(bank.I + 1, bank.J + 1, 18); return; } Toast("Марки даёт портовый банк и памятники", false, 3f); }
             if (active && Purse(2, "Янтарь " + st.Amber, false)) { stocksOpen = false; shopOpen = true; return; }

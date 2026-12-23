@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U730";
+        public const string Cycle = "U731";
 
         public LandView View;
         public CameraRig Rig;
@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, decorStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, decorStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1210,7 +1210,7 @@ namespace TerraMir
             IslandUI.Style(hintStyle); IslandUI.Style(toastStyle, true); IslandUI.Style(taskStyle);
             toastBadStyle = new GUIStyle(toastStyle); IslandUI.Alarm(toastBadStyle);
             countStyle = new GUIStyle(label) { alignment = TextAnchor.UpperRight, wordWrap = false };
-            cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true };   // step U671: the words of a building's card
+            cardTime = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12.5f * u) }; cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true };   // step U671: the words of a building's card
             sideStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleRight, wordWrap = false };   // .item .c
         }
 
@@ -1232,7 +1232,7 @@ namespace TerraMir
         }
 
         // step U675: the till's button and the next-step card, kept for a quarter of a second
-        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
+        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked, tillFull; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
@@ -1256,28 +1256,28 @@ namespace TerraMir
             if (remindOpen) { DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             DrawBadges(u);   // step U711: under everything else
-            string purse = Pictured ? st.Coins + "  ▾" : "Монеты  "+st.Coins+"  ▾", folk = "Поселение · " + View.Folk.People.Count; float purseW = Pictured ? Mathf.Max(92*u, SideW(purse)) : 132*u, folkW = Pictured ? SideW(folk) : 130*u, tillX = left + purseW + folkW + 16*u;   // step U730
-            if (Key(new Rect(left, top, purseW, 42*u), "coin", purse, stocksOpen, true, false, "Монеты"))
-            { stocksOpen = !stocksOpen; settingsOpen = false; }
-            if (Key(new Rect(left+purseW+8*u, top, folkW, 42*u), "people", folk))
-            { OpenCampaign(0); stocksOpen = settingsOpen = false; }
-            if (!View.IsArtPreview && View.Sites.Campaign.Active)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab
+            bool lively = !View.IsArtPreview && View.Sites.Campaign.Active, boosted = lively && View.Sites.OutputBoosted;
+            if (lively && Time.unscaledTime >= tillNext)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab; step U675: four times a second is enough
             {
-                if (Time.unscaledTime >= tillNext)   // step U675: four times a second is enough
-                {
-                    tillNext = Time.unscaledTime + .25f; long nowS = View.Sites.NowSeconds(); tillCoins = View.Sites.Campaign.Waiting(nowS);
-                    tillText = (View.Sites.Campaign.FullVenues(nowS) > 0 ? "Касса полна  +" : "Касса  +") + tillCoins;   // step U472: a full till stops earning
-                }
-                if (tillCoins > 0 && Button(new Rect(tillX, top, W(tillText), 42*u), tillText))
-                { OpenCampaign(1); stocksOpen = settingsOpen = false; }
-                if (View.Sites.OutputBoosted)   // step U502: the double-output hour shows on the top bar and opens the store sheet
-                {
-                    string boostText = "×2 добыча · " + Construction.LeftText(View.Sites.OutputBoostLeft);
-                    float boostX = tillX + (tillCoins > 0 ? W(tillText) + 8*u : 0);
-                    if (Button(new Rect(boostX, top, W(boostText), 42*u), boostText, stocksOpen))
-                    { stocksOpen = !stocksOpen; settingsOpen = false; }
-                }
+                tillNext = Time.unscaledTime + .25f; long nowS = View.Sites.NowSeconds(); tillCoins = View.Sites.Campaign.Waiting(nowS); tillFull = View.Sites.Campaign.FullVenues(nowS) > 0;   // step U472: a full till stops earning
+                tillText = Pictured ? (tillFull ? "Касса полна +" : "Касса +") + tillCoins : (tillFull ? "Касса полна  +" : "Касса  +") + tillCoins;
             }
+            // step U730: a picture beside the words; step U731: the stores beside the coins. Where the row has no room, the settlement's button is only its number
+            string boostText = boosted ? (Pictured ? "×2 · " : "×2 добыча · ") + Construction.LeftText(View.Sites.OutputBoostLeft) : "", folk = "Поселение · " + View.Folk.People.Count; float purseW = 132*u, folkW = 130*u, tillW = lively && tillCoins > 0 ? SideW(tillText) : 0, boostW = boosted ? SideW(boostText) : 0;
+            if (Pictured)
+            {
+                Stores(); purseW = PricesW(APART*u) + 38*u; folkW = SideW(folk); float rest = right - left - purseW - 8*u - (tillW > 0 ? tillW + 8*u : 0) - (boostW > 0 ? boostW + 8*u : 0) - 240*u;
+                if (folkW > rest) { folk = Num(View.Folk.People.Count); folkW = SideW(folk); }
+                if (Purse(new Rect(left, top, purseW, 42*u), stocksOpen)) { stocksOpen = !stocksOpen; settingsOpen = false; }
+            }
+            else if (Button(new Rect(left, top, purseW, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen)) { stocksOpen = !stocksOpen; settingsOpen = false; }
+            float tillX = left + purseW + folkW + 16*u;
+            if (Key(new Rect(left+purseW+8*u, top, folkW, 42*u), "people", folk, false, true, false, "Поселение"))
+            { OpenCampaign(0); stocksOpen = settingsOpen = false; }
+            if (tillW > 0 && Key(new Rect(tillX, top, tillW, 42*u), "coin", tillText))
+            { OpenCampaign(1); stocksOpen = settingsOpen = false; }
+            if (boosted && Key(new Rect(tillX + (tillW > 0 ? tillW + 8*u : 0), top, boostW, 42*u), "clock", boostText, stocksOpen))   // step U502: the double-output hour shows on the top bar and opens the store sheet
+            { stocksOpen = !stocksOpen; settingsOpen = false; }
             float menuW = Pictured ? Mathf.Max(88*u, SideW("Меню")) : 72*u;
             if (Key(new Rect(right-menuW, top, menuW, 42*u), "menu", "Меню", settingsOpen))
             { settingsOpen = !settingsOpen; stocksOpen = shopOpen = false; }
@@ -1296,10 +1296,11 @@ namespace TerraMir
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
                 GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,labelBold); sy0+=32*u;
                 var town = View.Sites; float rowH = 72*u, inner = siw-20*u;
-                int rows = AmberShop.Goods.Length + 4;
+                float RowOf(string words) => Mathf.Max(rowH, 30*u + label.CalcHeight(new GUIContent(words), inner*.62f)); string Words(AmberGood g) { string why = AmberShop.Why(town,g); return why.Length>0 && !why.StartsWith("не хватает") ? why : g.Desc; }   // step U731: a row is as high as its words
+                float shopAll = 4*rowH; foreach (var g in AmberShop.Goods) shopAll += RowOf(Words(g)); if (!st.StarterBought) shopAll += RowOf(AmberShop.StarterText) - rowH;
                 var sclip = new Rect(sx,sy0,siw,sp.yMax-52*u-sy0);
-                Draw(sclip, ref shopScroll, 0, rows*rowH);
-                shopScroll = GUI.BeginScrollView(sclip,shopScroll,new Rect(0,0,inner,rows*rowH));
+                Draw(sclip, ref shopScroll, 0, shopAll);
+                shopScroll = GUI.BeginScrollView(sclip,shopScroll,new Rect(0,0,inner,shopAll));
                 bool was = GUI.enabled; float shopY = 0;
                 bool gift = AmberShop.GiftReady(town);   // step U512: the merchant's daily gift
                 GUI.enabled = was && gift;
@@ -1309,20 +1310,20 @@ namespace TerraMir
                 if (!st.StarterBought)   // step U510: the one-time starter pack on top
                 {
                     GUI.Label(new Rect(0,shopY,inner,24*u),"Набор новосёла",labelBold);
-                    GUI.Label(new Rect(0,shopY+22*u,inner*.62f,44*u),AmberShop.StarterText,label);
+                    GUI.Label(new Rect(0,shopY+22*u,inner*.62f,RowOf(AmberShop.StarterText)-26*u),AmberShop.StarterText,label);
                     if (GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),"Тестовая покупка",btn) && AmberShop.BuyStarter(town))
                     { Toast("Набор новосёла: янтарь +30, монеты +50, материалы. Оплата появится с магазином приложений",false,3.5f); View.SaveNow(); }
-                    shopY += rowH;
+                    shopY += RowOf(AmberShop.StarterText);
                 }
                 foreach (var g in AmberShop.Goods)
                 {
                     string why = AmberShop.Why(town,g); int price = AmberShop.Price(town,g);
                     GUI.Label(new Rect(0,shopY,inner*.62f,24*u),g.Name,labelBold);
-                    GUI.Label(new Rect(0,shopY+22*u,inner*.62f,44*u),why.Length>0 && !why.StartsWith("не хватает") ? why : g.Desc,label);
+                    string words = Words(g); float high = RowOf(words); GUI.Label(new Rect(0,shopY+22*u,inner*.62f,high-26*u),words,label);
                     GUI.enabled = was && why.Length == 0;
                     if (GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),price+" "+AmberShop.Word(price),btn))
                     { string done = AmberShop.Buy(town,g.Key); if (done != null) { Toast(done,false); View.SaveNow(); } }
-                    GUI.enabled = was; shopY += rowH;
+                    GUI.enabled = was; shopY += high;
                 }
                 GUI.Label(new Rect(0,shopY,inner,24*u),"Получить янтарь",labelBold);
                 GUI.enabled = was && town.AdsLeft > 0;
@@ -1479,7 +1480,7 @@ namespace TerraMir
                 // the quick menu: one button per building with its cost, a locked one left out (the pier until the
                 // first lodge is finished); the buttons wrap upwards on a narrow screen
                 float bx = left, by = above - h;
-                float tabWidth = Mathf.Min(154 * u, (right - left - 3 * gap) / 4);
+                float tabWidth = Mathf.Min((Pictured ? 168 : 154) * u, (right - left - 3 * gap) / 4);
                 for (int k = 0; k < BuildTabNames.Length; k++)
                 {
                     if (Key(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), TAB_GLYPHS[k], BuildTabNames[k], (int)buildTab == k) && (int)buildTab != k)
@@ -1494,32 +1495,18 @@ namespace TerraMir
                 var decK = decorKind != null && View.Decor.Kinds.TryGetValue(decorKind, out var decD) ? decD : null;
                 if (buildTab == BuildTab.Paths)
                 {
-                    // «Дороги и инструменты» → «Дорожка» (clearing is the «Убрать» mode here)
-                    const string PATH = "Дорожка";
-                    float pw = W(PATH);
-                    if (bx > left && bx + pw > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, pw, h), PATH, pathMode)) SetPath(!pathMode);
-                    bx += pw + gap;
-                    const string BRIDGE = "Мост";
-                    float mw = W(BRIDGE);
-                    if (bx > left && bx + mw > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, mw, h), BRIDGE, bridgeMode)) SetBridge(!bridgeMode);
-                    bx += mw + gap;
-                    const string STAIR = "Лестница";
-                    float sw = W(STAIR);
-                    if (bx > left && bx + sw > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, sw, h), STAIR, stairMode)) SetStair(!stairMode);
-                    bx += sw + gap;
-                    // «Украшения»: the catalogue's second tab; the chosen decoration's name while one is being put down
-                    string decorLabel = decK != null ? decK.name : "Украшения";
-                    float dw = W(decorLabel);
-                    if (bx > left && bx + dw > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, dw, h), decorLabel, decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
-                    bx += dw + gap;
-                    const string MOVE = "Переставить";
-                    float movW = W(MOVE);
-                    if (bx > left && bx + movW > right) { bx = left; by -= h + gap; }
-                    if (Button(new Rect(bx, by, movW, h), MOVE, moveMode)) SetMove(!moveMode);
+                    // «Дороги и инструменты» → «Дорожка» (clearing is the «Убрать» mode here); «Украшения»: the catalogue's second tab, the chosen decoration's name while one is being put down
+                    float hp = Pictured ? TALL * u : h; by -= hp - h;   // step U731: the picture over the word
+                    bool Tool(string glyph, string words, bool on)
+                    {
+                        float w = TallW(words); if (bx > left && bx + w > right) { bx = left; by -= hp + gap; }
+                        bool hit = Key(new Rect(bx, by, w, hp), glyph, words, on); bx += w + gap; return hit;
+                    }
+                    if (Tool("path", "Дорожка", pathMode)) SetPath(!pathMode);
+                    if (Tool("bridge", "Мост", bridgeMode)) SetBridge(!bridgeMode);
+                    if (Tool("stair", "Лестница", stairMode)) SetStair(!stairMode);
+                    if (Tool("decor", decK != null ? decK.name : "Украшения", decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
+                    if (Tool("move", "Переставить", moveMode)) SetMove(!moveMode);
                     by -= h + gap;
                 }
                 above = by + h;
@@ -1531,13 +1518,13 @@ namespace TerraMir
                 if (bridgeMode && brOp != null)
                 {
                     // the confirm bar of op 'bridge': «Дерево N» (red when short) and «Мост соединит берега» or why not
-                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp), brOp.Ok || View.Land.ArtRevision < 455);   // step U703: not to be pressed where it cannot stand
+                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp), brOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(Bridges.Cost(brOp.Br), 0, 0) : null);   // step U703: not to be pressed where it cannot stand
                     if (a == 1) CancelBridge(); else if (a == 2) ConfirmBridge();
                 }
                 if (stairMode && stOp != null)
                 {
                     // op 'stair': «Дерево N» and «Жители смогут подняться» or why not
-                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp), stOp.Ok || View.Land.ArtRevision < 455);
+                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp), stOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(stOp.Cost, 0, 0) : null);
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
@@ -1609,13 +1596,14 @@ namespace TerraMir
                 var d = Construction.Kinds[placeKind];
                 string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
                 string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(View.Sites.NextTimer(placeKind)) : "");   // step U504: how long it will build
-                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length == 0 ? d.Name + ": место подходит" : placeWhy, put && placeWhy.Length == 0 && lack.Length == 0);
+                if (Pictured) { Ask(placeKind); if (View.Sites.Campaign.Active) TimeToo(placeKind); }
+                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null);
                 if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
                 if (d.Desc.Length > 0) Hint(d.Desc, left, right, gap, ref above);   // the cost already stands in the bar
             }
             if (earthMode && Works.Op != null)
             {
-                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, Works.NoteText, !Works.Short);
+                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, Works.NoteText, !Works.Short, Pictured ? Ask(0, 0, Works.Op.Stone) : null);
                 if (a == 1) Works.Cancel(); else if (a == 2 && Works.Confirm()) View.Discovery.AfterChange();
             }
             else if (earthMode && Works.Hint.Length > 0)
@@ -1629,7 +1617,7 @@ namespace TerraMir
                 string dCost = Construction.CostText(dBack[0], dBack[1], dBack[2]);
                 string dTxt = dCost.Length > 0 ? "Вернётся: " + dCost : "Ничего не вернётся";
                 string dNote = "Разобрать: " + (Construction.Kinds.TryGetValue(demolishB.T, out var dk) ? dk.Name : demolishB.T);
-                int a = OpBar(ref above, left, right, dTxt, false, dNote);
+                int a = OpBar(ref above, left, right, Pictured && dCost.Length > 0 ? "Вернётся:" : dTxt, false, dNote, true, Pictured ? Ask(dBack[0], dBack[1], dBack[2], true) : null);
                 if (a == 1) demolishB = null;
                 if (a == 2)
                 {
@@ -1675,8 +1663,15 @@ namespace TerraMir
                 if (GUI.Button(r, GUIContent.none, btn)) { SoundView.Now?.Sounds.Tap(); ChooseKind(kind); }
                 if (kind == "house") Nudge(new Rect(r.x + 7 * u, r.y + 7 * u, r.width - 14 * u, r.height - 14 * u), u);
                 var pic = sites != null ? sites.Preview(kind) : null; var was = GUI.color; if (why.Length > 0) GUI.color = new Color(1, 1, 1, .5f);
-                if (pic != null) GUI.DrawTexture(new Rect(r.x + (cw - PIC * u) * .5f, 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true);
+                bool timed = Pictured && why.Length == 0 && View.Sites.Campaign.Active;   // step U731: beside the picture how long it is built, under the name what it costs
+                if (pic != null) GUI.DrawTexture(new Rect(timed ? r.x + 8 * u : r.x + (cw - PIC * u) * .5f, 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true);
                 GUI.color = was;
+                if (Pictured)
+                {
+                    if (timed) { float tx = r.x + (12 + PIC) * u, tw = r.xMax - tx - 4 * u; if (Event.current.type == EventType.Repaint) Glyph(new Rect(tx + (tw - 18 * u) * .5f, 12 * u, 18 * u, 18 * u), "clock"); GUI.Label(new Rect(tx, 32 * u, tw, 34 * u), Construction.LeftText(View.Sites.NextTimer(kind)), cardTime); }
+                    if (why.Length > 0) { int dot = why.IndexOf(". "); GUI.Label(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), "<b>" + Construction.Kinds[kind].Name + "</b>\n<size=" + Mathf.RoundToInt(13 * u) + "><color=#5f7a70>" + (dot > 0 ? why.Substring(0, dot) : why) + "</color></size>", cardStyle); continue; }
+                    GUI.Label(new Rect(r.x + 3 * u, (PIC + 3) * u, cw - 6 * u, 38 * u), "<b>" + Construction.Kinds[kind].Name + "</b>", cardStyle); Ask(kind); Prices(new Rect(r.x + 4 * u, ch - 27 * u, cw - 8 * u, 22 * u), true); continue;
+                }
                 string text = "<b>" + Construction.Kinds[kind].Name + "</b>\n<size=" + Mathf.RoundToInt(13 * u) + ">" + (why.Length > 0 ? "<color=#5f7a70>" + why + "</color>" : lack.Length > 0 ? "<color=#b43c2a>" + lack + "</color>" : Construction.CostText(kind).Replace(' ', '\u00a0').Replace("·\u00a0", "· ")) + "</size>";
                 GUI.Label(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), text, cardStyle);
             }
@@ -1688,7 +1683,7 @@ namespace TerraMir
         bool Offered(string kind) => TabFor(kind) == buildTab && (View.Sites.LockReason(kind).Length == 0 || kind == "teahouse" || kind == "portbank" || IslandCampaign.Venue(kind) != null && IslandCampaign.Venue(kind).Stage <= View.Sites.Campaign.Stage);
 
         // the confirm bar: the cost (red when short), the note (as many lines as it needs), «Отмена» (1) and «Готово» (2)
-        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true)
+        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true, List<Cost> pay = null)
         {
             float u = U, gap = 6 * u, yes = W("Готово"), no = W("Отмена"), bw = Mathf.Min(right - left, 520 * u), tw = bw - yes - no - 4 * gap;
             float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(note), tw)), bx = left, by = above - bh, cy = by + (bh - 40 * u) * .5f;
@@ -1696,7 +1691,8 @@ namespace TerraMir
             drawn.Add(bar);
             GUI.Box(bar, GUIContent.none, box);
             labelBold.normal.textColor = shortOf ? new Color(.72f, .24f, .17f) : IslandUI.Ink;
-            GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), cost, labelBold);
+            if (pay == null || pay.Count == 0 || cost.EndsWith(":")) GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), cost, labelBold);
+            if (pay != null && pay.Count > 0) { float word = cost.EndsWith(":") ? W(cost) - 12 * u : 0; Prices(new Rect(bx + gap + 2 * u + word, by + 4 * u, tw - word, 22 * u)); }   // step U731
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(bx + gap, by + 25 * u, tw, bh - 27 * u), note, label);
             int r = 0;

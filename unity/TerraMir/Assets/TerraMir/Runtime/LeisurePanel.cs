@@ -80,7 +80,7 @@ namespace TerraMir
             bool hit = CardTop(v.Key, v.Name, r, u, !open); GUI.Label(new Rect(r.x, r.y + 86 * u, r.width, 18 * u), open ? v.Coins + " " + IslandCampaign.CoinWord(v.Coins) + (v.Goods == "" ? " за " : " и " + v.GoodsName + ", ") + v.Minutes + " мин" : "Откроется на этапе", venueNote);
             var low = new Rect(r.x + 6 * u, r.yMax - 42 * u, r.width - 12 * u, 36 * u);
             if (!open) { GUI.Label(low, "«" + IslandCampaign.Chapters[v.Stage] + "»", venueNote); return; }
-            bool was = GUI.enabled; GUI.enabled = was && lack.Length == 0; hit = GUI.Button(low, Construction.CostText(v.Key), venueCost) || hit && lack.Length == 0; GUI.enabled = was;
+            bool was = GUI.enabled; GUI.enabled = was && lack.Length == 0; hit = (Pictured ? GUI.Button(low, new GUIContent("", v.Name), venueCost) : GUI.Button(low, Construction.CostText(v.Key), venueCost)) || hit && lack.Length == 0; GUI.enabled = was; if (Pictured) { Ask(v.Key); Prices(low, true, lack.Length == 0 ? 1 : .6f); }
             if (hit) { campaignOpen = false; SetEarth(false); clearMode = false; SetBuild(true); buildTab = BuildTab.Town; ChooseKind(v.Key); }
         }
     }

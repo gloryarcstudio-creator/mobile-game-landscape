@@ -38,12 +38,26 @@ namespace TerraMir.Core
             ["pin"] = "poly red .4 6.4 11.6 17.6 11.6 12 21.8 | disc red 12 8.6 6 | disc white 12 8.6 2.5",
             ["bell"] = "disc rim 12 19.2 2.2 | poly gold 1.4 4.4 18 6.6 14.4 7.2 8.4 9.8 5 14.2 5 16.8 8.4 17.4 14.4 19.6 18 | line rim 1.6 5.4 17.6 18.6 17.6 | disc gold 12 3.8 1.5",
             ["screen"] = "poly dark 1.6 2.6 4.4 21.4 4.4 21.4 17.4 2.6 17.4 | poly glass .6 4.6 6.4 19.4 6.4 19.4 15.4 4.6 15.4 | poly green .3 4.8 15.4 9.6 9.6 13 13.4 15 11.6 19.2 15.4 | line dark 2 8.6 20.4 15.4 20.4",
+            // step U731: what things cost, and the tools of roads and decorations
+            ["wood"] = "poly wood 1.4 7 7.4 18 7.4 18 16.6 7 16.6 | disc wood 18 12 5.2 | line bark 1.1 12.6 9.6 19 9.6 | line bark 1.1 13.6 13.8 18 13.8 | disc cream 7.2 12 5.2 | ring wood 1.1 7.2 12 2.7",
+            ["planks"] = "poly plank .8 5.4 3.8 21 3.8 18.6 8 3 8 | poly plank .8 5.4 9.9 21 9.9 18.6 14.1 3 14.1 | poly plank .8 5.4 16 21 16 18.6 20.2 3 20.2 | line wood .9 8 6.4 13 6.4 | line wood .9 11 12.4 16 12.4 | line wood .9 7 18.4 12 18.4",
+            ["stone"] = "poly rock 1.6 3.2 18.4 4.6 11 10.2 5.8 17 7.4 20.8 13.4 20 18.8 | poly chalk .6 5.8 11.6 10.6 7.2 16 8.6 12.6 12 | line chalk 1.1 12.6 12.4 14.4 17.6",
+            ["food"] = "disc red 8.8 13.8 6 | disc red 15.2 13.8 6 | disc red 12 16 5.4 | line bark 1.8 12 9.4 13 4.4 | poly green .8 13.4 6.6 16.4 3.4 20.4 3.6 17.6 7 | line pink 1.5 6 13 7.8 10.6",
+            ["furn"] = "line wood 2.2 6.4 2.8 6.4 21 | line wood 2.2 6.4 13.4 17.6 13.4 | line wood 2.2 17.4 13.4 17.4 21 | poly plank .8 5.4 4.4 8.6 4.4 8.6 10.6 5.4 10.6 | poly red .8 7.4 11.2 18.4 11.2 18.4 13.6 7.4 13.6",
+            ["cloth"] = "poly cream 1 5.4 5.4 18.6 5.4 18.6 20.6 5.4 20.6 | poly teal .4 5.4 9 18.6 9 18.6 12 5.4 12 | poly red .4 5.4 14.6 18.6 14.6 18.6 16.4 5.4 16.4 | line wood 2.4 3 4.6 21 4.6",
+            ["seal"] = "poly blue .6 7.6 13 4.8 21.6 9 19.8 11.6 21.8 12.6 13 | poly blue .6 16.4 13 19.2 21.6 15 19.8 12.4 21.8 11.4 13 | disc red 12 9.6 7.2 | ring wine 1.3 12 9.6 4.6 | disc wine 12 9.6 1.7",
+            ["clock"] = "disc dark 12 12 9.4 | disc white 12 12 7.2 | line dark 1.8 12 7.2 12 12.2 | line dark 1.8 12 12.2 15.4 14",
+            ["path"] = "poly green 1.4 3.4 3.4 20.6 3.4 20.6 20.6 3.4 20.6 | line pale 4.6 7.4 18.4 8.6 13.6 14.6 11 16.4 5.6",
+            ["bridge"] = "line glass 3 4 20 20 20 | ring wood 3 12 24.4 11.4 217 323 | ring wood 1.4 12 18.4 11.4 217 323 | line wood 1.6 4 10.6 4 17.6 | line wood 1.6 12 7 12 13 | line wood 1.6 20 10.6 20 17.6",
+            ["stair"] = "poly plank .8 3 20.6 3 16.2 7.6 16.2 7.6 12 12.2 12 12.2 7.8 16.8 7.8 16.8 3.6 21 3.6 21 20.6 | line wood 1.4 3 16 7.4 16 | line wood 1.4 7.8 11.8 12 11.8 | line wood 1.4 12.4 7.6 16.6 7.6 | line wood 1.4 17 3.4 21 3.4",
+            ["decor"] = "line green 1.8 12 9 12 15 | disc pink 12 4.4 2.9 | disc pink 8 7.4 2.9 | disc pink 9.6 11.8 2.9 | disc pink 14.4 11.8 2.9 | disc pink 16 7.4 2.9 | disc gold 12 8.2 2.7 | poly red .8 6.4 15.4 17.6 15.4 16 21.4 8 21.4",
+            ["move"] = "line ink 2.4 12 6 12 18 | line ink 2.4 6 12 18 12 | poly ink .3 12 1.6 7.8 6.6 16.2 6.6 | poly ink .3 12 22.4 7.8 17.4 16.2 17.4 | poly ink .3 1.6 12 6.6 7.8 6.6 16.2 | poly ink .3 22.4 12 17.4 7.8 17.4 16.2",
             ["again"] = "ring ink 2.4 12 12.4 7 -10 280 | poly ink .3 20.6 5.4 20.8 13.4 14 9.6",
         };
         static readonly Dictionary<string, uint> PAINT = new Dictionary<string, uint>
         {
             ["gold"] = 0xffc83c, ["rim"] = 0xb87814, ["pale"] = 0xf4ecd2, ["skin"] = 0xf2bf94, ["teal"] = 0x2f8f94, ["red"] = 0xd9523a, ["amber"] = 0xf59a1c, ["light"] = 0xffd27a, ["deep"] = 0xc96a0c, ["wood"] = 0x9a5f2c, ["glass"] = 0xbfe6f2, ["white"] = 0xffffff,
-            ["steel"] = 0xa9b9c2, ["soil"] = 0xb5763f, ["green"] = 0x67b83c, ["cream"] = 0xf6e3b4, ["blue"] = 0x2f7fa8, ["dark"] = 0x35484e, ["paper"] = 0xfffbf2,
+            ["steel"] = 0xa9b9c2, ["soil"] = 0xb5763f, ["green"] = 0x67b83c, ["cream"] = 0xf6e3b4, ["blue"] = 0x2f7fa8, ["dark"] = 0x35484e, ["paper"] = 0xfffbf2, ["bark"] = 0x6e4220, ["plank"] = 0xdda862, ["rock"] = 0x929a9c, ["chalk"] = 0xccd2d2, ["pink"] = 0xf598b2, ["wine"] = 0xa22e22,
         };
         public static readonly int Ink = 0x21403f, Bright = 0xffffff;      // the words on paper and on a pressed button
         const double RIM = .75; const uint EDGE = 0x3a2f22;

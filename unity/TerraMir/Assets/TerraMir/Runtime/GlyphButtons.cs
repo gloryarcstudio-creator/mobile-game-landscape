@@ -44,6 +44,43 @@ namespace TerraMir
             at.width = at.height = tex.width; if (seen >= 1) { GUI.DrawTexture(at, tex); return; } var was = GUI.color; GUI.color = new Color(1, 1, 1, seen); GUI.DrawTexture(at, tex); GUI.color = was;
         }
 
+        // Step U731: what something costs as pictures with numbers, red where the store has not got so much. Fill the list with Ask (or by hand), then draw it.
+        struct Cost { public string Glyph, Text; public int Tone; }              // Tone: 0 there is enough, 1 there is not (red), 2 the store is full
+        readonly List<Cost> price = new List<Cost>(); readonly GUIStyle[] tones = new GUIStyle[4]; readonly GUIContent priceText = new GUIContent(); readonly Dictionary<string, float> textWide = new Dictionary<string, float>(); const float COIN = 20;
+        static readonly string[] NUMS = new string[1000]; static string Num(int n) => n < 0 || n >= NUMS.Length ? n.ToString() : NUMS[n] ??= n.ToString();   // so that the row on top makes no garbage
+        void Pay(string glyph, int n, int have) { if (n > 0) price.Add(new Cost { Glyph = glyph, Text = Num(n), Tone = n > have ? 1 : 0 }); }
+        List<Cost> Ask(int wood, int planks, int stone, bool back = false) { var st = View.Stock; price.Clear(); Pay("wood", wood, back ? wood : st.Wood); Pay("planks", planks, back ? planks : st.Planks); Pay("stone", stone, back ? stone : st.Stone); return price; }
+        List<Cost> Ask(string kind) { var d = Construction.Kinds[kind]; return Ask(d.Wood, d.Planks, d.Stone); }
+        void TimeToo(string kind) { price.Add(new Cost { Glyph = "clock", Text = Construction.LeftText(View.Sites.NextTimer(kind)) }); }
+        float PriceW(string t) { if (!textWide.TryGetValue(t, out float w)) { if (textWide.Count > 600) textWide.Clear(); priceText.text = t; textWide[t] = w = Mathf.Ceil(tones[0].CalcSize(priceText).x); } return w; }
+        void Tones(float u)
+        {
+            int size = Mathf.RoundToInt(15 * u); if (tones[0] != null && tones[0].fontSize == size) return; textWide.Clear();
+            for (int k = 0; k < tones.Length; k++) { tones[k] = new GUIStyle(labelBold) { fontSize = size, alignment = TextAnchor.MiddleLeft, wordWrap = false }; tones[k].normal.textColor = k == 0 ? IslandUI.Ink : k == 1 ? new Color(.72f, .24f, .17f) : k == 2 ? new Color(.68f, .42f, .05f) : Color.white; }
+        }
+        float PricesW(float far) { Tones(U); float wide = -far; foreach (var q in price) wide += (COIN + 4) * U + PriceW(q.Text) + far; return wide; }
+        // middle: in the middle of the place, otherwise at its left; bright: on a pressed button
+        void Prices(Rect r, bool middle = false, float seen = 1, bool bright = false, float apart = 9)
+        {
+            float u = U, s = COIN * u, near = 4 * u, far = apart * u, wide = PricesW(far); if (wide > r.width && price.Count > 1) { far = Mathf.Max(3 * u, far - (wide - r.width) / (price.Count - 1)); wide = PricesW(far); }
+            float x = middle ? r.x + Mathf.Max(0, (r.width - wide) * .5f) : r.x; foreach (var q in price) { float w = PriceW(q.Text); if (Event.current.type == EventType.Repaint) { Glyph(new Rect(x, r.y + (r.height - s) * .5f, s, s), q.Glyph, false, seen); GUI.Label(new Rect(x + s + near, r.y, w + 2 * u, r.height), q.Text, tones[bright ? 3 : q.Tone]); } x += s + near + w + far; }
+        }
+
+        // the purse on top: coins and what is in the store, always in sight (planks once there is a sawmill or a plank)
+        const float APART = 12;
+        void Stores()
+        {
+            var st = View.Stock; int cap = View.Sites.StoreCap(); price.Clear(); price.Add(new Cost { Glyph = "coin", Text = Num(st.Coins) }); void In(string glyph, int n) => price.Add(new Cost { Glyph = glyph, Text = Num(n), Tone = n >= cap ? 2 : 0 });
+            In("wood", st.Wood); In("stone", st.Stone); if (st.Planks > 0 || View.Sites.List.Exists(Saws)) In("planks", st.Planks); In("food", st.Food);
+        }
+        static readonly System.Predicate<Building> Saws = b => b.T == "sawmill" && b.Done;
+        bool Purse(Rect r, bool on)
+        {
+            float u = U; GlyphStyles(u); drawn.Add(r); bool hit = GUI.Button(r, PURSE, on ? sideBtnOn : sideBtn); Stores(); Prices(new Rect(r.x + 9 * u, r.y, r.width - 28 * u, r.height), false, 1, on, APART);
+            if (Event.current.type == EventType.Repaint) GUI.Label(new Rect(r.xMax - 21 * u, r.y, 16 * u, r.height), "▾", tones[on ? 3 : 0]); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
+        }
+        static readonly GUIContent PURSE = new GUIContent("", "Монеты");
+
         // what the next-step card shows for what it asks (Guide.Phase's last word): a building or a decoration to be drawn, or a glyph after "@"; "": nothing
         string CardShows(string step)
         {
