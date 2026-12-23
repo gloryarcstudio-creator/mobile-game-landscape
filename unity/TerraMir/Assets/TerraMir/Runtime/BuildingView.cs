@@ -127,7 +127,7 @@ namespace TerraMir
         }
         static Mesh Bloom(string type, bool gamma)      // step U740 (Core/Blooms): the dandelions
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Blooms.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null;
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Blooms.Shape(type, pos, nor, col, tri) || Corals.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null;
         }
         static Mesh Wing(BuildingMesh b, bool gamma)
         {
@@ -166,7 +166,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740 and U745
+            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745 and U746
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };

@@ -14,10 +14,10 @@ namespace TerraMir.Core
             "ppz_body", "kz_body", "sdp_body", "woodcock", "bittern_body", "goldfinch", "albatross", "capybara_bird", "bustard", "hk_body", "kry_crow", "kkn_chick", "tt_hen", "jy_body", "ff_body", "gr_body", "gal_body", "cnd_body_body", "hmb_body", "ibs_body", "mcw_body", "hpy_body", "wvr_bird",
             "klo_body", "ggl_body", "skt_body", "orl_body", "nkt_female", "trk_body", "mol_gull", "brv_body", "gyp_body", "lvb_body", "nod_body", "pgz_body", "hmk_body", "bcl_body", "sku_body", "eid_duck", "eid_drake", "fil_body", "kln_body", "prg_body", "sky_bird_body", "dove_body", "swallow_body" };
         static readonly HashSet<string> PADDLES = new HashSet<string> { "beaver", "ltg_body" };
-        static readonly HashSet<string> SWIM = new HashSet<string> { "dolphin", "bto_body", "kas_body", "kt_body", "chs_grouper", "tun_body", "tun_bait", "slf_body", "hmr_body", "gsl_seal", "gby_goby", "brc_sardine", "sqd_jack", "wsh_pilot" };
+        static readonly HashSet<string> SWIM = new HashSet<string> { "dolphin", "bto_body", "kas_body", "kt_body", "chs_grouper", "tun_body", "tun_bait", "slf_body", "hmr_body", "gsl_seal", "gby_goby", "brc_sardine", "sqd_jack", "wsh_pilot", "wsh_front" };
         // tails and fins that are drawn apart from their animal: they begin at the point 0
         static readonly Dictionary<string, Kind> APART = new Dictionary<string, Kind> { ["prf_fin"] = Kind.Paddle, ["lnf_tail"] = Kind.Paddle, ["spn_fin"] = Kind.Paddle, ["npl_tail"] = Kind.Paddle, ["trb_tail"] = Kind.Fork, ["hmr_tail"] = Kind.Flipper, ["turtle_leg"] = Kind.Flipper, ["flying_fish_fin"] = Kind.Flipper, ["mns_fin"] = Kind.Flipper };
-        const double THIN = .42, REAR = .12;
+        const double THIN = .42, REAR = .12, SPECK = .1;
         const int ALONG = 6, ACROSS = 8;
 
         static bool Swims(string type) => SWIM.Contains(type) || type.EndsWith("_fish", StringComparison.Ordinal);
@@ -30,6 +30,7 @@ namespace TerraMir.Core
         {
             int e = 2 - f; double least = b.Size[b.Thin], mid = 1e9; for (int i = 0; i < 3; i++) if (i != b.Thin) mid = Math.Min(mid, b.Size[i]); if (APART.TryGetValue(type, out Kind apart)) return least < .5 * mid ? apart : Kind.None; if (least > THIN * mid) return Kind.None;
             double Wide(int x) => Reach(b, x); var t = b.Half[b.Thin]; double up = Math.Abs(t[1]) / least, side = Math.Abs(t[e]) / least, rear = (b.O[f] - Wide(f) - lo[f]) / Math.Max(1e-9, hi[f] - lo[f]);
+            if (type == "wsh_front" && Math.Max(b.Size[0], Math.Max(b.Size[1], b.Size[2])) < SPECK) return Kind.None;      // step U746: the whale shark's dots are no fins
             bool middle = Math.Abs(b.O[e] - (lo[e] + hi[e]) / 2) < .25 * Wide(e) + .003;
             if (BIRDS.Contains(type) && side > .6 && !middle && Wide(f) > 1.2 * Wide(1) && Wide(f) > .15 * (hi[f] - lo[f])) return Kind.Folded;
             if (type == "sparrow" && up > .8 && middle && Wide(f) > .3 * (hi[f] - lo[f]) && rear > REAR) return Kind.Paddle;       // its folded wings are one board on the back
