@@ -14,7 +14,7 @@ namespace TerraMir
         bool Welcome(Away a) { if (a == null) return false; welcome = a; welcomeOpen = true; welcomeScroll = Vector2.zero; return true; }
 
         // the messages that came while the sheet was open, one after another once it is closed
-        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
+        void SayHeld() { if (heldToasts.Count == 0 || welcomeOpen || stageOpen || helloOpen || Time.unscaledTime < toastUntil) return; var (msg, bad, secs) = heldToasts.Dequeue(); Toast(msg, bad, secs); }
 
         void DrawWelcome(float u, float left, float right, float top, float bottom) { welcomeSays = true; WelcomeRows(u, left, right, top, bottom); welcomeSays = false; }
         void WelcomeRows(float u, float left, float right, float top, float bottom)

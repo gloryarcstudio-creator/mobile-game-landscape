@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U713";
+        public const string Cycle = "U714";
 
         public LandView View;
         public CameraRig Rig;
@@ -431,7 +431,7 @@ namespace TerraMir
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
@@ -489,7 +489,7 @@ namespace TerraMir
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
-            if (stageOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
+            if (stageOpen || helloOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             toastMsg = msg; toastBad = bad; toastUntil = Time.unscaledTime + seconds;
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
@@ -899,7 +899,7 @@ namespace TerraMir
         {
             LaterToasts(); SayHeld();
             FullTillWatch();
-            StageTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); StageTurn(); PhotoTurn();                                     // step U646
             BackKey();                                       // step U647
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
@@ -1165,7 +1165,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen || welcomeOpen || stageOpen) return true;
+            if(campaignOpen || welcomeOpen || stageOpen || helloOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1241,6 +1241,7 @@ namespace TerraMir
             // top left: build name and the store
             var st = View.Stock;
             if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
+            if (helloOpen) { DrawHello(u,left,right,top,bottom); Finish(); return; }   // step U714
             if (stageOpen) { DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             DrawBadges(u);   // step U711: under everything else
@@ -1404,6 +1405,7 @@ namespace TerraMir
                 }
                 var tr = new Rect(left, top + 50 * u, cardSize.x, cardSize.y);
                 drawn.Add(tr);
+                if (!buildMode && !cardAsked) Nudge(tr, u);   // step U714
                 if (GUI.Button(tr, cardText, taskStyle)) { cardNext = 0; if (cardAsked && View.Wishes.Now != null) ShowWish(); else NextStep(); return; }
                 cardRight = tr.xMax; cardLow = tr.yMax;
                 if (whileText != null)
@@ -1653,6 +1655,7 @@ namespace TerraMir
                 if (r.xMax < cardScroll.x || r.x > cardScroll.x + wide) continue;
                 string why = View.Sites.LockReason(kind), lack = why.Length == 0 && View.Sites.Campaign.Active ? View.Sites.ShortText(kind) : "";
                 if (GUI.Button(r, GUIContent.none, btn)) { SoundView.Now?.Sounds.Tap(); ChooseKind(kind); }
+                if (kind == "house") Nudge(new Rect(r.x + 7 * u, r.y + 7 * u, r.width - 14 * u, r.height - 14 * u), u);
                 var pic = sites != null ? sites.Preview(kind) : null; var was = GUI.color; if (why.Length > 0) GUI.color = new Color(1, 1, 1, .5f);
                 if (pic != null) GUI.DrawTexture(new Rect(r.x + (cw - PIC * u) * .5f, 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true);
                 GUI.color = was;
@@ -1680,7 +1683,8 @@ namespace TerraMir
             GUI.Label(new Rect(bx + gap, by + 25 * u, tw, bh - 27 * u), note, label);
             int r = 0;
             if (Button(new Rect(bx + bw - yes - no - 2 * gap, cy, no, 40 * u), "Отмена")) r = 1;
-            if (Button(new Rect(bx + bw - yes - gap, cy, yes, 40 * u), "Готово", true, ready)) r = 2;
+            var go = new Rect(bx + bw - yes - gap, cy, yes, 40 * u); if (ready && placeKind == "house") Nudge(go, u);
+            if (Button(go, "Готово", true, ready)) r = 2;
             above = by - gap;
             return r;
         }
