@@ -106,6 +106,9 @@ namespace TerraMir.Core
         public bool GoesOn(int k) => k >= 0 && When[k] < 0 && clock - spotT[k] < HOLD && spotT[k] - since[k] >= STEADY;
         public void Place(int k, out double x, out double y, out double z) { x = spotX[k]; y = spotY[k]; z = spotZ[k]; }
 
+        // the nearest to where the camera looks, −1: nothing (step U702)
+        public int Nearest() { int best = -1; for (int k = 0; k < List.Length; k++) if (GoesOn(k) && (best < 0 || Off(spotX[k], spotZ[k]) < Off(spotX[best], spotZ[best]))) best = k; return best; }
+
         // anew: as the sheet opens; else only what is over gives its row to another, so that no button moves under the finger
         public void Offer(bool anew)
         {

@@ -1,0 +1,121 @@
+// What to do while something is built or sails by the clock (step U702). The next-step card then only names the time that is left, and
+// with clocks of hours (step U499, U700) that is most of the campaign. A line under the card offers one thing that can be done right
+// now. First what brings the campaign on: the bank's seals, a wonder, the houses and venues of the stage (the tills have a button of
+// their own at the top). When there is none of that, by turns: a better venue, the journal's goal, an animal or a scene the player has
+// not looked at yet, a workplace that is not there yet, a bigger store, a resident's wish. EarthTool draws the line, and a touch takes
+// the player there.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Meanwhile
+    {
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish }
+        public What Now; public string Line = "";
+        public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the goal or the notebook's entry; the building it is about
+
+        public const double TURN = 75;          // seconds each of those is offered before the next
+        static readonly What[] TURNS = { What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
+        static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
+
+        public Func<int> Keep = () => 0;        // coins the next expedition will ask for: they are not offered to be spent
+        public Notebook Book; public Wishes Wishes; public Journal Journal;
+        readonly Construction town; int turn = TURNS.Length - 1; double till; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
+        public Meanwhile(Construction town) { this.town = town; }
+
+        // whether the card's own step only waits; key is the chapter's (Guide.Phase)
+        public static bool Waits(Construction town, string key)
+        {
+            if (!town.Campaign.Active) return false;
+            if (key == "campaign" || key == "port" || key == "boat") return true;
+            if (key == "archipelago") return town.TripInfo?.Invoke() is string trip && trip != "";
+            var site = Guide.Waiting(town, key); return site != null && site.BuildSince > 0;
+        }
+
+        // t: seconds of any clock that only goes forward
+        public void Update(double t, string key)
+        {
+            var before = Now; int k = K; Now = What.None; Line = Kind = ""; K = -1; At = null;
+            if (!Waits(town, key) || Earned() || Next()) return;
+            if (Array.IndexOf(TURNS, before) >= 0 && t < till && Turn(before, k)) return;
+            for (int n = 1; n <= TURNS.Length; n++)
+            {
+                int q = (turn + n) % TURNS.Length; if (!Turn(TURNS[q], -1)) continue;
+                turn = q; till = t + TURN; return;
+            }
+        }
+
+        bool Say(What what, string line) { Now = what; Line = line; return true; }
+
+        bool Earned()
+        {
+            var c = town.Campaign; int seals = town.ReadySeals(town.NowSeconds());
+            if (seals > 0) { At = town.List.Find(b => b.T == "portbank" && b.Done); if (At != null) return Say(What.Seals, seals == 1 ? "Забрать марку в банке" : "Забрать марки в банке"); }
+            for (int w = 0; w < IslandCampaign.Wonders.Length; w++) if (c.CanStudy(w)) { K = w; return Say(What.Wonder, "Исследовать: " + IslandCampaign.Wonders[w].Name); }
+            return false;
+        }
+
+        int Count(string kind) { int n = 0; foreach (var b in town.List) if (b.T == kind && !b.Ruin) n++; return n; }
+
+        // the next building of the stage that is open, paid for and has a place
+        bool Next()
+        {
+            var c = town.Campaign; int stage = Math.Min(c.Stage, HOUSES.Length - 1);
+            if (Count("house") < HOUSES[stage] && Offer("house", "Построить ещё один дом")) return true;
+            if (c.Used < c.Slots)
+            {
+                FestivalVenue best = null; int least = 99;
+                foreach (var v in IslandCampaign.Venues) if (c.Stage >= v.Stage && Count(v.Key) < least) { least = Count(v.Key); best = v; }
+                if (best != null && Offer(best.Key, "Открыть место досуга: " + best.Name)) return true;
+            }
+            return false;
+        }
+
+        bool Offer(string kind, string line, What what = What.Build)
+        {
+            if (town.LockReason(kind) != "" || town.Lack(kind) != "") return false;
+            if (!room.TryGetValue(kind, out var r) || r.Item1 != town.Version) room[kind] = r = (town.Version, town.SuggestSpot(kind, out _, out _));
+            if (!r.Item2) return false; Kind = kind; return Say(what, line);
+        }
+
+        // k: the entry offered so far, or −1
+        bool Turn(What what, int k)
+        {
+            if (what == What.Improve)
+            {
+                if (town.Stock.Coins < IslandCampaign.FestivalUpgrade + Keep()) return false;
+                foreach (var b in town.List)
+                {
+                    var v = IslandCampaign.Venue(b.T); if (v == null || !b.Done || b.Ruin || b.Lvl >= 2) continue;
+                    At = b; return Say(what, "Удвоить доход: " + v.Name);
+                }
+                return false;
+            }
+            if (what == What.Trade)
+            {
+                if (town.Campaign.Stage >= 1) foreach (string t in TRADES) if (Count(t) == 0 && Offer(t, "Построить: " + Construction.Kinds[t].Name, what)) return true;
+                return false;
+            }
+            if (what == What.Store)
+            {
+                if (town.Folk == null || !town.Folk.FullOf("lumber") && !town.Folk.FullOf("quarry")) return false;
+                foreach (var b in town.List)
+                {
+                    if (b.T != "store" || !b.Done) continue; var up = Construction.UpCost(b); if (up == null || town.Lack(up[0], up[1], up[2]) != "") continue;
+                    At = b; return Say(what, "Склад полон: улучшить его");
+                }
+                return false;
+            }
+            if (what == What.Goal)
+            {
+                int g = Journal != null ? Journal.GoalIdx() : 0; if (Journal == null || g < 4 || g >= Journal.Goals.Length) return false;   // the first four are the guide's own
+                K = g; string s = Journal.Goals[g].T; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s);
+            }
+            if (what == What.Wish) { if (Wishes?.Now == null) return false; string s = Wishes.Now.t; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s); }
+            if (Book == null) return false;
+            K = k >= 0 && Book.GoesOn(k) ? k : Book.Nearest(); return K >= 0 && Say(what, "Посмотреть: " + Book.List[K].n);
+        }
+    }
+}

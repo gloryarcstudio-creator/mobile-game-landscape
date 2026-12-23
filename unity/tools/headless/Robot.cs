@@ -2,11 +2,11 @@
 // times a day for so many minutes (default 4 times 10 minutes), the game closed in between. It writes down when each thing was built, opened or
 // reached, what it waited for and where it could go no further. Coins buy timber when it is short (timber=0: never); skip=1: coins left over end
 // the building clocks; ads=1: the daily ads take their half hour off the longest clock. session=n plays only the n-th time of all (from 0) from the
-// save that the one before has left (with save=1 from the second on): robot.sh goes through them one by one, so the game is really closed in between.
+// save that the one before has left (with save=1 from the second on): robot.sh goes through them one by one, so the game is really closed in between. With shot= the picture is of the moment it stops playing.
 using System; using System.Collections.Generic; using System.Linq; using UnityEngine; using TerraMir; using TerraMir.Core;
 static class Robot
 {
-    static LandView v; static Construction S; static IslandCampaign C; static Stock K; static double play; static long now, began; static int day; static readonly Dictionary<string, double> waits = new Dictionary<string, double>(); static string wait = "";
+    static LandView v; static Construction S; static IslandCampaign C; static Stock K; static double play; static long now, began; static int day; static readonly Dictionary<string, double> waits = new Dictionary<string, double>(); static string wait = ""; static readonly Dictionary<string, double> offers = new Dictionary<string, double>();
     static readonly HashSet<string> said = new HashSet<string>();
     static string At() { long s = now - began; return $"day {s / 86400 + 1} {(s % 86400 / 3600 + 8) % 24:00}:{s % 3600 / 60:00}, played {(int)(play / 60),4} min"; }
     static void Say(string what) => Console.WriteLine($"{At()}  {what}   [wood {K.Wood} stone {K.Stone} food {K.Food} planks {K.Planks} coins {K.Coins} seals {K.Seals} amber {K.Amber}; {v.Folk.People.Count} of {S.PopCap()} residents, {S.HouseN()} houses]");
@@ -51,25 +51,26 @@ static class Robot
         if (K.Coins >= 14 + (next != 0 ? v.Voyage.Fare(next) : 0)) { var b = S.List.Find(q => IslandCampaign.Venue(q.T) != null && q.Done && q.Lvl == 1); if (b != null && C.Improve(b)) Say("improves " + b.T); }
         if (wait == "" && C.Stage < 4) wait = C.Missing(); if (wait == "" && C.Stage == 4) wait = C.FestivalGoal();
     }
-    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt)
+    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all)
     {
         var q = how.Split(',').Select(int.Parse).ToArray(); int days = q[0], minutes = q.Length > 1 ? q[1] : 10, times = q.Length > 2 ? q[2] : 4;
         v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = 1800000000L / 86400 * 86400 + 6 * 3600; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
         S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;
-        foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
+        if (!all) foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
         for (day = 0; day < days && !C.FestivalHeld; day++) for (int s = 0; s < times && !C.FestivalHeld; s++)
         {
             if (only >= 0 && day * times + s != only) continue;
-            now = began + day * 86400L + s * (15L * 3600 / Math.Max(1, times)); part = 0; int n = (int)(minutes * 60 / dt); waits.Clear(); double p0 = play;
+            now = began + day * 86400L + s * (15L * 3600 / Math.Max(1, times)); part = 0; int n = (int)(minutes * 60 / dt); waits.Clear(); offers.Clear(); double p0 = play;
             if (only > 0) { play = p0 = v.Folk.Journal.PlayT; Say("opens the game" + (v.Voyage.Exploring ? ", an expedition under way: " + v.Voyage.TripLine() : "")); }
             for (int k = 0; k < n && !C.FestivalHeld; k++)
             {
                 Engine.Frame(dt); play += dt; part += dt; if (part >= 1) { now++; part -= 1; }
                 if (C.Stage != stage) { stage = C.Stage; Say($"=== STAGE {stage} «{IslandCampaign.Chapters[stage]}»"); } if (v.Voyage.LandsOpen() != open) { open = v.Voyage.LandsOpen(); Say($"=== {open} lands of 8 open"); }
-                if (k % (int)(2 / dt) == 7) { Act(timber, skip, ads); waits.TryGetValue(wait, out double w); waits[wait] = w + 2; }
+                if (k % (int)(2 / dt) == 7) { Act(timber, skip, ads); waits.TryGetValue(wait, out double w); waits[wait] = w + 2; v.Meanwhile.Update(play, Guide.Phase(v.Works, S)[3]); string m = v.Meanwhile.Now == Meanwhile.What.None ? "nothing" : v.Meanwhile.Line; offers.TryGetValue(m, out w); offers[m] = w + 2; }
             }
             Say("at work: " + string.Join(", ", S.List.Where(b => b.Done && !b.Ruin && Construction.MaxW(b) > 0).Select(b => $"{b.T} {v.Folk.WorkersOf(b)}/{Construction.MaxW(b)}{(S.IdleWhy(b) is string y && y != "" ? " «" + y + "»" : "")}")) + "; " + string.Join(", ", v.Folk.People.GroupBy(f => f.State + (f.JobKind != null ? " " + f.JobKind : "") + (f.Role != null ? " of " + f.Role.T : "")).Select(g => g.Key + " " + g.Count())));
             Say($"closes the game; most of these {(int)((play - p0) / 60)} min waited for: " + string.Join("; ", waits.OrderByDescending(p => p.Value).Take(3).Select(p => $"«{p.Key}» {(int)(p.Value / 60)} min")));
+            Say("«Пока ждёте»: " + string.Join("; ", offers.OrderByDescending(p => p.Value).Take(9).Select(p => $"«{p.Key}» {p.Value:0} s")));
         }
         if (only >= 0) { v.SaveNow(); if (C.FestivalHeld) Console.WriteLine("the end"); }
     }

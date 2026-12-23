@@ -95,7 +95,7 @@ namespace TerraMir.Core
                     else if (why == Construction.WHY_NOWAY) { label = "СТРОЙКА СТОИТ"; line += " · строителям не дойти"; }
                 }
             }
-            else if (info[3] == "archipelago" && sites.TripInfo?.Invoke() is string trip && trip != "") { label = "ИДЁТ ЭКСПЕДИЦИЯ"; line = trip; }   // step U700
+            else if ((info[3] == "archipelago" || info[3] == "campaign") && sites.TripInfo?.Invoke() is string trip && trip != "") { label = "ИДЁТ ЭКСПЕДИЦИЯ"; line = trip; }   // step U700
             else { label = "СЛЕДУЮЩИЙ ШАГ"; line = Task(info[0]); }
         }
 

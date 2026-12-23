@@ -67,6 +67,7 @@ namespace TerraMir
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
+        public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public Meetings Meets { get; private set; }                // step U694: they come up to each other to talk
         public HomeWalks Walks { get; private set; }               // step U677: the free residents' walks home and to the neighbours
@@ -1412,6 +1413,7 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
+            Meanwhile = new Meanwhile(Sites) { Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91
             Sites.MarketInfo = Ship.MarketLine;   // step U517

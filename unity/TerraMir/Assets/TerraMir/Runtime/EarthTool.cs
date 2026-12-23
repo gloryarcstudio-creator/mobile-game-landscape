@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U701";
+        public const string Cycle = "U702";
 
         public LandView View;
         public CameraRig Rig;
@@ -691,8 +691,20 @@ namespace TerraMir
             }
             if (k == "office") { View.Folk.Bay.StartOffice(); return; }
             if (k == "journal") { OpenJournal(); return; }
-            if (k == "campaign") { OpenCampaign(0); return; }   // step U478
+            if (k == "campaign") { OpenCampaign(View.Voyage.Exploring ? 2 : 0); return; }   // step U478
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
+        }
+
+        // step U702: the line under the card
+        void DoMeanwhile()
+        {
+            var m = View.Meanwhile; var what = m.Now; SetEarth(false); clearMode = false; SetBuild(false); selB = null;
+            if (what == Meanwhile.What.Wonder) { selectedWonder = m.K; OpenCampaign(2); }
+            else if (what == Meanwhile.What.Build || what == Meanwhile.What.Trade) { SetBuild(true); ChooseKind(m.Kind); }
+            else if (what == Meanwhile.What.Goal) ShowGoal(m.K);
+            else if (what == Meanwhile.What.Wish) ShowWish();
+            else if (what == Meanwhile.What.Sight) GoSee(View.Notebook, m.K);
+            else if (m.At != null) { selB = m.At; Rig.FlyTo(selB.I + 1, selB.J + 1, Mathf.Min(Rig.dist, 18)); }
         }
 
         void OpenJournal() { jGoals = false; bookOpen = chronOpen = false; jScroll = Vector2.zero; journalOpen = true; jFinds = false; }
@@ -1200,7 +1212,7 @@ namespace TerraMir
         }
 
         // step U675: the till's button and the next-step card, kept for a quarter of a second
-        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked; GUIContent cardText; Vector2 cardSize;
+        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" };
 
@@ -1384,6 +1396,7 @@ namespace TerraMir
             if (decorOpen) { DrawDecor(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
 
             // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
+            cardRight = cardLow = 0;
             if (!Placing && Works.Op == null)
             {
                 if (Time.unscaledTime >= cardNext || cardU != u || cardWide != right - left)   // step U675: written anew four times a second, not in every frame
@@ -1395,10 +1408,26 @@ namespace TerraMir
                     cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>");
                     float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
                     cardSize = new Vector2(tw, Mathf.Max(48 * u, taskStyle.CalcHeight(cardText, tw)));
+                    whileText = null;
+                    if (!cardAsked)   // step U702: something to do while it only waits
+                    {
+                        View.Meanwhile.Update(Time.unscaledTime, Guide.Phase(Works, View.Sites)[3]);
+                        if (View.Meanwhile.Now != Meanwhile.What.None)
+                        {
+                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>ПОКА ЖДЁТЕ  ›</b></size>\n" + View.Meanwhile.Line);
+                            whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), taskStyle.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max(44 * u, taskStyle.CalcHeight(whileText, whileSize.x));
+                        }
+                    }
                 }
                 var tr = new Rect(left, top + 50 * u, cardSize.x, cardSize.y);
                 drawn.Add(tr);
                 if (GUI.Button(tr, cardText, taskStyle)) { cardNext = 0; if (cardAsked && View.Wishes.Now != null) ShowWish(); else NextStep(); return; }
+                cardRight = tr.xMax; cardLow = tr.yMax;
+                if (whileText != null)
+                {
+                    var wr = new Rect(left, tr.yMax + gap, whileSize.x, whileSize.y); drawn.Add(wr); cardRight = Mathf.Max(cardRight, wr.xMax); cardLow = wr.yMax;
+                    if (GUI.Button(wr, whileText, taskStyle)) { cardNext = 0; DoMeanwhile(); return; }
+                }
             }
 
             // bottom row: modes, then the earth tools
@@ -1688,10 +1717,10 @@ namespace TerraMir
             if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; }
             else if (sheet == Sheet.Left) from += sheetWide + 8 * u;
             else if (sheet == Sheet.Right) to -= sheetWide + 8 * u;
-            else if (right - left > 900 * u) { from += 228 * u; to -= 228 * u; }
-            else y += 56 * u;                                              // a narrow screen: under the card
+            else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
+            else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
-            GUI.Box(new Rect((from + to - tw) * .5f, y, tw, st.CalcHeight(text, tw)), toastMsg, st);
+            GUI.Box(new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, st.CalcHeight(text, tw)), toastMsg, st);
         }
 
         // a hint on its plate, above what is already there
