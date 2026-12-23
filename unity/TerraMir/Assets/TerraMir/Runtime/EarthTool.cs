@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U718";
+        public const string Cycle = "U719";
 
         public LandView View;
         public CameraRig Rig;
@@ -1756,6 +1756,7 @@ namespace TerraMir
         {
             if (bookOpen && View.Notebook != null && View.Land.ArtRevision >= 455) { DrawAlbum(u, left, right, top, bottom); return; }   // step U715
             if (bookOpen && View.Notebook != null) { DrawBook(u, left, right, top, bottom); return; }   // step U642
+            if (chronOpen && View.Chronicle != null && View.Chronicle.History) { DrawHistory(u, left, right, top, bottom); return; }   // step U719
             if (chronOpen && View.Chronicle != null) { DrawChronicle(u, left, right, top, bottom); return; }   // step U643
             if (View.Land.ArtRevision >= 455) { DrawJournalCards(u, left, right, top, bottom); return; }   // step U708
             var jr = View.Folk.Journal;

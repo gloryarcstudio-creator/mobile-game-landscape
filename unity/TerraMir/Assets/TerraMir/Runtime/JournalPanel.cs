@@ -30,7 +30,7 @@ namespace TerraMir
             bool Tabs(string text, bool on) { var r = new Rect(x + at++ * (tw + gap), y, tw, 38 * u); return GUI.Button(r, text, on ? tabOn : tabStyle); }
             string[] names = { "Цели " + jr.GoalsDone() + "/" + jr.Goals.Length, "Дела " + jr.DeedsDone() + "/" + jr.Deeds.Length, "Находки " + jr.FindsN() + "/20" };
             for (int k = 0; k < 3; k++) if (Tabs(names[k], jTab == k) && jTab != k) { jTab = k; jScroll = Vector2.zero; }
-            if (c && Tabs("Летопись " + ch.List.Count, false)) { chronOpen = true; naming = false; chronScroll = Vector2.zero; return; }
+            if (c && Tabs("Летопись " + ch.List.Count, false)) { chronOpen = true; naming = histFirsts = false; chronScroll = jScroll = Vector2.zero; return; }
             if (b && Tabs("Блокнот " + book.Count, false)) { bookOpen = true; book.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; return; }
             y += 46 * u; var view = new Rect(x, y, iw, panel.yMax - y - 12 * u); float wide = view.width - 20 * u; Draw(view, ref jScroll, 0, jHigh);
             jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, wide, jHigh)); float low = 0; if (jTab == 0) GoalCards(jr, wide, view.height, u, ref low); else if (jTab == 1) DeedCards(jr, wide, view.height, u, ref low); else FindCards(jr, wide, view.height, u, ref low);

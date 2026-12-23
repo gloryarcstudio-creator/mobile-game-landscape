@@ -11,7 +11,7 @@ namespace TerraMir.Core
 {
     [Serializable] public sealed class ChronicleTexts { public string[] k, t; }   // the events' keys and their texts
 
-    public sealed class Chronicle
+    public sealed partial class Chronicle
     {
         public const int BEFORE = -1, NAME_MAX = 24;           // Entry.T of what came before the chronicle; a name's letters
         public const string BEGAN = "Летопись начата. В поселении ", FIRST = "Первые жители пришли в долину и поставили Дом управления";
@@ -31,6 +31,7 @@ namespace TerraMir.Core
         {
             this.land = land; this.lands = lands; this.sites = sites; this.folk = folk;
             for (int k = 0; k < all.k.Length; k++) text[all.k[k]] = all.t[k];
+            if (History) Campaign();
             folk.Chronicled += key => { if (started && text.TryGetValue(key, out var t)) Put(Now, t, key); };
         }
 
@@ -57,12 +58,13 @@ namespace TerraMir.Core
                 Ok("fin", j.GoalIdx() >= j.Goals.Length, Label() + " расцвело: выполнены все " + j.Goals.Length + " целей"); Ok("deeds", j.DeedsDone() >= j.Deeds.Length, "Сделаны все дела поселения");
                 Ok("set1", j.SetsDone() >= 1, "Собрана первая коллекция находок"); Ok("set5", j.SetsDone() >= 5, "Собраны все пять коллекций находок");
                 Ok("w1", j.WishN >= 1, "Выполнена первая просьба жителей"); Ok("w10", j.WishN >= 10, "Выполнено 10 просьб жителей"); Ok("w25", j.WishN >= 25, "Выполнено 25 просьб жителей");
-                int h = Now / 3600; Ok("hour283_" + h, h >= 1, "В долине проведено " + Notebook.Stamp(j.PlayT));
+                int h = Now / 3600; Ok("hour283_" + h, h >= 1 && !History, "В долине проведено " + Notebook.Stamp(j.PlayT));
             }
             Ok("br1", land.Bridges.Count >= 1, "Через воду перекинули первый мост"); Ok("pond", Dug() >= 3, "Жители выкопали первый пруд");
             Ok("ship", Ship != null && Ship.St == "dock", "К причалу впервые пришёл торговый корабль");
             if (Decor != null) foreach (var r in Decor.RareN) if (r.Value > 0) { Ok("rare1", true, "Купец с корабля привёз первую диковину"); break; }
             Ok("play1", folk.CellsOf(27).Count > 0 || folk.CellsOf(28).Count > 0, "Для детей устроили первую площадку"); Ok("carou1", folk.CellsOf(Kids.T_CAROUSEL).Count > 0, "Для детей поставили карусель");
+            if (History) CampaignSteps(Ok);
             Ok("hive1", folk.CellsOf(30).Count > 0, "Поставили первый улей: над цветами летают пчёлы");
             return L;
         }
@@ -76,7 +78,7 @@ namespace TerraMir.Core
         {
             if (started) return;
             started = true;
-            if (List.Count > 0) return;
+            if (List.Count > 0) { if (History) Late(); return; }
             int n = folk.People.Count;
             if (Now < 5 && folk.ChronKeys.Count == 0)              // a new game: what stands there at its start is no event
             {

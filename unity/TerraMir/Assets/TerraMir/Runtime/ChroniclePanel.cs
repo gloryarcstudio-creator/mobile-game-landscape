@@ -24,6 +24,51 @@ namespace TerraMir
             return 48 * u;
         }
 
+        // step U719: the campaign's chronicle as cards: the settlement's own history, each event with its picture and a way to go there, and on the other tab
+        // what was seen or done for the first time. The name stands above
+        bool histFirsts; readonly List<Chronicle.Entry> hist = new List<Chronicle.Entry>(); readonly List<float> histH = new List<float>(); string histKey; float histHigh; GUIStyle histTime;
+
+        void DrawHistory(float u, float left, float right, float top, float bottom)
+        {
+            var ch = View.Chronicle; bool stay = true; JournalStyles(u); float gap = 6 * u;
+            if (!(SheetOf(ch.Title(), 650 * u, 560 * u, left, right, top, bottom, u, ref stay) is Rect view)) { chronOpen = naming = false; return; }
+            if (histTime == null || histTime.fontSize != Mathf.RoundToInt(12 * u)) histTime = new GUIStyle(rowSub) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperRight, wordWrap = false };
+            float x = view.x, y = view.y, w = view.width;
+            if (naming) Naming(ch, x, y, w, u);
+            else
+            {
+                string t = ch.Town != "" ? "Переименовать" : "Дать имя"; float tw = W(t), half = (w - tw - 2 * gap) / 2; int own = 0; foreach (var e in ch.List) if (Chronicle.Own(e)) own++;
+                for (int k = 0; k < 2; k++) if (GUI.Button(new Rect(x + k * (half + gap), y, half, 38 * u), k == 0 ? "История " + own : "Впервые в долине " + (ch.List.Count - own), histFirsts == (k == 1) ? tabOn : tabStyle) && histFirsts != (k == 1)) { histFirsts = k == 1; jScroll = Vector2.zero; }
+                if (GUI.Button(new Rect(x + w - tw, y, tw, 38 * u), t, btn)) { naming = true; nameIn = ch.Town; }
+            }
+            view = new Rect(x, y + 46 * u, w, view.height - 46 * u); float wide = w - 20 * u, words = wide - 134 * u; string key = ch.Version + "/" + ch.List.Count + "/" + histFirsts + "/" + wide + "/" + u;
+            if (histKey != key)
+            {
+                histKey = key; ch.Half(!histFirsts, hist); histH.Clear(); histHigh = 0;
+                foreach (var e in hist) { float h = histFirsts ? rowSub.CalcHeight(new GUIContent(e.Text), words) + 14 * u : 0; histH.Add(h); histHigh += h + 4 * u; }
+            }
+            float high = histFirsts ? histHigh : jHigh; Draw(view, ref jScroll, 0, high); jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, wide, high)); float at = 0;
+            if (hist.Count == 0) { GUI.Label(new Rect(0, 8 * u, wide, 60 * u), "Пока здесь пусто. Приближайте камеру к жителям и зверям: то, что случится впервые, запишется сюда", rowSub); at = 70 * u; }
+            for (int k = 0; k < hist.Count; k++)
+            {
+                var e = hist[k];
+                if (!histFirsts) { bool there = ch.Place(e, out var b, out double px, out double pz); if (Card(ref at, wide, view.height, u, Chronicle.Picture(e), e.Text, Chronicle.When(e), -1, there ? "Показать" : "", false)) { journalOpen = chronOpen = false; selB = b; Rig.FlyTo((float)px, (float)pz, b != null ? 18 : 26); break; } continue; }
+                var r = new Rect(0, at, wide, histH[k]); at += histH[k] + 4 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view.height) continue;
+                GUI.Box(r, GUIContent.none, hintStyle); GUI.Label(new Rect(10 * u, r.y + 7 * u, words, r.height - 14 * u), e.Text, rowSub); GUI.Label(new Rect(r.xMax - 116 * u, r.y + 7 * u, 106 * u, 20 * u), e.T < 0 ? Chronicle.EARLIER : Notebook.Stamp(e.T), histTime);
+            }
+            jHigh = at; GUI.EndScrollView();
+        }
+
+        // the row where the name is written
+        void Naming(Chronicle ch, float x, float y, float w, float u)
+        {
+            if (nameStyle == null || nameStyle.fontSize != btn.fontSize) nameStyle = new GUIStyle(GUI.skin.textField) { fontSize = btn.fontSize, alignment = TextAnchor.MiddleLeft };
+            float ok = W("Готово"), no = W("Отмена"), gap = 6 * u; nameIn = GUI.TextField(new Rect(x, y, w - ok - no - 2 * gap, 40 * u), nameIn, Chronicle.NAME_MAX, nameStyle);
+            if (GUI.Button(new Rect(x + w - ok - no - gap, y, no, 40 * u), "Отмена", btn)) naming = false;
+            if (!GUI.Button(new Rect(x + w - ok, y, ok, 40 * u), "Готово", btnOn)) return;
+            naming = false; GUI.FocusControl(null); string told = ch.SetTown(nameIn); if (told != null) { Toast(told, false, 3.2f); View.SaveNow(); }
+        }
+
         void DrawChronicle(float u, float left, float right, float top, float bottom)
         {
             var ch = View.Chronicle;
@@ -39,16 +84,7 @@ namespace TerraMir
             float y0 = card.y + pad + 32 * u, x = card.x + pad, iwAll = cw - 2 * pad;
             if (naming)
             {
-                if (nameStyle == null || nameStyle.fontSize != btn.fontSize) nameStyle = new GUIStyle(GUI.skin.textField) { fontSize = btn.fontSize, alignment = TextAnchor.MiddleLeft };
-                float ok = W("Готово"), no = W("Отмена");
-                nameIn = GUI.TextField(new Rect(x, y0, iwAll - ok - no - 2 * gap, 40 * u), nameIn, Chronicle.NAME_MAX, nameStyle);
-                if (GUI.Button(new Rect(x + iwAll - ok - no - gap, y0, no, 40 * u), "Отмена", btn)) naming = false;
-                if (GUI.Button(new Rect(x + iwAll - ok, y0, ok, 40 * u), "Готово", btnOn))
-                {
-                    naming = false; GUI.FocusControl(null);
-                    string told = ch.SetTown(nameIn);
-                    if (told != null) { Toast(told, false, 3.2f); View.SaveNow(); }
-                }
+                Naming(ch, x, y0, iwAll, u);
             }
             else
             {
