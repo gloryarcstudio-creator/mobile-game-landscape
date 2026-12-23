@@ -69,6 +69,8 @@ namespace TerraMir.Core
             return true;
         }
 
+        void Giggle() { for (int q = 0; q < 3; q++) this.Beep(860 + Voice.Luck() * 260, .09, .008, "triangle", 1250, q * .13); }   // whbGig
+
         // whbCalc(c, t): the pair's places worked out once a frame
         public WhbGame WhbCalc(int c, double t)
         {
@@ -118,13 +120,13 @@ namespace TerraMir.Core
                     q = -.5 + .8 * sp + .012 * Math.Sin(st) * go; bt = 1.58 + .05 * Math.Sin(st) * go + .3 * fl; bl = .11 + .012 * Math.Abs(Math.Sin(st)) * go - .05 * fl;
                     brot = hB + .07 * Math.Sin(st * .5) * go;
                     dtl = .12 * go - .14 * fl; dhop = fl != 0 ? Math.Abs(Math.Sin(t * 11 + D.Ph)) * .05 : Math.Abs(Math.Sin(st + 1)) * .02;
-                    if (fl > .5 && (S.Ev & 1) == 0) S.Ev |= 1;   // the flop (a giggle in the prototype)
+                    if (fl > .5 && (S.Ev & 1) == 0) { S.Ev |= 1; if (near) { this.Beep(520, .14, .02, "sine", 330); Giggle(); } }   // the flop
                 }
                 else if (w < 8.4)
                 {
                     double e = WhbSm((w - 7) / .35); q = .3; bt = 1.58 - .13 * e; bl = .11 - .05 * e; dtl = .12 * (1 - e);
                     dhop = e > .5 ? Math.Abs(Math.Sin(t * 9 + D.Ph)) * .07 : 0; drot = hB + Math.Sin(t * 3 + D.Ph) * .3 * e;
-                    if (e > .5 && (S.Ev & 2) == 0) S.Ev |= 2;    // the collapse
+                    if (e > .5 && (S.Ev & 2) == 0) { S.Ev |= 2; if (near) { this.Beep(140, .09, .012, "triangle", 80); Giggle(); } }   // the collapse
                 }
                 else
                 {

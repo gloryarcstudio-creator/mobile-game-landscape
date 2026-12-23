@@ -111,7 +111,7 @@ namespace TerraMir.Core
                 else if (q >= .55) { tilt = .35 * (1 - TerraMath.SStep(.55, .9, q)) + .35 * TerraMath.SStep(1.3, 1.5, q); phi = .95 - .5 * Math.Sin(Math.PI * k); }
                 S.K[h] = new BallPose { X = A[0], Z = A[1], Rot = fwd, Tilt = tilt, Hop = 0 }; S.Stk = new[] { A[0], A[1], fwd, phi, h.Grow };
                 S.Peg = new[] { C[0], .013 + (q >= .5 ? .16 * 4 * k * (1 - k) : 0), C[1], fwd + Math.PI / 2, q >= .5 ? k * 9 : 0 };
-                if (q >= .5 && n != S.Tk) S.Tk = n;   // a tap (no sounds in the port yet)
+                if (q >= .5 && n != S.Tk) { S.Tk = n; if (Loud(c)) this.Beep(1500, .03, .004, "triangle", 1200); }   // a tap
             }
             else if (m == 2)
             {
@@ -173,12 +173,12 @@ namespace TerraMir.Core
                 else S.Peg = new[] { Cn[0], .013, Cn[1], fwd + Math.PI / 2 + Hs(2, 9) * .6, 0 };
                 if (q >= .72 && n != S.Wk)
                 {
-                    S.Wk = n; ChzN++;
+                    S.Wk = n; ChzN++; if (Loud(c)) { this.Beep(1100, .05, .008, "triangle", 700); this.Beep(1700, .02, .003, "square", 1400, .01); }
                     if (ChzN >= 2 && NearCam != null && NearCam(c) && folk.ChronOnce(CHZ_CHRON)) Toast?.Invoke(CHZ_TOAST, 3f);
                 }
-                if (q >= .5 && n != S.Tk) S.Tk = n;
-                if (q >= 1.72 && n != S.Lk) S.Lk = n;
-                if (q >= 4.4 && n != S.Bk) S.Bk = n;
+                if (q >= .5 && n != S.Tk) { S.Tk = n; if (Loud(c)) this.Beep(1500, .03, .004, "triangle", 1200); }
+                if (q >= 1.72 && n != S.Lk) { S.Lk = n; if (Loud(c)) this.Beep(320, .03, .003, "triangle", 220); }
+                if (q >= 4.4 && n != S.Bk) { S.Bk = n; if (Loud(c)) this.Beep(360, .03, .003, "triangle", 240); }
             }
             foreach (var h in P) if (!S.K.ContainsKey(h)) S.K[h] = new BallPose { X = cx + (h.Slot % 2 != 0 ? .3 : -.3), Z = cz + .35, Rot = 0, Tilt = 0, Hop = Math.Abs(Math.Sin(t * 6 + h.Ph)) * .03 };
             S.Ring = C; S.Ct = t;

@@ -26,6 +26,7 @@ namespace TerraMir.Core
         public readonly Dictionary<int, Stone> GrS = new Dictionary<int, Stone>();
         public readonly List<Spark> Sparks = new List<Spark>();
         public int SmithN, StrikeN, GrSparks, GrMade;
+        double grTone;                                   // till the grindstone is next heard
         public Func<int, bool> NearCam;                  // nearCam(c)
         public event Action<string, float> Toast;
         readonly Folk folk; readonly Lands lands; readonly Decor decor; readonly Random rnd;
@@ -107,6 +108,7 @@ namespace TerraMir.Core
                     Sparks.Add(new Spark { X = x, Y = y, Z = z, Vx = Math.Sin(a) * sp, Vz = Math.Cos(a) * sp, Vy = .2 + R() * .6, L = .25 + R() * .3 });
                     GrSparks++;
                 }
+                if (Near(c) && (grTone -= .09) <= 0) { grTone = .18; this.Beep(1700 + Voice.Luck() * 500, .1, .003, "sawtooth", 1500); }   // the blade sings
             }
             if (f.Wait < 1.2 && !f.GrDone)
             {

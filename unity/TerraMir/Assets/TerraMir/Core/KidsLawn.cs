@@ -125,7 +125,7 @@ namespace TerraMir.Core
             var it = S.It; var qi = S.P[it];
             var O = P.FindAll(e => e != it);
             dt = Math.Min(dt, .1);
-            if (t > S.Fr && t > S.Call) { S.Call = t + 2 + Mr() * 1.5; S.Cl = O[(int)Math.Floor(Mr() * O.Count)]; S.Clt = t; S.Tgt = S.Cl; }
+            if (t > S.Fr && t > S.Call) { S.Call = t + 2 + Mr() * 1.5; S.Cl = O[(int)Math.Floor(Mr() * O.Count)]; S.Clt = t; S.Tgt = S.Cl; if (NearCam != null && NearCam(c)) { this.Beep(780, .12, .005, "sine", 760); this.Beep(610, .17, .005, "sine", 590, .18); } }
             if (S.Tgt == null || !O.Contains(S.Tgt) || t > S.Tt)
             {
                 if (S.Tgt == null || !O.Contains(S.Tgt) || Mr() < .4) S.Tgt = O[(int)Math.Floor(Mr() * O.Count)];
@@ -196,6 +196,7 @@ namespace TerraMir.Core
                     if (Hyp(p.X - qi.X, p.Z - qi.Z) < .13)
                     {
                         S.Prev = it; S.It = o; S.Fr = t + 1.4; S.N++; JmN++; p.Vx = p.Vz = qi.Vx = qi.Vz = 0; S.Tgt = null; S.Call = t + 2.5;
+                        if (NearCam != null && NearCam(c)) { this.Beep(1100, .12, .006, "triangle", 1500); this.Beep(1400, .14, .005, "triangle", 1800, .13); }
                         if (JmN >= 2 && folk.ChronOnce(BLIND_CHRON)) Toast?.Invoke(BLIND_TOAST, 3f);
                         break;
                     }

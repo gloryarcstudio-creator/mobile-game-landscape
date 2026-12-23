@@ -106,7 +106,7 @@ namespace TerraMir.Core
         public sealed class MorGame
         {
             public double Cx, Cz, Ux, Uz, T0, Ct = -1, Q;
-            public int Lead = -1, Rd, Cut = -1, Rounds, Caught, LeadNow = -1;
+            public int Lead = -1, Rd, Cut = -1, Rounds, Caught, LeadNow = -1, Nk = -1, Ck = -1;   // Nk, Ck: the note and the «замри» sounded last
             public bool On, Said;
             public string Ph = "wait";
             public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
@@ -116,6 +116,8 @@ namespace TerraMir.Core
         public int MorN;                                 // morN: figures caught
         public bool PlayMor;                             // «Море волнуется раз» is on (the view's children)
         public Func<double> CamYaw = () => 0, CamDist = () => 99;   // cam.yaw, cam.dist
+        bool Loud(int c) => Tone != null && NearCam != null && NearCam(c) && CamDist() < 38;   // whether the game on cell c is heard (step U634)
+        static readonly int[] MOR_NOTE = { 660, 740, 830 }, KAR_NOTE = { 523, 880, 392, 659, 494, 784 }, CEP_NOTE = { 523, 523, 622, 523 }, GRL_NOTE = { 660, 660, 784, 698 };
 
         // nbU(): the way from the camera's target to the camera, on the ground
         void NbU(out double ux, out double uz) { double y = CamYaw(); ux = Math.Sin(y); uz = Math.Cos(y); }
@@ -195,10 +197,12 @@ namespace TerraMir.Core
                                             Tilt = .22 * Math.Sin(t * 3.2 + f.Ph), Hop = Math.Abs(Math.Sin(t * 4.4 + f.Ph)) * .05 };
                 }
                 S.K[L] = new BallPose { X = hx, Z = hz, Rot = away, Tilt = .05 * Math.Sin(t * 3), Hop = 0 };
+                int b = (int)Math.Floor(u / 1.05); if (b < 3 && S.Nk != S.Rd * 4 + b && Loud(c)) { S.Nk = S.Rd * 4 + b; this.Beep(MOR_NOTE[b], .12, .006, "triangle"); }
             }
             else
             {
                 ph = u < 7 ? "freeze" : "relax";
+                if (S.Ck != S.Rd && Loud(c)) { S.Ck = S.Rd; this.Beep(990, .18, .008, "square", 1320); }
                 for (int k = 0; k < n; k++)
                 {
                     var f = F[k]; var P0 = MOR_POSE[(int)Math.Floor(TerraMath.Hash(f.Slot * 2.3 + S.Rd, c * .11) * MOR_POSE.Length)];
@@ -207,7 +211,7 @@ namespace TerraMir.Core
                     else if (k == wob && u > 5.2)
                     {
                         tilt += u < 5.8 ? Math.Sin(t * 40) * .12 : 0;
-                        if (u >= 5.8) { if (S.Cut != f.Slot) { S.Cut = f.Slot; S.Caught++; MorN++; } hop = Math.Abs(Math.Sin(t * 9)) * .06; tilt = .1; }
+                        if (u >= 5.8) { if (S.Cut != f.Slot) { S.Cut = f.Slot; S.Caught++; MorN++; if (Loud(c)) this.Beep(1250, .12, .006, "sine", 1700, .05); } hop = Math.Abs(Math.Sin(t * 9)) * .06; tilt = .1; }
                     }
                     S.K[f] = new BallPose { X = fx[k], Z = fz[k], Rot = rot, Tilt = tilt, Hop = hop };
                 }
@@ -356,7 +360,7 @@ namespace TerraMir.Core
                     ju = TerraMath.Lerp(RezU(a), RezU(b), TerraMath.SStep(0, .7, f)); jhop = f < .7 ? Math.Sin(Math.PI * f / .7) * (hy + .05) : 0;
                     if (b == 'N' || b == 'M') { int i = b == 'N' ? 0 : 1; S.Press[i] = Math.Max(S.Press[i], TerraMath.SStep(.62, .72, f)); }
                     if (a == 'N' || a == 'M') { int i = a == 'N' ? 0 : 1; S.Press[i] = Math.Max(S.Press[i], 1 - TerraMath.SStep(0, .12, f)); }
-                    int key = S.Turn * 100 + lv * 10 + k; if (f >= .7 && S.Lk != key) { S.Lk = key; S.Hops++; }
+                    int key = S.Turn * 100 + lv * 10 + k; if (f >= .7 && S.Lk != key) { S.Lk = key; S.Hops++; if (Loud(c)) this.Beep(820 + lv * 160, .03, .004, "triangle", 700 + lv * 160); }
                 }
                 else
                 {
@@ -364,7 +368,7 @@ namespace TerraMir.Core
                     int key = S.Turn * 10 + lv;
                     if (S.Ck != key)
                     {
-                        S.Ck = key; S.Levels++;
+                        S.Ck = key; S.Levels++; if (Loud(c)) this.Beep(lv == 0 ? 880 : lv == 1 ? 990 : 1110, .12, .006, "sine", lv == 0 ? 990 : lv == 1 ? 1110 : 1320);
                         if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(REZ_CHRON)) Toast?.Invoke(REZ_TOAST, 3.4f); }
                     }
                 }
@@ -380,7 +384,7 @@ namespace TerraMir.Core
                 {
                     ju = uc; double e = TerraMath.SStep(.2, .5, w); jhop = hc * (1 - e); jtilt = .38 * e;
                     double x = S.Cx + ux * uc, z = S.Cz + uz * uc; S.PullS = si; S.PullX = x; S.PullZ = z; S.PullY = land.StandY(x, z) + jhop + .02;
-                    if (S.Fk != S.Turn) { S.Fk = S.Turn; S.Fails++; }
+                    if (S.Fk != S.Turn) { S.Fk = S.Turn; S.Fails++; if (Loud(c)) this.Beep(300, .2, .008, "triangle", 190); }
                     hh = w > .5 ? Math.Abs(Math.Sin(t * 9)) * .025 : 0;
                 }
                 else
@@ -393,7 +397,7 @@ namespace TerraMir.Core
             {
                 mode = "win"; lv = 2; hy = REZ_H[2]; double w = u - 14.6;
                 jhop = w < 1.6 ? Math.Abs(Math.Sin(w * Math.PI / .6)) * .08 : 0; jrot = to + 6.283 * TerraMath.SStep(.1, .9, w); hh = Math.Abs(Math.Sin(t * 8)) * .03;
-                if (S.Wk != S.Turn) { S.Wk = S.Turn; S.Wins++; RezN++; }
+                if (S.Wk != S.Turn) { S.Wk = S.Turn; S.Wins++; RezN++; if (Loud(c)) { this.Beep(880, .08, .005); this.Beep(1110, .08, .005, "sine", 0, .12); this.Beep(1320, .14, .006, "sine", 0, .24); } }
             }
             else
             {
@@ -481,7 +485,7 @@ namespace TerraMir.Core
         {
             public double Cx, Cz, Ux, Uz, T0, Th, Ct = -1, Q;
             public bool Wide, On, Said;
-            public int Bd = -1, Next = -1, Cycles, Ph = -1;
+            public int Bd = -1, Next = -1, Cycles, Ph = -1, Nk = -1;   // Nk: the note sounded last
             public List<int> Ord = new List<int>();
             public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
             public readonly List<double[]> Links = new List<double[]>();
@@ -600,6 +604,11 @@ namespace TerraMir.Core
                 double e = Q != null ? TerraMath.SStep(.3, .7, w) : 0, crx = Q != null ? TerraMath.Lerp(nb.X, Q.X, e) : nb.X, crz = Q != null ? TerraMath.Lerp(nb.Z, Q.Z, e) : nb.Z;
                 S.Crown = new[] { crx, land.StandY(crx, crz) + .265 + (Q != null ? TerraMath.Lerp(nb.Hop, Q.Hop, e) + Math.Sin(Math.PI * e) * .12 : nb.Hop), crz, Q != null && e > .5 ? Q.Rot : nb.Rot };
             }
+            if (ph < 6 && S.Nk != S.Cycles * 10 + ph && Loud(c))
+            {
+                S.Nk = S.Cycles * 10 + ph; this.Beep(KAR_NOTE[ph], .16, .005, "triangle");
+                if (ph == 5) { this.Beep(659, .12, .004, "triangle", 0, .3); this.Beep(523, .2, .004, "triangle", 0, .6); }
+            }
             if (!S.Said && ph >= 3 && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(KAR_CHRON)) Toast?.Invoke(KAR_TOAST, 3.4f); }
             S.Ph = ph; S.Q = u; S.Ct = t;
             return S;
@@ -655,7 +664,7 @@ namespace TerraMir.Core
             public bool On, Said;
             public string Sig = "", Ph = "wait";
             public List<int[]> Pairs = new List<int[]>();
-            public int Run = -1, Rd, Picks;
+            public int Run = -1, Rd, Picks, Nk;
             public List<int> Ex = new List<int>();
             public RucPlan Plan;
             public readonly Dictionary<Kid, BallPose> K = new Dictionary<Kid, BallPose>();
@@ -801,6 +810,8 @@ namespace TerraMir.Core
                 W2(-.05 + k * .2, .34, out double x, out double z);
                 S.K[o] = new BallPose { X = x, Z = z, Rot = Math.Atan2(-vx, -vz), Tilt = 0, Hop = Math.Abs(Math.Sin(t * 5 + o.Ph)) * .02 };
             }
+            if (u >= L.A && S.Nk < S.Rd * 4 + 1 && Loud(c)) { S.Nk = S.Rd * 4 + 1; this.Beep(660, .1, .005, "triangle"); this.Beep(880, .12, .005, "triangle", 0, .12); }
+            if (u >= L.B && S.Nk < S.Rd * 4 + 2 && Loud(c)) { S.Nk = S.Rd * 4 + 2; this.Beep(523, .18, .004, "triangle"); this.Beep(784, .18, .004, "triangle"); }
             if (u >= L.A && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; S.Picks++; if (folk.ChronOnce(RUC_CHRON)) Toast?.Invoke(RUC_TOAST, 3.4f); }
             S.Ph = ph; S.Q = u; S.Ct = t;
             return S;
@@ -1047,10 +1058,16 @@ namespace TerraMir.Core
                 }
             }
             int key = S.Rd * 20; var L = S.Plan; double tC = GUS_RUN + 2.2 * GUS_EC;
-            if (line >= 0 && S.Nk < key + line + 1) S.Nk = key + line + 1;   // the chant's notes (no sounds in the port yet)
+            if (line >= 0 && S.Nk < key + line + 1)   // the chant's notes: the call, then «га-га-га»
+            {
+                S.Nk = key + line + 1;
+                if (!Loud(c)) { }
+                else if (line % 2 == 0) { this.Beep(700, .14, .005, "triangle"); this.Beep(590, .16, .005, "triangle", 0, .17); }
+                else for (int q = 0; q < 3; q++) this.Beep(310, .07, .006, "square", 260, q * .12);
+            }
             if (u >= tC && L.Catch && S.Nk < key + 10)
             {
-                S.Nk = key + 10;
+                S.Nk = key + 10; if (Loud(c)) this.Beep(520, .12, .007, "sawtooth", 330);
                 if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(GUS_CHRON)) Toast?.Invoke(GUS_TOAST, 3.4f); }
             }
             S.Ph = ph; S.Q = u; S.Line = line; S.Ct = t;
@@ -1247,13 +1264,13 @@ namespace TerraMir.Core
                 }
             }
             int key = S.Rd * 30;
-            if (ph == "whisper" && S.Nk < key + 1 + w) { S.Nk = key + 1 + w; if (near) for (int i = 0; i < 3; i++) Mr(); }   // the hiss's pitches (no sounds in the port yet; the draws kept)
+            if (ph == "whisper" && S.Nk < key + 1 + w) { S.Nk = key + 1 + w; if (near) for (int i = 0; i < 3; i++) this.Beep(2300 + Mr() * 500, .09, .0022, "sawtooth", 1500, .15 + i * .18); }   // whispering
             if (ph == "say" && S.Nk < key + 20)
             {
-                S.Nk = key + 20; S.Says++;
+                S.Nk = key + 20; S.Says++; if (near) { this.Beep(660, .12, .008, "triangle"); this.Beep(520, .12, .008, "triangle", 0, .15); this.Beep(780, .22, .008, "triangle", 0, .3); }
                 if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(TEL_CHRON)) Toast?.Invoke(TEL_TOAST, 3.4f); }
             }
-            if (ph == "laugh" && S.Nk < key + 21) S.Nk = key + 21;
+            if (ph == "laugh" && S.Nk < key + 21) { S.Nk = key + 21; if (near) for (int q = 0; q < 6; q++) this.Beep(560 - (q % 3) * 50 + (q > 2 ? 90 : 0), .07, .005, "triangle", 0, .5 + q * .12); }
             S.Ph = ph; S.Q = u; S.W = w; S.Ct = t;
             return S;
         }
@@ -1499,13 +1516,13 @@ namespace TerraMir.Core
             }
             if (ball != null) { W2(ball[0], ball[2], out double bx, out double bz); S.Ball = new[] { bx, land.StandY(S.Cx, S.Cz) + ball[1], bz }; }
             int key = S.Rd * 10;
-            if (ph == "toss" && S.Nk < key + 1 && u > SHT_T[0] + .25) S.Nk = key + 1;   // the call's notes (no sounds in the port yet)
+            if (ph == "toss" && S.Nk < key + 1 && u > SHT_T[0] + .25) { S.Nk = key + 1; if (Loud(c)) { this.Beep(620, .13, .007, "triangle"); this.Beep(500, .18, .007, "triangle", 0, .15); } }   // the call
             if (ph == "freeze" && S.Nk < key + 2)
             {
-                S.Nk = key + 2;
+                S.Nk = key + 2; if (Loud(c)) { this.Beep(880, .08, .008, "square"); this.Beep(990, .08, .008, "square", 0, .1); this.Beep(1180, .16, .008, "square", 0, .2); }
                 if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(SHT_CHRON)) Toast?.Invoke(SHT_TOAST, 3.4f); }
             }
-            if (ph == "throw" && S.Nk < key + 3 && u > SHT_T[4] + .45) S.Nk = key + 3;
+            if (ph == "throw" && S.Nk < key + 3 && u > SHT_T[4] + .45) { S.Nk = key + 3; if (Loud(c)) { if (S.Plan.Hit) this.Beep(150, .08, .02, "square", 90); else this.Beep(240, .05, .008, "triangle", 180); } }
             S.Ph = ph; S.Q = u; S.Ct = t;
             return S;
         }
@@ -1780,15 +1797,18 @@ namespace TerraMir.Core
                     S.Links.Add(new[] { a[0] + nx * .045, ya, a[1] + nz * .045, b[0] - nx * .045, yb, b[1] - nz * .045 });
                 }
             int key = S.Rd * 10; double cv = u - CEP_T[0];
-            if (ph == "chant")   // the beats, «Кем из нас?», the name (no sounds in the port yet)
+            if (ph == "chant")   // the beats, «Кем из нас?», the name
             {
-                for (int bt = 0; bt < 4; bt++) if (S.Nk < key + 1 + bt && cv >= bt * .2) S.Nk = key + 1 + bt;
-                if (S.Nk < key + 5 && cv >= .85) S.Nk = key + 5;
-                if (S.Nk < key + 6 && cv >= 1.3) S.Nk = key + 6;
+                for (int bt = 0; bt < 4; bt++) if (S.Nk < key + 1 + bt && cv >= bt * .2) { S.Nk = key + 1 + bt; if (Loud(c)) this.Beep(CEP_NOTE[bt], .14, .006, "triangle"); }
+                if (S.Nk < key + 5 && cv >= .85) { S.Nk = key + 5; if (Loud(c)) { this.Beep(440, .12, .006, "triangle"); this.Beep(392, .16, .006, "triangle", 0, .2); } }
+                if (S.Nk < key + 6 && cv >= 1.3) { S.Nk = key + 6; if (Loud(c)) this.Beep(698, .18, .007, "triangle"); }
             }
             if (ph == "hit" && S.Nk < key + 7)
             {
                 S.Nk = key + 7;
+                if (!Loud(c)) { }
+                else if (S.Plan.Brk) { this.Beep(210, .06, .016, "square", 120); this.Beep(880, .1, .006, "triangle", 0, .12); this.Beep(1175, .16, .006, "triangle", 0, .22); }
+                else this.Beep(140, .09, .02, "square", 90);
                 if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(CEP_CHRON)) Toast?.Invoke(CEP_TOAST, 3.4f); }
             }
             S.Ph = ph; S.Q = u; S.Ct = t;
@@ -1992,11 +2012,11 @@ namespace TerraMir.Core
                 S.Rope = new[] { ax, land.StandY(ax, az) + (held ? .1 : .012), az, bx, by, bz }; S.Bag = new[] { bx, by, bz, th };
             }
             int key = S.Rd * 10, sw = ph == "spin" ? (int)Math.Floor((th - L.Th0 + Math.PI) / 6.283) : -1;
-            if (sw > S.Sw) S.Sw = sw;   // a swish each turn (no sounds in the port yet)
+            if (sw > S.Sw) { S.Sw = sw; if (Loud(c)) this.Beep(170, .07, .004, "triangle", 100); }   // a swish each turn
             if (ph == "setup") S.Sw = 0;
             if (ph == "catch" && S.Nk < key + 1)
             {
-                S.Nk = key + 1;
+                S.Nk = key + 1; if (Loud(c)) { this.Beep(120, .1, .015, "square", 80); this.Beep(880, .08, .006, "triangle", 0, .15); this.Beep(990, .1, .006, "triangle", 0, .25); }
                 if (!S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(UDO_CHRON)) Toast?.Invoke(UDO_TOAST, 3.4f); }
             }
             S.Ph = ph; S.Q = u; S.Th = th; S.Ct = t;
@@ -2253,7 +2273,9 @@ namespace TerraMir.Core
             int key = S.Rd * 100 + L.PH.Count(x => u >= x.A) + (u >= L.Swap ? 1 : 0);
             if (S.Nk < key)
             {
-                S.Nk = key;   // a whistle at the gates, three notes at the catch (no sounds in the port yet)
+                S.Nk = key;   // a whistle at the gates, three notes at the catch
+                if (Loud(c) && (ph == "out" || ph == "in")) this.Beep(1500, .05, .003, "sine", 1900);
+                else if (Loud(c) && ph == "catch") { this.Beep(880, .08, .006, "triangle"); this.Beep(990, .1, .006, "triangle", 0, .12); this.Beep(1175, .12, .006, "triangle", 0, .24); }
                 if (ph == "catch" && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(KOSH_CHRON)) Toast?.Invoke(KOSH_TOAST, 3.4f); }
             }
             S.Ph = ph; S.Q = u; S.Ct = t;
@@ -2558,7 +2580,12 @@ namespace TerraMir.Core
             int key = S.Rd * 10 + L.PH.Count(x => u >= x.A);
             if (S.Nk < key)
             {
-                S.Nk = key;   // a knock at the hit, a whistle at the throw, a thud at the tag, two notes at the town or the catch (no sounds in the port yet)
+                S.Nk = key;   // a knock at the hit, a whistle at the throw, a thud at the tag, two notes at the town or the catch
+                if (Loud(c))
+                {
+                    if (ph == "fly") this.Beep(300, .04, .012, "square", 150); else if (ph == "throw") this.Beep(1300, .05, .004, "sine", 800); else if (ph == "tag") this.Beep(200, .06, .01, "square", 120);
+                    else if (ph == "catch" || ph == "city") { this.Beep(784, .1, .006, "triangle"); this.Beep(988, .12, .006, "triangle", 0, .12); }
+                }
                 if ((ph == "city" || ph == "tag" || ph == "catch") && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38)
                 {
                     S.Said = true;
@@ -2823,7 +2850,13 @@ namespace TerraMir.Core
             if (S.Nk < key)
             {
                 S.Nk = key; int i = -1;
-                foreach (var x in L.EV) if (u >= x[0]) i = (int)x[1];   // the last event passed: four chant notes, three ticks, the whistle, the end (no sounds in the port yet)
+                foreach (var x in L.EV) if (u >= x[0]) i = (int)x[1];   // the last event passed: four chant notes, three ticks, the whistle, the end
+                if (Loud(c))
+                {
+                    if (i >= 0 && i <= 3) this.Beep(GRL_NOTE[i], .2, .01, "triangle"); else if (i >= 4 && i <= 6) this.Beep(1200, .04, .003, "square"); else if (i == 7) this.Beep(1500, .05, .004, "sine", 1900);
+                    else if (i == 8 && L.O == "join") { this.Beep(784, .1, .006, "triangle"); this.Beep(988, .14, .006, "triangle", 0, .12); }
+                    else if (i == 8) { this.Beep(880, .08, .006, "triangle"); this.Beep(990, .1, .006, "triangle", 0, .12); this.Beep(1175, .12, .006, "triangle", 0, .24); }
+                }
                 if (i == 8 && !S.Said && NearCam != null && NearCam(c) && CamDist() < 38) { S.Said = true; if (folk.ChronOnce(GRL_CHRON)) Toast?.Invoke(L.O == "join" ? GRL_TOAST_JOIN : GRL_TOAST_CATCH, 3.4f); }
             }
             S.Ph = ph; S.Q = u; S.Ct = t;

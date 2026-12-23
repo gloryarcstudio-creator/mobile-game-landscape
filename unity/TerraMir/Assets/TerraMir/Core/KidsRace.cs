@@ -121,6 +121,7 @@ namespace TerraMir.Core
                     S.E += dt;
                     if (S.St == "line" && S.E > 1.6)
                     {
+                        if (near) { this.Beep(660, .08, .012, "square", 660); this.Beep(880, .14, .012, "square", 880, .18); }
                         S.St = "race"; S.E = 0; S.Done = new List<int>();
                         foreach (var k in S.Ids) { S.S[k] = -S.Dir * S.L; S.Ph[k] = Mr() * .2; S.Sp[k] = .4 + Mr() * .14; S.Fp[k] = Mr() < .3 ? .25 + Mr() * .5 : -1; S.Fl[k] = 0; }
                     }
@@ -132,11 +133,11 @@ namespace TerraMir.Core
                             if (!S.S.ContainsKey(k)) { S.S[k] = -S.Dir * S.L; S.Ph[k] = 0; S.Sp[k] = .46; S.Fp[k] = -1; S.Fl[k] = 0; }
                             if (S.Fl[k] > 0) { S.Fl[k] += dt; if (S.Fl[k] > 1.9) S.Fl[k] = 0; continue; }
                             double p0 = S.Ph[k]; S.Ph[k] += dt / S.Sp[k];
-                            if (near && Math.Floor(S.Ph[k]) > Math.Floor(p0) && Mr() < .5) Mr();   // the hop's thud, its pitch (no sound yet)
+                            if (near && Math.Floor(S.Ph[k]) > Math.Floor(p0) && Mr() < .5) this.Beep(150 + Mr() * 40, .05, .004, "triangle", 110);   // the hop's thud
                             S.S[k] += S.Dir * .085 / S.Sp[k] * dt;
                             double fr = (S.S[k] * S.Dir + S.L) / (2 * S.L);
-                            if (S.Fp[k] >= 0 && fr >= S.Fp[k]) { S.Fp[k] = -1; S.Fl[k] = .001; }
-                            if (fr >= 1) { S.S[k] = S.Dir * S.L; S.Done.Add(k); }
+                            if (S.Fp[k] >= 0 && fr >= S.Fp[k]) { S.Fp[k] = -1; S.Fl[k] = .001; if (near) this.Beep(110, .12, .012, "triangle", 70); }
+                            if (fr >= 1) { S.S[k] = S.Dir * S.L; S.Done.Add(k); if (near && S.Done.Count == 1) { this.Beep(523, .1, .012, "triangle", 523); this.Beep(659, .1, .012, "triangle", 659, .12); this.Beep(784, .18, .012, "triangle", 784, .24); } }
                         }
                         if (S.Done.Count >= n || S.E > 14)
                         {

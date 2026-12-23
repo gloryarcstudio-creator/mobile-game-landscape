@@ -377,6 +377,7 @@ namespace TerraMir.Core
             if (lap > h.Lc)
             {
                 h.Lc = lap; LshN++;
+                if (h.Slot % 3 == 0 && lap % 2 == 1 && NearCam != null && NearCam(c) && CamDist() < 36) { this.Beep(720, .12, .03, "sawtooth", 1250); this.Beep(1250, .32, .028, "sawtooth", 620, .1); }   // a neigh
                 if (List.Count(o => o.Pk == PK_LSH && o.St == "play" && o.Play == c) >= 2 && NearCam != null && NearCam(c) && folk.ChronOnce(LSH_CHRON)) Toast?.Invoke(LSH_TOAST, 3f);
             }
             hop = Math.Abs(Math.Sin(t * 10 + h.Slot * 1.3)) * .05;

@@ -136,7 +136,7 @@ namespace TerraMir.Core
                 if (hit) S.Catches++;
                 ZayPick(c, S, Math.Atan2(S.Z - h.Z, S.X - h.X)); S.Sp = 3; S.Dt = 1.6 + Mr() * 1.4; S.Darts++;
                 bool near = NearCam != null && NearCam(c);
-                if (near && CamDist() < 38 && !hit) Mr();   // the stamp's pitch drawn (no sounds in the port yet)
+                if (near && CamDist() < 38) this.Beep(hit ? 1500 : 1150 + Mr() * 250, .09, .004, "sine", hit ? 2100 : 1500, .04);   // a stamp
                 if (!S.Said && near) { S.Said = true; if (folk.ChronOnce(ZAY_CHRON)) Toast?.Invoke(ZAY_TOAST, 3.2f); }
             }
             double v = t - (h.Zh != 0 ? h.Zh : -9);
@@ -281,7 +281,7 @@ namespace TerraMir.Core
             {
                 var h = P[0]; double cr = Math.Atan2(CamPX() - M[0], CamPZ() - M[1]), q = u % .7; var hd = Hand(M, cr); double fx = Math.Sin(cr) * .07, fz = Math.Cos(cr) * .07;
                 S.K[h] = B(M, cr, .25, 0); S.Ball = new[] { hd[0] + fx, .04 + .08 * Math.Abs(Math.Cos(Math.PI * q / .7)), hd[2] + fz };
-                long n = (long)Math.Floor(u / .7); if (n != S.Ek) S.Ek = n;   // a bounce (no sounds in the port yet)
+                long n = (long)Math.Floor(u / .7); if (n != S.Ek) { S.Ek = n; if (Loud(c)) this.Beep(240, .03, .003, "triangle", 180); }   // a bounce
             }
             else if (m == 2)
             {
@@ -290,8 +290,8 @@ namespace TerraMir.Core
                 S.K[A] = B(E0, fwd, th == A && q < .3 ? -.15 * TerraMath.SStep(0, .3, q) : 0, 0); S.K[Bk] = B(E1, back, th == Bk && q < .3 ? -.15 * TerraMath.SStep(0, .3, q) : 0, 0);
                 var hf = Hand(fr0, Dir(fr0, to)); var ht = Hand(to, Dir(to, fr0));
                 S.Ball = q < .3 ? Up(hf) : q < 1.2 ? Arc(hf, ht, (q - .3) / .9, hf[1] + .02, ht[1] + .02, .18) : Up(ht);
-                if (q >= .3 && n != S.Ek) { S.Ek = n; VybN++; }
-                if (q >= 1.2 && n != S.Ck) S.Ck = n;
+                if (q >= .3 && n != S.Ek) { S.Ek = n; VybN++; if (Loud(c)) this.Beep(500, .04, .003, "triangle", 700); }
+                if (q >= 1.2 && n != S.Ck) { S.Ck = n; if (Loud(c)) this.Beep(300, .04, .004, "triangle", 220); }
             }
             else if (m == 3)
             {
@@ -323,11 +323,11 @@ namespace TerraMir.Core
                         else if (qq < 1.1) { double k = (qq - .8) / .3; S.Ball = new[] { M[0] + (rest[0] - M[0]) * k * .4, .13 * (1 - k) + .04 * k + .06 * Math.Sin(Math.PI * k), M[1] + (rest[1] - M[1]) * k * .4 }; }
                         else { double k = TerraMath.SStep(1.1, 1.7, qq); var p = Lp(Lp(M, rest, .4), rest, k); S.Ball = new[] { p[0], .04, p[1] }; }
                         if (qq >= .8 && qq < 1.4) { double k = Math.Sin(Math.PI * (qq - .8) / .6); ds.Tilt = -.3 * k; ds.Rot += .5 * k; ds.Hop = k * .03; }
-                        if (qq >= .8 && n != S.Hk) { S.Hk = n; VybHits++; }
+                        if (qq >= .8 && n != S.Hk) { S.Hk = n; VybHits++; if (Loud(c)) { this.Beep(180, .06, .008, "triangle", 120); this.Beep(1300, .12, .004, "sine", 1700, .06); } }
                     }
                     if (qq >= .4 && n * 4 + kq != S.Ek)
                     {
-                        S.Ek = n * 4 + kq; VybN++;
+                        S.Ek = n * 4 + kq; VybN++; if (Loud(c)) this.Beep(520, .04, .003, "triangle", 760);
                         if (VybN >= 2 && NearCam != null && NearCam(c) && folk.ChronOnce(VYB_CHRON)) Toast?.Invoke(VYB_TOAST, 3f);
                     }
                     S.K[D] = ds;

@@ -506,7 +506,7 @@ namespace TerraMir.Core
                 {
                     if (!g.Go) { g.Go = true; g.St = "leap"; g.E = 0; Roles(g); }
                     g.E += dt;
-                    if (g.St == "leap" && !g.Land && g.E >= 1.05) { g.Land = true; LfN++; if (LfN >= 4 && folk.ChronOnce(LEAP_CHRON)) Toast?.Invoke(LEAP_TOAST, 3f); }
+                    if (g.St == "leap" && !g.Land && g.E >= 1.05) { g.Land = true; LfN++; if (NearCam != null && NearCam(c)) this.Beep(240, .06, .006, "triangle", 170); if (LfN >= 4 && folk.ChronOnce(LEAP_CHRON)) Toast?.Invoke(LEAP_TOAST, 3f); }
                     if (g.St == "leap" && g.E >= 1.7) { g.S[g.J] = g.To; g.N++; g.E = 0; if (g.N % 2 == 0) g.St = "turn"; else Roles(g); }
                     else if (g.St == "turn" && g.E >= 1.4) { g.Dir = -g.Dir; g.St = "leap"; g.E = 0; Roles(g); }
                 }
@@ -604,7 +604,7 @@ namespace TerraMir.Core
             h.X = cx + Math.Sin(a) * RAD; h.Z = cz + Math.Cos(a) * RAD; h.Rot = Math.Atan2(Math.Cos(a) * dir, -Math.Sin(a) * dir);
             h.Hx = cx + Math.Sin(b) * RAD; h.Hz = cz + Math.Cos(b) * RAD; h.Hr = Math.Atan2(Math.Cos(b) * dir, -Math.Sin(b) * dir); h.Hs = u * w * RAD / .085;
             double lap = Math.Floor(u * w / 6.283);
-            if (lap > h.Lc) { h.Lc = lap; HpN++; if (HpN >= 3 && folk.ChronOnce(HOOP_CHRON)) Toast?.Invoke(HOOP_TOAST, 3f); }
+            if (lap > h.Lc) { h.Lc = lap; HpN++; if (NearCam != null && NearCam(j * land.W + i)) this.Beep(900, .04, .004, "triangle", 700); if (HpN >= 3 && folk.ChronOnce(HOOP_CHRON)) Toast?.Invoke(HOOP_TOAST, 3f); }
             lift = double.NaN; hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .04;
         }
 
@@ -701,7 +701,7 @@ namespace TerraMir.Core
                 double gy = land.StandY(px, pz) + .012, y0 = (1 - e) * (.15 * g + hy - gy) + .3 * Math.Sin(Math.PI * Math.Pow(e, .8));
                 double e2 = Math.Min(1, e + .02), f2 = 1 - Math.Pow(1 - e2, 1.5), y2 = (1 - e2) * (.15 * g + hy - gy) + .3 * Math.Sin(Math.PI * Math.Pow(e2, .8)), hd = Math.Max(.001, (f2 - f) * el);
                 h.Pp = new[] { px, gy + y0, pz, rot + Math.Cos(Math.PI * e) * .5 * sd, -Math.Atan2(y2 - y0, hd) * .8, Math.Cos(Math.PI * e) * .5 * sd };
-                if (h.Plk < k) { h.Plk = (int)k; PlN++; if (PlN >= 3 && folk.ChronOnce(PLANE_CHRON)) Toast?.Invoke(PLANE_TOAST, 3f); }
+                if (h.Plk < k) { h.Plk = (int)k; PlN++; if (NearCam != null && NearCam(h.Play)) this.Beep(600, .2, .003, "sine", 1100); if (PlN >= 3 && folk.ChronOnce(PLANE_CHRON)) Toast?.Invoke(PLANE_TOAST, 3f); }
             }
             else if (v < 4.4) h.Pp = new[] { to[0], land.StandY(to[0], to[1]) + .014, to[1], rot + .4 * sd, .08, .3 * sd };
             else
@@ -772,7 +772,7 @@ namespace TerraMir.Core
                 double A = S.A0 + d * W1 * uu, B = S.A0 + d * (W1 * k * PER + .2 + W1 * PER * (1 - (1 - x) * (1 - x)));
                 S.K[h] = new BallPose { X = cx + Math.Sin(A) * RAD, Z = cz + Math.Cos(A) * RAD, Rot = Math.Atan2(Math.Cos(A) * d, -Math.Sin(A) * d), Tilt = x < .12 ? .18 : 0, Hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .04 };
                 S.HasBall = true; S.Bx = cx + Math.Sin(B) * RAD; S.Bz = cz + Math.Cos(B) * RAD; S.Bry = Math.Atan2(Math.Cos(B) * d, -Math.Sin(B) * d); S.Bspin = (B - S.A0) * d * RAD / .05;
-                if (k != S.Kk) { S.Kk = k; if (k > 0) MjN++; }
+                if (k != S.Kk) { S.Kk = k; if (k > 0) { MjN++; if (NearCam != null && NearCam(c)) this.Beep(170, .05, .006, "triangle", 120); } }
             }
             else if (m == 2)
             {
@@ -788,7 +788,7 @@ namespace TerraMir.Core
                 S.K[H] = new BallPose { X = kpx, Z = kpz, Rot = Math.Atan2(ux, uz), Tilt = q > .12 && q < .35 ? -.15 : q >= .35 && q < .6 ? .22 * (1 - (q - .35) / .25) : 0, Hop = q > .6 && q < 1.2 ? Math.Abs(Math.Sin(t * 9 + H.Ph)) * .02 : 0 };
                 S.K[Rv] = new BallPose { X = rpx, Z = rpz, Rot = Math.Atan2(-ux, -uz), Tilt = q > 1.35 && q < 1.6 ? .14 : 0, Hop = q > .5 && q < 1.3 ? Math.Abs(Math.Sin(t * 10 + Rv.Ph)) * .04 : 0 };
                 S.HasBall = true; S.Bx = kpx + ux * (.1 + L * f); S.Bz = kpz + uz * (.1 + L * f); S.Bry = Math.Atan2(ux, uz); S.Bspin = (n * L + L * f) / .05;
-                if (q >= .35 && n != S.Kk) { S.Kk = n; MjN++; if (MjN >= 4 && folk.ChronOnce(BALL_CHRON)) Toast?.Invoke(BALL_TOAST, 3f); }
+                if (q >= .35 && n != S.Kk) { S.Kk = n; MjN++; if (NearCam != null && NearCam(c)) this.Beep(170, .05, .006, "triangle", 120); if (MjN >= 4 && folk.ChronOnce(BALL_CHRON)) Toast?.Invoke(BALL_TOAST, 3f); }
             }
             foreach (var o in P)
                 if (!S.K.ContainsKey(o)) S.K[o] = new BallPose { X = cx + (o.Slot % 2 != 0 ? .25 : -.25), Z = cz + .3, Rot = 0, Tilt = 0, Hop = Math.Abs(Math.Sin(t * 6 + o.Ph)) * .04 };
@@ -925,6 +925,7 @@ namespace TerraMir.Core
                     if (Hyp(p.X - qi.X, p.Z - qi.Z) < .12)
                     {
                         S.Prev = it; S.It = o; S.Fr = t + .9; S.N++; TgN++; p.Vx = p.Vz = 0;
+                        if (NearCam != null && NearCam(c)) { this.Beep(1250, .12, .006, "triangle", 1650); this.Beep(1500, .1, .004, "triangle", 1900, .12); }
                         if (TgN >= 3 && folk.ChronOnce(TAG_CHRON)) Toast?.Invoke(TAG_TOAST, 3f);
                         break;
                     }

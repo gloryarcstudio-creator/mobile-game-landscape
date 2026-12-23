@@ -115,7 +115,7 @@ namespace TerraMir.Core
                         double sp = (q - 6.5) / 6.5 * .5 + (Mr() - .5) * .12, dx = Math.Sin(face + sp), dz = Math.Cos(face + sp), v = .85 + Mr() * .45;
                         BrzDr.Add(new BrzDrop { X = x + fx * .07 * g + wx, Y = (wet ? WL : land.StandY(x, z)) + .05, Z = z + fz * .07 * g + wz, Vx = dx * v * k, Vz = dz * v * k, Vy = .9 + Mr() * .55 });
                     }
-                    BrzN++;
+                    BrzN++; if (Loud(c)) { this.Beep(900, .09, .006, "triangle", 260); this.Beep(1400 + Voice.Luck() * 300, .07, .004, "sine", 1900, .1); }
                     if (!brzSaid && NearCam != null && NearCam(c)) { brzSaid = true; if (folk.ChronOnce(BRZ_CHRON)) Toast?.Invoke(BRZ_TOAST, 3.2f); }
                 }
             }
