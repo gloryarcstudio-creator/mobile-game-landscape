@@ -306,6 +306,7 @@ namespace TerraMir
         Mesh pltRaftMesh, pltManMesh, pltPoleMesh;   // step U546: the log raft
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
         Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
+        Mesh wishMark;
         readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
@@ -1588,6 +1589,7 @@ namespace TerraMir
                 else if (b.Type == "ah_mound") ahMoundMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ah_ant") ahAntMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "ah_needle") ahNeedleMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
@@ -1947,6 +1949,7 @@ namespace TerraMir
             BedWater();   // step U554
             RopeWalk();   // step U555
             ResidentScenes();   // step U556 and on
+            WishMark();         // step U644
             FrigateDisplay();
             CondorKettle();
             HummingbirdSip();
@@ -3400,6 +3403,16 @@ namespace TerraMir
                 Draws.One(rgtRowerMesh, ThreeM(rg.Rower[i]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < 4; k++) Draws.One(rgtOarMesh, ThreeM(rg.Oar[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+        }
+
+        // updateWishMark: the yellow pin over the building a resident's wish is for, bobbing and turning (step U644)
+        void WishMark()
+        {
+            var w = View.Wishes?.Now;
+            if (w == null || w.bt == "" || wishMark == null) return;
+            float t = Time.time, top = w.bt == "hall" ? 2.9f : 2.2f;
+            var at = LandView.ToWorld(w.i + 1, LandShape.LevelY(View.Land.Heights[View.Land.Idx(w.i, w.j)]) + top, w.j + 1) + Vector3.up * (Mathf.Sin(t * 2.2f) * .09f);
+            Draws.One(wishMark, Matrix4x4.TRS(at, Quaternion.AngleAxis(-t * .8f * Mathf.Rad2Deg, Vector3.up), Vector3.one * 1.4f), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name

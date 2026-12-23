@@ -17,7 +17,7 @@ namespace TerraMir.Core
         public sealed class Goal { public string T; public Func<bool> D; }
         public sealed class Deed { public string T; public int N; public Func<int> V; public string R; public int RN; }
         public sealed class Find { public string Name, Who; public string[] Items; public string R; public int RN; }
-        public sealed class Row { public string Mark, Text, Cls = ""; public bool Head; public int Show = -1; public bool Fold; }
+        public sealed class Row { public string Mark, Text, Cls = ""; public bool Head; public int Show = -1; public bool Fold, Wish; }   // Wish: the residents' wish, with «Показать» and «Не сейчас» (step U644)
 
         public const int WISH_FROM = 7;
         static readonly string[] LATE_RUINS = { "light", "pavil", "tower", "obs", "manor", "fort", "lodge", "terem", "apiary", "birdst" };
@@ -45,7 +45,8 @@ namespace TerraMir.Core
         public Func<double> Rand;                   // Math.random() for rollFind; tests may set it
         // a toast that comes later (setTimeout) or waits for the one before it (noteFind's queue): message, seconds, delay, queued
         public event Action<string, double, double, bool> Later;
-        public int WishN;                           // wishes fulfilled (wishN); wishes are not ported yet
+        public int WishN;                           // wishes fulfilled (wishN): Core/Wishes (step U644)
+        public Wishes Wishes;                       // step U644: what a resident asks for (null: not in the sheet)
         public double PlayT;                        // seconds in the valley (playT)
         public bool Ready;                          // unlockReady: after the first check, deeds give gifts and goals are told
         public int LastGoal = -1;
@@ -334,6 +335,11 @@ namespace TerraMir.Core
                     string lr = sites.LockReason("museum");
                     L.Add(new Row { Mark = "·", Text = "Кабинет находок: " + (lr != "" ? lr : "можно построить, он в списке «Здания»") });
                 }
+            }
+            if (Wishes != null && gi >= WISH_FROM)
+            {
+                head(Wishes.Head());
+                L.Add(new Row { Mark = Wishes.Now != null ? "→" : "·", Text = Wishes.Line(), Cls = Wishes.Now != null ? "cur" : "", Wish = Wishes.Now != null });
             }
             if (!allG) { if (gi >= WISH_FROM) head("Цели"); goalsPart(); deedsPart(); findsPart(); }
             else

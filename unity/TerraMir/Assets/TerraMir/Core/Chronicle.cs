@@ -56,6 +56,7 @@ namespace TerraMir.Core
             {
                 Ok("fin", j.GoalIdx() >= j.Goals.Length, Label() + " расцвело: выполнены все " + j.Goals.Length + " целей"); Ok("deeds", j.DeedsDone() >= j.Deeds.Length, "Сделаны все дела поселения");
                 Ok("set1", j.SetsDone() >= 1, "Собрана первая коллекция находок"); Ok("set5", j.SetsDone() >= 5, "Собраны все пять коллекций находок");
+                Ok("w1", j.WishN >= 1, "Выполнена первая просьба жителей"); Ok("w10", j.WishN >= 10, "Выполнено 10 просьб жителей"); Ok("w25", j.WishN >= 25, "Выполнено 25 просьб жителей");
                 int h = Now / 3600; Ok("hour283_" + h, h >= 1, "В долине проведено " + Notebook.Stamp(j.PlayT));
             }
             Ok("br1", land.Bridges.Count >= 1, "Через воду перекинули первый мост"); Ok("pond", Dug() >= 3, "Жители выкопали первый пруд");

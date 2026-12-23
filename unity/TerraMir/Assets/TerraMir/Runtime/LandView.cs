@@ -62,6 +62,7 @@ namespace TerraMir
         public TreePairs TreePairs { get; private set; }           // step U553: two trees to hang something between
         public TreeHammock TreeHammock { get; private set; }       // step U553: a resident swings in a hammock between two trees
         public Chronicle Chronicle { get; private set; }           // step U643: the settlement's chronicle and name
+        public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public FallingStars FallingStars { get; private set; }     // step U626: a tap on one makes a wish
         public MushroomString MushroomString { get; private set; } // step U552: a resident hangs mushrooms to dry
@@ -1322,6 +1323,8 @@ namespace TerraMir
             var texts = Resources.Load<TextAsset>("TerraMir/chronicle");
             if (texts == null) Debug.LogError("TerraMir: Resources/TerraMir/chronicle.json is missing");
             else Chronicle = new Chronicle(JsonUtility.FromJson<ChronicleTexts>(texts.text), Land, Lands, Sites, Folk) { Decor = Decor };   // step U643
+            Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.GoalIdx() >= Journal.WISH_FROM, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
+            Folk.Journal.Wishes = Wishes;
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
             if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");
             else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
@@ -1356,6 +1359,7 @@ namespace TerraMir
                 FallingStars.Wishes = Mathf.Max(0, save.starN);   // step U626
                 Notebook?.Load(save);                             // step U642
                 Chronicle?.Load(save);                            // step U643
+                Wishes.Load(save);                                // step U644
                 Surface.RebuildAll();
             }
             else
@@ -1478,6 +1482,7 @@ namespace TerraMir
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
+            Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime);
@@ -1530,6 +1535,7 @@ namespace TerraMir
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642
             Chronicle?.Save(data);                                         // step U643
+            Wishes?.Save(data);                                            // step U644
             string json = JsonUtility.ToJson(data);
             if (json == lastSave) return;
             if (SaveStore.Write(json)) lastSave = json;

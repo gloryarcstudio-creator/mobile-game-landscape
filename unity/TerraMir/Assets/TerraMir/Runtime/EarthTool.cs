@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U643";
+        public const string Cycle = "U644";
 
         public LandView View;
         public CameraRig Rig;
@@ -428,6 +428,8 @@ namespace TerraMir
             View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
             foreach (var scene in View.Scenes) scene.Toast += (msg, secs) => Toast(msg, false, secs);   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
+            View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
@@ -781,6 +783,27 @@ namespace TerraMir
         }
 
         // showGoal's place(kind): choose the building and put its outline on a suggested place
+        // showWish(): flies to the building and takes up the tool the wish needs (step U644)
+        void ShowWish()
+        {
+            var w = View.Wishes.Now; if (w == null) return;
+            journalOpen = false; SetEarth(false); clearMode = false; SetBuild(false); selB = null;
+            if (w.bt != "") Rig.FlyTo(w.i + 1, w.j + 1, Mathf.Min(Rig.dist, 18));
+            if (w.dk != "")
+            {
+                SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
+                decorKind = w.dk;
+                Toast("Выбрано: " + View.Decor.Kinds[w.dk].name + ". " + (w.ty == "jetty" ? "Нажмите на низкий берег у самой воды рядом с отмеченным зданием" : w.ty == "shore" ? "Нажмите на свободное место у самой воды"
+                      : "Нажмите на свободное место рядом с отмеченным зданием"), false, 5.2f);
+            }
+            else if (w.ty == "path") { SetBuild(true); SetPath(true); Toast("Проведите пальцем дорожку вплотную к отмеченному зданию", false, 4.8f); }
+            else
+            {
+                SetEarth(true); Works.Mode = w.ty == "pond" ? EarthMode.Lower : EarthMode.Raise;
+                Toast(w.ty == "pond" ? "Опустите землю рядом с домом до воды: нужно 3 клетки" : "Поднимите землю рядом с ратушей: нужно 3 клетки", false, 5.2f);
+            }
+        }
+
         void GoalPlace(string kind)
         {
             var d = Construction.Kinds[kind];
@@ -1312,12 +1335,14 @@ namespace TerraMir
             if (!Placing && Works.Op == null)
             {
                 Guide.Card(Works, View.Sites, out string tl, out string tt);
+                bool asked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
+                if (asked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
                 string tx = "<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>";
                 var tc = new GUIContent(tx);
                 float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, taskStyle.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
                 var tr = new Rect(left, top + 50 * u, tw, Mathf.Max(48 * u, taskStyle.CalcHeight(tc, tw)));
                 drawn.Add(tr);
-                if (GUI.Button(tr, tc, taskStyle)) { NextStep(); return; }
+                if (GUI.Button(tr, tc, taskStyle)) { if (asked) ShowWish(); else NextStep(); return; }
             }
 
             // bottom row: modes, then the earth tools
@@ -1648,7 +1673,7 @@ namespace TerraMir
                 var r = rows[k];
                 float bw = r.Show >= 0 ? W(showT) + gapR : r.Fold ? W(foldT) + gapR : 0;
                 hs[k] = r.Head ? headStyle.CalcHeight(new GUIContent(r.Text), iw) + 10 * u
-                               : Mathf.Max(bw > 0 ? 40 * u : 0, label.CalcHeight(new GUIContent(r.Text), iw - markW - bw)) + 6 * u;
+                               : Mathf.Max(bw > 0 ? 40 * u : 0, label.CalcHeight(new GUIContent(r.Text), iw - markW - bw)) + 6 * u + (r.Wish ? 42 * u : 0);
                 total += hs[k];
             }
             if (jFinds)   // openFinds(): the finds' heading at the top (scrollIntoView, block start)
@@ -1676,6 +1701,12 @@ namespace TerraMir
                     var br = new Rect(iw - bw, y + 3 * u, bw, 36 * u);
                     if (r.Show >= 0 && GUI.Button(br, showT, btnOn)) { ShowGoal(r.Show); GUI.EndScrollView(); return; }
                     if (r.Fold && GUI.Button(br, foldT, btn)) jGoals = !jGoals;
+                    if (r.Wish)                                              // step U644
+                    {
+                        float sw = W(showT), nw = W("Не сейчас"), by = y + hs[k] - 42 * u;
+                        if (GUI.Button(new Rect(markW, by, sw, 36 * u), showT, btnOn)) { ShowWish(); GUI.EndScrollView(); return; }
+                        if (GUI.Button(new Rect(markW + sw + gapR, by, nw, 36 * u), "Не сейчас", btn)) { journalOpen = false; View.Wishes.Skip(); GUI.EndScrollView(); return; }
+                    }
                 }
                 y += hs[k];
             }
