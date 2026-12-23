@@ -19,7 +19,7 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh, Whole; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }   // placed (bare where there is one), whole
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        Material mat, ringMat;
+        Material mat, ringMat; bool clads;
         const int SLIDE = 28;                         // its red slope is no roof
         const double FINE = .5;                       // how much smaller their boards and stones are than a building's
         Mesh ring;
@@ -36,7 +36,9 @@ namespace TerraMir
             if (blob != null) { ringMat = new Material(blob); ring = Ring(.3f, .47f, 24); }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             var bare = new Dictionary<int, Mesh>();
-            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            var all = new List<BuildingMesh>(BuildingMesh.Read(bytes.bytes)); var rares = Resources.Load<TextAsset>("TerraMir/raremesh");
+            if (rares != null) all.AddRange(BuildingMesh.Read(rares.bytes)); else Debug.LogError("TerraMir: Resources/TerraMir/raremesh.bytes is missing");   // step U697: what the trade ship sells
+            foreach (var b in all)
             {
                 if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
@@ -44,7 +46,7 @@ namespace TerraMir
             }
             foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
-            if (clad == null) return;
+            if (clad == null) return; clads = true;
             mat = new Material(clad) { mainTexture = art.Surface.mainTexture, enableInstancing = true };
             foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; SiteView.Clad(k.Mesh, gamma, FINE, roof); if (k.Whole != k.Mesh) SiteView.Clad(k.Whole, gamma, FINE, roof); }
         }
@@ -71,8 +73,51 @@ namespace TerraMir
             }
         }
 
+        // step U697: a picture of each decoration for the catalogue
+        Pictures pictures; Material paint;
+        public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330)).Get(key);
+        (Mesh, Material) Picture(string key)
+        {
+            if (!View.Decor.Kinds.TryGetValue(key, out var d) || !kinds.TryGetValue(d.t, out var k)) return (null, null);
+            if (paint == null) { var art = View.GetComponent<HeadlandArt>(); paint = Pictures.Paint(clads ? art.Surface.mainTexture : null, true); }
+            return (Composed(d.t, k.Whole), paint);
+        }
+        // what their own views draw on some of them, at rest: a fence is two posts and the rail, a pinwheel has its wheel, a carousel its roof …
+        readonly Dictionary<int, Mesh> composed = new Dictionary<int, Mesh>();
+        Mesh Composed(int t, Mesh whole)
+        {
+            if (composed.TryGetValue(t, out var done)) return done;
+            var hen = View.GetComponent<HenView>(); var play = View.GetComponent<PlaygroundView>(); var L = new List<(Mesh m, Matrix4x4 at)> { (whole, Matrix4x4.identity) };
+            void Put(Mesh m, float x, float y, float z, float turn = 0, float wide = 1, float high = 1) { if (m != null) L.Add((m, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(0, turn, 0), new Vector3(wide, high, 1)))); }
+            Mesh Part(string name) => hen != null ? hen.SceneMesh(name) : null;
+            if (t == 14 && kinds.TryGetValue(-1, out var rail)) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
+            else if (t == WindDecor.T_VANE) Put(Part("rs_wnd_vane"), 0, .95f, 0, 20);
+            else if (t == WindDecor.T_PINWHEEL) Put(Part("rs_wnd_pin"), 0, .64f, -.03f);
+            else if (t == WindDecor.T_BELL) Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0);
+            else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
+            else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
+            else if (t == Kids.T_SEESAW && play != null) Put(play.Beam, 0, .22f, 0);
+            var o = L.Count > 1 ? Join(L) : whole; composed[t] = o; return o;
+        }
+
+        // one mesh of several; those Core/Cladding has not seen are marked plain (the colour's alpha 0)
+        static Mesh Join(List<(Mesh m, Matrix4x4 at)> parts)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var uv = new List<Vector2>(); var on = new List<Vector4>(); var t = new List<int>(); var its = new List<Vector4>();
+            foreach (var (m, at) in parts)
+            {
+                int from = v.Count; its.Clear(); m.GetUVs(1, its); bool clad = its.Count == m.vertexCount; var flat = m.uv;
+                foreach (var p in m.vertices) v.Add(at.MultiplyPoint3x4(p)); foreach (var p in m.normals) n.Add(at.MultiplyVector(p).normalized); foreach (var q in m.colors) c.Add(new Color(q.r, q.g, q.b, clad ? q.a : 0));
+                for (int k = 0; k < m.vertexCount; k++) { on.Add(clad ? its[k] : new Vector4(0, 0, 0, 1)); uv.Add(clad ? flat[k] : Vector2.zero); } foreach (int k in m.triangles) t.Add(k + from);
+            }
+            var o = new Mesh { name = "Decoration picture" }; o.SetVertices(v); o.SetNormals(n); o.SetColors(c); o.SetUVs(0, uv); o.SetUVs(1, on); o.triangles = t.ToArray(); o.RecalculateBounds(); return o;
+        }
+        void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
+        void OnDestroy() { pictures?.Destroy(); if (paint != null) Destroy(paint); foreach (var kv in composed) if (kv.Value != null && kv.Value.name == "Decoration picture") Destroy(kv.Value); }
+
         void LateUpdate()
         {
+            pictures?.Update();
             if (View.Land.ObjVersion != objSeen || View.GroundVersion != groundSeen)
             { objSeen = View.Land.ObjVersion; groundSeen = View.GroundVersion; Place(); }
             foreach (var k in kinds.Values)

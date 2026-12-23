@@ -39,6 +39,11 @@ static class Play
         if (crowd != "") Console.WriteLine($"crowd: {cPairs / (double)cFrames:0.000} pairs closer than .15 a frame, {cClose / (double)cFrames:0.000} closer than .08; aside {cSum / cFrames / Math.Max(1, view.Folk.People.Count):0.0000} on average, {cMost:0.000} at most, the longest step {cStep:0.000}; {string.Join(", ", cWho.OrderByDescending(q => q.Value).Take(8).Select(q => q.Key + " " + q.Value))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
         if (Opt(a, "zones", "") != "") Zones(view);
+        if (Opt(a, "pics", "") != "")   // pics=1: the decorations of the catalogue with their meshes: name, triangles, size
+        {
+            var dv = UnityEngine.Object.FindFirstObjectByType<DecorView>(); var pm = typeof(DecorView).GetMethod("Picture", ALL);
+            foreach (var d in view.Decor.Set.kinds) { var (m, mt) = ((Mesh, Material))pm.Invoke(dv, new object[] { d.k }); Console.WriteLine($"{d.k} {d.t} «{d.name}»{(d.rare ? " rare" : "")}: {(m == null ? "no picture" : m.triangles.Length / 3 + " triangles, " + m.bounds.size)}"); }
+        }
         if (Opt(a, "now", "") is var nw && nw != "")   // now=N: the notebook's «Показать» pressed N times: whether the thing is noted then
         {
             var bk = view.Notebook; var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); int ok = 0, of = 0;
@@ -161,7 +166,7 @@ static class Play
     static int held; static object whom;
     static bool Who(LandView v, CameraRig rig, string what)
     {
-        if (what == "") return false; double x = 0, z = 0, t = Time.time; object at = null; var places = new HashSet<int>(); int nth = what.Contains(':') ? (int)Num(what.Split(':')[1]) : 1; string kind = what.Split(':')[0];
+        if (what == "") return false; double x = 0, z = 0, t = Time.time; object at = null; if (what.StartsWith("dec")) { int dt = (int)Num(what.Substring(3)); for (int c = 0; c < v.Land.N; c++) if (v.Land.Obj[c] == dt) { double ux = c % v.Land.W + .5, uz = c / v.Land.W + .5, uq = (v.Land.CurY[c] + .4 - 1.2) / Math.Tan(rig.pitch); rig.tx = (float)(ux - uq * Math.Sin(rig.yaw)); rig.tz = (float)(uz - uq * Math.Cos(rig.yaw)); rig.dist = 3.4f; rig.Apply(); return held++ > 5; } Console.WriteLine("no " + what); return true; } var places = new HashSet<int>(); int nth = what.Contains(':') ? (int)Num(what.Split(':')[1]) : 1; string kind = what.Split(':')[0];
         var man = (Manners)typeof(FolkView).GetField("manners", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<FolkView>()); if (kind == "Wave") { if (whom != null) v.Picked = whom as Folk.Person; else kind = "Talk"; }
         if (kind == "Talk" || kind == "Wave") { for (int k = 0; k < v.Folk.People.Count; k++) { var f = v.Folk.People[k]; if (f == whom || at == null && man.Speaks(k)) { at = f; x = f.X + f.DX; z = f.Z + f.DZ; } } }
         else if (kind.StartsWith("kid")) foreach (var h in v.Kids.List) { if (h.Shown && h.St == "play" && h.Pk == (int)Num(kind.Substring(3)) && (at == null || h == whom)) { at = h; x = h.X; z = h.Z; } }

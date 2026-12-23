@@ -68,6 +68,7 @@ namespace TerraMir.Core
             s = Stance.Stand; h = Hands.Down; beat = t * 12 + k.Ph;
             if (k.St == "fest") { h = Hands.Up; beat = t * 6.5 + k.Ph; return; }
             if (k.St != "play") return;
+            if (k.Pk == 28 && k.Slide > 0) { if (k.Slide > 1) s = Stance.Sit; h = k.Slide == 3 ? Hands.Up : Hands.Hold; return; }   // step U697
             if (KID_SEATS.Contains(k.Pk)) { s = Stance.Sit; h = Hands.Hold; } else if (KID_UP.Contains(k.Pk)) { h = Hands.Up; beat = t * 6 + k.Ph; } else if (KID_HOLD.Contains(k.Pk)) h = Hands.Hold;
         }
 

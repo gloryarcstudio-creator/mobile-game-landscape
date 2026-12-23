@@ -12,6 +12,7 @@ namespace TerraMir
 
         Mesh top, beam;
         Material mat;
+        internal Mesh Top => top; internal Mesh Beam => beam;   // for the catalogue's pictures (step U697)
         readonly Matrix4x4[] topM = new Matrix4x4[60], beamM = new Matrix4x4[60];
 
         void Start()

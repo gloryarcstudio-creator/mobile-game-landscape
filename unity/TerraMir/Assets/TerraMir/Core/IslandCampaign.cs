@@ -105,7 +105,7 @@ namespace TerraMir.Core
         public string VenueLock(FestivalVenue v)
         {
             if(!Active || Stage<v.Stage) return "Откроется на этапе «"+Chapters[v.Stage]+"»";
-            return Used<Slots ? "" : Stage<4 ? "Все "+Slots+" мест заняты. Следующий этап откроет ещё два." : "Все восемь мест заняты.";
+            return Used<Slots ? "" : Stage<4 ? "Места заняты: "+Slots+" из "+Slots+". На новом этапе ещё два." : "Все восемь мест заняты.";
         }
         public string EarthLock(int c,int target)
         {

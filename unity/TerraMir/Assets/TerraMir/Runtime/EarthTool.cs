@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U696";
+        public const string Cycle = "U697";
 
         public LandView View;
         public CameraRig Rig;
@@ -53,7 +53,7 @@ namespace TerraMir
             }
         }
 
-        SiteView sites;
+        SiteView sites; DecorView decorView;
         Building demolishB;               // op = {type:'demolish', k, back}: the building asked about in the «Убрать» mode
         string placeKind; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
         Building selB;                    // the building whose panel is open
@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, decorStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1168,7 +1168,7 @@ namespace TerraMir
             hintStyle.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true, alignment = TextAnchor.MiddleCenter };
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
-            taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
+            decorStyle = null; taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
             headStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };    // .lh
             rowDone = new GUIStyle(label);                                      // .goal.done
             rowDone.normal.textColor = new Color(.38f, .48f, .43f);
@@ -1897,7 +1897,9 @@ namespace TerraMir
             labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), "Украшения", labelBold);
             var view = new Rect(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, ch - 2 * pad - 32 * u - closeH - 8 * u);
-            float iw = view.width - 20 * u, gapR = 6 * u;
+            float iw = view.width - 20 * u, gapR = 6 * u, ph = 58 * u;   // ph: the picture's side (step U697)
+            if (decorStyle == null || decorStyle.padding.left != taskStyle.padding.left + Mathf.RoundToInt(ph)) { decorStyle = new GUIStyle(taskStyle); var pd = taskStyle.padding; decorStyle.padding = new RectOffset(pd.left + Mathf.RoundToInt(ph), pd.right, pd.top, pd.bottom); }
+            if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
             var dec = View.Decor; var bay = View.Folk.Bay;
             int deliveries = bay != null ? bay.Deliveries : 0; bool stones = bay != null && bay.Stones;
             // the rows: kind 0 the note, 1 a group's heading, 2 a decoration
@@ -1932,7 +1934,7 @@ namespace TerraMir
             {
                 hs[q] = kinds[q] == 0 ? label.CalcHeight(new GUIContent(texts[q]), iw) + 8 * u
                       : kinds[q] == 1 ? headStyle.CalcHeight(new GUIContent(texts[q]), iw) + 12 * u
-                      : Mathf.Max(48 * u, taskStyle.CalcHeight(new GUIContent(texts[q]), iw)) + gapR;
+                      : Mathf.Max(ph + 4 * u, decorStyle.CalcHeight(new GUIContent(texts[q]), iw)) + gapR;
                 total += hs[q];
             }
             Draw(view, ref dScroll, 0, total);
@@ -1946,8 +1948,9 @@ namespace TerraMir
                 {
                     var oldBg = GUI.backgroundColor;
                     if (keys[q] == decorKind) GUI.backgroundColor = new Color(1f, .85f, .4f);   // the one being put down
-                    bool hit = GUI.Button(new Rect(0, y, iw, hs[q] - gapR), texts[q], taskStyle);
+                    bool hit = GUI.Button(new Rect(0, y, iw, hs[q] - gapR), texts[q], decorStyle);
                     GUI.backgroundColor = oldBg;
+                    if (y + hs[q] > dScroll.y && y < dScroll.y + view.height && decorView != null && decorView.Preview(keys[q]) is Texture pic) GUI.DrawTexture(new Rect(5 * u, y + (hs[q] - gapR - ph) * .5f, ph, ph), pic, ScaleMode.ScaleToFit, true);
                     if (!hit) { y += hs[q]; continue; }
                     // choose it: tool.build = 'decor' in the build mode
                     SetEarth(false); clearMode = false; selB = null;

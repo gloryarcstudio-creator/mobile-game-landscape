@@ -241,5 +241,13 @@ namespace TerraMir.Tests
             decor.Drop(false);
             Assert.AreEqual(1, decor.Rails(b).Count);
         }
+
+        // step U697: whatever can be put down can be seen: the trade ship's rarities had no mesh and stood on the map unseen
+        [Test]
+        public void EveryDecorationHasItsMesh()
+        {
+            var has = new HashSet<string>(); foreach (string file in new[] { "decormesh", "raremesh" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) { Assert.IsTrue(has.Add(b.Type), b.Type + " twice"); Assert.Greater(b.N, 30); }
+            foreach (var d in decor.Kinds.Values) Assert.IsTrue(has.Contains("dec_" + d.t), d.k); foreach (string k in TradeShip.RARE) Assert.IsTrue(decor.Kinds[k].rare, k);
+        }
     }
 }

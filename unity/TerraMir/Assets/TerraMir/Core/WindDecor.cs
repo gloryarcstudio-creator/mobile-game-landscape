@@ -17,7 +17,7 @@ namespace TerraMir.Core
         public double Spun;                            // pinA
         double evening; bool ready;                    // bellPrevEve, bellReady
         int seen = -1; double again;                   // when the sunflowers were last planted
-        static readonly double[][] BED = { new[] { -.17, -.13 }, new[] { .15, -.15 }, new[] { -.05, .13 }, new[] { .19, .12 } };
+        public const float BELL_UP = .7f; public static readonly double[][] BED = { new[] { -.17, -.13 }, new[] { .15, -.15 }, new[] { -.05, .13 }, new[] { .19, .12 } };
         public readonly Part Arrow, Rotor, Stem, Head, Jet, Swing;
 
         public WindDecor(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 46) : base(land, lands, sites, folk, seed)

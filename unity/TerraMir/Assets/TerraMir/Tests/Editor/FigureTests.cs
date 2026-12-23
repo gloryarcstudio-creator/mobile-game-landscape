@@ -83,6 +83,14 @@ namespace TerraMir.Tests
         }
 
         // the names of the scenes it knows are names of scenes, and all of them do sit
+        // on the slide: up the ladder, sits at the top, down with its arms up, and round again (step U697)
+        [TestCase(0, Figure.Stance.Stand, Figure.Hands.Down)] [TestCase(1, Figure.Stance.Stand, Figure.Hands.Hold)] [TestCase(2, Figure.Stance.Sit, Figure.Hands.Hold)] [TestCase(3, Figure.Stance.Sit, Figure.Hands.Up)]
+        public void AChildSitsOnTheSlide(int slide, Figure.Stance stance, Figure.Hands hands)
+        {
+            Figure.Of(new Kids.Kid { St = "play", Pk = 28, Slide = slide }, 1, out var s, out var h, out _); Assert.AreEqual(stance, s); Assert.AreEqual(hands, h);
+            Figure.Of(new Kids.Kid { St = "walk", Pk = 28, Slide = slide }, 1, out s, out _, out _); Assert.AreEqual(Figure.Stance.Stand, s, "on its way home");
+        }
+
         [Test]
         public void ItKnowsTheScenesByName()
         {

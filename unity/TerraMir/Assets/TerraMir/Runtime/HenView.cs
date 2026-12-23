@@ -307,7 +307,7 @@ namespace TerraMir
         Mesh rgtBoatMesh, rgtStripeMesh, rgtRowerMesh, rgtOarMesh; readonly MaterialPropertyBlock[] rgtProps = new MaterialPropertyBlock[2];   // step U547: the rowing race
         Mesh sceneDisc; MaterialPropertyBlock sceneGlow; Material sceneSheetMat, sceneOverMat;   // step U565: the scenes' glows; U566: their sheets; U582: their pictures
         Mesh wishMark;
-        readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
+        internal Mesh SceneMesh(string name) => sceneMesh.TryGetValue(name, out var m) ? m : null; readonly Dictionary<string, Mesh> sceneMesh = new Dictionary<string, Mesh>(); readonly Matrix4x4[] sceneM = new Matrix4x4[256]; readonly Vector4[] sceneC = new Vector4[256]; MaterialPropertyBlock sceneTints, sceneTint, scenePicture;   // step U556 and on: the resident scenes' props
         readonly Dictionary<ResidentScene.Part, Material> sceneMat = new Dictionary<ResidentScene.Part, Material>();
         Mesh trpRopeMesh, trpBandMesh, trpPoleMesh;   // step U555: the tightrope
         Mesh lvCanMesh, lvDropMesh, lvGlintMesh; Material lvDropMat;   // step U554: the can, its drops (0xc4e8ff at .85, unlit) and the glints (white, unlit)

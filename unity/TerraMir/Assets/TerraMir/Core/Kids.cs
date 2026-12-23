@@ -97,6 +97,7 @@ namespace TerraMir.Core
             public bool Ok, Fested, Shown;               // Shown: drawn this frame (grow over .01)
             public double Wx, Wz;                        // the warp it is drawn with (its play cell's while it plays)
             public double StlPh;                         // h.stlPh: its stride on stilts
+            public int Slide;                            // on the slide: 1 climbs, 2 sits at the top, 3 slides down, 0 runs round (step U697, for Core/Figure)
             public int Pk;                               // h.pk: the decoration kind it plays on (or PK_PUDDLE)
             public double Pn = double.NaN;               // h.pn: the jump it is at in the puddle
             public double Baked = double.NaN;            // h.kbv: how far it is with its potato (step U652)
@@ -1330,7 +1331,7 @@ namespace TerraMir.Core
                 lift = cy + .03; hop = dig ? Math.Abs(Math.Sin(t * 9 + h.Ph)) * .1 : Math.Abs(Math.Sin(t * 7 + h.Ph)) * .012; return;
             }
             // the slide: climb the ladder, sit at the top, slide down, run round to the ladder again
-            double w = (u + h.Slot * 2.15) % 4.3;
+            double w = (u + h.Slot * 2.15) % 4.3; h.Slide = w < 1 ? 1 : w < 1.4 ? 2 : w < 2 ? 3 : 0;
             if (w < 1) { P(0, -.47 + .1 * w); F(0); lift = cy + .56 * w; return; }
             if (w < 1.4) { P(0, -.27); F(0); lift = cy + .58; return; }
             if (w < 2) { double e = (w - 1.4) / .6; e *= e; P(0, -.17 + .59 * e); F(0); lift = cy + .58 - .51 * e; return; }

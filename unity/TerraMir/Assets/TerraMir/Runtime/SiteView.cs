@@ -181,7 +181,7 @@ namespace TerraMir
 
         void Update()
         {
-            DrawPreviews();   // step U482
+            pictures?.Update();   // step U482
             var sites = View.Sites; var land = View.Land;
             float dt = Mathf.Min(Time.deltaTime, .05f);
             Building mill = null;
@@ -407,78 +407,22 @@ namespace TerraMir
             return m;
         }
 
-        // ---------- step U482: a small picture of each building for the build menu ----------
-        // Preview(kind) gives the picture once it is drawn and asks for it otherwise; Update draws the asked ones,
-        // outside OnGUI, into their own render textures with the Preview shader and a fixed three-quarter view.
-        readonly Dictionary<string, RenderTexture> previews = new Dictionary<string, RenderTexture>();
-        readonly List<string> previewAsked = new List<string>();
-        Material previewMat, previewPaint;
-
-        public Texture Preview(string kind)
+        // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
+        Pictures pictures; Material previewMat, previewPaint;
+        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind);
+        void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
+        (Mesh, Material) Picture(string kind)
         {
-            if (previews.TryGetValue(kind, out var rt))
-            {
-                if (rt == null || rt.IsCreated()) return rt;
-                previews.Remove(kind); rt.Release(); Destroy(rt);
-            }
-            if (!previewAsked.Contains(kind)) previewAsked.Add(kind);
-            return null;
-        }
-
-        // step U498: a phone can drop render textures' contents while the game sits in the background,
-        // so the pictures are drawn again when it comes back
-        void OnApplicationPause(bool paused)
-        {
-            if (paused) return;
-            foreach (var p in previews) if (p.Value != null && !previewAsked.Contains(p.Key)) previewAsked.Add(p.Key);
-        }
-
-        void DrawPreviews()
-        {
-            for (int n = 0; n < 3 && previewAsked.Count > 0; n++)
-            {
-                string kind = previewAsked[0]; previewAsked.RemoveAt(0);
-                if (previews.TryGetValue(kind, out var old) && old != null) { old.Release(); Destroy(old); }
-                previews[kind] = DrawPreview(kind);
-            }
-        }
-
-        RenderTexture DrawPreview(string kind)
-        {
-            if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out var mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return null;
-            if (previewMat == null)
-            {
-                var shader = Shader.Find("TerraMir/Preview");
-                if (shader == null) { Debug.LogError("TerraMir: the Preview shader is missing"); return null; }
-                previewMat = new Material(shader);
-                previewPaint = new Material(shader);
-                if (art != null && art.Surface != null) previewPaint.mainTexture = art.Surface.mainTexture;
-            }
-            var rt = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Preview " + kind };
-            rt.Create();
-            var bounds = mesh.bounds;
-            float r = Mathf.Max(.5f, bounds.extents.magnitude);
-            var rot = Quaternion.Euler(24, 150, 0);
-            // step U671: as near as the building's own corners allow (before, the ball round it left it half as large)
-            Vector3 lo = Vector3.one * 1e9f, hi = -lo; var back = Quaternion.Inverse(rot);
-            for (int k = 0; k < 8; k++) { var c = back * Vector3.Scale(bounds.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c); }
-            var pos = bounds.center - rot * Vector3.forward * (Mathf.Max(hi.x, hi.y) * .92f / Mathf.Tan(15 * Mathf.Deg2Rad) + hi.z * .5f);
-            var view = Matrix4x4.TRS(pos, rot, new Vector3(1, 1, -1)).inverse;
-            var proj = Matrix4x4.Perspective(30, 1, .05f, r * 12 + 10);
-            var cmd = new CommandBuffer { name = "TerraMir preview" };
-            cmd.SetRenderTarget(rt);
-            cmd.ClearRenderTarget(true, true, new Color(0, 0, 0, 0));
-            cmd.SetViewProjectionMatrices(view, proj);
-            cmd.DrawMesh(mesh, Matrix4x4.identity, painted.Contains(mesh) ? previewPaint : previewMat, 0, 0);
-            Graphics.ExecuteCommandBuffer(cmd);
-            cmd.Release();
-            return rt;
+            if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out var mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
+            var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
+            if (previewMat == null) { previewMat = Pictures.Paint(clads ? surface : null, true); previewPaint = Pictures.Paint(surface, false); }
+            return (mesh, painted.Contains(mesh) ? previewPaint : previewMat);
         }
 
         void OnDestroy()
         {
             if (dock != null) Destroy(dock);
-            foreach (var p in previews.Values) if (p != null) { p.Release(); Destroy(p); }
+            pictures?.Destroy();
             if (previewMat != null) Destroy(previewMat);
             if (previewPaint != null) Destroy(previewPaint);
             if (bridgeMesh != null) Destroy(bridgeMesh);
