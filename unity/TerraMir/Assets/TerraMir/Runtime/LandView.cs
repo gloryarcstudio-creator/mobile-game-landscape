@@ -989,6 +989,8 @@ namespace TerraMir
             Scenes.Add(new SummerBonfire(Land, Lands, Sites, Folk) { Dug = c => Works.Op != null && Works.Op.Cells.ContainsKey(c), RainK = () => Weather.IsRain ? Weather.K : 0, Will = () => Sites.Campaign.Active || Folk.Journal != null && Folk.Journal.GoalIdx() >= 2 });   // step U618
             var jettySwim = new JettySwim(Land, Lands, Sites, Folk) { Ripple = FishJumps.Ripple, Drops = Drops }; Scenes.Add(jettySwim);   // step U619
             Scenes.Add(new RopeSwings(Land, Lands, Sites, Folk, Kids) { Ripple = FishJumps.Ripple, Warm = () => jettySwim.Fine });   // step U620
+            Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
+            Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             foreach (var scene in Scenes)
             {
                 scene.Phase = () => Weather.SummerPhase(Folk.Journal != null ? Folk.Journal.PlayT : 0);

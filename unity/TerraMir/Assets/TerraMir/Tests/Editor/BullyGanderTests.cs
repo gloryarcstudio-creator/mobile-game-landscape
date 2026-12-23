@@ -16,7 +16,7 @@ namespace TerraMir.Tests
             var farm = new Building { T = "farm", I = 15, J = 13, Done = true, Prog = 1, Lvl = 1 }; rig.sites.List.Add(farm); rig.sites.IndexBuildings();
             var geese = new FarmGeese(rig.land, rig.lands, rig.sites, rig.folk, new Hens(rig.land, rig.lands, rig.sites)) { Farm = farm, Cool = 900 };
             var s = new BullyGander(rig.land, rig.lands, rig.sites, rig.folk, geese);
-            rig.Wire(s, 313); geese.Rand = s.Rand; double t = 20; rig.Each = () => geese.Update(.05, t += .05);
+            rig.Wire(s, 313); geese.Rand = s.Rand; geese.CamX = s.CamX; geese.CamZ = s.CamZ; geese.CamDist = s.CamDist; double t = 20; rig.Each = () => geese.Update(.05, t += .05);
             rig.Run(s, Rows, 601, 5, 9999, 5, () => new double[] { System.Array.IndexOf(BullyGander.STATES, s.St), s.Cool, s.St == "off" ? 0 : s.U, s.Neck, geese.List.IndexOf(geese.Bully), G(geese, 0, 0), G(geese, 0, 1), G(geese, 0, 2), G(geese, 0, 3), G(geese, 1, 0), G(geese, 1, 1), G(geese, 1, 2), G(geese, 1, 3), G(geese, 2, 0), G(geese, 2, 1), G(geese, 2, 2), G(geese, 2, 3), G(geese, 3, 0), G(geese, 3, 1), G(geese, 3, 2), G(geese, 3, 3), G(geese, 4, 0), G(geese, 4, 1), G(geese, 4, 2), G(geese, 4, 3) }, 19, 1067, 2);
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
