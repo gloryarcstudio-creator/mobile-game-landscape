@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Lynx
+    public sealed class Lynx : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "lynx1";        // «У опушки впервые показалась рысь»
         public const string SEEN_T = "У опушки рысь: видны кисточки на ушах";
         public const double SC = 2;                 // LX_SC
@@ -205,7 +206,7 @@ namespace TerraMir.Core
                     St = "dig"; U = 0; Pounces++; Cur = Guide.CellAt(land, X, Z);
                     double gx = X + Math.Sin(Yaw) * .12, gz = Z + Math.Cos(Yaw) * .12;
                     if (!ReducedMotion) Grass?.Invoke(gx + TerraMath.Wdx(gx, gz), land.StandY(gx, gz) + .04, gz + TerraMath.Wdz(gx, gz));
-                    if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 12 && CamDist() < 40) Tones++;   // the landing thud
+                    if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 12 && CamDist() < 40) { Tones++; this.Beep(180, .12, .012, "triangle", 120); }   // the landing thud
                 }
             }
             else if (St == "dig")

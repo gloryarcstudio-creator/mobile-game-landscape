@@ -12,6 +12,7 @@ namespace TerraMir.Core
 {
     public sealed class ShellSeeker : ResidentScene
     {
+        public Action Sea;   // shlSea: the sea heard in the shell (step U635)
         public static readonly string[] STATES = { "off", "go", "walk", "bend", "listen", "store", "home" };
         static readonly double[] T3 = { -.5, .05, .6 }, LIFT = { .008, .012, .026 };
         static readonly double[][] SLOT = { new[] { -.02, 0, -.012 }, new[] { .019, .002, .011 }, new[] { 0, .012, 0 } };   // where each lies in the basket
@@ -98,7 +99,7 @@ namespace TerraMir.Core
             else if (St == "listen")
             {
                 var u = ToCam(); face = Math.Atan2(u[0] + .5 * Ax, u[1] + .5 * Az); roll = Bs * .13 * SStep(.08, .3, e) * (1 - SStep(.78, .94, e)) * m; tilt = e > .6 && e < .86 ? Math.Max(0, Math.Sin((e - .6) / .26 * Math.PI * 4)) * .14 * m : 0;
-                if (!Said && e > .2) Said = true;
+                if (!Said && e > .2) { Said = true; if (NearCam(C) && CamDist() < 38) Sea?.Invoke(); }
                 if (!Told && e > .5 && NearCam(C)) { Told = true; Tell("shell1", "Житель приложил к уху большую ракушку и слушает море"); }   // «Житель впервые собирал ракушки на берегу»
                 if (e >= 1) Next("store", .8);
             }

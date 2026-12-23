@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Mantas
+    public sealed class Mantas : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "mnt376";       // «У южных берегов скаты-манты выпрыгивали из воды и шлёпались обратно»
         public const string SEEN_T = "Скат-манта выпрыгнул из воды и со шлепком упал обратно";
         public const int RAYS = 3, MAX_DROPS = 60;
@@ -184,7 +185,7 @@ namespace TerraMir.Core
                     else if (ph == 3)
                     {
                         Drops(ex, wl, ez, 10, 1); Ripple?.Invoke(ex, ez); Ripple?.Invoke(ex + .2, ez - .15); Splash++;
-                        if (near) Tones += 2;
+                        if (near) { Tones += 2; this.Beep(210, .09, .012, "triangle", 120); this.Beep(900, .05, .004, "sine", 300, .03); }
                         if (near && !Said)
                         {
                             Said = true;

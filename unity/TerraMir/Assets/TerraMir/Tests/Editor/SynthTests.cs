@@ -57,6 +57,24 @@ namespace TerraMir.Tests
             double[] web = { a, b, c, d }; for (int i = 0; i < 4; i++) { double loud = Math.Sqrt(sum[i] / 40 / n); Assert.AreEqual(web[i] * .6, loud, web[i] * .6 * .15, "quarter " + i); }
         }
 
+        // wfHowl, stmRumble (at .3) and shlSea in Web Audio (step U635): the loudness between the given moments, and how often the held howl swings in .8 s
+        [TestCase("howl", new[] { 0, .5, 1, 1.5, 1.9, 2.3, 2.7 }, new[] { 2.043e-2, 3.536e-2, 3.535e-2, 3.536e-2, 1.417e-2, 6.337e-4 })]
+        [TestCase("thunder", new[] { 0, .1, .6, 1, 1.4, 1.8, 2.3 }, new[] { 8.214e-2, 9.086e-2, 7.932e-2, 5.239e-2, 9.26e-3, 1.534e-3 })]
+        [TestCase("shell", new[] { 0, .5, .9, 1.2, 1.5, 1.7 }, new[] { 3.802e-3, 9.378e-3, 1.027e-2, 6.939e-3, 6.242e-3 })]
+        public void LongSounds(string kind, double[] w, double[] web)
+        {
+            var s = new Synth(RATE); var sum = new double[web.Length]; int runs = kind == "howl" ? 3 : 20;
+            for (int r = 0; r < runs; r++)
+            {
+                if (kind == "howl") s.Howl(.05); else if (kind == "thunder") s.Rumble(.3); else s.Shell();
+                var a = Run(s, 3.1); for (int i = (int)(3.02 * RATE); i < a.Length; i++) Assert.AreEqual(0, a[i], "it ends");
+                for (int k = 0; k < web.Length; k++) for (int i = (int)(w[k] * RATE); i < w[k + 1] * RATE; i++) sum[k] += a[i] * a[i];
+                if (kind != "howl") continue;
+                int n = 0; for (int i = (int)(.8 * RATE); i < 1.6 * RATE; i++) if (a[i - 1] < 0 && a[i] >= 0) n++; Assert.AreEqual(401, n, 30, "crossings");
+            }
+            for (int k = 0; k < web.Length; k++) { double loud = Math.Sqrt(sum[k] / runs / ((w[k + 1] - w[k]) * RATE)); Assert.AreEqual(web[k] * .6, loud, web[k] * .6 * (kind == "howl" ? .02 : .2), kind + " " + k); }
+        }
+
         static void Same(string name, float[] a) { var w = LOUD[name]; for (int k = 0; k < w.Length; k++) Assert.AreEqual(w[k], Loud(a, k * WINDOW), .004, name + " " + k); }
 
         [Test]

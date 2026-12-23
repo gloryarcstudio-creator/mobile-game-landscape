@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Octopus
+    public sealed class Octopus : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "osm379";       // «На мелководье у южного берега осьминог выпустил чернила и умчался»
         public const string SEEN_T = "Осьминог выпустил облачко чернил и умчался прочь";
         public const int NI = 14, ARMS = 24;        // OSM_NI; 8 arms of 3 segments
@@ -183,7 +184,7 @@ namespace TerraMir.Core
             bool near = CamDist() < 20 && TerraMath.JsHypot(CamX() - o.X, CamZ() - o.Z) < 8;
             if (near)
             {
-                Tones += 2;
+                Tones += 2; this.Beep(300, .25, .012, "sine", 140); this.Beep(220, .3, .01, "sine", 110, .08);
                 if (!Said)
                 {
                     Said = true;

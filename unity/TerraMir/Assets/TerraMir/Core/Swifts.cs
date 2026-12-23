@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Swifts
+    public sealed class Swifts : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "swift1";       // «Над крышами впервые с визгом носились стрижи»
         public const string SWIFT_T = "Над крышами с визгом носятся стрижи";
         public const int N = 8;                     // SF_N
@@ -103,7 +104,7 @@ namespace TerraMir.Core
             {
                 Scr = 1.4 + Rand() * 1.6;
                 int m = 2 + (int)Math.Floor(Rand() * 3);
-                for (int e = 0; e < m; e++) { Rand(); Rand(); Tones++; }   // a high sawtooth chirp: its pitch, then its delay
+                for (int e = 0; e < m; e++) { this.Beep(3900 + Rand() * 700, .09, .0035, "sawtooth", 3300, e * .11 + Rand() * .04); Tones++; }   // a high chirp
                 Screams++;
                 if (!Said && Age > 2)
                 {

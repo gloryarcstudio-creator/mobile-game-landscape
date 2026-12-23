@@ -9,8 +9,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class SunShower
+    public sealed class SunShower : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "sunrain1";     // «Впервые прошёл грибной дождь»
         public const string SEEN_T = "Грибной дождь: капли блестят на солнце";
         public const int N = 240;                   // GRD_N
@@ -119,7 +120,7 @@ namespace TerraMir.Core
                 var a = StreakAt[n++]; a[0] = p.X + TerraMath.Wdx(p.X, p.Z); a[1] = p.Y + .065; a[2] = p.Z + TerraMath.Wdz(p.X, p.Z);
             }
             NStreak = n;
-            if (near && K > .2 && Rand() < dt * 14 * K) { Rand(); Rand(); Tones++; }
+            if (near && K > .2 && Rand() < dt * 14 * K) { this.Beep(2300 + Rand() * 1600, .012, .0012 + .001 * K, "sine", 1800 + Rand() * 600); Tones++; }
         }
     }
 }

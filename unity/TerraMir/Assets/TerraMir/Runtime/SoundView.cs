@@ -49,7 +49,9 @@ namespace TerraMir
         void Voices(LandView v)
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
-            foreach (var s in v.Scenes) { s.Tone = Play; s.Rustle = Hiss; }   // the residents' scenes (step U629)
+            foreach (var s in v.Scenes) { s.Tone = Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
+            if (v.HillWolf != null) v.HillWolf.Howl = vol => { if (on) synth?.Howl(vol); };
+            if (v.Thunderstorm != null) v.Thunderstorm.Thunder = vol => { if (on) synth?.Rumble(vol); };
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
             {
                 v.Nightingale, v.Lark, v.Oriole, v.Cuckoo, v.Blackbird, v.Owl, v.Roosters, v.Woodpecker, v.Kestrel, v.Nightjar, v.Cows, v.Hawk, v.Crows, v.Rooks, v.Jackdaws, v.Magpie, v.Fieldfares,
@@ -63,7 +65,9 @@ namespace TerraMir
                 v.Whale, v.Whirlwind, v.Whitecaps,
                 // the residents' work, their games and music, the children's rides (step U633)
                 v.Archery, v.BedWatering, v.Bittern, v.Bubbles, v.FirePits, v.FishRacks, v.Gazebo, v.Gorodki, v.IceCream, v.Inn, v.Kids, v.MarketDay, v.Nets, v.NHall, v.Pastimes, v.Puppets, v.Rides,
-                v.RingToss, v.Rowing, v.Smithy, v.Stage, v.Story, v.Strides, v.Sweep, v.Tables, v.TightRope, v.Tops, v.Waterwheel, v.Weaving, v.Windmill, v.Workbench
+                v.RingToss, v.Rowing, v.Smithy, v.Stage, v.Story, v.Strides, v.Sweep, v.Tables, v.TightRope, v.Tops, v.Waterwheel, v.Weaving, v.Windmill, v.Workbench,
+                // the dusk's birds and beasts, the southern shores, the raft and the moon in the shadow (step U635)
+                v.Badger, v.Capybaras, v.Chafers, v.FlyingFish, v.Glider, v.Goldfinch, v.LogRaft, v.Lotuses, v.LunarEclipse, v.Lynx, v.Mantas, v.Octopus, v.Rheas, v.SunShower, v.Surf, v.Swifts, v.Woodcock
             })
             {
                 if (a == null) continue;

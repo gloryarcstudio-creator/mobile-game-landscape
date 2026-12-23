@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Surf
+    public sealed class Surf : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "prb377";       // «У южных берегов волна за волной набегали на пляж и рассыпались пеной и брызгами»
         public const string SEEN_T = "Волна набежала на берег и рассыпалась пеной";
         public const int MAX_DROPS = 120, MAX_WAVES = 12, PUFFS = 10;
@@ -136,7 +137,7 @@ namespace TerraMir.Core
                     Dr.Add(q);
                 }
             Ripple?.Invoke(ex - dx * .2, ez - dz * .2);
-            if (near) { Rand(); Tones++; }
+            if (near) { this.Beep(80 + Rand() * 25, .35, .007, "triangle", 50); Tones++; }
         }
 
         // updatePrb377(dt, t)

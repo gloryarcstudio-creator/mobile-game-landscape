@@ -12,8 +12,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Badger
+    public sealed class Badger : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "badger1";      // «У лесной опушки впервые видели барсука»
         public const string SEEN_T = "В сумерках из норы вышел барсук";
         public Func<double> Rand;                   // Math.random
@@ -145,7 +146,7 @@ namespace TerraMir.Core
                 {
                     Chk = .4;
                     var f = folk.People.Find(o => o.State == "walk" && TerraMath.JsHypot(o.X - X, o.Z - Z) < 2);
-                    if (f != null) { Home(true); Scared++; if (near) Tones++; }
+                    if (f != null) { Home(true); Scared++; if (near) { Tones++; this.Beep(520, .1, .02, "square", 380); } }
                 }
             }
             if (St == "out")
@@ -158,7 +159,7 @@ namespace TerraMir.Core
             else if (St == "sniff")
             {
                 Vis = 1; T -= dt;
-                if ((Sn -= dt) <= 0) { Sn = 1 + Rand(); if (near && CamDist() < 34) Tones++; }   // a snuffle
+                if ((Sn -= dt) <= 0) { Sn = 1 + Rand(); if (near && CamDist() < 34) { Tones++; this.Beep(190, .08, .02, "triangle", 150); } }   // a snuffle
                 if (T <= 0)
                 {
                     if (Digs == 0 && Rand() < .5) { St = "dig"; T = 2.5 + Rand() * 2; Dt = 0; Digs++; }

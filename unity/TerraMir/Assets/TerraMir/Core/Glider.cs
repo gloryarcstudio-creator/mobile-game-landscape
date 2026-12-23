@@ -15,8 +15,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Glider
+    public sealed class Glider : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "glider1";      // «В сумерках впервые пролетела белка-летяга»
         public const string GLIDE_T = "Белка-летяга перелетела с дерева на дерево";
         public const double SC = 2.2;               // LTG_SC
@@ -192,7 +193,7 @@ namespace TerraMir.Core
             if (d == 0) d = 1;
             St = "peek"; N = 0; U = 0; Dur = 2.4; Ox = (px - A.X) / d; Oz = (pz - A.Z) / d; Wx = A.Wx; Wz = A.Wz; Gl = null; Wg = 0; Said = false; Chain = ch;
             K++;
-            if (NearCam(A.C) && !ReducedMotion) Tones += 2;   // a squeak, twice
+            if (NearCam(A.C) && !ReducedMotion) { Tones += 2; this.Beep(2600, .06, .003, "sine", 3100); this.Beep(2900, .05, .0025, "sine", 3300, .12); }   // a squeak, twice
             return true;
         }
 
@@ -290,7 +291,7 @@ namespace TerraMir.Core
                 if (e >= 1)
                 {
                     double d = MakeLeg(); Next("glide", d);
-                    if (NearCam(T[N].C) && !ReducedMotion) Tones++;   // the leap's whoosh
+                    if (NearCam(T[N].C) && !ReducedMotion) { Tones++; this.Beep(520, .35, .0025, "sine", 260); }   // the leap's whoosh
                 }
             }
             else if (St == "glide")
@@ -304,7 +305,7 @@ namespace TerraMir.Core
                 if (e >= 1)
                 {
                     Next("land", 1.4); Ox = G.Ox; Oz = G.Oz; var B = G.B; Wx = B.Wx; Wz = B.Wz;
-                    if (NearCam(B.C) && !ReducedMotion) Tones++;   // the claws on the bark
+                    if (NearCam(B.C) && !ReducedMotion) { Tones++; this.Beep(170, .05, .006, "triangle", 120); }   // the claws on the bark
                     if (!Said && NearCam(B.C)) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(GLIDE_T, 3.2f); }
                 }
             }

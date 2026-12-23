@@ -9,8 +9,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Woodcock
+    public sealed class Woodcock : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "woodcock1";    // «В весенних сумерках над лесом впервые потянул вальдшнеп»
         public const string ROD_T = "Тяга: над деревьями хоркает вальдшнеп";
         public const double SC = 1.9;               // VD_SC
@@ -125,6 +126,8 @@ namespace TerraMir.Core
             if (near && (Call -= dt) <= 0)
             {
                 Call = 2.2 + Rand() * 1.3; Calls++; Tones += 4;   // three low croaks, then a high whistle
+                for (int q = 0; q < 3; q++) this.Beep(190 - q * 6, .1, .012, "sawtooth", 150, q * .18);
+                this.Beep(3400, .07, .006, "sine", 4600, .62);
                 if (!Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(ROD_T, 3.2f); }
             }
             WingA = ReducedMotion ? .3 : .2 + Math.Sin(t * 24) * .6;

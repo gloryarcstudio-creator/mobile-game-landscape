@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Rheas
+    public sealed class Rheas : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "rha390";       // «По лугу Дальней земли пробежал нанду с птенцами»
         public const string SEEN_T = "Нанду с выводком бежит зигзагами по лугу";
         public const int N = 8;                     // RHA_N
@@ -168,7 +169,7 @@ namespace TerraMir.Core
             else pitch = -.12;
             if (q.St == RUN && near && q.Said < Runs)
             {
-                q.Said = Runs; Tones += 2;
+                q.Said = Runs; Tones += 2; this.Beep(115, .35, .012, "sine", 85); this.Beep(95, .4, .01, "sine", 70, .45);
                 if (!Said)
                 {
                     Said = true;
@@ -196,7 +197,7 @@ namespace TerraMir.Core
                 if (!Cell(c.X, c.Z, h)) Bad++;
                 bool slow = c.Sp < .1;
                 double cp = slow ? .3 + .3 * Math.Max(0, Math.Sin(t * 3.4 + c.Ph)) * m : .05, cbob = slow ? 0 : Math.Abs(Math.Sin(t * 16 + c.Ph)) * .012 * m;
-                if (run && near && Rand() < d * .6) { Rand(); Tones++; }
+                if (run && near && Rand() < d * .6) { this.Beep(2500 + Rand() * 500, .06, .004, "sine", 2100); Tones++; }
                 var o = ChickAt[c.N];
                 o[0] = c.X + TerraMath.Wdx(c.X, c.Z); o[1] = land.StandY(c.X, c.Z) + cbob; o[2] = c.Z + TerraMath.Wdz(c.X, c.Z); o[3] = c.Ry; o[4] = cp; o[5] = 1.1 * K;
             }

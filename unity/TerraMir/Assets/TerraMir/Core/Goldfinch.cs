@@ -14,8 +14,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Goldfinch
+    public sealed class Goldfinch : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "gold1";        // «Стайка щеглов впервые клевала семена чертополоха»
         public const string SEEN_T = "Щеглы на чертополохе: клюют семена, летит пух";
         public const double SC = 1.5, TH_SC = 1.2;  // GF_SC, TH_SC
@@ -177,7 +178,7 @@ namespace TerraMir.Core
         void Call(bool near)
         {
             Calls++;
-            if (near && !ReducedMotion) { Rand(); Tones += 2; }
+            if (near && !ReducedMotion) { double f = 2400 + Rand() * 700; Tones += 2; this.Beep(f, .04, .003, "sine", f * 1.25); this.Beep(f * 1.1, .05, .003, "sine", f * .9, .07); }
         }
 
         // updateGoldfinch247(dt, t)

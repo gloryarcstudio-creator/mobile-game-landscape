@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class FlyingFish
+    public sealed class FlyingFish : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "lrb373";       // «У южных берегов из воды выпрыгнула стайка летучих рыб и пролетела над волнами»
         public const string SEEN_T = "Летучие рыбы расправили плавники, как крылья, и пролетели над волнами";
         public const int FISH = 7, MAX_DROPS = 48;
@@ -193,9 +194,9 @@ namespace TerraMir.Core
                 if (ph != f.Ph)
                 {
                     XZ(f, q != null ? q[0] : f.V * f.End, out double ex, out double ez);
-                    if (ph == 1) { Ripple?.Invoke(ex, ez); if (near) Tones++; }
+                    if (ph == 1) { Ripple?.Invoke(ex, ez); if (near) { Tones++; this.Beep(900, .05, .004, "sine", 500); } }
                     else if (ph == 3) { Drops(ex, wl, ez, 3, .7); Ripple?.Invoke(ex, ez); }
-                    else if (ph == 5) { Drops(ex, wl, ez, 6, 1); Ripple?.Invoke(ex, ez); Splash++; if (near) { Rand(); Tones++; } }
+                    else if (ph == 5) { Drops(ex, wl, ez, 6, 1); Ripple?.Invoke(ex, ez); Splash++; if (near) { this.Beep(520 + Rand() * 120, .07, .006, "sine", 180); Tones++; } }
                     f.Ph = ph;
                 }
                 if (q == null) { Shown[i] = false; continue; }

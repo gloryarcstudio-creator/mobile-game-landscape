@@ -13,8 +13,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Chafers
+    public sealed class Chafers : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "chafer1";      // «В весенних сумерках впервые загудели майские жуки»
         public const string BUZZ_T = "Над деревом с гудением кружат майские жуки";
         public const int N = 8;                     // ZH_N
@@ -175,8 +176,8 @@ namespace TerraMir.Core
             if (near && St == "fly" && !Said && U > 3) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(BUZZ_T, 3.2f); }
             if (near && (Bz -= dt) <= 0)
             {
-                Bz = 1.2 + Rand() * 1.6; Rand();   // the buzz's pitch
-                Rand(); Rand(); Rand(); Tones += 2;   // a low sawtooth (its length, its fall) and its overtone (its fall)
+                Bz = 1.2 + Rand() * 1.6; double f = 100 + Rand() * 45; Tones += 2;   // the buzz: a low sawtooth and its overtone
+                this.Beep(f, .8 + Rand() * .6, .004, "sawtooth", f * (.85 + Rand() * .3)); this.Beep(f * 2, .6, .0015, "triangle", f * 2 * (.9 + Rand() * .2), .05);
             }
         }
     }

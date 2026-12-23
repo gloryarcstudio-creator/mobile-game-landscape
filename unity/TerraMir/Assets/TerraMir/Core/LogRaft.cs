@@ -9,8 +9,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class LogRaft
+    public sealed class LogRaft : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "raft1";          // «По тихой воде впервые проплыл плот»
         public const string SAY = "По воде плывёт плот с плотогоном";
 
@@ -153,7 +154,7 @@ namespace TerraMir.Core
             {
                 Ph = cyc; Pushes++;
                 double px = Pole[12] - .36 * Pole[4], pz = Pole[14] - .36 * Pole[6];
-                if (near) { Ripple?.Invoke(px - wx, pz - wz); Splash?.Invoke(); }
+                if (near) { Ripple?.Invoke(px - wx, pz - wz); Splash?.Invoke(); this.Beep(420, .05, .005, "sine", 260); }
             }
             if ((Wk += dt) > 1.4) { Wk = 0; if (near) Ripple?.Invoke(X - Dx * .45, Z - Dz * .45); }
         }

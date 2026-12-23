@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Lotuses
+    public sealed class Lotuses : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "lts388";       // «На озере Дальней земли цветут розовые лотосы»
         public const string SEEN_T = "У берега озера раскрылись розовые лотосы";
         public const int C = 16, H = 15, PET = 12;  // LTS_C, LTS_H, LTS_PET
@@ -204,7 +205,7 @@ namespace TerraMir.Core
                 if (T >= 3.95)
                 {
                     Ripple?.Invoke(x, z); Drops++;
-                    if (CamDist() < 24) Tones++;
+                    if (CamDist() < 24) { Tones++; this.Beep(2300, .09, .006, "sine", 1500); }
                     Dr = null; DropShown = false;
                 }
             }

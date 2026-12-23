@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Capybaras
+    public sealed class Capybaras : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "cpb389";       // «В озере на Дальней земле купаются капибары»
         public const string SEEN_T = "Семья капибар плывёт по озеру, а птичка едет у них на спине";
         public const int N = 5;                     // CPB_N
@@ -230,7 +231,7 @@ namespace TerraMir.Core
                 int c = CellAt(a.X, a.Z);
                 bool wet = land.Inb((int)Math.Floor(a.X), (int)Math.Floor(a.Z)) && sites.WaterAt(c);
                 if (wet) { wetN++; if (!L.Set.Contains(c)) Sea++; }
-                if (wet && !a.Wet) { Ripple?.Invoke(a.X, a.Z); Ripples++; if (CamDist() < 26) Tones++; }
+                if (wet && !a.Wet) { Ripple?.Invoke(a.X, a.Z); Ripples++; if (CamDist() < 26) { Tones++; this.Beep(320, .15, .006, "sine", 180); } }
                 a.Wet = wet;
                 if (wet && (a.Rip -= d) <= 0) { a.Rip = 1.2 + Rand() * .4; Ripple?.Invoke(a.X + Math.Sin(a.Ry) * .25 * a.S, a.Z + Math.Cos(a.Ry) * .25 * a.S); Ripples++; }
                 bool rest = !a.Go, walking = a.Go && a.D <= 0 && !wet;

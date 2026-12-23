@@ -9,8 +9,9 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class LunarEclipse
+    public sealed class LunarEclipse : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U635
         public const string CHRON = "eclipse1";       // «В полнолуние было лунное затмение: луна стала медно-красной»
         public const string SAY = "Лунное затмение: луна ушла в тень Земли и покраснела";
         public Func<bool> EveForced;                  // eveForce >= 0 (null: no)
@@ -49,7 +50,7 @@ namespace TerraMir.Core
             if ((Dt -= dt) <= 0) { Dt = .12; Redraw = true; }
             if (!Said && Cov > .97 && moon.Vis)
             {
-                Said = true;
+                Said = true; this.Beep(196, .9, .05, "sine", 180);
                 if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.8f);
             }
         }
