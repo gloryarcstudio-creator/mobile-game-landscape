@@ -12,8 +12,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Terns
+    public sealed class Terns : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "tern1";        // «Над водой впервые ныряли за рыбой крачки»
         public const string CATCH_T = "Крачка нырнула и взлетела с рыбкой";
         public const int COUNT = 3;                 // TRN_N
@@ -171,7 +172,7 @@ namespace TerraMir.Core
             double e = Math.Min(1, U / Dur), fu = St == "in" ? 0 : St == "fish" ? U : 22;
             string st = St;
             bool near = TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 40, m = !ReducedMotion;
-            if (near && (Kir -= dt) <= 0) { Kir = 2 + Rand() * 3; Rand(); }   // trnKirr() draws the call's pitch
+            if (near && (Kir -= dt) <= 0) { Kir = 2 + Rand() * 3; double f = 2300 + Rand() * 300; this.Beep(f, .09, .012, "sawtooth", f * 1.25); this.Beep(f * 1.2, .12, .01, "sawtooth", f * .9, .1); }   // trnKirr()
             if (st == "in" && e >= 1) Set("fish", 22);
             else if (st == "fish" && e >= 1) Set("out", 2.5);
             else if (st == "out" && e >= 1) { End(); return; }
@@ -201,6 +202,7 @@ namespace TerraMir.Core
                                 double a = Rand() * 6.283, r = .15 + Rand() * .3, vy = .6 + Rand() * .5;
                                 Sp.Add(new Drop { X = p[0] + TerraMath.Wdx(p[0], p[2]), Y = wy + .02, Z = p[2] + TerraMath.Wdz(p[0], p[2]), Vx = Math.Sin(a) * r, Vz = Math.Cos(a) * r, Vy = vy });
                             }
+                        if (near) this.Beep(380, .08, .02, "sine", 160);
                         if (!Said && near && ((int)p[9] + b) % 3 != 0)
                         {
                             Said = true;

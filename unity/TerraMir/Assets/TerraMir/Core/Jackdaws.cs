@@ -19,8 +19,9 @@ namespace TerraMir.Core
         public int Dir;
     }
 
-    public sealed class Jackdaws
+    public sealed class Jackdaws : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const double SC = 1.25;               // GAL_SC
         public const int N = 3;
         public const string CHRON = "jackdaw1";      // «Зимой галки впервые грелись на печной трубе»
@@ -123,7 +124,7 @@ namespace TerraMir.Core
         void Call()
         {
             Calls++;
-            if (Hyp(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 36) { Rand(); Rand(); }
+            if (Hyp(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 36) { this.Beep(880 + Rand() * 80, .05, .004, "square", 700); this.Beep(960 + Rand() * 80, .05, .004, "square", 760, .13); }
         }
 
         double[] Seat(double a)

@@ -13,8 +13,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Kingfisher
+    public sealed class Kingfisher : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON_SIT = "kgf1";     // «У воды впервые показался зимородок»
         public const string CHRON_FISH = "kgf2";    // «Зимородок поймал рыбку и разбил её о ветку»
         public const string SIT_T = "У воды сидит зимородок", FISH_T = "Зимородок поймал рыбку";
@@ -60,6 +61,13 @@ namespace TerraMir.Core
 
         // nearCam(c)
         bool NearCam(int c) => TerraMath.JsHypot(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 12 && CamDist() < 40;
+
+        // kgCall(): a thin whistle, twice
+        void Call()
+        {
+            if (!NearCam(C)) return;
+            this.Beep(3900, .09, .003, "sine", 3500); this.Beep(3900, .07, .0025, "sine", 3500, .14);
+        }
 
         // kgFly(x, y, z, d, st)
         void Fly(double x, double y, double z, double d, string st)
@@ -158,14 +166,14 @@ namespace TerraMir.Core
                 {
                     if (St == "in")
                     {
-                        St = "sit"; U = 0; D = 2.5 + Rand() * 2.5;
+                        St = "sit"; U = 0; D = 2.5 + Rand() * 2.5; Call();
                         if (!Said && NearCam(C))
                         {
                             Said = true;
                             if (ChronOnce != null && ChronOnce(CHRON_SIT)) Toast?.Invoke(SIT_T, 3.2f);
                         }
                     }
-                    else if (St == "dive") { St = "under"; U = 0; Ripple?.Invoke(X, Z); Dives++; }
+                    else if (St == "dive") { St = "under"; U = 0; Ripple?.Invoke(X, Z); if (NearCam(C)) this.Beep(520, .09, .008, "triangle", 180); Dives++; }
                     else if (St == "up") { St = Fish != 0 ? "beat" : "sit"; U = 0; Bk = -1; D = Fish != 0 ? 2.1 : 2 + Rand() * 2; }
                     else { St = "off"; Cool = Math.Max(Cool, 100 + Rand() * 70); Hide(); return; }
                 }
@@ -173,7 +181,7 @@ namespace TerraMir.Core
             else if (St == "sit")
             {
                 X = Tp[0]; Y = Tp[1]; Z = Tp[2]; Ry = Math.Atan2(Q[0], Q[1]) + Math.Sin(t * .9) * .35; P = Math.Sin(t * 2.3) > .75 ? .35 : 0;
-                Rand();                                          // Math.random() < dt * .12: a call (not ported)
+                if (Rand() < dt * .12) Call();
                 if (U > D)
                 {
                     if (Left <= 0) Out(wy);
@@ -200,7 +208,7 @@ namespace TerraMir.Core
                 bool bt = U < 1.4;
                 Ry = Math.Atan2(Q[0], Q[1]) + Math.PI / 2 + (bt ? Math.Sin(U * 9) * 1.1 : 0); P = .15;
                 int k = (int)Math.Floor(U * 9 / Math.PI);
-                if (bt && k != Bk) Bk = k;
+                if (bt && k != Bk) { Bk = k; if (NearCam(C)) this.Beep(1100, .03, .004, "square"); }
                 if (U > D)
                 {
                     Fish = 0; St = "sit"; U = 0; D = 2 + Rand() * 2.5;

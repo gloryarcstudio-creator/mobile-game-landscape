@@ -13,8 +13,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Lapwing
+    public sealed class Lapwing : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "lapwing1";     // «На лугу у домов поселился чибис»
         public const string DISPLAY_T = "Чибис: кувырки в небе и «чьи вы?»";
         public const double SCALE = 1.6;            // LPW_SC
@@ -128,8 +129,8 @@ namespace TerraMir.Core
             St = "peck"; U = 0; Dur = .55;
         }
 
-        // lwCall(near): the calls are counted; their sound is not ported
-        void Call() => Calls++;
+        // lwCall(near): «чьи-вы»
+        void Call(bool near) { Calls++; if (near) { this.Beep(1050, .08, .009, "sine", 1450); this.Beep(1500, .16, .009, "sine", 850, .11); } }
 
         // lwCircle(mode, cx, cz, f)
         void Circle(string mode, double cx, double cz, Folk.Person f)
@@ -176,7 +177,7 @@ namespace TerraMir.Core
             if (ground)
             {
                 DispT -= dt;
-                if (!Ok() || Life > Max) { Out(); if (near) Call(); }
+                if (!Ok() || Life > Max) { Out(); if (near) Call(true); }
                 else if (MobCool <= 0 && Mobs < 4)
                 {
                     Folk.Person best = null; double bd = 2.2;
@@ -226,7 +227,7 @@ namespace TerraMir.Core
                     roll = -Dir * .45 + (disp && m != 0 ? 1.1 * Math.Sin(ct * 2.7) * k : 0);
                     if (disp && m != 0 && ct > 4 && ct < 4.8) { double q = (ct - 4) / .8; roll += 6.283 * q * q * (3 - 2 * q); }
                     flapK = disp ? 8 : 11;
-                    if ((CallT -= dt) <= 0) { CallT = disp ? 1.5 + Rand() * 1.2 : .75 + Rand() * .45; Call(); }
+                    if ((CallT -= dt) <= 0) { CallT = disp ? 1.5 + Rand() * 1.2 : .75 + Rand() * .45; Call(near); }
                     if (Ct >= Cdur) Land();
                 }
             }
@@ -256,7 +257,7 @@ namespace TerraMir.Core
             }
             else if (St == "peck")
             {
-                pitch = .85 * Math.Sin(Math.PI * e);
+                pitch = .85 * Math.Sin(Math.PI * e); if (e >= .5 && e - dt / Dur < .5 && near) this.Beep(1500, .02, .003, "square", 1200);
                 if (e >= 1) { St = "stand"; U = 0; Dur = .5 + Rand() * .9; }
             }
             if (St == "stand" || St == "run" || St == "peck") Y = land.StandY(X, Z);
@@ -265,7 +266,9 @@ namespace TerraMir.Core
             if (St == "circle") pitch = TerraMath.Clamp(-(Y - py) / Math.Max(dt, 1e-3) * .3, -.55, .55);
             Pitch = pitch; Roll = roll;
             Shown = true; HopY = hopY; Wing = fly;
-            if (fly) { Flap += dt * flapK; WingA = m != 0 ? Math.Sin(Flap) * .85 : .35; }
+            if (!fly) return;
+            double f0 = Flap; Flap += dt * flapK; WingA = m != 0 ? Math.Sin(Flap) * .85 : .35;
+            if (Mode == "disp" && near && Math.Sin(f0) > 0 && Math.Sin(Flap) <= 0) this.Beep(170, .07, .003, "sawtooth", 110);
         }
     }
 }

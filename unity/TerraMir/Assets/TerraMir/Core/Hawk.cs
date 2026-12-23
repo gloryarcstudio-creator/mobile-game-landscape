@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public double X, Y, Z, Vx, Vz, Vy, Gy, T, Ph;
     }
 
-    public sealed class Hawk
+    public sealed class Hawk : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int FEATHERS = 12;
         public const double SCALE = 1.5;
         public const string CHRON = "hawk1";       // «Над фермой впервые кружил ястреб, и куры попрятались между грядками»
@@ -66,14 +67,19 @@ namespace TerraMir.Core
         // hkNear()
         public bool Near() => TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 16 && (CamDist != null ? CamDist() : 99) < 38;
 
-        void Cry() => Cries++;   // hkCry: «кьяк» (sound only)
+        void Cry()   // hkCry: «кьяк»
+        {
+            Cries++; if (!Near()) return;
+            this.Beep(2450, .3, .022, "triangle", 1850); this.Beep(2400, .26, .018, "triangle", 1800, .38);
+        }
 
         // hkCackle(v): the hens' cackle; its notes draw a chance each, close by only
-        void Cackle()
+        void Cackle(double v)
         {
             if (!Near()) return;
             Cackles++;
-            for (int e = 0; e < 5; e++) Rand();
+            for (int e = 0; e < 5; e++) this.Beep(560 + Rand() * 120, .05, .018 * v, "square", 440, e * .075);
+            this.Beep(760, .14, .02 * v, "square", 560, .42);
         }
 
         // hkPuff(h, n): feathers off a hen, at most twelve in the air
@@ -104,7 +110,7 @@ namespace TerraMir.Core
                 h.Hs = 0; h.Hid = Id; h.Hr = rx < ox ? Math.PI / 2 : -Math.PI / 2; h.Out = 0; m++;
                 Puff(h, 2);
             }
-            HensHid = m; Cackle();
+            HensHid = m; Cackle(1);
             if (Near())
             {
                 if (ChronOnce != null) ChronOnce(CHRON);
@@ -230,7 +236,7 @@ namespace TerraMir.Core
                 flap = k < .45 ? -1 : k < .6 ? 0 : 1; Low = Math.Min(Low, y - Cy);
                 if (u0 < .5 && U >= .5)
                 {
-                    Cackle();
+                    Cackle(.8);
                     var L = new List<Hen>();
                     foreach (var h in hens.List) if (h.B == b && h.Hid == Id) L.Add(h);
                     if (L.Count > 0) Puff(L[(int)Math.Floor(Rand() * L.Count)], 2);

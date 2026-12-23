@@ -10,8 +10,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Kestrel
+    public sealed class Kestrel : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "kestrel1";     // «Над лугом впервые зависла в воздухе пустельга»
         public const string HOVER_T = "Пустельга трепещет над лугом, высматривает мышь";
         public const double SCALE = 1.7;            // KS_SC
@@ -122,7 +123,7 @@ namespace TerraMir.Core
                 {
                     if (St == "in")
                     {
-                        St = "hover"; U = 0; Dur = 3 + Rand() * 1.5; Hov = 1; Hx = X; Hy = Y; Hz = Z;
+                        St = "hover"; U = 0; Dur = 3 + Rand() * 1.5; Hov = 1; Hx = X; Hy = Y; Hz = Z; Call();
                         if (ChronOnce != null && ChronOnce(CHRON) && TerraMath.JsHypot(Gx - CamX(), Gz - CamZ()) < 16) Toast?.Invoke(HOVER_T, 3.2f);
                     }
                     else { On = false; St = "off"; Shown = false; return; }
@@ -153,11 +154,18 @@ namespace TerraMir.Core
             else if (St == "ground")
             {
                 X = Gx; Y = Gy + .03; Z = Gz; pitch = .15; wa = -.15 + (U < 1.4 ? .12 * Math.Sin(t * 9) * m : 0); wsx = .85; tsx = 1.4; vole = Got ? 1 : 0;
-                if (e >= 1) { double a = Rand() * 6.283; To("out", 3.6, Gx + Math.Sin(a) * 10, Gy + 4.5, Gz + Math.Cos(a) * 10); }
+                if (e >= 1) { double a = Rand() * 6.283; To("out", 3.6, Gx + Math.Sin(a) * 10, Gy + 4.5, Gz + Math.Cos(a) * 10); if (Got) Call(); }
             }
             double da = Math.Atan2(Math.Sin(tr - Rot), Math.Cos(tr - Rot));
             Rot += da * Math.Min(1, dt * 5);
             Shown = true; Pitch = pitch; Wa = wa; Wsx = wsx; Tp = tp; Tsx = tsx; Vole = vole;
+        }
+
+        // ksCall(): five sharp notes going up
+        void Call()
+        {
+            if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) > 16 || CamDist() > 42) return;
+            for (int k = 0; k < 5; k++) this.Beep(2150 + k * 30, .06, .007, "sawtooth", 2350, k * .11);
         }
     }
 }

@@ -18,8 +18,9 @@ namespace TerraMir.Core
         public double X, Y, Z, Ry, P, Ph, Wait, Fx, Fy, Fz, Tx, Ty, Tz, D, U;
     }
 
-    public sealed class Rooks
+    public sealed class Rooks : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 8, NESTS = 6;          // GR_N
         public const string CHRON = "rook1";        // «Ранней весной прилетели грачи и начали вить гнёзда»
         public const string SAY = "Грачи прилетели!";
@@ -159,7 +160,8 @@ namespace TerraMir.Core
         void Caw(double x, double z)
         {
             if (TerraMath.JsHypot(x - CamX(), z - CamZ()) > 14 || CamDist() > 45) return;
-            Rand(); Rand();
+            double f = 560 + Rand() * 80; this.Beep(f, .13, .022, "sawtooth", f * .72);
+            if (Rand() < .5) this.Beep(f * .95, .12, .018, "sawtooth", f * .7, .2);
         }
 
         // three.js compose with the Euler (pitch, yaw, 0) in the order YXZ and the scale (sx, sy, sz)

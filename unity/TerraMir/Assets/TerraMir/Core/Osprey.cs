@@ -12,8 +12,10 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Osprey
+    public sealed class Osprey : IVoiced, IRustling
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
+        public Action<double, double, double, double, double> Rustle { get; set; }
         public const string CHRON = "osp1";         // «Над водой впервые ловила рыбу скопа»
         public const string CATCH_T = "Скопа выхватила рыбу из воды";
         public const double SCALE = 1.25;           // OSP_SC
@@ -239,15 +241,15 @@ namespace TerraMir.Core
             }
             string st = St;
             double u = U;
-            bool m = !ReducedMotion;
+            bool m = !ReducedMotion, near = TerraMath.JsHypot(Cx - CamX(), Cz - CamZ()) < 13 && CamDist() < 42;
             var p = PoseAt(st, u, t, wy);
             double px = p.X + TerraMath.Wdx(p.X, p.Z), pz = p.Z + TerraMath.Wdz(p.X, p.Z);
-            if (st == "circle" && !Called && u > .5) Called = true;
+            if (st == "circle" && !Called && u > .5) { Called = true; if (near) for (int q = 0; q < 4; q++) this.Beep(1900 - q * 40, .09, .008, "sine", 1500, q * .17); }   // ospCall()
             if (st == "stoop") Spl = false;
             if (st == "splash" && !Spl)
             {
                 Spl = true;
-                Ripple?.Invoke(p.X, p.Z);
+                Ripple?.Invoke(p.X, p.Z); if (near) { this.Hiss(1200, 300, .3, .035, .8); this.Beep(300, .12, .02, "sine", 110); }
                 if (m)
                     for (int q = 0; q < 12 && Sp.Count < 30; q++)
                     {

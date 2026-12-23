@@ -822,7 +822,7 @@ namespace TerraMir.Tests
         [Test]
         public void SingsInTheTreeTops()
         {
-            folk.People.Clear();
+            folk.People.Clear(); int heard = 0; iv.Tone = (f, dur, vol, wave, to, delay) => heard++;   // the song is three notes (step U630)
             double t = 30; int e = 0, ev = 0, sp = 0, phase = 0, cut = -1; bool late = false, wasLate = false, wasCut = false;
             for (int q = 0; q < 7000; q++)
             {
@@ -889,7 +889,7 @@ namespace TerraMir.Tests
                     Assert.AreEqual(p[43 + m], s2[E[m]], 1e-9, "wings' e" + E[m] + at);
                 }
             }
-            Assert.AreEqual(TRACE.Length, e);
+            Assert.AreEqual(TRACE.Length, e); Assert.Greater(heard, 0); Assert.AreEqual(0, heard % 3);
             Assert.AreEqual(EVENTS.Length, ev);
             Assert.AreEqual(STARTS.Length, sp);
             CollectionAssert.AreEqual(new[] { Oriole.SONG_T, Oriole.SONG_T, Oriole.SONG_T }, toasts);

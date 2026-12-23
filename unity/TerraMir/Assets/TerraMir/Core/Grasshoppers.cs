@@ -15,8 +15,9 @@ namespace TerraMir.Core
         public bool Ok;
     }
 
-    public sealed class Grasshoppers
+    public sealed class Grasshoppers : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 16;                 // GRS
         public const string CHRON = "grs1";      // «Летним днём в траве застрекотали кузнечики»
         public readonly List<Grasshopper> List = new List<Grasshopper>();
@@ -98,7 +99,7 @@ namespace TerraMir.Core
             if (K > .6 && dist < 26 && (Chirp -= dt) <= 0)
             {
                 Chirp = 2.5 + Rand() * 4;
-                Rand();                          // the chirp's pitch (f0), drawn though the port has no sound
+                double f0 = 4300 + Rand() * 700; for (int k = 0; k < 6; k++) this.Beep(f0, .03, .0028, "square", 0, k * .06);
                 ChronOnce?.Invoke(CHRON);
             }
         }

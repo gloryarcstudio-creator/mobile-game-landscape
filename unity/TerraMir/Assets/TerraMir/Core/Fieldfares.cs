@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public double X, Y, Z, Ry, P, Ph, Wait, Fx, Fy, Fz, Tx, Ty, Tz, D, U;
     }
 
-    public sealed class Fieldfares
+    public sealed class Fieldfares : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 8;                     // FF_N
         public const int T_ROWAN = 52;
         public const string CHRON = "ff1";          // «Поздней осенью прилетели дрозды-рябинники клевать ягоды»
@@ -169,7 +170,7 @@ namespace TerraMir.Core
         void Chak(double x, double z)
         {
             if (TerraMath.JsHypot(x - CamX(), z - CamZ()) > 14 || CamDist() > 45) return;
-            Rand();
+            double f = 1900 + Rand() * 350; for (int q = 0; q < 3; q++) this.Beep(f * (1 - q * .03), .035, .005, "square", f * .8, q * .08);
         }
 
         // ffOut(scare)

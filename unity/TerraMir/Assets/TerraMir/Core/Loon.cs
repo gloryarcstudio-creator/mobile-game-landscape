@@ -14,8 +14,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Loon
+    public sealed class Loon : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "loon1";        // «На тихой вечерней воде впервые закричала гагара»
         public const string CALL_T = "На воде кричит гагара";
         public static readonly string[] SEQ = { "up", "swim", "call", "dive", "under", "pop", "rear", "settle", "away", "gone" };
@@ -187,13 +188,14 @@ namespace TerraMir.Core
             else if (st == "swim" && e >= 1)
             {
                 Set("call", 2.6);
+                if (near) { this.Beep(440, .55, .06, "sine", 700); this.Beep(700, .75, .05, "sine", 620, .5); this.Beep(560, .5, .05, "sine", 470, 1.2); }   // gagWail()
                 if (!Said && near)
                 {
                     Said = true;
                     if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(CALL_T, 3.2f);
                 }
             }
-            else if (st == "call" && e >= 1) { Set("dive", .7); Ripple?.Invoke(X, Z); }
+            else if (st == "call" && e >= 1) { Set("dive", .7); Ripple?.Invoke(X, Z); if (near) this.Beep(300, .08, .01, "sine", 180); }
             else if (st == "dive" && e >= 1) { Set("under", 3.2); Rip = 1.1; }
             else if (st == "under")
             {
@@ -203,7 +205,7 @@ namespace TerraMir.Core
             else if (st == "pop" && e >= 1) { Set("rear", 1.7); Tk = 0; Ripple?.Invoke(X, Z); }
             else if (st == "rear")
             {
-                if (near && (Tk -= dt) <= 0 && e < .8) { Tk = .13; Rand(); }
+                if (near && (Tk -= dt) <= 0 && e < .8) { Tk = .13; this.Beep(780 + Rand() * 90, .08, .006, "sine", 700); }
                 if ((Rip -= dt) <= 0) { Rip = .3; Ripple?.Invoke(X, Z); }
                 if (e >= 1) Set("settle", .8);
             }

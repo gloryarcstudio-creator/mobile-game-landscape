@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Nuthatch
+    public sealed class Nuthatch : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "nuthatch1";    // «На стволе у вида впервые показался поползень»
         public const string NUT_T = "Поползень бежит по стволу вниз головой";
         public const double SC = 1.8;               // PPZ_SC
@@ -118,7 +119,7 @@ namespace TerraMir.Core
         }
 
         // ppzCall(near): «тви-тви-тви»
-        void Call() { Calls++; }
+        void Call(bool near) { Calls++; if (near) for (int q = 0; q < 5; q++) this.Beep(2150 + q * 90, .06, .01, "sine", 2350 + q * 90, q * .11); }
 
         // ppzNext()
         void Next()
@@ -149,7 +150,7 @@ namespace TerraMir.Core
             double m = ReducedMotion ? 0 : 1;
             Life += dt;
             if (land.Obj[C] != Flora.T_TREE || lands.Hidden(C)) { On = false; St = "off"; Hide(); return; }
-            if (St != "in" && St != "out" && (!Ok() || Life > 60 || folk.People.Exists(f => Math.Abs(f.X - Px) + Math.Abs(f.Z - Pz) < 1.4))) { Plan.Clear(); K = 0; Next(); }
+            if (St != "in" && St != "out" && (!Ok() || Life > 60 || folk.People.Exists(f => Math.Abs(f.X - Px) + Math.Abs(f.Z - Pz) < 1.4))) { Plan.Clear(); K = 0; Next(); if (near) this.Beep(2600, .05, .01, "sine", 2300); }
             U += dt;
             double e = Math.Min(1, U / Dur), pitch = Math.PI / 2, rot = A, roll = 0, lift = 0; bool wingOn = false; double wing = 0;
             if (St == "in")
@@ -174,7 +175,7 @@ namespace TerraMir.Core
                 pitch = Math.PI / 2 - .8 * up; roll = Math.Sin(e * Math.PI * 2) * .2 * m;
                 if (Ph == 0 && e >= .25)
                 {
-                    Ph = 1; Call();
+                    Ph = 1; Call(near);
                     if (near && !Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(NUT_T, 3.2f); }
                 }
                 if (e >= 1) Next();
@@ -186,7 +187,7 @@ namespace TerraMir.Core
                 pitch = Math.PI / 2 + .12 + (m != 0 ? .3 * hit : .15);
                 if (Math.Floor(ph) > Ph - 1 && ph >= Ph + .25)
                 {
-                    Ph++; Hits++;
+                    Ph++; Hits++; if (near) this.Beep(950, .02, .008, "square", 650);
                     if (Hits % 2 != 0 && Sp != null && Fl.Count < NFL)
                     {
                         var fl = new Flake { X = Sp[0], Y = Sp[1], Z = Sp[2] };

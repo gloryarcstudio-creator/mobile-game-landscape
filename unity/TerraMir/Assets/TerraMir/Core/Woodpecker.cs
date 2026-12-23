@@ -8,13 +8,15 @@ using System;
 
 namespace TerraMir.Core
 {
-    public sealed class Woodpecker
+    public sealed class Woodpecker : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "wp1";      // «У домов впервые застучал дятел»
         public const double SCALE = 1.5;
         public Func<double> Rand;               // Math.random
         public Func<double> Eve;                // eve
         public Func<double> RainK;              // weather.k while it rains, else 0
+        public Func<double> CamDist;            // cam.dist, for the drumming
         public Func<double> CamX, CamZ, CamYaw; // cam.tx, cam.tz, cam.yaw
         public Func<string, bool> ChronOnce;
         public bool On;
@@ -82,7 +84,7 @@ namespace TerraMir.Core
                 else if (St == "look")
                 {
                     rot += Math.Sin(t * 2 + A) * .35;
-                    if ((T -= dt) <= 0) { St = "peck"; T = .9 + Rand() * .6; Drums++; ChronOnce?.Invoke(CHRON); }
+                    if ((T -= dt) <= 0) { St = "peck"; T = .9 + Rand() * .6; Drums++; if (TerraMath.JsHypot(Bx - CamX(), Bz - CamZ()) < 7 && (CamDist != null ? CamDist() : 99) < 30) for (int k = 0; k < 7; k++) this.Beep(1150, .018, .012, "square", 850, k * .065); ChronOnce?.Invoke(CHRON); }
                 }
                 else if (St == "peck")
                 {

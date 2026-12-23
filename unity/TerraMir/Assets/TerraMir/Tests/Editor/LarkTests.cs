@@ -350,7 +350,7 @@ namespace TerraMir.Tests
         [Test]
         public void OverTheMeadow()
         {
-            folk.People.Clear();
+            folk.People.Clear(); int heard = 0; lk.Tone = (f, dur, vol, wave, to, delay) => { heard++; Assert.That(f, Is.InRange(2300 * .9, 3600 * 1.15)); };
             double t = 30; int e = 0, ev = 0, sp = 0;
             for (int q = 0; q < 5000; q++)
             {
@@ -399,7 +399,7 @@ namespace TerraMir.Tests
                     Assert.AreEqual(p[31 + m], s2[m], 1e-9, "wings' e" + E[m] + at);
                 }
             }
-            Assert.AreEqual(TRACE.Length, e);
+            Assert.AreEqual(TRACE.Length, e); Assert.That(heard, Is.InRange(2 * lk.Songs, 4 * lk.Songs), "two to four notes a phrase (step U630)");
             Assert.AreEqual(EVENTS.Length, ev);
             Assert.AreEqual(STARTS.Length, sp);
             CollectionAssert.AreEqual(new[] { Lark.SANG_T }, toasts);

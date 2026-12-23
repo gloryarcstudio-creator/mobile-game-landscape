@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Cuckoo
+    public sealed class Cuckoo : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "cuckoo1";      // «Весной на верхушке дерева впервые закуковала кукушка»
         public const double SCALE = 1.8;
         public Func<double> Rand;                   // Math.random
@@ -148,7 +149,11 @@ namespace TerraMir.Core
                             if (Rounds > 0 && want) { St = "sit"; T = 3 + Rand() * 3; }
                             else Out();
                         }
-                        else { T = .95; Left--; N++; Calls++; }
+                        else
+                        {
+                            T = .95; Left--; N++; Calls++;
+                            if (TerraMath.JsHypot(Bx - CamX(), Bz - CamZ()) < 14 && CamDist() < 34) { this.Beep(705, .2, .034, "sine", 660); this.Beep(580, .34, .03, "sine", 550, .3); }
+                        }
                     }
                     else
                     {

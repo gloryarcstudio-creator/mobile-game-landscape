@@ -22,8 +22,9 @@ namespace TerraMir.Core
         public double Pitch, Hop, Wing = .06;   // this frame's head pitch (rotation.x = .6 pitch), hop and wing angle
     }
 
-    public sealed class Roosters
+    public sealed class Roosters : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = Hens.N / Hens.PER_FARM;   // RO_N
         public const double WALK = .4, CROW_LEN = 2.7, SCALE = 1.15, WING_REST = .06;
         public const string CROW_TOAST = "Петух кричит «ку-ка-ре-ку»";
@@ -128,7 +129,16 @@ namespace TerraMir.Core
                     double ce = CrowE;
                     CrowPose(ce, out double cp, out double cw, out double ch);
                     h.Pitch = cp; h.Wing = cw; h.Hop = ch;
-                    if (ce - dt < .35 && ce >= .35 && (ChronOnce == null || ChronOnce("rooster1"))) Toast?.Invoke(CROW_TOAST);
+                    if (ce - dt < .35 && ce >= .35)
+                    {
+                        if (ChronOnce == null || ChronOnce("rooster1")) Toast?.Invoke(CROW_TOAST);
+                        if (TerraMath.JsHypot(h.X - camX, h.Z - camZ) < 18 && camDist < 50)
+                        {
+                            const double v = .011;
+                            this.Beep(560, .13, v, "sawtooth", 640); this.Beep(720, .13, v, "sawtooth", 780, .15); this.Beep(850, .2, v * 1.1, "sawtooth", 940, .3);
+                            this.Beep(990, .75, v, "sawtooth", 600, .52); this.Beep(1980, .7, v * .25, "square", 1200, .54);
+                        }
+                    }
                     if (ce > CROW_LEN) { Crow = -1; h.Wait = 1 + hens.Rand() * 2; }
                     continue;
                 }

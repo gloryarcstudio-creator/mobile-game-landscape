@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public int Milk;                      // h.milk (step U595): 1 it walks to be milked, 2 it stands there
     }
 
-    public sealed class Cows
+    public sealed class Cows : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 4;               // COW_N
         public const string CHRON = "cow1";
         public const string MOO_T = "Му-у! У фермы пасётся корова";
@@ -80,7 +81,9 @@ namespace TerraMir.Core
         void Low(Cow h)
         {
             h.Moo = 1.6; Moos++;
-            if (TerraMath.JsHypot(h.X - CamX(), h.Z - CamZ()) < 15 && CamDist() < 45 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(MOO_T, 3f);
+            if (!(TerraMath.JsHypot(h.X - CamX(), h.Z - CamZ()) < 15 && CamDist() < 45)) return;
+            this.Beep(150, .3, .013, "sawtooth", 180); this.Beep(180, 1.05, .015, "sawtooth", 118, .26); this.Beep(90, 1.2, .012, "triangle", 62, .2);
+            if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(MOO_T, 3f);
         }
 
         // updateCow106(dt, t)

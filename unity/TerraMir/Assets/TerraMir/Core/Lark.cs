@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Lark
+    public sealed class Lark : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "lark1";        // «Над лугом впервые запел жаворонок»
         public const string SANG_T = "Над лугом пел жаворонок";
         public const double SCALE = 2.1;
@@ -82,8 +83,8 @@ namespace TerraMir.Core
             if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) > 16 || CamDist() > 40) return;
             Songs++;
             int n = 2 + (int)Math.Floor(Rand() * 3);
-            Rand();                                     // f0, the phrase's pitch
-            for (int k = 0; k < n; k++) { Rand(); Rand(); }   // each note's pitch and its slide up or down
+            double f0 = 2300 + Rand() * 1300;           // the phrase's pitch
+            for (int k = 0; k < n; k++) { double f = f0 * (1 + (Rand() - .4) * .25); this.Beep(f, .05, .0055, "sine", f * (Rand() < .5 ? 1.18 : .86), k * .055); }
         }
 
         // updateLark113(dt, t)

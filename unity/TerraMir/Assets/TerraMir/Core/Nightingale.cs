@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Nightingale
+    public sealed class Nightingale : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "night1";       // «Вечером на кусте впервые запел соловей»
         public const string SING_T = "На кусте поёт соловей";
         public const double SCALE = 2;
@@ -110,10 +111,15 @@ namespace TerraMir.Core
             double d;
             if (near)
             {
-                if (k == 0) { Rand(); int n = 10 + (int)Math.Floor(Rand() * 7); d = n * .038; }
-                else if (k == 1) { for (int q = 0; q < 7; q++) Rand(); d = .65; }
-                else if (k == 2) d = 1.05;
-                else d = .6;
+                if (k == 0) { double f = 2300 + Rand() * 700; int n = 10 + (int)Math.Floor(Rand() * 7); for (int q = 0; q < n; q++) this.Beep(f, .03, .006, "sine", f * 1.12, q * .038); d = n * .038; }
+                else if (k == 1) { for (int q = 0; q < 7; q++) this.Beep(1300 + Rand() * 200, .02, .007, "triangle", 900, q * .09); d = .65; }
+                else if (k == 2) { for (int q = 0; q < 4; q++) this.Beep(1500 + q * 90, .22, .006, "sine", 1900 + q * 120, q * .26); d = 1.05; }
+                else
+                {
+                    this.Beep(3200, .08, .006, "sine", 2100); this.Beep(3000, .08, .006, "sine", 2000, .12);
+                    for (int q = 0; q < 6; q++) this.Beep(2600, .025, .006, "sine", 2900, .28 + q * .045);
+                    d = .6;
+                }
             }
             else d = .8;
             Sing++;

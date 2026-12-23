@@ -15,8 +15,9 @@ namespace TerraMir.Core
         public double T, X, Z, Fx, Fz, U, Rot, G = 1, Cr;
     }
 
-    public sealed class Frogs
+    public sealed class Frogs : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 6;                  // FROG_N
         public const string CHRON = "frog1";     // «Летним вечером на прудах заквакали лягушки»
         public readonly List<Frog> List = new List<Frog>();
@@ -110,7 +111,7 @@ namespace TerraMir.Core
             {
                 CroakT = 6 + Rand() * 10;
                 var c = List.Find(o => o.K >= 0 && o.St == "sit" && o.G > .9);
-                if (c != null) { c.Cr = .55; Croaks++; ChronOnce?.Invoke(CHRON); }
+                if (c != null) { c.Cr = .55; Croaks++; this.Beep(150, .07, .018, "square", 110); this.Beep(130, .09, .018, "square", 95, .11); ChronOnce?.Invoke(CHRON); }
             }
         }
     }

@@ -18,8 +18,9 @@ namespace TerraMir.Core
         public double[] F0, F1, H0, H1;         // the flight's start and end; the hop's
     }
 
-    public sealed class Crows
+    public sealed class Crows : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const int N = 7;                 // CW_N
         public const int SCARECROW = 23;        // the scarecrow decoration's obj
         public const string CHRON = "crow1", SCARED = "crow2";
@@ -73,7 +74,8 @@ namespace TerraMir.Core
         void Caw(double x, double z)
         {
             if (Math.Sqrt(Sq(x - CamX()) + Sq(z - CamZ())) > 14 || CamDist() > 45) return;
-            Rand(); Rand();
+            double f = 560 + Rand() * 80; this.Beep(f, .13, .022, "sawtooth", f * .72);
+            if (Rand() < .5) this.Beep(f * .95, .12, .018, "sawtooth", f * .7, .2);
         }
 
         static void Fly(Crow c, double x1, double y1, double z1, double dur)

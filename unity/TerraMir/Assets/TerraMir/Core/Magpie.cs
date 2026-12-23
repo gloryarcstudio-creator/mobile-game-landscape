@@ -13,8 +13,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Magpie
+    public sealed class Magpie : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "magpie1";      // «Сорока впервые утащила блестящую находку»
         public const string SHINY_T = "Сорока утащила что-то блестящее";
         public const double SCALE = 1.4;
@@ -58,7 +59,7 @@ namespace TerraMir.Core
         void Chatter(int n)
         {
             if (!(TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 14 && CamDist() < 40)) return;
-            for (int q = 0; q < n; q++) Rand();
+            for (int q = 0; q < n; q++) this.Beep(1650 + Rand() * 250, .035, .004, "square", 1350, q * .075);
         }
 
         static double Sm(double k) { k = Math.Max(0, Math.Min(1, k)); return k * k * (3 - 2 * k); }

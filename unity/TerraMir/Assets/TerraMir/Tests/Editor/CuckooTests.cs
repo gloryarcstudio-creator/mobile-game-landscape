@@ -358,7 +358,7 @@ namespace TerraMir.Tests
         [Test]
         public void OnATreeTop()
         {
-            folk.People.Clear();
+            folk.People.Clear(); int heard = 0; ck.Tone = (f, dur, vol, wave, to, delay) => heard++;   // «ку-ку» is two notes (step U630)
             double t = 30; int e = 0, ev = 0, sp = 0, phase = 0, markC = -1; bool marked = false;
             for (int q = 0; q < 4000; q++)
             {
@@ -415,7 +415,7 @@ namespace TerraMir.Tests
                     Assert.AreEqual(p[35 + m], s2[m], 1e-9, "wings' e" + E[m] + at);
                 }
             }
-            Assert.AreEqual(TRACE.Length, e);
+            Assert.AreEqual(TRACE.Length, e); Assert.Greater(heard, 0); Assert.AreEqual(0, heard % 2);
             Assert.AreEqual(EVENTS.Length, ev);
             Assert.AreEqual(STARTS.Length, sp);
             CollectionAssert.AreEqual(TOASTS, toasts);

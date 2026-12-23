@@ -11,8 +11,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Hoopoe
+    public sealed class Hoopoe : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "hoopoe1";      // «К домам впервые прилетел удод»
         public const string CREST_T = "Удод: хохолок веером и «уп-уп-уп»";
         public const double SCALE = 1.6;            // UD_SC
@@ -123,7 +124,11 @@ namespace TerraMir.Core
             }
             bool near = TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 11 && CamDist() < 38;
             Life += dt;
-            if (St != "in" && St != "out" && (!Ok() || Life > Max || folk.People.Exists(f => Math.Abs(f.X - X) + Math.Abs(f.Z - Z) < 1.2))) Out();
+            if (St != "in" && St != "out" && (!Ok() || Life > Max || folk.People.Exists(f => Math.Abs(f.X - X) + Math.Abs(f.Z - Z) < 1.2)))
+            {
+                Out();
+                if (near) { this.Beep(900, .06, .006, "square", 700); this.Beep(900, .06, .006, "square", 700, .1); }
+            }
             U += dt;
             double e = Math.Min(1, U / Dur), m = ReducedMotion ? 0 : 1, pitch = 0, wing = -1, hopY = 0, grub = -1;
             if (St == "in" || St == "out")
@@ -164,6 +169,7 @@ namespace TerraMir.Core
             {
                 double ph = (e * 3) % 1;
                 pitch = .95 * (m != 0 ? Math.Sin(Math.PI * Math.Min(1, ph * 1.6)) * .55 + .45 : 1);
+                if (Math.Floor(e * 3) != Math.Floor(Math.Max(0, U - dt) / Dur * 3) && near) this.Beep(1600, .02, .003, "square", 1300);
                 if (e >= 1)
                 {
                     if (Rand() < .4) { St = "toss"; U = 0; Dur = 1; Grubs++; }
@@ -184,7 +190,7 @@ namespace TerraMir.Core
             }
             if (St == "run" || St == "probe")
             {
-                if ((CallT -= dt) <= 0 && St == "run" && Steps <= 1) { CallT = 8 + Rand() * 6; Calls++; St = "call"; U = 0; Dur = 1.5; }
+                if ((CallT -= dt) <= 0 && St == "run" && Steps <= 1) { CallT = 8 + Rand() * 6; Calls++; St = "call"; U = 0; Dur = 1.5; if (near) for (int q = 0; q < 3; q++) this.Beep(500, .13, .011, "sine", 470, q * .45); }
             }
             if (St != "in" && St != "out") Y = land.StandY(X, Z);
             Crest = TerraMath.Clamp(Crest + TerraMath.Clamp(Cw - Crest, -dt * 2.5, dt * 5), 0, 1);
@@ -197,6 +203,7 @@ namespace TerraMir.Core
                 GrubUp = up;
                 GrubAt = Body(pitch, 0, .07 + .11 * up, .14 - .04 * up);
             }
+            if (grub >= .75 && grub - dt < .75 && near) this.Beep(700, .05, .005, "triangle", 500);
         }
 
         // a point (px, py, pz) on the body at this pitch: udV.set(...).applyMatrix4(udD.matrix)

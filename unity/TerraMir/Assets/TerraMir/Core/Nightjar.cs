@@ -13,8 +13,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Nightjar
+    public sealed class Nightjar : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "nightjar1";    // «У опушки впервые замурлыкал козодой»
         public const string CHURR_T = "Козодой мурлычет трелью у опушки";
         public const double SC = 2.5;               // KZD_SC
@@ -157,6 +158,7 @@ namespace TerraMir.Core
                 if (Ph == 0 && e > .1)
                 {
                     Ph = 1; Churrs++;
+                    if (near) { int n = (int)Math.Floor(Dur * .8 * 14); for (int q = 0; q < n; q++) this.Beep(q % 28 < 14 ? 1180 : 1060, .05, .0055, "square", 0, q / 14.0); }   // kzChurr
                     if (near && !Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(CHURR_T, 3.2f); }
                 }
                 if (e >= 1) { if (Moth != 0 && K < 1) { K++; St = "hunt"; U = 0; Dur = 3.6; Ph = 0; Hunts++; } else Out(); }
@@ -168,8 +170,8 @@ namespace TerraMir.Core
                 pitch = -Math.Atan2(p2[1] - p[1], TerraMath.JsHypot(p2[0] - p[0], p2[2] - p[2])) * .6; roll = -.35 * Math.Cos(th) * Side;
                 bool clap = e > .42 && e < .5, glide = e >= .5 && e < .62;
                 wingOn = true; wing = clap ? (m != 0 ? 1.45 * Math.Abs(Math.Sin((e - .42) / .08 * Math.PI * 2)) : 1.2) : glide ? .6 : (m != 0 ? Math.Sin(U * 24) * .75 + .2 : .4);
-                if (clap && Ph < 1) { Ph = 1; Claps += 2; }
-                if (e >= .5 && Moth != 0) Moth = 0;
+                if (clap && Ph < 1) { Ph = 1; Claps += 2; if (near) { this.Beep(140, .02, .02, "square", 90); this.Beep(140, .02, .02, "square", 90, .12); } }
+                if (e >= .5 && Moth != 0) { Moth = 0; if (near) this.Beep(1600, .02, .005, "square", 1200); }
                 if (e > .94) wingOn = false;
                 if (e >= 1) { X = Gx; Y = Gy; Z = Gz; St = "churr"; U = 0; Dur = 2.5 + Rand(); Ph = 0; }
             }

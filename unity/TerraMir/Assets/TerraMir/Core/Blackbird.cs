@@ -11,8 +11,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Blackbird
+    public sealed class Blackbird : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "blackbird1";   // «На лужайке дрозд впервые вытянул из земли червяка»
         public const string WORM_T = "Дрозд вытянул из земли червяка";
         public const double SCALE = 1.6;            // DR_SC
@@ -130,7 +131,11 @@ namespace TerraMir.Core
                 Cool = Start() ? 60 + Rand() * 50 : 12;
                 return;
             }
-            if (St != "in" && St != "out" && (!Want() || Near(1.1))) Out();
+            if (St != "in" && St != "out" && (!Want() || Near(1.1)))
+            {
+                Out();
+                if (TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 12 && CamDist() < 40) { this.Beep(1900, .04, .008, "square", 1500); this.Beep(1900, .04, .008, "square", 1500, .12); }
+            }
             U += dt;
             double e = Math.Min(1, U / Dur), m = ReducedMotion ? 0 : 1, pitch = 0, roll = 0, hopY = 0; bool wing = false;
             if (St == "in" || St == "out")
@@ -177,6 +182,7 @@ namespace TerraMir.Core
                 int k = Math.Min(2, (int)Math.Floor(e * 3));
                 double v = e * 3 - k, j = (k + Math.Min(1, v / .3)) / 3;
                 pitch = .75 - 1.05 * j; X = Bx - Math.Sin(Rot) * .06 * j; Z = Bz - Math.Cos(Rot) * .06 * j;
+                if (Math.Floor(e * 3) != Math.Floor(Math.Max(0, U - dt) / Dur * 3) && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10 && CamDist() < 36) this.Beep(300 + k * 60, .05, .006, "triangle", 220);
                 if (e >= 1)
                 {
                     St = "eat"; U = 0; Dur = 1.6; Worms++;

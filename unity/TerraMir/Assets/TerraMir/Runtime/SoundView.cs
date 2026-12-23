@@ -50,6 +50,15 @@ namespace TerraMir
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
             foreach (var s in v.Scenes) { s.Tone = Play; s.Rustle = Hiss; }   // the residents' scenes (step U629)
+            foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
+            {
+                v.Nightingale, v.Lark, v.Oriole, v.Cuckoo, v.Blackbird, v.Owl, v.Roosters, v.Woodpecker, v.Kestrel, v.Nightjar, v.Cows, v.Hawk, v.Crows, v.Rooks, v.Jackdaws, v.Magpie, v.Fieldfares,
+                v.Hoopoe, v.Kingfisher, v.Nuthatch, v.Lapwing, v.Pheasant, v.Terns, v.Osprey, v.Loon, v.Frogs, v.Grasshoppers, v.Swans
+            })
+            {
+                if (a != null) a.Tone = t;
+                if (a is IRustling r) r.Rustle = Hiss;
+            }
             if (v.Anteaters != null) v.Anteaters.Tone = t; if (v.ApiaryBees != null) v.ApiaryBees.Tone = t; if (v.Armadillos != null) v.Armadillos.Tone = t;
             if (v.Baobab != null) v.Baobab.Tone = t; if (v.Barracudas != null) v.Barracudas.Tone = t; if (v.BeeEaters != null) v.BeeEaters.Tone = t;
             if (v.Beekeeper != null) v.Beekeeper.Tone = t; if (v.BlackHeron != null) v.BlackHeron.Tone = t; if (v.Brood != null) v.Brood.Tone = t;

@@ -14,8 +14,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Pheasant
+    public sealed class Pheasant : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "pheasant1";    // «У опушки впервые показался фазан»
         public const string KOK_T = "Фазан у опушки: «кох-кох» и шумный взлёт";
         public const double SCALE = 2.4;            // FZN_SC
@@ -136,11 +137,14 @@ namespace TerraMir.Core
         }
 
         // fzWhirr(near, n): the page draws a random pitch for each of the n wing notes when near (and not reducedMotion)
-        void Whirr(bool near, int n)
+        void Whirr(bool near, int n, double at)
         {
             if (!near || ReducedMotion) return;
-            for (int q = 0; q < n; q++) Rand();
+            for (int q = 0; q < n; q++) this.Beep(70 + Rand() * 25, .022, .009, "square", 55, at + q * .034);
         }
+
+        // fzKok(near, n): «ко-кок»
+        void Kok(bool near, int n) { if (near) for (int q = 0; q < n; q++) this.Beep(1050 - q * 40, .08, .013, "sawtooth", 760, q * .13); }
 
         // fzOut(near): away from the camera, 9 off and 1.6 up
         void Out(bool near)
@@ -149,7 +153,7 @@ namespace TerraMir.Core
             double a = Math.Atan2(-u0, -u1) + (Rand() - .5) * 1.2;
             St = "out"; U = 0; Dur = 3.4; Sx = X; Sy = Y; Sz = Z; Tx = X + Math.Sin(a) * 9; Tz = Z + Math.Cos(a) * 9; Ty = Y + 1.6; Rot = a;
             Flush++;
-            Whirr(near, 14);
+            Kok(near, 3); Whirr(near, 14, .05);
         }
 
         void Hide() { Shown = Wing = false; }
@@ -203,7 +207,7 @@ namespace TerraMir.Core
             {
                 double ph = (e * 3) % 1;
                 pitch = .5 * (m != 0 ? Math.Sin(Math.PI * Math.Min(1, ph * 1.5)) * .6 + .4 : 1);
-                if (Math.Floor(e * 3) != Math.Floor(Math.Max(0, U - dt) / Dur * 3)) Pecks++;
+                if (Math.Floor(e * 3) != Math.Floor(Math.Max(0, U - dt) / Dur * 3)) { Pecks++; if (near) this.Beep(1500, .02, .003, "square", 1200); }
                 if (e >= 1)
                 {
                     if (Rand() < .3) { St = "look"; U = 0; Dur = 1; }
@@ -214,7 +218,7 @@ namespace TerraMir.Core
             {
                 double up = TerraMath.SStep(0, .2, e) * (1 - TerraMath.SStep(.75, 1, e));
                 pitch = -.38 * up; hop = .012 * up;
-                if (e >= .22 && e - dt / Dur < .22) { Calls++; Whirr(near, 10); }
+                if (e >= .22 && e - dt / Dur < .22) { Calls++; Kok(near, 2); Whirr(near, 10, .2); }
                 if (e > .3 && e < .62) { winged = true; wing = m != 0 ? Math.Sin(U * 42) * .55 + .35 : .4; }
                 if (e >= 1) { Steps = 2 + (int)Math.Floor(Rand() * 3); Step(); }
             }

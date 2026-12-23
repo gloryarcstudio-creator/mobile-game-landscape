@@ -17,8 +17,9 @@ namespace TerraMir.Core
         public double X, Z, Ry, P;              // where, its turn, how far its neck is down (upending or bowing)
     }
 
-    public sealed class Swans
+    public sealed class Swans : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "swan1", HEART = "swan2", YOUNG = "swan3";
         public const string ARRIVE_T = "На пруд прилетела пара лебедей", YOUNG_T = "У лебедей появились серые птенцы", HEART_T = "Лебеди сложили шеи сердечком";
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };   // DIRS
@@ -154,7 +155,7 @@ namespace TerraMir.Core
             P = FlyAt[1];
             P[0] = x + sx + bx; P[1] = y + .08; P[2] = z + sz + bz; P[3] = ry; P[4] = pitch; P[5] = ReducedMotion ? .2 : arrive && u > .86 ? .55 : Math.Sin(t * 9 + 1.2) * .55;
             FlyN = 2; SwanN = CygN = 0;
-            if (U > .2 && U < .9 && Rand() < dt * .5 && Math.Sqrt(Sq(x - CamX()) + Sq(z - CamZ())) < 14) { }   // a call near the view: only the draw from Math.random is kept
+            if (U > .2 && U < .9 && Rand() < dt * .5 && Math.Sqrt(Sq(x - CamX()) + Sq(z - CamZ())) < 14) this.Beep(700, .18, .012, "triangle", 640);
             return u >= 1;
         }
 
@@ -183,6 +184,7 @@ namespace TerraMir.Core
                     double ry = Math.Atan2(F1[0] - F0[0], F1[2] - F0[2]);
                     A.X = F1[0]; A.Z = F1[2]; A.Ry = ry; B.X = A.X - Math.Sin(ry) * .5; B.Z = A.Z - Math.Cos(ry) * .5; B.Ry = ry; St = "swim"; T = 0;
                     Ripple?.Invoke(A.X, A.Z); Ripple?.Invoke(B.X, B.Z);
+                    if (NearCam(Cur)) { this.Beep(620, .2, .02, "triangle", 560); this.Beep(700, .2, .016, "triangle", 640, .25); }
                     if (!Said && NearCam(Cur)) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(ARRIVE_T, 3.4f); }
                 }
                 return;
@@ -219,6 +221,7 @@ namespace TerraMir.Core
                 if (d == 0) d = .01;
                 double da = ta - A.Ry; da = Math.Atan2(Math.Sin(da), Math.Cos(da)); A.Ry += da * Math.Min(1, dt * 1.6);
                 bt = new[] { A.X + dx / d * .46, A.Z + dz / d * .46, ta + Math.PI };
+                if (ActT < 4.6 && ActT > 4.5 && NearCam(Cur)) { this.Beep(660, .3, .014, "sine", 700); this.Beep(560, .3, .012, "sine", 600, .2); }
                 if (ActT < 4.2 && NearCam(Cur) && ChronOnce != null && ChronOnce(HEART)) Toast?.Invoke(HEART_T, 3.2f);
             }
             else { var q = Trail(16); bt = new[] { q[0] + Math.Cos(q[2]) * .1, q[1] - Math.Sin(q[2]) * .1, q[2] }; }

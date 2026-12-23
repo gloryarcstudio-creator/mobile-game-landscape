@@ -11,8 +11,9 @@ using System.Linq;
 
 namespace TerraMir.Core
 {
-    public sealed class Oriole
+    public sealed class Oriole : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "oriole1";      // «Летом в кронах впервые запела иволга»
         public const string SONG_T = "Иволга поёт, как флейта: «фиу-лиу»";
         public const double SCALE = 1.6;
@@ -98,6 +99,7 @@ namespace TerraMir.Core
             Songs++;
             if (TerraMath.JsHypot(Bx - CamX(), Bz - CamZ()) < 14 && CamDist() < 34)
             {
+                this.Beep(1050, .13, .022, "sine", 1350); this.Beep(1350, .14, .02, "sine", 1150, .15); this.Beep(1150, .2, .022, "sine", 1520, .31);
                 ChronOnce?.Invoke(CHRON);
                 if (ToastT == 0 || t - ToastT > 90) { ToastT = t; Toast?.Invoke(SONG_T, 3f); }
             }

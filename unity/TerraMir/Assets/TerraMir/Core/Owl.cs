@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Owl
+    public sealed class Owl : IVoiced
     {
+        public Action<double, double, double, string, double, double> Tone { get; set; }   // step U630
         public const string CHRON = "owl1";      // «Вечером на дереве впервые заухала сова»
         public const double SCALE = 1.3;
         public Func<double> Rand;                // Math.random
@@ -91,7 +92,7 @@ namespace TerraMir.Core
                     int c = Tree(X, Z);
                     if (c >= 0) Fly(c, cx, cz); else T = 10;
                 }
-                else if ((Hoot -= dt) <= 0) { Hoot = 7 + Rand() * 8; Hoots++; ChronOnce?.Invoke(CHRON); }
+                else if ((Hoot -= dt) <= 0) { Hoot = 7 + Rand() * 8; Hoots++; this.Beep(392, .28, .016, "sine", 370); this.Beep(370, .42, .016, "sine", 350, .38); ChronOnce?.Invoke(CHRON); }
             }
             double flap = 1, pitch = 0;
             if (St == "fly")
