@@ -1,4 +1,4 @@
-// robot=days[,minutes,times]: a player who starts a new game and does what the card «Следующий шаг» and the campaign's goals ask for, so many
+// robot=days[,minutes,times] (minutes may have a fraction): a player who starts a new game and does what the card «Следующий шаг» and the campaign's goals ask for, so many
 // times a day for so many minutes (default 4 times 10 minutes), the game closed in between. It writes down when each thing was built, opened or
 // reached, what it waited for and where it could go no further. Coins buy timber when it is short (timber=0: never); skip=1: coins left over end
 // the building clocks; ads=1: the daily ads take their half hour off the longest clock. session=n plays only the n-th time of all (from 0) from the
@@ -53,10 +53,10 @@ static class Robot
     }
     // when the session-th time of all begins: the game is loaded by this clock (Play.Main)
     const long START = 1800000000L / 86400 * 86400 + 6 * 3600;
-    public static long Begins(string how, int session) { var q = how.Split(',').Select(int.Parse).ToArray(); int times = q.Length > 2 ? q[2] : 4; return START + session / times * 86400L + session % times * (15L * 3600 / Math.Max(1, times)); }
+    public static long Begins(string how, int session) { var q = how.Split(','); int times = q.Length > 2 ? int.Parse(q[2]) : 4; return START + session / times * 86400L + session % times * (15L * 3600 / Math.Max(1, times)); }
     public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all)
     {
-        var q = how.Split(',').Select(int.Parse).ToArray(); int days = q[0], minutes = q.Length > 1 ? q[1] : 10, times = q.Length > 2 ? q[2] : 4;
+        var q = how.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); int days = (int)q[0], times = q.Length > 2 ? (int)q[2] : 4; double minutes = q.Length > 1 ? q[1] : 10;
         v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = START; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
         S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;
         if (!all) foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);

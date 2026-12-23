@@ -59,6 +59,7 @@ namespace TerraMir.Core
                 }
             }
         }
+        public Action<int> Reached;   // step U713: a stage has begun; Milestones.FEAST: the feast has been held
         public void Advance()
         {
             if(!Active || Stage>=4) return;
@@ -70,7 +71,7 @@ namespace TerraMir.Core
                     homes>=7 && venues>=2 && Array.IndexOf(town.Lands.Open,true,1)>=1 && seconds>=1800;
                 if(!reached) break;
                 Stage++;town.Stock.Coins+=Stage*4;town.Stock.Amber+=AmberShop.StageAmber;town.Version++;   // step U509: a stage also gives amber
-                town.NotifyChapter(Chapters[Stage]+" · монеты +"+Stage*4+", янтарь +"+AmberShop.StageAmber+". Открыто: "+Unlocks(Stage));
+                town.NotifyChapter(Chapters[Stage]+" · монеты +"+Stage*4+", янтарь +"+AmberShop.StageAmber+". Открыто: "+Unlocks(Stage)); Reached?.Invoke(Stage);
             }
         }
         // step U457: what the next stage still lacks, in Advance's own terms; "" when nothing (or no next stage)
@@ -130,7 +131,7 @@ namespace TerraMir.Core
         {
             if(!CanCelebrate)return false;
             town.Stock.Food-=12;town.Stock.Seals-=2;FestivalHeld=true;town.Version++;
-            town.Folk?.StartFest(35);town.NotifyChapter("Праздник архипелага! На ратуше подняты флаги островов.");return true;
+            town.Folk?.StartFest(35);town.NotifyChapter("Праздник архипелага! На ратуше подняты флаги островов.");Reached?.Invoke(Milestones.FEAST);return true;
         }
 
         public int Batches(Building b,long now)

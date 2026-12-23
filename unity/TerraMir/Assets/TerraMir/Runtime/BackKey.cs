@@ -24,6 +24,7 @@ namespace TerraMir
         {
             if (View.Photo) { SetPhoto(false); return true; }
             if (finaleOpen) { if (finaleNaming) finaleNaming = false; else finaleOpen = false; return true; }
+            if (stageOpen) { stageOpen = false; return true; }
             if (campaignOpen) { campaignOpen = false; return true; }
             if (shopOpen) { shopOpen = false; return true; }
             if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }

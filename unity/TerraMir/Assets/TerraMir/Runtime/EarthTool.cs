@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U712";
+        public const string Cycle = "U713";
 
         public LandView View;
         public CameraRig Rig;
@@ -428,9 +428,10 @@ namespace TerraMir
             View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
             foreach (var scene in View.Scenes) scene.Toast += (msg, secs) => Toast(msg, false, secs);   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
+            View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => Toast(msg, false, secs);
@@ -488,6 +489,7 @@ namespace TerraMir
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
+            if (stageOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             toastMsg = msg; toastBad = bad; toastUntil = Time.unscaledTime + seconds;
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
@@ -897,7 +899,7 @@ namespace TerraMir
         {
             LaterToasts(); SayHeld();
             FullTillWatch();
-            PhotoTurn();                                     // step U646
+            StageTurn(); PhotoTurn();                                     // step U646
             BackKey();                                       // step U647
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
@@ -1163,7 +1165,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen || welcomeOpen) return true;
+            if(campaignOpen || welcomeOpen || stageOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1239,6 +1241,7 @@ namespace TerraMir
             // top left: build name and the store
             var st = View.Stock;
             if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
+            if (stageOpen) { DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
             if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
             DrawBadges(u);   // step U711: under everything else
             if (Button(new Rect(left, top, 132*u, 42*u), "Монеты  "+st.Coins+"  ▾", stocksOpen))

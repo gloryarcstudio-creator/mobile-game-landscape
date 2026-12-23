@@ -468,7 +468,7 @@ namespace TerraMir
 
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
         Pictures pictures; Material previewMat, previewPaint;
-        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind);
+        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind == "hall" ? "@hall" : kind);
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
