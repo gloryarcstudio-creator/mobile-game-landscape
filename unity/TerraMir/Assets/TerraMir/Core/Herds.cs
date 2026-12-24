@@ -45,7 +45,11 @@ namespace TerraMir.Core
             ["atr_body"] = AnteaterBody, ["atr_leg_f"] = m => AnteaterLeg(m, true), ["atr_leg_h"] = m => AnteaterLeg(m, false), ["atr_tail"] = AnteaterTail, ["mfl_body"] = MouflonBody, ["mfl_head"] = MouflonHead, ["mfl_horn"] = MouflonHorns,
             ["dkd_body"] = Turned(DikDikBody), ["dkd_head"] = Turned(DikDikHead), ["dkd_horns"] = Turned(DikDikHorns), ["dkd_leg"] = Turned(Tall(.15, m => Leg(m, 0, 0, DKDLEG, y => Mix(DKDFUR, DKDPALE, .25), INK))),
             ["rs_osl_body"] = DonkeyBody, ["rs_osl_head"] = DonkeyHead, ["rs_osl_leg"] = m => Leg(m, 0, 0, OSLLEG, y => y < -.12 ? Mix(OSLFUR, OSLPALE, .5) : OSLFUR, C(.030, .024, .022)), ["rs_osl_tail"] = DonkeyTail,
-            ["mng_body"] = Turned(Mongoose), ["arm_body"] = Armadillo, ["arm_ball"] = ArmadilloBall
+            ["mng_body"] = Turned(Mongoose), ["arm_body"] = Armadillo, ["arm_ball"] = ArmadilloBall,
+            // Core/Treetops (step U811)
+            ["kvl_tuft"] = FeatherTuft, ["ibs_body"] = m => IbisBody(m, false), ["ibs_fly"] = m => IbisBody(m, true), ["ibs_neck"] = IbisNeck, ["ibs_head"] = IbisHead, ["rhea"] = Rhea, ["rhea_leg"] = RheaLeg, ["rhea_chick"] = RheaChick,
+            ["vrn_body"] = Turned(MonitorBody), ["vrn_head"] = Turned(MonitorHead), ["vrn_tail"] = Turned(MonitorTail), ["vrn_leg"] = Turned(MonitorLeg), ["kpc_body"] = CapuchinBody, ["kpc_head"] = CapuchinHead, ["kpc_arm"] = CapuchinArm,
+            ["hwl_body"] = HowlerBody, ["hwl_head"] = HowlerHead, ["hwl_jaw"] = HowlerJaw, ["hwl_tail"] = HowlerTail, ["tcn_body"] = ToucanBody, ["tcn_head"] = ToucanHead, ["slv_body"] = SlothBody, ["slv_head"] = SlothHead
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
