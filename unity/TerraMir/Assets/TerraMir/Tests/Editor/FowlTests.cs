@@ -38,8 +38,8 @@ namespace TerraMir.Tests
         static readonly Dictionary<string, int> Wood = new Dictionary<string, int> { ["swallow"] = 72, ["magpie"] = 108, ["jy_body"] = 180, ["crow"] = 108, ["ff_body"] = 108, ["cuckoo"] = 300, ["oriole"] = 216, ["blackbird"] = 36, ["sparrow"] = 72, ["nightingale"] = 36, ["lark"] = 36, ["mob_crow"] = 36, ["kry_crow"] = 36,
             // step U772: the water's edge and the warm lands
             ["wagtail"] = 5 * 36, ["kingfisher"] = 9 * 36, ["hoopoe"] = 72 + 6 * 36, ["trk_body"] = 36, ["lvb_body"] = 36, ["lrk_body"] = 240, ["klo_body"] = 72, ["wvr_bird"] = 36, ["tcn_body"] = 36, ["owl"] = 120, ["hpy_body"] = 480 + 3 * 36, ["woodpecker"] = 36, ["mcw_body"] = 7 * 36, ["mcw_fold"] = 4 * 36, ["hoopoe_crest"] = 10 * 36, ["rs_sl_body"] = 5 * 36, ["rs_pg_rook"] = 6 * 36,
-            ["kestrel_tail"] = 72, ["wagtail_tail"] = 108, ["srp_tail"] = 108, ["msb_tail"] = 72, ["rks_tail"] = 108, ["srp_body"] = 72 + 60, ["msb_body"] = 0, ["rks_body"] = 72, ["ftn_body"] = 5 * 36 };
-        static readonly string[] UPRIGHT = { "tcn_body", "owl", "woodpecker" }, OWN_EYES = { "swan", "coot", "grebe", "blackbird", "sparrow", "nightingale", "owl", "trk_body", "lvb_body", "lrk_body", "klo_body", "wvr_bird", "tcn_body", "hpy_body", "mcw_fold", "hoopoe_crest", "kestrel_tail", "wagtail_tail", "srp_tail", "msb_tail", "rks_tail", "srp_body", "msb_body", "rks_body" };
+            ["kestrel_tail"] = 72, ["wagtail_tail"] = 108, ["srp_tail"] = 108, ["msb_tail"] = 72, ["rks_tail"] = 108, ["srp_body"] = 72 + 60, ["msb_body"] = 0, ["rks_body"] = 72, ["ftn_body"] = 5 * 36, ["kite"] = 72, ["hk_body"] = 8 * 36, ["rs_egl_body"] = 4 * 36, ["swan_fly"] = 5 * 36, ["pelican"] = 4 * 36 };
+        static readonly string[] UPRIGHT = { "tcn_body", "owl", "woodpecker" }, OWN_EYES = { "swan", "coot", "grebe", "blackbird", "sparrow", "nightingale", "owl", "trk_body", "lvb_body", "lrk_body", "klo_body", "wvr_bird", "tcn_body", "hpy_body", "mcw_fold", "hoopoe_crest", "kestrel_tail", "wagtail_tail", "srp_tail", "msb_tail", "rks_tail", "srp_body", "msb_body", "rks_body", "pelican" };
 
         [Test]
         public void ATailOfFeathersReplacesTheBoards()

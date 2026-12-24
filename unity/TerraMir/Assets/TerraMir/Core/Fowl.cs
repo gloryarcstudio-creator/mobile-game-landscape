@@ -50,9 +50,9 @@ namespace TerraMir.Core
             ["hare"] = Look(.135, .085, .046, null, 1.1, C(.86, .26, .44), false, C(.046, .046, .053)), ["deer"] = Look(.56, .24, .052, null, 1.05, C(.90, .42, .10), false, C(.040, .044, .070)), ["squirrel"] = Look(.09, .065, .034, null, 1.35, C(.80, .28, .52)), ["fox"] = Look(.17, .14, .05, null, .95, C(.62, .34, .70), false, C(.050, .045, .0525)),
             ["sheep"] = Look(.22, .17, .046, WOOL, 1, C(.86, .36, .36), false, C(.042, .046, .060)), ["rs_sh_sheep"] = Look(.22, .17, .046, WOOL, 1, C(.86, .36, .36), false, C(.042, .046, .060)),
             ["swim_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)), ["stick_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)), ["rs_sbk_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)),
-            ["heron"] = Look(.60, .14, .033, YELLOW), ["gull"] = Look(.028, .085, .034, YELLOW, .9), ["stork"] = Look(.33, .075, .028, C(.03, .03, .03)), ["stork_flying"] = Look(0, .20, .026, C(.03, .03, .03)), ["tern"] = Look(.012, .066, .022, null, 1.1), ["kite"] = Look(.012, .10, .032, YELLOW),
+            ["heron"] = Look(.60, .14, .033, YELLOW), ["gull"] = Look(.028, .085, .034, YELLOW, .9), ["stork"] = Look(.33, .075, .028, C(.03, .03, .03)), ["stork_flying"] = Look(0, .20, .026, C(.03, .03, .03)), ["tern"] = Look(.012, .066, .022, null, 1.1), ["kite"] = new Bird { Head = C(.012, .10, .032), Ring = YELLOW, Cut = -.11, Fan = C(.002, -.074, .098, .30, .0125, .75), FanCol = C(.30, .125, .045), FanTip = C(.17, .075, .03) },
             ["hunt_sparrow"] = Look(.042, .022, .014, null, 1.1),
-            ["dove"] = Look(.025, .05, .024, C(.80, .36, .10)), ["ppz_body"] = Look(.030, .036, .0195, null, 1.2), ["bgv_body"] = Look(0, 0, .024, null, .8, C(.62, .30, .76), false, C(.024, .021, .048)), ["ggl_duckling"] = Look(.045, .022, .016, null, 1.1), ["hk_body"] = Look(.022, .08, .032, AMBER, 1, C(.82, .10, .56)),
+            ["dove"] = Look(.025, .05, .024, C(.80, .36, .10)), ["ppz_body"] = Look(.030, .036, .0195, null, 1.2), ["bgv_body"] = Look(0, 0, .024, null, .8, C(.62, .30, .76), false, C(.024, .021, .048)), ["ggl_duckling"] = Look(.045, .022, .016, null, 1.1),
             ["bittern_neck"] = Look(.14, 0, .029, YELLOW, .95, C(.80, .14, .58)), ["glh_head"] = Look(.09, .015, .029, C(.30, .24, .16), 1.1, C(.84, .06, .54), false, C(.029, .029, .037)), ["tt_male"] = new Bird { Head = C(.19, .11, .038), Way = C(.84, .10, .54), Body = C(.11, 0, .08, .068, .104), Cover = C(.055, .040, .032), Tip = C(.028, .020, .016), Mirror = C(.92, .92, .92), Front = .050, Back = -.115, Feet = C(.03, 0, .032), Leg = C(.12, .10, .09), Tail = 4, Cut = -.10, Strip = true, Shed = .06 }, ["rs_og_parrot"] = Look(.06, .012, .017, C(.92, .92, .88), 1.1),
             ["jcn_chick"] = Look(.145, .045, .024, null, 1.1, null, true), ["qla_body"] = Look(.006, .016, .008, null, 1.2, null, true), ["kms_body"] = Look(.074, .036, .016, C(.70, .10, .03), 1.1, null, true), ["shk_bird"] = Look(.016, .045, .019, null, 1, null, true, C(.017, .018, .020)),
             ["feeder_bird"] = new Bird { Head = C(.07, .035, .0235), Big = 1.1, Ring = C(.10, .09, .09), Body = C(.035, 0, .034, .0315, .0445), Cover = C(.40, .42, .46), Tip = C(.10, .10, .12), Front = .018, Back = -.048, Shed = .03 },
@@ -100,6 +100,11 @@ namespace TerraMir.Core
             ["msb_body"] = new Bird { X = true, Body = C(0, 0, .023, .0225, .0425), Cover = C(.27, .22, .15), Tip = C(.16, .125, .085), Front = .022, Back = -.052 },
             ["rks_body"] = new Bird { X = true, Off = C(.012, -.010), Body = C(0, 0, .025, .025, .050), Cover = C(.24, .17, .085), Tip = C(.02, .06, .30), Mirror = C(.02, .16, .60), Plain = true, Front = .028, Back = -.062 },
             ["ftn_body"] = new Bird { Head = C(.022, .075, .036), Way = C(.85, .16, .50), X = true, Off = C(.012, -.020, .012, -.075, .004, -.075), Body = C(0, 0, .031, .030, .065), Cover = C(.90, .90, .87), Tip = C(.80, .80, .78), Bars = C(5, .62, .012, .012, .012), Front = .036, Back = -.088, Fan = C(.004, -.050, .060, .22, .0095, -.10), FanCol = C(.90, .90, .87), FanTip = C(.86, .86, .83) },
+            // step U795: the large birds of the air
+            ["hk_body"] = new Bird { Head = C(.022, .08, .032), Ring = AMBER, Way = C(.82, .10, .56), Off = C(.034, .080, .026, .096, .020, .104, .012, .120, .004, -.140, .005, -.110, .005, -.155, .005, -.200), Beak = C(.016, .106, .032, .0100, .035, .034, .038), Patch = new[] { C(.66, .62, .28, 14, .80, .75, .66) }, Fan = C(.004, -.064, .142, .17, .0150, .04), FanCol = C(.17, .11, .065), FanTip = C(.10, .065, .04), Band = C(.80, .045, .03, .02) },
+            ["rs_egl_body"] = new Bird { Head = C(.018, .160, .031), Ring = AMBER, Off = C(0, 0, .015, .160, 0, .210, 0, -.170), Balls = new[] { C(0, .005, .0385, .0345, .135, .10, .05, .02), C(.010, .100, .0290, .0275, .060, .20, .105, .04), C(.018, .160, .031, .030, .040, .27, .14, .05) }, Beak = C(.014, .186, .050, .0140, .75, .43, .03), Fan = C(.002, -.095, .130, .30, .0190, -.10), FanCol = C(.11, .06, .035), FanTip = C(.045, .025, .02), Late = 1.2 },
+            ["swan_fly"] = new Bird { Head = C(.026, .335, .0215), Way = C(.80, .30, .52), Off = C(0, 0, .02, .22, .025, .340, .02, .390, 0, -.160), Balls = new[] { C(0, -.005, .0600, .0460, .150, .90, .89, .84), C(.006, .115, .0380, .0330, .115, .90, .89, .84), C(.012, .170, .0245, .0235, .110, .90, .89, .84), C(.020, .245, .0175, .0175, .120, .90, .89, .84), C(.026, .335, .0215, .0205, .036, .91, .90, .85) }, Beak = C(.023, .358, .056, .0125, .81, .25, .02), Fan = C(.002, -.125, .080, .36, .0170, -.12), FanCol = C(.88, .87, .82), FanTip = C(.86, .85, .80) },
+            ["pelican"] = new Bird { Off = C(.040, -.085, .040, -.170, .088, .020), Body = C(.030, 0, .085, .062, .160), Cover = C(.90, .88, .82), Tip = C(.045, .045, .045), Front = .090, Back = -.185, Fan = C(.045, -.125, .075, .34, .0170, -.10), FanCol = C(.84, .81, .73), FanTip = C(.82, .79, .71) },
             ["bat"] = new Bird { Head = C(.004, .006, .025), Half = C(.031, .028, .040), Way = C(.48, .36, .80), Big = 1.1, Shed = .05, Bat = true },
         };
         public static bool Is(string type) => THESE.ContainsKey(type);
@@ -133,7 +138,7 @@ namespace TerraMir.Core
             return true;
         }
 
-        static void Ball(Sculpt m, double[] at, double[] half, double[] c, int around, int rows)
+        internal static void Ball(Sculpt m, double[] at, double[] half, double[] c, int around, int rows)
         {
             int from = m.Count; for (int r = 0; r <= rows; r++) for (int k = 0; k < around; k++) { double u = Math.PI * r / rows, w = 2 * Math.PI * k / around, s = Math.Sin(u); double[] d = { s * Math.Cos(w), Math.Cos(u), s * Math.Sin(w) }; m.Corner(C(at[0] + d[0] * half[0], at[1] + d[1] * half[1], at[2] + d[2] * half[2]), C(d[0] / half[0], d[1] / half[1], d[2] / half[2]), c); }
             for (int r = 0; r < rows; r++) for (int k = 0; k < around; k++) { int a = from + r * around + k, b = from + r * around + (k + 1) % around; m.Face(a, b, a + around); m.Face(b, b + around, a + around); }
@@ -202,7 +207,7 @@ namespace TerraMir.Core
         }
 
         // one feather along these points, seen from both sides; way: across it
-        static void Feather(Sculpt m, IList<double[]> at, double[] way, double wide, double[] c, double[] tip, double blunt = .45, double late = 2, double[] band = null)
+        internal static void Feather(Sculpt m, IList<double[]> at, double[] way, double wide, double[] c, double[] tip, double blunt = .45, double late = 2, double[] band = null)
         {
             int n = at.Count; for (int up = 1; up >= -1; up -= 2)
             {
@@ -214,7 +219,7 @@ namespace TerraMir.Core
                 for (int k = 0; k + 1 < n; k++) for (int e = 0; e < 2; e++) { int a = from + k * 3 + e; m.Face(a, a + 1, a + 3); m.Face(a + 1, a + 4, a + 3); } m.Light(from, begin);
             }
         }
-        static List<double[]> Bow(double[] a, double[] b, double[] c, int n) { var r = new List<double[]>(); for (int k = 0; k <= n; k++) { double u = k / (double)n, p = (1 - u) * (1 - u), q = 2 * u * (1 - u), s = u * u; r.Add(C(a[0] * p + b[0] * q + c[0] * s, a[1] * p + b[1] * q + c[1] * s, a[2] * p + b[2] * q + c[2] * s)); } return r; }
+        internal static List<double[]> Bow(double[] a, double[] b, double[] c, int n) { var r = new List<double[]>(); for (int k = 0; k <= n; k++) { double u = k / (double)n, p = (1 - u) * (1 - u), q = 2 * u * (1 - u), s = u * u; r.Add(C(a[0] * p + b[0] * q + c[0] * s, a[1] * p + b[1] * q + c[1] * s, a[2] * p + b[2] * q + c[2] * s)); } return r; }
 
         // a fan of upright feathers that leans back
         static void Hen(Sculpt m, Bird b)

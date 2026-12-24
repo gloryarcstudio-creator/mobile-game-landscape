@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -24,7 +25,7 @@ namespace TerraMir.Tests
             Board(p, c, 0, .4, -.005, .005, -.05, .05, .5); Assert.IsTrue(Shape()); int n = pos.Count / 3; Assert.AreEqual(n * 3, nor.Count); Assert.AreEqual(n * 3, col.Count);
             double far = Enumerable.Range(0, n).Max(k => pos[k * 3]), near = Enumerable.Range(0, n).Min(k => pos[k * 3]); Assert.AreEqual(.4, far, 1e-6); Assert.AreEqual(0, near, 1e-6);
             double Wide(double a, double b) { var z = Enumerable.Range(0, n).Where(k => pos[k * 3] >= a && pos[k * 3] <= b).Select(k => pos[k * 3 + 2]).ToList(); return z.Max() - z.Min(); }
-            Assert.Greater(Wide(.1, .2), .1); Assert.Less(Wide(.399, .401), .03); Assert.Less(Enumerable.Range(0, n).Max(k => System.Math.Abs(pos[k * 3 + 1])), .06);
+            Assert.Greater(Wide(.1, .2), .1); Assert.Less(Wide(.399, .401), .03); Assert.Less(Enumerable.Range(0, n).Max(k => Math.Abs(pos[k * 3 + 1])), .06);
         }
 
         [Test]
@@ -36,7 +37,7 @@ namespace TerraMir.Tests
                 for (int t = 0; t < tri.Count; t += 3)
                 {
                     int i = tri[t] * 3, j = tri[t + 1] * 3, q = tri[t + 2] * 3; var u = new double[3]; var v = new double[3]; for (int x = 0; x < 3; x++) { u[x] = pos[j + x] - pos[i + x]; v[x] = pos[q + x] - pos[i + x]; }
-                    var f = new[] { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] }; double size = System.Math.Sqrt(f.Sum(x => x * x)), dot = 0; if (size < 1e-8) continue; for (int x = 0; x < 3; x++) dot += f[x] / size * (nor[i + x] + nor[j + x] + nor[q + x]) / 3;
+                    var f = new[] { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] }; double size = Math.Sqrt(f.Sum(x => x * x)), dot = 0; if (size < 1e-8) continue; for (int x = 0; x < 3; x++) dot += f[x] / size * (nor[i + x] + nor[j + x] + nor[q + x]) / 3;
                     Assert.Greater(dot, .2, (turned ? "z" : "x") + side + " " + t);
                 }
             }
@@ -46,13 +47,25 @@ namespace TerraMir.Tests
         public void TwoWingsLeaveRoomForTheBodyAndKeepTheirColours()
         {
             Board(p, c, .05, .25, -.004, .004, -.03, .03, .9); Board(p, c, .25, .35, -.004, .004, -.03, .03, .1); Board(p, c, -.25, -.05, -.004, .004, -.03, .03, .9); Board(p, c, -.35, -.25, -.004, .004, -.03, .03, .1); Assert.IsTrue(Shape());
-            for (int k = 0; k < pos.Count / 3; k++) { double x = System.Math.Abs(pos[k * 3]); Assert.GreaterOrEqual(x, .05 - 1e-6); if (x < .22) Assert.Greater(col[k * 3], .6); if (x > .28) Assert.Less(col[k * 3], .2); }
+            for (int k = 0; k < pos.Count / 3; k++) { double x = Math.Abs(pos[k * 3]); Assert.GreaterOrEqual(x, .05 - 1e-6); if (x < .22) Assert.Greater(col[k * 3], .6); if (x > .28) Assert.Less(col[k * 3], .2); }
         }
 
         [Test]
         public void AFoldedWingAndAShortOneStayAsTheyAre()
         {
             Board(p, c, -.008, .008, -.07, 0, -.06, .06, .5); Assert.IsFalse(Shape()); Clean(); Board(p, c, 0, .014, -.0006, .0006, -.003, .003, .5); Assert.IsFalse(Shape());       // (since step U764 a wing of .05 is shaped too: LeafletsTests)
+        }
+
+        [Test]
+        public void ALargeWingHasFeathersThatStandApartAtItsTip()
+        {
+            Board(p, c, 0, .4, -.005, .005, -.05, .05, .5); Assert.IsTrue(Shape()); int large = tri.Count; bool Over(double x, double z)     // step U795: is there anything of the wing over this place
+            {
+                for (int t = 0; t < tri.Count; t += 3) { double X(int k) => pos[tri[t + k] * 3] - x; double Z(int k) => pos[tri[t + k] * 3 + 2] - z; double a = X(0) * Z(1) - X(1) * Z(0), b = X(1) * Z(2) - X(2) * Z(1), d = X(2) * Z(0) - X(0) * Z(2); if (a > 0 && b > 0 && d > 0 || a < 0 && b < 0 && d < 0) return true; } return false;
+            }
+            for (double x = .03; x < .30; x += .01) for (double z = -.03; z < .02; z += .01) Assert.IsTrue(Over(x + .0003, z + .0002), "no gap at " + x + " " + z);
+            int most = 0; for (double low = -.10; low < 0; low += .004) { int turns = 0; bool was = false; for (double x = .2; x < .4; x += .001) { bool now = Over(x, low + (x - .2) * .11); if (now != was) turns++; was = now; } most = Math.Max(most, turns); } Assert.GreaterOrEqual(most, 6, "at least three of them apart");
+            Clean(); Board(p, c, 0, .12, -.005, .005, -.02, .02, .5); Assert.IsTrue(Shape()); Assert.Less(tri.Count, large / 2, "a small one is one piece");
         }
 
         [Test]
@@ -63,7 +76,7 @@ namespace TerraMir.Tests
                 if (Plumage.Whole(b.Type)) { var w = new List<int>(); var body = new List<int>(); Plumage.Boards(b.Pos, w, body); Assert.GreaterOrEqual(w.Count, 72, b.Type); Assert.GreaterOrEqual(body.Count, 36, b.Type); Assert.AreEqual(b.N, w.Count + body.Count, b.Type); continue; }
                 if (!Plumage.Is(b.Type)) continue; Clean(); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
                 if (!Shape()) continue; shaped++; foreach (double v in pos) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in nor) Assert.IsFalse(double.IsNaN(v), b.Type);
-                for (int x = 0; x < 3; x += 2) { double lo = p.Where((_, k) => k % 3 == x).Min(), hi = p.Where((_, k) => k % 3 == x).Max(), size = System.Math.Max(hi - lo, .05); Assert.Greater(pos.Where((_, k) => k % 3 == x).Min(), lo - size * .6, b.Type); Assert.Less(pos.Where((_, k) => k % 3 == x).Max(), hi + size * .6, b.Type); }
+                for (int x = 0; x < 3; x += 2) { double lo = p.Where((_, k) => k % 3 == x).Min(), hi = p.Where((_, k) => k % 3 == x).Max(), size = Math.Max(hi - lo, .05); Assert.Greater(pos.Where((_, k) => k % 3 == x).Min(), lo - size * .6, b.Type); Assert.Less(pos.Where((_, k) => k % 3 == x).Max(), hi + size * .6, b.Type); }
             }
             Assert.Greater(shaped, 80);
         }

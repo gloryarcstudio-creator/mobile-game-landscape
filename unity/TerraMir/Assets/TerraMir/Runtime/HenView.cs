@@ -564,7 +564,7 @@ namespace TerraMir
                 else if (b.Type == "bee") beeMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "mushroom") mushMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "fly_agaric") amaMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "sky_bird") skyMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "sky_bird") { skyMesh = BuildingView.ToMesh(b, gamma); if (BuildingView.Soft && BuildingView.Living) rookMesh = Rook(gamma); }
                 else if (b.Type == "feeder_bird") fbMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "duckling") dlMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "dolphin") dlpMesh = BuildingView.ToMesh(b, gamma);
@@ -9505,12 +9505,38 @@ namespace TerraMir
             Draws.Instanced(fbMesh, 0, hareMat, fbM, n, fbProps, ShadowCastingMode.Off, true);
         }
 
+        // step U795: rooks with wings that beat (Core/Corvids)
+        bool flocked; Mesh rookMesh; readonly Mesh[] rookWing = new Mesh[4]; readonly Matrix4x4[][] rookM = { new Matrix4x4[SkyBirds.N], new Matrix4x4[SkyBirds.N], new Matrix4x4[SkyBirds.N], new Matrix4x4[SkyBirds.N], new Matrix4x4[SkyBirds.N] }; float rookRise; int rooksSeen = -1;
+        Mesh Rook(bool gamma)
+        {
+            flocked = true; Mesh Of(string name, System.Action<List<double>, List<double>, List<double>, List<int>> make) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); make(p, n, c, t); return BuildingView.Made(name, p, n, c, t, gamma); }
+            for (int k = 0; k < 2; k++) { int side = 1 - 2 * k; rookWing[k] = Of("sky_rook_arm", (p, n, c, t) => Corvids.Arm(side, p, n, c, t)); rookWing[k + 2] = Of("sky_rook_hand", (p, n, c, t) => Corvids.Hand(side, p, n, c, t)); } return Of("sky_rook", Corvids.Body);
+        }
+        void Flocks(SkyBirds birds)
+        {
+            double t = Time.time; birds.Update(t); if (birds.Hide >= 1) { rooksSeen = -1; return; } var cam = Camera.main; var eye = cam != null ? cam.transform.position : new Vector3(0, 99, 0);
+            float want = (float)(Corvids.Level(6.3, eye.y) - 6.3); rookRise = rooksSeen < 0 ? want : Mathf.MoveTowards(rookRise, want, Time.deltaTime * (2 + 2 * Mathf.Abs(want - rookRise))); rooksSeen = 1; int count = 0;
+            for (int i = 0; i < SkyBirds.N; i++)
+            {
+                var A = birds.At[i]; Corvids.Beat(t, i, out double arm, out double hand, out double lift); var at = LandView.ToWorld(A[0], A[1] + rookRise + lift, A[2]); float big = (float)(A[6] * Corvids.Shown((at - eye).magnitude)); if (big < .02f) continue;
+                var body = Matrix4x4.TRS(at, Quaternion.AngleAxis(-(float)Corvids.Way(t, i) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)(A[4] + .26) * Mathf.Rad2Deg, Vector3.forward), Vector3.one * big); rookM[0][count] = body;
+                for (int k = 0; k < 2; k++)
+                {
+                    int s = 1 - 2 * k; Matrix4x4 On(Matrix4x4 m, double[] p, double turn) => m * Matrix4x4.TRS(new Vector3((float)(s * p[0]), (float)p[1], -(float)p[2]), Quaternion.AngleAxis((float)(s * turn) * Mathf.Rad2Deg, Vector3.forward), Vector3.one);
+                    var inner = On(body, Corvids.SHOULDER, arm); rookM[1 + k][count] = inner; rookM[3 + k][count] = On(inner, Corvids.WRIST, hand);
+                }
+                count++;
+            }
+            if (count == 0) return; Draws.Instanced(rookMesh, 0, mat, rookM[0], count, null, ShadowCastingMode.On, true); for (int k = 0; k < 4; k++) Draws.Instanced(rookWing[k], 0, mat, rookM[1 + k], count, null, ShadowCastingMode.On, true);
+        }
+
         // updateBirds' drawing (dummy, XYZ with no x turn): turned about y and rolled about z (z mirrored: y turns the other way,
         // z stays), the wings' span beating; none drawn once the rain has hidden them; no shadows (they are high up)
         void Soar()
         {
             var birds = View.SkyBirds;
             if (birds == null || skyMesh == null) return;
+            if (flocked) { birds.Roost ??= () => Mathf.Clamp01((float)(EveningView.Eve - .35) / .4f); Flocks(birds); return; }
             birds.Update(Time.time);
             if (birds.Hide >= 1) return;
             for (int i = 0; i < SkyBirds.N; i++)

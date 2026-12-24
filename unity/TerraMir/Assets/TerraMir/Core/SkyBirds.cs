@@ -9,6 +9,7 @@ namespace TerraMir.Core
     {
         public const int N = 5;                  // BIRD_N
         public Func<double> RainK;               // weather.k while it rains, else 0
+        public Func<double> Roost;               // step U795: how far the evening has sent them to roost, or null
         public double Hide;                      // how far gone in the rain (0 to 1)
         public readonly double[][] At = new double[N][];   // each bird: where (x, y, z), the turn about y, the roll, the scale (x, y, z)
 
@@ -17,7 +18,7 @@ namespace TerraMir.Core
         // updateBirds(t)
         public void Update(double t)
         {
-            Hide = Math.Min(1, Math.Max(0, (RainK != null ? RainK() : 0) * 2));
+            Hide = Math.Min(1, Math.Max(0, (RainK != null ? RainK() : 0) * 2)); if (Roost != null) Hide = Math.Max(Hide, Math.Min(1, Roost()));
             double cx = 13 + Math.Sin(t * .021) * 9, cz = 12 + Math.Cos(t * .017) * 4;
             for (int k = 0; k < N; k++)
             {
