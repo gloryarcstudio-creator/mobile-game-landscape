@@ -50,7 +50,7 @@ namespace TerraMir.Core
         }
 
         // an open flower that looks along d
-        static void Bloom(Sculpt m, double[] at, double[] d, double size, int petals, double[] c, double[] throat, double cup, double turn)
+        internal static void Bloom(Sculpt m, double[] at, double[] d, double size, int petals, double[] c, double[] throat, double cup, double turn)
         {
             var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .95 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(d, side); double[] Out(double w, double far, double high) => C(at[0] + (side[0] * Math.Cos(w) + up[0] * Math.Sin(w)) * far + d[0] * high, at[1] + (side[1] * Math.Cos(w) + up[1] * Math.Sin(w)) * far + d[1] * high, at[2] + (side[2] * Math.Cos(w) + up[2] * Math.Sin(w)) * far + d[2] * high);
             for (int k = 0; k < petals; k++)

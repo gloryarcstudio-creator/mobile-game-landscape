@@ -1,0 +1,100 @@
+// Step U775: doors and windows of the page's plain buildings (bakery, workshops, mills, lighthouse, school …). There a door is one brown slab on the wall and a window one blue one, which close to the
+// island's own houses looks unfinished. Here every such slab is found by its look (thin, upright, on a wall; dark for a door, blue for a window) and gets joinery over it: a door its planks, battens,
+// frame and knob, a window its frame, bars and sill, and where the wall leaves room a box of flowers. A house with a door and no window at all gets windows where its walls are free. Nothing of the old
+// model is taken away. In the model's own space (y up).
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static class Joinery
+    {
+        // a slab on a wall: its thin axis (0 or 2), which way along it is out of doors, how light its wall is
+        public sealed class Slab { public Sculpt.Part Of; public bool Door, New; public int Thin; public double Out, Wall; public Sculpt.Part On; }
+        static double[] C(params double[] c) => c;
+        static readonly double[] WOOD = { .34, .17, .07 }, CREAM = { .80, .70, .52 }, BRASS = { .86, .55, .14 }, TROUGH = { .42, .20, .085 }, LEAF = { .10, .34, .05 }, GLASS = { .27, .53, .63 };
+        static readonly double[][] PETALS = { new[] { .90, .10, .12 }, new[] { .98, .62, .10 }, new[] { .93, .32, .58 }, new[] { .96, .92, .84 } };
+
+        public static List<Slab> Find(IReadOnlyList<float> p, IReadOnlyList<float> c)
+        {
+            var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false;
+            foreach (var q in parts)
+            {
+                if (q.Faces != 12) continue; int a = q.Half(0) < q.Half(2) ? 0 : 2, b = 2 - a; double thin = q.Half(a) * 2, w = q.Half(b) * 2, h = q.Half(1) * 2, most = Math.Max(q.Col[0], Math.Max(q.Col[1], q.Col[2]));
+                bool door = thin <= .075 && w >= .15 && w <= .42 && h >= .33 && h <= .62 && h > 1.2 * w && q.Lo[1] < .2 && most < .2 && !(q.Col[2] > 1.2 * q.Col[0] && q.Col[2] > q.Col[1]);
+                bool window = !door && thin <= .06 && w >= .11 && w <= .4 && h >= .13 && h <= .42 && h < 1.7 * w && h > .6 * w && q.Col[2] > 1.7 * q.Col[0] && q.Col[2] > 1.05 * q.Col[1] && q.Col[1] > 1.5 * q.Col[0];
+                if (!door && !window) continue; glass |= window;
+                // its wall: the largest part behind it
+                Sculpt.Part wall = null; double size = 0; foreach (var o in parts) { if (o == q || o.Half(a) < .1 || o.Lo[b] > q.Lo[b] + .01 || o.Hi[b] < q.Hi[b] - .01 || o.Hi[1] < q.Mid(1) + .2 * h || o.Lo[1] > q.Mid(1) - .2 * h) continue; double off = Math.Abs(q.Mid(a) - o.Mid(a)); if (off < .55 * o.Half(a) || off > o.Half(a) + .06) continue; double v = o.Half(0) * o.Half(1) * o.Half(2); if (v > size) { size = v; wall = o; } }
+                if (wall == null) continue; double to = Math.Sign(q.Mid(a) - wall.Mid(a)), front = to > 0 ? q.Hi[a] : q.Lo[a];
+                // one that has something on it already is left as it is
+                bool dressed = false; foreach (var o in parts) if (o != q && o != wall && o.Half(a) < .06 && (to > 0 ? o.Hi[a] - front : front - o.Lo[a]) > .002 && (to > 0 ? o.Lo[a] - front : front - o.Hi[a]) < .02 && Math.Abs(o.Mid(b) - q.Mid(b)) < .3 * w && Math.Abs(o.Mid(1) - q.Mid(1)) < .3 * h) dressed = true; if (dressed) continue;
+                r.Add(new Slab { Of = q, Door = door, Thin = a, Out = to, On = wall, Wall = (wall.Col[0] + wall.Col[1] + wall.Col[2]) / 3 });
+            }
+            if (!glass) Lit(parts, r); return r;
+        }
+
+        // the windows of a house that has none: beside its door, and in the middle of its side walls
+        static void Lit(List<Sculpt.Part> parts, List<Slab> r)
+        {
+            if (r.Count != 1 || !r[0].Door || r[0].On.Faces != 12) return; var d = r[0]; var wall = d.On; double high = .2, wide = .2, y = d.Of.Hi[1] - high / 2; int a = d.Thin, b = 2 - a;
+            void Try(int thin, double way, double u, double w)
+            {
+                int along = 2 - thin; double face = way > 0 ? wall.Hi[thin] : wall.Lo[thin], air = .05; if (u - w / 2 - air < wall.Lo[along] || u + w / 2 + air > wall.Hi[along] || y + high / 2 + .03 > wall.Hi[1]) return; var s = new Sculpt.Part(); s.Lo[along] = u - w / 2; s.Hi[along] = u + w / 2; s.Lo[1] = y - high / 2; s.Hi[1] = y + high / 2; s.Lo[thin] = face - .02; s.Hi[thin] = face + .02;
+                foreach (var o in parts) if (o != wall && o.Hi[along] > s.Lo[along] - air && o.Lo[along] < s.Hi[along] + air && o.Hi[1] > s.Lo[1] - .09 && o.Lo[1] < s.Hi[1] + .03 && o.Hi[thin] > face + (way > 0 ? .004 : -.13) && o.Lo[thin] < face + (way > 0 ? .13 : -.004)) return;
+                r.Add(new Slab { Of = s, New = true, Thin = thin, Out = way, On = wall, Wall = d.Wall });
+            }
+            double left = d.Of.Lo[b] - wall.Lo[b], right = wall.Hi[b] - d.Of.Hi[b]; if (left > .3) Try(a, d.Out, wall.Lo[b] + left / 2, Math.Min(wide, left - .14)); if (right > .3) Try(a, d.Out, wall.Hi[b] - right / 2, Math.Min(wide, right - .14)); Try(b, 1, wall.Mid(a), wide + .04); Try(b, -1, wall.Mid(a), wide + .04);
+        }
+
+        // what is laid over the model; false: it has neither door nor window
+        public static bool Make(IReadOnlyList<float> p, IReadOnlyList<float> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var all = Find(p, c); var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var s in all) { seed++; if (s.Door) Door(m, s); else Window(m, s, seed); } return all.Count > 0;
+        }
+
+        // where the light of a lit pane stands, just before the glass: x, y, z and the turn that makes it look out of doors
+        public static double[] Glow(Slab s) { var q = C(s.Of.Mid(0), s.Of.Mid(1), s.Of.Mid(2), s.Thin == 2 ? (s.Out > 0 ? 0 : Math.PI) : s.Out * Math.PI / 2); q[s.Thin] = (s.Out > 0 ? s.Of.Hi[s.Thin] : s.Of.Lo[s.Thin]) + s.Out * .007; return q; }
+
+        // a box on the slab's face: u along the wall, y up, from n0 to n1 out from the face; without its back
+        static void Box(Sculpt m, Slab s, double u0, double u1, double y0, double y1, double n0, double n1, double[] c, double light = 1)
+        {
+            int a = s.Thin, b = 2 - a; double face = s.Out > 0 ? s.Of.Hi[a] : s.Of.Lo[a]; double[] At(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = face + s.Out * n; return q; } double[] Way(double u, double y, double n) { var q = new double[3]; q[b] = u; q[1] = y; q[a] = s.Out * n; return q; }
+            void Side(double[] g, double l, params double[][] q) { int k = m.Count; foreach (var v in q) m.Corner(v, g, c, light * l); m.Face(k, k + 1, k + 2); m.Face(k, k + 2, k + 3); }
+            Side(Way(0, 0, 1), 1, At(u0, y0, n1), At(u1, y0, n1), At(u1, y1, n1), At(u0, y1, n1)); Side(Way(0, 1, 0), 1.08, At(u0, y1, n0), At(u1, y1, n0), At(u1, y1, n1), At(u0, y1, n1)); Side(Way(0, -1, 0), .7, At(u0, y0, n0), At(u1, y0, n0), At(u1, y0, n1), At(u0, y0, n1));
+            Side(Way(-1, 0, 0), .86, At(u0, y0, n0), At(u0, y1, n0), At(u0, y1, n1), At(u0, y0, n1)); Side(Way(1, 0, 0), .86, At(u1, y0, n0), At(u1, y1, n0), At(u1, y1, n1), At(u1, y0, n1));
+        }
+
+        static void Knob(Sculpt m, Slab s, double u, double y, double n, double r)
+        {
+            int a = s.Thin, b = 2 - a; double face = s.Out > 0 ? s.Of.Hi[a] : s.Of.Lo[a]; const int N = 8, UP = 4; int from = m.Count;
+            for (int k = 0; k <= UP; k++) for (int i = 0; i < N; i++) { double t = Math.PI * (.08 + .84 * k / UP), w = 2 * Math.PI * i / N; var g = new double[3]; g[b] = Math.Sin(t) * Math.Cos(w); g[1] = Math.Sin(t) * Math.Sin(w); g[a] = Math.Cos(t); var q = new double[3]; q[b] = u + g[b] * r; q[1] = y + g[1] * r; q[a] = face + s.Out * n + g[a] * r; m.Corner(q, g, BRASS, .8 + .35 * g[1]); }
+            for (int k = 0; k < UP; k++) for (int i = 0; i < N; i++) { int x = from + k * N + i, z = from + k * N + (i + 1) % N; m.Face(x, z, x + N); m.Face(z, z + N, x + N); } for (int k = 1; k + 1 < N; k++) { m.Face(from, from + k, from + k + 1); int e = from + UP * N; m.Face(e, e + k, e + k + 1); }
+        }
+
+        static void Door(Sculpt m, Slab s)
+        {
+            int b = 2 - s.Thin; double x0 = s.Of.Lo[b], x1 = s.Of.Hi[b], y0 = s.Of.Lo[1], y1 = s.Of.Hi[1], w = x1 - x0, h = y1 - y0, back = -Math.Min(.05, s.Of.Half(s.Thin) * 2); var trim = s.Wall > .33 ? WOOD : CREAM; bool two = w > .31; var c = C(Math.Min(.8, s.Of.Col[0] * 1.9 + .02), Math.Min(.8, s.Of.Col[1] * 1.9 + .01), Math.Min(.8, s.Of.Col[2] * 1.9));
+            int n = Math.Max(3, (int)Math.Round(w / .052)); if (two && (n & 1) == 1) n++; double each = w / n; for (int k = 0; k < n; k++) Box(m, s, x0 + each * k + .003, x0 + each * (k + 1) - .003, y0 + .006, y1 - .003, 0, .007, c, .86 + .26 * Sculpt.Dice(k, n + 3));
+            foreach (double t in new[] { .16, .76 }) { if (two) { double mid = (x0 + x1) / 2; Box(m, s, x0 + .014, mid - .008, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); Box(m, s, mid + .008, x1 - .014, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); } else Box(m, s, x0 + .014, x1 - .014, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); }
+            Box(m, s, x0 - .032, x0 + .004, y0, y1 + .004, back, .017, trim); Box(m, s, x1 - .004, x1 + .032, y0, y1 + .004, back, .017, trim); Box(m, s, x0 - .046, x1 + .046, y1 + .002, y1 + .042, back, .026, trim, 1.05);
+            double at = y0 + h * .47; if (two) { Knob(m, s, (x0 + x1) / 2 - .032, at, .02, .013); Knob(m, s, (x0 + x1) / 2 + .032, at, .02, .013); } else Knob(m, s, x1 - .034, at, .02, .014);
+        }
+
+        static void Window(Sculpt m, Slab s, int seed)
+        {
+            int a = s.Thin, b = 2 - a; double x0 = s.Of.Lo[b], x1 = s.Of.Hi[b], y0 = s.Of.Lo[1], y1 = s.Of.Hi[1], w = x1 - x0, h = y1 - y0, back = -Math.Min(.05, s.Of.Half(a) * 2), t = Math.Min(.026, .14 * w); var trim = s.Wall > .33 ? WOOD : CREAM; if (s.New) Box(m, s, x0, x1, y0, y1, back, 0, GLASS);
+            Box(m, s, x0 - t * .6, x0 + t * .4, y0, y1, back, .014, trim); Box(m, s, x1 - t * .4, x1 + t * .6, y0, y1, back, .014, trim); Box(m, s, x0 - t * .9, x1 + t * .9, y1 - t * .3, y1 + t, back, .019, trim, 1.05);
+            double mid = (x0 + x1) / 2; Box(m, s, mid - .007, mid + .007, y0, y1, 0, .008, trim, .95); if (h > .16) Box(m, s, x0, x1, y0 + h * .56, y0 + h * .56 + .013, 0, .007, trim, .95);
+            Box(m, s, x0 - .032, x1 + .032, y0 - .018, y0 + .006, back, .04, trim, 1.05); if (y0 < .32 || w < .15) return;
+            // the flowers under it
+            Box(m, s, x0 - .012, x1 + .012, y0 - .066, y0 - .019, 0, .058, TROUGH); double face = s.Out > 0 ? s.Of.Hi[a] : s.Of.Lo[a]; int n = (int)Math.Round(w / .024);
+            for (int k = 0; k < n; k++)
+            {
+                double u = x0 + w * (k + .5) / n, o = .030 + .022 * Sculpt.Dice(k, seed), lean = (Sculpt.Dice(k, seed + 2) - .5) * .9; double[] To(double du, double dy, double dn) { var q = new double[3]; q[b] = du; q[1] = dy; q[a] = s.Out * dn; return q; } var foot = To(u, y0 - .022, 0); foot[a] = face + s.Out * o;
+                for (int q = 0; q < 3; q++) Crowns.Blade(m, foot, Sculpt.Unit(To(lean + (q - 1) * .8, .55 + .3 * (q & 1), .55)), To(0, .7, .7), .042 + .014 * Sculpt.Dice(k + q, seed + 5), LEAF, .85 + .4 * Sculpt.Dice(k, q));
+                if ((k & 1) == 0) { var at = C(foot[0], foot[1] + .034 + .014 * Sculpt.Dice(k, seed + 7), foot[2]); at[a] += s.Out * .014; at[b] += lean * .02; Shrubs.Bloom(m, at, Sculpt.Unit(To(lean * .4, .75, .8)), .021, 5, PETALS[(k / 2 + seed) % PETALS.Length], C(.95, .75, .2), .3, k); }
+            }
+        }
+    }
+}

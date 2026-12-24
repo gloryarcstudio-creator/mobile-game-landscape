@@ -397,7 +397,7 @@ namespace TerraMir
                 if ((winT -= Time.deltaTime) <= 0)
                 {
                     winT = 1;
-                    if (eve.Own == null && dusk) { var houses = View.GetComponent<SiteView>(); if (houses != null) eve.Own = houses.Lamps; }
+                    if (eve.Own == null && dusk) { var houses = View.GetComponent<SiteView>(); if (houses != null) { eve.Own = houses.Lamps; eve.More = houses.Panes; } }
                     eve.Refresh(View.Sites, View.Land, View.Lands);
                     winM.Clear(); doorM.Clear();
                     for (int wi = 0; wi < eve.Windows.Count; wi++)

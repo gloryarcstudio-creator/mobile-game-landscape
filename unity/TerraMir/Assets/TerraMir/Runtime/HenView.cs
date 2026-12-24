@@ -1790,16 +1790,17 @@ namespace TerraMir
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
 
+        SheepShearing shearing; YardRoom room;   // step U775: the farm's animals stand beside each other
         void Update()
         {
             var hens = View.Hens;
             if (hens == null) return;
-            hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            int n = 0;
+            hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
+            int n = 0, own = 0;
             foreach (var h in hens.List)
             {
-                if (h.B == null || !h.Ok) continue;
-                hens.Pose(h, out double x, out double y, out double z);
+                own++; if (h.B == null || !h.Ok) continue;
+                hens.Pose(h, out double x, out double y, out double z); if (!h.Hk) room?.Of(own, ref x, ref y, ref z, .085);
                 // three.js rotation (peck .7, rot, shiver) in XYZ order; Unity's z is mirrored, so x and y turn the other way; a hen
                 // crouching from the hawk (step U521) shivers about z and is flattened
                 float shiver = h.Crouch ? Mathf.Sin(Time.time * 31 + (float)h.Ph) * .05f : 0;
@@ -9932,11 +9933,11 @@ namespace TerraMir
             var flock = View.Flock;
             if (flock == null || sheepMesh == null) return;
             flock.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            int n = 0, bare = 0; sceneMesh.TryGetValue("rs_sh_sheep", out var shorn);
+            int n = 0, bare = 0, own = 3000; if (shearing == null) foreach (var s in View.Scenes) if (s is SheepShearing sh) shearing = sh; sceneMesh.TryGetValue("rs_sh_sheep", out var shorn);
             foreach (var h in flock.List)
             {
-                if (h.B == null || !h.Ok) continue;
-                flock.Pose(h, out double x, out double y, out double z);
+                own++; if (h.B == null || !h.Ok) continue;
+                flock.Pose(h, out double x, out double y, out double z); room?.Of(own, ref x, ref y, ref z, .06 + .1 * Flock.Size(h), shearing?.Ewe == h);
                 var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
                 if (h.Shorn > 0 && shorn != null) shornM[bare++] = at; else sheepM[n++] = at;   // without its wool (step U655)
@@ -10027,7 +10028,7 @@ namespace TerraMir
             foreach (var h in tks.List)
             {
                 if (h.B == null || !h.Ok) continue;
-                tks.Pose(h, out double x, out double y, out double z);
+                tks.Pose(h, out double x, out double y, out double z); room?.Of(2000 + n, ref x, ref y, ref z, .13);
                 var at = LandView.ToWorld(x, y, z); var q = Turn(h.Pitch * .6, h.Rot);
                 float s = (float)Turkeys.SCALE, p = (float)h.Puff;
                 tkM[n] = Matrix4x4.TRS(at, q, new Vector3(s * p, s * p, s));
@@ -10057,7 +10058,7 @@ namespace TerraMir
             {
                 var h = roos.List[k];
                 if (h.B == null || !h.Ok || roos.Fighting != null && roos.Fighting(k)) continue;
-                roos.Pose(h, out double x, out double y, out double z);
+                roos.Pose(h, out double x, out double y, out double z); room?.Of(1000 + k, ref x, ref y, ref z, .1);
                 var q = Quaternion.AngleAxis(-(float)(h.Pitch * .6) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up);
                 var body = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Roosters.SCALE);
                 roM[r++] = body;
