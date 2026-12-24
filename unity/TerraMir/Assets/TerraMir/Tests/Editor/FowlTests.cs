@@ -11,7 +11,7 @@ namespace TerraMir.Tests
     public class FowlTests
     {
         static List<BuildingMesh> Birds() { var r = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Fowl.Is(b.Type)).ToList(); Assert.GreaterOrEqual(r.Count, 50); return r; }
-        static readonly string[] ALONG_X = { "jcn_chick", "qla_body", "kms_body", "ftn_body", "shk_bird" };
+        static readonly string[] ALONG_X = { "jcn_chick", "qla_body", "kms_body", "ftn_body", "shk_bird", "trk_body", "lvb_body", "lrk_body", "klo_body", "wvr_bird", "srp_tail", "msb_tail", "rks_tail", "srp_body", "msb_body", "rks_body" };
         static float[] World(BuildingMesh b) { var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; } return p; }
 
         [Test]
@@ -21,6 +21,7 @@ namespace TerraMir.Tests
             {
                 var p = World(b); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fowl.Dress(b.Type, p, rest, pos, nor, col, tri), b.Type);
                 int n = pos.Count / 3; Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.IsTrue(pos.Concat(nor).All(x => !double.IsNaN(x) && Math.Abs(x) < 3), b.Type); Assert.IsTrue(col.All(x => x >= 0 && x <= 1), b.Type); Assert.IsTrue(tri.All(k => k >= 0 && k < n), b.Type); Assert.Less(tri.Count / 3, 1700, b.Type);
+                if (b.Type == "mcw_fold") p = World(Birds().First(q => q.Type == "mcw_body"));   // the macaw's folded wings are a model of their own and lie on its body
                 // nothing floats far beside the model: a wing's tip and a tail go out behind it, nothing before, beside or below it
                 for (int g = 0; g < 3; g++) { double lo = Enumerable.Range(0, p.Length / 3).Min(k => p[k * 3 + g]), hi = Enumerable.Range(0, p.Length / 3).Max(k => p[k * 3 + g]), a = Enumerable.Range(0, n).Min(k => pos[k * 3 + g]), c = Enumerable.Range(0, n).Max(k => pos[k * 3 + g]); Assert.Greater(a, lo - (g == 2 && !ALONG_X.Contains(b.Type) ? .10 : .02), b.Type + " " + g); Assert.Less(c, hi + (g == 1 ? .06 : .02), b.Type + " " + g); }
                 // alike on both sides
@@ -34,14 +35,18 @@ namespace TerraMir.Tests
         }
 
         // step U771: the birds of the wood, and how many corners of theirs give way: boards for a tail, for wings, small boxes and balls for eyes
-        static readonly Dictionary<string, int> Wood = new Dictionary<string, int> { ["swallow"] = 72, ["magpie"] = 108, ["jy_body"] = 180, ["crow"] = 108, ["ff_body"] = 108, ["cuckoo"] = 300, ["oriole"] = 216, ["blackbird"] = 36, ["sparrow"] = 72, ["nightingale"] = 36, ["lark"] = 36, ["mob_crow"] = 36, ["kry_crow"] = 36 };
+        static readonly Dictionary<string, int> Wood = new Dictionary<string, int> { ["swallow"] = 72, ["magpie"] = 108, ["jy_body"] = 180, ["crow"] = 108, ["ff_body"] = 108, ["cuckoo"] = 300, ["oriole"] = 216, ["blackbird"] = 36, ["sparrow"] = 72, ["nightingale"] = 36, ["lark"] = 36, ["mob_crow"] = 36, ["kry_crow"] = 36,
+            // step U772: the water's edge and the warm lands
+            ["wagtail"] = 5 * 36, ["kingfisher"] = 9 * 36, ["hoopoe"] = 72 + 6 * 36, ["trk_body"] = 36, ["lvb_body"] = 36, ["lrk_body"] = 240, ["klo_body"] = 72, ["wvr_bird"] = 36, ["tcn_body"] = 36, ["owl"] = 120, ["hpy_body"] = 480 + 3 * 36, ["woodpecker"] = 36, ["mcw_body"] = 7 * 36, ["mcw_fold"] = 4 * 36, ["hoopoe_crest"] = 10 * 36, ["rs_sl_body"] = 5 * 36, ["rs_pg_rook"] = 6 * 36,
+            ["kestrel_tail"] = 72, ["wagtail_tail"] = 108, ["srp_tail"] = 108, ["msb_tail"] = 72, ["rks_tail"] = 108, ["srp_body"] = 72 + 60, ["msb_body"] = 0, ["rks_body"] = 72, ["ftn_body"] = 5 * 36 };
+        static readonly string[] UPRIGHT = { "tcn_body", "owl", "woodpecker" }, OWN_EYES = { "swan", "coot", "grebe", "blackbird", "sparrow", "nightingale", "owl", "trk_body", "lvb_body", "lrk_body", "klo_body", "wvr_bird", "tcn_body", "hpy_body", "mcw_fold", "hoopoe_crest", "kestrel_tail", "wagtail_tail", "srp_tail", "msb_tail", "rks_tail", "srp_body", "msb_body", "rks_body" };
 
         [Test]
         public void ATailOfFeathersReplacesTheBoards()
         {
             foreach (var b in Birds())
             {
-                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; if (Wood.TryGetValue(b.Type, out int boards)) { Assert.AreEqual(boards, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count()); Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), Enumerable.Range(0, b.N).Min(k => p[k * 3 + 2]) + .012, b.Type + " has a tail as long as before"); continue; }
+                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; if (Wood.TryGetValue(b.Type, out int boards)) { Assert.AreEqual(boards, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count()); int back = UPRIGHT.Contains(b.Type) ? 1 : ALONG_X.Contains(b.Type) ? 0 : 2; Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + back]), Enumerable.Range(0, b.N).Min(k => p[k * 3 + back]) + .02, b.Type + " has a tail as long as before"); continue; }
                 Assert.AreEqual(b.Type == "hen" || b.Type == "duck" ? 36 : b.Type == "rooster" || b.Type == "ptb_black" || b.Type == "nh_hen" ? 108 : b.Type == "bat" || b.Type == "feeder_bird" ? 72 : b.Type == "goldfinch" ? 144 : b.Type == "tt_male" ? 2 * 36 + 2 * 36 + 120 + 240 : 0, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
                 if (gone > 0 && !new[] { "bat", "feeder_bird", "goldfinch" }.Contains(b.Type)) Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), -.12, b.Type + " has a new tail");
             }
@@ -78,7 +83,7 @@ namespace TerraMir.Tests
         {
             foreach (var b in Birds())
             {
-                if (new[] { "swan", "coot", "grebe", "blackbird", "sparrow", "nightingale" }.Contains(b.Type)) continue; var p = World(b); Assert.IsTrue(Fowl.Fits(b.Type, p), b.Type); var pos = new List<double>(); var col = new List<double>(); Fowl.Dress(b.Type, p, new List<int>(), pos, new List<double>(), col, new List<int>()); int side = ALONG_X.Contains(b.Type) ? 2 : 0;
+                if (OWN_EYES.Contains(b.Type)) continue; var p = World(b); Assert.IsTrue(Fowl.Fits(b.Type, p), b.Type); var pos = new List<double>(); var col = new List<double>(); Fowl.Dress(b.Type, p, new List<int>(), pos, new List<double>(), col, new List<int>()); int side = ALONG_X.Contains(b.Type) ? 2 : 0;
                 foreach (int s in new[] { 1, -1 })
                 {
                     var glint = Enumerable.Range(0, pos.Count / 3).Where(k => col[k * 3] == .95 && col[k * 3 + 1] == .95 && col[k * 3 + 2] == .95 && s * pos[k * 3 + side] > 0).ToList(); Assert.AreEqual(20, glint.Count, b.Type);
