@@ -25,7 +25,7 @@ namespace TerraMir
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); Distant.Forget(); }
 
         // the entries the mesh is drawn for that are not noted yet, or null
         static List<int> Wanted(Mesh mesh)
@@ -88,6 +88,25 @@ namespace TerraMir
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22, big = Mathf.Max(a, Mathf.Max(b, c)); if (big < 1e-8f) return false;
             return eye.Sees(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(big), shadow);
         }
+        // step U796: how many points long it is in the picture
+        static float Points(in Matrix4x4 m, in Vector3 mid, float round)
+        {
+            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22;
+            return (float)eye.Large(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(Mathf.Max(a, Mathf.Max(b, c)))) * Screen.height;
+        }
+        // these places, each with the copy of the mesh that is fine enough for it (Runtime/Distant); without props only
+        const int GROUPS = 8, WORTH = 800;                      // the model and its copies; so many triangles must be saved to be worth a call of their own
+        static readonly Matrix4x4[][] shelf = new Matrix4x4[GROUPS][]; static readonly int[] held = new int[GROUPS];
+        static void Sorted(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, in Vector3 mid, float round, ShadowCastingMode cast, bool receive)
+        {
+            float least = float.MaxValue; for (int i = 0; i < n; i++) least = Mathf.Min(least, Points(at[i], mid, round)); var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Graphics.DrawMeshInstanced(mesh, part, mat, at, n, null, cast, receive); return; }
+            for (int k = 0; k < GROUPS; k++) { held[k] = 0; if (shelf[k] == null) shelf[k] = new Matrix4x4[1023]; } for (int i = 0; i < n; i++) { int k = c.Real(Coarse.Level(Points(at[i], mid, round))) + 1; shelf[k][held[k]++] = at[i]; }
+            int fine = -1; for (int k = 0; k < GROUPS; k++)
+            {
+                if (held[k] == 0) continue; if (fine >= 0 && held[k] * (c.Triangles(fine - 1) - c.Triangles(k - 1)) < WORTH) { System.Array.Copy(shelf[k], 0, shelf[fine], held[fine], held[k]); held[fine] += held[k]; held[k] = 0; } else fine = k;
+            }
+            for (int k = 0; k < GROUPS; k++) if (held[k] > 0) Graphics.DrawMeshInstanced(c.At(k - 1), part, mat, shelf[k], held[k], null, cast, receive);
+        }
 
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
@@ -102,6 +121,8 @@ namespace TerraMir
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
                 if (props != null) { while (k < n && !Seen(at[k], mid, round, shadow)) k++; if (k == n) return; }      // its colours go by the places' order: all or none
                 else { for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i]; if (k == 0) return; if (k < n) { at = kept; n = k; } }
+                if (props == null) { Sorted(mesh, part, Of(mesh, mat), at, n, mid, round, cast, receive); return; }
+                float most = 0; for (int i = 0; i < n; i++) most = Mathf.Max(most, Points(at[i], mid, round)); Graphics.DrawMeshInstanced(Distant.Of(mesh, most), part, Of(mesh, mat), at, n, props, cast, receive); return;
             }
             Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, n, props, cast, receive);
         }
@@ -119,7 +140,7 @@ namespace TerraMir
             if (!all && mesh != null && props == null && at.Count <= kept.Length)
             {
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0; for (int i = 0; i < at.Count; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i];
-                if (k > 0) Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), kept, k, null, cast, receive); return;
+                if (k > 0) Sorted(mesh, part, Of(mesh, mat), kept, k, mid, round, cast, receive); return;
             }
             Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, props, cast, receive);
         }
@@ -136,7 +157,8 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
-            Graphics.DrawMesh(mesh, at, Of(mesh, mat), layer, cam, part, props, cast, receive);
+            if (looked != Time.frameCount) Aim(); var fit = mesh; if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
+            Graphics.DrawMesh(fit, at, Of(mesh, mat), layer, cam, part, props, cast, receive);
         }
     }
 }

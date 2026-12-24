@@ -484,7 +484,7 @@ namespace TerraMir
         {
             public int I0, J0, I1, J1;          // cells (I1, J1 exclusive)
             public Mesh Mesh;
-            public Vector3[] V; public Vector3[] Nrm; public Color[] Col; public Vector2[] Uv;
+            public Vector3[] V; public Vector3[] Nrm; public Color[] Col; public Vector2[] Uv; public int[] All;      // All: every triangle of the net
         }
 
         public static Vector3 ToWorld(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
@@ -1519,6 +1519,7 @@ namespace TerraMir
                     tris[t++] = v; tris[t++] = v + 1; tris[t++] = v + na;
                     tris[t++] = v + 1; tris[t++] = v + na + 1; tris[t++] = v + na;
                 }
+            ch.All = tris;
             ch.Mesh = new Mesh { name = $"Land {i0},{j0}" };
             ch.Mesh.indexFormat = IndexFormat.UInt16;
             ch.Mesh.MarkDynamic();
@@ -1547,6 +1548,21 @@ namespace TerraMir
                     ch.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], 1);
                     ch.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
                 }
+        }
+
+        // step U796 (Core/GroundNet): seen from high above, the flat parts of the ground are drawn with larger squares
+        GroundNet net; bool sparse; int oldA0 = 0, oldA1 = int.MaxValue / 2, oldB0 = 0, oldB1 = int.MaxValue / 2;      // what has changed since the net was looked at
+        void Thin()
+        {
+            var cam = Camera.main; if (cam == null || Land == null || Land.ArtRevision < 455) return; var album = AlbumView.Now; float half = cam.fieldOfView * .5f * Mathf.Deg2Rad, down = (float)System.Math.Asin(Mathf.Clamp(-cam.transform.forward.y, -1, 1)) + half, near = cam.transform.position.y / Mathf.Max(.1f, Mathf.Sin(Mathf.Min(down, Mathf.PI / 2)));
+            bool now = Distant.Works && !(album != null && album.Opens) && GroundNet.Far(Screen.height / (2 * Mathf.Tan(half) * Mathf.Max(1, near)) / LandSurface.S, sparse); if (now == sparse && !(now && oldA1 >= oldA0)) return; bool all = now != sparse; sparse = now; if (now && net == null) net = new GroundNet(Surface);
+            if (now && oldA1 >= oldA0) net.Look(oldA0, oldA1, oldB0, oldB1); int S = LandSurface.S; const int BY = GroundNet.BIG;
+            foreach (var ch in chunks)
+            {
+                if (!all && (ch.I1 * S + BY < oldA0 || ch.I0 * S - BY > oldA1 || ch.J1 * S + BY < oldB0 || ch.J0 * S - BY > oldB1)) continue;
+                var b = ch.Mesh.bounds; ch.Mesh.triangles = now ? net.Piece(ch.I0 * S, ch.J0 * S, (ch.I1 - ch.I0) * S + 1, (ch.J1 - ch.J0) * S + 1) : ch.All; ch.Mesh.bounds = b;
+            }
+            if (now) { oldA0 = oldB0 = int.MaxValue / 2; oldA1 = oldB1 = -1; }
         }
 
         // Goes up each time the drawn ground changes, so trees and bushes can settle on it again.
@@ -1589,7 +1605,7 @@ namespace TerraMir
         // After Surface.Rebuild: refresh the chunks that overlap the changed vertices.
         public void RefreshChanged()
         {
-            GroundVersion++; if (seaFloor != null) { seaFloor.Changed(); seaOld = true; }
+            GroundVersion++; oldA0 = Mathf.Min(oldA0, Surface.ChangedA0); oldA1 = Mathf.Max(oldA1, Surface.ChangedA1); oldB0 = Mathf.Min(oldB0, Surface.ChangedB0); oldB1 = Mathf.Max(oldB1, Surface.ChangedB1); if (seaFloor != null) { seaFloor.Changed(); seaOld = true; }
             int S = LandSurface.S;
             foreach (var ch in chunks)
             {
@@ -1603,7 +1619,7 @@ namespace TerraMir
         void MakeWater()
         {
             var m = new Mesh { name = "Sea" };
-            float y = (float)LandShape.WATER, pad = 60;
+            float y = (float)LandShape.WATER, pad = Land.ArtRevision >= 455 ? 170 : 60;      // from the farthest camera the sea of the page ended in the upper corners (step U796)
             m.vertices = new[] { new Vector3(-pad, y, pad), new Vector3(Land.W + pad, y, pad), new Vector3(-pad, y, -Land.H - pad), new Vector3(Land.W + pad, y, -Land.H - pad) };
             m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
             m.triangles = new[] { 0, 1, 2, 1, 3, 2 };
@@ -1634,7 +1650,7 @@ namespace TerraMir
                 if (garden == null) garden = GetComponent<HeadlandGarden>();
                 if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
             }
-            ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
+            Thin(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);

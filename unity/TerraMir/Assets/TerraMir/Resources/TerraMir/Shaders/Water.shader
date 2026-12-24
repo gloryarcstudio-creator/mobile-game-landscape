@@ -78,7 +78,10 @@ Shader "TerraMir/Water"
                 depth = lerp(depth, max(depth,under*.92), charted*(1.-reef)*smoothstep(.35,1.5,under));
                 // The shelf keeps its broad turquoise.
                 depth -= charted*.40*depth*smoothstep(.2,.8,depth)*exp(-.28*depth*depth);
-                float3 zones = tex2D(_Biomes,float2(wp.x,-wp.y)*_MapScale.xy).rgb;
+                float2 chart = float2(wp.x,-wp.y)*_MapScale.xy;
+                float3 zones = tex2D(_Biomes,chart).rgb;
+                // Step U796: the cold blue of the snow lands went on in straight beams beyond the map's edge; the open sea is one sea.
+                zones *= 1.-charted*smoothstep(0.,18.,length(max(abs(chart-.5)-.5,0.)/max(_MapScale.xy,1e-6)));
                 float detail=1.-smoothstep(.105,.66,length(fwidth(wp)));
                 float t=_Time.y;
                 float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)).rgb;
@@ -87,6 +90,8 @@ Shader "TerraMir/Water"
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
                 // A whale, a pile, a hull: a dark shape in the blue of the place, fainter the deeper it is; it used to shine like the shallows.
                 c.a=lerp(c.a, lerp(.30,_Deep.a,smoothstep(0.,.86,1.-exp(-thin/_DepthRange)))*smoothstep(0.,.019,thin), thing);
+                // Step U796: over the deep nothing shines through any more: the made bottom ends eight cells beyond the map, and its end was a straight line in the blue.
+                c.a=lerp(c.a,1.,charted*(1.-thing)*smoothstep(1.9,3.5,under));
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;

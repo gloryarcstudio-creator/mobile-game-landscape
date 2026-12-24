@@ -1,0 +1,58 @@
+// Step U796 (Core/Coarse): copies of the models with fewer triangles.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+
+namespace TerraMir.Tests
+{
+    public class CoarseTests
+    {
+        // a ball of so many rows, its corners shared; the upper half red, the lower green
+        static void Ball(int rows, out float[] pos, out float[] nor, out float[] col, out int[] tri)
+        {
+            int n = rows * 2; var p = new List<float>(); var c = new List<float>(); var t = new List<int>(); for (int r = 0; r <= rows; r++) for (int k = 0; k < n; k++) { double u = Math.PI * r / rows, w = 2 * Math.PI * k / n; p.Add((float)(Math.Sin(u) * Math.Cos(w))); p.Add((float)Math.Cos(u)); p.Add((float)(Math.Sin(u) * Math.Sin(w))); c.AddRange(r * 2 < rows ? new[] { 1f, 0, 0, 1 } : new[] { 0f, 1, 0, 1 }); }
+            for (int r = 0; r < rows; r++) for (int k = 0; k < n; k++) { int a = r * n + k, b = r * n + (k + 1) % n; if (r > 0) { t.Add(a); t.Add(b); t.Add(a + n); } if (r < rows - 1) { t.Add(b); t.Add(b + n); t.Add(a + n); } } pos = p.ToArray(); nor = p.ToArray(); col = c.ToArray(); tri = t.ToArray();
+        }
+
+        [Test]
+        public void ABallStaysABall()
+        {
+            Ball(40, out var p, out var n, out var c, out var t); double cell = .15; var o = Coarse.Make(p, n, c, null, new[] { t }, cell); Assert.AreEqual(1, o.Tri.Count); Assert.Less(o.Triangles, t.Length / 3 / 3); Assert.Greater(o.Triangles, 300); Assert.AreEqual(o.From.Count * 3, o.Pos.Count); Assert.AreEqual(o.From.Count * 3, o.Nor.Count); Assert.AreEqual(o.From.Count * 4, o.Col.Count);
+            for (int k = 0; k < o.From.Count; k++) { double x = o.Pos[k * 3], y = o.Pos[k * 3 + 1], z = o.Pos[k * 3 + 2]; Assert.AreEqual(1, Math.Sqrt(x * x + y * y + z * z), .03); Assert.Greater(x * o.Nor[k * 3] + y * o.Nor[k * 3 + 1] + z * o.Nor[k * 3 + 2], .85); }
+            // no gap: by their places every edge has a triangle on both sides, and every triangle is seen from outside
+            var place = new Dictionary<(float, float, float), int>(); int At(int k) { var q = (o.Pos[k * 3], o.Pos[k * 3 + 1], o.Pos[k * 3 + 2]); if (!place.TryGetValue(q, out int i)) place[q] = i = place.Count; return i; }
+            var edges = new HashSet<(int, int)>(); var l = o.Tri[0]; for (int k = 0; k < l.Count; k += 3) { int a = At(l[k]), b = At(l[k + 1]), d = At(l[k + 2]); Assert.IsTrue(a != b && b != d && a != d); edges.Add((a, b)); edges.Add((b, d)); edges.Add((d, a)); } foreach (var (a, b) in edges) Assert.IsTrue(edges.Contains((b, a)));
+        }
+
+        [Test]
+        public void ColoursDoNotRunIntoEachOther()
+        {
+            Ball(40, out var p, out var n, out var c, out var t); var o = Coarse.Make(p, n, c, null, new[] { t }, .3); for (int k = 0; k < o.From.Count; k++) { double r = o.Col[k * 4], g = o.Col[k * 4 + 1]; Assert.IsTrue(r > .99 && g < .01 || g > .99 && r < .01); } Assert.IsTrue(Enumerable.Range(0, o.From.Count).Any(k => o.Col[k * 4] > .5)); Assert.IsTrue(Enumerable.Range(0, o.From.Count).Any(k => o.Col[k * 4] < .5));
+        }
+
+        [Test]
+        public void PatchesOfThePictureStayApart()
+        {
+            // two roofs of one normal and colour that take their paint from different patches of the picture (the houses of the snow land were green once)
+            var p = new List<float>(); var n = new List<float>(); var mark = new List<int>(); var t = new List<int>(); for (int k = 0; k < 20; k++) for (int j = 0; j < 20; j++) { p.AddRange(new[] { k * .05f, 0f, j * .05f }); n.AddRange(new[] { 0f, 1, 0 }); mark.Add(Coarse.Mark(0, k < 10 ? .10 : .60, .4)); } for (int k = 0; k < 19; k++) for (int j = 0; j < 19; j++) if (k != 9) { int a = k * 20 + j; t.AddRange(new[] { a, a + 1, a + 20, a + 1, a + 21, a + 20 }); }
+            var o = Coarse.Make(p.ToArray(), n.ToArray(), null, mark.ToArray(), new[] { t.ToArray() }, .2); var l = o.Tri[0]; Assert.Greater(l.Count, 0); for (int k = 0; k < l.Count; k += 3) Assert.IsTrue(l.Skip(k).Take(3).Select(i => o.From[i] / 20 < 10).Distinct().Count() == 1, "a triangle has one paint");
+            Assert.AreNotEqual(Coarse.Mark(1, .1, .1), Coarse.Mark(2, .1, .1)); Assert.AreNotEqual(Coarse.Mark(1, .1, .1), Coarse.Mark(1, .1, .2)); Assert.AreEqual(Coarse.Mark(1, .101, .1), Coarse.Mark(1, .102, .1));
+        }
+
+        [Test]
+        public void ASheetKeepsBothSidesAndPartsStayParts()
+        {
+            var p = new List<float>(); var n = new List<float>(); var one = new List<int>(); var two = new List<int>(); for (int s = 0; s < 2; s++) for (int k = 0; k < 11; k++) for (int j = 0; j < 11; j++) { p.AddRange(new[] { k * .1f, 0f, j * .1f }); n.AddRange(new[] { 0f, 1 - 2 * s, 0 }); }
+            for (int k = 0; k < 10; k++) for (int j = 0; j < 10; j++) { int a = k * 11 + j; one.AddRange(new[] { a, a + 1, a + 11, a + 1, a + 12, a + 11 }); a += 121; two.AddRange(new[] { a, a + 11, a + 1, a + 1, a + 11, a + 12 }); }
+            var o = Coarse.Make(p.ToArray(), n.ToArray(), null, null, new[] { one.Concat(two).ToArray(), two.ToArray() }, .25); Assert.AreEqual(2, o.Tri.Count); Assert.AreEqual(o.Tri[0].Count, 2 * o.Tri[1].Count); Assert.Greater(o.Tri[1].Count, 0);
+        }
+
+        [Test]
+        public void TheSmallerTheCoarser()
+        {
+            Assert.AreEqual(-1, Coarse.Level(500)); Assert.AreEqual(Coarse.CELLS.Length - 1, Coarse.Level(4)); int was = 9; for (double p = 1; p < 400; p++) { int k = Coarse.Level(p); Assert.LessOrEqual(k, was); if (k >= 0) Assert.LessOrEqual(p / Coarse.CELLS[k], Coarse.POINTS, "a cube is hardly larger than two points"); was = k; }
+        }
+    }
+}
