@@ -252,6 +252,9 @@ namespace TerraMir
         readonly Matrix4x4[] rmrBM = new Matrix4x4[Remoras.N];   // step U385
         readonly Matrix4x4[] vrnLM = new Matrix4x4[4], vrnDM = new Matrix4x4[NileMonitor.ND];   // step U386
         readonly Matrix4x4[] pskBM = new Matrix4x4[Sanderlings.N], pskFM = new Matrix4x4[Sanderlings.NF], pskWM = new Matrix4x4[2 * Sanderlings.NF];   // step U387
+        LapView sdpLap, pskLap; readonly double[][] lapAt = Laps0();      // step U761: the lapping waves of the sandpipers and the sanderlings
+        static double[][] Laps0() { var r = new double[32][]; for (int k = 0; k < r.Length; k++) r[k] = new double[2]; return r; }
+        double Shore(double x, double z) => System.Math.Max(LandShape.WATER, View.Land.Underfoot(x, z));
         Material pskWaterMat;   // step U387: the sanderlings' sheet of water (0xc4ecee at .55, see-through)
         Material slfRingMat, slfDropMat;   // step U355: the sailfish's splash rings (0xf4fbff at .75, see-through) and drops (unlit)
         Material lumMat; readonly Matrix4x4[] lumWM = new Matrix4x4[GlowingSurf.NW], lumGM = new Matrix4x4[GlowingSurf.NG];   // step U359: the glowing surf's waves and glints
@@ -1728,6 +1731,7 @@ namespace TerraMir
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
             if (blob != null) { var rhc = Lin(ReefHeron.RING); rfhRingMat = new Material(blob) { enableInstancing = true }; rfhRingMat.SetVector(ColorId, new Vector4(rhc.r, rhc.g, rhc.b, .65f)); }   // step U381
+            sdpLap = LapView.For(View); pskLap = LapView.For(View);
             if (blob != null) { var pwc = Lin(Sanderlings.WATER_C); pskWaterMat = new Material(blob) { enableInstancing = true }; pskWaterMat.SetVector(ColorId, new Vector4(pwc.r, pwc.g, pwc.b, Sanderlings.WATER_A)); }   // step U387
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
@@ -2587,6 +2591,11 @@ namespace TerraMir
                 var w = sd.WingAt[k];
                 var q = Quaternion.AngleAxis(-(float)w[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)w[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)w[5] * Mathf.Rad2Deg, Vector3.forward);
                 Draws.One(sdpWingMesh, Matrix4x4.TRS(LandView.ToWorld(w[0], w[1], w[2]), q, new Vector3((float)w[6], (float)w[7], (float)w[7])), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            }
+            if (sdpLap != null)                                 // step U761
+            {
+                int n = Mathf.Min(sd.NFoam, lapAt.Length); if (n < 2) return; for (int k = 0; k < n; k++) { lapAt[k][0] = sd.FoamAt[k][0]; lapAt[k][1] = sd.FoamAt[k][2]; }
+                double turn = sd.FoamAt[0][3]; Draws.Seen(sdpFoamMesh, null, 0); sdpLap.Draw(lapAt, n, k => .17, -System.Math.Sin(turn), -System.Math.Cos(turn), Shore, (float)sd.FoamAt[0][4]); return;
             }
             if (sdpFoamMat == null) return;
             for (int k = 0; k < sd.NFoam; k++)
@@ -7712,6 +7721,11 @@ namespace TerraMir
             if (!ps.Shown) return;
             for (int k = 0; k < ps.NBird; k++) pskBM[k] = Aside(ps.BirdAt[k][0], ps.BirdAt[k][2]) * YzxTRS(ps.BirdAt[k]);
             if (ps.NBird > 0) Draws.Instanced(pskBirdMesh, 0, mat, pskBM, ps.NBird, null, ShadowCastingMode.Off, true);
+            if (pskLap != null)                                 // step U761
+            {
+                int n = Mathf.Min(ps.NFoam, lapAt.Length); if (n < 2) return; for (int k = 0; k < n; k++) { var f = ps.FoamAt[k]; lapAt[k][0] = f[0] + TerraMath.Wdx(f[0], f[2]); lapAt[k][1] = f[2] + TerraMath.Wdz(f[0], f[2]); }
+                pskLap.Draw(lapAt, n, k => { double a = -.7 + 1.4 * (k + .5) / n; return .12 + System.Math.Max(0, ps.D0(a) - ps.Edge(a)); }, ps.Wd[0], ps.Wd[1], Shore, Mathf.Clamp01((float)(ps.FoamAt[0][5] * System.Math.Min(1, ps.Fo * 1.4)))); return;
+            }
             for (int k = 0; k < ps.NFoam; k++)
             {
                 var f = ps.FoamAt[k];

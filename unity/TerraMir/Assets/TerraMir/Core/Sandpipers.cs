@@ -119,10 +119,11 @@ namespace TerraMir.Core
         {
             double bx = cx + ax * s, bz = cz + az * s; int c0 = CellAt(bx, bz);
             if (sites.WaterAt(c0) || land.Obj[c0] != 0 || land.Bld[c0] != 0 || land.BridgeAt[c0] != 0 || lands.Hidden(c0)) return null;
-            for (double d = -.3; d <= .9; d += .015)
+            bool beach = land.ArtRevision >= 455;                // step U761: there the sand runs on into the cells of the water, to where the ground does go under it
+            for (double d = -.3; d <= (beach ? 1.9 : .9); d += .015)
             {
                 double x = bx + wx * d, z = bz + wz * d; int q = CellAt(x, z);
-                if (sites.WaterAt(q) || land.StandY(x, z) < wl + .012) return d > -.25 ? new[] { x - wx * .012, z - wz * .012 } : null;
+                if (!beach && sites.WaterAt(q) || land.StandY(x, z) < wl + .012) return d > -.25 ? new[] { x - wx * .012, z - wz * .012 } : null;
                 if (land.Obj[q] != 0 || land.Bld[q] != 0 || land.BridgeAt[q] != 0) return null;
             }
             return null;
