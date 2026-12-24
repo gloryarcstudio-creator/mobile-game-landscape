@@ -1,4 +1,4 @@
-// The plain buildings of the U455 island (step U692): vertex colours times a tile of VillageSurfaces divided by its mean light, laid on by Core/Cladding.
+// The plain buildings of the U455 island (step U692): vertex colours times a tile of VillageCladding, laid on by Core/Cladding.
 // uv: the place on the picture in tiles; uv2: the tile's column and row, which stuff it is, 1 and as much more as the wind moves the corner (the farm's plants, step U741); the colour's alpha: how much of the picture is seen.
 Shader "TerraMir/Cladding"
 {
@@ -23,7 +23,7 @@ Shader "TerraMir/Cladding"
         }
         void surf(Input i, inout SurfaceOutput o)
         {
-            o.Albedo = i.color.rgb * cladLight(i.uv_MainTex, i.tile.xy, i.tile.z, i.color.a);
+            o.Albedo = i.color.rgb * cladLight(i.uv_MainTex, i.tile.xy, i.color.a);
             o.Alpha = 1; o.Gloss = 1;
         }
         ENDCG

@@ -30,7 +30,7 @@ Shader "TerraMir/Preview"
             {
                 float3 n = normalize(i.n + 1e-5);
                 float lit = .58 + .42 * abs(dot(n, normalize(float3(.45, .8, -.4))));
-                float3 seen = _Clad > .5 ? cladLight(i.uv, i.tile.xy, i.tile.z, i.color.a).xxx : tex2D(_MainTex, i.uv).rgb;
+                float3 seen = _Clad > .5 ? cladLight(i.uv, i.tile.xy, i.color.a).xxx : tex2D(_MainTex, i.uv).rgb;
                 return fixed4(seen * i.color.rgb * lit, 1);
             }
             ENDCG

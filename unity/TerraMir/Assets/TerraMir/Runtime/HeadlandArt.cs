@@ -11,6 +11,7 @@ namespace TerraMir
     {
         public readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
         public Material Surface { get; private set; }
+        public static Texture2D Woven { get; private set; }      // step U786: the tiles of Core/Cladding, closed on themselves
         public Material Stone { get; private set; }   // boulders and crags (step U750), null: they are drawn with Surface as the page's
 
         public Material Of(string key) => Stone != null && Boulders.Is(key) ? Stone : leaves != null && leafy.Contains(key) ? leaves : Surface;
@@ -40,7 +41,7 @@ namespace TerraMir
         {
             var bytes = Resources.Load<TextAsset>("TerraMir/village455");
             var shader = Shader.Find("TerraMir/Village");
-            var atlas = Resources.Load<Texture2D>("TerraMir/Textures/VillageSurfaces");
+            if (Woven == null) Woven = Resources.Load<Texture2D>("TerraMir/Textures/VillageCladding"); var atlas = Resources.Load<Texture2D>("TerraMir/Textures/VillageSurfaces");
             if (bytes == null || shader == null || atlas == null) { Debug.LogError("Terra Mir: отсутствуют материалы Синего пролива."); return; }
             Surface = new Material(shader) { mainTexture = atlas, enableInstancing = true };
             using (var rd = new BinaryReader(new MemoryStream(bytes.bytes)))

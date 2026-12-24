@@ -1,5 +1,5 @@
 // Step U692: what the plain buildings of the page are faced with on the U455 island: roof tiles, thatch, boards, plaster and stone from the picture that
-// the island's own houses use (VillageSurfaces, eight tiles across and four down). A face is judged by its colour, its slope and its size, and the
+// the island's own houses use, woven by unity/tools/textures/cladding.py so that each tile closes on itself (VillageCladding, step U786: four tiles across and down). A face is judged by its colour, its slope and its size, and the
 // picture is laid over it by its own place, so that the two triangles of a wall agree; the building keeps its colours (Cladding.shader multiplies them
 // by the picture divided by its mean).
 using System;
@@ -12,9 +12,9 @@ namespace TerraMir.Core
         public struct Stuff { public int Col, Row; public double Size, Strength; }   // its tile, how many cells the tile covers, how much of it is seen
         public static readonly Stuff[] STUFF =
         {
-            new Stuff { Col = 0, Row = 3, Size = 1, Strength = 0 }, new Stuff { Col = 2, Row = 0, Size = .62, Strength = .8 }, new Stuff { Col = 5, Row = 2, Size = 1.05, Strength = .62 }, new Stuff { Col = 1, Row = 2, Size = .95, Strength = .6 },
-            new Stuff { Col = 0, Row = 0, Size = .7, Strength = 1 }, new Stuff { Col = 1, Row = 1, Size = 1, Strength = 1 }, new Stuff { Col = 2, Row = 2, Size = .8, Strength = 1 }, new Stuff { Col = 7, Row = 1, Size = 1.1, Strength = .8 }, new Stuff { Col = 4, Row = 1, Size = .6, Strength = .6 },
-            new Stuff { Col = 3, Row = 0, Size = .9, Strength = .62 }, new Stuff { Col = 5, Row = 0, Size = 1.1, Strength = .7 },   // stone painted over, as a lighthouse is; linen
+            new Stuff { Col = 3, Row = 3, Size = 1, Strength = 0 }, new Stuff { Col = 0, Row = 0, Size = .556, Strength = .8 }, new Stuff { Col = 1, Row = 0, Size = .801, Strength = .62 }, new Stuff { Col = 2, Row = 0, Size = .725, Strength = .6 },
+            new Stuff { Col = 3, Row = 0, Size = .53, Strength = 1 }, new Stuff { Col = 0, Row = 1, Size = .69, Strength = 1 }, new Stuff { Col = 1, Row = 1, Size = .542, Strength = 1 }, new Stuff { Col = 2, Row = 1, Size = .732, Strength = .8 }, new Stuff { Col = 3, Row = 1, Size = .399, Strength = .6 },
+            new Stuff { Col = 0, Row = 2, Size = .687, Strength = .62 }, new Stuff { Col = 1, Row = 2, Size = .839, Strength = .7 },   // stone painted over, as a lighthouse is; linen
         };
 
         // r, g, b as painted (sRGB, 0..1); up: how far the face looks up, −1..1; wide, high: its size along and across; little: a decoration, whose green is a
@@ -34,7 +34,8 @@ namespace TerraMir.Core
 
         // the face of three points (x, y, z each, y up): what it is faced with, and where its corners lie on the picture, in tiles; uv: six numbers; fine:
         // how much smaller the thing is than a building (step U695: the decorations, .5), and the boards and stones of it with it
-        public static int Face(double[] p, double r, double g, double b, double[] uv, double fine = 1)
+        // given: what it is faced with, when that is known (step U786)
+        public static int Face(double[] p, double r, double g, double b, double[] uv, double fine = 1, int given = -1)
         {
             double ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.Sqrt(nx * nx + ny * ny + nz * nz);
             Array.Clear(uv, 0, 6); if (l < 1e-9) return NONE; nx /= l; ny /= l; nz /= l;
@@ -42,7 +43,7 @@ namespace TerraMir.Core
             double tx = nz, tz = -nx, t = Math.Sqrt(tx * tx + tz * tz); if (t < .3) { tx = 1; tz = 0; double q = nx * tx; tx -= q * nx; double ty0 = -q * ny; tz -= q * nz; t = Math.Sqrt(tx * tx + tz * tz + ty0 * ty0); }
             tx /= t; tz /= t; double cx = ny * tz, cy = nz * tx - nx * tz, cz = -ny * tx; if (cy < 0) { cx = -cx; cy = -cy; cz = -cz; }
             double u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (int k = 0; k < 3; k++) { double u = p[k * 3] * tx + p[k * 3 + 2] * tz, v = p[k * 3] * cx + p[k * 3 + 1] * cy + p[k * 3 + 2] * cz; uv[k * 2] = u; uv[k * 2 + 1] = v; u0 = Math.Min(u0, u); u1 = Math.Max(u1, u); v0 = Math.Min(v0, v); v1 = Math.Max(v1, v); }
-            int what = Of(r, g, b, ny, (u1 - u0) / fine, (v1 - v0) / fine, fine < 1); double size = STUFF[what].Size * fine; for (int k = 0; k < 6; k++) uv[k] = uv[k] / size + 8; return what;
+            int what = given >= 0 ? given : Of(r, g, b, ny, (u1 - u0) / fine, (v1 - v0) / fine, fine < 1); double size = STUFF[what].Size * fine; for (int k = 0; k < 6; k++) uv[k] = uv[k] / size + 8; return what;
         }
     }
 }

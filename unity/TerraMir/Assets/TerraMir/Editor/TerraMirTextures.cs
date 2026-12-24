@@ -8,7 +8,7 @@ namespace TerraMir.Setup
 {
     sealed class TerraMirTextures : AssetPostprocessor
     {
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         // step U735: the icons and the sign are written into the package as they are, the picture at the start is a sprite
         void Branded(TextureImporter t)
@@ -37,7 +37,7 @@ namespace TerraMir.Setup
                 living.textureCompression = TextureImporterCompression.CompressedHQ;
                 return;
             }
-            if (name.StartsWith("Headland") || name == "VillageSurfaces" || name == "VillageCanopy")
+            if (name.StartsWith("Headland") || name == "VillageSurfaces" || name == "VillageCladding" || name == "VillageCanopy")
             {
                 bool leaves = name == "HeadlandBough";
                 var painted = (TextureImporter)assetImporter;
@@ -46,12 +46,12 @@ namespace TerraMir.Setup
                 painted.mipmapEnabled = true;
                 painted.anisoLevel = leaves ? 2 : 8;
                 painted.filterMode = FilterMode.Trilinear;
-                painted.wrapMode = leaves || name == "VillageSurfaces" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                painted.wrapMode = leaves || name == "VillageSurfaces" || name == "VillageCladding" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 painted.alphaSource = leaves ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 painted.alphaIsTransparency = leaves;
                 painted.mipMapsPreserveCoverage = leaves;
                 if (leaves) painted.alphaTestReferenceValue = .4f;
-                painted.maxTextureSize = name == "VillageSurfaces" ? 4096 : 512;
+                painted.maxTextureSize = name == "VillageSurfaces" ? 4096 : name == "VillageCladding" ? 2048 : 512;
                 return;
             }
             if (name != "twig" && name != "leaf") return;

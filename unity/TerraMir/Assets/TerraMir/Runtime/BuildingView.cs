@@ -30,7 +30,7 @@ namespace TerraMir
             var art = View.GetComponent<HeadlandArt>();
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U692
-            if (clad != null) mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
+            if (clad != null) mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
             var all = new List<BuildingMesh>();
             foreach (var file in new[] { "buildings448", "harbour" })
             {

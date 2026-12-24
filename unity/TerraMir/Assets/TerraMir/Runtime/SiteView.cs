@@ -82,8 +82,8 @@ namespace TerraMir
             var clad = Shader.Find("TerraMir/Cladding");
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
-                mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
+                mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma); Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && kv.Key.StartsWith("bld_market")) Restock(kv.Value, kv.Key);
                 clads = true;
@@ -123,6 +123,15 @@ namespace TerraMir
             var moved = Hips.Straighten(m.name.Substring(m.name.LastIndexOf(' ') + 1), p); if (moved == null) return; var nr = m.normals; moved.Sort(); foreach (int k in moved) v[k] = new Vector3(p[k * 3], p[k * 3 + 1], -p[k * 3 + 2]);
             for (int t = 0; t + 2 < moved.Count; t += 3) { int a = moved[t]; var f = Vector3.Cross(v[a + 1] - v[a], v[a + 2] - v[a]).normalized; if (Vector3.Dot(f, nr[a]) < 0) f = -f; nr[a] = nr[a + 1] = nr[a + 2] = f; }
             m.vertices = v; m.normals = nr; m.RecalculateBounds();
+        }
+        // step U786 (Core/Masonry): the round walls of towers in narrow strips, at the end of the mesh; what they are faced with is known then
+        static Masonry Turn(Mesh m, bool gamma)
+        {
+            string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); if (!Masonry.Is(type)) return null; var v = m.vertices; if (m.triangles.Length != v.Length) return null; var c = m.colors; var nr = m.normals; var p = new float[v.Length * 3]; var paint = new float[v.Length * 3];
+            for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; var q = gamma ? c[k] : c[k].gamma; paint[k * 3] = q.r; paint[k * 3 + 1] = q.g; paint[k * 3 + 2] = q.b; } var wall = Masonry.Of(type, p, paint); if (wall == null) return null;
+            var v2 = new List<Vector3>(); var n2 = new List<Vector3>(); var c2 = new List<Color>(); var old = m.triangles; var tri = new List<int>(v.Length); for (int t = 0; t + 2 < v.Length; t += 3) if (!wall.Gone.Contains(t / 3)) for (int k = 0; k < 3; k++) { tri.Add(tri.Count / 3 * 3 + old[t + k] - t); v2.Add(v[t + k]); n2.Add(nr[t + k]); c2.Add(c[t + k]); }
+            for (int f = 0; f < wall.From.Count; f++) for (int k = 0; k < 3; k++) { int e = ((k == 0 ? 0 : 3 - k) + f * 3) * 3; v2.Add(LandView.ToWorld(wall.Pos[e], wall.Pos[e + 1], wall.Pos[e + 2])); n2.Add(LandView.ToWorld(wall.Nor[e], wall.Nor[e + 1], wall.Nor[e + 2])); tri.Add(tri.Count); c2.Add(c[wall.From[f] * 3]); }
+            m.Clear(); m.vertices = v2.ToArray(); m.normals = n2.ToArray(); m.colors = c2.ToArray(); m.triangles = tri.ToArray(); m.RecalculateBounds(); return wall;
         }
         internal static Bushes Plant(Mesh m) => Take(m, Crowns.Strip);
         internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
@@ -164,11 +173,12 @@ namespace TerraMir
 
         // step U692: the boards, tiles, plaster and stone of Core/Cladding over a mesh of single triangles
         static bool clads;                             // bridges, stairs and piers too
-        internal static void Clad(Mesh m, bool gamma, double fine = 1, bool roof = true)
+        internal static void Clad(Mesh m, bool gamma, double fine = 1, bool roof = true, Masonry wall = null)
         {
             var v = m.vertices; var c = m.colors; var uv = new Vector2[v.Length]; var on = new List<Vector4>(v.Length); var p = new double[9]; var at = new double[6];
-            for (int t = 0; t + 2 < v.Length; t += 3)
+            int own = wall == null ? 0 : v.Length - wall.From.Count * 3; for (int t = 0; t + 2 < v.Length; t += 3)
             {
+                if (wall != null && t >= own) { int f = (t - own) / 3; var q = Cladding.STUFF[wall.What[f]]; for (int k = 0; k < 3; k++) { int e = (k == 0 ? 0 : 3 - k) + f * 3; uv[t + k] = new Vector2((float)wall.Uv[e * 2], (float)wall.Uv[e * 2 + 1]); on.Add(new Vector4(q.Col, q.Row, wall.What[f], 1)); c[t + k].a = (float)q.Strength; } continue; }
                 for (int k = 0; k < 3; k++) { p[k * 3] = v[t + k].x; p[k * 3 + 1] = v[t + k].y; p[k * 3 + 2] = -v[t + k].z; }
                 var paint = gamma ? c[t] : c[t].gamma; int what = Cladding.Face(p, paint.r, paint.g, paint.b, at, fine); if (what == Cladding.TILES && !roof) what = Cladding.NONE; var s = Cladding.STUFF[what];
                 for (int k = 0; k < 3; k++) { uv[t + k] = new Vector2((float)at[k * 2], (float)at[k * 2 + 1]); on.Add(new Vector4(s.Col, s.Row, what, 1)); c[t + k].a = (float)s.Strength; }
@@ -557,7 +567,7 @@ namespace TerraMir
             Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
-            if (previewMat == null) { previewMat = Pictures.Paint(clads ? surface : null, true); previewPaint = Pictures.Paint(surface, false); }
+            if (previewMat == null) { previewMat = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); previewPaint = Pictures.Paint(surface, false); }
             return (mesh, painted.Contains(mesh) || kind == "@hall" ? previewPaint : previewMat);
         }
 
