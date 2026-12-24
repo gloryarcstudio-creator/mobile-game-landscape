@@ -12,7 +12,9 @@ namespace TerraMir.Core
         {
             ["rs_hrs_body"] = HorseBody, ["rs_hrs_head"] = HorseHead, ["rs_bis_body"] = BisonBody, ["rs_bis_head"] = BisonHead, ["rs_elk_body"] = MooseBody, ["rs_elk_head"] = MooseHead, ["swim_moose"] = MooseBody, ["swim_moose_head"] = MooseHead,
             ["cow"] = Cow, ["cow_tail"] = CowTail, ["sheep"] = Sheep, ["rs_sh_sheep"] = Shorn, ["deer"] = Deer, ["deer_antlers"] = DeerAntlers, ["bear"] = Bear, ["boar_sow"] = Boar, ["boar_pig"] = Piglet,
-            ["clf_body"] = Calf, ["clf_tail"] = CalfTail, ["der_body"] = StagBody, ["der_head"] = StagHead   // step U802, Core/Pasture
+            ["clf_body"] = Calf, ["clf_tail"] = CalfTail, ["der_body"] = StagBody, ["der_head"] = StagHead,
+            ["dog"] = Dog, ["dog_tail"] = DogTail, ["swim_dog"] = Hound, ["stick_dog"] = Hound, ["rs_sbk_dog"] = Hound, ["swim_dog_tail"] = HoundTail, ["stick_dog_tail"] = HoundTail, ["rs_sbk_tail"] = HoundTail, ["cat"] = Cat, ["cat_tail"] = CatTail, ["goatbody"] = Goat, ["goathead"] = GoatHead,
+            ["hare"] = Hare, ["rabbit0"] = m => Rabbit(m, .90, .89, .84), ["rabbit1"] = m => Rabbit(m, .32, .30, .26), ["rabbit2"] = m => Rabbit(m, .25, .14, .07), ["rabbit3"] = m => Rabbit(m, .69, .58, .43), ["fox"] = Fox, ["lsy_vixen"] = Fox, ["lsy_cub"] = FoxCub   // step U803, Core/Pets  // step U802, Core/Pasture
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
@@ -84,7 +86,7 @@ namespace TerraMir.Core
                 var o = C(root[0] * s, root[1], root[2]); var t = Sculpt.Unit(C(d[0] * s, d[1], d[2])); var f = C(g[0] * s, g[1], g[2]); double on = Rounding.Dot(f, t); f = Sculpt.Unit(C(f[0] - t[0] * on, f[1] - t[1] * on, f[2] - t[2] * on)); var side = Rounding.Cross(t, f); double[] w = { .55, 1, .86, .5, .04 };
                 for (int face = 0; face < 2; face++)
                 {
-                    int from = m.Count; double q = face == 0 ? 1 : -1; for (int k = 0; k < 5; k++) for (int e = -1; e <= 1; e++) { double u = k / 4.0, x = wide * w[k] * e, deep = (e == 0 ? -.38 : .12) * wide * w[k] - (face == 1 ? .10 * wide : 0); m.Corner(C(o[0] + t[0] * length * u + side[0] * x + f[0] * deep, o[1] + t[1] * length * u + side[1] * x + f[1] * deep, o[2] + t[2] * length * u + side[2] * x + f[2] * deep), C(f[0] * q - side[0] * e * .5 * q, f[1] * q - side[1] * e * .5 * q, f[2] * q - side[2] * e * .5 * q), face == 0 && e == 0 ? inner : c, face == 0 ? .92 : 1); }
+                    int from = m.Count; double q = face == 0 ? 1 : -1, sky = face == 0 ? 0 : .55; for (int k = 0; k < 5; k++) for (int e = -1; e <= 1; e++) { double u = k / 4.0, x = wide * w[k] * e, deep = (e == 0 ? -.38 : .12) * wide * w[k] - (face == 1 ? .10 * wide : 0); m.Corner(C(o[0] + t[0] * length * u + side[0] * x + f[0] * deep, o[1] + t[1] * length * u + side[1] * x + f[1] * deep, o[2] + t[2] * length * u + side[2] * x + f[2] * deep), C(f[0] * q - side[0] * e * .5 * q + t[0] * sky, f[1] * q - side[1] * e * .5 * q + Math.Abs(t[1]) * sky, f[2] * q - side[2] * e * .5 * q + t[2] * sky), face == 0 && e == 0 ? inner : c, face == 0 ? .92 : 1); }
                     for (int k = 0; k < 4; k++) for (int e = 0; e < 2; e++) { int a = from + k * 3 + e; m.Face(a, a + 1, a + 3); m.Face(a + 1, a + 4, a + 3); }
                 }
             }
