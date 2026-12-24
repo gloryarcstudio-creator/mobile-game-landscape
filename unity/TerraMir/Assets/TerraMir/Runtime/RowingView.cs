@@ -22,13 +22,13 @@ namespace TerraMir
             var json = Resources.Load<TextAsset>("TerraMir/meshes");
             var smooth = Shader.Find("TerraMir/Smooth");
             if (json == null || smooth == null) { Debug.LogError("TerraMir: meshes.json or the Smooth shader is missing"); enabled = false; return; }
-            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma; Mesh Boat(MeshData d) => (BuildingView.Soft ? BuildingView.Bloom(d.name, gamma) : null) ?? SiteView.Flat(d, gamma);   // step U782 (Core/Skiffs)
             foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
             {
-                if (d.name == "rw_oar") { oar = SiteView.Flat(d, gamma); continue; }
+                if (d.name == "rw_oar") { oar = Boat(d); continue; }
                 for (int k = 0; k < Rowing.N; k++)
                 {
-                    if (d.name == "rw_hull" + k) hull[k] = SiteView.Flat(d, gamma);
+                    if (d.name == "rw_hull" + k) hull[k] = Boat(d);
                     else if (d.name == "rw_rower" + k) rower[k] = SiteView.Flat(d, gamma);
                 }
             }

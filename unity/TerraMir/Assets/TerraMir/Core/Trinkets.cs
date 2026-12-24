@@ -11,7 +11,7 @@ namespace TerraMir.Core
         static double[] C(params double[] c) => c;
         static readonly double[] CREAM = { .92, .82, .62 }, RED = { .66, .07, .05 }, GOLD = { .92, .62, .16 }, IRON = { .05, .08, .10 }, SOIL = { .125, .062, .028 }, LEAF = { .11, .36, .07 }, DARK = { .035, .018, .010 }, WOOD = { .22, .12, .055 };
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_29", "dec_30", "dec_37", "dec_39", "dec_40", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_24", "dec_29", "dec_30", "dec_37", "dec_39", "dec_40", "dec_42", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -28,9 +28,11 @@ namespace TerraMir.Core
             {
                 case "dec_11": Lantern(m); break;
                 case "dec_21": Vase(m); break;
+                case "dec_24": RoseArch(m); break;
                 case "dec_29": Haystack(m); break;
                 case "dec_30": Skep(m); break;
                 case "dec_37": Vines(m); break;
+                case "dec_42": Nest(m); break;
                 case "dec_43": Ornaments.Put(m, s => Firs.Make("fir", false, s.Pos, s.Nor, s.Col, s.Tri), C(0, 0, 0), .365); break;
                 case "dec_44": Hammock(m); break;
                 case "dec_49": Letters(m); break;
@@ -59,7 +61,7 @@ namespace TerraMir.Core
                 case "dec_29": return q.Half(1) < .39;                                                        // all but the pole
                 case "dec_30": return q.Mid(1) > .24 || q.Mid(1) < .06;                                       // the stand stays
                 case "dec_37": return q.Faces == 12 && q.Half(1) < .01;
-                case "dec_43": return true;
+                case "dec_24": case "dec_42": case "dec_43": return true;
                 case "dec_44": return Math.Abs(q.Mid(0)) < .40;
                 case "dec_49": return q.Mid(1) > .5;
                 case "dec_55": return q.Faces == 40 || q.Half(2) > .15 && q.Half(0) < .02;                    // the wheel and the handles
@@ -127,6 +129,58 @@ namespace TerraMir.Core
             // small blue leaves on the white band
             for (int k = 0; k < 9; k++) { double w = 2 * Math.PI * k / 9, co = Math.Cos(w), si = Math.Sin(w); foreach (int s in new[] { -1, 1 }) Petal(m, C(co * .170, .205, si * .170), C(-si * s * .7, 1, co * s * .7), C(co, 0, si), .038, .008, 0, blue, blue, .5, 0, 2); }
             Ornaments.Hoop(m, C(0, .453, 0), .118, .134, C(.80, .58, .18), 18);
+        }
+
+        // step U782: an arch of two painted hoops with rungs between them, and a climbing rose up both its sides
+        static void RoseArch(Sculpt m)
+        {
+            const double FOOT = .60, R = .305; double[] paint = { .86, .78, .62 }, leaf = { .10, .36, .065 }; double all = 2 * FOOT + Math.PI * R;
+            // the way over the arch: 0 at the left foot, 1 at the right one; out: from the middle of the arch
+            double[] On(double q, double z, out double[] along, out double[] outer)
+            {
+                double d = q * all; if (d < FOOT) { along = C(0, 1, 0); outer = C(-1, 0, 0); return C(-R, d, z); } if (d > all - FOOT) { along = C(0, -1, 0); outer = C(1, 0, 0); return C(R, all - d, z); }
+                double w = Math.PI - (d - FOOT) / R; along = C(Math.Sin(w), -Math.Cos(w), 0); outer = C(Math.Cos(w), Math.Sin(w), 0); return C(Math.Cos(w) * R, FOOT + Math.Sin(w) * R, z);
+            }
+            const double DEEP = .062; foreach (int s in new[] { -1, 1 }) { var line = new double[15][]; var thick = new double[15]; for (int k = 0; k < 15; k++) { double q = k == 0 ? 0 : k == 14 ? 1 : (FOOT + (k - 1) / 12.0 * Math.PI * R) / all; line[k] = On(q, s * DEEP, out _, out _); thick[k] = .0105; } m.Stick(line, thick, paint, t => 1, 6); }
+            for (int k = 0; k < 15; k++) { double q = .04 + .92 * k / 14.0; Ornaments.Bar(m, On(q, -DEEP, out _, out _), On(q, DEEP, out _, out _), .0060, paint, 5); }
+            // two stems that wind about the rungs, leaves on both sides of them, thicker overhead
+            foreach (int s in new[] { 0, 1 }) { var line = new double[16][]; var thick = new double[16]; for (int k = 0; k < 16; k++) { double u = k / 15.0, q = .60 * u; var p = On(s == 0 ? q : 1 - q, .045 * Math.Sin(k * 1.35 + s), out _, out var o); double off = .016 * Math.Cos(k * 1.9 + s); line[k] = C(p[0] + o[0] * off, p[1] + o[1] * off, p[2]); thick[k] = .0095 * (1 - .6 * u); } m.Stick(line, thick, C(.20, .13, .05), t => .9 + .3 * t, 5); }
+            for (int k = 0; k < 330; k++)
+            {
+                double q = Sculpt.Dice(k, 301); if (Math.Abs(q - .5) > .28 && Sculpt.Dice(k, 302) < .42) continue; double w = 2 * Math.PI * Sculpt.Dice(k, 303); var p = On(q, 0, out var a, out var o); double co = Math.Cos(w), si = Math.Sin(w); var g = C(o[0] * co, o[1] * co, si); double far = .012 + .022 * Sculpt.Dice(k, 304), slip = 1.4 * (Sculpt.Dice(k, 305) - .5);
+                var foot = C(p[0] + g[0] * far, Math.Max(.03, p[1] + g[1] * far), p[2] + g[2] * (far + .045)); Crowns.Blade(m, foot, Sculpt.Unit(C(g[0] * .7 + a[0] * slip, g[1] * .7 + a[1] * slip - .25, g[2] * .7 + .001)), g, .056 + .026 * Sculpt.Dice(k, 306), leaf, .75 + .55 * Sculpt.Dice(k, 307));
+            }
+            double[][] rose = { C(.89, .25, .43), C(.98, .50, .20), C(.96, .52, .60), C(.74, .07, .12) };
+            for (int k = 0; k < 20; k++) { double q = .07 + .86 * (k + .6 * Sculpt.Dice(k, 311)) / 20; double w = (k & 1) * Math.PI + 1.15 * (Sculpt.Dice(k, 312) - .5) + (k % 3 == 0 ? .8 : -.5); var p = On(q, 0, out _, out var o); var g = Sculpt.Unit(C(o[0] * Math.Sin(w) * .8, o[1] * Math.Sin(w) * .8 + .1, Math.Cos(w))); Rose(m, C(p[0] + g[0] * .052, p[1] + g[1] * .052, p[2] + g[2] * .085), g, .031 + .010 * Sculpt.Dice(k, 313), rose[(int)(Sculpt.Dice(k, 314) * 3.99)]); }
+        }
+        // a full rose that looks along g: a cup, darker in its heart, and five outer petals
+        static void Rose(Sculpt m, double[] at, double[] g, double r, double[] c)
+        {
+            const int S = 8; var s = Sculpt.Unit(Rounding.Cross(g, Math.Abs(g[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var t = Rounding.Cross(s, g); double[] Way(double w) => C(s[0] * Math.Cos(w) + t[0] * Math.Sin(w), s[1] * Math.Cos(w) + t[1] * Math.Sin(w), s[2] * Math.Cos(w) + t[2] * Math.Sin(w)); double[] R = { .30, .74, .66, .40, .34 }, H = { -.40, .02, .50, .42, .56 }, L = { .70, .95, 1.10, .62, .95 }; int from = m.Count;
+            for (int u = 0; u < 5; u++) for (int k = 0; k < S; k++) { var d = Way(2 * Math.PI * (k + .5 * (u & 1)) / S); double up = u < 2 ? .1 : u == 3 ? 1.5 : .8; m.Corner(C(at[0] + (d[0] * R[u] + g[0] * H[u]) * r, at[1] + (d[1] * R[u] + g[1] * H[u]) * r, at[2] + (d[2] * R[u] + g[2] * H[u]) * r), C(d[0] + g[0] * up, d[1] + g[1] * up, d[2] + g[2] * up), c, L[u] * ((k & 1) == 0 ? 1.03 : .93)); }
+            for (int u = 0; u < 4; u++) for (int k = 0; k < S; k++) { int a = from + u * S + k, b = from + u * S + (k + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); } int mid = m.Corner(C(at[0] + g[0] * r * .50, at[1] + g[1] * r * .50, at[2] + g[2] * r * .50), g, c, .60); for (int k = 0; k < S; k++) m.Face(from + 4 * S + k, from + 4 * S + (k + 1) % S, mid);
+            for (int k = 0; k < 5; k++) { var d = Way(2 * Math.PI * k / 5 + .3); Crowns.Blade(m, C(at[0] - g[0] * r * .15, at[1] - g[1] * r * .15, at[2] - g[2] * r * .15), Sculpt.Unit(C(d[0] + g[0] * .28, d[1] + g[1] * .28, d[2] + g[2] * .28)), g, r * 1.35, c, .98 + .1 * (k & 1)); }
+        }
+
+        // step U782: the storks' nest: an old cart wheel on the pole, on it a heap of twigs laid round and round, soft with hay inside
+        static void Nest(Sculpt m)
+        {
+            m.Stick(new[] { C(0, -.02, 0), C(.006, .5, .004), C(-.004, .95, 0), C(0, 1.30, 0) }, new[] { .044, .039, .036, .034 }, WOOD, t => 1.15 + .35 * t, 8); for (int k = 0; k < 4; k++) { double w = Math.PI * k / 2 + .4, co = Math.Cos(w), si = Math.Sin(w); Ornaments.Bar(m, C(co * .02, 1.12, si * .02), C(co * .155, 1.262, si * .155), .0125, WOOD, 5); Ornaments.Bar(m, C(0, 1.268, 0), C(co * .172, 1.268, si * .172), .011, WOOD, 5); }
+            var ring = new List<double[]>(); var wide = new double[17]; for (int k = 0; k <= 16; k++) { double w = 2 * Math.PI * k / 16; ring.Add(C(Math.Cos(w) * .175, 1.268, Math.Sin(w) * .175)); wide[k] = .014; } m.Stick(ring, wide, WOOD, t => 1.5, 6);
+            double[] twig = { .30, .19, .10 }; Ornaments.Lathe(m, 0, 0, C(.150, 1.275, .205, 1.30, .232, 1.345, .226, 1.392, .190, 1.402, .165, 1.388, .10, 1.380, .001, 1.378), Lit(twig, .55), 14);
+            for (int k = 0; k < 150; k++)
+            {
+                double t = Sculpt.Dice(k, 401), w = 2 * Math.PI * Sculpt.Dice(k, 402), y = 1.282 + .135 * t, r = .168 + .075 * Math.Sin(Math.PI * Math.Min(1, .25 + t * .75)) + .014 * Sculpt.Dice(k, 403), l = .055 + .055 * Sculpt.Dice(k, 404), up = .55 * (Sculpt.Dice(k, 405) - .5), away = .50 * (Sculpt.Dice(k, 406) - .35), co = Math.Cos(w), si = Math.Sin(w); var d = Sculpt.Unit(C(-si + co * away, up, co + si * away));
+                Twig(m, C(co * r - d[0] * l, y - d[1] * l, si * r - d[2] * l), C(co * r + d[0] * l, y + d[1] * l, si * r + d[2] * l), .0062, twig, .70 + .75 * Sculpt.Dice(k, 407));
+            }
+            for (int k = 0; k < 34; k++) { double w = 2 * Math.PI * Sculpt.Dice(k, 411), r = .15 * Math.Sqrt(Sculpt.Dice(k, 412)), a = 6.3 * Sculpt.Dice(k, 413); Wisp(m, C(Math.Cos(w) * r, 1.388 + .008 * Sculpt.Dice(k, 414), Math.Sin(w) * r), C(Math.Cos(a), .10, Math.Sin(a)), C(0, 1, 0), .075, .008, HAY, .75 + .35 * Sculpt.Dice(k, 415)); }
+        }
+        // three narrow sides, open at the ends, thinner toward b
+        static void Twig(Sculpt m, double[] a, double[] b, double r, double[] c, double light)
+        {
+            var d = Sculpt.Unit(Sculpt.Less(b, a)); var s = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var u = Rounding.Cross(s, d); int from = m.Count;
+            for (int e = 0; e < 2; e++) for (int k = 0; k < 3; k++) { double w = 2 * Math.PI * k / 3 + .5, co = Math.Cos(w), si = Math.Sin(w), q = e == 0 ? r : r * .5; var g = C(s[0] * co + u[0] * si, s[1] * co + u[1] * si, s[2] * co + u[2] * si); var p = e == 0 ? a : b; m.Corner(C(p[0] + g[0] * q, p[1] + g[1] * q, p[2] + g[2] * q), g, c, light); }
+            for (int k = 0; k < 3; k++) { int n = (k + 1) % 3; m.Face(from + k, from + n, from + 3 + k); m.Face(from + n, from + 3 + n, from + 3 + k); }
         }
 
         // step U781: hay thrown up round a pole: broad below, combed down by the rake, a tuft where the pole comes out; before it were three balls
