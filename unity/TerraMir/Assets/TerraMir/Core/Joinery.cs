@@ -15,7 +15,10 @@ namespace TerraMir.Core
         static readonly double[] WOOD = { .34, .17, .07 }, CREAM = { .80, .70, .52 }, BRASS = { .86, .55, .14 }, TROUGH = { .42, .20, .085 }, LEAF = { .10, .34, .05 }, GLASS = { .27, .53, .63 };
         static readonly double[][] PETALS = { new[] { .90, .10, .12 }, new[] { .98, .62, .10 }, new[] { .93, .32, .58 }, new[] { .96, .92, .84 } };
 
-        public static List<Slab> Find(IReadOnlyList<float> p, IReadOnlyList<float> c)
+        static readonly string[] HUTS = { "bld_sawmill", "bld_sawmill2", "bld_tools" };      // houses that have not even a door (step U776)
+
+        // type: the mesh's name without its «Site»
+        public static List<Slab> Find(IReadOnlyList<float> p, IReadOnlyList<float> c, string type = null)
         {
             var parts = Sculpt.Split(p, c); var r = new List<Slab>(); bool glass = false;
             foreach (var q in parts)
@@ -31,11 +34,18 @@ namespace TerraMir.Core
                 bool dressed = false; foreach (var o in parts) if (o != q && o != wall && o.Half(a) < .06 && (to > 0 ? o.Hi[a] - front : front - o.Lo[a]) > .002 && (to > 0 ? o.Lo[a] - front : front - o.Hi[a]) < .02 && Math.Abs(o.Mid(b) - q.Mid(b)) < .3 * w && Math.Abs(o.Mid(1) - q.Mid(1)) < .3 * h) dressed = true; if (dressed) continue;
                 r.Add(new Slab { Of = q, Door = door, Thin = a, Out = to, On = wall, Wall = (wall.Col[0] + wall.Col[1] + wall.Col[2]) / 3 });
             }
+            if (type != null && Array.IndexOf(HUTS, type) >= 0 && r.Count == 0)
+            {
+                Sculpt.Part hut = null; foreach (var o in parts) if (o.Faces == 12 && o.Lo[1] < .05 && o.Half(1) >= .28 && (hut == null || o.Half(0) * o.Half(2) > hut.Half(0) * hut.Half(2))) hut = o; if (hut == null) return r;
+                // a door in the right side wall, windows where there is room
+                var d = new Sculpt.Part { }; double face = hut.Hi[0], mid = hut.Mid(2); d.Lo[0] = face - .03; d.Hi[0] = face + .025; d.Lo[1] = .03; d.Hi[1] = .43; d.Lo[2] = mid - .11; d.Hi[2] = mid + .11; d.Col[0] = .15; d.Col[1] = .07; d.Col[2] = .03;
+                r.Add(new Slab { Of = d, Door = true, New = true, Thin = 0, Out = 1, On = hut, Wall = (hut.Col[0] + hut.Col[1] + hut.Col[2]) / 3 }); Lit(parts, r, true); return r;
+            }
             if (!glass) Lit(parts, r); return r;
         }
 
         // the windows of a house that has none: beside its door, and in the middle of its side walls
-        static void Lit(List<Sculpt.Part> parts, List<Slab> r)
+        static void Lit(List<Sculpt.Part> parts, List<Slab> r, bool front = false)
         {
             if (r.Count != 1 || !r[0].Door || r[0].On.Faces != 12) return; var d = r[0]; var wall = d.On; double high = .2, wide = .2, y = d.Of.Hi[1] - high / 2; int a = d.Thin, b = 2 - a;
             void Try(int thin, double way, double u, double w)
@@ -44,17 +54,18 @@ namespace TerraMir.Core
                 foreach (var o in parts) if (o != wall && o.Hi[along] > s.Lo[along] - air && o.Lo[along] < s.Hi[along] + air && o.Hi[1] > s.Lo[1] - .09 && o.Lo[1] < s.Hi[1] + .03 && o.Hi[thin] > face + (way > 0 ? .004 : -.13) && o.Lo[thin] < face + (way > 0 ? .13 : -.004)) return;
                 r.Add(new Slab { Of = s, New = true, Thin = thin, Out = way, On = wall, Wall = d.Wall });
             }
+            if (front) { foreach (double u in new[] { .55, -.55, .25, -.25, 0 }) { int had = r.Count; Try(2, 1, wall.Mid(0) + u * wall.Half(0), wide + .04); if (r.Count > had) break; } Try(0, -1, wall.Mid(2), wide + .04); return; }
             double left = d.Of.Lo[b] - wall.Lo[b], right = wall.Hi[b] - d.Of.Hi[b]; if (left > .3) Try(a, d.Out, wall.Lo[b] + left / 2, Math.Min(wide, left - .14)); if (right > .3) Try(a, d.Out, wall.Hi[b] - right / 2, Math.Min(wide, right - .14)); Try(b, 1, wall.Mid(a), wide + .04); Try(b, -1, wall.Mid(a), wide + .04);
         }
 
         // what is laid over the model; false: it has neither door nor window
-        public static bool Make(IReadOnlyList<float> p, IReadOnlyList<float> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        public static bool Make(IReadOnlyList<float> p, IReadOnlyList<float> c, List<double> pos, List<double> nor, List<double> col, List<int> tri, string type = null)
         {
-            var all = Find(p, c); var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var s in all) { seed++; if (s.Door) Door(m, s); else Window(m, s, seed); } return all.Count > 0;
+            var all = Find(p, c, type); var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var s in all) { seed++; if (s.Door) Door(m, s); else Window(m, s, seed); } return all.Count > 0;
         }
 
-        // where the light of a lit pane stands, just before the glass: x, y, z and the turn that makes it look out of doors
-        public static double[] Glow(Slab s) { var q = C(s.Of.Mid(0), s.Of.Mid(1), s.Of.Mid(2), s.Thin == 2 ? (s.Out > 0 ? 0 : Math.PI) : s.Out * Math.PI / 2); q[s.Thin] = (s.Out > 0 ? s.Of.Hi[s.Thin] : s.Of.Lo[s.Thin]) + s.Out * .007; return q; }
+        // where the light of a lit pane stands, just before the glass: x, y, z, the turn that makes it look out of doors, how wide and how high it is
+        public static double[] Glow(Slab s) { var q = C(s.Of.Mid(0), s.Of.Mid(1), s.Of.Mid(2), s.Thin == 2 ? (s.Out > 0 ? 0 : Math.PI) : s.Out * Math.PI / 2, s.Of.Half(2 - s.Thin) * 2, s.Of.Half(1) * 2); q[s.Thin] = (s.Out > 0 ? s.Of.Hi[s.Thin] : s.Of.Lo[s.Thin]) + s.Out * .007; return q; }
 
         // a box on the slab's face: u along the wall, y up, from n0 to n1 out from the face; without its back
         static void Box(Sculpt m, Slab s, double u0, double u1, double y0, double y1, double n0, double n1, double[] c, double light = 1)
@@ -75,6 +86,7 @@ namespace TerraMir.Core
         static void Door(Sculpt m, Slab s)
         {
             int b = 2 - s.Thin; double x0 = s.Of.Lo[b], x1 = s.Of.Hi[b], y0 = s.Of.Lo[1], y1 = s.Of.Hi[1], w = x1 - x0, h = y1 - y0, back = -Math.Min(.05, s.Of.Half(s.Thin) * 2); var trim = s.Wall > .33 ? WOOD : CREAM; bool two = w > .31; var c = C(Math.Min(.8, s.Of.Col[0] * 1.9 + .02), Math.Min(.8, s.Of.Col[1] * 1.9 + .01), Math.Min(.8, s.Of.Col[2] * 1.9));
+            if (s.New) Box(m, s, x0, x1, y0, y1, back, 0, s.Of.Col);
             int n = Math.Max(3, (int)Math.Round(w / .052)); if (two && (n & 1) == 1) n++; double each = w / n; for (int k = 0; k < n; k++) Box(m, s, x0 + each * k + .003, x0 + each * (k + 1) - .003, y0 + .006, y1 - .003, 0, .007, c, .86 + .26 * Sculpt.Dice(k, n + 3));
             foreach (double t in new[] { .16, .76 }) { if (two) { double mid = (x0 + x1) / 2; Box(m, s, x0 + .014, mid - .008, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); Box(m, s, mid + .008, x1 - .014, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); } else Box(m, s, x0 + .014, x1 - .014, y0 + h * t, y0 + h * t + .034, .006, .015, c, .7); }
             Box(m, s, x0 - .032, x0 + .004, y0, y1 + .004, back, .017, trim); Box(m, s, x1 - .004, x1 + .032, y0, y1 + .004, back, .017, trim); Box(m, s, x0 - .046, x1 + .046, y1 + .002, y1 + .042, back, .026, trim, 1.05);

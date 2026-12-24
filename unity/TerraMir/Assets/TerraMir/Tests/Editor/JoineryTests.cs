@@ -49,6 +49,14 @@ namespace TerraMir.Tests
             }
         }
 
+        [TestCase("bld_sawmill")]
+        [TestCase("bld_sawmill2")]
+        [TestCase("bld_tools")]
+        public void AHutWithoutADoorGetsOneAndWindows(string type)
+        {
+            var (p, c) = All()[type]; var r = Joinery.Find(p, c, type); Assert.AreEqual(1, r.Count(q => q.Door)); Assert.Greater(r.Count(q => !q.Door), 0); Assert.IsTrue(r.All(q => q.New));
+        }
+
         [Test]
         public void ALitPaneStandsBeforeItsGlassAndLooksOut()
         {

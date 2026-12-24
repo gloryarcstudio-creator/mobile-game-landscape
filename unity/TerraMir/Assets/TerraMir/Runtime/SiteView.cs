@@ -83,7 +83,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var bushes = field == null ? Plant(m) : null; var joined = Fit(m); Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) Clad(blades, gamma);
                 clads = true;
             }
@@ -113,22 +113,24 @@ namespace TerraMir
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); }
-        internal static Bushes Plant(Mesh m)
+        internal static Bushes Plant(Mesh m) => Take(m, Crowns.Strip);
+        internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
+        static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
-            var rest = new List<int>(); var b = new Bushes(); if (!Crowns.Strip(m.name.Substring(m.name.LastIndexOf(' ') + 1), p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();
+            var rest = new List<int>(); var b = new Bushes(); if (!strip(m.name.Substring(m.name.LastIndexOf(' ') + 1), p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
             m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
         }
         // step U775 (Core/Joinery): the planks, frames and sills of its doors and windows
-        readonly Dictionary<string, List<double[]>> panes = new Dictionary<string, List<double[]>>();   // the windows that the page does not light in the evening
+        readonly Dictionary<string, List<double[]>> panes = new Dictionary<string, List<double[]>>();   // the windows as they are lit in the evening
         public List<double[]> Panes(Building b) => panes.TryGetValue(b.T, out var lit) ? lit : null;
         Bushes Fit(Mesh m)
         {
             var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
-            var b = new Bushes(); string type = m.name.Substring(m.name.LastIndexOf(' ') + 1); if (type.StartsWith("bld_")) type = type.Substring(4);
-            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c)) if (s.New || !s.Door && type == "museum") lit.Add(Joinery.Glow(s)); if (lit.Count > 0) panes[type] = lit;
-            return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri) ? b : null;
+            var b = new Bushes(); string full = m.name.Substring(m.name.LastIndexOf(' ') + 1), type = full.StartsWith("bld_") ? full.Substring(4) : full;
+            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); if (lit.Count > 0) panes[type.TrimEnd('2')] = lit;
+            return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full) ? b : null;
         }
         internal static void Leaf(Mesh m, Bushes b)
         {

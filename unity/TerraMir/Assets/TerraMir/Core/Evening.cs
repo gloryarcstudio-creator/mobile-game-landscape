@@ -106,7 +106,7 @@ namespace TerraMir.Core
         }
 
         public bool HasWindows(string key) => win.ContainsKey(key);
-        public Func<Building, List<double[]>> More;   // the panes that Core/Joinery has added to it: x, y, z in the building and which way they look (step U775); null: none
+        public Func<Building, List<double[]>> More;   // the panes that Core/Joinery has added to it: x, y, z in the building, which way they look, how wide and how high they are (step U775); null: none, and the page's own are lit
         public Func<Building, bool> Own;   // drawn with windows of its own that light up themselves (step U679), so none are laid over it; null: no building
 
         // the three colours that the panes of the island's own buildings have, and nothing else of them (village455.bytes): the windows, a front window, the hall's tower
@@ -145,15 +145,15 @@ namespace TerraMir.Core
             {
                 if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
                 string key = Key(b); var more = More?.Invoke(b);
-                if (more != null && Windows.Count + more.Count <= WIN_MAX)
+                if (more != null && more.Count > 0 && Windows.Count + more.Count <= WIN_MAX)
                 {
                     var at = Origin(land, b, out double turn); double tc = Math.Cos(turn), ts = Math.Sin(turn);
-                    foreach (var q in more) { Windows.Add(new[] { at[0] + q[0] * tc + q[2] * ts, at[1] + q[1], at[2] - q[0] * ts + q[2] * tc }); WinTurn.Add(turn + q[3]); }
+                    foreach (var q in more) { Windows.Add(new[] { at[0] + q[0] * tc + q[2] * ts, at[1] + q[1], at[2] - q[0] * ts + q[2] * tc, q[4], q[5] }); WinTurn.Add(turn + q[3]); }
                 }
                 if (!win.TryGetValue(key, out var w) || w.Length < 3) continue;
                 var m = Origin(land, b, out double ry);
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
-                for (int q = 0; q + 2 < w.Length && !(Own != null && Own(b)); q += 3)
+                for (int q = 0; q + 2 < w.Length && !(Own != null && Own(b)) && more == null; q += 3)
                 {
                     if (Windows.Count >= WIN_MAX) break;
                     Windows.Add(new[] { m[0] + w[q] * rc + w[q + 2] * rs, m[1] + w[q + 1], m[2] - w[q] * rs + w[q + 2] * rc });
