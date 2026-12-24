@@ -33,11 +33,12 @@ namespace TerraMir.Core
             double w = Sculpt.Dice(seed, 5) * 6.283; double[] t = { Math.Cos(w), .1, Math.Sin(w) }; double size = Math.Max(q.Half(0), q.Half(2)) * 1.5; for (int k = 0; k < 3; k++) { double v = w + k * 2.09; Blade(m, new[] { q.Mid(0), q.Mid(1), q.Mid(2) }, new[] { Math.Cos(v), .15, Math.Sin(v) }, new double[] { 0, 1, 0 }, size, q.Col, 1 + .25 * (k - 1)); }
         }
 
-        static void Clump(Sculpt m, Sculpt.Part q, int seed)
+        static void Clump(Sculpt m, Sculpt.Part q, int seed) => Clump(m, new[] { q.Mid(0), q.Mid(1), q.Mid(2) }, new[] { q.Half(0), q.Half(1), q.Half(2) }, q.Col, seed);
+        internal static void Clump(Sculpt m, double[] mid, double[] half, double[] c, int seed)
         {
-            double[] mid = { q.Mid(0), q.Mid(1), q.Mid(2) }, half = { q.Half(0), q.Half(1), q.Half(2) }; double wide = Math.Sqrt(half[0] * half[2]), leaf = Math.Max(.045, Math.Min(.085, wide * .42)) + .11 * Math.Max(0, wide - .3), flat = Math.Max(half[1], leaf * .45);
+            double wide = Math.Sqrt(half[0] * half[2]), leaf = Math.Max(.045, Math.Min(.085, wide * .42)) + .11 * Math.Max(0, wide - .3), flat = Math.Max(half[1], leaf * .45);
             // the heart
-            const int AROUND = 9, UP = 5; int from = m.Count; for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * u / UP, w = 2 * Math.PI * (k + u * .5) / AROUND; double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; double r = u == 0 || u == UP ? .9 : .86 + .08 * Sculpt.Dice(k + seed * 7, u); m.Corner(On(mid, half, d, r), Out(half, d), q.Col, .55 + .25 * (d[1] + 1) / 2); }
+            const int AROUND = 9, UP = 5; int from = m.Count; for (int u = 0; u <= UP; u++) for (int k = 0; k < AROUND; k++) { double a = Math.PI * u / UP, w = 2 * Math.PI * (k + u * .5) / AROUND; double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; double r = u == 0 || u == UP ? .9 : .86 + .08 * Sculpt.Dice(k + seed * 7, u); m.Corner(On(mid, half, d, r), Out(half, d), c, .55 + .25 * (d[1] + 1) / 2); }
             for (int u = 0; u < UP; u++) for (int k = 0; k < AROUND; k++) { int a = from + u * AROUND + k, b = from + u * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); }
             // the leaves, evenly spread, none right below
             double area = 4 * Math.PI * Math.Pow((Math.Pow(half[0] * flat, 1.6) + Math.Pow(half[2] * flat, 1.6) + Math.Pow(half[0] * half[2], 1.6)) / 3, 1 / 1.6); int n = (int)Math.Max(26, Math.Min(210, area / (leaf * leaf * .62)));
@@ -46,7 +47,7 @@ namespace TerraMir.Core
                 double y = 1 - (2 * k + 1.0) / n; if (y < -.62) break; double w = k * 2.39996 + seed, s = Math.Sqrt(1 - y * y); double[] d = { s * Math.Cos(w), y, s * Math.Sin(w) }, g = Out(half, d); double turn = Sculpt.Dice(k, seed) * 6.283;
                 double[] side = Sculpt.Unit(Rounding.Cross(g, Math.Abs(g[1]) < .95 ? new double[] { 0, 1, 0 } : new double[] { 1, 0, 0 })), down = Rounding.Cross(side, g); if (down[1] > 0) for (int i = 0; i < 3; i++) down[i] = -down[i];
                 var t = new double[3]; for (int i = 0; i < 3; i++) t[i] = side[i] * Math.Cos(turn) + down[i] * (.55 + .75 * Math.Sin(turn)) + g[i] * (.35 + .3 * Sculpt.Dice(k, seed + 9)); double light = (.78 + .42 * (y + 1) / 2) * (.82 + .4 * Sculpt.Dice(k + 3, seed + 1));
-                Blade(m, On(mid, half, d, .9), Sculpt.Unit(t), g, leaf * (.8 + .45 * Sculpt.Dice(k, seed + 4)), q.Col, light);
+                Blade(m, On(mid, half, d, .9), Sculpt.Unit(t), g, leaf * (.8 + .45 * Sculpt.Dice(k, seed + 4)), c, light);
             }
         }
 

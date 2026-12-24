@@ -10,18 +10,30 @@ namespace TerraMir.Core
         static readonly double[] WOOD = { .34, .17, .07 }, PALE = { .56, .36, .17 }, SKIN = { .86, .78, .60 }, ROPE = { .74, .56, .28 }, RED = { .66, .10, .05 }, TEAL = { .02, .36, .34 }, OCHRE = { .84, .48, .06 }, CHINA = { .86, .84, .78 }, BLUE = { .10, .24, .52 }, TEA = { .30, .10, .02 }, BRASS = { .74, .46, .10 }, FLAG = { .90, .20, .07 };
 
         // the second level of the court and of the ring toss: a pennant on either pole (it was one triangle, seen from one side only) and flowers in the tubs the poles stand in
-        static bool Poles(Sculpt m, Sculpt.Part q)
+        internal static bool Poles(Sculpt m, Sculpt.Part q)
         {
             if (q.Faces == 1 && Math.Abs(q.Half(1) - .1) < .01 && Math.Abs(q.Half(0) - .12) < .01)
             {
                 double x0 = q.Hi[0], y0 = q.Mid(1), z0 = q.Mid(2), way = x0 < 0 ? 0 : 2; double[] At(double u, double v) => C(x0 - .26 * u, y0 + (v - .5) * .2 * (1 - .92 * u) - .022 * u * u, z0 + .020 * Math.Sin(u * 7.5 + way) * u + .004);
                 Trinkets.Sheet(m, 12, 4, At, (u, v) => { double k = .96 + .10 * Math.Cos(u * 7.5 + way); var c = u < .12 ? SKIN : FLAG; return C(c[0] * k, c[1] * k, c[2] * k); }, .90); return true;
             }
+            if (q.Faces == 24 && Math.Abs(q.Half(0) - .055) < .004 && Math.Abs(q.Half(1) - .485) < .01) { Mast(m, q.Mid(0), q.Mid(2), q.Hi[1]); return true; }      // step U789
             if (q.Faces != 24 || Math.Abs(q.Half(0) - .125) > .004 || q.Lo[1] > .08) return false; double x = q.Mid(0), z = q.Mid(2), y = q.Lo[1], top = q.Hi[1];
             Ornaments.Lathe(m, x, z, new[] { .098, y, .102, y + .004, .124, top - .022, .132, top - .020, .133, top, .118, top + .001, .114, top - .014 }, TEAL, 22, .14, .05); Ornaments.Disc(m, C(x, top - .012, z), .116, C(.12, .06, .025), C(.10, .05, .02), 18);
             for (int k = 0; k < 30; k++) { double w = k * 2.4, r = .050 + .040 * Sculpt.Dice(k, x), l = .050 + .022 * Sculpt.Dice(k, 5); Crowns.Blade(m, C(x + Math.Cos(w) * r, top - .010, z + Math.Sin(w) * r), Sculpt.Unit(C(Math.Cos(w) * 1.1, .62, Math.Sin(w) * 1.1)), C(-Math.Cos(w) * .3, 1, -Math.Sin(w) * .3), l * 1.5, C(.16, .44, .06), .8 + .4 * Sculpt.Dice(k, 7)); }
             for (int k = 0; k < 11; k++) { double w = k * 2.4 + .7, r = .062 + .040 * Sculpt.Dice(k, 11); Shrubs.Bloom(m, C(x + Math.Cos(w) * r, top + .036 + .014 * Sculpt.Dice(k, 13), z + Math.Sin(w) * r), Sculpt.Unit(C(Math.Cos(w) * .5, 1, Math.Sin(w) * .5)), .038, 6, k % 3 == 0 ? C(.88, .74, .56) : k % 3 == 1 ? C(.78, .03, .07) : C(.92, .30, .01), C(.95, .75, .2), .3, k); }
             return true;
+        }
+
+        // a round pole with a ribbon wound round it and a ball of brass on top (it had six flat sides)
+        static void Mast(Sculpt m, double x, double z, double top)
+        {
+            const int S = 14, U = 22; const double LOW = .12; for (int k = 0; k < S; k++)      // every strip winds round the pole, five of them are the ribbon
+            {
+                bool band = k < 5; double o = band ? .0022 : 0; int from = m.Count; for (int u = 0; u <= U; u++) for (int e = 0; e < 2; e++) { double t = (double)u / U, w = 2 * Math.PI * ((double)(k + e) / S + t * 3.6), r = .044 - .012 * t + o; m.Corner(C(x + Math.Cos(w) * r, LOW + (top - LOW) * t, z + Math.Sin(w) * r), C(Math.Cos(w), 0, Math.Sin(w)), band ? CHINA : FLAG, .92 + .14 * Math.Cos(w - 1)); }
+                for (int u = 0; u < U; u++) { int a = from + u * 2; m.Face(a, a + 1, a + 2); m.Face(a + 1, a + 3, a + 2); }
+            }
+            Ornaments.Lathe(m, x, z, new[] { .030, top - .004, .040, top + .002, .040, top + .010, .020, top + .014, .020, top + .020, .034, top + .032, .038, top + .048, .032, top + .064, .016, top + .076, 0, top + .079 }, BRASS, 16, .5);
         }
 
         // songcourt: two drums, six benches
@@ -45,7 +57,7 @@ namespace TerraMir.Core
         }
 
         // a flat pillow with a seam round it
-        static void Cushion(Sculpt m, double x, double y, double z, double wide, double deep, double[] c, double seed)
+        internal static void Cushion(Sculpt m, double x, double y, double z, double wide, double deep, double[] c, double seed)
         {
             const int N = 20; int from = m.Count, first = m.Tri.Count; double turn = (Sculpt.Dice(seed, 3) - .5) * .16, cs = Math.Cos(turn), sn = Math.Sin(turn); double[] r = { .93, 1, .90, .55 }, h = { 0, .011, .021, .026 };
             for (int u = 0; u < 4; u++) for (int k = 0; k < N; k++) { double w = 2 * Math.PI * (k + .5) / N, co = Math.Cos(w), si = Math.Sin(w), box = 1 / Math.Pow(Math.Pow(Math.Abs(co), 5) + Math.Pow(Math.Abs(si), 5), .2) * r[u], a = co * box * wide, d = si * box * deep; m.Corner(C(x + a * cs + d * sn, y + h[u], z - a * sn + d * cs), C(co, u, si), c, u == 1 ? 1.22 : .92 + .05 * u + .06 * Sculpt.Dice(seed + k, u)); }

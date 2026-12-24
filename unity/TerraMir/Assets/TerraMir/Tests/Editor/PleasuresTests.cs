@@ -31,17 +31,18 @@ namespace TerraMir.Tests
         }
 
         // gone: the triangles of the old things; the boards, posts and awnings stay
-        [TestCase("bld_songcourt", 4 * 30, 5200)]
-        [TestCase("bld_songcourt2", 4 * 30 + 2 * 24 + 2, 8200)]
-        [TestCase("bld_ringyard", 6 * 36 + 48 * 12, 5200)]
-        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 2 * 24 + 2, 7600)]
+        [TestCase("bld_songcourt", 4 * 30, 6600)]
+        [TestCase("bld_songcourt2", 4 * 30 + 4 * 24 + 2, 10600)]
+        [TestCase("bld_ringyard", 6 * 36 + 48 * 12 + 12, 9200)]
+        [TestCase("bld_ringyard2", 6 * 36 + 48 * 12 + 12 + 4 * 24 + 2, 13200)]
         [TestCase("bld_teahouse", 3 * 36 + 3 * 24 + 6 * 12, 7600)]
         [TestCase("bld_teahouse2", 3 * 36 + 2 * 24 + 6 * 12, 7600)]
         public void TheThingsAreMadeAnewWhereTheyStood(string type, int gone, int most)
         {
             var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri)); Assert.AreEqual(gone, p.Length / 9 - rest.Count / 3, type); Assert.Less(tri.Count / 3, most, type); Assert.Greater(tri.Count / 3, 1000);
             Assert.IsTrue(pos.Concat(nor).All(v => !double.IsNaN(v)) && col.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < pos.Count / 3)); double Lim(int i, bool top) { var a = Enumerable.Range(0, p.Length / 3).Select(k => p[k * 3 + i]); return top ? a.Max() : a.Min(); }
-            for (int i = 0; i < 3; i++) { double lo = Lim(i, false) - .06, hi = Lim(i, true) + .06; for (int k = i; k < pos.Count; k += 3) Assert.IsTrue(pos[k] > lo && pos[k] < hi, type + " stays within its walls " + pos[k]); }
+            bool square = Festivities.Rise(type) > 0; for (int i = 0; i < 3; i++) { double lo = Lim(i, false) - (square ? i == 1 ? .70 : .12 : .06), hi = Lim(i, true) + (square ? .12 : .06);      // the frame of logs under a square (step U789)
+                for (int k = i; k < pos.Count; k += 3) Assert.IsTrue(pos[k] > lo && pos[k] < hi, type + " stays within its walls " + pos[k]); }
         }
 
         // a parasol's pole stands in the middle of a table: the pot is beside it
