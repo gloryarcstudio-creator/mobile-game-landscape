@@ -23,7 +23,7 @@ namespace TerraMir
         public void Hew()
         {
             var shader = Shader.Find("TerraMir/Stone"); if (Stone != null || shader == null) return;
-            Stone = new Material(shader) { mainTexture = Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"), enableInstancing = true }; int seed = 0;
+            Stone = new Material(shader) { mainTexture = Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"), enableInstancing = true }; int seed = 0; Draws.Rock = Stone; Outcrops.Painted = true;
             foreach (string key in new List<string>(Meshes.Keys))
             {
                 if (!Boulders.Is(key)) continue;
@@ -93,7 +93,7 @@ namespace TerraMir
         {
             foreach (var m in Meshes.Values) Destroy(m);
             if (Surface != null) Destroy(Surface);
-            if (Stone != null) Destroy(Stone);
+            if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }
     }
 }

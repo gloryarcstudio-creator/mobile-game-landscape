@@ -16,10 +16,16 @@ namespace TerraMir
         public static SmokeView Puffs;                       // step U725: the same for smoke, steam, dust, ink and spray (Core/Hazes.cs)
         public static DropletView Drops;                     // step U729: the same for drops of water and glints (Core/Droplets.cs)
         public static RippleView Ripples;                     // step U742: the same for the rings on the water (Core/WaterRings.cs)
+        public static Material Rock;                           // step U755: the hewn rocks of the scenes (Core/Outcrops) are of the same stone as the boulders, or null
+        static readonly Dictionary<Mesh, bool> hewn = new Dictionary<Mesh, bool>();
+        static Material Of(Mesh mesh, Material mat)
+        {
+            if (Rock == null || mesh == null) return mat; if (!hewn.TryGetValue(mesh, out bool one)) { string n = mesh.name; hewn[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Outcrops.Hewn(n.Substring(FROM[0].Length)); } return one ? Rock : mat;
+        }
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); }
 
         // the entries the mesh is drawn for that are not noted yet, or null
         static List<int> Wanted(Mesh mesh)
@@ -75,7 +81,7 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < n; k++) Ripples.Add(at[k]); return; }
-            Graphics.DrawMeshInstanced(mesh, part, mat, at, n, props, cast, receive);
+            Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, n, props, cast, receive);
         }
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
@@ -87,7 +93,7 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < at.Count; k++) Ripples.Add(at[k]); return; }
-            Graphics.DrawMeshInstanced(mesh, part, mat, at, props, cast, receive);
+            Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, props, cast, receive);
         }
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer) => One(mesh, at, mat, layer, null, 0, null, ShadowCastingMode.On, true);
@@ -102,7 +108,7 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
-            Graphics.DrawMesh(mesh, at, mat, layer, cam, part, props, cast, receive);
+            Graphics.DrawMesh(mesh, at, Of(mesh, mat), layer, cam, part, props, cast, receive);
         }
     }
 }

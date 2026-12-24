@@ -82,8 +82,8 @@ namespace TerraMir.Core
         }
 
         // a ball of triangles: an icosahedron cut `times` times; its triangles look out (cross of their sides)
-        static readonly List<double[]>[] DIRS = new List<double[]>[3]; static readonly List<int>[] TRIS = new List<int>[3];
-        static void Ball(int times, out List<double[]> dirs, out List<int> tri)
+        static readonly List<double[]>[] DIRS = new List<double[]>[4]; static readonly List<int>[] TRIS = new List<int>[4];
+        internal static void Ball(int times, out List<double[]> dirs, out List<int> tri)
         {
             if (DIRS[times] != null) { dirs = DIRS[times]; tri = TRIS[times]; return; }
             double g = (1 + Math.Sqrt(5)) / 2; var d = new List<double[]>(); foreach (var p in new[] { new[] { -1, g, 0 }, new[] { 1, g, 0 }, new[] { -1, -g, 0 }, new[] { 1, -g, 0 }, new[] { 0, -1, g }, new[] { 0, 1, g }, new[] { 0, -1, -g }, new[] { 0, 1, -g }, new[] { g, 0, -1 }, new[] { g, 0, 1 }, new[] { -g, 0, -1 }, new[] { -g, 0, 1 } }) d.Add(Unit(p));

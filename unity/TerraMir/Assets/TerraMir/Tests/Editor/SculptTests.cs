@@ -56,5 +56,27 @@ namespace TerraMir.Tests
             foreach (string s in new[] { "decormesh dec_10", "decormesh dec_16", "decormesh dec_24", "decormesh dec_31", "decormesh dec_55", "restored terem" }) Assert.Contains(s, with);   // flowers with petals (Core/Posies, step U754), the cherry in blossom
             CollectionAssert.DoesNotContain(with, "buildings448 mill"); Assert.LessOrEqual(most, 9000);
         }
+
+        // Step U755: the rocks, termite mounds and heaps of the scenes keep their size, place and top; hewn rocks take a light tint only where they are drawn with the painted rock
+        [Test]
+        public void RocksAndMoundsKeepTheirPlaceAndTop()
+        {
+            int all = 0; bool was = Outcrops.Painted; try { Outcrops.Painted = false;
+            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            {
+                if (!Outcrops.Is(b.Type)) continue; all++; var w = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); w[k * 3] = (float)x; w[k * 3 + 1] = (float)y; w[k * 3 + 2] = (float)z; }
+                var rest = new List<int>(); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Outcrops.Shape(b.Type, w, b.Col, rest, p, n, c, t)); Assert.LessOrEqual(t.Count / 3, 4200, b.Type); Assert.Greater(t.Count, 0); foreach (double v in p) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in n) Assert.IsFalse(double.IsNaN(v), b.Type);
+                double low = Enumerable.Range(0, b.N).Min(k => w[k * 3 + 1]);
+                for (int i = 0; i < 3; i++)
+                {
+                    double size = Enumerable.Range(0, b.N).Max(k => w[k * 3 + i]) - Enumerable.Range(0, b.N).Min(k => w[k * 3 + i]), far = .02 * size + .001; Assert.AreEqual(Enumerable.Range(0, b.N).Max(k => w[k * 3 + i]), Math.Max(Enumerable.Range(0, p.Count / 3).Max(k => p[k * 3 + i]), rest.Count == 0 ? -9 : rest.Max(k => w[k * 3 + i])), far, b.Type + " " + i);
+                    Assert.AreEqual(Enumerable.Range(0, b.N).Min(k => w[k * 3 + i]), Math.Min(Enumerable.Range(0, p.Count / 3).Min(k => p[k * 3 + i]), rest.Count == 0 ? 9 : rest.Min(k => w[k * 3 + i])), far, b.Type + " " + i);
+                }
+                for (int k = 0; k < t.Count; k += 3) { int a = t[k] * 3, d = t[k + 1] * 3, e = t[k + 2] * 3; double ux = p[d] - p[a], uz = p[d + 2] - p[a + 2], vx = p[e] - p[a], vz = p[e + 2] - p[a + 2], y = uz * vx - ux * vz; if (n[a + 1] > .9 && n[d + 1] > .9 && n[e + 1] > .9) Assert.Greater(y, 0, b.Type); }     // what looks up is seen from above
+                if (!Outcrops.Hewn(b.Type)) continue; Outcrops.Painted = true; var light = new List<double>(); Outcrops.Shape(b.Type, w, b.Col, new List<int>(), new List<double>(), new List<double>(), light, new List<int>()); Outcrops.Painted = false; Assert.AreEqual(c.Count, light.Count); Assert.Greater(light.Average(), .45, b.Type); Assert.Greater(light.Average(), c.Average() + .15, b.Type);
+            }
+            } finally { Outcrops.Painted = was; }
+            Assert.AreEqual(17, all);
+        }
     }
 }
