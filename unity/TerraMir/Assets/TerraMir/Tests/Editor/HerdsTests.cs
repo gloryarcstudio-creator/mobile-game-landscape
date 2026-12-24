@@ -30,6 +30,9 @@ namespace TerraMir.Tests
         [TestCase("fil_head")] [TestCase("jcn_leg")] [TestCase("rfh_leg")] [TestCase("jcn_body")] [TestCase("jcn_chick")] [TestCase("orl_body")] [TestCase("orl_head")] [TestCase("klo_body")] [TestCase("trk_body")] [TestCase("brv_body")] [TestCase("lvb_body")] [TestCase("egr_body")]
         [TestCase("drg_body")] [TestCase("oxp_body")] [TestCase("rfh_body")] [TestCase("rfh_neck")] [TestCase("rfh_head")] [TestCase("nod_body")] [TestCase("pgz_body")] [TestCase("frb_body")] [TestCase("npg_body")] [TestCase("npg_head")] [TestCase("msb_body")] [TestCase("rbk_body")]
         [TestCase("rbk_head")] [TestCase("hmk_body")]
+        [TestCase("souslik")] [TestCase("brd_body")] [TestCase("brd_head")] [TestCase("brd_tail")] [TestCase("ltg_body")] [TestCase("pka_body")] [TestCase("gsl_seal")] [TestCase("mns_fin")] [TestCase("cht_body")] [TestCase("cht_mantle")] [TestCase("krk_body")] [TestCase("klp_body")]
+        [TestCase("klp_horns")] [TestCase("cmp_body")] [TestCase("klb_body")] [TestCase("klb_tail")] [TestCase("pgl_body")] [TestCase("pgl_ball")] [TestCase("pgl_badger")] [TestCase("ory_body")] [TestCase("dkb_body")] [TestCase("dkb_quills")] [TestCase("dkb_jackal")] [TestCase("dmn_body")]
+        [TestCase("srk_body")] [TestCase("xrs_body")] [TestCase("xrs_tail")] [TestCase("xrs_tail2")] [TestCase("sng_body")] [TestCase("mns_body")] [TestCase("dkb_leg")] [TestCase("pgl_leg")]
         public void EachIsWholeAndAsLargeAsBefore(string type)
         {
             var was = Was(type); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, t)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(t.Count / 3, 6000, type); 
