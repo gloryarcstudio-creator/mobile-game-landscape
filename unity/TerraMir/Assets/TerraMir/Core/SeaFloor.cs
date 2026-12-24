@@ -28,17 +28,11 @@ namespace TerraMir.Core
             for (int b = Math.Max(0, b0); b <= Math.Min(H - 1, b1); b++)
                 for (int a = Math.Max(0, a0); a <= Math.Min(W - 1, a1); a++)
                 {
-                    double wx = (a + .5) / PER - PAD, wz = (b + .5) / PER - PAD, px = Math.Max(0, Math.Min(ground.Land.W, wx)), pz = Math.Max(0, Math.Min(ground.Land.H, wz)), x = px, z = pz;
-                    for (int q = 0; q < 2; q++) { double nx = px - TerraMath.Wdx(x, z); z = pz - TerraMath.Wdz(x, z); x = nx; }
-                    double deep = (LandShape.WATER - Height(x * LandSurface.S, z * LandSurface.S)) / RANGE, away = TerraMath.SStep(0, PAD - 1, TerraMath.JsHypot(wx - px, wz - pz));
-                    Depth[b * W + a] = (byte)Math.Round(255 * Math.Max(0, Math.Min(1, deep + (1 - deep) * away)));
+                    // step U773: back on the map, or beyond it to where the ground of SeaRim goes on
+                    double wx = (a + .5) / PER - PAD, wz = (b + .5) / PER - PAD, x = wx, z = wz; for (int q = 0; q < 2; q++) { double nx = wx - TerraMath.Wdx(x, z); z = wz - TerraMath.Wdz(x, z); x = nx; }
+                    double deep = (LandShape.WATER - SeaRim.Height(ground, x, z)) / RANGE;
+                    Depth[b * W + a] = (byte)Math.Round(255 * Math.Max(0, Math.Min(1, deep)));
                 }
-        }
-
-        double Height(double u, double v)
-        {
-            u = Math.Max(0, Math.Min(ground.NX - 1.001, u)); v = Math.Max(0, Math.Min(ground.NZ - 1.001, v)); int a = (int)u, b = (int)v, k = b * ground.NX + a; double s = u - a, t = v - b; var h = ground.Hgt;
-            return (h[k] * (1 - s) + h[k + 1] * s) * (1 - t) + (h[k + ground.NX] * (1 - s) + h[k + ground.NX + 1] * s) * t;
         }
     }
 }

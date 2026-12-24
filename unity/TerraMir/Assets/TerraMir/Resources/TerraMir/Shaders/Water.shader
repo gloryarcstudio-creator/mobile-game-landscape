@@ -67,18 +67,26 @@ Shader "TerraMir/Water"
                 // Step U684: past the edge of a bank that falls away from the camera the view goes on to the bottom of the sea; the depth under
                 // the point itself grows evenly, so it leads the colour from the one to the other.
                 float under = 4.*tex2D(_SeaFloor,float2(wp.x,-wp.y)*_SeaMap.xy+_SeaMap.zw).r;
-                // The ground ends with the map: its last cells go over to the depth under the point too, so that the shelf has no edge there.
-                float2 cell = float2(wp.x,-wp.y), rim = min(cell, 1./_MapScale.xy-cell);
-                depth = lerp(depth, max(depth,under), step(.0001,_SeaMap.z)*(1.-smoothstep(0.,3.5,min(rim.x,rim.y))));
+                float charted = step(.0001,_SeaMap.z);
                 depth = min(depth, under*1.3+.06);
+                // Step U773: behind the outline of a bank the depth along the view jumps, and the outline stood in the sea like a cut. Where the bottom itself is seen
+                // (not a fish, a pile or a hull over it), deep water takes its colour from the depth under its own surface, which knows no jumps.
+                float3 seen = _WorldSpaceCameraPos.xyz - toCamera*(sceneDepth/max(.001,i.eye));
+                float over = 4.*tex2D(_SeaFloor,float2(seen.x,-seen.z)*_SeaMap.xy+_SeaMap.zw).r - (i.world.y-seen.y);
+                float reef=_ReefClear*(1.-smoothstep(0.,2.4,length(max(abs(wp-_Reef.xy)-_Reef.zw,0.))));
+                float thing = charted*smoothstep(.5,1.1,over)*smoothstep(.35,1.5,under)*(1.-reef), thin = depth;
+                depth = lerp(depth, max(depth,under*.92), charted*(1.-reef)*smoothstep(.35,1.5,under));
+                // The shelf keeps its broad turquoise.
+                depth -= charted*.40*depth*smoothstep(.2,.8,depth)*exp(-.28*depth*depth);
                 float3 zones = tex2D(_Biomes,float2(wp.x,-wp.y)*_MapScale.xy).rgb;
                 float detail=1.-smoothstep(.105,.66,length(fwidth(wp)));
                 float t=_Time.y;
                 float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)).rgb;
                 float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)).rgb;
-                float reef=_ReefClear*(1.-smoothstep(0.,2.4,length(max(abs(wp-_Reef.xy)-_Reef.zw,0.))));
                 float4 c=ShadeCoast(wp,t,depth,saturate(view.y),detail,zones.r,zones.b,
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
+                // A whale, a pile, a hull: a dark shape in the blue of the place, fainter the deeper it is; it used to shine like the shallows.
+                c.a=lerp(c.a, lerp(.30,_Deep.a,smoothstep(0.,.86,1.-exp(-thin/_DepthRange)))*smoothstep(0.,.019,thin), thing);
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;

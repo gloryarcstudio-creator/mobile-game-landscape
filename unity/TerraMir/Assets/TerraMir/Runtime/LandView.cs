@@ -1562,8 +1562,28 @@ namespace TerraMir
                 seaMap = new Texture2D(seaFloor.W, seaFloor.H, TextureFormat.RGBA32, false, true) { name = "Глубина моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 waterMat.SetTexture("_SeaFloor", seaMap); float w = Land.W + 2 * SeaFloor.PAD, h = Land.H + 2 * SeaFloor.PAD; waterMat.SetVector("_SeaMap", new Vector4(1 / w, 1 / h, SeaFloor.PAD / w, SeaFloor.PAD / h));
             }
-            for (int k = 0; k < seaPx.Length; k++) { byte d = seaFloor.Depth[k]; seaPx[k] = new Color32(d, d, d, 255); }
+            DrawSeaRim(); for (int k = 0; k < seaPx.Length; k++) { byte d = seaFloor.Depth[k]; seaPx[k] = new Color32(d, d, d, 255); }
             seaMap.SetPixels32(seaPx); seaMap.Apply(false, false); seaOld = false; seaAt = Time.time;
+        }
+
+        // step U773: the bottom of the sea beyond the map (Core/SeaRim)
+        SeaRim seaRim; readonly List<Mesh> rimMeshes = new List<Mesh>();
+        void DrawSeaRim()
+        {
+            bool first = seaRim == null; if (first) seaRim = new SeaRim(Surface);
+            for (int i = 0; i < seaRim.Pieces.Count; i++)
+            {
+                var p = seaRim.Pieces[i]; if (!first && !seaRim.Fill(p)) continue; int n = p.Pos.Count / 3; var v = new Vector3[n]; var nrm = new Vector3[n];
+                for (int k = 0; k < n; k++) { v[k] = new Vector3((float)p.Pos[k * 3], (float)p.Pos[k * 3 + 1], -(float)p.Pos[k * 3 + 2]); nrm[k] = new Vector3((float)p.Nor[k * 3], (float)p.Nor[k * 3 + 1], -(float)p.Nor[k * 3 + 2]); }
+                if (first)
+                {
+                    var tri = new int[p.Tri.Count]; for (int k = 0; k + 2 < tri.Length; k += 3) { tri[k] = p.Tri[k]; tri[k + 1] = p.Tri[k + 2]; tri[k + 2] = p.Tri[k + 1]; }
+                    var m = new Mesh { name = "Sea floor " + i }; m.MarkDynamic(); m.vertices = v; m.normals = nrm; m.colors = new Color[n]; m.uv = new Vector2[n]; m.triangles = tri; rimMeshes.Add(m);
+                    var go = new GameObject(m.name); go.transform.SetParent(transform, false); go.AddComponent<MeshFilter>().sharedMesh = m; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = landMat; mr.shadowCastingMode = ShadowCastingMode.On; mr.receiveShadows = true;
+                }
+                else { rimMeshes[i].vertices = v; rimMeshes[i].normals = nrm; }
+                rimMeshes[i].RecalculateBounds();
+            }
         }
 
         // After Surface.Rebuild: refresh the chunks that overlap the changed vertices.
