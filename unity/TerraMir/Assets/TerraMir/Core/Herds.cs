@@ -19,7 +19,11 @@ namespace TerraMir.Core
             ["gzl_body"] = Turned(GazelleBody), ["gzl_neck"] = Turned(GazelleNeck), ["gzl_horns"] = Turned(GazelleHorns), ["roe_doe"] = Roe, ["roe_fawn"] = Fawn, ["roe_neck"] = RoeNeck, ["roe_head"] = RoeHead, ["roe_leg"] = RoeLeg,
             // Core/Pasture (step U802): cow … boars, Core/Pets (step U803): dog … fox, Core/Savanna (step U804): zebra … roe, Core/Poultry (step U805): the birds of the farmyard
             ["hen"] = Hen, ["nh_hen"] = NestHen, ["rooster"] = m => Cock(m, RED_COCK), ["ptb_black"] = m => Cock(m, BLACK_COCK), ["rooster_wing"] = m => Hung(m, .065, .165, .082, RED_COCK.Wing, 71), ["ptb_wing"] = m => Hung(m, .065, .165, .082, BLACK_COCK.Wing, 72),
-            ["turkey"] = Turkey, ["turkey_fan"] = TurkeyFan, ["turkey_wing"] = m => Hung(m, .078, .185, .096, TURKEYWING, 73), ["duck"] = PondDuck, ["rs_gs_goose"] = Goose
+            ["turkey"] = Turkey, ["turkey_fan"] = TurkeyFan, ["turkey_wing"] = m => Hung(m, .078, .185, .096, TURKEYWING, 73), ["duck"] = PondDuck, ["rs_gs_goose"] = Goose,
+            // Core/Longlegs (step U806)
+            ["stork"] = Stork, ["heron"] = HeronBird, ["rs_crn_body"] = CraneBody, ["rs_crn_neck"] = CraneNeck, ["swan"] = SwanBird, ["peacock"] = PeacockBird, ["peacock_feather"] = PeacockFeather, ["peahen"] = Peahen, ["peahen_head"] = PeahenHead, ["pheasant"] = PheasantBird,
+            ["ost_body_m"] = Turned(m => OstrichBody(m, JET, JETEDGE, WHITEPLUME, 171)), ["ost_body_f"] = Turned(m => OstrichBody(m, UMBER, UMBEREDGE, DUNPLUME, 181)), ["ost_neck_m"] = Turned(m => OstrichNeck(m, BLUSH, C(.30, .24, .21))), ["ost_neck_f"] = Turned(m => OstrichNeck(m, DUN, C(.26, .20, .14))),
+            ["ost_leg_m"] = Turned(m => OstrichLeg(m, C(.66, .27, .22))), ["ost_leg_f"] = Turned(m => OstrichLeg(m, C(.44, .34, .24))), ["ost_wing_m"] = Turned(m => OstrichWing(m, JET, JETEDGE, WHITEPLUME, 172)), ["ost_wing_f"] = Turned(m => OstrichWing(m, UMBER, UMBEREDGE, DUNPLUME, 182))
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
