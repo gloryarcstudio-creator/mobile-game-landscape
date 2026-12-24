@@ -17,7 +17,7 @@ static class Play
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
-        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
+        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         photos = Opt(a, "photos", ""); most = (int)Num(Opt(a, "most", "12")); after = Num(Opt(a, "after", "0"));
         folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
@@ -385,6 +385,13 @@ static class Play
             if (best == null || !v.Bridges.Build(best)) break; laid++;
         }
         Console.WriteLine("bridges: " + laid + "; " + string.Join("; ", no.Take(6)));
+    }
+    // pier=N[,office|,build]: the pier stands at another place, the Nth of those that differ in height and in the way they look (use who=bldpier to look at it), with the office or half built; pier=none: there is none yet
+    static void Pier(LandView v, string what)
+    {
+        var S = v.Sites; var old = S.List.Find(b => b.T == "pier"); if (old != null) S.Demolish(old); if (what == "none") return; var L = v.Land; var spots = new Dictionary<string, (int i, int j)>(); S.Stock.Wood = 900; var parts = what.Split(',');
+        for (int c = 0; c < L.N; c++) { int i = c % L.W, j = c / L.W; if (S.PlaceCheck(i, j, "pier") != "" || S.PierBerth(i, j, out double w) < 0) continue; string key = L.Heights[c] + "/" + Math.Round(w / Math.PI * 4); if (!spots.ContainsKey(key)) spots[key] = (i, j); }
+        var at = spots.ElementAt(int.Parse(parts[0]) % spots.Count); Console.WriteLine("pier: " + string.Join(" ", spots.Select(k => k.Key + "@" + k.Value.i + "," + k.Value.j)) + "; here " + at.Key); var b = S.Place(at.Value.i, at.Value.j, "pier"); if (b == null) return; if (parts.Contains("build")) { b.Prog = .6; return; } S.Finish(b); if (parts.Contains("office")) v.Folk.Bay.ProjectDone = true; for (int k = 0; k < 20; k++) Step(.05f);
     }
     // zones=1: the pieces of land the residents can walk about in: cells, residents, houses beside them, and the free residents
     static void Zones(LandView v)

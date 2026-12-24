@@ -33,7 +33,7 @@ namespace TerraMir
         public int GhostStairLo = -1, GhostStairHi = -1; public bool GhostStairOk;
         Mesh stairMesh, ghostStairMesh; int stairVer = -1, ghostStairLo = -1, ghostStairHi = -1;
 
-        Mesh dock, blades; string dockKey = ""; float dockCheck; bool gamma;
+        Mesh dock, blades; bool haven; Matrix4x4 dockAt = Matrix4x4.identity; string dockKey = ""; float dockCheck; bool gamma;
         Mesh stiltAcc; string stiltKey = ""; float stiltCheck; int ghostStiltAt = -1; double ghostStiltRot;   // step U101
 
         HeadlandArt art;
@@ -88,6 +88,8 @@ namespace TerraMir
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && kv.Key.StartsWith("bld_market")) Restock(kv.Value, kv.Key);
                 clads = true;
             }
+            haven = View.Land.ArtRevision >= 455;                                                      // step U784
+            if (haven) { var d = DockMesh.HavenModel(); meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma); d = DockMesh.HavenPicture(); meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma); }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
         }
 
@@ -261,6 +263,7 @@ namespace TerraMir
                 if (q < View.StartBuildings && (b.Ruin || !Construction.Kinds.TryGetValue(b.T, out var sk) || sk.Restore == null)) continue;   // BuildingView draws it
                 if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
+                if (haven && b.T == "pier" && b.Done && b.Pop < 0 && dock != null) continue;          // step U784: the whole pier is made for its place (Core/Haven)
                 if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 bool onStilts = Construction.Stilt(b);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
@@ -314,7 +317,7 @@ namespace TerraMir
             }
 
             UpdateDock(dt);
-            if (dock != null) Draws.One(dock, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (dock != null && !(haven && View.Sites.List.Exists(b => b.T == "pier" && b.Done && b.Pop >= 0 && !dockKey.EndsWith("o")))) Draws.One(dock, dockAt, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             UpdateStilts(dt);
             if (stiltAcc != null) Draws.One(stiltAcc, Matrix4x4.identity, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             DrawBridges();
@@ -432,14 +435,15 @@ namespace TerraMir
                 for (int y = pier.J - 4; y <= pier.J + 6; y++)
                     for (int x = pier.I - 4; x <= pier.I + 6; x++)
                         if (land.Inb(x, y)) { int c = land.Idx(x, y); hsum = hsum * 1.0001 + land.CurY[c] + 3 * land.Bld[c]; }
-                key = pier.I + "," + pier.J + ":" + hsum.ToString("R");
+                key = pier.I + "," + pier.J + ":" + hsum.ToString("R") + (haven && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "o" : "");
             }
             if (key == dockKey) return;
             dockKey = key;
             if (dock != null) { Destroy(dock); dock = null; }
             if (pier == null) return;
-            var d = DockMesh.Build(land, View.Sites, pier.I, pier.J);
+            var d = haven ? DockMesh.Haven(land, View.Sites, pier.I, pier.J, key.EndsWith("o")) : DockMesh.Build(land, View.Sites, pier.I, pier.J);
             if (d != null && d.Tris > 0) dock = TriMesh(d.Pos, d.Col, "Pier dock", gamma);
+            if (haven && d != null) dockAt = Matrix4x4.TRS(LandView.ToWorld(d.Stands.X, d.Stands.Y, d.Stands.Z), Quaternion.Euler(0, -(float)(d.Turn * Mathf.Rad2Deg), 0), Vector3.one);
         }
 
         // the bridges (addBridgeMesh), and the one being drawn in the outline's colour (ghostBridge)
@@ -541,6 +545,7 @@ namespace TerraMir
         void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         (Mesh, Material) Picture(string kind)
         {
+            if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
             Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;

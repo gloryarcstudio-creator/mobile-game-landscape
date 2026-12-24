@@ -19,7 +19,7 @@ namespace TerraMir.Core
         public V3 Lerp(V3 b, double t) => new V3(X + (b.X - X) * t, Y + (b.Y - Y) * t, Z + (b.Z - Z) * t);
     }
 
-    public sealed class DockMesh
+    public sealed partial class DockMesh
     {
         public readonly List<V3> Pos = new List<V3>();     // three per triangle
         public readonly List<int> Col = new List<int>();   // one per triangle
@@ -28,6 +28,8 @@ namespace TerraMir.Core
         readonly LandShape land;
         const double WATER = LandShape.WATER;
         static readonly int[] Timber = { 0xbc895e, 0xd2a775, 0xbf9166, 0xd2a273, 0xbe8c62, 0xcba172 };   // chartTimber
+
+        Func<double, double, double> bed; double sea = WATER;      // step U784 (Core/Haven): the ground and the water of a model that stands on no island
 
         DockMesh(LandShape land) { this.land = land; }
 
@@ -79,7 +81,7 @@ namespace TerraMir.Core
             return m;
         }
 
-        double Ground(double X, double Z) { TerraMath.Unwarp(X, Z, out double x, out double z); return land.SampleY(x, z); }
+        double Ground(double X, double Z) { if (bed != null) return bed(X, Z); TerraMath.Unwarp(X, Z, out double x, out double z); return land.SampleY(x, z); }
 
         // ---------- the prototype's pieces ----------
 
@@ -170,7 +172,7 @@ namespace TerraMir.Core
         void Pile(V3 point, double r, double cap)
         {
             double bottom = Math.Min(Ground(point.X, point.Z) - .12, point.Y - .38);
-            double wetTop = Math.Min(WATER, point.Y + cap), dryStart = Math.Max(bottom, wetTop);
+            double wetTop = Math.Min(sea, point.Y + cap), dryStart = Math.Max(bottom, wetTop);
             if (wetTop > bottom)
             {
                 double middle = Math.Max(bottom, wetTop - .26);
@@ -185,9 +187,9 @@ namespace TerraMir.Core
         // pileWash117: RingGeometry(r·1.30, r·1.52, 14, 1, .48, 4.65).rotateX(-π/2) at M4(x, WATER + .014, z, 1, 1, .88, x·.32)
         void Wash(V3 point, double r)
         {
-            if (Ground(point.X, point.Z) > WATER - .07) return;
+            if (Ground(point.X, point.Z) > sea - .07) return;
             double ri = r * 1.30, ro = r * 1.52, t0 = .48, tl = 4.65, ry = point.X * .32;
-            var at = new V3(point.X, WATER + .014, point.Z);
+            var at = new V3(point.X, sea + .014, point.Z);
             V3 P(double rad, double th)
             {
                 var q = new V3(rad * Math.Cos(th), 0, -rad * Math.Sin(th));   // (x, y, 0) after rotateX(-π/2)
