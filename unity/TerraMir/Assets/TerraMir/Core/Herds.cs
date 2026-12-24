@@ -49,7 +49,12 @@ namespace TerraMir.Core
             // Core/Treetops (step U811)
             ["kvl_tuft"] = FeatherTuft, ["ibs_body"] = m => IbisBody(m, false), ["ibs_fly"] = m => IbisBody(m, true), ["ibs_neck"] = IbisNeck, ["ibs_head"] = IbisHead, ["rhea"] = Rhea, ["rhea_leg"] = RheaLeg, ["rhea_chick"] = RheaChick,
             ["vrn_body"] = Turned(MonitorBody), ["vrn_head"] = Turned(MonitorHead), ["vrn_tail"] = Turned(MonitorTail), ["vrn_leg"] = Turned(MonitorLeg), ["kpc_body"] = CapuchinBody, ["kpc_head"] = CapuchinHead, ["kpc_arm"] = CapuchinArm,
-            ["hwl_body"] = HowlerBody, ["hwl_head"] = HowlerHead, ["hwl_jaw"] = HowlerJaw, ["hwl_tail"] = HowlerTail, ["tcn_body"] = ToucanBody, ["tcn_head"] = ToucanHead, ["slv_body"] = SlothBody, ["slv_head"] = SlothHead
+            ["hwl_body"] = HowlerBody, ["hwl_head"] = HowlerHead, ["hwl_jaw"] = HowlerJaw, ["hwl_tail"] = HowlerTail, ["tcn_body"] = ToucanBody, ["tcn_head"] = ToucanHead, ["slv_body"] = SlothBody, ["slv_head"] = SlothHead,
+            // Core/Songbirds (step U812)
+            ["gull"] = Gull, ["cuckoo"] = Cuckoo, ["lark"] = Lark, ["kestrel"] = Kestrel, ["blackbird"] = Blackbird, ["oriole"] = Oriole, ["nightingale"] = Nightingale, ["magpie"] = Magpie, ["sparrow"] = Sparrow, ["hunt_sparrow"] = HuntSparrow,
+            ["crow"] = m => Songbird(m, CrowOf(.060, .0305, .0275, .062, .095, .070, .0235, 0, C(.040, .038, .038))), ["rs_pg_rook"] = Rook, ["gr_body"] = Rook, ["mob_crow"] = m => Songbird(m, CrowOf(0, .0275, .0255, .060, .009, .060, .0220, double.NaN, C(.040, .038, .038))),
+            ["kry_crow"] = m => Songbird(m, CrowOf(.045, .0275, .0255, .060, .057, .059, .0220, 0, C(.040, .038, .038))), ["hoopoe"] = Hoopoe, ["hoopoe_crest"] = HoopoeCrest, ["lapwing"] = Lapwing, ["goldfinch"] = Goldfinch, ["kingfisher"] = Kingfisher, ["wagtail"] = Wagtail, ["wagtail_tail"] = WagtailTail,
+            ["jy_body"] = Jay, ["rs_fks_dove"] = WhiteDove, ["woodpecker"] = Woodpecker, ["owl"] = Owl, ["cygnet"] = Cygnet, ["duckling"] = Duckling
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
