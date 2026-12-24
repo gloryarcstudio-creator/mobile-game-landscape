@@ -57,7 +57,7 @@ namespace TerraMir.Tests
         }
 
         [TestCase("tower")]
-        [TestCase("terem")]
+        [TestCase("lodge")]
         public void WhatHasCornersKeepsThem(string type) { var (p, c) = Of(type); Assert.IsNull(Masonry.Of(type, p, c)); }
 
         [Test]

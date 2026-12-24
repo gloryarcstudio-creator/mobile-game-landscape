@@ -20,7 +20,7 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary" };
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
         // how far the wind moves what was made at this place (as Shaders/Cladding has it): the loose end of a flag
@@ -65,6 +65,11 @@ namespace TerraMir.Core
                 case "lodge":                                                                              // the green balls in the ranger's bed
                     if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
                 case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } if (q.Faces == 210) Knob(m, q.Hi[1]); return false;
+                case "terem": if (Courtyard.Slab(q)) Courtyard.Kerb(m, C(.50, .43, .30)); return false;       // step U787; the paving itself: Core/Masonry
+                case "birdst":
+                    if (Courtyard.Slab(q)) { Courtyard.Kerb(m, C(.40, .40, .34)); return false; } if (q.Faces != 80 || q.Half(0) < .11 || Math.Abs(q.Col[0] - q.Col[1]) > .02) return false;
+                    Pebble(m, C(q.Mid(0), .05 + q.Half(1) * .5, q.Mid(2)), q.Half(0), C(q.Col[0] * 1.25, q.Col[1] * 1.25, q.Col[2] * 1.25), q.Mid(0) * 7 + q.Mid(2) * 3); Courtyard.Tuft(m, q.Mid(0) - q.Half(0) * .9, .045, q.Mid(2) + q.Half(2) * .7, .10, 6, C(.30, .42, .09), q.Mid(0)); return true;
+                case "apiary": if (!Courtyard.Slab(q)) return false; Courtyard.Lawn(m, q.Col); return true;
                 case "sawmill": if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
