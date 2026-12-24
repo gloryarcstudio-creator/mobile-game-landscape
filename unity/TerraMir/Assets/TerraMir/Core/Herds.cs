@@ -67,7 +67,14 @@ namespace TerraMir.Core
             ["souslik"] = TheSouslik, ["brd_body"] = ChipmunkBody, ["brd_head"] = ChipmunkHead, ["brd_tail"] = ChipmunkTail, ["ltg_body"] = FlyingSquirrel, ["pka_body"] = PikaBody, ["gsl_seal"] = GreySeal, ["mns_fin"] = MonkSealFin, ["cht_body"] = Turned(TheCheetah),
             ["cht_mantle"] = Turned(CubMantle), ["krk_body"] = Turned(TheCaracal), ["klp_body"] = Turned(TheKlipspringer), ["klp_horns"] = Turned(KlipspringerHorns), ["cmp_body"] = Turned(TheChimpanzee), ["klb_body"] = Turned(ColobusBody), ["klb_tail"] = Turned(ColobusTail), ["pgl_body"] = Turned(PangolinBody), ["pgl_ball"] = Turned(PangolinBall),
             ["pgl_badger"] = Turned(HoneyBadger), ["ory_body"] = Turned(TheAardvark), ["dkb_body"] = Turned(PorcupineBody), ["dkb_quills"] = Turned(PorcupineQuills), ["dkb_jackal"] = Turned(PorcupineJackal), ["dmn_body"] = Turned(HyraxBody), ["srk_body"] = Turned(TheMeerkat), ["xrs_body"] = Turned(GroundSquirrel), ["xrs_tail"] = Turned(GroundSquirrelTail),
-            ["xrs_tail2"] = Turned(GroundSquirrelParasol), ["sng_body"] = Turned(SengiBody), ["mns_body"] = Turned(MonkSeal), ["dkb_leg"] = Turned(PorcupineLeg), ["pgl_leg"] = Turned(HoneyBadgerLeg)
+            ["xrs_tail2"] = Turned(GroundSquirrelParasol), ["sng_body"] = Turned(SengiBody), ["mns_body"] = Turned(MonkSeal), ["dkb_leg"] = Turned(PorcupineLeg), ["pgl_leg"] = Turned(HoneyBadgerLeg),
+            // step U815 (Core/Seafowl)
+            ["hk_body"] = HawkBody, ["tt_male"] = Blackcock, ["tt_hen"] = Greyhen, ["kkn_chick"] = YoungCuckoo, ["rs_og_parrot"] = GrindersParrot, ["gnt_body"] = GannetBody, ["olp_body"] = Dipper, ["krn_father"] = MurreFather,
+            ["krn_chick"] = MurreChick, ["coot"] = CootBird, ["cormorant"] = CormorantBird, ["tern"] = TernBird, ["osprey"] = OspreyBody, ["bcl_body"] = SkimGull, ["eid_drake"] = m => Eider(m, true), ["eid_duck"] = m => Eider(m, false),
+            ["eid_duckling"] = EiderDuckling, ["ggl_duckling"] = GoldeneyeDuckling, ["nh_chick"] = YellowChick, ["png_body"] = GalapagosPenguin, ["frg_male"] = m => FrigateSits(m, true), ["frg_female"] = m => FrigateSits(m, false), ["lgk_duck"] = MallardFlies, ["stork_flying"] = StorkFlies,
+            ["bustard_puff"] = BustardCloud, ["csr_body"] = Turned(GuineafowlBody), ["drm_body"] = Turned(CrabPlover), ["gyp_body"] = Turned(GriffonBody), ["rks_body"] = Turned(Roller), ["lrk_body"] = Turned(Lorikeet), ["srp_body"] = Turned(ShrikeBody), ["wvr_bird"] = Turned(WeaverBird),
+            ["shk_bird"] = Turned(BeeEater), ["qla_body"] = Turned(Quelea), ["rhn_bird"] = Turned(RhinoBird), ["psk_bird"] = Turned(Sanderling), ["wtn_body"] = Turned(WhiteTern), ["ftn_body"] = Turned(Tropicbird), ["ftn_chick"] = Turned(TropicChick), ["kms_body"] = Turned(Turnstone),
+            ["mol_gull"] = Turned(ShoreGull), ["dmn_eagle"] = Turned(BlackEagle)
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }

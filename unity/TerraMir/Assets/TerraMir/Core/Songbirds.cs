@@ -14,7 +14,7 @@ namespace TerraMir.Core
             public double[] Top, Under, Breast, Crown, Cheek, Throat, Wing, Edge, Tail, TailEnd, Bill, BillEnd, Leg, Ring, Bar;
             public double BillLong = .020, BillThick = .0055, BillDrop = .002, TailLong = .05, TailWide = .0080, TailSpread = .24, TailLift, Foot = double.NaN, LegX = .011, LegThick = .0024;
             public bool Folded = true; public Func<double, double, double[], double[]> Mark, Face; public Func<double, double[]> Barred;
-            public bool Headless; public double Neck, Hook, Fork, Rise, Reach = 1.02;                                // step U813: its head is a model of its own; how thick its long neck is; a parrot's bill, how large; how much longer the outer feathers of its tail are; how much higher its breast is than its back; how far its folded wings go along it
+            public bool Headless, Upright; public double Neck, Hook, Fork, Rise, Reach = 1.02;                                // step U813: its head is a model of its own; how thick its long neck is; a parrot's bill, how large; how much longer the outer feathers of its tail are; how much higher its breast is than its back; how far its folded wings go along it; U815: its neck stands straight up behind its breast
         }
         static readonly double[] BIRDEYE = { .030, .024, .020 };
         // the head with its bill: paint(u, w): u 0 at the nape to 5 at the bill
@@ -24,7 +24,7 @@ namespace TerraMir.Core
             Gem(m, .79 * r, y + .16 * r, z + .42 * r, .17 * r, b.Ring ?? BIRDEYE); if (b.Hook > 0) { Parrot(m, y - .06 * r, z + .80 * r, b.Hook, b.Bill, b.BillEnd ?? b.Bill); return; } if (b.Bill == null) return;
             var c = b.Bill; var e = b.BillEnd ?? c; double z0 = z + .86 * r, y0 = y - .10 * r, l = b.BillLong + .14 * r; m.Stick(new[] { C(0, y0, z0), C(0, y0 - b.BillDrop * .25, z0 + l * .5), C(0, y0 - b.BillDrop, z0 + l) }, new[] { b.BillThick, b.BillThick * .62, b.BillThick * .08 }, c, t => 1, 7); int n = m.Count; for (int k = n - 1; k >= 0 && k > n - 30; k--) if (m.Pos[k * 3 + 2] > z0 + l * .62) for (int i = 0; i < 3; i++) m.Col[k * 3 + i] = e[i];
         }
-        static void Songbird(Sculpt m, Bird b)
+        static Hide Songbird(Sculpt m, Bird b)
         {
             double l = b.Front - b.Back, z4 = b.Back + .84 * l, z5 = Math.Max(z4 + .05 * l, b.HeadZ - .35 * b.HeadR), r = b.HeadR, up = b.Rise; bool shut = b.Headless || b.Neck > 0;       // (its breast is closed where no head follows at once)
             var h = new Hide(new[,] { { b.Back, b.Y - .5 * up + .20 * b.H, .16 * b.W, .16 * b.H, .20 * b.H }, { b.Back + .14 * l, b.Y - .36 * up + .12 * b.H, .52 * b.W, .48 * b.H, .55 * b.H }, { b.Back + .38 * l, b.Y - .12 * up + .02 * b.H, .90 * b.W, .88 * b.H, .92 * b.H }, { b.Back + .62 * l, b.Y + .12 * up, b.W, b.H, b.H }, { z4, b.Y + .34 * up + .10 * b.H, (shut ? .80 : .86) * b.W, (shut ? .78 : .92) * b.H, (shut ? .80 : .86) * b.H }, { shut ? b.Front : z5, shut ? b.Y + .5 * up + .20 * b.H : b.HeadY - .30 * r, shut ? .30 * b.W : .80 * r, shut ? .30 * b.H : .76 * r, shut ? .30 * b.H : .85 * r } });
@@ -34,6 +34,7 @@ namespace TerraMir.Core
             if (b.Fork > 0) Forked(m, b); else if (b.TailLong > 0) Rump(m, b.Y - .40 * up + .16 * b.H, b.Back + .10 * l, b.TailLong + .10 * l, b.TailWide, b.TailSpread, 5, u => Mix(b.Tail, b.TailEnd ?? b.Tail, Ease(.62, .82, u)), b.TailLift);
             if (b.Folded) foreach (int s in new[] { -1, 1 }) FoldedWing(m, b, s);
             if (!double.IsNaN(b.Foot)) foreach (int s in new[] { -1, 1 }) { double x = b.LegX * s, z = b.Back + .54 * l, far = Math.Min(.022, .20 * l), t = b.LegThick; m.Stick(new[] { C(x * .9, b.Y - .72 * b.H, z), C(x, b.Foot + (b.Y - b.H - b.Foot) * .55, z - .002), C(x, b.Foot + t, z) }, new[] { t * 2.4, t * 1.1, t }, b.Leg, a => 1, 5); foreach (double a in new[] { -.5, 0, .5, Math.PI }) m.Stick(new[] { C(x, b.Foot + t, z), C(x + Math.Sin(a) * far * (a > 2 ? .6 : 1), b.Foot + t * .4, z + Math.Cos(a) * far * (a > 2 ? .6 : 1)) }, new[] { t * .9, t * .3 }, b.Leg, q => 1, 4); }
+            return h;
         }
         // a wing laid on the side: small feathers over long ones that meet above the tail
         static void FoldedWing(Sculpt m, Bird b, int s)
