@@ -154,13 +154,14 @@ namespace TerraMir
         static Mesh Dressed(BuildingMesh b, bool gamma)
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Fowl.Dress(b.Type, p, rest, pos, nor, col, tri);
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); bool coat = Coats.Is(b.Type); if (!coat && !Fowl.Fits(b.Type, p)) { dressing = true; try { return ToMesh(b, gamma); } finally { dressing = false; } }
+            if (coat) { var tint = new float[b.Col.Length]; Coats.Dress(b.Type, p, b.Col, tint, rest, pos, nor, col, tri); b = new BuildingMesh { Type = b.Type, I = b.I, J = b.J, Ruin = b.Ruin, VisibleAtStart = b.VisibleAtStart, Matrix = b.Matrix, Pos = b.Pos, Col = tint }; } else Fowl.Dress(b.Type, p, rest, pos, nor, col, tri);   // step U768: Coats, the pattern of its fur
             dressing = true; try { return Join(ToMesh(Part(b, rest, b.Type), gamma), Made(b.Type, pos, nor, col, tri, gamma), b.Type); } finally { dressing = false; }
         }
 
         public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
-            if (Soft && Living && most == double.MaxValue && !dressing && Fowl.Is(b.Type)) return Dressed(b, gamma);
+            if (Soft && Living && most == double.MaxValue && !dressing && (Fowl.Is(b.Type) || Coats.Is(b.Type))) return Dressed(b, gamma);
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
             for (int k = 0; k < n; k++)

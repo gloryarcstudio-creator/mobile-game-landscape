@@ -10,7 +10,8 @@ namespace TerraMir.Tests
 {
     public class FowlTests
     {
-        static List<BuildingMesh> Birds() { var r = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Fowl.Is(b.Type)).ToList(); Assert.GreaterOrEqual(r.Count, 12); return r; }
+        static List<BuildingMesh> Birds() { var r = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Fowl.Is(b.Type)).ToList(); Assert.GreaterOrEqual(r.Count, 50); return r; }
+        static readonly string[] ALONG_X = { "jcn_chick", "qla_body", "kms_body", "ftn_body", "shk_bird" };
         static float[] World(BuildingMesh b) { var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; } return p; }
 
         [Test]
@@ -21,9 +22,9 @@ namespace TerraMir.Tests
                 var p = World(b); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fowl.Dress(b.Type, p, rest, pos, nor, col, tri), b.Type);
                 int n = pos.Count / 3; Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.IsTrue(pos.Concat(nor).All(x => !double.IsNaN(x) && Math.Abs(x) < 3), b.Type); Assert.IsTrue(col.All(x => x >= 0 && x <= 1), b.Type); Assert.IsTrue(tri.All(k => k >= 0 && k < n), b.Type); Assert.Less(tri.Count / 3, 1700, b.Type);
                 // nothing floats far beside the model: a wing's tip and a tail go out behind it, nothing before, beside or below it
-                for (int g = 0; g < 3; g++) { double lo = Enumerable.Range(0, p.Length / 3).Min(k => p[k * 3 + g]), hi = Enumerable.Range(0, p.Length / 3).Max(k => p[k * 3 + g]), a = Enumerable.Range(0, n).Min(k => pos[k * 3 + g]), c = Enumerable.Range(0, n).Max(k => pos[k * 3 + g]); Assert.Greater(a, lo - (g == 2 ? .10 : .02), b.Type + " " + g); Assert.Less(c, hi + (g == 1 ? .06 : .02), b.Type + " " + g); }
+                for (int g = 0; g < 3; g++) { double lo = Enumerable.Range(0, p.Length / 3).Min(k => p[k * 3 + g]), hi = Enumerable.Range(0, p.Length / 3).Max(k => p[k * 3 + g]), a = Enumerable.Range(0, n).Min(k => pos[k * 3 + g]), c = Enumerable.Range(0, n).Max(k => pos[k * 3 + g]); Assert.Greater(a, lo - (g == 2 && !ALONG_X.Contains(b.Type) ? .10 : .02), b.Type + " " + g); Assert.Less(c, hi + (g == 1 ? .06 : .02), b.Type + " " + g); }
                 // alike on both sides
-                Assert.AreEqual(0, pos.Where((_, k) => k % 3 == 0).Min() + pos.Where((_, k) => k % 3 == 0).Max(), .012, b.Type);
+                int side = ALONG_X.Contains(b.Type) ? 2 : 0; Assert.AreEqual(0, pos.Where((_, k) => k % 3 == side).Min() + pos.Where((_, k) => k % 3 == side).Max(), .012, b.Type);
                 int off = 0; for (int t = 0; t < tri.Count; t += 3)
                 {
                     int i = tri[t] * 3, j = tri[t + 1] * 3, q = tri[t + 2] * 3; double ux = pos[j] - pos[i], uy = pos[j + 1] - pos[i + 1], uz = pos[j + 2] - pos[i + 2], vx = pos[q] - pos[i], vy = pos[q + 1] - pos[i + 1], vz = pos[q + 2] - pos[i + 2], gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx, dot = 0; foreach (int k in new[] { i, j, q }) dot += gx * nor[k] + gy * nor[k + 1] + gz * nor[k + 2]; if (dot < -1e-12) off++;
@@ -37,8 +38,8 @@ namespace TerraMir.Tests
         {
             foreach (var b in Birds())
             {
-                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; Assert.AreEqual(b.Type == "hen" || b.Type == "duck" ? 36 : b.Type == "rooster" || b.Type == "ptb_black" ? 108 : 0, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
-                if (gone > 0) Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), -.12, b.Type + " has a new tail");
+                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; Assert.AreEqual(b.Type == "hen" || b.Type == "duck" ? 36 : b.Type == "rooster" || b.Type == "ptb_black" || b.Type == "nh_hen" ? 108 : b.Type == "bat" || b.Type == "feeder_bird" ? 72 : b.Type == "goldfinch" ? 144 : b.Type == "tt_male" ? 2 * 36 + 2 * 36 + 120 + 240 : 0, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
+                if (gone > 0 && !new[] { "bat", "feeder_bird", "goldfinch" }.Contains(b.Type)) Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), -.12, b.Type + " has a new tail");
             }
         }
 
@@ -54,6 +55,35 @@ namespace TerraMir.Tests
         {
             var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(q => q.Type == "turkey_fan"); var p = World(b); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>();
             Assert.IsTrue(Leaflets.Shape("turkey_fan", p, b.Col, rest, pos, nor, col, tri)); Assert.AreEqual(0, rest.Count); Assert.AreEqual(9 * 2 * 8 * 5, pos.Count / 3); for (int g = 0; g < 2; g++) { double lo = Enumerable.Range(0, b.N).Min(k => p[k * 3 + g]), a = Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + g]); Assert.AreEqual(lo, a, .03); }
+        }
+
+        // step U767: about forty more have eyes, small balls on both sides of the head that look out of it
+        [Test]
+        public void BeastsAndBirdsHaveEyes()
+        {
+            foreach (var b in Birds())
+            {
+                if (b.Type == "swan" || b.Type == "coot" || b.Type == "grebe") continue; var p = World(b); Assert.IsTrue(Fowl.Fits(b.Type, p), b.Type); var pos = new List<double>(); var col = new List<double>(); Fowl.Dress(b.Type, p, new List<int>(), pos, new List<double>(), col, new List<int>()); int side = ALONG_X.Contains(b.Type) ? 2 : 0;
+                foreach (int s in new[] { 1, -1 })
+                {
+                    var glint = Enumerable.Range(0, pos.Count / 3).Where(k => col[k * 3] == .95 && col[k * 3 + 1] == .95 && col[k * 3 + 2] == .95 && s * pos[k * 3 + side] > 0).ToList(); Assert.AreEqual(20, glint.Count, b.Type);
+                    // the glint lies outside of every ball and box of the model near it, or nobody would see it
+                    double x = glint.Average(k => pos[k * 3]), y = glint.Average(k => pos[k * 3 + 1]), z = glint.Average(k => pos[k * 3 + 2]); Assert.Greater(s * (side == 0 ? x : z), .002, b.Type); double near = Enumerable.Range(0, p.Length / 3).Min(k => Math.Sqrt(Math.Pow(p[k * 3] - x, 2) + Math.Pow(p[k * 3 + 1] - y, 2) + Math.Pow(p[k * 3 + 2] - z, 2))); Assert.Less(near, .06, b.Type + ": on the head");
+                }
+            }
+        }
+
+        [Test]
+        public void AThingOfTheSameNameStaysAsItIs()
+        {
+            foreach (var (file, type) in new[] { ("netmesh", "kite"), ("gorodkimesh", "bat") }) { var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes).First(q => q.Type == type); Assert.IsFalse(Fowl.Fits(type, World(b)), type); }
+        }
+
+        [Test]
+        public void ABatHasWingsWithFingers()
+        {
+            var b = Birds().First(q => q.Type == "bat"); var pos = new List<double>(); Fowl.Dress("bat", World(b), new List<int>(), pos, new List<double>(), new List<double>(), new List<int>());
+            foreach (int s in new[] { 1, -1 }) { var far = Enumerable.Range(0, pos.Count / 3).Where(k => s * pos[k * 3] > .05).ToList(); Assert.Greater(far.Count, 40); Assert.AreEqual(.18, far.Max(k => s * pos[k * 3]), .01); double back = far.Min(k => pos[k * 3 + 2]); Assert.Less(back, -.03); }
         }
     }
 }

@@ -12,7 +12,7 @@ namespace TerraMir.Core
         const double LEAST = .017, SMALL = .07, FLAT = .3, BIG = .17;                 // the shortest wing worth it, up to what length it is a small one (step U764: fewer triangles), how thin a board is, from what length the feathers' ends show
         const int LOOKS = 24, FINGERS = 6;
         // birds drawn with their wings on: the thin boards beside the body are the wings
-        static readonly string[] WHOLE = { "swallow", "dove", "sky_bird", "cnd_body" };
+        static readonly string[] WHOLE = { "swallow", "dove", "sky_bird", "cnd_body", "stork_flying" };
         public static bool Whole(string type) => Array.IndexOf(WHOLE, type) >= 0;
         // the corners (three numbers each) of the boards of the wings in the model p; the rest is the body
         public static void Boards(float[] p, List<int> wings, List<int> body)

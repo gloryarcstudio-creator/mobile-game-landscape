@@ -1,6 +1,7 @@
 // Step U766: the birds of the farm and of the pond. On the page a hen is a ball with a smaller ball on it, a beak and a board for a tail: she has no eyes and no wings, the rooster and the turkey neither.
 // This adds what is missing to the models as they are (their bodies stay, Core/Skins joins them): eyes with a ring, folded wings with rows of feathers that lie along the body, a collar of pointed
 // neck feathers, tails of single feathers in place of the boards, wattles, toes, the coloured mirror on a duck's wing. The models look along +z; lengths as in them.
+// Step U767: eyes for about forty beasts and birds that have none, folded wings for the small birds, a bat's wings with fingers.
 using System;
 using System.Collections.Generic;
 
@@ -16,10 +17,13 @@ namespace TerraMir.Core
             public double[] Neck, Hackle;                                    // the collar: from height, forward, radius to height, forward, radius; its colour
             public double[] Feet, Leg;                                       // to the side, forward, how long the toes are; their colour
             public double[] Wattle;                                          // height, forward, size
-            public int Tail; public double Cut = -9;                         // 1 a hen's, 2 a rooster's, 3 a drake's; boards behind this place are taken away for it
+            public int Tail; public double Cut = -9;                         // 1 a hen's, 2 a rooster's, 3 a drake's, 4 a blackcock's; boards behind this place are taken away for it
+            // step U767: a head that is no ball (half its width, height, length), where on it the eyes look, a model that looks along +x, boards farther from the middle than this are taken away, a bat's wings in their place
+            public double[] Half, Way; public bool X, Bat, Strip; public double Shed = 9;    // Strip: also what is no board is taken away behind Cut
         }
+        static Bird Look(double height, double forward, double radius, double[] ring = null, double big = 1, double[] way = null, bool x = false, double[] half = null) => new Bird { Head = C(height, forward, radius), Ring = ring, Big = big, Way = way, X = x, Half = half };
         static double[] C(params double[] c) => c;
-        static readonly double[] RED = { .69, .05, .04 }, AMBER = { .85, .42, .04 };
+        static readonly double[] RED = { .69, .05, .04 }, AMBER = { .85, .42, .04 }, YELLOW = { .90, .68, .05 }, WOOL = { .78, .58, .24 };
         static readonly Dictionary<string, Bird> THESE = new Dictionary<string, Bird>
         {
             ["hen"] = new Bird { Head = C(.185, .085, .042), Ring = AMBER, Body = C(.10, 0, .075, .0675, .0975), Cover = C(.93, .87, .74), Tip = C(.80, .70, .52), Front = .055, Back = -.115, Neck = C(.180, .080, .037, .122, .048, .066), Hackle = C(.95, .89, .76), Feet = C(.03, 0, .034), Leg = C(.87, .40, .06), Wattle = C(.158, .122, .013), Tail = 1, Cut = -.09 },
@@ -34,20 +38,44 @@ namespace TerraMir.Core
             ["tt_hen"] = new Bird { Head = C(.17, .095, .033), Body = C(.10, 0, .07, .0595, .0875), Cover = C(.24, .135, .055), Tip = C(.11, .055, .025), Front = .045, Back = -.105, Feet = C(.026, 0, .030), Leg = C(.16, .13, .10) },
             ["eid_duck"] = new Bird { Head = C(.10, .085, .042), Body = C(.035, 0, .07, .0505, .105), Cover = C(.24, .125, .06), Tip = C(.10, .05, .025), Front = .045, Back = -.125 },
             ["eid_drake"] = new Bird { Head = C(.105, .085, .043), Body = C(.04, 0, .072, .052, .108), Cover = C(.92, .90, .85), Tip = C(.03, .03, .03), Front = .045, Back = -.120 },
+            // step U767: beasts and birds that have no eyes on the page
+            ["hare"] = Look(.135, .085, .046, null, 1.1, C(.86, .26, .44), false, C(.046, .046, .053)), ["deer"] = Look(.56, .24, .052, null, 1.05, C(.90, .42, .10), false, C(.040, .044, .070)), ["squirrel"] = Look(.09, .065, .034, null, 1.35, C(.80, .28, .52)), ["fox"] = Look(.17, .14, .05, null, .95, C(.62, .34, .70), false, C(.050, .045, .0525)),
+            ["sheep"] = Look(.22, .17, .046, WOOL, 1, C(.86, .36, .36), false, C(.042, .046, .060)), ["rs_sh_sheep"] = Look(.22, .17, .046, WOOL, 1, C(.86, .36, .36), false, C(.042, .046, .060)),
+            ["swim_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)), ["stick_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)), ["rs_sbk_dog"] = Look(.18, .13, .0475, null, .95, C(.56, .36, .74)),
+            ["heron"] = Look(.60, .14, .033, YELLOW), ["gull"] = Look(.028, .085, .034, YELLOW, .9), ["stork"] = Look(.33, .075, .028, C(.03, .03, .03)), ["stork_flying"] = Look(0, .20, .026, C(.03, .03, .03)), ["tern"] = Look(.012, .066, .022, null, 1.1), ["kite"] = Look(.012, .10, .032, YELLOW),
+            ["mob_crow"] = Look(.008, .06, .022, C(.10, .09, .09), 1.1), ["kry_crow"] = Look(.056, .058, .022, C(.10, .09, .09), 1.1), ["magpie"] = Look(.03, .058, .030, C(.10, .08, .07)), ["jy_body"] = Look(.03, .058, .032, C(.62, .66, .72)), ["lark"] = Look(.03, .055, .027, C(.72, .60, .42)), ["hunt_sparrow"] = Look(.042, .022, .014, null, 1.1),
+            ["swallow"] = Look(.004, .06, .0165, null, 1.2), ["dove"] = Look(.025, .05, .024, C(.80, .36, .10)), ["ppz_body"] = Look(.030, .036, .0195, null, 1.2), ["bgv_body"] = Look(0, 0, .024, null, .8, C(.62, .30, .76), false, C(.024, .021, .048)), ["ggl_duckling"] = Look(.045, .022, .016, null, 1.1), ["hk_body"] = Look(.022, .08, .032, AMBER, 1, C(.82, .10, .56)),
+            ["bittern_neck"] = Look(.14, 0, .029, YELLOW, .95, C(.80, .14, .58)), ["glh_head"] = Look(.09, .015, .029, C(.30, .24, .16), 1.1, C(.84, .06, .54), false, C(.029, .029, .037)), ["tt_male"] = new Bird { Head = C(.19, .11, .038), Way = C(.84, .10, .54), Body = C(.11, 0, .08, .068, .104), Cover = C(.055, .040, .032), Tip = C(.028, .020, .016), Mirror = C(.92, .92, .92), Front = .050, Back = -.115, Feet = C(.03, 0, .032), Leg = C(.12, .10, .09), Tail = 4, Cut = -.10, Strip = true, Shed = .06 }, ["rs_og_parrot"] = Look(.06, .012, .017, C(.92, .92, .88), 1.1),
+            ["jcn_chick"] = Look(.145, .045, .024, null, 1.1, null, true), ["qla_body"] = Look(.006, .016, .008, null, 1.2, null, true), ["kms_body"] = Look(.074, .036, .016, C(.70, .10, .03), 1.1, null, true), ["ftn_body"] = Look(.022, .075, .036, null, 1, C(.85, .16, .50), true), ["shk_bird"] = Look(.016, .045, .019, null, 1, null, true, C(.017, .018, .020)),
+            ["feeder_bird"] = new Bird { Head = C(.07, .035, .0235), Big = 1.1, Ring = C(.10, .09, .09), Body = C(.035, 0, .034, .0315, .0445), Cover = C(.40, .42, .46), Tip = C(.10, .10, .12), Front = .018, Back = -.048, Shed = .03 },
+            ["goldfinch"] = new Bird { Head = C(.056, .035, .021), Big = 1.1, Body = C(.026, 0, .025, .024, .043), Cover = C(.05, .045, .04), Tip = C(.02, .02, .02), Mirror = C(.92, .60, .02), Front = .020, Back = -.050, Shed = .02 },
+            ["nh_hen"] = new Bird { Head = C(.19, .09, .044), Ring = AMBER, Body = C(.10, 0, .08, .072, .104), Cover = C(.40, .15, .045), Tip = C(.15, .05, .02), Front = .055, Back = -.120, Neck = C(.186, .085, .039, .126, .050, .070), Hackle = C(.62, .27, .07), Feet = C(.03, 0, .034), Leg = C(.87, .40, .06), Wattle = C(.163, .128, .013), Tail = 1, Cut = -.09, Shed = .065 },
+            ["bat"] = new Bird { Head = C(.004, .006, .025), Half = C(.031, .028, .040), Way = C(.48, .36, .80), Big = 1.1, Shed = .05, Bat = true },
         };
         public static bool Is(string type) => THESE.ContainsKey(type);
+
+        // step U767: another thing may bear the same name (a toy kite, the bat of the game of gorodki): there is a head where one is looked for
+        public static bool Fits(string type, float[] p)
+        {
+            if (!THESE.TryGetValue(type, out var b)) return false; if (b.Head == null) return true; int n = 0; var h = Half(b); for (int k = 0; k + 2 < p.Length; k += 3) { double x = b.X ? p[k + 2] : p[k], z = b.X ? p[k] : p[k + 2], u = x / h[0], v = (p[k + 1] - b.Head[0]) / h[1], w = (z - b.Head[1]) / h[2], far = Math.Sqrt(u * u + v * v + w * w); if (far > .5 && far < 1.35) n++; } return n >= 24;
+        }
+        static double[] Half(Bird b) => b.Half ?? C(b.Head[2], b.Head[2], b.Head[2]);
 
         // rest: the corners of the model that stay; the others as in Dugouts: what is added
         public static bool Dress(string type, float[] p, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             if (!THESE.TryGetValue(type, out var b)) return false; var m = new Sculpt(pos, nor, col, tri); double[] o = new double[3], x = new double[3], y = new double[3], z = new double[3]; int n = p.Length / 3, k = 0;
-            while (k + 2 < n) { bool box = Rounding.Box(p, k, o, x, y, z), gone = box && o[2] < b.Cut; for (int i = box ? Rounding.CORNERS : 3; i > 0; i--, k++) if (!gone) rest.Add(k); }
+            var off = new HashSet<int>(); if (b.Strip) foreach (var q in Sculpt.Split(p, p)) if (q.Mid(2) < b.Cut) off.UnionWith(q.At);
+            while (k + 2 < n) { bool box = Rounding.Box(p, k, o, x, y, z), gone = box && (o[2] < b.Cut || Math.Abs(o[0]) > b.Shed); for (int i = box ? Rounding.CORNERS : 3; i > 0; i--, k++) if (!gone && !off.Contains(k)) rest.Add(k); }
             foreach (int s in new[] { 1, -1 })
             {
                 if (b.Head != null) Eye(m, b, s); if (b.Cover != null) Wing(m, b, s); if (b.Feet != null) Toes(m, b, s);
                 if (b.Wattle != null) Ball(m, C(s * b.Wattle[2] * .42, b.Wattle[0], b.Wattle[1]), C(b.Wattle[2] * .36, b.Wattle[2] * .95, b.Wattle[2] * .6), RED, 8, 5);
             }
-            if (b.Hackle != null) Collar(m, b); if (b.Tail == 1) Hen(m, b); else if (b.Tail == 2) Rooster(m); else if (b.Tail == 3) Drake(m); return true;
+            if (b.Hackle != null) Collar(m, b); if (b.Tail == 1) Hen(m, b); else if (b.Tail == 2) Rooster(m); else if (b.Tail == 3) Drake(m); else if (b.Tail == 4) Lyre(m);
+            if (b.Bat) foreach (int s in new[] { 1, -1 }) Leaflets.Bat(m, C(s * .012, .002, .030), C(s * .180, .002, -.046), C(.055, .038, .048));
+            if (b.X) for (int i = 0; i + 2 < pos.Count; i += 3) { (pos[i], pos[i + 2]) = (pos[i + 2], -pos[i]); (nor[i], nor[i + 2]) = (nor[i + 2], -nor[i]); }
+            return true;
         }
 
         static void Ball(Sculpt m, double[] at, double[] half, double[] c, int around, int rows)
@@ -58,9 +86,9 @@ namespace TerraMir.Core
 
         static void Eye(Sculpt m, Bird b, int s)
         {
-            double r = b.Head[2], big = r * .20 * b.Big; var d = Sculpt.Unit(C(s * .80, b.Look, .55)); double[] On(double[] way, double far) => C(way[0] * r * far, b.Head[0] + way[1] * r * far, b.Head[1] + way[2] * r * far);
-            if (b.Ring != null) Disc(m, On(d, .985), d, big * 1.5, b.Ring); Ball(m, On(d, .97), C(big, big, big), b.Eye, 8, 5);
-            var g = Sculpt.Unit(C(d[0], d[1] + .5, d[2] + .25)); var at = On(d, .97); Ball(m, C(at[0] + g[0] * big * .86, at[1] + g[1] * big * .86, at[2] + g[2] * big * .86), C(big * .24, big * .24, big * .24), C(.95, .95, .95), 5, 3);
+            double r = b.Head[2], big = r * .20 * b.Big; var h = Half(b); var d = Sculpt.Unit(b.Way == null ? C(s * .80, b.Look, .55) : C(s * b.Way[0], b.Way[1], b.Way[2])); double[] On(double far) => C(d[0] * h[0] * far, b.Head[0] + d[1] * h[1] * far, b.Head[1] + d[2] * h[2] * far); var q = Sculpt.Unit(C(d[0] / h[0], d[1] / h[1], d[2] / h[2]));
+            if (b.Ring != null) Disc(m, On(.985), q, big * 1.5, b.Ring); var at = On(.97); Ball(m, at, C(big, big, big), b.Eye, 8, 5);
+            var g = Sculpt.Unit(C(q[0], q[1] + .5, q[2] + .25)); Ball(m, C(at[0] + g[0] * big * .86, at[1] + g[1] * big * .86, at[2] + g[2] * big * .86), C(big * .24, big * .24, big * .24), C(.95, .95, .95), 5, 3);
         }
         static void Disc(Sculpt m, double[] at, double[] d, double r, double[] c)
         {
@@ -132,6 +160,12 @@ namespace TerraMir.Core
         {
             for (int k = -2; k <= 2; k++) Feather(m, Bow(C(k * .014, .072, -.120), C(k * .019, .086, -.158), C(k * .026, .094 - .003 * k * k, -.196 + .007 * k * k), 4), Sculpt.Unit(C(1, 0, .12 * k)), .0155, C(.90, .87, .79), C(.72, .67, .58), .3);
             for (int s = -1; s <= 1; s += 2) Feather(m, new List<double[]> { C(s * .010, .092, -.128), C(s * .012, .108, -.152), C(s * .014, .126, -.158), C(s * .015, .134, -.146), C(s * .015, .128, -.136) }, C(1, 0, 0), .0085, C(.02, .03, .03), C(.02, .06, .05), .5);
+        }
+        // step U768: a white fan behind, in front of it black feathers that bend out to both sides
+        static void Lyre(Sculpt m)
+        {
+            for (int k = -3; k <= 3; k++) { double a = k * .30, x = Math.Sin(a), y = Math.Cos(a); Feather(m, Bow(C(x * .030, .118, -.085), C(x * .060, .130 + .040 * y, -.125), C(x * .098, .132 + .085 * y, -.142), 5), Sculpt.Unit(C(Math.Cos(a), -Math.Sin(a), 0)), .0195, C(.93, .93, .91), C(.97, .97, .95), .5); }
+            for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) Feather(m, Bow(C(s * (.008 + .009 * k), .140 - .004 * k, -.080), C(s * (.016 + .014 * k), .262 - .022 * k, -.122), C(s * (.088 + .016 * k), .262 - .036 * k, -.112), 8), Sculpt.Unit(C(1, -.55 * s, 0)), .0125, C(.016, .016, .022), C(.022, .022, .030), .4);
         }
         static void Toes(Sculpt m, Bird b, int s)
         {

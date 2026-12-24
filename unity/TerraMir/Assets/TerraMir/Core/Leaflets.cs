@@ -170,6 +170,10 @@ namespace TerraMir.Core
         }
 
         // the wing of a bat: from the root an arm to the wrist, from there long fingers, between them a thin skin whose edge hangs in bows
+        internal static void Bat(Sculpt m, double[] root, double[] tip, double[] col)      // step U767: from the front of its root to the back of its tip, along x
+        {
+            Bat(m, new List<Board> { new Board { O = new[] { (root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2, (root[2] + tip[2]) / 2 }, L = new double[] { 1, 0, 0 }, W = new double[] { 0, 0, 1 }, T = new double[] { 0, 1, 0 }, Long = Math.Abs(root[0] - tip[0]) / 2, Wide = Math.Abs(root[2] - tip[2]) / 2, Thin = .001, Col = col, Flat = true } });
+        }
         static void Bat(Sculpt m, List<Board> all)
         {
             double[] lo = { 1e9, 1e9, 1e9 }, hi = { -1e9, -1e9, -1e9 }; Board big = all[0]; foreach (var b in all) { if (b.Long * b.Wide > big.Long * big.Wide) big = b; for (int i = 0; i < 3; i++) { double h = Math.Abs(b.L[i]) * b.Long + Math.Abs(b.W[i]) * b.Wide + Math.Abs(b.T[i]) * b.Thin; lo[i] = Math.Min(lo[i], b.O[i] - h); hi[i] = Math.Max(hi[i], b.O[i] + h); } }
