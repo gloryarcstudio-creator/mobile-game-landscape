@@ -37,7 +37,15 @@ namespace TerraMir.Core
             ["okp_tongue"] = m => m.Stick(new[] { C(0, 0, 0), C(.004, .055, 0), C(.002, .105, 0), C(-.004, .138, 0) }, new[] { .0060, .0072, .0074, .0040 }, C(.050, .045, .105), t => 1, 7),
             ["jgr_body"] = JaguarBody, ["jgr_head"] = JaguarHead, ["jgr_tail"] = JaguarTail, ["jgr_leg"] = JaguarLeg, ["leo_body"] = Turned(LeopardBody), ["leo_leg"] = Turned(LeopardLeg), ["leo_tail"] = Turned(LeopardTail), ["leo_jaw"] = Turned(m => Placed(m, q => CatJaw(q, JPALE), .42, 0, 0, .0400)),
             ["hyn_body"] = Turned(HyenaBody), ["hyn_head"] = Turned(HyenaHead), ["hyn_leg"] = Turned(Tall(.33, m => { Limb(m, .326, .0215, HYHIDE, HYDARK, .86, null); for (int k = 0; k < 10; k++) { double a = k * 2.4, y = -.030 - .150 * k / 9, r = .0215 * (y > -.12 ? 1.14 : .84); var g = C(Math.Cos(a), 0, Math.Sin(a)); Spot(m, C(g[0] * r * .93, y, g[2] * r * 1.09), g, .0066, 1, HYDARK); } })),
-            ["lcn_body"] = Turned(WildDogBody), ["lcn_head"] = Turned(WildDogHead), ["lcn_tail"] = Turned(WildDogTail), ["lcn_leg"] = Turned(Tall(.16, m => Limb(m, .158, .0098, DOGINK, DOGWHITE, .55, null, 0, .009))), ["srv_body"] = Turned(Serval)
+            ["lcn_body"] = Turned(WildDogBody), ["lcn_head"] = Turned(WildDogHead), ["lcn_tail"] = Turned(WildDogTail), ["lcn_leg"] = Turned(Tall(.16, m => Limb(m, .158, .0098, DOGINK, DOGWHITE, .55, null, 0, .009))), ["srv_body"] = Turned(Serval),
+            // Core/Wildfolk (step U810)
+            ["bbn_body"] = Turned(BaboonBody), ["bbn_head"] = Turned(BaboonHead), ["bbn_tail"] = Turned(BaboonTail), ["bbn_limb"] = Turned(m => Limb(m, .188, .0165, BBNFUR, BBNSKIN, .84, null)), ["kln_body"] = SeaOtter,
+            ["otc_body"] = Turned(BatFoxBody), ["otc_head"] = Turned(BatFoxHead), ["otc_leg"] = Turned(m => Limb(m, .082, .0080, OTCFUR, OTCDARK, .20, null)), ["capybara"] = Capybara, ["capybara_head"] = CapybaraHead,
+            ["tpr_mother"] = m => TapirOf(m, C(.090, .066, .050), C(.040, .030, .024), C(.40, .33, .27), false), ["tpr_calf"] = m => TapirOf(m, C(.200, .098, .045), C(.095, .046, .024), C(.85, .78, .63), true), ["tpr_leg"] = TapirLeg,
+            ["atr_body"] = AnteaterBody, ["atr_leg_f"] = m => AnteaterLeg(m, true), ["atr_leg_h"] = m => AnteaterLeg(m, false), ["atr_tail"] = AnteaterTail, ["mfl_body"] = MouflonBody, ["mfl_head"] = MouflonHead, ["mfl_horn"] = MouflonHorns,
+            ["dkd_body"] = Turned(DikDikBody), ["dkd_head"] = Turned(DikDikHead), ["dkd_horns"] = Turned(DikDikHorns), ["dkd_leg"] = Turned(Tall(.15, m => Leg(m, 0, 0, DKDLEG, y => Mix(DKDFUR, DKDPALE, .25), INK))),
+            ["rs_osl_body"] = DonkeyBody, ["rs_osl_head"] = DonkeyHead, ["rs_osl_leg"] = m => Leg(m, 0, 0, OSLLEG, y => y < -.12 ? Mix(OSLFUR, OSLPALE, .5) : OSLFUR, C(.030, .024, .022)), ["rs_osl_tail"] = DonkeyTail,
+            ["mng_body"] = Turned(Mongoose), ["arm_body"] = Armadillo, ["arm_ball"] = ArmadilloBall
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
