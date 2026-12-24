@@ -114,7 +114,13 @@ namespace TerraMir.Core
             ["rs_smb_brush"] = TarBrush, ["rs_ws_paddle"] = WashPaddle, ["rs_vk_spade"] = Spade, ["rs_kp_fork"] = DiggingFork, ["rs_pl_saw"] = LongSaw, ["rs_rzb_knife"] = CarvingKnife, ["rs_arb_knife"] = MelonKnife, ["rs_rzb_spoon"] = CarvedSpoon, ["rs_rzb_block"] = SpoonBlank,
             ["rs_jam_spoon"] = JamSpoon, ["rs_uha_ladle"] = Ladle, ["rs_scy"] = Scythe, ["rs_hay_scythe"] = HayScythe, ["rs_scy_stone"] = Whetstone, ["rs_sh_shears"] = SheepShears, ["rs_thr_handle"] = FlailHandle, ["rs_thr_beater"] = FlailBeater, ["rs_cs_brush"] = SweepBrush,
             ["rs_wt_stake"] = Stake, ["rs_uha_pot"] = Cauldron, ["rs_uha_stones"] = SoupStones, ["rs_uha_tripod"] = SoupTripod, ["rs_smb_fire"] = TarFire, ["rs_smb_trestle"] = Trestles, ["rs_dec_fire"] = CampFire, ["rs_vz_ball"] = YarnBall, ["rs_vz_knit"] = Needles, ["rs_vz_scarf"] = KnittedScarf,
-            ["rs_vnk_broom"] = BirchWhisk, ["rs_vnk_twig"] = BirchTwig, ["rs_nb_box"] = NestingBox, ["rs_app_ladder"] = OrchardLadder, ["rs_cs_ladder"] = RoofLadder
+            ["rs_vnk_broom"] = BirchWhisk, ["rs_vnk_twig"] = BirchTwig, ["rs_nb_box"] = NestingBox, ["rs_app_ladder"] = OrchardLadder, ["rs_cs_ladder"] = RoofLadder,
+            // step U821 (Core/Provisions): food, instruments, hats
+            ["rs_app_apples"] = PickedApples, ["rs_by_berry"] = OneBerry, ["rs_by_fill"] = BerryHeap, ["rs_jam_jar"] = JamJar, ["rs_jam_lid"] = JamCap, ["rs_dk_bread"] = DuckBread, ["rs_pn_bread"] = PicnicBread, ["rs_pn_cheese"] = PicnicCheese, ["rs_pn_jug"] = MilkJug, ["rs_pn_plate"] = ApplePlate,
+            ["rs_pn_blanket"] = PicnicCloth, ["rs_arb_slice"] = MelonSlice, ["rs_pht_butter"] = ButterPat, ["rs_kp_fill"] = PotatoHeap, ["rs_kp_tuber"] = OnePotato, ["rs_kp_top"] = PotatoPlant, ["rs_osl_carrot"] = HeldCarrot, ["rs_hrb_bun"] = HerbBundle, ["rs_hrb_tuft"] = HerbTuft,
+            ["rs_hrb_fill"] = HerbHeap, ["rs_thr_sheaf"] = WheatSheaf, ["rs_mlk_saucer"] = MilkSaucer, ["rs_ku_bowl"] = GrainBowl, ["rs_brt_comb"] = WildComb, ["rs_brt_board"] = HiveLid, ["rs_bee_frame"] = HiveFrame, ["rs_fkl_fish"] = SpearedFish, ["rs_uha_fish"] = SoupFish,
+            ["rs_snv_fish"] = NettedFish, ["rs_crf_cray"] = Crayfish, ["rs_ork_drum"] = SideDrum, ["rs_ork_stick"] = DrumStick, ["rs_ork_trumpet"] = Trumpet, ["rs_ork_tuba"] = Tuba, ["rs_shp_horn"] = ShepherdPipe, ["rs_og_box"] = StreetOrgan, ["rs_og_crank"] = OrganCrank, ["rs_ht_hat"] = StrawHat,
+            ["rs_roj_hat"] = BeeHat, ["rs_cs_hat"] = SweepHat, ["rs_fg_hat"] = ArtistHat, ["rs_fks_hat"] = MagicHat, ["rs_wd_hat"] = GroomHat, ["rs_wm_hat"] = WatchHat, ["rs_wd_veil"] = BrideVeil
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
