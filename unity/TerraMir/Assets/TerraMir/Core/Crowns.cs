@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static class Crowns
     {
-        static readonly HashSet<string> TREES = new HashSet<string> { "chm_branch", "leo_tree", "bao_tree", "rs_app_crown" };
+        static readonly HashSet<string> TREES = new HashSet<string> { "chm_branch", "leo_tree", "bao_tree", "rs_app_crown", "kdu_shrub" };
         public static bool Is(string type) => TREES.Contains(type);
         static bool Green(double[] c) => c[1] > 1.35 * c[0] && c[1] > 1.6 * c[2];
 
