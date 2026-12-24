@@ -73,6 +73,12 @@ namespace TerraMir
             foreach(var pair in batches)
             {
                 if(pair.Value.Count==0 || !art.Meshes.TryGetValue(pair.Key,out Mesh mesh)) continue;
+                if(art.Studied.TryGetValue(pair.Key,out var more))      // step U790: a monument, and what its study brought back
+                {
+                    int at=System.Array.FindIndex(IslandCampaign.Wonders,w=>w.Key==pair.Key),from=view.Sites.Campaign.Known(at)?2:0;
+                    foreach(var matrix in pair.Value){Draws.One(mesh,matrix,art.Carved,0);for(int k=0;k<2;k++)if(more[from+k]!=null)Draws.One(more[from+k],matrix,k==0?art.Carved:art.Surface,0);}
+                    continue;
+                }
                 if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Of(pair.Key),pair.Value,null,ShadowCastingMode.On,true);
                 else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Of(pair.Key),0);
             }

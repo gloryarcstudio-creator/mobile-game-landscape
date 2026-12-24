@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 {
                     int reg = land.Region[c];
                     if (land.ArtRevision >= 445 ? lands.Hidden(c) : reg > 4 && !lands.LandOpen(reg)) continue;   // the v540 world: trees on the far lands 5..8 wait for their land
-                    o[TreeZone(c, land.W, land.ArtRevision)].Add(Place(land, c, growS != null ? growS[c] : 1));   // placeInst(treeMesh, t, c, growS[c])
+                    o[TreeZone(c, land.W, land.ArtRevision)].Add(Place(land, c, (growS != null ? growS[c] : 1) * land.Young(c)));   // placeInst(treeMesh, t, c, growS[c])
                 }
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
                 else if (k == T_BOULDER) o[StoneKind(land,c)].Add(Place(land, c, 1));
@@ -78,7 +78,7 @@ namespace TerraMir.Core
                 foreach (var d in dying)
                 {
                     double sc = Math.Max(.001, 1 - d.T);
-                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W, land.ArtRevision)].Add(Place(land, d.C, sc));
+                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W, land.ArtRevision)].Add(Place(land, d.C, sc * land.Young(d.C)));
                     else if (d.Type == T_BOULDER) o[land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"].Add(Place(land, d.C, sc));
                     else o["bushEmpty"].Add(Place(land, d.C, sc * 1.15));
                 }

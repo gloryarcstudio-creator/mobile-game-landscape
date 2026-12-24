@@ -7,6 +7,7 @@ Shader "TerraMir/Stone"
         _MainTex ("Painted rock", 2D) = "white" {}
         [NoScaleOffset] _Biomes ("Climate: jungle, rock, snow, sand", 2D) = "black" {}
         _MapScale ("Inverse map size", Vector) = (.014286,.005882,0,0)
+        _Grey ("How grey it is where the rock is brown (step U790: the monuments)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -17,7 +18,7 @@ Shader "TerraMir/Stone"
         #pragma target 3.0
         #include "ThreeLambert.cginc"
         sampler2D _MainTex, _Biomes;
-        float4 _MapScale;
+        float4 _MapScale; float _Grey;
         struct Input { float4 color : COLOR; float3 worldPos; float3 worldNormal; };
         void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); }
         void surf(Input i, inout SurfaceOutput o)
@@ -28,7 +29,7 @@ Shader "TerraMir/Stone"
             float3 w = pow(abs(n), 4); w /= max(.0001, w.x + w.y + w.z);
             float3 mineral = tex2D(_MainTex, p.zy * .52).rgb * w.x + tex2D(_MainTex, p.xz * .52 + .37).rgb * w.y + tex2D(_MainTex, p.xy * .52).rgb * w.z;
             float light = dot(mineral, float3(.3, .5, .2));
-            float3 stone = lerp(mineral, light * float3(1.06, 1.1, 1.12), rock * .75) * i.color.rgb * float3(1.05, 1.07, 1.06);
+            float3 stone = lerp(mineral, light * float3(1.06, 1.1, 1.12), max(rock * .75, _Grey)) * i.color.rgb * float3(1.05, 1.07, 1.06);
             float top = n.y + (light - .42) * .9;
             float moss = smoothstep(.58, .86, top) * meadow * smoothstep(1.35, 1.7, p.y) * smoothstep(-.35, .5, sin(p.x * 2.7 + 1.3 * sin(p.z * 2.1)) + sin(p.z * 3.1 + p.x));
             stone = lerp(stone, float3(.17, .36, .045) * (.55 + light), moss * .78);

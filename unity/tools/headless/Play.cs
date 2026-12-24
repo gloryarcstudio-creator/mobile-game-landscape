@@ -4,6 +4,9 @@ static class Play
 {
     static string Opt(string[] a, string k, string d) { foreach (var x in a) if (x == k) return "1"; else if (x.StartsWith(k + "=")) return x.Substring(k.Length + 1); return d; }
     static bool poke; static readonly Dictionary<string, int> busy = new Dictionary<string, int>(); static readonly HashSet<string> ran = new HashSet<string>(); static double Num(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+    // known=N: which monuments were studied (7: all three)
+    // near=x,z;x,z: the cells round these: height, what stands there (T_TREE …), a building, a path
+    static void Near(LandShape land, int x, int z) { Console.WriteLine("near " + x + "," + z); for (int j = z - 5; j <= z + 6; j++) { var l = j.ToString().PadLeft(4) + ":"; for (int i = x - 5; i <= x + 5; i++) if (land.Inb(i, j)) { int c = land.Idx(i, j); l += (" " + land.Heights[c] + (land.Obj[c] != 0 ? "o" + land.Obj[c] : "") + (land.Bld[c] != 0 ? "B" : "") + (land.Path[c] != 0 ? "p" : "")).PadRight(7); } Console.WriteLine(l); } }
     static void Main(string[] a)
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -17,7 +20,7 @@ static class Play
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
-        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
+        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         photos = Opt(a, "photos", ""); most = (int)Num(Opt(a, "most", "12")); after = Num(Opt(a, "after", "0"));
         folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
@@ -43,7 +46,7 @@ static class Play
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
-        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Hid.On) Hid.Show(); if (Opt(a, "places", "") != "") Feet.Places(view);
+        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Hid.On) Hid.Show(); if (Opt(a, "places", "") != "") Feet.Places(view); foreach (var spot in Opt(a, "near", "").Split(';')) if (spot.Contains(",")) Near(view.Land, (int)Num(spot.Split(',')[0]), (int)Num(spot.Split(',')[1]));
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
         {

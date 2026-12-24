@@ -37,6 +37,25 @@ namespace TerraMir
             }
         }
 
+        // step U790: the three monuments (Core/Monuments), of the same rock; what they were and are with their study drawn beside it by HeadlandGarden
+        public readonly Dictionary<string, Mesh[]> Studied = new Dictionary<string, Mesh[]>();      // before: stones, other things; after: stones, other things
+        public Material Carved { get; private set; }
+        public void Raise(bool gamma)
+        {
+            if (Stone == null || Studied.Count > 0) return; Carved = new Material(Stone); Carved.SetFloat("_Grey", .72f);
+            foreach (string key in Monuments.KEYS)
+            {
+                if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part)
+                {
+                    var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!Monuments.Make(key, part, pos, nor, col, tri)) return null; int n = pos.Count / 3; var v = new Vector3[n]; var d = new Vector3[n]; var c = new Color[n]; var t = new int[tri.Count];
+                    for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); d[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); if (gamma) q = q.gamma; q.a = Festivities.Lit(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]) ? 0 : 1; c[k] = q; }
+                    for (int k = 0; k < t.Length; k += 3) { t[k] = tri[k]; t[k + 1] = tri[k + 2]; t[k + 2] = tri[k + 1]; }      // the space is mirrored
+                    var m = new Mesh { name = key }; if (n > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.vertices = v; m.normals = d; m.colors = c; m.uv = new Vector2[n]; m.triangles = t; m.RecalculateBounds(); return m;
+                }
+                Destroy(old); Meshes[key] = Of(Monuments.Of.Stone); Studied[key] = new[] { Of(Monuments.Of.Fallen), Of(Monuments.Of.Wild), Of(Monuments.Of.Raised), Of(Monuments.Of.Restored) };
+            }
+        }
+
         void Awake()
         {
             var bytes = Resources.Load<TextAsset>("TerraMir/village455");
@@ -95,7 +114,8 @@ namespace TerraMir
         void OnDestroy()
         {
             foreach (var m in Meshes.Values) Destroy(m);
-            if (Surface != null) Destroy(Surface);
+            foreach (var a in Studied.Values) foreach (var m in a) if (m != null) Destroy(m);
+            if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved);
             if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }
     }

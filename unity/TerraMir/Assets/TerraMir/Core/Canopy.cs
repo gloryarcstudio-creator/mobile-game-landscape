@@ -49,29 +49,29 @@ namespace TerraMir.Core
         // the height of the leaves over the place x, z on the tree of cell c, whose size is sc; NaN beside the crown
         public double Over(int c, double sc, double x, double z)
         {
-            if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.High, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
+            sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.High, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
         }
 
         // the very top over the trunk: a fir's ends in a point, narrower than a cell
-        public double Top(int c, double sc) { if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; double y = Math.Max(crown.Peak - .02, Read(crown.High, 0, 0)); return y < 0 ? double.NaN : p.Y + y * sc; }
+        public double Top(int c, double sc) { sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; double y = Math.Max(crown.Peak - .02, Read(crown.High, 0, 0)); return y < 0 ? double.NaN : p.Y + y * sc; }
 
         // and that of the lowest leaves there
         public double Under(int c, double sc, double x, double z)
         {
-            if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.Low, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
+            sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.Low, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
         }
 
         // where the crown ends the way a (the angle of cos, sin), and a place under its rim so far out (1: at the very end), its height that of the lowest leaves there
         public double[] Rim(int c, double sc, double a, double far)
         {
-            if (sc <= 0 || !Tree(c, out var crown, out var p)) return null; Turn(Math.Cos(a), Math.Sin(a), p.Rot, out var u, out var v); double r = R * 1.3; while (r > TRUNK && Read(crown.High, u * r, v * r) == NONE) r -= .02;
+            sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return null; Turn(Math.Cos(a), Math.Sin(a), p.Rot, out var u, out var v); double r = R * 1.3; while (r > TRUNK && Read(crown.High, u * r, v * r) == NONE) r -= .02;
             r = Math.Max(TRUNK, r * far); double y = NONE; for (double q = r; y == NONE && q > TRUNK * .9; q -= .04) y = Read(crown.Low, u * q, v * q); if (y == NONE) return null; return new[] { p.X + Math.Cos(a) * r * sc, p.Y + y * sc, p.Z + Math.Sin(a) * r * sc };
         }
 
         // a place on the skin of the crown, from its middle the way dx, dy, dz (dy is up)
         public double[] Skin(int c, double sc, double dx, double dy, double dz)
         {
-            if (sc <= 0 || !Tree(c, out var crown, out var p)) return null; double top = Read(crown.High, 0, 0); if (top == NONE) return null; Turn(dx, dz, p.Rot, out var u, out var v); double from = top * .58, r = 0, l = Math.Sqrt(dx * dx + dy * dy + dz * dz); dy /= l; u /= l; v /= l;
+            sc *= land.Young(c); if (sc <= 0 || !Tree(c, out var crown, out var p)) return null; double top = Read(crown.High, 0, 0); if (top == NONE) return null; Turn(dx, dz, p.Rot, out var u, out var v); double from = top * .58, r = 0, l = Math.Sqrt(dx * dx + dy * dy + dz * dz); dy /= l; u /= l; v /= l;
             while (r < 2) { double h = Read(crown.High, u * (r + .02), v * (r + .02)); if (h == NONE || from + dy * (r + .02) > h) break; r += .02; }
             return new[] { p.X + dx / l * r * sc, p.Y + (from + dy * r) * sc, p.Z + dz / l * r * sc };
         }

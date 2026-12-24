@@ -54,7 +54,7 @@ namespace TerraMir
                     if (old != null) Destroy(old);
                     if (distant) kind.LowMesh = ToMesh(d, gamma); else kind.Mesh = ToMesh(d, gamma);
                 }
-            var headland = View.GetComponent<HeadlandArt>(); bool hewn = headland != null && View.Land.ArtRevision >= 455; if (hewn) { headland.Hew(); stone750 = headland.Stone; hewn = stone750 != null; }   // step U750
+            var headland = View.GetComponent<HeadlandArt>(); bool hewn = headland != null && View.Land.ArtRevision >= 455; if (hewn) { headland.Hew(); headland.Raise(gamma); stone750 = headland.Stone; hewn = stone750 != null; }   // step U750
             if (headland != null && headland.Meshes.TryGetValue("cragA",out var stone) && kinds.TryGetValue("boulder",out var boulder))
             {
                 Destroy(boulder.Mesh);
@@ -172,7 +172,7 @@ namespace TerraMir
 
         void LateUpdate()
         {
-            if (stone750 != null && !climate) climate = View.Climate(stone750);
+            if (stone750 != null && !climate) { climate = View.Climate(stone750); var carved = View.GetComponent<HeadlandArt>()?.Carved; if (climate && carved != null) View.Climate(carved); }
             int open = View.Lands.VisibilityMask();
             bool shrinking = View.Folk.DyingList.Count > 0;
             if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || shrinking)
