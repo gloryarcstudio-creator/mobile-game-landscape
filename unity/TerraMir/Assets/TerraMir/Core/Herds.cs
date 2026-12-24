@@ -14,7 +14,9 @@ namespace TerraMir.Core
             ["cow"] = Cow, ["cow_tail"] = CowTail, ["sheep"] = Sheep, ["rs_sh_sheep"] = Shorn, ["deer"] = Deer, ["deer_antlers"] = DeerAntlers, ["bear"] = Bear, ["boar_sow"] = Boar, ["boar_pig"] = Piglet,
             ["clf_body"] = Calf, ["clf_tail"] = CalfTail, ["der_body"] = StagBody, ["der_head"] = StagHead,
             ["dog"] = Dog, ["dog_tail"] = DogTail, ["swim_dog"] = Hound, ["stick_dog"] = Hound, ["rs_sbk_dog"] = Hound, ["swim_dog_tail"] = HoundTail, ["stick_dog_tail"] = HoundTail, ["rs_sbk_tail"] = HoundTail, ["cat"] = Cat, ["cat_tail"] = CatTail, ["goatbody"] = Goat, ["goathead"] = GoatHead,
-            ["hare"] = Hare, ["rabbit0"] = m => Rabbit(m, .90, .89, .84), ["rabbit1"] = m => Rabbit(m, .32, .30, .26), ["rabbit2"] = m => Rabbit(m, .25, .14, .07), ["rabbit3"] = m => Rabbit(m, .69, .58, .43), ["fox"] = Fox, ["lsy_vixen"] = Fox, ["lsy_cub"] = FoxCub   // step U803, Core/Pets  // step U802, Core/Pasture
+            ["hare"] = Hare, ["rabbit0"] = m => Rabbit(m, .90, .89, .84), ["rabbit1"] = m => Rabbit(m, .32, .30, .26), ["rabbit2"] = m => Rabbit(m, .25, .14, .07), ["rabbit3"] = m => Rabbit(m, .69, .58, .43), ["fox"] = Fox, ["lsy_vixen"] = Fox, ["lsy_cub"] = FoxCub,
+            ["zbr_body"] = Turned(ZebraBody), ["zbr_head"] = Turned(ZebraHead), ["zbr_leg"] = Turned(ZebraLeg), ["zbr_tail"] = Turned(ZebraTail), ["imp_body"] = Turned(ImpalaBody), ["imp_neck"] = Turned(ImpalaNeck), ["imp_horns"] = Turned(ImpalaHorns), ["imp_leg"] = Turned(ImpalaLeg),
+            ["gzl_body"] = Turned(GazelleBody), ["gzl_neck"] = Turned(GazelleNeck), ["gzl_horns"] = Turned(GazelleHorns), ["roe_doe"] = Roe, ["roe_fawn"] = Fawn, ["roe_neck"] = RoeNeck, ["roe_head"] = RoeHead, ["roe_leg"] = RoeLeg   // step U804, Core/Savanna  // step U803, Core/Pets  // step U802, Core/Pasture
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
