@@ -387,5 +387,14 @@ namespace TerraMir.Tests
             }
             Assert.AreEqual(TRACE.Length, e);
         }
+
+        // step U792: half a moth, to be drawn twice; the wing reaches out from the body, thin, and is no bigger than the dot was wide
+        [Test]
+        public void AMothHasWings()
+        {
+            var pos = new System.Collections.Generic.List<double>(); var nor = new System.Collections.Generic.List<double>(); var col = new System.Collections.Generic.List<double>(); var tri = new System.Collections.Generic.List<int>(); Moths.Half(pos, nor, col, tri);
+            Assert.Less(tri.Count / 3, 500); double wide = 0; for (int k = 0; k < pos.Count; k += 3) { Assert.IsTrue(pos[k] > -.003 && System.Math.Abs(pos[k + 1]) < .02 && System.Math.Abs(pos[k + 2]) < .05, pos[k] + " " + pos[k + 1] + " " + pos[k + 2]); wide = System.Math.Max(wide, pos[k]); } Assert.IsTrue(wide > .04 && wide < .06, "wide " + wide);
+            foreach (double v in nor) Assert.IsFalse(double.IsNaN(v)); foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3);
+        }
     }
 }

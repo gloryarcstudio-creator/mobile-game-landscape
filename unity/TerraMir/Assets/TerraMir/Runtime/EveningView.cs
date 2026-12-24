@@ -20,7 +20,8 @@ namespace TerraMir
         public CameraRig Rig;   // cam.dist: how near the fog closes in
         public static double Eve;   // eve: how far the evening has come, 0..1
 
-        Evening eve;
+        Mesh soft; Material softMat; MaterialPropertyBlock softProps; readonly Matrix4x4[] shineM = new Matrix4x4[Evening.LAMP_MAX], coreM = new Matrix4x4[Evening.LAMP_MAX];
+        Evening eve; public static Evening Lights { get; private set; }      // for LamplightView
         Mesh quad, pool, cone, ball, lens;
         Material winMat, poolMat, beamMat, lampMat, lensMat;
         Mesh heatMesh; Material heatMat;   // step U541: the heat lightning's sprite
@@ -41,7 +42,7 @@ namespace TerraMir
             var blob = Shader.Find("TerraMir/Blob");
             var glow = Shader.Find("TerraMir/Glow");
             if (json == null || blob == null || glow == null) Debug.LogError("TerraMir: evening.json or the Blob/Glow shaders are missing; the evening has light but no windows");
-            eve = new Evening(json != null ? JsonUtility.FromJson<EveningSet>(json.text) : null);
+            Lights = eve = new Evening(json != null ? JsonUtility.FromJson<EveningSet>(json.text) : null);
             if (blob != null)
             {
                 winMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 };    // winMesh.renderOrder 3
@@ -413,7 +414,7 @@ namespace TerraMir
                     winMat.SetVector(ColorId, wc);   // already linear: SetColor would convert it again
                     Draws.Instanced(quad, 0, winMat, winM, null, ShadowCastingMode.Off, false);
                 }
-                if (poolMat != null && doorM.Count > 0)
+                if (poolMat != null && doorM.Count > 0 && !LamplightView.On)
                 {
                     poolMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)Evening.PoolOpacity(e, t)));
                     Draws.Instanced(pool, 0, poolMat, doorM, null, ShadowCastingMode.Off, false);
@@ -437,13 +438,24 @@ namespace TerraMir
                         lampP.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[3], l[2]), Quaternion.identity, size));
                     }
                 }
-                if (lampMat != null && lampM.Count > 0)
+                if (LamplightView.On && lampM.Count > 0 && Cam != null)      // step U792: a soft shine round the lantern and a bright flame in it, not a flat ball
+                {
+                    if (softMat == null) { var spark = Shader.Find("TerraMir/Spark"); if (spark != null) { softMat = new Material(spark) { enableInstancing = true, renderQueue = 3004 }; soft = NightLightsView.Soft(); softProps = new MaterialPropertyBlock(); } }
+                    int n = Mathf.Min(lampM.Count, shineM.Length); float a = (float)Evening.LampOpacity(e, t); var turn = Cam.transform.rotation; var eye = Cam.transform.position;
+                    for (int q = 0; q < n; q++) { var m = lampM[q]; Vector3 at = m.GetColumn(3); at += (eye - at).normalized * .5f; shineM[q] = Matrix4x4.TRS(at, turn, Vector3.one * 1.9f * m.m00); coreM[q] = Matrix4x4.TRS(at, turn, Vector3.one * .42f * m.m00); }
+                    if (softMat != null)
+                    {
+                        softProps.SetVector(ColorId, new Vector4(.62f * a, .34f * a, .11f * a, 1)); Draws.Instanced(soft, 0, softMat, shineM, n, softProps, ShadowCastingMode.Off, false);
+                        softProps.SetVector(ColorId, new Vector4(1.5f * a, 1.05f * a, .50f * a, 1)); Draws.Instanced(soft, 0, softMat, coreM, n, softProps, ShadowCastingMode.Off, false);
+                    }
+                }
+                else if (lampMat != null && lampM.Count > 0)
                 {
                     var lc = C(Evening.Lin(Evening.LAMP)); lc.a = (float)Evening.LampOpacity(e, t);
                     lampMat.SetVector(ColorId, lc);
                     Draws.Instanced(ball, 0, lampMat, lampM, null, ShadowCastingMode.Off, false);
                 }
-                if (poolMat != null && lampP.Count > 0)
+                if (poolMat != null && lampP.Count > 0 && !LamplightView.On)
                 {
                     poolMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)Evening.PoolOpacity(e, t)));
                     Draws.Instanced(pool, 0, poolMat, lampP, null, ShadowCastingMode.Off, false);

@@ -24,7 +24,7 @@ namespace TerraMir.Core
         public CrayfishCatcher(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 201) : base(land, lands, sites, folk, seed)
         {
             Cool = 40; Lamp = NewPart("rs_wm_lamp", 1, false); Core = NewPart("rs_wm_core", 1, false, 0xffd27a); Bucket = NewPart("rs_crf_bucket", 1, true); Cray = NewPart("rs_crf_cray", 2, false);
-            Glow = NewLight(0xffa840, false); Pool = NewLight(0xffb850, true); Streak = NewLight(0xffc060, true);
+            Glow = NewLight(0xffa840, false); Pool = NewLight(0xffb850, true); Streak = NewLight(0xffc060, true); Glow.Far = 2.2; Glow.Power = .9; Glow.Walks = true;
         }
 
         bool Ok() => EveNow > .62 && !(Wet > .3) && CamDist() < 40;   // crfOk

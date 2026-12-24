@@ -391,7 +391,7 @@ namespace TerraMir
         readonly Mesh[] pdWingMesh = new Mesh[Puddling.COUNT];   // step U200: one wing per butterfly's colour
         readonly Matrix4x4[] batM = new Matrix4x4[Bats.N];
         readonly Matrix4x4[] hogM = new Matrix4x4[Hogs.N], hogAM = new Matrix4x4[Hogs.N];
-        Mesh mothMesh; Material mothMat;
+        Mesh mothMesh, mothHalf; Material mothMat; readonly Matrix4x4[] mothL = new Matrix4x4[Moths.N], mothR = new Matrix4x4[Moths.N];
         Mesh murMesh; Material murMat;
         readonly Matrix4x4[] murM = new Matrix4x4[Murmur.N];
         Mesh tlkMesh; Material tlkDotMat, tlkGlintMat;   // step U214: the midges' specks and glints
@@ -3471,7 +3471,7 @@ namespace TerraMir
                     for (int k = 0; k < n; k++) sceneM[k] = ThreeM(p.M[k]);
                     Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
-                foreach (var l in scene.Lights) if (l.On) SceneLight(l);
+                foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
                 foreach (var c in scene.Clouds) if (c.N > 0) SceneCloud(c);
             }
         }
@@ -9660,6 +9660,17 @@ namespace TerraMir
             moths.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             int n = moths.Shown;
             if (n == 0) return;
+            if (View.Land.ArtRevision >= 455 && mat != null)      // step U792: with wings, lit by the lantern
+            {
+                if (mothHalf == null) { var p = new List<double>(); var d = new List<double>(); var q = new List<double>(); var tri = new List<int>(); Moths.Half(p, d, q, tri); mothHalf = BuildingView.Made("moth", p, d, q, tri, QualitySettings.activeColorSpace == ColorSpace.Gamma); }
+                float size = Mathf.Clamp01((float)moths.K * 1.1f);
+                for (int i = 0; i < n; i++)
+                {
+                    var A = moths.At[i]; var fly = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), Quaternion.LookRotation(LandView.ToWorld(System.Math.Cos(moths.Way[i]), .12, System.Math.Sin(moths.Way[i]))), Vector3.one * size); float up = (float)moths.Beat[i] * Mathf.Rad2Deg;
+                    mothR[i] = fly * Matrix4x4.Rotate(Quaternion.Euler(0, 0, up)); mothL[i] = fly * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * Matrix4x4.Rotate(Quaternion.Euler(0, 0, up));
+                }
+                Draws.Instanced(mothHalf, 0, mat, mothR, n, null, ShadowCastingMode.Off, false); Draws.Instanced(mothHalf, 0, mat, mothL, n, null, ShadowCastingMode.Off, false); return;
+            }
             var cam = Camera.main;
             var face = cam != null ? cam.transform.rotation : Quaternion.identity;
             for (int i = 0; i < n; i++)

@@ -23,7 +23,7 @@ namespace TerraMir.Core
         public JamPot(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 63) : base(land, lands, sites, folk, seed)
         {
             X = Z = -1e3; folk.JamFolk = Cook; folk.JamFine = () => !(Wet > .4);
-            Jar = NewPart("rs_jam_jar", MANY * 4, true); Lid = NewPart("rs_jam_lid", MANY * 4, true); Spoon = NewPart("rs_jam_spoon", 12, true); for (int k = 0; k < MANY; k++) NewLight(0xffae59, false);
+            Jar = NewPart("rs_jam_jar", MANY * 4, true); Lid = NewPart("rs_jam_lid", MANY * 4, true); Spoon = NewPart("rs_jam_spoon", 12, true); for (int k = 0; k < MANY; k++) { var l = NewLight(0xffae59, false); l.Far = 1.4; l.Power = .5; }
         }
 
         Pot Get(int c) { if (!Pots.TryGetValue(c, out var p)) Pots[c] = p = new Pot(); return p; }

@@ -43,6 +43,14 @@ namespace TerraMir
             }
         }
 
+        // step U792: what shines here in the evening (Core/Lamplight): the lanterns between the banners, the lamps of a monument that was studied
+        public void Lights(List<(double x, double y, double z, double far, double power)> to)
+        {
+            to.Clear(); if (view == null || view.Sites == null) return; void At(Matrix4x4 m, float dx, float up, double far, double power) { var p = m.MultiplyPoint3x4(new Vector3(dx, up, 0)); to.Add((p.x, p.y, -p.z, far, power)); }
+            if (batches.TryGetValue("islandFlags", out var flags)) foreach (var m in flags) for (int k = -1; k <= 1; k++) At(m, k * .6f, 1.25f, 2.1, .25);
+            for (int k = 0; k < IslandCampaign.Wonders.Length; k++) if (view.Sites.Campaign.Known(k) && batches.TryGetValue(IslandCampaign.Wonders[k].Key, out var place)) foreach (var m in place) At(m, 0, .75f, 2.6, .85);
+        }
+
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
         void Update()
         {

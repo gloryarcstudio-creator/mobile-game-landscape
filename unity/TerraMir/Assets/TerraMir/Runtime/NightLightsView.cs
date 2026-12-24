@@ -38,7 +38,7 @@ namespace TerraMir
             var m = new Mesh { name = "Soft beam" }; m.SetVertices(p); m.SetColors(c); m.SetTriangles(tri, 0); m.RecalculateBounds(); return m;
         }
         // a round light half a unit wide, fading out without an edge
-        static Mesh Soft()
+        internal static Mesh Soft()
         {
             const int N = 20; float[] r = { .06f, .13f, .22f, .34f, .5f }, l = { .78f, .46f, .22f, .07f, 0 };
             var v = new List<Vector3> { Vector3.zero }; var c = new List<Color> { Color.white }; var tri = new List<int>();
@@ -88,7 +88,7 @@ namespace TerraMir
                 coreM[k] = Matrix4x4.TRS(at, turn, Vector3.one * .22f); coreC[k] = new Vector4(1.1f * b, .85f * b, .45f * b, 1);
                 poolM[k] = Matrix4x4.TRS(LandView.ToWorld(h[3], h[4], h[5]), Quaternion.identity, Vector3.one * (float)(4 * NightLights.POOL)); poolC[k] = new Vector4(.4f * b, .27f * b, .1f * b, 1);
             }
-            props.SetVectorArray(ColorId, poolC); Draws.Instanced(pool, 0, glowMat, poolM, n, props, ShadowCastingMode.Off, false);
+            if (!LamplightView.On) { props.SetVectorArray(ColorId, poolC); Draws.Instanced(pool, 0, glowMat, poolM, n, props, ShadowCastingMode.Off, false); }
             props.SetVectorArray(ColorId, glowC); Draws.Instanced(disc, 0, glowMat, glowM, n, props, ShadowCastingMode.Off, false);
             props.SetVectorArray(ColorId, coreC); Draws.Instanced(disc, 0, glowMat, coreM, n, props, ShadowCastingMode.Off, false);
         }

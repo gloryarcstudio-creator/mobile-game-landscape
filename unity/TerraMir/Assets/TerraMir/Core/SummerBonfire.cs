@@ -27,7 +27,7 @@ namespace TerraMir.Core
         {
             Hearth = NewPart("rs_dec_fire", 1, true); Flames = NewPart("rs_dec_flame", 1, false, 0xff7a1f, .92); Inner = NewPart("rs_dec_flame2", 1, false, 0xffc23a, .92); Heart = NewPart("rs_dec_flame3", 1, false, 0xfff1a0, .92);
             Paper = NewPart("rs_lan_paper", LANTERNS, false, 0xffc066); Rim = NewPart("rs_lan_rim", LANTERNS, false, 0xe39a4c);
-            Pool = NewLight(0xffe5ad, true); Halo = NewLight(0xffb25a, false); for (int k = 0; k < LANTERNS; k++) NewLight(0xffa040, false);
+            Pool = NewLight(0xffe5ad, true); Halo = NewLight(0xffb25a, false); for (int k = 0; k < LANTERNS; k++) NewLight(0xffa040, false); Pool.Far = 3.4; Pool.Power = 1.35;
         }
 
         public bool Shown => C >= 0;                   // decShown

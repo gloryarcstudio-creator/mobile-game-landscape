@@ -80,6 +80,7 @@ namespace TerraMir
 
             var evening = view.gameObject.AddComponent<EveningView>();   // step U30: the calm evening every five minutes
             evening.View = view; evening.Sun = sun; evening.Cam = cam; evening.Rig = rig;
+            view.gameObject.AddComponent<LamplightView>().View = view;   // step U792: the evening's lamps light what stands beside them
             view.gameObject.AddComponent<NightLightsView>().View = view;   // step U689: the soft beams, the lanterns of the huts
             var fires = view.gameObject.AddComponent<FireView>();        // step U50: the fire pits in the evening
             fires.View = view; fires.Cam = cam;

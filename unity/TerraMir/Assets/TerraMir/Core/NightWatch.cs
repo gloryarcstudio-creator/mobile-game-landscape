@@ -20,7 +20,7 @@ namespace TerraMir.Core
         public NightWatch(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 161) : base(land, lands, sites, folk, seed)
         {
             Cool = 30; Hat = NewPart("rs_wm_hat", 1, false); Lamp = NewPart("rs_wm_lamp", 1, false); Core = NewPart("rs_wm_core", 1, false, 0xffd27a); Rattle = NewPart("rs_wm_rattle", 1, false);
-            Glow = NewLight(0xffa840, false); Pool = NewLight(0xffb850, true);
+            Glow = NewLight(0xffa840, false); Pool = NewLight(0xffb850, true); Glow.Far = 2.2; Glow.Power = .9; Glow.Walks = true;
         }
 
         public bool Ok() => EveNow > .75 && !(Wet > .5) && CamDist() < 44;   // wmOk

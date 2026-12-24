@@ -31,7 +31,7 @@ def fields(src, name):
 def fill(v, fs): return ' '.join('%s.%s = (%s)%s;' % (v, n, SEM[s], SW[t]) for t, n, s in fs if s in SEM)
 def textures(s):
     def decl(m): return ' '.join('Texture2D %s; SamplerState sampler%s;' % (n.strip(), n.strip()) for n in m.group(1).split(','))
-    s = re.sub(r'sampler2D\s+([^;]+);', decl, s); s = re.sub(r'tex2Dgrad\s*\(\s*(\w+)\s*,', r'\1.SampleGrad(sampler\1,', s); return re.sub(r'tex2D\s*\(\s*(\w+)\s*,', r'\1.Sample(sampler\1,', s)
+    s = re.sub(r'sampler2D\s+([^;]+);', decl, s); s = re.sub(r'tex2Dlod\s*\(\s*(\w+)\s*,\s*float4\((.*?), 0, 0\)\)', r'\1.SampleLevel(sampler\1, float2(\2), 0)', s); s = re.sub(r'tex2Dgrad\s*\(\s*(\w+)\s*,', r'\1.SampleGrad(sampler\1,', s); return re.sub(r'tex2D\s*\(\s*(\w+)\s*,', r'\1.Sample(sampler\1,', s)
 def convert(path):
     s = plain(read(path)); name = re.search(r'Shader\s+"([^"]+)"', s).group(1); o = {'name': name, 'props': {}, 'tex': {}}
     if 'Properties' in s:
@@ -67,7 +67,7 @@ def convert(path):
         src += '\nstruct VOut { float4 pos : SV_POSITION; float3 wp : T0; float3 wn : T1; float4 col : T2; float2 uv : T3; float eye : T4; float4 inst : T5; %s };\n' % ' '.join('%s %s : T%d;' % (t, n, k) for t, n, k in own)
         src += 'VOut vmain(%s) { %s appdata_full v = (appdata_full)0; %s VOut q = (VOut)0; %s q.wp = mul(unity_ObjectToWorld, v.vertex).xyz; q.wn = UnityObjectToWorldNormal(v.normal); q.pos = WorldToClip(q.wp); q.col = v.color; q.uv = v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw; q.eye = q.pos.w; q.inst = ic; return q; }\n' % (IN, world, fill('v', fields(src, 'appdata_full')), ('Input I = (Input)0; %s(v, I); %s' % (vert.group(1), ' '.join('q.%s = I.%s;' % (n, n) for t, n, k in own))) if vert else '')
         light = 'LightingThreeLambert_GI(s, d, g); float4 c = LightingThreeLambert(s, g);' if model == 'ThreeLambert' else 'g = UnityGlobalIllumination(d, 1., s.Normal); g.indirect.diffuse = lerp(_AmbientGround.rgb, _AmbientSky.rgb, .5 * s.Normal.y + .5); float4 c = Lighting%s(s, normalize(_WorldSpaceCameraPos - q.wp), g);' % model
-        src += 'float4 fmain(VOut q, bool face : SV_IsFrontFace) : SV_Target { %s Input IN = (Input)0; %s SurfaceOutput s = (SurfaceOutput)0; s.Normal = normalize(q.wn); %s(IN, s); UnityGIInput d = (UnityGIInput)0; d.light.color = _SunColor.rgb; d.light.dir = _SunDir.xyz; d.atten = %s; UnityGI g = (UnityGI)0; %s c.rgb += s.Emission; UNITY_APPLY_FOG(q.eye, c); return float4(c.rgb, %s); }\n' % ('_Color = q.inst;' if inst else '', ' '.join(put), surf, 'Sunlit(q.wp, s.Normal)' if o['receives'] else '1.', light, 's.Alpha' if fade else '1.')
+        src += 'float4 fmain(VOut q, bool face : SV_IsFrontFace) : SV_Target { %s Input IN = (Input)0; %s SurfaceOutput s = (SurfaceOutput)0; s.Normal = normalize(q.wn); %s(IN, s); UnityGIInput d = (UnityGIInput)0; d.light.color = _SunColor.rgb; d.light.dir = _SunDir.xyz; d.worldPos = q.wp; d.atten = %s; UnityGI g = (UnityGI)0; %s c.rgb += s.Emission; UNITY_APPLY_FOG(q.eye, c); return float4(c.rgb, %s); }\n' % ('_Color = q.inst;' if inst else '', ' '.join(put), surf, 'Sunlit(q.wp, s.Normal)' if o['receives'] else '1.', light, 's.Alpha' if fade else '1.')
     with tempfile.TemporaryDirectory() as t:
         for st, ent in (('vert', 'vmain'), ('frag', 'fmain')):
             open(t + '/a.hlsl', 'w', encoding='utf-8').write(src)

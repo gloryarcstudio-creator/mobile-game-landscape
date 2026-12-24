@@ -8,6 +8,8 @@ namespace TerraMir.Core
     public static class Festivities
     {
         internal const double UP = .045;                                              // how much higher the four squares stand now
+        // step U792: how far and how bright its lanterns light the place (Core/Lamplight)
+        public static bool Glows(string kind, out double high, out double far, out double power) { bool yes = kind == "feastgrove"; high = .80; far = 2.5; power = 1; return yes; }
         internal static readonly double[] PAPER = { .985, .520, .095 }, ROSE = { .975, .235, .105 };      // the lanterns, lit in the evening: corners of exactly these colours
         public static bool Lit(double r, double g, double b) => r == PAPER[0] && g == PAPER[1] && b == PAPER[2] || r == ROSE[0] && g == ROSE[1] && b == ROSE[2];
         public static double Rise(string key) => key.StartsWith("bld_songcourt") || key.StartsWith("bld_ringyard") || key.StartsWith("bld_feastgrove") || key.StartsWith("bld_dyefair") ? UP : 0;

@@ -10,6 +10,21 @@
 
 float3 _HemiSky, _HemiGround;
 
+// Step U792: the evening's lamps (Core/Lamplight, LamplightView). _LampMap: how much light comes to a place (as a square root), from how high (of 16), and the way to it along x and z;
+// _LampRoom: 1 / the map's size, and how bright the lamps are now (0 by day, and nothing is read then).
+// _LampHand: a lamp that somebody carries (x, y, z, how bright), _LampHandFar: 1 / the square of how far it reaches.
+sampler2D _LampMap; float4 _LampRoom, _LampHand, _LampHandFar;
+float3 Lamplight(float3 p, float3 n)
+{
+    if (_LampRoom.z < .004) return float3(0, 0, 0);
+    float4 lamp = tex2Dlod(_LampMap, float4(p.x * _LampRoom.x, -p.z * _LampRoom.y, 0, 0));
+    float up = lamp.g * 16 - p.y; float2 way = lamp.ba * 2 - 1;
+    float faces = saturate(.30 + .70 * dot(n, normalize(float3(way.x, clamp(up, -1.2, 1.2) + .02, -way.y))));
+    float3 hand = _LampHand.xyz - p; float far = dot(hand, hand), left = saturate(1 - far * _LampHandFar.x);
+    float light = lamp.r * lamp.r * 2 * faces * (1 - smoothstep(.9, 2.5, abs(up))) + _LampHand.w * left * left * saturate(.30 + .70 * dot(n, hand) / sqrt(far + .01));
+    return float3(1, .53, .23) * (light * _LampRoom.z);
+}
+
 inline fixed4 LightingThreeLambert(SurfaceOutput s, UnityGI gi)
 {
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
@@ -23,7 +38,7 @@ inline void LightingThreeLambert_GI(SurfaceOutput s, UnityGIInput data, inout Un
 {
     gi = UnityGlobalIllumination(data, 1.0, s.Normal);
     float3 n = s.Gloss < 0 ? -s.Normal : s.Normal;
-    gi.indirect.diffuse = lerp(_HemiGround, _HemiSky, .5 * n.y + .5);
+    gi.indirect.diffuse = lerp(_HemiGround, _HemiSky, .5 * n.y + .5) + Lamplight(data.worldPos, n);
 }
 
 #endif

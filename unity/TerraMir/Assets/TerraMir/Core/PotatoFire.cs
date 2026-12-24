@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public double T0 = -1, End = -1, Base, Rest;   // KB.t0, KB.end, KB.base, KB.cool: when it was lit and left, how it is turned, the wait for the next
         public int Eaten;                              // kbN
         public Action<double, double, double, double> Smoke;     // smokeAt
-        public readonly Part Pit, FlameA, FlameB, FlameC, Ember, Potato, Stick, Steam;
+        public readonly Part Pit, FlameA, FlameB, FlameC, Ember, Potato, Stick, Steam; public readonly Light Warmth;      // Warmth (step U792): seen only on what it lights
         sealed class Cloud { public double A = 9, L = 1, X, Y, Z; }
         readonly Cloud[] puffs = new Cloud[PUFFS]; int at;
         readonly Kids kids;
@@ -25,7 +25,7 @@ namespace TerraMir.Core
         {
             this.kids = kids; for (int k = 0; k < PUFFS; k++) puffs[k] = new Cloud(); X = Z = -1e3;
             Pit = NewPart("kb_pit", 1, false); FlameA = NewPart("kb_flame_a", 1, false, 0xffa23a); FlameB = NewPart("kb_flame_b", 1, false, 0xffd25a); FlameC = NewPart("kb_flame_c", 1, false, 0xff7a2a);
-            Ember = NewPart("kb_ember", 1, false, 0xff5a1e, .75); Potato = NewPart("kb_potato", 3, false); Stick = NewPart("kb_stick", 3, false); Steam = NewPart("kb_steam", PUFFS, false, 0xf4f8fc, .55);
+            Ember = NewPart("kb_ember", 1, false, 0xff5a1e, .75); Potato = NewPart("kb_potato", 3, false); Stick = NewPart("kb_stick", 3, false); Steam = NewPart("kb_steam", PUFFS, false, 0xf4f8fc, .55); Warmth = NewLight(0xffa23a, false); Warmth.Far = 2.4; Warmth.Power = 1;
         }
 
         static bool Here(Kids.Kid h, int c) => h.Pk == Kids.PK_POTATO && h.Play == c && (h.St == "play" || h.St == "walk" && h.Next == "play");
@@ -60,11 +60,12 @@ namespace TerraMir.Core
             if (live) foreach (var s in steam) Steam.Add(s);
             int c = C;
             if (c >= 0 && !kids.List.Exists(h => Here(h, c))) { if (T0 < 0) Over(); else if (End < 0) End = t; }
-            if (C < 0 || T0 < 0) { if (C < 0) Rest = Math.Max(0, Rest - dt); return; }
+            Warmth.On = false; if (C < 0 || T0 < 0) { if (C < 0) Rest = Math.Max(0, Rest - dt); return; }
             int i = c % land.W, j = c / land.W; double bx = TerraMath.Wdx(i + .5, j + .5), bz = TerraMath.Wdz(i + .5, j + .5), fx = i + .5 + bx, fz = j + .5 + bz, gy = land.StandY(i + .5, j + .5), e = t - T0, de = End >= 0 ? t - End : 0; bool near = NearCam(c);
             if (de > 9) { Over(); T0 = End = -1; Rest = 40 + Rand() * 40; return; }
             double ps = de > 6 ? Math.Max(.01, 1 - (de - 6) / 3) : 1, fl = Math.Min(1, e / 2) * (End < 0 ? 1 : Math.Max(0, 1 - de / 3));
             Pit.Add(M4.Mul(M4.T(fx, gy, fz), M4.RY(Base), Sc(ps)));
+            Warmth.X = fx; Warmth.Y = gy + .3; Warmth.Z = fz; Warmth.On = fl > .3;
             if (fl > 0)
             {
                 double fk = Reduced ? 1 : 1 + Math.Sin(t * 23) * .12 + Math.Sin(t * 37) * .08; var f = M4.Mul(M4.T(fx, gy + .02, fz), M4.RY(t * .7), M4.S(fl * 1.15, fl * fk * 1.25, fl * 1.15)); FlameA.Add(f); FlameB.Add(f); FlameC.Add(f);

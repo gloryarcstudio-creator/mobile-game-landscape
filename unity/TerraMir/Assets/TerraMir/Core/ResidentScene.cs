@@ -33,8 +33,8 @@ namespace TerraMir.Core
         protected Part NewPicture(string mesh, int max) { var p = NewPart(mesh, max, false); p.Clear = new double[max]; return p; }
         protected Part NewSheet(string mesh, int max) { var p = NewTinted(mesh, max, false); p.Sheet = true; return p; }
         // a soft glow (glowTex, added to what is behind): facing the camera, Size as the three.js point's; or flat on the water, Wide by Long,
-        // turned Ry (step U565)
-        public sealed class Light { public int Colour; public bool Flat, On; public double X, Y, Z, Size, Ry, Wide, Long, Alpha; }
+        // turned Ry (step U565). Far, Power: it lights what stands round it, too (step U792, Core/Lamplight); Walks: somebody carries it
+        public sealed class Light { public int Colour; public bool Flat, On; public double X, Y, Z, Size, Ry, Wide, Long, Alpha; public double Far, Power; public bool Walks; }
         public readonly List<Light> Lights = new List<Light>();
         protected Light NewLight(int colour, bool flat) { var l = new Light { Colour = colour, Flat = flat }; Lights.Add(l); return l; }
         // many soft lights at once (step U627), added to what is behind: each x, y, z and its linear colour, times Alpha; Size as the three.js points', or

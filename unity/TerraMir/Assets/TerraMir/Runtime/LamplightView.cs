@@ -1,0 +1,70 @@
+// Gathers the lamps that burn in the evening and hands their light (Core/Lamplight, step U792) to the shaders as one small map: lanterns, doors and windows, the huts' lanterns, the fires, the lights of the squares,
+// of the feast and of the monuments. On: the pale discs of the page's evening are not drawn.
+using System.Collections.Generic;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed class LamplightView : MonoBehaviour
+    {
+        public LandView View; public static bool On { get; private set; }
+        static readonly int MapId = Shader.PropertyToID("_LampMap"), RoomId = Shader.PropertyToID("_LampRoom"), HandId = Shader.PropertyToID("_LampHand"), HandFarId = Shader.PropertyToID("_LampHandFar");
+        const float OFTEN = .15f;
+        Lamplight light; Texture2D map; float wait; bool lit; readonly List<(long, Lamplight.Source)> want = new List<(long, Lamplight.Source)>(); readonly List<double[]> huts = new List<double[]>(); readonly List<(double x, double y, double z, double far, double power)> more = new List<(double x, double y, double z, double far, double power)>(); HeadlandGarden garden;
+
+        void OnDisable() { On = false; Shader.SetGlobalVector(RoomId, Vector4.zero); }
+        void OnDestroy() { if (map != null) Destroy(map); }
+
+        void Add(int kind, long k, double x, double y, double z, double far, double power) => want.Add((kind * 1000000L + k, new Lamplight.Source(x, y, z, far, power)));
+
+        void Gather()
+        {
+            want.Clear(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
+            foreach (var l in Evening.Lamps(land, lifted)) Add(1, (long)l[4], l[0], l[1], l[2], 2.7, 1.05 * (View.LampLighter != null ? View.LampLighter.Glow((int)l[4]) : 1));
+            var eve = EveningView.Lights; if (eve != null)
+            {
+                for (int k = 0; k < eve.Doors.Count; k++) { var d = eve.Doors[k]; Add(2, (long)(d[0] * 10) * 2000 + (long)(d[2] * 10), d[0], d[1] + .45, d[2], 1.6, .60); }
+                for (int k = 0; k < eve.Windows.Count; k++) { var w = eve.Windows[k]; double a = eve.WinTurn[k]; Add(3, (long)(w[0] * 10) * 2000 + (long)(w[2] * 10), w[0] + System.Math.Sin(a) * .30, w[1], w[2] + System.Math.Cos(a) * .30, 1.25, .34); }
+            }
+            NightLights.Huts(land, View.Lands, huts); for (int k = 0; k < huts.Count; k++) Add(4, k, huts[k][0], huts[k][1], huts[k][2], 2.2, .9);
+            if (View.Folk != null && View.FirePits != null) foreach (int c in View.Folk.FireCells())
+            {
+                if (View.Lands.Hidden(c) || !View.FirePits.K.TryGetValue(c, out double v) || v < .05) continue; int i = c % land.W, j = c / land.W; Add(5, c, i + .5 + TerraMath.Wdx(i + .5, j + .5), land.CurY[c] + .45, j + .5 + TerraMath.Wdz(i + .5, j + .5), 3.4, 1.15 * System.Math.Min(1, v));
+            }
+            foreach (var b in View.Sites.List)
+            {
+                if (!b.Done || b.Ruin || View.Lands.Hidden(land.Idx(b.I, b.J)) || !Festivities.Glows(b.T, out double high, out double far, out double power)) continue;
+                var at = Evening.Origin(land, b.I, b.J); Add(6, land.Idx(b.I, b.J), at[0], at[1] + high, at[2], far, power);
+            }
+            for (int n = 0; n < View.Scenes.Count; n++)
+            {
+                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (l.On && l.Power > 0 && !l.Walks) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); }
+            }
+            if (garden == null) garden = View.GetComponent<HeadlandGarden>(); if (garden == null) return; garden.Lights(more); foreach (var (x, y, z, far, power) in more) Add(7, (long)(x * 4) * 2000 + (long)(z * 4), x, y, z, far, power);
+        }
+
+        // the lamp that somebody carries, the nearest to the middle of the picture: it goes where they go, so it is not in the map
+        void Hand()
+        {
+            ResidentScene.Light best = null; double near = 1e9; var rig = Camera.main; if (rig != null)
+            {
+                var eye = rig.transform.position; var look = rig.transform.forward; float down = look.y < -.05f ? (float)(1.5 - eye.y) / look.y : 0; Vector3 mid = eye + look * down;
+                foreach (var scene in View.Scenes) foreach (var l in scene.Lights) if (l.On && l.Walks && l.Power > 0) { double d = (l.X - mid.x) * (l.X - mid.x) + (-l.Z - mid.z) * (-l.Z - mid.z); if (d < near) { near = d; best = l; } }
+            }
+            var at = best == null ? Vector3.zero : LandView.ToWorld(best.X, best.Y, best.Z); Shader.SetGlobalVector(HandId, new Vector4(at.x, at.y, at.z, best == null ? 0 : (float)best.Power)); Shader.SetGlobalVector(HandFarId, new Vector4(best == null ? 1 : 1f / (float)(best.Far * best.Far), 0, 0, 0));
+        }
+
+        void LateUpdate()
+        {
+            if (View == null || View.Sites == null || View.Land == null || View.Land.ArtRevision < 455) return; double eve = EveningView.Eve;
+            if (!Evening.LightsOn(eve)) { if (lit) { lit = false; light?.Clear(); Shader.SetGlobalVector(RoomId, Vector4.zero); } On = map != null; return; }
+            if (light == null)
+            {
+                light = new Lamplight(View.Land.W, View.Land.H); map = new Texture2D(light.W, light.H, TextureFormat.RGBA32, false, true) { name = "Lamplight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; Shader.SetGlobalTexture(MapId, map); wait = 0;
+            }
+            On = true; if ((wait -= Time.deltaTime) <= 0) { Gather(); if (light.Follow(want, OFTEN - wait, !lit)) { map.LoadRawTextureData(light.Map); map.Apply(false); } wait = OFTEN; lit = true; }
+            Hand(); Shader.SetGlobalVector(RoomId, new Vector4(1f / View.Land.W, 1f / View.Land.H, (float)(Mathf.Min(1, (float)eve * 1.25f) * Evening.Flicker(Time.time)), 0));
+        }
+    }
+}

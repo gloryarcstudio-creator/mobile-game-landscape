@@ -19,6 +19,7 @@ namespace TerraMir.Core
         public int Shown;                        // the draw range (0 when the points are hidden)
         public readonly double[][] At = new double[N][];                 // this frame's moths: x, y, z
         public readonly List<double[]> Pos = new List<double[]>();       // mothPos: the first twelve lanterns (x, y, z)
+        public readonly double[] Way = new double[N], Beat = new double[N];      // step U792: where it flies, and how high its wings are
         readonly LandShape land; readonly Lands lands;
         readonly List<int> cells = new List<int>();
 
@@ -34,6 +35,15 @@ namespace TerraMir.Core
             cells.Clear();
             for (int c = 0; c < land.N && cells.Count < Evening.LAMP_MAX; c++) if (land.Obj[c] == Evening.T_LANTERN) cells.Add(c);
             return cells;
+        }
+
+        // step U792: a moth has wings; it was a white dot. The right half of it: the fore and the hind wing, pale, with a brown band and an eye, and half of the furry body. It flies toward +z.
+        public static void Half(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var m = new Sculpt(pos, nor, col, tri); double[] pale = { .93, .84, .62 }, band = { .52, .33, .15 }, edge = { .74, .58, .34 }, fur = { .80, .66, .42 };
+            Trinkets.Sheet(m, 6, 5, (u, v) => new[] { .003 + .046 * u, .0015 + .004 * Math.Sin(Math.PI * u), .013 + .012 * u - v * (.010 + .024 * Math.Pow(u, .7)) + .004 * Math.Sin(Math.PI * v) * u }, (u, v) => u > .93 ? edge : u > .60 && u < .76 ? band : pale, .9);
+            Trinkets.Sheet(m, 5, 5, (u, v) => { double w = -.25 - 1.25 * v, r = (.030 + .005 * Math.Sin(Math.PI * v)) * u; return new[] { .002 + Math.Cos(w) * r, -.0005 + .002 * u, .000 + Math.Sin(w) * r }; }, (u, v) => u > .9 ? edge : u > .55 && u < .74 && v > .3 && v < .8 ? band : pale, .9);
+            Trinkets.Sheet(m, 6, 4, (u, v) => { double w = Math.PI * (v - .5), r = .0062 * Math.Sqrt(Math.Max(0, Math.Sin(Math.PI * (.04 + .92 * u)))); return new[] { Math.Cos(w) * r, Math.Sin(w) * r + .001, .020 - .042 * u }; }, (u, v) => fur, .9);
         }
 
         // updateMoths(dt, t): seasonNow is summer here
@@ -55,7 +65,7 @@ namespace TerraMir.Core
                 {
                     int q = c * 7 + k * 13;
                     double a = t * (2.2 + (q % 5) * .35) * (k % 2 == 1 ? 1 : -1) + q, r = (.24 + .08 * Math.Sin(t * 1.3 + q)) * K;
-                    var A = At[n++];
+                    Way[n] = a + (k % 2 == 1 ? 1 : -1) * Math.PI / 2; Beat[n] = .25 + .85 * Math.Sin(t * (23 + q % 4) + q); var A = At[n++];
                     A[0] = x + Math.Cos(a) * r; A[1] = y + .1 * Math.Sin(t * 2.1 + q) + .02 * Math.Sin(t * 19 + q); A[2] = z + Math.Sin(a) * r;
                 }
             }

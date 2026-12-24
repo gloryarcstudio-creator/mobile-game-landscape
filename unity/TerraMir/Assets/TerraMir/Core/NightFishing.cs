@@ -34,7 +34,7 @@ namespace TerraMir.Core
             Cool = 200;
             Torch = NewPart("rs_fkl_torch", 1, false); Flame = NewPart("rs_fkl_flame", 2, false, 0xff8a2a, .92); Core = NewPart("rs_fkl_core", 2, false, 0xffe27a); Spear = NewPart("rs_fkl_spear", 1, false);
             Fish = NewPart("rs_fkl_fish", 3, false); Basket = NewPart("rs_fkl_basket", 1, false); Drop = NewPart("rs_fkl_drop", 24, false, 0xf2fbff); Smoke = NewPart("rs_fkl_smoke", 10, false, 0xd8dadc, .45);
-            Glow = NewLight(0xffa040, false); Pool = NewLight(0xff9a40, true);
+            Glow = NewLight(0xffa040, false); Pool = NewLight(0xff9a40, true); Glow.Far = 2.6; Glow.Power = 1.2; Glow.Walks = true;
         }
 
         public bool Ok() => EveNow > .74 && !(Wet > .2) && CamDist() < 44;   // fklOk
