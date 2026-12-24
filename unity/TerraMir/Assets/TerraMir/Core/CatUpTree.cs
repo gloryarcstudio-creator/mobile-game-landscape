@@ -121,7 +121,7 @@ namespace TerraMir.Core
                     break;
                 }
                 if (!got) continue;
-                double k = TerraMath.JsHypot(p[0] - CamX(), p[1] - CamZ()) + TerraMath.Hash(c % land.W + 13, c / land.W + 57) * 2;
+                double k = TerraMath.JsHypot(p[0] - CamX(), p[1] - CamZ()) + TerraMath.Hash(c % land.W + 13, c / land.W + 57) * 2 + (land.Needles(c) ? 12 : 0);
                 if (k < bk) { bk = k; bc = c; bp = p; bby = by; bsd = gsd; bC = gC; bO2 = gO2; bW = gW; }
             }
             if (bc < 0) return false;

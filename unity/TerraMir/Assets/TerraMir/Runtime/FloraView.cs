@@ -70,7 +70,19 @@ namespace TerraMir
                 foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
             }
+            if (View.Land.ArtRevision >= 455) View.Land.Canopy = Reach(View.Land);
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
+        }
+
+        // step U770: how high the drawn crowns reach (Core/Canopy)
+        Canopy Reach(LandShape land)
+        {
+            var r = new Canopy(land); foreach (string key in new[] { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom" })
+            {
+                if (!kinds.TryGetValue(key, out var k) || k.Mesh == null) continue; var v = k.Mesh.vertices; var pos = new float[v.Length * 3]; for (int q = 0; q < v.Length; q++) { pos[q * 3] = v[q].x; pos[q * 3 + 1] = v[q].y; pos[q * 3 + 2] = -v[q].z; }
+                r.Add(key, pos, k.Mesh.triangles);
+            }
+            return r;
         }
 
         static Mesh Fir(string kind, bool far, bool gamma)

@@ -74,6 +74,21 @@ namespace TerraMir
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
         }
 
+        // step U769 (Core/InSight): only what is in the picture, or throws its shadow there, goes to the graphics card
+        public static bool Sparing = true;                      // false: everything, for a picture before and after
+        public static Transform Sun;
+        static readonly InSight eye = new InSight(); static int looked = -1; static bool all; static readonly Matrix4x4[] kept = new Matrix4x4[1023];
+        static void Aim()
+        {
+            looked = Time.frameCount; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; if (all) return; var t = cam.transform; Vector3 p = t.position, f = t.forward, r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
+            eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z);
+        }
+        static bool Seen(in Matrix4x4 m, in Vector3 mid, float round, bool shadow)
+        {
+            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22, big = Mathf.Max(a, Mathf.Max(b, c)); if (big < 1e-8f) return false;
+            return eye.Sees(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(big), shadow);
+        }
+
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             Seen(mesh, at, n);
@@ -81,6 +96,13 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < n; k++) Ripples.Add(at[k]); return; }
+            if (looked != Time.frameCount) Aim();
+            if (!all && mesh != null && n <= kept.Length)
+            {
+                var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
+                if (props != null) { while (k < n && !Seen(at[k], mid, round, shadow)) k++; if (k == n) return; }      // its colours go by the places' order: all or none
+                else { for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i]; if (k == 0) return; if (k < n) { at = kept; n = k; } }
+            }
             Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, n, props, cast, receive);
         }
 
@@ -93,6 +115,12 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Drops.Add(at[k]); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { for (int k = 0; k < at.Count; k++) Ripples.Add(at[k]); return; }
+            if (looked != Time.frameCount) Aim();
+            if (!all && mesh != null && props == null && at.Count <= kept.Length)
+            {
+                var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0; for (int i = 0; i < at.Count; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i];
+                if (k > 0) Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), kept, k, null, cast, receive); return;
+            }
             Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, props, cast, receive);
         }
 

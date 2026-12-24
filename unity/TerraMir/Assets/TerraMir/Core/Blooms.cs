@@ -7,15 +7,15 @@ namespace TerraMir.Core
 {
     public static class Blooms
     {
-        public const string CLOCK = "rs_dn_clock", STEM = "rs_dn_stem", YELLOW = "rs_dn_yellow", SEED = "rs_dn_seed", HAY = "rs_hay_row";
+        public const string CLOCK = "rs_dn_clock", STEM = "rs_dn_stem", YELLOW = "rs_dn_yellow", SEED = "rs_dn_seed", HAY = "rs_hay_row", IPE = "ipe_flower";
         public const double TOP = .15, R = .048;       // where the middle of the clock is, how wide
         const int SEEDS = 64, LEAVES = 7;
-        public static bool Is(string type) => type == CLOCK || type == STEM || type == YELLOW || type == SEED || type == HAY;
+        public static bool Is(string type) => type == CLOCK || type == STEM || type == YELLOW || type == SEED || type == HAY || type == IPE;
 
         // corners (three numbers each), their light and colour (linear), and the triangles, which look outward
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            if (type == CLOCK) Clock(pos, nor, col, tri); else if (type == STEM) Stem(pos, nor, col, tri); else if (type == YELLOW) Yellow(pos, nor, col, tri); else if (type == SEED) Seed(pos, nor, col, tri); else if (type == HAY) Hay(pos, nor, col, tri); else return false; return true;
+            if (type == CLOCK) Clock(pos, nor, col, tri); else if (type == STEM) Stem(pos, nor, col, tri); else if (type == YELLOW) Yellow(pos, nor, col, tri); else if (type == SEED) Seed(pos, nor, col, tri); else if (type == HAY) Hay(pos, nor, col, tri); else if (type == IPE) Ipe(pos, nor, col, tri); else return false; return true;
         }
 
         static int Corner(List<double> pos, List<double> nor, List<double> col, double x, double y, double z, double nx, double ny, double nz, double[] c, double light = 1)
@@ -90,6 +90,20 @@ namespace TerraMir.Core
                 double ex = Math.Max(-L, Math.Min(L, x + dx * half)), fx = Math.Max(-L, Math.Min(L, x - dx * half));
                 int p = Corner(pos, nor, col, fx, Math.Max(-H, y - H * .35), z - dz * half, 0, 1, nz, c, light * .72), q = Corner(pos, nor, col, x - dz * thin, y + .006, z + dx * thin, -dz * .4, 1, nz + dx * .4, c, light), r = Corner(pos, nor, col, x + dz * thin, y + .006, z - dx * thin, dz * .4, 1, nz - dx * .4, c, light), t = Corner(pos, nor, col, ex, Math.Max(-H, y - H * .3 + rise), z + dz * half, 0, 1, nz, c, light);
                 Both(tri, p, q, r); Both(tri, q, t, r);
+            }
+        }
+
+        // step U769: a bunch of the golden tree's trumpets, four yellow balls in the page: eight blossoms that look every way but down, each a funnel with five round lobes, dark in its throat
+        static void Ipe(List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            const int BLOSSOMS = 8, LOBES = 5; double[] gold = { 1, .60, .02 }, throat = { .80, .30, .005 };
+            for (int k = 0; k < BLOSSOMS; k++)
+            {
+                double y = .98 - 1.15 * k / (BLOSSOMS - 1), flat = Math.Sqrt(1 - y * y), a = k * 2.399963, dx = flat * Math.Cos(a), dz = flat * Math.Sin(a), light = .86 + .14 * ((k * 3) % 4) / 3, from = .022, rim = .092 + .012 * ((k * 7) % 3), tip = rim + .008;
+                double ux = -Math.Sin(a), uz = Math.Cos(a), vx = -y * Math.Cos(a), vy = flat, vz = -y * Math.Sin(a);      // across the blossom
+                int Put(double far, double r, double t, double[] c, double l) { double p = Math.Cos(t) * r, q = Math.Sin(t) * r, o = r * 9; return Corner(pos, nor, col, dx * far + ux * p + vx * q, .03 + (y * far + vy * q) * .85, dz * far + uz * p + vz * q, dx + (ux * p + vx * q) * o, y + .35 + vy * q * o, dz + (uz * p + vz * q) * o, c, l * light); }
+                int deep = Put(from, 0, 0, throat, 1); var edge = new int[LOBES]; for (int i = 0; i < LOBES; i++) edge[i] = Put(rim - .012, .030, (i - .5) * Math.PI * 2 / LOBES + k, gold, .84);
+                for (int i = 0; i < LOBES; i++) { int p = edge[i], q = edge[(i + 1) % LOBES]; double t = i * Math.PI * 2 / LOBES + k; int u = Put(tip, .058, t - .34, gold, 1.05), v = Put(tip, .058, t + .34, gold, 1.12); Both(tri, deep, p, q); Both(tri, p, u, v); Both(tri, p, v, q); }
             }
         }
 

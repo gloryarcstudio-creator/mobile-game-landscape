@@ -243,6 +243,15 @@ namespace TerraMir.Core
         public double Underfoot(double x, double z) { if (ArtRevision >= 455) TerraMath.Unwarp(x, z, out x, out z); return StandY(x, z); }
         public double Below(double x, double z) { if (ArtRevision >= 455) TerraMath.Unwarp(x, z, out x, out z); return SampleY(x, z); }
 
+        // Step U770: the top of the tree in cell c, whose size is sc (how grown it is included), and the height of a perch on its crown at x, z: up above the leaves there. The page has every tree 1.31
+        // high, and y at that perch; the game asks the crowns that it draws (Core/Canopy).
+        public Canopy Canopy;
+        public double Treetop(int c, double sc) { if (Canopy != null) { var p = Flora.Place(this, c, 1); double y = Canopy.Over(c, sc, p.X, p.Z); if (!double.IsNaN(y)) return y - .02 * sc; } return CurY[c] + 1.31 * sc; }
+        public double Perch(int c, double sc, double x, double z, double up, double y) { if (Canopy == null) return y; double h = Canopy.Over(c, sc, x, z); return double.IsNaN(h) ? y : h + up; }
+
+        // a conifer, whose boughs hide the trunk: no place for a nest box, a hollow or a woodpecker (in the page every trunk is bare)
+        public bool Needles(int c) { if (Canopy == null) return false; string kind = Flora.TreeZone(c, W, ArtRevision); return kind == "fir" || kind == "rock" || kind == "snow"; }
+
         // Where the drawn ground of a cell should go (setTarget in the prototype); the rules keep using Heights.
         public void SetTarget(int c, int level) => TgtY[c] = (float)LevelY(level);
 

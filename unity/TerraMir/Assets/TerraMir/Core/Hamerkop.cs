@@ -147,7 +147,7 @@ namespace TerraMir.Core
             if (bc < 0) { Init = false; return false; }
             C = bc; Tx = bt[0]; Tz = bt[1]; Sc = bt[2]; W = bw; D = bd;
             var tp = orl.TreeTop(bc);
-            Nest = new[] { tp[0] + Math.Cos(bh) * .5 * bt[2], tp[1] - .62 * bt[2], tp[2] + Math.Sin(bh) * .5 * bt[2], bh };
+            double nx = tp[0] + Math.Cos(bh) * .5 * bt[2], nz = tp[2] + Math.Sin(bh) * .5 * bt[2]; Nest = new[] { nx, land.Perch(bc, bt[2], nx, nz, -.05, tp[1] - .62 * bt[2]), nz, bh };
             Sticks = 6;
             var w = W[(int)Math.Floor(TerraMath.Hash(bc, 2.2) * W.Count)];
             B.X = w[0]; B.Y = land.Below(w[0], w[1]); B.Z = w[1]; B.H = bh + Math.PI; B.Pitch = 0; B.Fl = 0;

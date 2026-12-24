@@ -90,8 +90,8 @@ namespace TerraMir.Core
                 return new[] { x0 + TerraMath.Wdx(x0, z0) + ox + ox / l * .06, land.CurY[c] + p[1] * sc + .02, z0 + TerraMath.Wdz(x0, z0) + oz + oz / l * .06, Math.Atan2(-ox, -oz) };
             }
             double s = (.85 + r3 * .4) * Grown(c), a = k * 2.4 + c * .7;   // trunkAt(c)[2]; treeTop(c) below
-            double px = x0 + TerraMath.Wdx(x0, z0), py = land.CurY[c] + 1.31 * s, pz = z0 + TerraMath.Wdz(x0, z0);
-            return new[] { px + Math.Cos(a) * .3 * s, py - .13 * s, pz + Math.Sin(a) * .3 * s, Math.Atan2(-Math.Cos(a), -Math.Sin(a)) };
+            double px = x0 + TerraMath.Wdx(x0, z0), py = land.Treetop(c, s), pz = z0 + TerraMath.Wdz(x0, z0);
+            double qx = px + Math.Cos(a) * .3 * s, qz = pz + Math.Sin(a) * .3 * s; return new[] { qx, land.Perch(c, s, qx, qz, 0, py - .13 * s), qz, Math.Atan2(-Math.Cos(a), -Math.Sin(a)) };
         }
 
         // ffFly(r, x, y, z, d, next)

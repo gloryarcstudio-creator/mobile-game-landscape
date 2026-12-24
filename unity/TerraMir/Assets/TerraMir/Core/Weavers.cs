@@ -113,6 +113,7 @@ namespace TerraMir.Core
             foreach (var g in bG) gz += g[1];
             foreach (var g in bG) gx += g[0];
             Oa = Math.Atan2(gz / bG.Count - (best / land.W + .5), gx / bG.Count - (best % land.W + .5));
+            if (land.Canopy != null) { double off = Math.IEEERemainder(Oa - Math.PI / 2, 2 * Math.PI); Oa = Math.PI / 2 + Math.Max(-.8, Math.Min(.8, off)); }       // step U770: on the side that the camera looks at first
             var P0 = new[] { 1, 1, .3, 1, 0, 1, 0 };
             N = new Nest[NN];
             for (int q = 0; q < NN; q++) N[q] = new Nest { P = P0[q] };
@@ -136,12 +137,13 @@ namespace TerraMir.Core
             // treeTop(c)
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
             double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, s = (.85 + r3 * .4) * Grown(C);
-            Tx = x + TerraMath.Wdx(x, z); Top = land.CurY[C] + 1.31 * s; Tz = z + TerraMath.Wdz(x, z);
+            Tx = x + TerraMath.Wdx(x, z); Top = land.Treetop(C, s); Tz = z + TerraMath.Wdz(x, z);
         }
 
         // wvrSpot(q): the hanging spot q
         public double[] Spot(int q)
         {
+            if (land.Canopy != null && land.Canopy.Rim(C, Sc, Oa + (q - 3) * .4, .84 + .12 * ((q * 37) % 7) / 7) is double[] rim) return new[] { rim[0], rim[1] + .04 * Sc, rim[2] };     // step U770
             double a = Oa + (q - 3) * .4, r = .6 * Sc * (.92 + .16 * ((q * 37) % 7) / 7), y = Top - .6 * Sc - .06 * ((q * 3) % 4) / 3.0;
             return new[] { Tx + Math.Cos(a) * r, y, Tz + Math.Sin(a) * r };
         }

@@ -66,6 +66,8 @@ namespace TerraMir.Core
             return land.Inb(i, j) && land.Obj[land.Idx(i, j)] == Flora.T_TREE;
         }
 
+        double Lift => land.Canopy != null ? 1.75 : 1.2;       // over a tree; step U770: the drawn ones are higher
+
         // mnrGround(x, z)
         double Ground(double x, double z) => Math.Max(land.SampleY(x, z), WaterY());
 
@@ -81,7 +83,7 @@ namespace TerraMir.Core
                 var q = new Fly();
                 q.S0 = -Rand() * 12; q.V = .85 + Rand() * .3; q.Off = (Rand() - .5) * 1.2; q.H = .5 + Rand() * .8; q.Ph = Rand() * 6.283; q.W = Rand() * 6.283;
                 double x = Ax - Uz * q.Off, z = Az + Ux * q.Off;
-                q.Y = Ground(x, z) + q.H + (Tree(x, z) ? 1.2 : 0);
+                q.Y = Ground(x, z) + q.H + (Tree(x, z) ? Lift : 0);
                 List.Add(q);
             }
             return true;
@@ -108,7 +110,7 @@ namespace TerraMir.Core
                 alive++;
                 double wob = Math.Sin(T * 1.3 + q.Ph) * .25 * m, x = Ax + Ux * s - Uz * (q.Off + wob), z = Az + Uz * s + Ux * (q.Off + wob);
                 double gy = Ground(x, z), gA = Ground(x + Ux * .7, z + Uz * .7);
-                double tp = Tree(x, z) || Tree(x + Ux * .7, z + Uz * .7) || Tree(x + Ux * 1.4, z + Uz * 1.4) ? 1.2 : 0;
+                double tp = Tree(x, z) || Tree(x + Ux * .7, z + Uz * .7) || Tree(x + Ux * 1.4, z + Uz * 1.4) ? Lift : 0;
                 double ty = Math.Max(gy, gA) + q.H + tp + .12 * Math.Sin(T * 2.1 + q.W) * m;
                 q.Y += (ty - q.Y) * Math.Min(1, d * 4);
                 MinClr = Math.Min(MinClr, q.Y - gy);

@@ -51,6 +51,7 @@ namespace TerraMir
             sun.shadowNormalBias = .18f;
             sun.shadowStrength = .78f;
             sun.transform.rotation = Quaternion.LookRotation(new Vector3(16, -30, 12));   // from (19,30,49) to (35,0,37), z mirrored
+            Draws.Sun = sun.transform;
             Shader.SetGlobalVector("_HemiSky", (Vector4)(Hex(0xffffff).linear * (1.63f / Mathf.PI)));
             Shader.SetGlobalVector("_HemiGround", (Vector4)(Hex(0x8ca77c).linear * (1.63f / Mathf.PI)));
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;   // only for Unity's own shaders

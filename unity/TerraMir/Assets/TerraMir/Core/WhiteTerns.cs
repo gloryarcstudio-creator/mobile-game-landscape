@@ -67,14 +67,14 @@ namespace TerraMir.Core
         public double[] TreeTop(int c)
         {
             var tr = TrunkAt(c); double x = tr[0], z = tr[1];
-            return new[] { x + TerraMath.Wdx(x, z), land.CurY[c] + 1.31 * tr[2], z + TerraMath.Wdz(x, z) };
+            return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, tr[2]), z + TerraMath.Wdz(x, z) };
         }
 
         // trkSpot(c, a, r): a spot on tree c's crown, r out at a (lower further out)
         public double[] Spot(int c, double a, double r)
         {
             var t = TreeTop(c); double sc = TrunkAt(c)[2];
-            return new[] { t[0] + Math.Cos(a) * r * sc, t[1] + .02 - .1 * (r / .25) * (r / .25) * sc, t[2] + Math.Sin(a) * r * sc };
+            double x = t[0] + Math.Cos(a) * r * sc, z = t[2] + Math.Sin(a) * r * sc; return new[] { x, land.Perch(c, sc, x, z, .01, t[1] + .02 - .1 * (r / .25) * (r / .25) * sc), z };
         }
 
         // wtnTreeOk(c)

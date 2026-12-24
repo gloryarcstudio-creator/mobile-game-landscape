@@ -19,7 +19,7 @@ namespace TerraMir
         public int Taking { get; private set; } = -1;  // the entry being photographed
         public Camera Lens { get; private set; }
 
-        Notebook book; RenderTexture film; Texture2D paper; int age, loaded = -1; float rest; int[] failed; string folder;
+        Notebook book; RenderTexture film; Texture2D paper; int asked, loaded = -1; float rest; int[] failed; string folder;
         readonly HashSet<string> have = new HashSet<string>(); readonly Dictionary<int, Texture2D> held = new Dictionary<int, Texture2D>(); readonly List<int> order = new List<int>();
 
         public void Open(Notebook b)
@@ -30,6 +30,7 @@ namespace TerraMir
             var bare = new bool[b.List.Length]; for (int k = 0; k < bare.Length; k++) bare[k] = b.When[k] < 0 || !have.Contains(b.List[k].k); b.Bare = bare;
         }
 
+        public bool Opens => Taking >= 0 && Time.frameCount == asked + 1;       // step U769: on this frame the lens looks too, so everything is drawn
         public bool Has(int k) => book != null && book.When[k] >= 0 && have.Contains(book.List[k].k);
 
         public void Take(int k, double x, double y, double z, double size)
@@ -43,14 +44,14 @@ namespace TerraMir
             var p = book.Pose(k, x, y, z, size);
             Lens.CopyFrom(main); Lens.targetTexture = film; Lens.depthTextureMode = main.depthTextureMode; Lens.depth = main.depth - 1; Lens.fieldOfView = (float)p.Angle; Lens.nearClipPlane = .3f; Lens.farClipPlane = (float)p.Far;
             Lens.transform.position = LandView.ToWorld(p.X, p.Y, p.Z); Lens.transform.LookAt(LandView.ToWorld(x, y, z));
-            Lens.enabled = true; Taking = k; age = 0;
+            Taking = k; asked = Time.frameCount;       // it opens on the next frame: until then only what the main camera sees was drawn (step U769)
         }
 
         void LateUpdate()
         {
             if (Taking < 0) return;
-            if (++age == 1) Lens.enabled = false;
-            if (age < WAIT) return;
+            int age = Time.frameCount - asked; if (age <= 2) Lens.enabled = age == 1;
+            if (age <= WAIT) return;
             int k = Taking; Taking = -1; rest = Time.unscaledTime + GAP; string key = book.List[k].k;
             try
             {

@@ -65,7 +65,7 @@ namespace TerraMir.Core
         double[] TreeTop(int c)
         {
             var p = TrunkAt(c);
-            return new[] { p[0] + TerraMath.Wdx(p[0], p[1]), land.CurY[c] + 1.31 * p[2], p[1] + TerraMath.Wdz(p[0], p[1]) };
+            return new[] { p[0] + TerraMath.Wdx(p[0], p[1]), land.Treetop(c, p[2]), p[1] + TerraMath.Wdz(p[0], p[1]) };
         }
 
         // ccdSite()

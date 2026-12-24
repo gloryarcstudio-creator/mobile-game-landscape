@@ -55,6 +55,7 @@ namespace TerraMir.Core
         double[] Under(int tree, int k)   // rojHang
         {
             var a = TrunkAt(tree); double dx = k % land.W + .5 - a[0], dz = k / land.W + .5 - a[1], l = Hyp(dx, dz); if (l == 0) l = 1;
+            if (land.Canopy != null && land.Canopy.Rim(tree, a[2], Math.Atan2(dz, dx), .74) is double[] rim) return new[] { rim[0], rim[1] + .02, rim[2], Math.Atan2(dx, dz) };     // step U770
             double o = .3 * a[2], px = a[0] + dx / l * o, pz = a[1] + dz / l * o;
             return new[] { px + TerraMath.Wdx(px, pz), land.CurY[tree] + .6 * a[2], pz + TerraMath.Wdz(px, pz), Math.Atan2(dx, dz) };
         }

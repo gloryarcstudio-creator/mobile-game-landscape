@@ -73,7 +73,7 @@ namespace TerraMir.Core
         public double[] Spot(int c, double a, double r)
         {
             var t = orl.TreeTop(c); double sc = orl.TrunkAt(c)[2];
-            return new[] { t[0] + Math.Cos(a) * r * sc, t[1] + .02 - .1 * (r / .25) * (r / .25) * sc, t[2] + Math.Sin(a) * r * sc };
+            double x = t[0] + Math.Cos(a) * r * sc, z = t[2] + Math.Sin(a) * r * sc; return new[] { x, land.Perch(c, sc, x, z, .01, t[1] + .02 - .1 * (r / .25) * (r / .25) * sc), z };
         }
 
         // trkSite()

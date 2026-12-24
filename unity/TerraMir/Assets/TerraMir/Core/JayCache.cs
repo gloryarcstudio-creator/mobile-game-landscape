@@ -66,7 +66,7 @@ namespace TerraMir.Core
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
             double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, sc = (.85 + r3 * .4) * Grown(c);
-            return new[] { x + TerraMath.Wdx(x, z), land.CurY[c] + 1.31 * sc, z + TerraMath.Wdz(x, z) };
+            return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, sc), z + TerraMath.Wdz(x, z) };
         }
 
         // freeGround58(c)

@@ -67,7 +67,7 @@ namespace TerraMir.Core
             int i = c % land.W, j = c / land.W;
             double r1 = TerraMath.Hash(i * 1.7 + 2, j * 2.3 + 5), r2 = TerraMath.Hash(i * 3.1 + 7, j * 1.3 + 1), r3 = TerraMath.Hash(i + 13, j + 29);
             double x = i + .5 + (r1 - .5) * .36, z = j + .5 + (r2 - .5) * .36, sc = (.85 + r3 * .4) * Grown(c);
-            return new[] { x + TerraMath.Wdx(x, z), land.CurY[c] + 1.31 * sc, z + TerraMath.Wdz(x, z) };
+            return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, sc), z + TerraMath.Wdz(x, z) };
         }
 
         // grSeat(c, k)
@@ -75,7 +75,7 @@ namespace TerraMir.Core
         {
             var p = TreeTop(c);
             double a = k * 2.1 + c * .7;
-            return new[] { p[0] + Math.Cos(a) * .2, p[1] - .07, p[2] + Math.Sin(a) * .2 };
+            double x = p[0] + Math.Cos(a) * .2, z = p[2] + Math.Sin(a) * .2; return new[] { x, land.Perch(c, (.85 + TerraMath.Hash(c % land.W + 13, c / land.W + 29) * .4) * Grown(c), x, z, -.01, p[1] - .07), z };
         }
 
         // grFly(r, x, y, z, d, next)

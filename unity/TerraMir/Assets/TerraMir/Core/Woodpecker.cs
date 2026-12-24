@@ -51,7 +51,7 @@ namespace TerraMir.Core
                 var L = sqs.Trees((int)Math.Floor(CamX != null ? CamX() : 0), (int)Math.Floor(CamZ != null ? CamZ() : 0), 8).FindAll(c =>
                 {
                     var p = sqs.TrunkAt(c);
-                    return !Near(p[0], p[1], 2) && !sqs.List.Exists(o => o.On && o.C == c) && !(Skip != null && Skip(c));
+                    return !Near(p[0], p[1], 2) && !sqs.List.Exists(o => o.On && o.C == c) && !(Skip != null && Skip(c)) && !land.Needles(c);
                 });
                 if (L.Count == 0) return;
                 int cc = L[(int)Math.Floor(Rand() * L.Count)]; var tp = sqs.TrunkAt(cc);

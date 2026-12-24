@@ -152,7 +152,7 @@ namespace TerraMir.Core
                 if ((q.Look -= d) <= 0) { q.Look = 1.5 + Rand() * 3; q.Lt = (Rand() - .5) * 1.4; }
                 q.La = q.La + (q.Lt - q.La) * Math.Min(1, d * 2);
                 var p = tops[q.Ti];
-                double x = p[0] + q.Ox, z = p[2] + q.Oz, y = p[1] - .04, sk = SZ * kk, cr = Math.Cos(q.Ry), sr = Math.Sin(q.Ry), lean = -.15 - .2 * h;
+                double x = p[0] + q.Ox, z = p[2] + q.Oz, y = land.Perch(T[q.Ti], tcn.SizeOf(T[q.Ti]), x, z, .07, p[1] - .04), sk = SZ * kk, cr = Math.Cos(q.Ry), sr = Math.Sin(q.Ry), lean = -.15 - .2 * h;
                 var bo = BodyAt[n]; bo[0] = x; bo[1] = y; bo[2] = z; bo[3] = q.Ry; bo[4] = lean; bo[5] = sk;
                 double hy = y + .36 * sk, hx = x + sr * .03 * sk, hz = z + cr * .03 * sk, hr = q.Ry + q.La * (1 - h) + Math.Sin(t * 7 + q.Ph) * .05 * h * m, hp = -.9 * h + Math.Sin(t * 1.3 + q.Ph) * .05 * m;
                 var he = HeadAt[n]; he[0] = hx; he[1] = hy; he[2] = hz; he[3] = hr; he[4] = hp; he[5] = sk * (1 + .12 * h);

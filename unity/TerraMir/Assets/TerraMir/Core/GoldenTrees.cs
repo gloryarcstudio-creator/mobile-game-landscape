@@ -68,6 +68,11 @@ namespace TerraMir.Core
             for (int k = 0; k < FL; k++)
             {
                 double th = Math.Acos(1 - 1.55 * ((k + .5) / FL)), ph = k * 2.39996 + TerraMath.Hash(i + k, j) * .4, f = 1.02 + TerraMath.Hash(i * 3 + k, j * 5) * .06;
+                if (land.Canopy != null)          // step U770: on the crown as it is drawn, wider and higher than the page's ball
+                {
+                    double up = 1 - 1.05 * ((k + .5) / FL), out1 = Math.Sqrt(1 - up * up); var p = land.Canopy.Skin(c, g.Sc, out1 * Math.Cos(ph), up, out1 * Math.Sin(ph)); if (k == 0) Crown(g);
+                    if (p != null) { g.Fl[k] = new[] { (p[0] - g.X) / g.Rx, (p[1] - g.Y) / g.Ry, (p[2] - g.Z) / g.Rx, 1.1 + TerraMath.Hash(k + i * 7, j * 11 + k) * .5, ph, TerraMath.Hash(k * 13 + i, j + k * 3) }; continue; }
+                }
                 g.Fl[k] = new[] { Math.Sin(th) * Math.Cos(ph) * f, Math.Cos(th) * f, Math.Sin(th) * Math.Sin(ph) * f, .85 + TerraMath.Hash(k + i * 7, j * 11 + k) * .5, ph, TerraMath.Hash(k * 13 + i, j + k * 3) };
             }
             return g;
@@ -196,7 +201,7 @@ namespace TerraMir.Core
                 }
             }
             Fall.RemoveRange(kept, Fall.Count - kept);
-            int n = 0;
+            int n = 0; double tilt = land.Canopy != null ? .4 : .5;
             foreach (var g in Group)
             {
                 Crown(g);
@@ -205,7 +210,7 @@ namespace TerraMir.Core
                     var f = g.Fl[k];
                     double bk = Math.Max(0, Math.Min(1, (St == "fade" ? B * 1.3 - f[5] * .3 : B * 1.6 - f[5] * .6) / .4 * 1)), sk = Math.Min(1, bk) * f[3] * K;
                     var r = FlowerAt[n++];
-                    r[0] = g.X + f[0] * g.Rx; r[1] = g.Y + f[1] * g.Ry; r[2] = g.Z + f[2] * g.Rx; r[3] = f[4] + Math.Sin(t * 1.5 + k) * .08 * m; r[4] = f[2] * .5; r[5] = -f[0] * .5; r[6] = sk;
+                    r[0] = g.X + f[0] * g.Rx; r[1] = g.Y + f[1] * g.Ry; r[2] = g.Z + f[2] * g.Rx; r[3] = f[4] + Math.Sin(t * 1.5 + k) * .08 * m; r[4] = f[2] * tilt; r[5] = -f[0] * tilt; r[6] = sk;
                 }
             }
             NFlower = n;

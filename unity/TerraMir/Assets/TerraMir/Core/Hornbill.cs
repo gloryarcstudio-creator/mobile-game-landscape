@@ -91,7 +91,7 @@ namespace TerraMir.Core
         double[] TreeTop(int c)
         {
             var tr = TrunkAt(c); double x = tr[0], z = tr[1];
-            return new[] { x + TerraMath.Wdx(x, z), land.CurY[c] + 1.31 * tr[2], z + TerraMath.Wdz(x, z) };
+            return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, tr[2]), z + TerraMath.Wdz(x, z) };
         }
 
         // kloSpot(): the hollow, low on the trunk on the open side
@@ -150,6 +150,7 @@ namespace TerraMir.Core
             for (int q = 0; q < NF; q++)
             {
                 double a = toN + (q - 3) * .28, r = .5 * ft[2] + .04 * (q % 2), y = tt[1] - (.62 + .12 * ((q * 3) % 4) / 3) * ft[2];
+                if (land.Canopy != null && land.Canopy.Skin(Fc, ft[2], Math.Cos(a), .04 + .30 * ((q * 3) % 4) / 3, Math.Sin(a)) is double[] skin) { Figs[q] = new Fig { X = skin[0], Y = skin[1], Z = skin[2], On = true }; continue; }     // step U770
                 Figs[q] = new Fig { X = tt[0] + Math.Cos(a) * r, Y = y, Z = tt[2] + Math.Sin(a) * r, On = true };
             }
             var p = Perch(); X = p[0]; Y = p[1]; Z = p[2]; St = Doing.Perch; T = 2; Carry = false; Init = true;
