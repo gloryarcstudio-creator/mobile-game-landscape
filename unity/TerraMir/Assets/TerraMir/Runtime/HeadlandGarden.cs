@@ -9,7 +9,7 @@ namespace TerraMir
     {
         readonly Dictionary<string,List<Matrix4x4>> batches = new Dictionary<string,List<Matrix4x4>>();
         HeadlandArt art; LandView view;
-        int visibility=-1, ground=-1, sites=-1, props=-1, bridges=-1, stairs=-1; float next;
+        int visibility=-1, ground=-1, sites=-1, props=-1, bridges=-1, stairs=-1, brook=-1; float next;
         // step U683: the plants and rocks as drawn, for ViewLine
         public int Placed { get; private set; }
         public void Into(ViewLine sight)
@@ -50,14 +50,15 @@ namespace TerraMir
             var land=view.Land;
             int open = view.Lands.VisibilityMask();
             if (Time.unscaledTime>=next && (visibility!=open || ground!=view.GroundVersion || sites!=view.Sites.Version ||
-                props!=land.ObjVersion || bridges!=land.BridgeVersion || stairs!=land.StairVersion))
+                props!=land.ObjVersion || bridges!=land.BridgeVersion || stairs!=land.StairVersion || brook!=(view.Brook?.MeshV ?? 0)))
             {
                 visibility=open;
                 next=Time.unscaledTime+.22f;
-                ground=view.GroundVersion; sites=view.Sites.Version; props=land.ObjVersion; bridges=land.BridgeVersion; stairs=land.StairVersion;
+                ground=view.GroundVersion; sites=view.Sites.Version; props=land.ObjVersion; bridges=land.BridgeVersion; stairs=land.StairVersion; brook=view.Brook?.MeshV ?? 0;
                 Placed++; foreach(var batch in batches.Values) batch.Clear();
                 foreach(var item in HeadlandPlanting.Sample(land,view.Lands))
                 {
+                    if(Shrubs.InBrook(item.Kind,item.X,item.Z,item.Size,view.Brook?.Pts)) continue;   // step U774
                     if(!batches.TryGetValue(item.Kind,out var batch)) batches[item.Kind]=batch=new List<Matrix4x4>();
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));

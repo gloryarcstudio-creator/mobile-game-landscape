@@ -13,11 +13,13 @@ namespace TerraMir
         public Material Surface { get; private set; }
         public Material Stone { get; private set; }   // boulders and crags (step U750), null: they are drawn with Surface as the page's
 
-        public Material Of(string key) => Stone != null && Boulders.Is(key) ? Stone : leaves != null && (key == "palmFan" || key == "coastFan453") ? leaves : Surface;
+        public Material Of(string key) => Stone != null && Boulders.Is(key) ? Stone : leaves != null && leafy.Contains(key) ? leaves : Surface;
 
         // step U752: the palms of the harbour and of the slopes (Core/Palms), drawn as the trees of the woods are: they sway
-        Material leaves;
-        public void Palms(Mesh harbour, Mesh slope, Material foliage) { leaves = foliage; foreach (var (key, mesh) in new[] { ("palmFan", harbour), ("coastFan453", slope) }) { if (Meshes.TryGetValue(key, out var old)) Destroy(old); mesh.name = key; Meshes[key] = mesh; } }
+        Material leaves; readonly HashSet<string> leafy = new HashSet<string>();
+        public void Palms(Mesh harbour, Mesh slope, Material foliage) { Plant("palmFan", harbour, foliage); Plant("coastFan453", slope, foliage); }
+        // step U774: and the shrubs (Core/Shrubs)
+        public void Plant(string key, Mesh mesh, Material foliage) { leaves = foliage; leafy.Add(key); if (Meshes.TryGetValue(key, out var old)) Destroy(old); mesh.name = key; Meshes[key] = mesh; }
 
         // Step U750: every heap of stones and every crag gets hewn stones (Core/Boulders) and the rock of the slopes
         public void Hew()

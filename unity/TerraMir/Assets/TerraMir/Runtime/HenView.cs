@@ -855,7 +855,7 @@ namespace TerraMir
                 else if (b.Type == "hk_body") hkMesh = BuildingView.ToMesh(b, gamma);   // step U521
                 else if (b.Type == "hk_wing") hkWingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "hk_feather") hkFeatherMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "hk_shadow") hkShadowMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "hk_shadow") hkShadowMesh = Shadowed(BuildingView.ToMesh(b, gamma));
                 else if (b.Type == "pgf_body") pgfBodyMesh = BuildingView.ToMesh(b, gamma);   // step U522
                 else if (b.Type == "pgf_puddle") pgfPuddleMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "pgf_mud") pgfMudMesh = BuildingView.ToMesh(b, gamma);
@@ -946,7 +946,7 @@ namespace TerraMir
                 else if (b.Type == "frg_wing_r") frgWingRMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "frg_wing_l") frgWingLMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "cnd_body") cndMesh = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "cnd_shadow") cndShadowMesh = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "cnd_shadow") cndShadowMesh = Shadowed(BuildingView.ToMesh(b, gamma));
                 else if (b.Type == "hmb_body") hmbMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "arm_body") armMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "arm_ball") armBallMesh = BuildingView.ToMesh(b, gamma);
@@ -1677,7 +1677,7 @@ namespace TerraMir
             if (blob != null) { kasSpoutMat = new Material(blob) { enableInstancing = true, renderQueue = 3003 }; var spc = Lin(0xf6f9fb); kasSpoutMat.SetVector(ColorId, new Vector4(spc.r, spc.g, spc.b, .75f)); }   // step U268: the orcas' spouts
             if (blob != null) { ktSpoutMat = new Material(blob) { renderQueue = 3003 }; ktSpoutC = Lin(Whale.SPOUT); }   // step U520: the whale's spout
             if (blob != null) hkShadowMat = new Material(blob) { renderQueue = 3002 };   // step U521: the hawk's shadow
-            if (blob != null) { cndShadowMat = new Material(blob) { enableInstancing = true }; cndShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, .16f)); }   // step U271: the condors' shadows
+            if (blob != null) { cndShadowMat = new Material(blob) { enableInstancing = true, renderQueue = 3002 }; cndShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, Veil(.16f))); }   // step U271: the condors' shadows
             if (blob != null) { hmbWingMat = new Material(blob) { enableInstancing = true }; var hwc = Lin(0xdde8e4); hmbWingMat.SetVector(ColorId, new Vector4(hwc.r, hwc.g, hwc.b, .38f)); hmbWingMesh = Dot(1, 12); }   // step U272: the hummingbirds' wing blurs
             if (blob != null) { zhWingMat = new Material(blob) { enableInstancing = true }; var zc = Lin(0xe6e2ee); zhWingMat.SetVector(ColorId, new Vector4(zc.r, zc.g, zc.b, .5f)); }   // step U241
             if (blob != null) vypRingMat = new Material(blob) { renderQueue = 3002 };   // step U243
@@ -3304,7 +3304,7 @@ namespace TerraMir
             }
             if (hk.ShadowShown)
             {
-                hkShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, (float)hk.ShadowOpacity));
+                hkShadowMat.SetVector(ColorId, new Vector4(0, 0, 0, Veil((float)hk.ShadowOpacity)));
                 Draws.One(hkShadowMesh, Matrix4x4.TRS(LandView.ToWorld(hk.ShadowX, hk.ShadowY, hk.ShadowZ), Quaternion.AngleAxis(-(float)hk.Rot * Mathf.Rad2Deg, Vector3.up), new Vector3((float)hk.ShadowW, 1, 1.1f)), hkShadowMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             }
             int nf = 0;
@@ -3941,6 +3941,16 @@ namespace TerraMir
             if (n == 0) return;
             Draws.Instanced(cndMesh, 0, mat, cndBM, n, null, ShadowCastingMode.Off, true);
             if (cndShadowMat != null) Draws.Instanced(cndShadowMesh, 0, cndShadowMat, cndSM, n, null, ShadowCastingMode.Off, false);
+        }
+
+        // step U774 (Core/BirdShade): the shadow of a bird in the air has its outline and a soft edge
+        bool outlined;
+        float Veil(float dark) => outlined ? (float)BirdShade.Layer(dark) : dark;
+        Mesh Shadowed(Mesh old)
+        {
+            if (!BuildingView.Soft || !BuildingView.Living) return old; outlined = true; var e = old.bounds.extents; var pos = new List<double>(); var tri = new List<int>(); BirdShade.Make(e.x, e.z, pos, tri);
+            var v = new Vector3[pos.Count / 3]; for (int k = 0; k < v.Length; k++) v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); for (int t = 0; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]);
+            var m = new Mesh { name = old.name }; m.vertices = v; m.triangles = tri.ToArray(); m.RecalculateNormals(); m.RecalculateBounds(); return m;
         }
 
         // updateHmb393's drawing (z mirrored: turned about y and x the other way, about z as it is, the parts' places on it mirrored):
