@@ -36,7 +36,7 @@ namespace TerraMir.Tests
             for (int k = 0; k < 900; k++)
             {
                 sea.Update(1 / 30.0); Assert.LessOrEqual(sea.Waves.Count, Breakers.MOST); int n = sea.Pos.Count / 3; Assert.AreEqual(n * 4, sea.Way.Count); if (k % 30 != 0) continue; foreach (int q in sea.Tri) Assert.Less(q, n); foreach (double v in sea.Pos) Assert.IsFalse(double.IsNaN(v)); if (n > 0) seen++;
-                for (int q = 0; q < n; q++) { double w = sea.Way[q * 4 + 2]; Assert.That(w, Is.InRange(0, 1.0001)); if (w > .3 && q % 4 < 3) Assert.Greater(sea.Pos[q * 3 + 1], land.Below(sea.Pos[q * 3], sea.Pos[q * 3 + 2]) - .06, "over the sand"); }
+                for (int q = 0; q < n; q++) { double w = sea.Way[q * 4 + 2]; Assert.That(w, Is.InRange(0, 1.0001)); if (w > .3 && q % 4 < 3) Assert.Greater(sea.Pos[q * 3 + 1], land.Below(sea.Pos[q * 3], sea.Pos[q * 3 + 2]) - .003, "over the sand"); }
             }
             Assert.Greater(seen, 25); Assert.Greater(sea.Born, 15); sea.CamDist = () => 50; for (int k = 0; k < 300; k++) sea.Update(1 / 30.0); Assert.AreEqual(0, sea.Waves.Count, "too far away to be seen"); Assert.AreEqual(0, sea.Tri.Count);
         }

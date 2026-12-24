@@ -1,0 +1,173 @@
+// Step U801: the wild herds one sees most: horses, bison, moose. On the page each is a dozen boxes (a hump is a box on a box, a mane a black board). Here a body is one hide drawn over its back, belly and
+// sides, the legs have knees, hocks and hooves, the head is a head with cheeks, nostrils, ears and eyes, and what is hair is hair: manes, tails, beards, the shaggy shoulders of a bison. As large as
+// before and in the same places: the head turns about the same point, the legs stand where they stood (Core/Gait moves them), horns and antlers sit where they sat.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static class Herds
+    {
+        static readonly Dictionary<string, Action<Sculpt>> MADE = new Dictionary<string, Action<Sculpt>>
+        {
+            ["rs_hrs_body"] = HorseBody, ["rs_hrs_head"] = HorseHead, ["rs_bis_body"] = BisonBody, ["rs_bis_head"] = BisonHead, ["rs_elk_body"] = MooseBody, ["rs_elk_head"] = MooseHead, ["swim_moose"] = MooseBody, ["swim_moose_head"] = MooseHead
+        };
+        public static bool Is(string type) => MADE.ContainsKey(type);
+        public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
+
+        static double[] C(double x, double y, double z) => new[] { x, y, z };
+        static double[] Mix(double[] a, double[] b, double t) { t = Math.Max(0, Math.Min(1, t)); return C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }
+        static double Ease(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+        // a hide: rings across a line that runs from back to front in the middle of the animal. Each row: z and y of the line, half the width, how far it goes up (across the line) and down
+        sealed class Hide
+        {
+            readonly double[,] row; public readonly int N; public Hide(double[,] rows) { row = rows; N = rows.GetLength(0); }
+            double[] Row(double u) { int k = Math.Max(0, Math.Min(N - 2, (int)u)); double t = Math.Max(0, Math.Min(1, u - k)); var r = new double[5]; for (int i = 0; i < 5; i++) { double b = row[k, i], c = row[k + 1, i], a = k > 0 ? row[k - 1, i] : 2 * b - c, d = k < N - 2 ? row[k + 2, i] : 2 * c - b; r[i] = b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); } return r; }
+            // the place on the hide: u rows from the back, w round it (0: the right side, π/2: the top)
+            public double[] At(double u, double w)
+            {
+                var r = Row(u); double[] a = Row(Math.Max(0, u - .12)), b = Row(Math.Min(N - 1, u + .12)); double tz = b[0] - a[0], ty = b[1] - a[1], l = Math.Max(1e-9, Math.Sqrt(tz * tz + ty * ty)), s = Math.Sin(w), c = Math.Cos(w), h = (s > 0 ? r[3] : r[4]) * Math.Sign(s) * Math.Pow(Math.Abs(s), .92);
+                return C(r[2] * Math.Sign(c) * Math.Pow(Math.Abs(c), .92), r[1] + tz / l * h, r[0] - ty / l * h);
+            }
+            public double[] Out(double u, double w) { double[] a = At(Math.Min(N - 1, u + .06), w), b = At(Math.Max(0, u - .06), w), c = At(u, w + .06), d = At(u, w - .06), g = Sculpt.Unit(Rounding.Cross(Sculpt.Less(c, d), Sculpt.Less(a, b))), m = At(u, w), o = Row(u); if (g[0] * m[0] + g[1] * (m[1] - o[1]) + g[2] * (m[2] - o[0]) < 0) for (int i = 0; i < 3; i++) g[i] = -g[i]; return g; }
+            public void Draw(Sculpt m, int around, int steps, Func<double, double, double[]> paint)
+            {
+                int from = m.Count, first = m.Tri.Count, rings = (N - 1) * steps + 1; for (int k = 0; k < rings; k++) for (int q = 0; q < around; q++) { double u = (double)k / steps, w = 2 * Math.PI * (q + .5 * (k % 2)) / around; m.Corner(At(u, w), Out(u, w), paint(u, w)); }
+                for (int k = 1; k < rings; k++) for (int q = 0; q < around; q++) { int a = from + (k - 1) * around, b = a + around, n = (q + 1) % around; if (k % 2 == 1) { m.Face(a + q, a + n, b + q); m.Face(a + n, b + n, b + q); } else { m.Face(a + q, a + n, b + n); m.Face(a + q, b + n, b + q); } }
+                for (int e = 0; e < 2; e++) { double u = e == 0 ? 0 : N - 1; var r = Row(u); var o = Row(e == 0 ? .3 : N - 1.3); double dz = r[0] - o[0], dy = r[1] - o[1], l = Math.Max(1e-9, Math.Sqrt(dz * dz + dy * dy)), more = .45 * r[2]; int tip = m.Corner(C(0, r[1] + dy / l * more, r[0] + dz / l * more), C(0, dy / l, dz / l), paint(u, Math.PI / 2)), ring = from + (e == 0 ? 0 : rings - 1) * around; for (int q = 0; q < around; q++) m.Face(tip, ring + q, ring + (q + 1) % around); }
+                m.Light(from, first);
+            }
+        }
+
+        // a leg from the body down to the ground: how high, how far forward of its foot, how wide; the lowest two rows are its hoof
+        static void Leg(Sculpt m, double x, double z, double[,] row, Func<double, double[]> paint, double[] hoof)
+        {
+            const int S = 9; int n = row.GetLength(0), from = m.Count, first = m.Tri.Count; for (int part = 0; part < 2; part++)
+            {
+                int a = part == 0 ? 0 : n - 3, b = part == 0 ? n - 2 : n - 1, at = m.Count; for (int i = a; i <= b; i++) for (int q = 0; q < S; q++) { int k = part == 1 ? Math.Max(i, n - 2) : i; double w = 2 * Math.PI * q / S, r = row[k, 2] * (part == 0 || k == n - 1 ? 1 : i < k ? .7 : 1.12); m.Corner(C(x * (k == 0 ? .55 : k == 1 ? .82 : k == 2 ? .96 : 1) + Math.Cos(w) * r * .92, row[k, 0], z + row[k, 1] + Math.Sin(w) * r * 1.06), C(Math.Cos(w), part == 1 ? .1 : 0, Math.Sin(w)), part == 1 ? hoof : paint(row[k, 0])); }
+                for (int k = 0; k < b - a; k++) for (int q = 0; q < S; q++) { int c = at + k * S + q, d = at + k * S + (q + 1) % S; m.Face(c, d, c + S); m.Face(d, d + S, c + S); }
+            }
+            m.Light(from, first); int sole = m.Corner(C(x, row[n - 1, 0], z + row[n - 1, 1]), C(0, -1, 0), hoof), last = m.Count; for (int q = 0; q < S; q++) { double w = 2 * Math.PI * q / S; m.Corner(C(x + Math.Cos(w) * row[n - 1, 2] * .92, row[n - 1, 0], z + row[n - 1, 1] + Math.Sin(w) * row[n - 1, 2] * 1.06), C(0, -1, 0), hoof); } for (int q = 0; q < S; q++) m.Face(sole, last + q, last + (q + 1) % S);
+        }
+
+        // a lock of hair: from its root along d, bending down by its own weight, g: away from the hide
+        static void Lock(Sculpt m, double[] root, double[] d, double[] g, double length, double wide, double[] c, double light, double heavy = .35, bool free = false)
+        {
+            if (free) Lock(m, root, d, C(-g[0], -g[1], -g[2]), length, -wide, c, light * .86, heavy);      // it hangs free: it is seen from behind too
+            var side = Sculpt.Unit(Rounding.Cross(d, g)); double bow = wide < 0 ? -.4 * length : .4 * length; wide = Math.Abs(wide); int from = m.Count; for (int k = 0; k < 3; k++) { double t = k / 2.0, w = wide * (k == 0 ? .8 : k == 1 ? 1 : .02); for (int s = -1; s <= 1; s += 2) { if (k == 2 && s > 0) break; m.Corner(C(root[0] + d[0] * length * t + side[0] * w * s + g[0] * bow * t * (1 - t), root[1] + d[1] * length * t + side[1] * w * s + g[1] * bow * t * (1 - t) - heavy * length * t * t, root[2] + d[2] * length * t + side[2] * w * s + g[2] * bow * t * (1 - t)), C(g[0] + side[0] * s * .45, g[1] + side[1] * s * .45, g[2] + side[2] * s * .45), c, light * (k == 0 ? .78 : k == 1 ? 1 : 1.25)); } }
+            m.Face(from, from + 1, from + 2); m.Face(from + 1, from + 3, from + 2); m.Face(from + 2, from + 3, from + 4);
+        }
+        // locks over a piece of a hide, falling backward and down
+        static void Fur(Sculpt m, Hide h, double u0, double u1, double w0, double w1, int n, double length, double wide, Func<double, double, double[]> paint, int seed, double back = .8)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                double u = u0 + (u1 - u0) * ((k * .7548777 + .3) % 1), w = w0 + (w1 - w0) * ((k * .5698403 + .7) % 1), r = Sculpt.Dice(k, seed), q = Sculpt.Dice(k, seed + 1); double[] p = h.At(u, w), g = h.Out(u, w), d = C((q - .5) * .5, -.75, -back); double on = Rounding.Dot(d, g); d = Sculpt.Unit(C(d[0] - g[0] * (on - .16), d[1] - g[1] * (on - .16), d[2] - g[2] * (on - .16)));
+                Lock(m, C(p[0] - g[0] * .004, p[1] - g[1] * .004, p[2] - g[2] * .004), d, g, length * (.7 + .6 * r), wide * (.8 + .4 * q), paint(u, w), .78 + .5 * Sculpt.Dice(k, seed + 2), .12);
+            }
+        }
+        static void Ball(Sculpt m, double x, double y, double z, double rx, double ry, double rz, double[] c)
+        {
+            const int A = 8, U = 5; int from = m.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < A; k++) { double a = Math.PI * u / U, w = 2 * Math.PI * k / A; var d = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); m.Corner(C(x + d[0] * rx, y + d[1] * ry, z + d[2] * rz), C(d[0] / rx, d[1] / ry, d[2] / rz), c); }
+            for (int u = 0; u < U; u++) for (int k = 0; k < A; k++) { int a = from + u * A + k, b = from + u * A + (k + 1) % A; m.Face(a, b, a + A); m.Face(b, b + A, a + A); }
+        }
+        // both eyes, each with its glint
+        static void Eyes(Sculpt m, double x, double y, double z, double r) { foreach (int s in new[] { -1, 1 }) { Ball(m, x * s, y, z, r * .6, r, r, C(.014, .010, .008)); Ball(m, (x + r * .42) * s, y + r * .42, z + r * .30, r * .26, r * .26, r * .26, C(.85, .85, .82)); } }
+        // an ear: a leaf, rolled along its middle, dark inside. d: where it points, g: where it is open
+        static void Ears(Sculpt m, double[] root, double[] d, double[] g, double length, double wide, double[] c, double[] inner)
+        {
+            foreach (int s in new[] { -1, 1 })
+            {
+                var o = C(root[0] * s, root[1], root[2]); var t = Sculpt.Unit(C(d[0] * s, d[1], d[2])); var f = C(g[0] * s, g[1], g[2]); double on = Rounding.Dot(f, t); f = Sculpt.Unit(C(f[0] - t[0] * on, f[1] - t[1] * on, f[2] - t[2] * on)); var side = Rounding.Cross(t, f); double[] w = { .55, 1, .86, .5, .04 };
+                for (int face = 0; face < 2; face++)
+                {
+                    int from = m.Count; double q = face == 0 ? 1 : -1; for (int k = 0; k < 5; k++) for (int e = -1; e <= 1; e++) { double u = k / 4.0, x = wide * w[k] * e, deep = (e == 0 ? -.38 : .12) * wide * w[k] - (face == 1 ? .10 * wide : 0); m.Corner(C(o[0] + t[0] * length * u + side[0] * x + f[0] * deep, o[1] + t[1] * length * u + side[1] * x + f[1] * deep, o[2] + t[2] * length * u + side[2] * x + f[2] * deep), C(f[0] * q - side[0] * e * .5 * q, f[1] * q - side[1] * e * .5 * q, f[2] * q - side[2] * e * .5 * q), face == 0 && e == 0 ? inner : c, face == 0 ? .92 : 1); }
+                    for (int k = 0; k < 4; k++) for (int e = 0; e < 2; e++) { int a = from + k * 3 + e; m.Face(a, a + 1, a + 3); m.Face(a + 1, a + 4, a + 3); }
+                }
+            }
+        }
+
+        // ---- horses: their coat is painted by the herd, so what is white here is of the coat's colour
+        static readonly double[] COAT = { 1, 1, 1 }, BELLY = { .84, .79, .72 }, MANE = { .030, .024, .018 }, HOOF = { .035, .028, .022 }, MUZZLE = { .16, .12, .10 };
+        static readonly double[,] FORE = { { .315, .004, .040 }, { .255, .004, .033 }, { .205, .003, .0255 }, { .165, .004, .0225 }, { .150, .005, .0235 }, { .125, .002, .0175 }, { .075, 0, .0155 }, { .052, .001, .0190 }, { .034, .003, .0180 }, { 0, .008, .0265 } },
+            HIND = { { .330, .012, .046 }, { .275, .010, .043 }, { .225, .008, .034 }, { .185, -.006, .025 }, { .160, -.014, .0245 }, { .135, -.012, .0185 }, { .080, -.004, .0165 }, { .052, -.001, .0195 }, { .034, .002, .0180 }, { 0, .008, .0265 } };
+        static void HorseBody(Sculpt m)
+        {
+            var h = new Hide(new[,] { { -.212, .368, .022, .024, .026 }, { -.198, .365, .054, .052, .060 }, { -.160, .358, .074, .080, .084 }, { -.100, .352, .080, .086, .092 }, { -.020, .345, .081, .078, .092 }, { .060, .346, .080, .082, .096 }, { .120, .350, .077, .096, .102 }, { .165, .352, .068, .092, .098 }, { .200, .356, .052, .070, .078 }, { .224, .362, .030, .040, .044 } });
+            h.Draw(m, 18, 3, (u, w) => Mix(COAT, BELLY, Ease(.15, .95, -Math.Sin(w)))); double[] Shin(double y) => Mix(C(.62, .58, .54), COAT, Ease(.05, .19, y));
+            foreach (int s in new[] { -1, 1 }) { Leg(m, .053 * s, .15, FORE, Shin, HOOF); Leg(m, .053 * s, -.15, HIND, Shin, HOOF); }
+            Tail(m, C(0, .425, -.200), .245, 26);
+        }
+        static void Tail(Sculpt m, double[] at, double length, int locks)
+        {
+            m.Stick(new[] { at, C(at[0], at[1] - .012, at[2] - .030), C(at[0], at[1] - length * .30, at[2] - .050), C(at[0], at[1] - length * .62, at[2] - .050), C(at[0], at[1] - length * .86, at[2] - .042) }, new[] { .013, .018, .022, .018, .007 }, MANE, t => .9, 8);
+            for (int k = 0; k < locks; k++) { double w = k * 2.4, r = Sculpt.Dice(k, 3), y = .02 + .62 * r * length; var g = C(Math.Sin(w), .1, -Math.Abs(Math.Cos(w)) - .1); Lock(m, C(at[0] + g[0] * .013, at[1] - y, at[2] - .036 - .014 * Ease(0, .1, y) + g[2] * .010), Sculpt.Unit(C(g[0] * .14, -1, -.10)), Sculpt.Unit(g), length * (.30 + .16 * Sculpt.Dice(k, 4)), .0085, MANE, .9 + 1.1 * Sculpt.Dice(k, 5), 0, true); }
+        }
+        static void HorseHead(Sculpt m)
+        {
+            var neck = new Hide(new[,] { { -.040, -.060, .050, .046, .080 }, { -.010, -.010, .056, .060, .082 }, { .024, .052, .049, .062, .068 }, { .054, .112, .042, .053, .055 }, { .082, .163, .037, .046, .047 }, { .106, .196, .032, .032, .036 } });
+            neck.Draw(m, 18, 3, (u, w) => Mix(COAT, MANE, Ease(.80, .93, Math.Sin(w)))); var head = new Hide(new[,] { { .072, .188, .024, .024, .030 }, { .092, .196, .038, .038, .052 }, { .126, .188, .0415, .037, .054 }, { .166, .168, .035, .030, .043 }, { .206, .146, .028, .025, .030 }, { .240, .127, .0265, .024, .026 }, { .264, .113, .021, .018, .020 } });
+            head.Draw(m, 14, 3, (u, w) => Mix(COAT, MUZZLE, Ease(4.0, 5.2, u))); Eyes(m, .0385, .200, .126, .0085); foreach (int s in new[] { -1, 1 }) Ball(m, .0185 * s, .128, .254, .005, .0058, .0062, C(.012, .009, .008));
+            Ears(m, C(.021, .222, .086), C(.22, 1, .10), C(.35, 0, 1), .058, .0135, COAT, C(.30, .24, .20));
+            // the mane parts along the crest and falls, more of it to the right; a forelock between the ears
+            for (int k = 0; k < 64; k++) { double u = .55 + 4.4 * k / 63, r = Sculpt.Dice(k, 7), s = k % 3 == 0 ? -1 : 1; var p = neck.At(u, Math.PI / 2 - s * .16); var g = Sculpt.Unit(C(s, .30, -.35)); Lock(m, C(p[0], p[1] + .004, p[2] - .003), Sculpt.Unit(C(s * .62, -.40 - .3 * r, -.34 + .25 * r)), g, .062 + .030 * r, .0105, MANE, .8 + 1.2 * Sculpt.Dice(k, 8), .45, true); }
+            for (int k = 0; k < 9; k++) { double x = (k - 4) * .0045; Lock(m, C(x, .232, .098), Sculpt.Unit(C(x * 14, -.18, 1)), Sculpt.Unit(C(x * 20, 1, .5)), .052 + .02 * Sculpt.Dice(k, 9), .0070, MANE, .9 + Sculpt.Dice(k, 10), .55, true); }
+        }
+
+        // ---- bison
+        static readonly double[] RUMP = { .165, .088, .042 }, SHAG = { .092, .046, .022 }, DARK = { .050, .026, .013 }, HORN = { .62, .53, .38 };
+        static readonly double[,] BFORE = { { .27, 0, .056 }, { .20, 0, .046 }, { .150, .002, .035 }, { .115, .003, .0285 }, { .075, 0, .0225 }, { .048, 0, .0245 }, { .032, .002, .0235 }, { 0, .006, .0310 } },
+            BHIND = { { .30, .012, .058 }, { .235, .010, .050 }, { .180, .004, .036 }, { .140, -.010, .029 }, { .115, -.013, .0265 }, { .070, -.004, .0215 }, { .046, 0, .0240 }, { .032, .002, .0230 }, { 0, .006, .0305 } };
+        static void BisonBody(Sculpt m)
+        {
+            var h = new Hide(new[,] { { -.236, .335, .026, .026, .036 }, { -.216, .332, .070, .070, .080 }, { -.168, .330, .099, .102, .106 }, { -.080, .330, .112, .116, .116 }, { 0, .340, .118, .152, .134 }, { .060, .355, .129, .212, .158 }, { .110, .365, .136, .244, .176 }, { .160, .368, .131, .226, .180 }, { .205, .368, .113, .172, .160 }, { .244, .366, .082, .104, .112 }, { .270, .364, .044, .052, .060 } });
+            double Front(double u) => Ease(3.2, 5.2, u); double[] Paint(double u, double w) => Mix(Mix(RUMP, C(RUMP[0] * .72, RUMP[1] * .70, RUMP[2] * .68), Ease(.1, .9, -Math.Sin(w))), Mix(SHAG, DARK, Ease(-.1, .9, -Math.Sin(w))), Front(u));
+            h.Draw(m, 20, 3, Paint); foreach (int s in new[] { -1, 1 }) { Leg(m, .080 * s, .13, BFORE, y => Mix(DARK, SHAG, Ease(.12, .24, y)), HOOF); Leg(m, .080 * s, -.13, BHIND, y => Mix(DARK, RUMP, Ease(.10, .26, y)), HOOF); }
+            // the cape over the shoulders, a crest along the hump, a fringe under the chest, breeches round the forelegs
+            foreach (int s in new[] { -1, 1 }) Fur(m, h, 3.9, 9.2, s > 0 ? -.75 : Math.PI + .75, Math.PI / 2, 95, .062, .0125, (u, w) => Mix(Paint(u, w), SHAG, .35), 20 + s, .55);
+            for (int k = 0; k < 26; k++) { double u = 3.6 + 5.2 * k / 25; var p = h.At(u, Math.PI / 2); Lock(m, p, Sculpt.Unit(C((Sculpt.Dice(k, 31) - .5) * 1.3, .35, -1)), Sculpt.Unit(C((Sculpt.Dice(k, 31) - .5), 1, .1)), .060, .0105, SHAG, 1.0 + .5 * Sculpt.Dice(k, 32), .3); }
+            for (int k = 0; k < 34; k++) { double u = 5.2 + 4.2 * Sculpt.Dice(k, 33), w = -Math.PI / 2 + (Sculpt.Dice(k, 34) - .5) * 1.5; Lock(m, h.At(u, w), Sculpt.Unit(C(Math.Cos(w) * .3, -1, -.15)), Sculpt.Unit(C(Math.Cos(w), .1, .8 - 1.6 * Sculpt.Dice(k, 35))), .060 + .03 * Sculpt.Dice(k, 36), .0115, DARK, 1.0 + .7 * Sculpt.Dice(k, 37), 0, true); }
+            for (int k = 0; k < 28; k++) { double w = k * 2.4, y = .14 + .07 * Sculpt.Dice(k, 38); int s = k % 2 == 0 ? 1 : -1; var g = C(Math.Cos(w), 0, Math.Sin(w)); Lock(m, C(.080 * s + g[0] * .036, y + .03, .13 + g[2] * .040), Sculpt.Unit(C(g[0] * .15, -1, g[2] * .15)), g, .055, .0125, DARK, 1.0 + .7 * Sculpt.Dice(k, 39), 0); }
+            // the tail: thin, with a tuft
+            m.Stick(new[] { C(0, .405, -.226), C(0, .385, -.252), C(0, .320, -.262), C(0, .262, -.258) }, new[] { .011, .0095, .008, .007 }, DARK, t => 1.2); for (int k = 0; k < 9; k++) { double w = k * .7; Lock(m, C(Math.Cos(w) * .004, .270, -.258 + Math.Sin(w) * .004), Sculpt.Unit(C(Math.Cos(w) * .16, -1, Math.Sin(w) * .16)), C(Math.Cos(w), 0, Math.Sin(w)), .070, .0075, DARK, .9 + .5 * Sculpt.Dice(k, 40), 0); }
+        }
+        static void BisonHead(Sculpt m)
+        {
+            var h = new Hide(new[,] { { -.070, .030, .066, .080, .100 }, { -.030, .018, .092, .100, .122 }, { .015, .000, .092, .094, .118 }, { .055, -.022, .080, .076, .098 }, { .095, -.050, .066, .060, .076 }, { .135, -.080, .053, .044, .054 }, { .170, -.106, .046, .036, .042 }, { .194, -.124, .034, .025, .029 } }); double[] Paint(double u, double w) => Mix(Mix(SHAG, DARK, Ease(2.2, 4.4, u)), C(.030, .018, .012), Ease(5.6, 6.6, u));
+            h.Draw(m, 16, 3, Paint); Eyes(m, .0665, -.026, .092, .0085); foreach (int s in new[] { -1, 1 })
+            {
+                Ball(m, .022 * s, -.108, .196, .0075, .0075, .006, C(.006, .004, .004));
+                m.Stick(new[] { C(.070 * s, .022, .034), C(.104 * s, .024, .040), C(.128 * s, .046, .048), C(.134 * s, .078, .054), C(.122 * s, .108, .058) }, new[] { .0190, .0170, .0140, .0095, .0025 }, HORN, t => t > .7 ? 1 - 2.2 * (t - .7) : .9 + .1 * t, 9);
+            }
+            Ears(m, C(.080, .000, .022), C(1, -.12, -.10), C(0, .2, 1), .052, .0150, SHAG, DARK);
+            // curls between the horns and down the forehead, a beard, hair on the cheeks
+            for (int k = 0; k < 44; k++) { double u = 1.2 + 2.9 * Sculpt.Dice(k, 41), w = Math.PI / 2 + (Sculpt.Dice(k, 42) - .5) * 1.7; double[] p = h.At(u, w), g = h.Out(u, w), d = Sculpt.Unit(C(g[0] * .8 + (Sculpt.Dice(k, 43) - .5), .25, .75)); Lock(m, p, d, g, .042 + .02 * Sculpt.Dice(k, 44), .0125, SHAG, .75 + .7 * Sculpt.Dice(k, 45), .5); }
+            for (int k = 0; k < 30; k++) { double u = 1.6 + 2.9 * Sculpt.Dice(k, 46), w = -Math.PI / 2 + (Sculpt.Dice(k, 47) - .5) * 1.1, r = Sculpt.Dice(k, 48); double[] p = h.At(u, w); Lock(m, p, Sculpt.Unit(C(Math.Cos(w) * .25, -1, -.05)), Sculpt.Unit(C(Math.Cos(w) * 1.4, .1, k % 2 == 0 ? .8 : -.8)), .070 + .045 * r * (1 - Math.Abs(u - 3) / 2), .0125, DARK, 1.0 + .8 * Sculpt.Dice(k, 49), 0, true); }
+            foreach (int s in new[] { -1, 1 }) Fur(m, h, .4, 3.0, s > 0 ? -1.0 : Math.PI + 1.0, s > 0 ? .7 : Math.PI - .7, 30, .055, .0125, (u, w) => SHAG, 50 + s, .5);
+        }
+
+        // ---- moose
+        static readonly double[] BROWN = { .175, .092, .046 }, UNDER = { .105, .055, .030 }, STOCKING = { .40, .325, .235 }, NOSE = { .085, .048, .030 };
+        static readonly double[,] MFORE = { { .420, .006, .040 }, { .350, .005, .034 }, { .285, .003, .026 }, { .225, .004, .0225 }, { .200, .005, .0240 }, { .165, .002, .0185 }, { .095, 0, .0165 }, { .062, .001, .0200 }, { .040, .003, .0190 }, { 0, .009, .0265 } },
+            MHIND = { { .450, .014, .044 }, { .380, .012, .040 }, { .310, .008, .032 }, { .255, -.008, .0245 }, { .222, -.016, .0245 }, { .185, -.013, .0190 }, { .100, -.004, .0170 }, { .062, 0, .0205 }, { .040, .003, .0190 }, { 0, .009, .0265 } };
+        static void MooseBody(Sculpt m)
+        {
+            var h = new Hide(new[,] { { -.226, .470, .022, .026, .030 }, { -.208, .468, .054, .066, .066 }, { -.165, .468, .078, .092, .082 }, { -.090, .466, .086, .096, .092 }, { 0, .466, .088, .106, .102 }, { .066, .470, .088, .132, .114 }, { .112, .474, .084, .152, .122 }, { .154, .478, .075, .136, .122 }, { .192, .482, .059, .096, .100 }, { .220, .486, .032, .050, .054 } });
+            double[] Paint(double u, double w) => Mix(BROWN, UNDER, Math.Max(Ease(.05, .85, -Math.Sin(w)), .45 * Ease(4.2, 6, u))); h.Draw(m, 18, 3, Paint);
+            double[] Shin(double y) => Mix(STOCKING, BROWN, Ease(.20, .335, y)); foreach (int s in new[] { -1, 1 }) { Leg(m, .058 * s, .16, MFORE, Shin, HOOF); Leg(m, .058 * s, -.16, MHIND, Shin, HOOF); }
+            for (int k = 0; k < 34; k++) { double u = 4.3 + 4.0 * k / 33; int s = k % 2 == 0 ? 1 : -1; var p = h.At(u, Math.PI / 2 - s * .25); Lock(m, p, Sculpt.Unit(C(s * .45, -.12, -1)), Sculpt.Unit(C(s * .6, 1, 0)), .050 + .02 * Sculpt.Dice(k, 61), .0105, UNDER, .95 + .6 * Sculpt.Dice(k, 62), .2); }
+            m.Stick(new[] { C(0, .535, -.208), C(0, .515, -.230), C(0, .478, -.236) }, new[] { .015, .015, .007 }, UNDER, t => 1.1);
+        }
+        static void MooseHead(Sculpt m)
+        {
+            var neck = new Hide(new[,] { { -.060, -.030, .048, .062, .084 }, { -.025, -.006, .057, .074, .096 }, { .025, .030, .052, .068, .088 }, { .070, .064, .045, .056, .070 }, { .104, .086, .036, .036, .046 } }); neck.Draw(m, 14, 3, (u, w) => Mix(BROWN, UNDER, .8 * Ease(-.2, .9, -Math.Sin(w))));
+            var head = new Hide(new[,] { { .062, .082, .026, .028, .036 }, { .086, .090, .040, .042, .056 }, { .125, .082, .0435, .042, .056 }, { .170, .056, .038, .036, .046 }, { .215, .022, .0345, .034, .040 }, { .255, -.012, .0390, .038, .042 }, { .290, -.042, .0440, .040, .042 }, { .318, -.066, .0390, .032, .034 }, { .333, -.080, .0230, .018, .020 } });
+            head.Draw(m, 16, 3, (u, w) => Mix(Mix(BROWN, UNDER, .5 * Ease(0, .9, -Math.Sin(w))), NOSE, Ease(4.2, 6.2, u))); Eyes(m, .0415, .092, .136, .0085); foreach (int s in new[] { -1, 1 }) Ball(m, .026 * s, -.052, .326, .0075, .0095, .0065, C(.012, .008, .007));
+            Ears(m, C(.034, .118, .072), C(.85, .75, -.25), C(.35, .15, 1), .080, .0190, BROWN, C(.30, .21, .14));
+            // the bell under its throat, a ruff along the neck
+            for (int k = 0; k < 16; k++) { double w = k * 2.4, r = Sculpt.Dice(k, 63); var g = C(Math.Sin(w), 0, Math.Cos(w)); Lock(m, C(g[0] * .009, .010 - .018 * r, .098 + g[2] * .014), Sculpt.Unit(C(g[0] * .06, -1, -.05)), g, .078 + .032 * Sculpt.Dice(k, 64), .0095, UNDER, .9 + .7 * Sculpt.Dice(k, 65), 0, true); }
+            for (int k = 0; k < 26; k++) { double u = .4 + 3.1 * k / 25; int s = k % 2 == 0 ? 1 : -1; var p = neck.At(u, Math.PI / 2 - s * .3); Lock(m, p, Sculpt.Unit(C(s * .5, -.30, -.75)), Sculpt.Unit(C(s * .7, 1, -.2)), .046, .0100, UNDER, .95 + .6 * Sculpt.Dice(k, 66), .25); }
+        }
+    }
+}

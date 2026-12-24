@@ -9,10 +9,10 @@ namespace TerraMir.Core
     public sealed class Breakers
     {
         public const double STEP = .12, OUT = .5; public const int MOST = 14, LONG = 18;      // between two points of a stretch; how far out a wave begins; waves at once; points to each side
-        const int IN = 5, SEA = 8, FINE = 2; const double ACROSS = .08;                      // heights measured on the land's and on the water's side of each point, and how far apart
+        const int IN = 21, SEA = 32, FINE = 2; const double ACROSS = .02;                    // heights measured on the land's and on the water's side of each line, and how far apart
         static readonly double[] ROWS = { 0, .035, .09, 1 };
-        public sealed class Point { public double X, Z, Nx, Nz, Slope, Late, Rough; public readonly double[] High = new double[IN + SEA + 1]; }   // N: toward the water
-        public sealed class Wave { public readonly List<Point> P = new List<Point>(); public double T, Dur, Strong, Rush; public bool Ready; internal int Right, Left; internal double A, B, Slant; }
+        public sealed class Point { public double X, Z, Nx, Nz, Slope, Late, Rough; }   // N: toward the water
+        public sealed class Wave { public readonly List<Point> P = new List<Point>(); public double T, Dur, Strong, Rush; public bool Ready; internal int Right, Left; internal double A, B, Slant; internal bool Shaped; internal readonly List<double[]> High = new List<double[]>(); }   // High: across each corner row of its strip (step U801)
         public readonly List<Wave> Waves = new List<Wave>(); public readonly List<double> Pos = new List<double>(), Way = new List<double>(); public readonly List<int> Tri = new List<int>();
         public Func<double> Rand, WindS = () => .5, CamX = () => 0, CamZ = () => 0, CamDist = () => 30, WaterY = () => LandShape.WATER; public Func<double, double, double, double[]> Project; public int Born, Kind;
         readonly LandShape land; readonly Lands lands; readonly Construction sites; double wait;
@@ -47,7 +47,7 @@ namespace TerraMir.Core
                 double gx = (High(x + E, z) - High(x - E, z)) / (2 * E), gz = (High(x, z + E) - High(x, z - E)) / (2 * E); g = Math.Sqrt(gx * gx + gz * gz); if (g < .02) return null; nx = -gx / g; nz = -gz / g;
                 double off = Math.Max(-.12, Math.Min(.12, (High(x, z) - LandShape.WATER) / g)); x += nx * off; z += nz * off;
             }
-            if (g > 3.6 || Math.Abs(High(x, z) - LandShape.WATER) > .03 || !Free(x, z)) return null; var p = new Point { X = x, Z = z, Nx = nx, Nz = nz, Slope = g }; for (int k = 0; k < p.High.Length; k++) { double d = (k - IN) * ACROSS; p.High[k] = High(x + nx * d, z + nz * d); } return p.High[0] - LandShape.WATER > .5 ? null : p;
+            if (g > 3.6 || Math.Abs(High(x, z) - LandShape.WATER) > .03 || !Free(x, z)) return null; var p = new Point { X = x, Z = z, Nx = nx, Nz = nz, Slope = g }; return High(x - nx * IN * ACROSS, z - nz * IN * ACROSS) - LandShape.WATER > .5 ? null : p;
         }
         // follows the shore a step farther to one side of the wave; false: it ends here
         bool Follow(Wave w, int side)
@@ -65,10 +65,23 @@ namespace TerraMir.Core
         // false: too short a stretch for a wave
         bool Grow(Wave w, int steps)
         {
-            while (steps-- > 0 && w.Right + w.Left > 0) if (w.Right >= w.Left) w.Right = Follow(w, 1) ? w.Right - 1 : 0; else w.Left = Follow(w, -1) ? w.Left - 1 : 0; if (w.Right + w.Left > 0) return true;
-            int n = w.P.Count; if (n < 7) return false; var nx = new double[n]; var nz = new double[n]; w.Ready = true;
+            if (w.Shaped) { Measure(w, steps * 2); return true; } while (steps-- > 0 && w.Right + w.Left > 0) if (w.Right >= w.Left) w.Right = Follow(w, 1) ? w.Right - 1 : 0; else w.Left = Follow(w, -1) ? w.Left - 1 : 0; if (w.Right + w.Left > 0) return true;
+            int n = w.P.Count; if (n < 7) return false; var nx = new double[n]; var nz = new double[n]; w.Shaped = true;
             for (int k = 0; k < n; k++) { w.P[k].Late = w.Slant * (k - (w.Slant > 0 ? 0 : n - 1)); w.P[k].Rough = .5 * Math.Sin(k * .55 + w.A) + .3 * Math.Sin(k * 1.27 + w.B); double sx = 0, sz = 0; for (int q = Math.Max(0, k - 2); q <= Math.Min(n - 1, k + 2); q++) { sx += w.P[q].Nx; sz += w.P[q].Nz; } double l = Math.Sqrt(sx * sx + sz * sz); nx[k] = sx / l; nz[k] = sz / l; }
             for (int k = 0; k < n; k++) { w.P[k].Nx = nx[k]; w.P[k].Nz = nz[k]; } return true;
+        }
+
+        // step U801: the heights along the lines the strip's corners run on, a few in each frame, so that the ground nowhere comes through it
+        void Measure(Wave w, int lines)
+        {
+            int n = w.P.Count, all = (n - 1) * FINE + 1;
+            for (; lines > 0 && w.High.Count < all; lines--)
+            {
+                int k = w.High.Count, i = Math.Min(n - 2, k / FINE); double u = k / (double)FINE - i; Point p = w.P[i], q = w.P[i + 1]; double x = p.X + (q.X - p.X) * u, z = p.Z + (q.Z - p.Z) * u, nx = p.Nx + (q.Nx - p.Nx) * u, nz = p.Nz + (q.Nz - p.Nz) * u; var h = new double[IN + SEA + 1];
+                for (int c = 0; c < h.Length; c++) h[c] = c > IN && h[c - 1] < LandShape.WATER - .12 ? h[c - 1] : High(x + nx * (c - IN) * ACROSS, z + nz * (c - IN) * ACROSS);   // no matter how deep it is
+                w.High.Add(h);
+            }
+            w.Ready = w.High.Count == all;
         }
 
         // how far the front lies from the shore (toward the water is positive) after s seconds, and how white it is
@@ -77,7 +90,7 @@ namespace TerraMir.Core
 
         public void Update(double dt)
         {
-            double d = Math.Max(0, dt); for (int k = Waves.Count - 1; k >= 0; k--) if ((Waves[k].T += d) > Waves[k].Dur + 1 || !Waves[k].Ready && !Grow(Waves[k], 3)) Waves.RemoveAt(k);
+            double d = Math.Max(0, dt); for (int k = Waves.Count - 1; k >= 0; k--) if ((Waves[k].T += Waves[k].Ready || Waves[k].Rush > 0 ? d : 0) > Waves[k].Dur + 1 || !Waves[k].Ready && !Grow(Waves[k], 3)) Waves.RemoveAt(k);
             double wind = WindS(), dist = CamDist(); int want = dist > 40 ? 0 : wind > .75 ? MOST - 2 : 8;
             if ((wait -= d) <= 0 && Waves.Count < want)
             {
@@ -106,8 +119,8 @@ namespace TerraMir.Core
                     end *= end * (3 - 2 * end); if (k > 0) far += Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)); px = x; pz = z;
                     for (int r = 0; r < rows; r++)
                     {
-                        double b = r == rows - 1 ? film : ROWS[r], o = front + b - .018, h = (o / ACROSS) + IN; int c = Math.Max(0, Math.Min(IN + SEA - 1, (int)Math.Floor(h))); double t = Math.Max(0, Math.Min(1, h - c)), low = p.High[c] + (p.High[c + 1] - p.High[c]) * t, high = q.High[c] + (q.High[c + 1] - q.High[c]) * t;
-                        Pos.Add(x + nx * o); Pos.Add(Math.Max(water, low + (high - low) * u) + .009); Pos.Add(z + nz * o); Way.Add(far); Way.Add(b); Way.Add(end * white); Way.Add(film);
+                        double b = r == rows - 1 ? film : ROWS[r], o = front + b - .018, h = (o / ACROSS) + IN; int c = Math.Max(0, Math.Min(IN + SEA - 1, (int)Math.Floor(h))); double lies = Math.Max(w.High[k][c], w.High[k][c + 1]);   // the ground has small steps, the strip lies on the upper one
+                        Pos.Add(x + nx * o); Pos.Add(Math.Max(water, lies) + .009); Pos.Add(z + nz * o); Way.Add(far); Way.Add(b); Way.Add(end * white); Way.Add(film);
                     }
                     if (k == 0) continue; for (int r = 0; r + 1 < rows; r++) { int a = first + (k - 1) * rows + r, b = a + rows; Tri.Add(a); Tri.Add(b + 1); Tri.Add(a + 1); Tri.Add(a); Tri.Add(b); Tri.Add(b + 1); }
                 }
