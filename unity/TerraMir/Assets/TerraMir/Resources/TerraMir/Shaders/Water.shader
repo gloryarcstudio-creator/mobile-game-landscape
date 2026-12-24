@@ -11,7 +11,7 @@ Shader "TerraMir/Water"
         _DepthRange ("Optical depth", Range(1, 15)) = 2.05
         _Reef ("Clear water over the reef: centre, half size", Vector) = (0,0,0,0)
         _ReefClear ("How clear it is", Range(0, 1)) = 0
-        [NoScaleOffset] _SeaFloor ("Depth of the sea under each point, 4 m in all", 2D) = "white" {}
+        [NoScaleOffset] _SeaFloor ("Depth of the sea under each point, around it, and how much it differs there, 4 m in all", 2D) = "white" {}
         _SeaMap ("Its scale and offset", Vector) = (1,1,0,0)
     }
     SubShader
@@ -66,9 +66,12 @@ Shader "TerraMir/Water"
                 float2 wp = i.world.xz;
                 // Step U684: past the edge of a bank that falls away from the camera the view goes on to the bottom of the sea; the depth under
                 // the point itself grows evenly, so it leads the colour from the one to the other.
-                float under = 4.*tex2D(_SeaFloor,float2(wp.x,-wp.y)*_SeaMap.xy+_SeaMap.zw).r;
+                float3 sounding = 4.*tex2D(_SeaFloor,float2(wp.x,-wp.y)*_SeaMap.xy+_SeaMap.zw).rgb;
+                float under = sounding.r;
                 float charted = step(.0001,_SeaMap.z);
-                depth = min(depth, under*1.3+.06);
+                // Step U798: over the edge of a bank the water takes the colour of the depth around it, the same on both sides of the edge, and hides the bottom; not at the very shore, where it has to thin out.
+                float brink = charted*smoothstep(.9,2.5,sounding.b), level = lerp(under,sounding.g,brink);
+                depth = min(depth, under*1.3+.06); brink *= smoothstep(.05,.24,depth); depth = lerp(depth,level,brink);
                 // Step U773: behind the outline of a bank the depth along the view jumps, and the outline stood in the sea like a cut. Where the bottom itself is seen
                 // (not a fish, a pile or a hull over it), deep water takes its colour from the depth under its own surface, which knows no jumps.
                 float3 seen = _WorldSpaceCameraPos.xyz - toCamera*(sceneDepth/max(.001,i.eye));
@@ -90,6 +93,7 @@ Shader "TerraMir/Water"
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
                 // A whale, a pile, a hull: a dark shape in the blue of the place, fainter the deeper it is; it used to shine like the shallows.
                 c.a=lerp(c.a, lerp(.30,_Deep.a,smoothstep(0.,.86,1.-exp(-thin/_DepthRange)))*smoothstep(0.,.019,thin), thing);
+                c.a=lerp(c.a, max(c.a,.89), brink*(1.-thing)*(1.-reef));
                 // Step U796: over the deep nothing shines through any more: the made bottom ends eight cells beyond the map, and its end was a straight line in the blue.
                 c.a=lerp(c.a,1.,charted*(1.-thing)*smoothstep(1.9,3.5,under));
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.

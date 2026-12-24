@@ -41,7 +41,16 @@ namespace TerraMir.Tests
         {
             var s = Ground(); var f = new SeaFloor(s); int c = s.Land.Idx(i, j); var before = (byte[])f.Depth.Clone();
             s.Land.SetLevel(c, level); s.Land.CurY[c] = s.Land.TgtY[c]; s.Rebuild(i, i, j, j); f.Changed();
-            CollectionAssert.AreEqual(new SeaFloor(s).Depth, f.Depth, "as if drawn anew"); CollectionAssert.AreNotEqual(before, f.Depth, "something did change");
+            var anew = new SeaFloor(s); CollectionAssert.AreEqual(anew.Depth, f.Depth, "as if drawn anew"); CollectionAssert.AreEqual(anew.Wide, f.Wide); CollectionAssert.AreEqual(anew.Steep, f.Steep); CollectionAssert.AreNotEqual(before, f.Depth, "something did change");
+        }
+
+        // step U798: the depth around a point goes over evenly where the bottom falls away at once, and Steep says where that is
+        [Test]
+        public void KnowsTheEdgesOfTheBanks()
+        {
+            var f = new SeaFloor(Ground()); int steep = 0, sharp = 0, soft = 0; Assert.AreEqual(0, f.Steep[5 * f.W + 5], "the open sea"); Assert.AreEqual(255, f.Wide[5 * f.W + 5]);
+            for (int b = 0; b < f.H; b++) for (int a = 0; a + 1 < f.W; a++) { int k = b * f.W + a, d = Math.Abs(f.Depth[k + 1] - f.Depth[k]); if (d > 60) { steep++; Assert.Greater(f.Steep[k], 50, "beside a drop"); } sharp = Math.Max(sharp, d); soft = Math.Max(soft, Math.Abs(f.Wide[k + 1] - f.Wide[k])); }
+            Assert.Greater(steep, 100); Assert.Less(soft, sharp * .6, "no jumps in the water's colour");
         }
 
         [Test]

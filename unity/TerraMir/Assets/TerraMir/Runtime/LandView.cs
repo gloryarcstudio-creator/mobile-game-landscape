@@ -1578,7 +1578,7 @@ namespace TerraMir
                 seaMap = new Texture2D(seaFloor.W, seaFloor.H, TextureFormat.RGBA32, false, true) { name = "Глубина моря", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
                 waterMat.SetTexture("_SeaFloor", seaMap); float w = Land.W + 2 * SeaFloor.PAD, h = Land.H + 2 * SeaFloor.PAD; waterMat.SetVector("_SeaMap", new Vector4(1 / w, 1 / h, SeaFloor.PAD / w, SeaFloor.PAD / h));
             }
-            DrawSeaRim(); for (int k = 0; k < seaPx.Length; k++) { byte d = seaFloor.Depth[k]; seaPx[k] = new Color32(d, d, d, 255); }
+            DrawSeaRim(); for (int k = 0; k < seaPx.Length; k++) { seaPx[k] = new Color32(seaFloor.Depth[k], seaFloor.Wide[k], seaFloor.Steep[k], 255); }
             seaMap.SetPixels32(seaPx); seaMap.Apply(false, false); seaOld = false; seaAt = Time.time;
         }
 

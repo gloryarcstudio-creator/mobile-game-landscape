@@ -22,7 +22,7 @@ namespace TerraMir
         void Mirror(long name, double x, double y, double z, double power, double nx = 0, double nz = 0) => Flames.Add(new GlimmerView.Flame { Name = name, X = (float)x, Y = (float)y, Z = (float)z, Power = (float)power, Nx = (float)nx, Nz = (float)nz });
         void Harbour()
         {
-            Quay.Clear(); panes.Clear(); if (harbour == null) harbour = View.GetComponent<BuildingView>(); if (sites == null) sites = View.GetComponent<SiteView>(); if (harbour != null) harbour.Lights(panes); if (sites != null) panes.AddRange(sites.PierLights); double eve = EveningView.Eve;
+            Quay.Clear(); panes.Clear(); if (harbour == null) harbour = View.GetComponent<BuildingView>(); if (sites == null) sites = View.GetComponent<SiteView>(); if (harbour != null) harbour.Lights(panes); if (sites != null) sites.Lanterns(panes); double eve = EveningView.Eve;
             for (int k = 0; k < panes.Count; k++)
             {
                 var l = panes[k]; long name = 10 * 1000000L + k; if (l.Kind == Quayside.LANTERN) { Quay.Add(l); Add(10, k, l.X, l.Y, l.Z, 2.9, 1); Mirror(name, l.X, l.Y, l.Z, 1.1); continue; }

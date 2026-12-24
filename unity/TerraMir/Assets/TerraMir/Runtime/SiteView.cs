@@ -83,7 +83,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma); Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma); Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); int lamp = Quayside.Lamp(m.name.Substring(m.name.LastIndexOf(' ') + 1)); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) lamps[m] = lit; } }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && Fittings.Own(kv.Key)) Restock(kv.Value, kv.Key);
                 clads = true;
@@ -189,10 +189,19 @@ namespace TerraMir
 
         // step U797: the panes and lanterns of a finished model shine in the evening (Core/Quayside, Shaders/Cladding); they are added to all, in the place of the model
         public readonly List<Quayside.Light> PierLights = new List<Quayside.Light>();
-        internal static void Kindle(Mesh m, bool gamma, List<Quayside.Light> all)
+        readonly Dictionary<Mesh, List<Quayside.Light>> lamps = new Dictionary<Mesh, List<Quayside.Light>>();
+        public void Lanterns(List<Quayside.Light> into)                     // the pier's, and those of the buildings (step U798)
+        {
+            into.AddRange(PierLights); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
+            {
+                if (!b.Done || b.Ruin || Quayside.Lamp(b.T) == 0 || !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out var m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
+                var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
+            }
+        }
+        internal static void Kindle(Mesh m, bool gamma, List<Quayside.Light> all, int lamp = 0)      // lamp: a lantern of this colour and nothing else
         {
             var c = m.colors; var on = new List<Vector4>(); m.GetUVs(1, on); if (on.Count != c.Length) return; var v = m.vertices; var tri = m.triangles; var at = new List<double>(tri.Length * 3); var kind = new List<int>(tri.Length / 3); var glass = new int[c.Length]; bool any = false;
-            for (int k = 0; k < c.Length; k++) { var paint = gamma ? c[k] : c[k].gamma; if ((glass[k] = Quayside.Glass(paint.r, paint.g, paint.b)) != Quayside.NONE) any = true; } if (!any) return;
+            for (int k = 0; k < c.Length; k++) { var paint = gamma ? c[k] : c[k].gamma; if ((glass[k] = lamp == 0 ? Quayside.Glass(paint.r, paint.g, paint.b) : Quayside.Near(lamp, paint.r, paint.g, paint.b) ? Quayside.LANTERN : Quayside.NONE) != Quayside.NONE) any = true; } if (!any) return;
             for (int t = 0; t < tri.Length; t++) { var p = v[tri[t]]; at.Add(p.x); at.Add(p.y); at.Add(-p.z); if (t % 3 == 0) kind.Add(glass[tri[t]]); } var found = Quayside.Find(at, kind);
             for (int k = 0; k < c.Length; k++)
             {

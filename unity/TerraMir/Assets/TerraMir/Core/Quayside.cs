@@ -18,7 +18,9 @@ namespace TerraMir.Core
             foreach (int h in LANTERNS) if (Near(h, r, g, b)) return LANTERN;
             return NONE;
         }
-        static bool Near(int h, double r, double g, double b) => Math.Abs(r * 255 - (h >> 16 & 255)) < 1.6 && Math.Abs(g * 255 - (h >> 8 & 255)) < 1.6 && Math.Abs(b * 255 - (h & 255)) < 1.6;
+        // the lamp beside the observatory's door (step U798); the same paint is on the pennants of other buildings
+        public static int Lamp(string type) => type == "obs" ? 0xffd865 : 0;
+        public static bool Near(int h, double r, double g, double b) => Math.Abs(r * 255 - (h >> 16 & 255)) < 1.6 && Math.Abs(g * 255 - (h >> 8 & 255)) < 1.6 && Math.Abs(b * 255 - (h & 255)) < 1.6;
 
         const double ONE = .27;        // triangles nearer than this to the middle of a light are its own
         // at: the corners of single triangles, three numbers each; kind: what each triangle is. A pane looks away from the middle of the house.

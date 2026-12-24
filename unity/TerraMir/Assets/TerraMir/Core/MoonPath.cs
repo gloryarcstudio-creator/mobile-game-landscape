@@ -57,6 +57,8 @@ namespace TerraMir.Core
         bool Water(int c) => lands.Hidden(c) || land.Heights[c] <= 1 && land.BridgeAt[c] == 0 && land.Bld[c] == 0 && !(Ice != null && Ice(c));
         bool Wet(double x, double z) => x < 0 || z < 0 || x >= land.W || z >= land.H || Water(land.Idx((int)Math.Floor(x), (int)Math.Floor(z)));
 
+        // step U798: which way the eye looks over the sea (x, z), how high it is, how steep and how far it sees the moon, and how steep the lower end of the path (Core/Moonlight)
+        public double WayX => gdx; public double WayZ => gdz; public double High => gh; public double Steep => gdm; public double Far => gsm; public double Low => CamPitch() + .3;
         double gdx, gdz, gpx, gpz, gh, gdm, gcx, gcz, gmx, gmz, gsm;
 
         // moonGeo: where the moon and its path lie for the camera

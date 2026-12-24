@@ -363,10 +363,11 @@ namespace TerraMir
                 mp.Update(Mathf.Min(Time.deltaTime, .1f), t);
                 var ecl = View.LunarEclipse;   // step U549: the lunar eclipse, after the moon
                 if (ecl != null) ecl.Update(Mathf.Min(Time.deltaTime, .1f), t);
+                bool lying = View.Land.ArtRevision >= 455 && MoonSea.Ready; if (lying) { if (mp.Changed) { mp.Changed = false; double ph = mp.Ph / 8.0; MoonSea.Paint((x, y, o) => MoonPath.Pixel(ph, x, y, o)); } if (ecl != null && ecl.Redraw) { ecl.Redraw = false; double sx = ecl.X; MoonSea.Paint((x, y, o) => { LunarEclipse.Picture(sx, x, y, o); for (int k = 0; k < 4; k++) o[k] /= 255; }); } MoonSea.Draw(mp); }      // step U798
                 if (mp.Changed && moonDisc != null) { mp.Changed = false; MoonColours(mp.Ph / 8.0); }
                 if (ecl != null && ecl.Redraw && moonDisc != null) { ecl.Redraw = false; EclipseColours(ecl.X); }
                 var mrot = Cam.transform.rotation;
-                if (mp.On && moonMat != null)
+                if (mp.On && moonMat != null && !lying)
                 {
                     moonMat.SetVector(ColorId, new Vector4(1, 1, 1, (float)mp.SpOp));
                     Draws.One(moonDisc, Matrix4x4.TRS(LandView.ToWorld(mp.SpX, mp.SpY, mp.SpZ), mrot, new Vector3((float)mp.SpSx, (float)mp.SpSy, 1)), moonMat, 0, null, 0, null, ShadowCastingMode.Off, false);
@@ -378,7 +379,7 @@ namespace TerraMir
                 }
                 if (mp.Count > 0 && moonGlintMat != null)
                 {
-                    float mo = (float)mp.Opacity;
+                    float mo = (float)mp.Opacity * (lying ? .55f : 1);
                     for (int g = 0; g < mp.Count; g++) { moonM[g] = ThreeM(mp.M[g]); var cl = mp.Col[g]; moonC[g] = new Vector4((float)cl[0] * mo, (float)cl[1] * mo, (float)cl[2] * mo, 1); }
                     moonProps.Clear(); moonProps.SetVectorArray(ColorId, moonC);
                     Draws.Instanced(moonGlint, 0, moonGlintMat, moonM, mp.Count, moonProps, ShadowCastingMode.Off, false);

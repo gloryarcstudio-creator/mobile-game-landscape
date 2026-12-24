@@ -49,8 +49,8 @@ Shader "TerraMir/Froth"
                 float back = i.uv.y - .12 - .34 * side * side - wave, ends = 1 - smoothstep(.55, 1, abs(side) + (noise(i.uv.zw * 14 + own) - .5) * .3);
                 float threads = noise(float2(i.uv.z * 34 + i.uv.w * 9, i.uv.w * 11) + own) * .55 + noise(i.uv.zw * float2(61, 30) + own) * .45, lace = noise(i.uv.zw * 19 + own + _Time.y * .15) * .6 + noise(i.uv.zw * 43 + own) * .4;
                 float crest = smoothstep(-.05, .02, back) * (1 - smoothstep(.06, .2, back)), trail = smoothstep(0, .08, back) * (1 - smoothstep(.06, .6, back)) * smoothstep(.28, .78, threads) * .8;
-                float2 q = float2(side, i.uv.y * 2 - 1); float cells = 1 - smoothstep(.03, .22, abs(lace - .5)), spent = (1 - smoothstep(.35, 1, length(q) + (threads - .5) * .3)) * (cells * .9 + .12);
-                half4 o = half4(_Color.rgb * (1 - _Night * .75), lerp(saturate(crest + trail) * ends, spent, _Spent) * _Color.a);
+                float2 q = float2(side, i.uv.y * 2 - 1); float cells = 1 - smoothstep(.02, .20, abs(lace - .5)), spent = (1 - smoothstep(.15, 1, length(q) + (threads - .5) * .3)) * (cells * .62 + .10);
+                half4 o = half4(_Color.rgb * (1 - _Night * .75), lerp(saturate(crest + trail) * ends, spent, _Spent) * _Color.a * (1 - _Night.r * .45));
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;
             }
