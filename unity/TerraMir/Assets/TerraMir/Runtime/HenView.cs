@@ -4520,7 +4520,7 @@ namespace TerraMir
             gm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             int n = gm.NMush;
             if (n == 0) return;
-            for (int k = 0; k < n; k++) glmM[k] = YxzPose(gm.MushAt[k]);
+            for (int k = 0; k < n; k++) glmM[k] = BuildingView.Soft ? YxzPose(gm.MushAt[k]) * Matrix4x4.Rotate(Quaternion.AngleAxis(k * 137, Vector3.up)) : YxzPose(gm.MushAt[k]);
             Draws.Instanced(glmStemMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
             Draws.Instanced(glmCapMesh, 0, mat, glmM, n, null, ShadowCastingMode.Off, true);
             var lc = Lin(GlowMushrooms.GLOW);
