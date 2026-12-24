@@ -30,7 +30,7 @@ namespace TerraMir.Tests
         [TestCase("rw_oar", 160, .02)]
         [TestCase("rgt_boat", 1700, .06)]
         [TestCase("rgt_oar", 160, .02)]
-        [TestCase("sb_hull", 2600, .08)]
+        [TestCase("sb_hull", 8200, .08)]          // with a whole person at the tiller (step U823)
         [TestCase("sb_sail", 400, .05)]
         public void EachLiesWhereTheOldOneLay(string type, int most, double beyond)
         {
@@ -60,6 +60,14 @@ namespace TerraMir.Tests
             // RowingView puts the rower .1775 up, at z = -.02; there is a board under them and nothing above it
             var pos = Make("rw_hull1").pos; double top = double.MinValue; for (int k = 0; k < pos.Count; k += 3) if (Math.Abs(pos[k]) < .1512 && Math.Abs(pos[k + 2] + .02) < .032) top = Math.Max(top, pos[k + 1]);
             Assert.AreEqual(.1655, top, .002);
+        }
+
+        [Test]
+        public void TheRacersSitOnTheirBenchBeforeTheirOars()
+        {
+            // step U823: a board under the rower, .075 up; the handles reach the chest at the end of a stroke and never lie behind the back
+            var (pos, nor, _, _) = Make("rgt_boat"); double top = double.MinValue; for (int k = 0; k < pos.Count; k += 3) if (Math.Abs(pos[k]) < .1155 && Math.Abs(pos[k + 2] - BoatRace.BENCH) < .046 && nor[k + 1] > .9) top = Math.Max(top, pos[k + 1]);
+            Assert.AreEqual(.0795, top, .002); Assert.Greater(BoatRace.BENCH - .04, .055 + .11 * Math.Sin(.45) - .03);
         }
 
         [Test]

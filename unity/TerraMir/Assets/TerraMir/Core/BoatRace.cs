@@ -19,6 +19,7 @@ namespace TerraMir.Core
     {
         public Action<double, double, double, string, double, double> Tone { get; set; }   // step U631
         public const double SC = 1.3, LANE = .7;       // RGT_S, RGT_O
+        public const double BENCH = .145;             // step U823: the rower sits before the oarlocks towards the bow, so the handles are at the hands and not behind the back
         public const string CHRON = "rgt1";           // «На воде впервые прошли гонки на лодках»
         public static readonly int[] COL = { 0xc8403a, 0x3a62b0 };   // RGT_COL: red, blue
 
@@ -211,7 +212,7 @@ namespace TerraMir.Core
                 var h = Hull[i];
                 PutYXZ(h, bx + TerraMath.Wdx(bx, bz), wy - .022 * g / SC + .006 * Math.Sin(t * 2.1 + i) * m, bz + TerraMath.Wdz(bx, bz),
                        -.035 * b.Sg * m + .01 * Math.Sin(t * 1.7 + i * 2) * m, Ry, .012 * Math.Sin(t * 1.3 + i) * m, g);
-                var r = Rower[i]; Array.Copy(h, r, 16); Move(r, 0, .075, -.04); TurnY(r, Math.PI); TurnX(r, -b.Lean * m);
+                var r = Rower[i]; Array.Copy(h, r, 16); Move(r, 0, .075, land.Canopy != null ? BENCH : -.04); TurnY(r, Math.PI); TurnX(r, -b.Lean * m);
                 foreach (int sd in new[] { 1, -1 })
                 {
                     var o = Oar[no++]; Array.Copy(h, o, 16); Move(o, sd * .13, .1, .04); TurnY(o, -sd * b.A); TurnZ(o, -sd * b.P);

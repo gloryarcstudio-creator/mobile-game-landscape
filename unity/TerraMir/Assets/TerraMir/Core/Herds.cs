@@ -129,6 +129,10 @@ namespace TerraMir.Core
             ["rs_bln_ball"] = PaperBalloon, ["rs_slc_bar"] = BarBell, ["rs_slc_bell"] = KettleBell, ["rs_snv_heap"] = NetHeap, ["rs_snv_float"] = CorkFloat, ["rs_roj_box"] = SwarmBasket, ["rs_roj_cluster"] = BeeSwarm, ["rs_shl_scallop"] = Scallop,
             ["rs_shl_spiral"] = Whelk, ["rs_shl_cowrie"] = Cowrie, ["rs_pg_plough"] = HorsePlough, ["rs_nts_rack"] = NetRack, ["rs_vnk_rack"] = BroomRack, ["rs_hv_stick"] = Deadwood, ["rs_ml_hill"] = MoleHill, ["rs_fkl_spear"] = FishSpear,
             ["rs_fkl_torch"] = FishingTorch, ["rs_sh_pile"] = WoolPile, ["rs_sh_tuft"] = WoolTuft, ["rs_rsw_bar"] = SwingSeat,
+            // step U823 (Core/Wayfarers)
+            ["bk_fig"] = BeekeeperFigure, ["bk_arm"] = WhiteSleeve, ["bk_glove"] = Glove, ["bk_smoker"] = Smoker, ["bk_frame"] = HoneyFrame, ["bk_roof"] = HiveRoof, ["or_fig"] = WatcherFigure, ["or_arm"] = OliveSleeve, ["or_hand"] = BareHand, ["or_tel"] = SpottingScope,
+            ["plt_man"] = RaftsMan, ["plt_pole"] = RaftPole, ["plt_raft"] = LogRaftBody, ["rgt_rower"] = RowerFigure, ["rs_ri_rider"] = TheRider, ["rs_bh_horse"] = BathingHorse, ["rs_pg_horse"] = PloughHorse, ["rs_bh_leg"] = MountLeg, ["bzr_pies"] = PieStall,
+            ["bzr_toys"] = ToyStall, ["bzr_honey"] = HoneyStall, ["bl_balloon"] = HotAirBalloon, ["lv_can"] = WateringCan, ["grb_stump"] = MushroomStump, ["grb_rack"] = DryingRack, ["grb_mush"] = DriedMushroom, ["rs_kup_head"] = WreathOnHead, ["gmk_cloth"] = HammockCloth,
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
@@ -212,9 +216,14 @@ namespace TerraMir.Core
             HIND = { { .330, .012, .046 }, { .275, .010, .043 }, { .225, .008, .034 }, { .185, -.006, .025 }, { .160, -.014, .0245 }, { .135, -.012, .0185 }, { .080, -.004, .0165 }, { .052, -.001, .0195 }, { .034, .002, .0180 }, { 0, .008, .0265 } };
         static void HorseBody(Sculpt m)
         {
-            var h = new Hide(new[,] { { -.212, .368, .022, .024, .026 }, { -.198, .365, .054, .052, .060 }, { -.160, .358, .074, .080, .084 }, { -.100, .352, .080, .086, .092 }, { -.020, .345, .081, .078, .092 }, { .060, .346, .080, .082, .096 }, { .120, .350, .077, .096, .102 }, { .165, .352, .068, .092, .098 }, { .200, .356, .052, .070, .078 }, { .224, .362, .030, .040, .044 } });
-            h.Draw(m, 18, 3, (u, w) => Mix(COAT, BELLY, Ease(.15, .95, -Math.Sin(w)))); double[] Shin(double y) => Mix(C(.62, .58, .54), COAT, Ease(.05, .19, y));
+            HorseTrunk(m); double[] Shin(double y) => Mix(C(.62, .58, .54), COAT, Ease(.05, .19, y));
             foreach (int s in new[] { -1, 1 }) { Leg(m, .053 * s, .15, FORE, Shin, HOOF); Leg(m, .053 * s, -.15, HIND, Shin, HOOF); }
+        }
+        // the same without its legs
+        static void HorseTrunk(Sculpt m)
+        {
+            var h = new Hide(new[,] { { -.212, .368, .022, .024, .026 }, { -.198, .365, .054, .052, .060 }, { -.160, .358, .074, .080, .084 }, { -.100, .352, .080, .086, .092 }, { -.020, .345, .081, .078, .092 }, { .060, .346, .080, .082, .096 }, { .120, .350, .077, .096, .102 }, { .165, .352, .068, .092, .098 }, { .200, .356, .052, .070, .078 }, { .224, .362, .030, .040, .044 } });
+            h.Draw(m, 18, 3, (u, w) => Mix(COAT, BELLY, Ease(.15, .95, -Math.Sin(w))));
             Tail(m, C(0, .425, -.200), .245, 26);
         }
         static void Tail(Sculpt m, double[] at, double length, int locks)

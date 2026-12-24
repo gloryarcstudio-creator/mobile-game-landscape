@@ -71,7 +71,7 @@ namespace TerraMir.Core
         static void Racer(Sculpt m)
         {
             Planks(m, RACE, 0, 1, 4, .003, k => Dim(OAK, k == 3 ? 1.25 : 1)); Inside(m, RACE, .022, 3); Rail(m, RACE, DARK, .0065); Stern(m, RACE, OAK); Deck(m, RACE, 0, .16, .004, 4, OAK); Deck(m, RACE, .60, 1, .012, 4, OAK);
-            Slab(m, C(-.115, .0665, -.085), C(.115, .0795, .005), PALE); foreach (int s in new[] { -1, 1 }) { var o = C(s * .150, .087, .04); m.Stick(new[] { C(s * .108, .078, .000), o }, new[] { .0045, .004 }, IRON, t => 1.3, 4); m.Stick(new[] { C(s * .108, .078, .085), o }, new[] { .0045, .004 }, IRON, t => 1.3, 4); Ornaments.Egg(m, C(o[0], o[1] + .005, o[2]), C(.010, .010, .012), IRON, 6, 4); }
+            Slab(m, C(-.115, .0665, BoatRace.BENCH - .045), C(.115, .0795, BoatRace.BENCH + .045), PALE); foreach (int s in new[] { -1, 1 }) { var o = C(s * .150, .087, .04); m.Stick(new[] { C(s * .108, .078, .000), o }, new[] { .0045, .004 }, IRON, t => 1.3, 4); m.Stick(new[] { C(s * .108, .078, .085), o }, new[] { .0045, .004 }, IRON, t => 1.3, 4); Ornaments.Egg(m, C(o[0], o[1] + .005, o[2]), C(.010, .010, .012), IRON, 6, 4); }
         }
 
         static void Sailer(Sculpt m)
@@ -85,8 +85,7 @@ namespace TerraMir.Core
             Trinkets.Sheet(m, 4, 6, (u, v) => { double q = .030 * Math.Sin(Math.PI * u) * Math.Sin(Math.PI * Math.Pow(v, .8)), a = 1 - v, b = v * (1 - u), c = v * u; return C(head[0] * a + tack[0] * b + clew[0] * c + q, head[1] * a + tack[1] * b + clew[1] * c, head[2] * a + tack[2] * b + clew[2] * c); }, (u, v) => Dim(CLOTH, .93 + .07 * ((int)(v * 6 + .5) & 1)));
             // whoever steers, and the tiller
             Fittings.Drum(m, C(0, -.01, -.322), C(0, 1, 0), .15, .010, .010, OAK, 6); m.Stick(new[] { C(0, .146, -.322), C(.006, .156, -.27), C(.012, .150, -.238) }, new[] { .0065, .006, .005 }, PALE, t => 1.1, 5);
-            Ornaments.Lathe(m, 0, -.185, C(.044, .098, .049, .135, .046, .175, .036, .212, .018, .236), C(.04, .14, .43), 12); Ornaments.Hoop(m, C(0, .2335, -.185), .010, .036, RED, 10); foreach (int s in new[] { -1, 1 }) m.Stick(new[] { C(s * .040, .212, -.185), C(s * .052, .170, -.202), C(s * .018 + .010, .154, -.240) }, new[] { .0145, .0135, .011 }, C(.04, .14, .43), t => .95 + .1 * t, 6);
-            Ornaments.Egg(m, C(.012, .153, -.244), C(.013, .012, .013), SKIN, 7, 4); Fittings.Ball(m, C(0, .270, -.185), .0385, SKIN, 12, 7); Ornaments.Lathe(m, 0, -.185, C(.0395, .278, .044, .290, .043, .312, .034, .318, .002, .318), CLOTH, 12); Ornaments.Hoop(m, C(0, .2885, -.185), .036, .0452, NAVY, 12); foreach (int s in new[] { -1, 1 }) Ornaments.Egg(m, C(s * .014, .274, -.185 + .036), C(.0045, .006, .003), DARK, 6, 4);
+            Herds.Helmsman(m, C(0, .058, -.185), .56);
         }
 
         // the large sail behind the mast on its boom: cut full, sewn of cloths, with two blue ones
