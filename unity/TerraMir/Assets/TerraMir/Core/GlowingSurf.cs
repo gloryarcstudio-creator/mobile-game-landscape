@@ -42,6 +42,9 @@ namespace TerraMir.Core
         public bool Shown;
         public int NWave, NGlint;
         public readonly double[][] WaveAt = new double[NW][], GlintAt = new double[NG][];
+        // step U765: on Glory's island the shore is drawn beside the cells' edge. Line: how far the drawn one lies from the edge toward the water, at LINE places across the stretch; Roll: how far each wave of
+        // WaveAt has come (0..1, from .8 on it is broken). LineOf gives the places of a wave that follows that shore
+        public const int LINE = 17; public const double ACROSS = 1.7; public double[] Line; public readonly double[] Roll = new double[NW];
         readonly LandShape land; readonly Lands lands; readonly Hatchlings htc; readonly GhostCrabs ghc; readonly SeaKrait plh; readonly Tropicbirds ftn;
         readonly CoconutCrab kkr; readonly FiddlerCrabs skr; readonly FlyingFoxes fbt;
 
@@ -107,9 +110,31 @@ namespace TerraMir.Core
             if (best == null) { Init = false; return false; }   // «Нет пляжа для светящегося прибоя»
             X = best[0]; Z = best[1]; A = best[2]; Edge = best[3];
             Ex = X + Math.Cos(A) * Edge; Ez = Z + Math.Sin(A) * Edge;
-            W = new List<Breaker>(); G = new List<Glint>(); Init = true;
+            W = new List<Breaker>(); G = new List<Glint>(); Init = true; Line = land.ArtRevision >= 455 ? Follow() : null;
             return true;
         }
+
+        // along each line across the shore the place next to the edge where the ground goes under the water; a line that finds none takes its neighbour's
+        public double[] Follow()
+        {
+            double ca = Math.Cos(A), sa = Math.Sin(A); var r = new double[LINE]; var ok = new bool[LINE]; int found = 0;
+            for (int k = 0; k < LINE; k++)
+            {
+                double o = (k / (LINE - 1.0) - .5) * ACROSS, best = 9, was = 0; for (int i = 0; i <= 140; i++) { double d = -1.4 + i * .02, h = land.Below(Ex - sa * o + ca * d, Ez + ca * o + sa * d) - LandShape.WATER; if (i > 0 && was >= 0 && h < 0 && Math.Abs(d) < Math.Abs(best)) best = d - .02 * h / (h - was); was = h; }
+                if (ok[k] = best < 9) { r[k] = best; found++; }
+            }
+            if (found == 0) return null; for (int s = 0; s < LINE; s++) for (int k = 0; k < LINE; k++) if (!ok[k]) { int q = k > 0 && ok[k - 1] ? k - 1 : k + 1 < LINE && ok[k + 1] ? k + 1 : -1; if (q >= 0) { r[k] = r[q]; ok[k] = true; } }
+            for (int s = 0; s < 3; s++) { var t = (double[])r.Clone(); for (int k = 0; k < LINE; k++) r[k] = (t[Math.Max(0, k - 1)] + 2 * t[k] + t[Math.Min(LINE - 1, k + 1)]) / 4; } return r;
+        }
+        double Off(double o) { double u = Math.Max(0, Math.Min(LINE - 1.0001, (o / ACROSS + .5) * (LINE - 1))); int k = (int)u; return Line[k] + (Line[k + 1] - Line[k]) * (u - k); }
+        // the wave n of WaveAt: LINE places [x, z] along its edge. It comes in bowed and lies along the shore when it breaks, then runs up the sand
+        public void LineOf(int n, double[][] at)
+        {
+            double u = Roll[n], f = Math.Min(1, u / .8), e = 1 - f * f * (3 - 2 * f), up = u > .8 ? .16 * Math.Sin(Math.PI / 2 * (u - .8) / .2) : 0, ca = Math.Cos(A), sa = Math.Sin(A);
+            for (int k = 0; k < LINE; k++) { double o = (k / (LINE - 1.0) - .5) * ACROSS, d = Off(o) * (1 - .4 * e) + 1.4 * e + .30 * e * o * o - up * (1 - .5 * Math.Abs(o)) + .03 * Math.Sin(o * 7 + n * 2); at[k][0] = Ex - sa * o + ca * d; at[k][1] = Ez + ca * o + sa * d; }
+        }
+        // where a glint lies: as far from the drawn shore as from the edge
+        public void Lie(double x, double z, out double X, out double Z) { double ca = Math.Cos(A), sa = Math.Sin(A), o = (x - Ex) * -sa + (z - Ez) * ca, d = Off(o); X = x + ca * d; Z = z + sa * d; }
 
         public bool Ok() => Init && lands.LandOpen(8) && CamDist() < 30 && TerraMath.JsHypot(Ex - CamX(), Ez - CamZ()) < 14;   // lumOk
 
@@ -167,7 +192,7 @@ namespace TerraMir.Core
                 double u = w.U, f = Math.Min(1, u / .8), back = 1.4 * (1 - f * f * (3 - 2 * f)) * (u < .8 ? 1 : 0) - (u > .8 ? (u - .8) * .2 : 0);
                 double gl = (u < .8 ? .25 + .35 * f * f : Math.Max(0, 1 - (u - .8) / .2) * .85) * dk * K;
                 MaxGlow = Math.Max(MaxGlow, gl);
-                var o = WaveAt[n++]; o[0] = Ex + ca * back; o[1] = LandShape.WATER + .014; o[2] = Ez + sa * back; o[3] = -A; o[4] = 1 + (u > .8 ? (u - .8) * .6 : 0); o[5] = gl;
+                Roll[n] = u; var o = WaveAt[n++]; o[0] = Ex + ca * back; o[1] = LandShape.WATER + .014; o[2] = Ez + sa * back; o[3] = -A; o[4] = 1 + (u > .8 ? (u - .8) * .6 : 0); o[5] = gl;
             }
             NWave = n;
             n = 0;

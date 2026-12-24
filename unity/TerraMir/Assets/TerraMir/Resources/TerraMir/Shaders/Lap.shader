@@ -6,6 +6,7 @@ Shader "TerraMir/Lap"
     {
         _Color ("Foam (linear) and opacity", Color) = (1, 1, 1, 1)
         _Film ("Film of water (linear) and opacity", Color) = (0.55, 0.84, 0.86, 0.3)
+        _Own ("Own light, 0 to 1: the evening does not dim it (step U765)", Float) = 0
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "TerraMir/Lap"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
 
-            float3 _Night; float4 _Color; float4 _Film;
+            float3 _Night; float4 _Color; float4 _Film; float _Own;
 
             struct appdata { float4 vertex : POSITION; float4 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float4 uv : TEXCOORD0; UNITY_FOG_COORDS(1) };
@@ -48,7 +49,7 @@ Shader "TerraMir/Lap"
                 float lip = smoothstep(-.006, .002, back) * (1 - smoothstep(.007, .021, back)) * (.75 + .25 * noise(p * 60));
                 float net = noise(p * float2(26, 34) + _Time.y * .2) * .6 + noise(p * float2(61, 73) - _Time.y * .1) * .4, lace = (1 - smoothstep(.02, .13, abs(net - .5))) * smoothstep(0, .012, back) * (1 - smoothstep(.02, .1, back)) * .8;
                 float foam = saturate(lip + lace) * _Color.a, film = smoothstep(-.005, .004, back) * (1 - smoothstep(.35, 1, i.uv.y / max(.02, i.uv.w))) * _Film.a, a = foam + film * (1 - foam), ends = i.uv.z;
-                half4 o = half4(lerp(_Film.rgb, _Color.rgb, saturate(foam / max(1e-3, a))) * (1 - _Night * .75), a * ends);
+                half4 o = half4(lerp(_Film.rgb, _Color.rgb, saturate(foam / max(1e-3, a))) * (1 - _Night * .75 * (1 - _Own)), a * ends);
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;
             }

@@ -252,6 +252,7 @@ namespace TerraMir
         readonly Matrix4x4[] rmrBM = new Matrix4x4[Remoras.N];   // step U385
         readonly Matrix4x4[] vrnLM = new Matrix4x4[4], vrnDM = new Matrix4x4[NileMonitor.ND];   // step U386
         readonly Matrix4x4[] pskBM = new Matrix4x4[Sanderlings.N], pskFM = new Matrix4x4[Sanderlings.NF], pskWM = new Matrix4x4[2 * Sanderlings.NF];   // step U387
+        LapView[] lumLap; readonly double[][] lumLine = Places(GlowingSurf.LINE); static double[][] Places(int n) { var r = new double[n][]; for (int k = 0; k < n; k++) r[k] = new double[2]; return r; }      // step U765: the atoll's glowing waves
         LapView sdpLap, pskLap, seaLap; readonly double[][] lapAt = Laps0();      // step U761: the lapping waves of the sandpipers and the sanderlings
         static double[][] Laps0() { var r = new double[32][]; for (int k = 0; k < r.Length; k++) r[k] = new double[2]; return r; }
         double Shore(double x, double z) => System.Math.Max(LandShape.WATER, View.Land.Underfoot(x, z));
@@ -1731,7 +1732,7 @@ namespace TerraMir
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
             if (blob != null) { var rhc = Lin(ReefHeron.RING); rfhRingMat = new Material(blob) { enableInstancing = true }; rfhRingMat.SetVector(ColorId, new Vector4(rhc.r, rhc.g, rhc.b, .65f)); }   // step U381
-            sdpLap = LapView.For(View); pskLap = LapView.For(View); seaLap = LapView.For(View);
+            sdpLap = LapView.For(View); pskLap = LapView.For(View); seaLap = LapView.For(View); if (seaLap != null) { lumLap = new LapView[GlowingSurf.NW]; for (int k = 0; k < lumLap.Length; k++) lumLap[k] = LapView.For(View); }
             if (blob != null) { var pwc = Lin(Sanderlings.WATER_C); pskWaterMat = new Material(blob) { enableInstancing = true }; pskWaterMat.SetVector(ColorId, new Vector4(pwc.r, pwc.g, pwc.b, Sanderlings.WATER_A)); }   // step U387
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
@@ -7175,10 +7176,19 @@ namespace TerraMir
                 lumWM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up), new Vector3(1, 1, (float)o[4]));
                 lumWC[k] = new Vector4(.12f * gl, .75f * gl, gl, 1);
             }
-            if (ls.NWave > 0) { lumWProps.Clear(); lumWProps.SetVectorArray(ColorId, lumWC); Draws.Instanced(lumWaveMesh, 0, lumMat, lumWM, ls.NWave, lumWProps, ShadowCastingMode.Off, false); }
+            if (lumLap != null && ls.Line != null)              // step U765: strips of glowing foam along the shore as it is drawn
+            {
+                for (int k = 0; k < ls.NWave; k++)
+                {
+                    var q = lumLap[k]; if (q == null) continue; float gl = (float)ls.WaveAt[k][5], roll = (float)ls.Roll[k]; ls.LineOf(k, lumLine); q.Own = 1; q.Foam = new Vector4(.30f + .5f * gl, .85f + .15f * gl, 1, Mathf.Min(1, gl * 1.5f)); q.Film = new Vector4(.01f, .30f, .95f, Mathf.Min(.7f, gl * .8f));
+                    q.Draw(lumLine, lumLine.Length, _ => roll < .8f ? .22 : .30, System.Math.Cos(ls.A), System.Math.Sin(ls.A), Shore, 1);
+                }
+                if (ls.NWave > 0) Draws.Seen(lumWaveMesh, lumWM, ls.NWave);
+            }
+            else if (ls.NWave > 0) { lumWProps.Clear(); lumWProps.SetVectorArray(ColorId, lumWC); Draws.Instanced(lumWaveMesh, 0, lumMat, lumWM, ls.NWave, lumWProps, ShadowCastingMode.Off, false); }
             for (int k = 0; k < ls.NGlint; k++)
             {
-                var o = ls.GlintAt[k]; float b = (float)o[4];
+                var o = ls.GlintAt[k]; float b = (float)o[4]; if (ls.Line != null) { ls.Lie(o[0], o[2], out double lx, out double lz); lumGM[k] = Matrix4x4.TRS(LandView.ToWorld(lx, System.Math.Max(o[1], View.Land.Underfoot(lx, lz) + .012), lz), Quaternion.identity, Vector3.one * (float)o[3]); } else
                 lumGM[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.identity, Vector3.one * (float)o[3]);
                 lumGC[k] = new Vector4(.2f * b, .85f * b, b, 1);
             }
