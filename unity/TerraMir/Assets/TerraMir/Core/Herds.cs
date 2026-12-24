@@ -26,7 +26,11 @@ namespace TerraMir.Core
             ["ost_leg_m"] = Turned(m => OstrichLeg(m, C(.66, .27, .22))), ["ost_leg_f"] = Turned(m => OstrichLeg(m, C(.44, .34, .24))), ["ost_wing_m"] = Turned(m => OstrichWing(m, JET, JETEDGE, WHITEPLUME, 172)), ["ost_wing_f"] = Turned(m => OstrichWing(m, UMBER, UMBEREDGE, DUNPLUME, 182)),
             // Core/Woodland (step U807)
             ["hedgehog"] = Hedgehog, ["squirrel"] = Squirrel, ["badger"] = Badger, ["raccoon"] = RaccoonBody, ["raccoon_head"] = RaccoonHead, ["raccoon_tail"] = RaccoonTail, ["raccoon_leg"] = m => Limb(m, .069, .0115, ASH, MASK, .35, C(.30, .27, .23)),
-            ["lynx"] = LynxBody, ["lynx_leg"] = m => Limb(m, .078, .0118, SAND, SANDPALE, .72, null), ["otter"] = Otter, ["beaver"] = Beaver
+            ["lynx"] = LynxBody, ["lynx_leg"] = m => Limb(m, .078, .0118, SAND, SANDPALE, .72, null), ["otter"] = Otter, ["beaver"] = Beaver,
+            // Core/Giants (step U808)
+            ["grf_body"] = Turned(GiraffeBody), ["grf_neck"] = Turned(GiraffeNeck), ["grf_leg"] = Turned(GiraffeLeg), ["ele_body"] = Turned(ElephantBody), ["ele_ear"] = ElephantEar, ["ele_leg"] = Turned(ElephantLeg), ["ele_trunk"] = Turned(ElephantTrunk), ["ele_tusk"] = Turned(ElephantTusks),
+            ["rhn_body"] = Turned(RhinoBody), ["rhn_head"] = Turned(RhinoHead), ["rhn_leg"] = Turned(RhinoLeg), ["wtg_body"] = Turned(WarthogBody), ["wtg_head"] = Turned(WarthogHead), ["wtg_leg"] = Turned(m => Leg(m, 0, 0, WLEG, y => WHIDE, C(.035, .026, .020))), ["wtg_tail"] = Turned(WarthogTail),
+            ["lns_body"] = Turned(LionessBody), ["lns_head"] = Turned(LionessHead), ["lns_jaw"] = Turned(LionessJaw), ["lns_tail"] = Turned(LionessTail), ["lnc_body"] = Turned(LionCub), ["lnc_leg"] = Turned(m => Limb(m, .208, .0320, LTAWN, LPALE, .60, null))
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
