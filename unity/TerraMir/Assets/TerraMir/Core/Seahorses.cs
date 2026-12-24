@@ -61,7 +61,7 @@ namespace TerraMir.Core
         public bool Free(double x, double z, double r)
         {
             if (!shark.In(x, z)) return false;
-            double dp = LandShape.WATER - land.SampleY(x, z);
+            double dp = LandShape.WATER - land.Below(x, z);
             if (dp < .2 || dp > 1) return false;
             foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - x, p.Z - z) < r) return false;
             return true;
@@ -81,7 +81,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     if (!Free(x, z, .25)) continue;
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .45 || dp > .85) continue;
                     Why[2]++;
                     if (!chs.Far(x, z) || chs.Init && TerraMath.JsHypot(x - chs.X, z - chs.Z) < .8 || dgn.Init && TerraMath.JsHypot(x - dgn.Cx, z - dgn.Cz) < 1.2) continue;
@@ -96,12 +96,12 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет места для морских коньков»
-            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.SampleY(X, Z);
+            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.Below(X, Z);
             G = new List<Blade>();
             for (int q = 0; q < NG; q++)
             {
                 double a = q * 2.39996, r = .03 + .11 * Math.Sqrt((q + .5) / 14), gx = X + Math.Cos(a) * r, gz = Z + Math.Sin(a) * r;
-                G.Add(new Blade { X = gx, Z = gz, Y = land.SampleY(gx, gz) - .01, H = .2 + .18 * ((q * .618) % 1), Ry = TerraMath.Hash(gx * 5, gz * 3) * 3.14, Ph = q * .9 });
+                G.Add(new Blade { X = gx, Z = gz, Y = land.Below(gx, gz) - .01, H = .2 + .18 * ((q * .618) % 1), Ry = TerraMath.Hash(gx * 5, gz * 3) * 3.14, Ph = q * .9 });
             }
             Hs = new List<Horse>();
             for (int q = 0; q < 2; q++)
@@ -163,7 +163,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Shown = false; NFry = 0; return; }
-            double S = SIZE * K, cy = land.SampleY(X, Z);
+            double S = SIZE * K, cy = land.Below(X, Z);
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             Horse Mh = Hs[0], Fh = Hs[1];
             if (!Hold)
@@ -219,7 +219,7 @@ namespace TerraMir.Core
                 }
                 foreach (var f in Young) { f.L -= d; f.X += f.Vx * d; f.Y = Math.Min(LandShape.WATER - .03, f.Y + f.Vy * d); f.Z += f.Vz * d; }
                 Young.RemoveAll(f => !(f.L > 0));
-                foreach (var o in Hs) { MinY = Math.Min(MinY, o.Y - land.SampleY(o.X, o.Z)); MaxY = Math.Max(MaxY, o.Y - LandShape.WATER); }
+                foreach (var o in Hs) { MinY = Math.Min(MinY, o.Y - land.Below(o.X, o.Z)); MaxY = Math.Max(MaxY, o.Y - LandShape.WATER); }
             }
             Shown = true;
             for (int k = 0; k < G.Count && k < NG; k++)

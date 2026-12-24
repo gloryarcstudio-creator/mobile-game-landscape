@@ -103,7 +103,7 @@ namespace TerraMir.Core
                     if (sc > bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет места для панголина»
-            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; My = land.StandY(X, Z);
+            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; My = land.Underfoot(X, Z);
             double an = TerraMath.Hash(X * 2.1, Z * 1.7) * 6.283;
             Px = X + Math.Cos(an) * 1.1; Pz = Z + Math.Sin(an) * 1.1;
             if (!Good(Px, Pz)) { Px = X + Math.Cos(an) * .8; Pz = Z + Math.Sin(an) * .8; }
@@ -282,7 +282,7 @@ namespace TerraMir.Core
                 if (St != Doing.Dig) Ter.RemoveAll(p => !((p.L -= d * 2) > 0));
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Px - X, Pz - Z));
             }
-            double py = land.StandY(Px, Pz), bl = BallK, wob = St == Doing.Walk ? .012 * Math.Abs(Math.Sin(Tt * 9)) : 0, dig = St == Doing.Dig ? .04 * Math.Sin(Tt * 14) : 0;
+            double py = land.Underfoot(Px, Pz), bl = BallK, wob = St == Doing.Walk ? .012 * Math.Abs(Math.Sin(Tt * 9)) : 0, dig = St == Doing.Dig ? .04 * Math.Sin(Tt * 14) : 0;
             Shown = true;
             BodyShown = bl < .55; TongueShown = false;
             if (BodyShown)
@@ -302,7 +302,7 @@ namespace TerraMir.Core
             BadgerShown = B.On;
             if (B.On)
             {
-                double by = land.StandY(B.X, B.Z), gait = Math.Sin(B.Leg), nod = B.St == Badgering.Sniff ? .15 * Math.Sin(Tt * 7) : B.St == Badgering.Paw ? -.12 : 0;
+                double by = land.Underfoot(B.X, B.Z), gait = Math.Sin(B.Leg), nod = B.St == Badgering.Sniff ? .15 * Math.Sin(Tt * 7) : B.St == Badgering.Paw ? -.12 : 0;
                 BadgerAt[0] = B.X; BadgerAt[1] = by; BadgerAt[2] = B.Z; BadgerAt[3] = -B.H; BadgerAt[4] = 0; BadgerAt[5] = -nod; BadgerAt[6] = S;
                 for (int q = 0; q < 4; q++) LegZ[q] = B.St == Badgering.Paw && q == 0 ? -1.1 * Math.Sin(Math.Min(1, B.U / .7) * Math.PI) : .45 * gait * LEGS[q][2];
             }
@@ -311,7 +311,7 @@ namespace TerraMir.Core
             {
                 if (n >= ND) break;
                 double f = K * Math.Min(1, p.L * 2); var o = TerAt[n++];
-                o[0] = p.X; o[1] = Math.Max(land.StandY(p.X, p.Z), My + .06 * Math.Max(0, 1 - TerraMath.JsHypot(p.X - X, p.Z - Z) / .6)) + .008; o[2] = p.Z; o[3] = f;
+                o[0] = p.X; o[1] = Math.Max(land.Underfoot(p.X, p.Z), My + .06 * Math.Max(0, 1 - TerraMath.JsHypot(p.X - X, p.Z - Z) / .6)) + .008; o[2] = p.Z; o[3] = f;
             }
             NTer = n;
         }

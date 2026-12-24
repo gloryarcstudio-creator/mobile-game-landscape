@@ -75,7 +75,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (land.Region[c] != 7 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Rock[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || lands.Hidden(c)) return false;
-            return land.StandY(x, z) >= LandShape.WATER + .04;
+            return land.Underfoot(x, z) >= LandShape.WATER + .04;
         }
 
         // pgzSite()
@@ -101,7 +101,7 @@ namespace TerraMir.Core
                         for (int a = 0; a < 4; a++)
                         {
                             double x = i + .125 + a * .25, z = j + .125 + b * .25;
-                            if (W - land.SampleY(x, z) < .15 || !Far(x, z, 1)) continue;
+                            if (W - land.Below(x, z) < .15 || !Far(x, z, 1)) continue;
                             Wp.Add(new[] { x, z });
                         }
                 }
@@ -122,7 +122,7 @@ namespace TerraMir.Core
                                 foreach (double r in new[] { .35, .7 })
                                 {
                                     double px = x + Math.Cos(t) * r, pz = z + Math.Sin(t) * r;
-                                    if (land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && W - land.SampleY(px, pz) >= .08) { sh = true; break; }
+                                    if (land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && W - land.Below(px, pz) >= .08) { sh = true; break; }
                                 }
                             }
                             if (!sh) continue;
@@ -136,7 +136,7 @@ namespace TerraMir.Core
                             if (sc > bs) { bs = sc; best = new[] { x, z }; bH = Hs; }
                         }
             if (best == null) { Init = false; return; }   // «Нет берега для зимородка»
-            X = best[0]; Z = best[1]; H = bH; C = land.Idx((int)Math.Floor(X), (int)Math.Floor(Z)); Y = land.StandY(X, Z);
+            X = best[0]; Z = best[1]; H = bH; C = land.Idx((int)Math.Floor(X), (int)Math.Floor(Z)); Y = land.Underfoot(X, Z);
             double sx = 0, sz = 0;
             foreach (var p in H) { sx += p[0] - X; sz += p[1] - Z; }
             Wd = Math.Atan2(sz, sx); Ty = Y + .36 * Math.Cos(.25); St = Doing.Perch; T = 3; Fish = false; R = new List<Splash>();
@@ -255,7 +255,7 @@ namespace TerraMir.Core
                 }
                 if ((St == Doing.Out || St == Doing.Hover || St == Doing.Rise || St == Doing.Back) && U > .05)
                 {
-                    double gy = Math.Max(W, land.StandY(Bx, Bz));
+                    double gy = Math.Max(W, land.Underfoot(Bx, Bz));
                     MinFly = Math.Min(MinFly, By - gy + (St == Doing.Rise ? 1 : 0));
                 }
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Bx - X, Bz - Z)); Pitch = pitch; Wing = wing;

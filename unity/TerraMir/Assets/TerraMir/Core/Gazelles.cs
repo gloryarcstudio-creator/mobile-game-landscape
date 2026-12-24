@@ -73,13 +73,13 @@ namespace TerraMir.Core
                     if (!dmn.Far(x, z) || dmn.Init && TerraMath.JsHypot(x - dmn.X, z - dmn.Z) < 3 || klp.Init && TerraMath.JsHypot(x - klp.X, z - klp.Z) < 3
                         || cht.Init && TerraMath.JsHypot(x - cht.X, z - cht.Z) < 4) continue;
                     Why[3]++;
-                    double yc = land.StandY(x, z); var pts = new List<double[]>();
+                    double yc = land.Underfoot(x, z); var pts = new List<double[]>();
                     for (int b = -6; b <= 6; b++)
                         for (int a = -6; a <= 6; a++)
                         {
                             if (TerraMath.JsHypot(a, b) * .15 > .9) continue;
                             double px = x + a * .15, pz = z + b * .15;
-                            if (agm.Good(px, pz) && Math.Abs(land.StandY(px, pz) - yc) < .6) pts.Add(new[] { px, pz });
+                            if (agm.Good(px, pz) && Math.Abs(land.Underfoot(px, pz) - yc) < .6) pts.Add(new[] { px, pz });
                         }
                     if (pts.Count < 80) continue;
                     Why[4]++;
@@ -92,7 +92,7 @@ namespace TerraMir.Core
             {
                 var p = P[(int)Math.Floor(TerraMath.Hash(q * 2.3, X) * P.Count) % P.Count];
                 if (TerraMath.JsHypot(p[0] - X, p[1] - Z) > .7 || G.Any(g => TerraMath.JsHypot(g.X - p[0], g.Z - p[1]) < .22)) continue;
-                G.Add(new Gazelle { Q = G.Count, X = p[0], Z = p[1], Y = land.StandY(p[0], p[1]), Tx = p[0], Tz = p[1], H = TerraMath.Hash(q, 3.1) * 6.283, Nd = 1, St = GDoing.Graze, T = 1 + TerraMath.Hash(q, 5.7) * 4 });
+                G.Add(new Gazelle { Q = G.Count, X = p[0], Z = p[1], Y = land.Underfoot(p[0], p[1]), Tx = p[0], Tz = p[1], H = TerraMath.Hash(q, 3.1) * 6.283, Nd = 1, St = GDoing.Graze, T = 1 + TerraMath.Hash(q, 5.7) * 4 });
             }
             if (G.Count < N) { Init = false; return false; }   // «Мало места для газелей»
             St = Doing.Graze; T = 12; Init = true;
@@ -124,7 +124,7 @@ namespace TerraMir.Core
                 if (dd < pd) { pd = dd; p = c; }
             }
             if (p == null) p = new[] { A.X, A.Z };
-            A.Fr = new[] { A.X, A.Y, A.Z }; A.To = new[] { p[0], land.StandY(p[0], p[1]), p[1] }; A.Tx = p[0]; A.Tz = p[1]; A.U = 0;
+            A.Fr = new[] { A.X, A.Y, A.Z }; A.To = new[] { p[0], land.Underfoot(p[0], p[1]), p[1] }; A.Tx = p[0]; A.Tz = p[1]; A.U = 0;
             if (p[0] != A.X || p[1] != A.Z) A.H = Math.Atan2(p[1] - A.Z, p[0] - A.X);
         }
 
@@ -192,8 +192,8 @@ namespace TerraMir.Core
                         g.Nd = Math.Max(0, g.Nd - d * 3);
                         if ((g.T -= d) <= 0) { g.St = GDoing.Graze; g.T = 1 + Rand() * 2; }
                     }
-                    if (g.St != GDoing.Stot) g.Y = land.StandY(g.X, g.Z);
-                    else if (g.U >= 1) MaxGap = Math.Max(MaxGap, Math.Abs(g.Y - land.StandY(g.X, g.Z)));
+                    if (g.St != GDoing.Stot) g.Y = land.Underfoot(g.X, g.Z);
+                    else if (g.U >= 1) MaxGap = Math.Max(MaxGap, Math.Abs(g.Y - land.Underfoot(g.X, g.Z)));
                     MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(g.X - X, g.Z - Z));
                 }
             }

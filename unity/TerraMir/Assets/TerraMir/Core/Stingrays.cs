@@ -65,7 +65,7 @@ namespace TerraMir.Core
                 for (int sb = 0; sb < 16; sb++)
                 {
                     int i = c % land.W, j = c / land.W;
-                    double x = i + .125 + .25 * (sb % 4), z = j + .125 + .25 * (sb / 4), dp = LandShape.WATER - land.SampleY(x, z);
+                    double x = i + .125 + .25 * (sb % 4), z = j + .125 + .25 * (sb / 4), dp = LandShape.WATER - land.Below(x, z);
                     if (!shark.In(x, z) || dp < .35 || dp > 1.2) continue;
                     if (gel.Init && TerraMath.JsHypot(x - gel.Cx, z - gel.Cz) < .8) continue;
                     if (gby.Init && TerraMath.JsHypot(x - gby.X, z - gby.Z) < .8) continue;
@@ -102,7 +102,7 @@ namespace TerraMir.Core
         // hvkPuff(x, z, n)
         void PuffAround(double x, double z, int n)
         {
-            double y = land.SampleY(x, z) + .02;
+            double y = land.Below(x, z) + .02;
             for (int q = 0; q < n && D.Count < ND; q++)
             {
                 double a = Rand() * 6.283, v = .05 + Rand() * .1;
@@ -221,7 +221,7 @@ namespace TerraMir.Core
             int nc = 0;
             for (int q = 0; q < 2; q++)
             {
-                var r = R[q]; double sy = land.SampleY(r.X, r.Z), br = r.St == Doing.Bur ? .004 * Math.Sin(Tt * 1.3 + q) : 0;
+                var r = R[q]; double sy = land.Below(r.X, r.Z), br = r.St == Doing.Bur ? .004 * Math.Sin(Tt * 1.3 + q) : 0;
                 var o = BodyAt[q]; o[0] = r.X; o[1] = sy + .012 * S * (1 - .8 * r.C) + r.Y + br; o[2] = r.Z; o[3] = -r.H; o[4] = 0; o[5] = r.St == Doing.Glide ? .06 : 0; o[6] = S;
                 double fl = r.St == Doing.Glide || r.St == Doing.Rise || r.St == Doing.Settle ? (r.St == Doing.Settle ? .5 : r.Bolt ? .45 : .3) * Math.Sin(r.Ph) : 0;
                 FinA[q] = fl - .04;

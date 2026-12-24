@@ -154,7 +154,7 @@ namespace TerraMir.Core
             bool mv = St == "in" || St == "out";
             double bob = mv ? Math.Abs(Math.Sin(t * 10)) * .012 : 0, sc = 1.2 * Math.Max(.01, Vis);
             // dummy: position, rotation (0, ry, 0), scale; the head: dummy × translate(0, .26, .17) × rotateX(-hp)
-            double c0 = Math.Cos(Ry), s0 = Math.Sin(Ry), y = land.StandY(X, Z) + bob;
+            double c0 = Math.Cos(Ry), s0 = Math.Sin(Ry), y = land.Underfoot(X, Z) + bob;
             var m = BodyM;
             m[0] = c0 * sc; m[1] = 0; m[2] = -s0 * sc; m[3] = 0;
             m[4] = 0; m[5] = sc; m[6] = 0; m[7] = 0;

@@ -136,7 +136,7 @@ namespace TerraMir.Core
                             }
                             if (!ok) continue;
                             Y3[2]++;
-                            double sc = 2 * Math.Abs(LandShape.WATER - land.SampleY(x, z) - .45) + (lng.Far(x, z, .6) ? 0 : 1) + .3 * TerraMath.Hash(x * 1.3, z * 2.1);
+                            double sc = 2 * Math.Abs(LandShape.WATER - land.Below(x, z) - .45) + (lng.Far(x, z, .6) ? 0 : 1) + .3 * TerraMath.Hash(x * 1.3, z * 2.1);
                             if (sc < bs) { bs = sc; found = true; bx = x; bz = z; br = R0; bl = lv; }
                         }
                 }
@@ -166,7 +166,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 8 && !has; q++)
             {
                 double a = H + Math.PI * .5 + q * .785, x = Hx + Math.Cos(a) * 1.2, z = Hz + Math.Sin(a) * 1.2;
-                if (shark.In(x, z) && LandShape.WATER - land.SampleY(x, z) >= .25) { dir = a; has = true; }
+                if (shark.In(x, z) && LandShape.WATER - land.Below(x, z) >= .25) { dir = a; has = true; }
             }
             if (!has) dir = H;
             F.Dir = dir; F.X = Hx + Math.Cos(dir) * 1.2; F.Z = Hz + Math.Sin(dir) * 1.2; F.St = Swim.In; F.U = 0; F.K = 0; Pokes++;
@@ -176,7 +176,7 @@ namespace TerraMir.Core
         void Hide() { Shown = false; FishShown = false; NWing = NAlga = NInk = 0; }
 
         // the wrasse's swimming height at (x, z)
-        double Fy(double x, double z) => Math.Min(LandShape.WATER - .06, land.SampleY(x, z) + .1);
+        double Fy(double x, double z) => Math.Min(LandShape.WATER - .06, land.Below(x, z) + .1);
 
         // updateApl539(dt, t)
         public void Update(double dt, double t)
@@ -207,8 +207,8 @@ namespace TerraMir.Core
                     if (f >= 1) { St = Doing.Crawl; Lift = 0; }
                 }
                 Hx = X + Math.Cos(A) * R; Hz = Z + Math.Sin(A) * R;
-                if (St == Doing.Swim) { Lift = Math.Min(Lift, Math.Max(0, LandShape.WATER - land.SampleY(Hx, Hz) - .17)); MaxLift = Math.Max(MaxLift, Lift); }
-                H = A + Math.PI / 2; Hy = land.SampleY(Hx, Hz) + Lift;
+                if (St == Doing.Swim) { Lift = Math.Min(Lift, Math.Max(0, LandShape.WATER - land.Below(Hx, Hz) - .17)); MaxLift = Math.Max(MaxLift, Lift); }
+                H = A + Math.PI / 2; Hy = land.Below(Hx, Hz) + Lift;
                 MinWet = Math.Min(MinWet, LandShape.WATER - (Hy + .05 * SIZE));
                 if (St == Doing.Crawl) MaxFloat = Math.Max(MaxFloat, Lift);
                 if (F.St == Swim.In)
@@ -269,7 +269,7 @@ namespace TerraMir.Core
                 Set(x4, 1, 0, 0, 0, c, s, 0, -s, c, 0, 0, 0); Mul(m, x4);
             }
             NWing = n; n = 0;
-            foreach (var g in G) Compose(AlgaM[n++], g[0], land.SampleY(g[0], g[1]), g[1], g[2], 0, K * 1.6, K * 1.6 * (1 + .06 * Math.Sin(Tt * 1.7 + g[2])), K * 1.6);
+            foreach (var g in G) Compose(AlgaM[n++], g[0], land.Below(g[0], g[1]), g[1], g[2], 0, K * 1.6, K * 1.6 * (1 + .06 * Math.Sin(Tt * 1.7 + g[2])), K * 1.6);
             NAlga = n;
             FishShown = F.St != Swim.Off && F.K > 0;
             if (FishShown) { double fs = SIZE * K * F.K; Compose(FishM, F.X, F.Y, F.Z, -F.H + .15 * Math.Sin(Tt * 14), 0, fs, fs, fs); }

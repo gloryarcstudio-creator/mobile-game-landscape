@@ -70,7 +70,7 @@ namespace TerraMir.Core
                 if (d < 1.5) continue;
                 double x = N[0] + dx * d, z = N[2] + dz * d, y = N[1] + .15 + 2.35 * f;
                 if (!land.Inb((int)Math.Floor(x), (int)Math.Floor(z))) return -9;
-                low = Math.Min(low, y - land.StandY(x, z));
+                low = Math.Min(low, y - land.Underfoot(x, z));
             }
             return low;
         }
@@ -228,7 +228,7 @@ namespace TerraMir.Core
                 double f = Sm(T0 / 4), a = Math.Atan2(E[0] - P[0], E[2] - P[2]), ox = P[0] + Math.Sin(a) * .6, oy = P[1] + .45, oz = P[2] + Math.Cos(a) * .6;
                 x = ox + (E[0] - ox) * f; y = oy + (E[1] - oy) * f; z = oz + (E[2] - oz) * f; ry = a; rx = -.1; flap = Math.Sin(t * 5) * .2 * m + .05; flaps = true;
             }
-            if (vis && (st == "in" || st == "out")) Low = Math.Min(Low, y - land.StandY(x, z));
+            if (vis && (st == "in" || st == "out")) Low = Math.Min(Low, y - land.Underfoot(x, z));
             if (vis)
             {
                 double ps = .7 * kk;

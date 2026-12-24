@@ -53,7 +53,7 @@ namespace TerraMir.Core
             int c = land.Idx(i, j);
             if (land.Region[c] != 8 || land.Bld[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || land.Rock[c] != 0 || land.Path[c] != 0
                 || land.Obj[c] != 0 || lands.Hidden(c)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .03 && y <= LandShape.WATER + .6;
         }
 
@@ -118,7 +118,7 @@ namespace TerraMir.Core
             if (P.Count < 8) { Init = false; return false; }
             double[] best = P[0]; double pd = -1;
             foreach (var q in P) { double dd = HoleD(q[0], q[1]); if (dd > pd) { pd = dd; best = q; } }
-            X = best[0]; Z = best[1]; Y = land.StandY(X, Z); H = Math.Atan2(ghc.Z - Z, ghc.X - X); St = Doing.Stand; T = 2; Ht = 12 + Rand() * 6; Init = true;
+            X = best[0]; Z = best[1]; Y = land.Underfoot(X, Z); H = Math.Atan2(ghc.Z - Z, ghc.X - X); St = Doing.Stand; T = 2; Ht = 12 + Rand() * 6; Init = true;
             return true;
         }
 
@@ -217,7 +217,7 @@ namespace TerraMir.Core
                         if (best != null) { To = best; St = Doing.Walk; Walks++; } else { St = Doing.Stand; T = 1; }
                     }
                 }
-                Y = land.StandY(X, Z); if (!Ground(X, Z)) Off++; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - ghc.X, Z - ghc.Z));
+                Y = land.Underfoot(X, Z); if (!Ground(X, Z)) Off++; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - ghc.X, Z - ghc.Z));
             }
             if (St == Doing.Probe) { double ph = (U % .5) / .5; pitch = .9 * Math.Sin(Math.PI * Math.Min(1, ph * 1.6)); }
             else if (St == Doing.Shake) pitch = .2;

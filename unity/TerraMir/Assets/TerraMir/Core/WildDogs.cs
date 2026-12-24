@@ -147,7 +147,7 @@ namespace TerraMir.Core
                     if (strict == 2 && !kdu.Wide(x, z, RING + .8) || strict == 1 && (agm.Far(x, z) != 0 || !EleOk(x, z)) || strict == 0 && !EleOk(x, z) || Near(F, x, z, 2.2)
                         || kdu.Init && TerraMath.JsHypot(kdu.X - x, kdu.Z - z) < 4) continue;
                     Y4[2]++;
-                    double y0 = land.StandY(x, z);
+                    double y0 = land.Underfoot(x, z);
                     bool ok = true;
                     for (int q = 0; q < 24 && ok; q++)
                     {
@@ -155,13 +155,13 @@ namespace TerraMir.Core
                         foreach (var r in RR)
                         {
                             double px = x + Math.Cos(a) * r, pz = z + Math.Sin(a) * r;
-                            if (!srk.Good(px, pz) || Math.Abs(land.StandY(px, pz) - y0) > .2) ok = false;
+                            if (!srk.Good(px, pz) || Math.Abs(land.Underfoot(px, pz) - y0) > .2) ok = false;
                         }
                     }
                     if (!ok) continue;
                     Y4[3]++;
                     double lv = 0;
-                    for (int q = 0; q < 24; q++) { double a = q * .2618; lv += Math.Abs(land.StandY(x + Math.Cos(a) * RING, z + Math.Sin(a) * RING) - y0); }
+                    for (int q = 0; q < 24; q++) { double a = q * .2618; lv += Math.Abs(land.Underfoot(x + Math.Cos(a) * RING, z + Math.Sin(a) * RING) - y0); }
                     double sc = lv + TerraMath.Hash(i * .57, j * .83) * .6;
                     if (sc < bs) { bs = sc; found = true; bx = x; bz = z; bY = y0; bPass = strict; }
                 }
@@ -303,7 +303,7 @@ namespace TerraMir.Core
             {
                 double s = SIZE * K; bool mv = g.St == Doing.Greet || g.St == Doing.ToRing || g.St == Doing.Lap || g.St == Doing.Home, fast = g.St == Doing.Lap || g.St == Doing.ToRing;
                 double sw = mv ? (fast ? .75 : .4) * Math.Sin(g.Wph) : 0, L = g.Lie;
-                Compose(w4, g.X, land.StandY(g.X, g.Z) - .105 * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), g.Z, -g.H, s); Array.Copy(w4, BodyM[n], 16);
+                Compose(w4, g.X, land.Underfoot(g.X, g.Z) - .105 * L * s + (fast ? .012 * Math.Abs(Math.Sin(g.Wph)) * s : 0), g.Z, -g.H, s); Array.Copy(w4, BodyM[n], 16);
                 Part(HeadM[n], .13, .22 - .03 * L, 0, g.Hd, false, 1);
                 Part(TailM[n], -.11, .19, 0, g.Tail - .25 * L, false, 1);
                 foreach (var lg in LEGS)

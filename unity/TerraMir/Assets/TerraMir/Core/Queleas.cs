@@ -118,7 +118,7 @@ namespace TerraMir.Core
                     Y4[1]++;
                     if (strict && agm.Far(x, z) != 0 || Near(F, x, z, 1.8)) continue;
                     Y4[2]++;
-                    double y0 = land.StandY(x, z);
+                    double y0 = land.Underfoot(x, z);
                     for (int q = 0; q < 8; q++)
                     {
                         double h = q * .7854, ux = Math.Cos(h), uz = Math.Sin(h); int n = 0, g = 0;
@@ -126,7 +126,7 @@ namespace TerraMir.Core
                             for (double b = -.5; b <= .51; b += .2)
                             {
                                 double px = x + ux * a - uz * b, pz = z + uz * a + ux * b; n++;
-                                if (srk.Good(px, pz) && Math.Abs(land.StandY(px, pz) - y0) <= .25 && !Near(F, px, pz, 1.2)) g++;
+                                if (srk.Good(px, pz) && Math.Abs(land.Underfoot(px, pz) - y0) <= .25 && !Near(F, px, pz, 1.2)) g++;
                             }
                         if (g < n * .8) continue;
                         Y4[3]++;
@@ -171,7 +171,7 @@ namespace TerraMir.Core
         double[] GroundAt(double u, double v)   // into g3, reused
         {
             double ux = Math.Cos(H), uz = Math.Sin(H), x = X + ux * u - uz * v, z = Z + uz * u + ux * v;
-            g3[0] = x; g3[1] = land.StandY(x, z); g3[2] = z; return g3;
+            g3[0] = x; g3[1] = land.Underfoot(x, z); g3[2] = z; return g3;
         }
 
         void Hide() { Shown = false; NBody = NWing = 0; }
@@ -300,7 +300,7 @@ namespace TerraMir.Core
                 foreach (var b in B)
                 {
                     b.Fl += d * (b.St == Bird.Feed ? 0 : 22);
-                    if (b.St == Bird.Feed) MinUp = Math.Min(MinUp, b.Y - land.StandY(b.X, b.Z));
+                    if (b.St == Bird.Feed) MinUp = Math.Min(MinUp, b.Y - land.Underfoot(b.X, b.Z));
                 }
             }
             if (!(K > 0) || St == Doing.Away) { Hide(); return; }

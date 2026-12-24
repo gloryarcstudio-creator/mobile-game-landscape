@@ -43,14 +43,14 @@ namespace TerraMir.Core
         // krkHide(): the hide round the flock
         public bool Place()
         {
-            double yc = land.StandY(csr.X, csr.Z); double[] best = null; double bs = 1e9;
+            double yc = land.Underfoot(csr.X, csr.Z); double[] best = null; double bs = 1e9;
             for (int q = 0; q < 16; q++)
             {
                 double a = q * .3927;
                 foreach (var r in new[] { 1.0, 1.2, 1.4 })
                 {
                     double x = csr.X + Math.Cos(a) * r, z = csr.Z + Math.Sin(a) * r;
-                    if (!agm.Good(x, z) || Math.Abs(land.StandY(x, z) - yc) > .5) continue;
+                    if (!agm.Good(x, z) || Math.Abs(land.Underfoot(x, z) - yc) > .5) continue;
                     bool ok = true;
                     for (int k = 1; k <= 6 && ok; k++) { double f = k / 7.0; if (!agm.Good(x + (csr.X - x) * f, z + (csr.Z - z) * f)) ok = false; }
                     if (!ok) continue;
@@ -59,7 +59,7 @@ namespace TerraMir.Core
                 }
             }
             if (best == null) { Init = false; return false; }   // «Нет укрытия для каракала»
-            Hx = best[0]; Hz = best[1]; Hh = best[2]; X = Hx; Z = Hz; H = Hh; Y = land.StandY(X, Z); St = Doing.Hide; T = 18 + Rand() * 8; Init = true;
+            Hx = best[0]; Hz = best[1]; Hh = best[2]; X = Hx; Z = Hz; H = Hh; Y = land.Underfoot(X, Z); St = Doing.Hide; T = 18 + Rand() * 8; Init = true;
             KeyX = csr.X; KeyZ = csr.Z; Keyed = true;
             return true;
         }
@@ -113,7 +113,7 @@ namespace TerraMir.Core
                         double tx = T0.X + Math.Cos(T0.H) * .15, tz = T0.Z + Math.Sin(T0.H) * .15, dx = tx - X, dz = tz - Z, L = TerraMath.JsHypot(dx, dz);
                         if (L > .7) { tx = X + dx / L * .7; tz = Z + dz / L * .7; }
                         if (!agm.Good(tx, tz)) { tx = X + dx / Math.Max(L, .01) * .2; tz = Z + dz / Math.Max(L, .01) * .2; if (!agm.Good(tx, tz)) { tx = X; tz = Z; } }
-                        Fr = new[] { X, Y, Z }; To = new[] { tx, land.StandY(tx, tz), tz }; H = Math.Atan2(tz - Z, tx - X); St = Doing.Leap; U = 0; Leaps++;
+                        Fr = new[] { X, Y, Z }; To = new[] { tx, land.Underfoot(tx, tz), tz }; H = Math.Atan2(tz - Z, tx - X); St = Doing.Leap; U = 0; Leaps++;
                         if (!Said && near && Kk > .5) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
                     }
                 }
@@ -130,7 +130,7 @@ namespace TerraMir.Core
                     double dx = Hx - X, dz = Hz - Z, L = TerraMath.JsHypot(dx, dz); Turn(Math.Atan2(dz, dx), d, 4); double v = .25 * d;
                     if (L <= v) { X = Hx; Z = Hz; St = Doing.Hide; T = 18 + Rand() * 8; } else { X += dx / L * v; Z += dz / L * v; }
                 }
-                if (St != Doing.Leap) { Y = land.StandY(X, Z); if (!agm.Good(X, Z)) Off++; }
+                if (St != Doing.Leap) { Y = land.Underfoot(X, Z); if (!agm.Good(X, Z)) Off++; }
             }
             if (St == Doing.Hide) low = .05;
             else if (St == Doing.Stalk) low = .045;

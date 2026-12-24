@@ -184,12 +184,12 @@ namespace TerraMir.Core
                 Said = true;
                 if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f);
             }
-            double ny = land.StandY(Nm[0], Nm[1]);
+            double ny = land.Underfoot(Nm[0], Nm[1]);
             NestAt[0] = Nm[0]; NestAt[1] = ny - .02; NestAt[2] = Nm[1]; NestAt[3] = TerraMath.Hash(Bc, 3) * 6; NestAt[4] = 0; NestAt[5] = kk;
             for (int k = 0; k < STRIP; k++)
             {
                 double u = (k + .5) / STRIP; var p = At(u); var s = StripAt[k];
-                s[0] = p[0]; s[1] = land.StandY(p[0], p[1]) + .004; s[2] = p[1]; s[3] = p[2]; s[4] = .1 * kk; s[5] = L / 24 * 1.05 * kk;
+                s[0] = p[0]; s[1] = land.Underfoot(p[0], p[1]) + .004; s[2] = p[1]; s[3] = p[2]; s[4] = .1 * kk; s[5] = L / 24 * 1.05 * kk;
             }
             int na = 0, nl = 0;
             foreach (var q in A)
@@ -202,7 +202,7 @@ namespace TerraMir.Core
                     else if (q.Dir < 0 && q.U <= 0) { q.U = 0; q.Dir = 0; q.Wait = .6 + Rand() * .8; }
                 }
                 var p = At(Math.Max(0, Math.Min(1, q.U)));
-                double hd = p[2] + (q.Dir < 0 ? Math.PI : 0), nx = -Math.Cos(p[2]), nz = Math.Sin(p[2]), off = q.Lat + (q.Dir < 0 ? .035 : -.035), x = p[0] + nx * off, z = p[1] + nz * off, y = land.StandY(x, z) + .004;
+                double hd = p[2] + (q.Dir < 0 ? Math.PI : 0), nx = -Math.Cos(p[2]), nz = Math.Sin(p[2]), off = q.Lat + (q.Dir < 0 ? .035 : -.035), x = p[0] + nx * off, z = p[1] + nz * off, y = land.Underfoot(x, z) + .004;
                 if (q.U > .08 && q.U < .92) { int c = Guide.CellAt(land, x, z); if (!drf.Meadow(c) && c != Bc) Bad++; }
                 double wob = Math.Sin(t * 14 + q.Ph) * .15 * m;
                 var o = AntAt[na++]; o[0] = x; o[1] = y; o[2] = z; o[3] = hd + wob * .3; o[4] = 0; o[5] = kk;

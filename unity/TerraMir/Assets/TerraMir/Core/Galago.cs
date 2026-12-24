@@ -65,7 +65,7 @@ namespace TerraMir.Core
         public Spot SpotOn(int c, int o)
         {
             var t = orl.TrunkAt(c); var u = orl.TrunkAt(o);
-            double a = Math.Atan2(u[1] - t[1], u[0] - t[0]), y0 = land.SampleY(t[0], t[1]);
+            double a = Math.Atan2(u[1] - t[1], u[0] - t[0]), y0 = land.Below(t[0], t[1]);
             return new Spot { X = t[0] + Math.Cos(a) * .13 * t[2], Z = t[1] + Math.Sin(a) * .13 * t[2], Y = y0 + .34 * t[2], A = a, Y0 = y0, Sc = t[2] };
         }
 

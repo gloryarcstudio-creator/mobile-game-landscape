@@ -87,7 +87,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j), o = land.Obj[c];
             return land.Region[c] == 5 && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
-                && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || o == Flora.T_TREE) && !lands.Hidden(c) && land.StandY(x, z) > WaterY() + .03;
+                && (o == 0 || o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY || o == Flora.T_TREE) && !lands.Hidden(c) && land.Underfoot(x, z) > WaterY() + .03;
         }
 
         // ipeSite()
@@ -187,7 +187,7 @@ namespace TerraMir.Core
             {
                 var o = Fall[i];
                 o.Ph += d * 2.6; o.X += (o.Vx + Math.Cos(o.Ph) * .18) * d; o.Z += (o.Vz + Math.Sin(o.Ph * .8) * .12) * d; o.Y -= o.Vy * d; o.Ry += d * 2;
-                double gy = land.StandY(o.X, o.Z) + .012;
+                double gy = land.Underfoot(o.X, o.Z) + .012;
                 if (o.Y > gy) { Fall[kept++] = o; continue; }
                 if (St != "fade" && Ground(o.X, o.Z))
                 {

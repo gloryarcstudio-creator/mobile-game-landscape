@@ -69,7 +69,7 @@ namespace TerraMir.Core
                 }
             }
             if (!found) { Init = false; return false; }
-            X = bx; Z = bz; Y = land.StandY(X, Z); H = Math.Atan2(mz - Z, mx - X); St = Doing.Perch; T = 18 + Rand() * 10; Ts = 4 + Rand() * 4; Grub = 0; Init = true;
+            X = bx; Z = bz; Y = land.Underfoot(X, Z); H = Math.Atan2(mz - Z, mx - X); St = Doing.Perch; T = 18 + Rand() * 10; Ts = 4 + Rand() * 4; Grub = 0; Init = true;
             return true;
         }
 
@@ -123,7 +123,7 @@ namespace TerraMir.Core
                 {
                     bool sw = St == Doing.Swoop; double dur = sw ? .8 : .9; U = Math.Min(1, U + d / dur); double u = U, e = u * u * (3 - 2 * u), ox = Bx, oz = Bz;
                     double g0, g1, g2;
-                    if (sw) { g0 = Gx - Math.Cos(H) * .03; g1 = land.StandY(Gx, Gz); g2 = Gz - Math.Sin(H) * .03; } else { g0 = Top[0]; g1 = Top[1]; g2 = Top[2]; }
+                    if (sw) { g0 = Gx - Math.Cos(H) * .03; g1 = land.Underfoot(Gx, Gz); g2 = Gz - Math.Sin(H) * .03; } else { g0 = Top[0]; g1 = Top[1]; g2 = Top[2]; }
                     Bx = Fr[0] + (g0 - Fr[0]) * e; Bz = Fr[2] + (g2 - Fr[2]) * e; By = Fr[1] + (g1 - Fr[1]) * e + .12 * Math.Sin(Math.PI * u); if (TerraMath.JsHypot(Bx - ox, Bz - oz) > 1e-5) H = Math.Atan2(Bz - oz, Bx - ox);
                     if (u >= 1)
                     {
@@ -159,7 +159,7 @@ namespace TerraMir.Core
                 double ph = .2 + .75 * Math.Sin(Wph);
                 WingZ[0] = .014; WingA[0] = -ph; WingZ[1] = -.014; WingA[1] = Math.PI + ph; NWing = 2;
             }
-            if (Grub == 1) { GrubAt[0] = Gx; GrubAt[1] = land.StandY(Gx, Gz); GrubAt[2] = Gz; GrubAt[3] = Tt * .5; GrubAt[4] = 0; GrubAt[5] = 0; GrubAt[6] = Kk; }
+            if (Grub == 1) { GrubAt[0] = Gx; GrubAt[1] = land.Underfoot(Gx, Gz); GrubAt[2] = Gz; GrubAt[3] = Tt * .5; GrubAt[4] = 0; GrubAt[5] = 0; GrubAt[6] = Kk; }
             else if (Grub == 2) GrubSh = St == Doing.Eat ? Math.Max(.2, 1 - U / 1.5) : 1;
             StickAt[0] = X; StickAt[1] = Y; StickAt[2] = Z; StickAt[3] = 1.1; StickAt[4] = 0; StickAt[5] = 0; StickAt[6] = Kk;
         }

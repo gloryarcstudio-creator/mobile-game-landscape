@@ -59,7 +59,7 @@ namespace TerraMir.Core
         // trdPaths(x, z): the headings of the fish's free paths
         public List<double> FishPaths(double x, double z)
         {
-            double cy = land.SampleY(x, z), fy = cy + .36; var o = new List<double>();
+            double cy = land.Below(x, z), fy = cy + .36; var o = new List<double>();
             if (LandShape.WATER - fy < .08) return o;
             for (int q = 0; q < 12; q++)
             {
@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 for (double r = 0; r <= 1.01 && ok; r += .2)
                 {
                     double px = x + Math.Cos(a) * r, pz = z + Math.Sin(a) * r;
-                    if (!shark.In(px, pz) || land.SampleY(px, pz) > fy - .08) ok = false;
+                    if (!shark.In(px, pz) || land.Below(px, pz) > fy - .08) ok = false;
                     else foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - px, p.Z - pz) < .25 && p.Top > fy - .08) { ok = false; break; }
                 }
                 if (ok) o.Add(a);
@@ -89,7 +89,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     if (!kon.Free(x, z, .25)) continue;
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .45 || dp > .85) continue;
                     Why[2]++;
                     if (!chs.Far(x, z) || chs.Init && TerraMath.JsHypot(x - chs.X, z - chs.Z) < .8 || kon.Init && TerraMath.JsHypot(x - kon.X, z - kon.Z) < .8) continue;
@@ -107,7 +107,7 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; bx = x; bz = z; bp = pa; }
                 }
             if (bp == null) { Init = false; return; }   // «Нет места для тридакны»
-            X = bx; Z = bz; Y = land.SampleY(bx, bz); Dep = LandShape.WATER - Y; Paths = bp; Ry = TerraMath.Hash(bx * 3.1, bz * 1.9) * 3.1416;
+            X = bx; Z = bz; Y = land.Below(bx, bz); Dep = LandShape.WATER - Y; Paths = bp; Ry = TerraMath.Hash(bx * 3.1, bz * 1.9) * 3.1416;
             Open = 1; St = Doing.Open; F.On = false; Ft = 12 + Rand() * 8; Jet = new List<Bubble>(); Init = true;
         }
 
@@ -161,7 +161,7 @@ namespace TerraMir.Core
                     F.X = X + Math.Cos(F.A) * F.U - Math.Sin(F.A) * w; F.Z = Z + Math.Sin(F.A) * F.U + Math.Cos(F.A) * w; F.Y = Y + .36 + .015 * Math.Sin(Tt * 1.7);
                     double fh = F.Back ? F.A : F.U > 0 ? F.A + Math.PI : F.A + Math.PI + Math.PI * Math.Min(1, F.Tu / 1.2);
                     F.H = fh + (F.U > .05 ? .25 * Math.Cos(Tt * 2.2) : 0);
-                    FMin = Math.Min(FMin, F.Y - land.SampleY(F.X, F.Z)); FTop = Math.Max(FTop, F.Y - LandShape.WATER);
+                    FMin = Math.Min(FMin, F.Y - land.Below(F.X, F.Z)); FTop = Math.Max(FTop, F.Y - LandShape.WATER);
                     if (!F.Back && F.U < .28 && St == Doing.Open && Open > .8) { St = Doing.Snap; Snaps++; }
                     if (F.Back && F.U >= 1) { F.On = false; Ft = 12 + Rand() * 8; }
                 }

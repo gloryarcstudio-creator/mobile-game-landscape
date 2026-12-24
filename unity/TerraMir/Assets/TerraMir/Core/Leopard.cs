@@ -98,7 +98,7 @@ namespace TerraMir.Core
                     if (sc > bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет места для леопарда»
-            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; Y = land.StandY(X, Z);
+            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; Y = land.Underfoot(X, Z);
             double ba = 0, bo = -1;
             for (int q = 0; q < 8; q++)
             {
@@ -200,7 +200,7 @@ namespace TerraMir.Core
                     case Doing.Land:
                         {
                             var G = W(0, 0, .5);
-                            if (LerpTo(new[] { G[0], land.StandY(G[0], G[2]) + HS, G[2] }, .7, ty + 1.571, 0, d)) { P = Pts(); Pi = 0; St = P.Count > 0 ? Doing.Prowl : Doing.ToBase; T = 0; }
+                            if (LerpTo(new[] { G[0], land.Underfoot(G[0], G[2]) + HS, G[2] }, .7, ty + 1.571, 0, d)) { P = Pts(); Pi = 0; St = P.Count > 0 ? Doing.Prowl : Doing.ToBase; T = 0; }
                         }
                         break;
                     case Doing.Prowl:
@@ -237,7 +237,7 @@ namespace TerraMir.Core
                 if (St == Doing.Rise || St == Doing.Settle || St == Doing.Lie) Py = top + HS * (1 - Lie) - .02 * SIZE * Lie;
                 if (St == Doing.Prowl || St == Doing.ToBase || St == Doing.Face)
                 {
-                    Py = land.StandY(Px, Pz) + HS; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Px - X, Pz - Z)); MinY = Math.Min(MinY, Py - land.StandY(Px, Pz));
+                    Py = land.Underfoot(Px, Pz) + HS; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Px - X, Pz - Z)); MinY = Math.Min(MinY, Py - land.Underfoot(Px, Pz));
                 }
             }
             Shown = true;

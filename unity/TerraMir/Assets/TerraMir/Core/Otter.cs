@@ -51,7 +51,7 @@ namespace TerraMir.Core
         bool Bank(int c, double wy)
         {
             if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.StairCell[c] != 0 || land.BridgeAt[c] != 0 || lands.Hidden(c) || !folk.IsShore(c)) return false;
-            return land.StandY(c % land.W + .5, c / land.W + .5) - wy < .5;
+            return land.Underfoot(c % land.W + .5, c / land.W + .5) - wy < .5;
         }
 
         static double Sm(double k) { k = Math.Max(0, Math.Min(1, k)); return k * k * (3 - 2 * k); }
@@ -141,14 +141,14 @@ namespace TerraMir.Core
             }
             else if (St == "climb")
             {
-                double k = Sm(u / .8), gy = land.StandY(P2[0], P2[1]);
+                double k = Sm(u / .8), gy = land.Underfoot(P2[0], P2[1]);
                 x = Pe[0] + (P2[0] - Pe[0]) * k; z = Pe[1] + (P2[1] - Pe[1]) * k; y = wy + (gy + .04 - wy) * k + Math.Sin(Math.PI * k) * .06;
                 yaw = Math.Atan2(P2[0] - Pe[0], P2[1] - Pe[1]); pitch = -.45 * Math.Sin(Math.PI * k); fish = 1;
                 if (u > .8) { St = "eat"; U = 0; Eats++; }
             }
             else if (St == "eat")
             {
-                double gy = land.StandY(P2[0], P2[1]), turn = Sm(u / .8);
+                double gy = land.Underfoot(P2[0], P2[1]), turn = Sm(u / .8);
                 x = P2[0]; z = P2[1]; yaw = Math.Atan2(P2[0] - Pe[0], P2[1] - Pe[1]) + Math.PI * turn;
                 pitch = -1.1 * Sm(u / .6) + (u > .8 && u < 9.4 ? Math.Sin(t * 9) * .07 : 0); y = gy + .04 + .05 * Sm(u / .6);
                 fish = Math.Max(.25, 1 - .75 * Math.Max(0, u - .8) / 8.6);
@@ -163,7 +163,7 @@ namespace TerraMir.Core
             }
             else if (St == "slide")
             {
-                double k = Sm(u / .9), gy = land.StandY(P2[0], P2[1]);
+                double k = Sm(u / .9), gy = land.Underfoot(P2[0], P2[1]);
                 x = P2[0] + (Pe[0] - P2[0]) * k; z = P2[1] + (Pe[1] - P2[1]) * k; y = gy + .04 + (wy - .006 - gy - .04) * k;
                 yaw = Math.Atan2(Pe[0] - P2[0], Pe[1] - P2[1]); pitch = .5 * Math.Sin(Math.PI * k);
                 if (u > .9) { St = "away"; U = 0; Rings(x, z); if (near) this.Beep(200, .16, .01, "sine", 90); }

@@ -129,7 +129,7 @@ namespace TerraMir.Core
                 if (!Open(x, z)) return false;
                 if (cc == c0 || cc == c1) continue;
                 if (!pgz.Dry(x, z)) return false;
-                double y = land.StandY(x, z);
+                double y = land.Underfoot(x, z);
                 if (has && Math.Abs(y - py) > .12) return false;
                 py = y; has = true;
             }
@@ -223,7 +223,7 @@ namespace TerraMir.Core
                 for (int q = 0; q < n; q++)
                 {
                     double f = (q + .5) / n, x = tr.P0[0] + (tr.P1[0] - tr.P0[0]) * f, z = tr.P0[1] + (tr.P1[1] - tr.P0[1]) * f;
-                    R.Add(new[] { x, land.StandY(x, z) + .004, z, tr.H, tr.Len / n / .2 });
+                    R.Add(new[] { x, land.Underfoot(x, z) + .004, z, tr.H, tr.Len / n / .2 });
                 }
             }
             L = new List<Leaf>(); Lt = 3;
@@ -231,7 +231,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 2; q++)
             {
                 var tr = T[q % T.Count]; int at = q != 0 ? tr.B : 0; var p = q != 0 ? tr.P1 : tr.P0;
-                A.Add(new Sengi { Q = q, At = at, X = p[0], Z = p[1], Y = land.StandY(p[0], p[1]), H = q != 0 ? tr.H + Math.PI : tr.H, Pitch = 0, St = Doing.Hide, T = 2 + q * 2.5,
+                A.Add(new Sengi { Q = q, At = at, X = p[0], Z = p[1], Y = land.Underfoot(p[0], p[1]), H = q != 0 ? tr.H + Math.PI : tr.H, Pitch = 0, St = Doing.Hide, T = 2 + q * 2.5,
                     Tr = null, Dir = 1, S = 0, Leg = 0, Sn = 0, Fz = -1, Fu = 0, Lf = null });
             }
             Init = true;
@@ -260,7 +260,7 @@ namespace TerraMir.Core
             var t = opts[(int)Math.Floor(Rand() * opts.Count)];
             double f = .5; var p = Pt(t, f);
             if (L.Count >= 8) L.RemoveAt(0);
-            L.Add(new Leaf { T = t, F = f, X = p[0], Z = p[1], H = Rand() * 3, St = LeafSt.Lie, Vy = 0, Y = land.StandY(p[0], p[1]) + .006 });
+            L.Add(new Leaf { T = t, F = f, X = p[0], Z = p[1], H = Rand() * 3, St = LeafSt.Lie, Vy = 0, Y = land.Underfoot(p[0], p[1]) + .006 });
             Fallen++;
             Go(a, t); a.Fz = -1;
             return true;
@@ -293,7 +293,7 @@ namespace TerraMir.Core
                     if (lie < 8)
                     {
                         var tr = T[(int)Math.Floor(Rand() * T.Count)]; double f = .15 + Rand() * .7; var p = Pt(tr, f);
-                        L.Add(new Leaf { T = tr, F = f, X = p[0], Z = p[1], H = Rand() * 3, St = LeafSt.Lie, Vy = 0, Y = land.StandY(p[0], p[1]) + .006 });
+                        L.Add(new Leaf { T = tr, F = f, X = p[0], Z = p[1], H = Rand() * 3, St = LeafSt.Lie, Vy = 0, Y = land.Underfoot(p[0], p[1]) + .006 });
                         Fallen++;
                     }
                 }
@@ -352,7 +352,7 @@ namespace TerraMir.Core
                             MaxOff = Math.Max(MaxOff, Math.Abs((a.X - tr.P0[0]) * ez - (a.Z - tr.P0[1]) * ex) / tr.Len);
                         }
                     }
-                    double g = land.StandY(a.X, a.Z);
+                    double g = land.Underfoot(a.X, a.Z);
                     a.Pitch += ((a.St == Doing.Freeze ? -.25 : a.St == Doing.Sweep ? -.1 : 0) - a.Pitch) * Math.Min(1, d * 8);
                     a.Y = g + (a.St == Doing.Dash ? .012 * SIZE * Math.Abs(Math.Sin(a.Leg)) : 0); MinUp = Math.Min(MinUp, a.Y - g);
                 }
@@ -360,7 +360,7 @@ namespace TerraMir.Core
                 {
                     if (l.St != LeafSt.Fly) continue;
                     l.X += l.V[0] * d; l.Z += l.V[1] * d; l.Y += l.Vy * d; l.Vy -= d * 1.4; l.H += d * 6;
-                    double g = land.StandY(l.X, l.Z) + .006;
+                    double g = land.Underfoot(l.X, l.Z) + .006;
                     if (l.Y < g) { l.Y = g; l.St = LeafSt.Gone; }
                 }
                 L.RemoveAll(l => l.St == LeafSt.Gone);

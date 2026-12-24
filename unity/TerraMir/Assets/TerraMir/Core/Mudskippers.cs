@@ -63,7 +63,7 @@ namespace TerraMir.Core
         public bool Wet(double x, double z)
         {
             if (!lum.Shore(x, z)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .015 && y <= LandShape.WATER + .2;
         }
 
@@ -96,7 +96,7 @@ namespace TerraMir.Core
                         if (!Wet(x, z)) continue;
                         Why[1]++;
                         bool wa = false;
-                        for (int q = 0; q < 8 && !wa; q++) { double a = q * .785; if (land.StandY(x + Math.Cos(a) * .45, z + Math.Sin(a) * .45) < W0 - .03) wa = true; }
+                        for (int q = 0; q < 8 && !wa; q++) { double a = q * .785; if (land.Underfoot(x + Math.Cos(a) * .45, z + Math.Sin(a) * .45) < W0 - .03) wa = true; }
                         if (!wa) continue;
                         Why[2]++;
                         if (Pp.Any(p => TerraMath.JsHypot(x - p[0], z - p[1]) < p[2])) continue;
@@ -107,7 +107,7 @@ namespace TerraMir.Core
                             {
                                 double px = x + a * .1, pz = z + b * .1, dd = TerraMath.JsHypot(a, b) * .1;
                                 if (dd <= .5 && Wet(px, pz)) Pw.Add(new[] { px, pz });
-                                else if (dd <= .8) { double y = land.StandY(px, pz); if (y < W0 - .04 && y > W0 - .25) Ww.Add(new[] { px, pz }); }
+                                else if (dd <= .8) { double y = land.Underfoot(px, pz); if (y < W0 - .04 && y > W0 - .25) Ww.Add(new[] { px, pz }); }
                             }
                         Why[5] = Math.Max(Why[5], Pw.Count); Why[6] = Math.Max(Why[6], Ww.Count);
                         if (Pw.Count < 8 || Ww.Count < 5) continue;
@@ -125,7 +125,7 @@ namespace TerraMir.Core
                 F.Add(new Fish { Q = F.Count, X = p[0], Z = p[1], H = TerraMath.Hash(q, 1.3) * 6.283, St = FDoing.Sit, T = 1 + TerraMath.Hash(q, 2.2) * 3, Dt = 6 + TerraMath.Hash(q, 3.3) * 4 });
             }
             if (F.Count < N) { Init = false; return false; }   // «Мало места для илистых прыгунов»
-            foreach (var f in F) f.Y = land.StandY(f.X, f.Z);
+            foreach (var f in F) f.Y = land.Underfoot(f.X, f.Z);
             St = Doing.Out; T = 12; Init = true;
             return true;
         }
@@ -189,7 +189,7 @@ namespace TerraMir.Core
                         foreach (var f in F)
                         {
                             var p = Pick(f, 0, .6) ?? P[f.Q % P.Count];
-                            f.GoUnder = false; f.Going = true; Hop(f, new[] { p[0], land.StandY(p[0], p[1]), p[1] }, .45, .06);
+                            f.GoUnder = false; f.Going = true; Hop(f, new[] { p[0], land.Underfoot(p[0], p[1]), p[1] }, .45, .06);
                         }
                         Emerges++;
                     }
@@ -210,13 +210,13 @@ namespace TerraMir.Core
                     }
                     else if (f.St == FDoing.Sit && St == Doing.Out)
                     {
-                        f.Y = land.StandY(f.X, f.Z);
+                        f.Y = land.Underfoot(f.X, f.Z);
                         if (f.Q < 2 && (f.Dt -= d) <= 0) { f.Dt = 6 + Rand() * 4; f.St = FDoing.Show; f.U = 0; f.Jn = 0; Displays++; }
-                        else if ((f.T -= d) <= 0) { var p = Pick(f, .1, .25); if (p != null) Hop(f, new[] { p[0], land.StandY(p[0], p[1]), p[1] }, .35, .05); else f.T = 1; }
+                        else if ((f.T -= d) <= 0) { var p = Pick(f, .1, .25); if (p != null) Hop(f, new[] { p[0], land.Underfoot(p[0], p[1]), p[1] }, .35, .05); else f.T = 1; }
                     }
                     else if (f.St == FDoing.Show)
                     {
-                        f.U += d; f.Fin = Math.Min(1, f.U / .3); double gy = land.StandY(f.X, f.Z);
+                        f.U += d; f.Fin = Math.Min(1, f.U / .3); double gy = land.Underfoot(f.X, f.Z);
                         if (f.U > .4 && f.U < 1.6) { double g = ((f.U - .4) % .6) / .6; f.Y = gy + .1 * 4 * g * (1 - g); } else f.Y = gy;
                         if (f.U >= 2)
                         {
@@ -224,7 +224,7 @@ namespace TerraMir.Core
                             if (!Said && near && K > .5) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
                         }
                     }
-                    if (f.St == FDoing.Sit || f.St == FDoing.Show) MaxGap = Math.Max(MaxGap, Math.Abs(f.Y - (f.St == FDoing.Sit ? land.StandY(f.X, f.Z) : f.Y)));
+                    if (f.St == FDoing.Sit || f.St == FDoing.Show) MaxGap = Math.Max(MaxGap, Math.Abs(f.Y - (f.St == FDoing.Sit ? land.Underfoot(f.X, f.Z) : f.Y)));
                     MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(f.X - X, f.Z - Z));
                 }
             }

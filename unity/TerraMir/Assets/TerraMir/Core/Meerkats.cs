@@ -70,8 +70,8 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
-            foreach (var o in NEAR4) if (Math.Abs(land.StandY(x + o[0], z + o[1]) - y) > .06) return false;
+            double y = land.Underfoot(x, z);
+            foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .06) return false;
             return true;
         }
 
@@ -214,7 +214,7 @@ namespace TerraMir.Core
                                 if (D.Count < ND)
                                 {
                                     double c = Math.Cos(m.H), s = Math.Sin(m.H);
-                                    var p = new Dirt { X = m.X + c * .07, Y = land.StandY(m.X, m.Z) + .02, Z = m.Z + s * .07 };
+                                    var p = new Dirt { X = m.X + c * .07, Y = land.Underfoot(m.X, m.Z) + .02, Z = m.Z + s * .07 };
                                     p.Vx = -c * (.3 + Rand() * .3) + (Rand() - .5) * .2; p.Vy = .5 + Rand() * .4; p.Vz = -s * (.3 + Rand() * .3) + (Rand() - .5) * .2;
                                     D.Add(p);
                                 }
@@ -233,15 +233,15 @@ namespace TerraMir.Core
                     m.Up += (up - m.Up) * Math.Min(1, dd * 6);
                 }
                 foreach (var p in D) { p.Age += dd; p.Vy -= 3 * dd; p.X += p.Vx * dd; p.Y += p.Vy * dd; p.Z += p.Vz * dd; }
-                D.RemoveAll(p => !(p.Age < .8 && p.Y > land.StandY(p.X, p.Z) - .01));
+                D.RemoveAll(p => !(p.Age < .8 && p.Y > land.Underfoot(p.X, p.Z) - .01));
             }
-            for (int k = 0; k < 2; k++) { var o = MoundAt[k]; o[0] = M[k][0]; o[1] = land.StandY(M[k][0], M[k][1]); o[2] = M[k][1]; o[3] = kk; }
+            for (int k = 0; k < 2; k++) { var o = MoundAt[k]; o[0] = M[k][0]; o[1] = land.Underfoot(M[k][0], M[k][1]); o[2] = M[k][1]; o[3] = kk; }
             int n = 0;
             foreach (var m in Mk)
             {
                 if (m.Sink >= 1) { m.Y = -1; continue; }
                 double S = SIZE * kk; var h = M[m.Home];
-                double onM = Math.Max(0, 1 - TerraMath.JsHypot(m.X - h[0], m.Z - h[1]) / .21), bs = land.StandY(m.X, m.Z) + .05 * onM * kk - m.Sink * .3 * S;
+                double onM = Math.Max(0, 1 - TerraMath.JsHypot(m.X - h[0], m.Z - h[1]) / .21), bs = land.Underfoot(m.X, m.Z) + .05 * onM * kk - m.Sink * .3 * S;
                 double lean = (1 - m.Up) * -1.2 + (m.St == Doing.Dig ? .15 * Math.Sin(Tt * 14 + n) : 0), bob = m.St == Doing.Walk || m.St == Doing.Run ? .006 * S * Math.Abs(Math.Sin(m.Wph)) : 0;
                 var o = KatAt[n++]; o[0] = m.X; o[1] = bs + bob; o[2] = m.Z; o[3] = -m.H; o[4] = 0; o[5] = lean; o[6] = S;
                 m.Y = bs;

@@ -59,7 +59,7 @@ namespace TerraMir.Core
             for (int k = 0; k < ND; k++) DropAt[k] = new double[4];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // tunSite()
         void Site()
@@ -189,7 +189,7 @@ namespace TerraMir.Core
                         }
                         else { g.Y = W0 - .065 + .03 * Math.Sin(Tt * 5 + g.Ph); g.P = .15 * Math.Cos(Tt * 5 + g.Ph); }
                         g.X = x; g.Z = z;
-                        MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(x - X, z - Z)); MinDep = Math.Min(MinDep, g.Y - land.SampleY(x, z));
+                        MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(x - X, z - Z)); MinDep = Math.Min(MinDep, g.Y - land.Below(x, z));
                     }
                     if (U >= 6) { St = Doing.Calm; F = new List<Fish>(); S = new List<Bait>(); }
                 }

@@ -92,7 +92,7 @@ namespace TerraMir.Core
         bool Ground(double x, double z)
         {
             if (!ftn.Good(x, z)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .03 && y <= LandShape.WATER + .3;
         }
 
@@ -111,10 +111,10 @@ namespace TerraMir.Core
                 for (double d = .1; d < e && ok; d += .1)
                 {
                     double qx = x + Math.Cos(a) * d, qz = z + Math.Sin(a) * d;
-                    if (land.StandY(qx, qz) >= LandShape.WATER + .03 && !Ground(qx, qz)) ok = false;
+                    if (land.Underfoot(qx, qz) >= LandShape.WATER + .03 && !Ground(qx, qz)) ok = false;
                 }
                 if (!ok) continue;
-                B[0] = x; B[1] = z; Y = land.StandY(x, z); E = e; A = a; Init = true; St = Doing.Away; T = 20; Tr = new List<double[]>(); Tl = 0;
+                B[0] = x; B[1] = z; Y = land.Underfoot(x, z); E = e; A = a; Init = true; St = Doing.Away; T = 20; Tr = new List<double[]>(); Tl = 0;
                 return true;
             }
             return false;
@@ -230,7 +230,7 @@ namespace TerraMir.Core
                 if (St != Doing.Away)
                 {
                     X = PosX(U); Z = PosZ(U);
-                    double g = land.StandY(X, Z);
+                    double g = land.Underfoot(X, Z);
                     bool water = St == Doing.SwimIn || St == Doing.SwimOut;
                     double sink = St == Doing.SwimOut ? Math.Max(0, U - (E + 1)) * .3 : St == Doing.SwimIn ? Math.Max(0, U - (E + 1)) * .3 : 0;
                     Yy = water ? Math.Max(g, LandShape.WATER - .1 - sink) : Math.Max(g, LandShape.WATER - .1) - .03 * Dig;
@@ -270,7 +270,7 @@ namespace TerraMir.Core
                 foreach (double o in new[] { .17, -.17 })
                 {
                     double px = -Math.Sin(A) * o, pz = Math.Cos(A) * o;
-                    Compose(TrackM[n++], p[0] + px, land.StandY(p[0] + px, p[1] + pz) + .003, p[1] + pz, 0, -A, 0, kk, kk, kk);
+                    Compose(TrackM[n++], p[0] + px, land.Underfoot(p[0] + px, p[1] + pz) + .003, p[1] + pz, 0, -A, 0, kk, kk, kk);
                 }
             NTrack = n;
             n = 0;

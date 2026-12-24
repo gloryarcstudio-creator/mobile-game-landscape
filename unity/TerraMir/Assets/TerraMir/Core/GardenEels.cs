@@ -70,7 +70,7 @@ namespace TerraMir.Core
                 for (int sb = 0; sb < 9; sb++)
                 {
                     int i = c % land.W, j = c / land.W;
-                    double x = i + .17 + .33 * (sb % 3), z = j + .17 + .33 * (sb / 3), dp = LandShape.WATER - land.SampleY(x, z);
+                    double x = i + .17 + .33 * (sb % 3), z = j + .17 + .33 * (sb / 3), dp = LandShape.WATER - land.Below(x, z);
                     if (!shark.In(x, z)) continue;
                     int nc = 0;
                     foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - x, p.Z - z) < .5) nc++;
@@ -80,11 +80,11 @@ namespace TerraMir.Core
                     if (sc < bd) { bd = sc; best = c; bx = x; bz = z; }
                 }
             if (best < 0) { Init = false; return; }
-            Cx = bx; Cz = bz; Dep = LandShape.WATER - land.SampleY(Cx, Cz); E.Clear();
+            Cx = bx; Cz = bz; Dep = LandShape.WATER - land.Below(Cx, Cz); E.Clear();
             for (int q = 0; q < 200 && E.Count < N; q++)
             {
                 double a = TerraMath.Hash(q * 1.9, 7.3) * 6.283, r = Math.Sqrt(TerraMath.Hash(q * 2.7, 1.1)) * .5, x = Cx + Math.Cos(a) * r, z = Cz + Math.Sin(a) * r;
-                double dp = LandShape.WATER - land.SampleY(x, z);
+                double dp = LandShape.WATER - land.Below(x, z);
                 if (!shark.In(x, z) || dp < .35 || E.Exists(e => TerraMath.JsHypot(e.X - x, e.Z - z) < .1)) continue;
                 E.Add(new Eel { X = x, Z = z, Out = Rand(), Go = true, Ph = q * 1.7, Len = Math.Min(.8 + .4 * TerraMath.Hash(q, 3.3), (dp - .08) / (.31 * SIZE)), Sp = TerraMath.Hash(q, 5.5) < .55 ? 0 : 1 });
             }
@@ -150,7 +150,7 @@ namespace TerraMir.Core
                 }
                 if (!Hid && Rand() < dd * 2 && Pk.Count < 12)
                 {
-                    double a = Cur + 3.14 + (Rand() - .5), y = land.SampleY(Cx, Cz) + .1 + Rand() * .3;
+                    double a = Cur + 3.14 + (Rand() - .5), y = land.Below(Cx, Cz) + .1 + Rand() * .3;
                     Pk.Add(new Speck { X = Cx - Math.Cos(a) * .7, Y = y, Z = Cz - Math.Sin(a) * .7, Vx = Math.Cos(a) * .12, Vz = Math.Sin(a) * .12 });
                 }
                 foreach (var p in Pk)
@@ -166,7 +166,7 @@ namespace TerraMir.Core
             for (int q = 0; q < E.Count; q++)
             {
                 var e = E[q]; var u = EelAt[q];
-                double fl = land.SampleY(e.X, e.Z), sw = .18 * Math.Sin(Tt * 1.4 + e.Ph), lean = .25 + .1 * Math.Sin(Tt * .6 + e.Ph * .3);
+                double fl = land.Below(e.X, e.Z), sw = .18 * Math.Sin(Tt * 1.4 + e.Ph), lean = .25 + .1 * Math.Sin(Tt * .6 + e.Ph * .3);
                 u[0] = e.X; u[1] = fl - .01 - (1 - e.Out) * .31 * S * e.Len; u[2] = e.Z; u[3] = -(Cur + .3 * Math.Sin(e.Ph)); u[4] = S * e.Len;
                 for (int k = 0; k < 6; k++) SegZ[q][k] = -((k < 3 ? lean * .35 : -lean * .25) + sw * (k / 6.0));
                 Snapping[q] = e.Snap > 0; SnapY[q] = -e.Sa + Cur; SnapZ[q] = -.6 * e.Snap;

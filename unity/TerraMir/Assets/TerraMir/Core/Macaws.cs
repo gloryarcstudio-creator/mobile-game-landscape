@@ -90,13 +90,13 @@ namespace TerraMir.Core
             if (ln < .5) return null;
             nx /= ln; nz /= ln;
             double wl = WaterY(), cx = i + .5 - nz * u, cz = j + .5 + nx * u;
-            if (land.StandY(cx, cz) < wl + .24) return null;
+            if (land.Underfoot(cx, cz) < wl + .24) return null;
             for (double t = .1; t <= .9; t += .025)
             {
-                double y = land.StandY(cx + nx * t, cz + nz * t);
+                double y = land.Underfoot(cx + nx * t, cz + nz * t);
                 if (y <= wl + .2)
                 {
-                    double y2 = land.StandY(cx + nx * (t + .2), cz + nz * (t + .2));
+                    double y2 = land.Underfoot(cx + nx * (t + .2), cz + nz * (t + .2));
                     if (y2 > wl - .02) return null;
                     return new Spot { X = cx + nx * t, Z = cz + nz * t, Nx = nx, Nz = nz, Ry = Math.Atan2(-nx, -nz), C = c };
                 }
@@ -263,7 +263,7 @@ namespace TerraMir.Core
             for (int i = 0; i < vis.Count; i++)
             {
                 var q = vis[i];
-                if (!(land.StandY(q.X - q.P.Nx * .09, q.Z - q.P.Nz * .09) > wl - .03)) Bad++;
+                if (!(land.Underfoot(q.X - q.P.Nx * .09, q.Z - q.P.Nz * .09) > wl - .03)) Bad++;
                 for (int j = i + 1; j < vis.Count; j++) MinSep = Math.Min(MinSep, TerraMath.JsHypot(q.X - vis[j].X, q.Z - vis[j].Z));
             }
             double kk = K; int n = 0;

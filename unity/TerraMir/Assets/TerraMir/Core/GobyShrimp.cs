@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 for (int sb = 0; sb < 9; sb++)
                 {
                     int i = c % land.W, j = c / land.W;
-                    double x = i + .17 + .33 * (sb % 3), z = j + .17 + .33 * (sb / 3), dp = LandShape.WATER - land.SampleY(x, z);
+                    double x = i + .17 + .33 * (sb % 3), z = j + .17 + .33 * (sb / 3), dp = LandShape.WATER - land.Below(x, z);
                     if (!shark.In(x, z)) continue;
                     int nc = 0, nb = 0;
                     foreach (var p in prf.C) { double e = TerraMath.JsHypot(p.X - x, p.Z - z); if (e < .55) nc++; if (e < .32) nb++; }
@@ -77,12 +77,12 @@ namespace TerraMir.Core
                     if (sc < bd) { bd = sc; bx = x; bz = z; }
                 }
             if (bd >= 10) { Init = false; return; }
-            X = bx; Z = bz; Dep = LandShape.WATER - land.SampleY(bx, bz);
+            X = bx; Z = bz; Dep = LandShape.WATER - land.Below(bx, bz);
             double ba = 0, bs = -1e9;
             for (int q = 0; q < 8; q++)
             {
                 double a = q * .785, x = bx + Math.Cos(a) * .15, z = bz + Math.Sin(a) * .15;
-                double v = shark.In(x, z) ? (LandShape.WATER - land.SampleY(x, z)) - Math.Abs(LandShape.WATER - land.SampleY(x, z) - Dep) * 3 : -9;
+                double v = shark.In(x, z) ? (LandShape.WATER - land.Below(x, z)) - Math.Abs(LandShape.WATER - land.Below(x, z) - Dep) * 3 : -9;
                 if (v > bs) { bs = v; ba = a; }
             }
             A = ba; St = Watch.Ok; Gy = 1; So = 0; Ss = Work.In; Stt = 1.5; Load = 0; Init = true;

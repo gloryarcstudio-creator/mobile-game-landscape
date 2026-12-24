@@ -67,7 +67,7 @@ namespace TerraMir.Core
             for (int k = 0; k < 8; k++)
             {
                 double b = k * Math.PI / 4, x = cx + Math.Sin(b) * 1.6, z = cz + Math.Cos(b) * 1.6;
-                gy = Math.Max(gy, Math.Max(land.StandY(x, z), wy));
+                gy = Math.Max(gy, Math.Max(land.Underfoot(x, z), wy));
             }
             Cr.Clear();
             for (int k = 0; k < COUNT; k++)

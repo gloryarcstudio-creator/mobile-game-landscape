@@ -72,7 +72,7 @@ namespace TerraMir.Core
                 else wn = 0;
             }
             double rb = Math.Max(1, r0 - 1.5), bx = CX + dx * rb, bz = CZ + dz * rb;
-            On = true; T = 0; R = r0; A = new[] { CX + dx * (r0 + 5), 2.6, CZ + dz * (r0 + 5) }; B = new[] { bx, Math.Max(3.2, land.StandY(bx, bz) + 1.2), bz };
+            On = true; T = 0; R = r0; A = new[] { CX + dx * (r0 + 5), 2.6, CZ + dz * (r0 + 5) }; B = new[] { bx, Math.Max(3.2, land.Underfoot(bx, bz) + 1.2), bz };
             Ok = ok ?? Rand() < .7; Drop = Fv = Fp = Tc = S0 = null; Splash = false; Cry = 0; N++;
             if (TerraMath.JsHypot(CamX() - CX, CamZ() - CZ) < 14 && CamDist() < 40) Tone?.Invoke(640, .14, .006, "square", 470);
             return 1;

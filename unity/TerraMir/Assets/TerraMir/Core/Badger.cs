@@ -183,7 +183,7 @@ namespace TerraMir.Core
                     double sx = X + Math.Sin(Ry) * .26, sz = Z + Math.Cos(Ry) * .26;
                     if (boar.Dirt.Count >= Boar.DIRT) boar.Dirt.RemoveAt(0);
                     double a = Ry + Math.PI + (Rand() - .5) * 1.6, v = .3 + Rand() * .35;
-                    boar.Dirt.Add(new Clod { X = sx, Z = sz, Y = land.StandY(sx, sz) + .03, Vx = Math.Sin(a) * v, Vz = Math.Cos(a) * v, Vy = .7 + Rand() * .5, T = 1.1 });
+                    boar.Dirt.Add(new Clod { X = sx, Z = sz, Y = land.Underfoot(sx, sz) + .03, Vx = Math.Sin(a) * v, Vz = Math.Cos(a) * v, Vy = .7 + Rand() * .5, T = 1.1 });
                 }
                 if (T <= 0) { St = "walk"; Wander(); }
             }
@@ -208,13 +208,13 @@ namespace TerraMir.Core
                 if (T >= 4) { St = "off"; T = 60 + Rand() * 60; SettOn = Shown = false; return; }
             }
             if (!Said && Vis > .9 && near) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
-            SettAt[0] = Sx; SettAt[1] = land.StandY(Sx, Sz) - .02; SettAt[2] = Sz; SettAt[3] = Sry; SettAt[4] = Sv; SettOn = Sv > .01;
+            SettAt[0] = Sx; SettAt[1] = land.Underfoot(Sx, Sz) - .02; SettAt[2] = Sz; SettAt[3] = Sry; SettAt[4] = Sv; SettOn = Sv > .01;
             if (Vis <= .01) { Shown = false; return; }
             bool moving = St == "walk" || St == "home" || St == "out" || St == "in";
             double pT = St == "dig" ? .35 + (rm ? Math.Sin(t * 10) * .08 : 0) : St == "sniff" ? (rm ? Math.Sin(t * 3.1) * .12 - .04 : 0) : 0;
             Pitch += (pT - Pitch) * Math.Min(1, dt * 6);
             double sk = St == "out" || St == "in" ? .75 + .25 * Vis : 1;
-            BodyAt[0] = X; BodyAt[1] = land.StandY(X, Z) + (moving && rm ? Math.Abs(Math.Sin(t * (Fast ? 15 : 10))) * .01 : 0) - (1 - sk) * .1; BodyAt[2] = Z;
+            BodyAt[0] = X; BodyAt[1] = land.Underfoot(X, Z) + (moving && rm ? Math.Abs(Math.Sin(t * (Fast ? 15 : 10))) * .01 : 0) - (1 - sk) * .1; BodyAt[2] = Z;
             BodyAt[3] = Ry; BodyAt[4] = 1.1 * sk; BodyAt[5] = Pitch; Shown = true;
         }
     }

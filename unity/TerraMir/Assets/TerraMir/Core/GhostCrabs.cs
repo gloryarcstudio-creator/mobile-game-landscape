@@ -63,7 +63,7 @@ namespace TerraMir.Core
             int c = land.Idx(i, j);
             if (land.Region[c] != 8 || land.Heights[c] > 1 || land.Bld[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || land.Rock[c] != 0
                 || land.Path[c] != 0 || land.Obj[c] != 0 || lands.Hidden(c)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .03 && y <= LandShape.WATER + .3;
         }
 
@@ -104,7 +104,7 @@ namespace TerraMir.Core
                 if (sc < bs) { bs = sc; bp = p; bN = near; }
             }
             if (bp == null) { Init = false; return false; }   // «Нет пляжа для крабов-привидений»
-            X = bp[0]; Z = bp[1]; Y = land.StandY(X, Z); N = bN.Count;
+            X = bp[0]; Z = bp[1]; Y = land.Underfoot(X, Z); N = bN.Count;
             Pts = bN.Select(q => new[] { q[0], q[1] }).ToList();
             var far = bN.Where(q => TerraMath.JsHypot(q[0] - X, q[1] - Z) >= .25).ToList();
             H = new List<double[]>();
@@ -117,7 +117,7 @@ namespace TerraMir.Core
             C = new List<Crab>();
             for (int k = 0; k < NC; k++)
                 C.Add(new Crab { Q = k, St = Doing.Stand, X = H[k][0], Z = H[k][1], H = TerraMath.Hash(k * 3.1, X) * 6.283, T = .5 + Rand() * 2, Eye = 1, Dl = 0, Sd = 1 });
-            foreach (var c in C) c.Y = land.StandY(c.X, c.Z);
+            foreach (var c in C) c.Y = land.Underfoot(c.X, c.Z);
             Sand = new List<Grain>(); St = Mood.Out; T = 14; Init = true;
             return true;
         }
@@ -193,11 +193,11 @@ namespace TerraMir.Core
                             else { c.St = Doing.Stand; c.T = .8 + Rand() * 2; }
                         }
                         else { MaxV = Math.Max(MaxV, v / Math.Max(d, 1e-6)); c.X += dx / len * v; c.Z += dz / len * v; }
-                        c.Y = land.StandY(c.X, c.Z) + .008 * Math.Abs(Math.Sin(tt * 40 + c.Q));
+                        c.Y = land.Underfoot(c.X, c.Z) + .008 * Math.Abs(Math.Sin(tt * 40 + c.Q));
                     }
                     else if (c.St == Doing.In)
                     {
-                        if (St == Mood.Hidden && (c.Dl -= d) <= 0) { c.St = Doing.Peep; c.T = .8; c.X = H[c.Q][0]; c.Z = H[c.Q][1]; c.Y = land.StandY(c.X, c.Z); }
+                        if (St == Mood.Hidden && (c.Dl -= d) <= 0) { c.St = Doing.Peep; c.T = .8; c.X = H[c.Q][0]; c.Z = H[c.Q][1]; c.Y = land.Underfoot(c.X, c.Z); }
                     }
                     else if (c.St == Doing.Peep)
                     {
@@ -207,15 +207,15 @@ namespace TerraMir.Core
                     if (c.St != Doing.In)
                     {
                         MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(c.X - X, c.Z - Z));
-                        if (c.St != Doing.Peep) MaxGap = Math.Max(MaxGap, Math.Abs(c.Y - land.StandY(c.X, c.Z)));
+                        if (c.St != Doing.Peep) MaxGap = Math.Max(MaxGap, Math.Abs(c.Y - land.Underfoot(c.X, c.Z)));
                     }
                 }
                 foreach (var g in Sand) { g.Vy -= 3 * d; g.X += g.Vx * d; g.Y += g.Vy * d; g.Z += g.Vz * d; }
-                Sand.RemoveAll(g => !(g.Y > land.StandY(g.X, g.Z)));
+                Sand.RemoveAll(g => !(g.Y > land.Underfoot(g.X, g.Z)));
             }
             Shown = true;
             int n = 0;
-            foreach (var h in H) { var o = HoleAt[n++]; o[0] = h[0]; o[1] = land.StandY(h[0], h[1]) - .004; o[2] = h[1]; o[3] = K; }
+            foreach (var h in H) { var o = HoleAt[n++]; o[0] = h[0]; o[1] = land.Underfoot(h[0], h[1]) - .004; o[2] = h[1]; o[3] = K; }
             NHole = n;
             n = 0;
             foreach (var c in C)

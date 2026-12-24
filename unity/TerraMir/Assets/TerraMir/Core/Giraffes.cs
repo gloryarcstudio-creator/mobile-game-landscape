@@ -76,8 +76,8 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
-            foreach (var o in NEAR4) if (Math.Abs(land.StandY(x + o[0], z + o[1]) - y) > .08) return false;
+            double y = land.Underfoot(x, z);
+            foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .08) return false;
             return true;
         }
 
@@ -230,7 +230,7 @@ namespace TerraMir.Core
         // grfDraw(E, n, K, walking, lean)
         void Draw(Beast e, int n, double kk, bool walking, double lean)
         {
-            double s = e.S * kk, y = land.StandY(e.X, e.Z);
+            double s = e.S * kk, y = land.Underfoot(e.X, e.Z);
             var o = BodyAt[n]; o[0] = e.X; o[1] = y; o[2] = e.Z; o[3] = -e.H; o[4] = 0; o[5] = s;
             e.Tilt += (lean - e.Tilt) * .08; NeckA[n] = -e.Tilt;
             // the head: (.19, .62, 0) on the neck, through the body's matrix
@@ -272,7 +272,7 @@ namespace TerraMir.Core
                             foreach (var e in new[] { A, Y })
                                 if (Lf.Count < NL)
                                 {
-                                    var p = new Leaf { X = e.Hx + (Rand() - .5) * .15, Y = e.Hy + land.StandY(e.X, e.Z) + .05 };
+                                    var p = new Leaf { X = e.Hx + (Rand() - .5) * .15, Y = e.Hy + land.Underfoot(e.X, e.Z) + .05 };
                                     p.Z = e.Hz + (Rand() - .5) * .15; p.Ph = Rand() * 6.28;
                                     Lf.Add(p);
                                 }
@@ -297,7 +297,7 @@ namespace TerraMir.Core
                 if (TerraMath.JsHypot(sp[0] - Y.X, sp[1] - Y.Z) > .06 && Good(sp[0], sp[1])) { yw = true; Step(Y, sp[0], sp[1], St == Doing.Walk ? .26 : .22, dd); }
                 else Turn(Y, St == Doing.Walk ? A.H : T0[2], dd);
                 foreach (var p in Lf) { p.Age += dd; p.Y -= .22 * dd; p.X += Math.Sin(p.Ph + p.Age * 3) * .12 * dd; p.Z += Math.Cos(p.Ph + p.Age * 2.5) * .12 * dd; }
-                Lf.RemoveAll(p => !(p.Age < 6 && p.Y > land.StandY(p.X, p.Z) + .01));
+                Lf.RemoveAll(p => !(p.Age < 6 && p.Y > land.Underfoot(p.X, p.Z) + .01));
             }
             else aw = St == Doing.Walk;
             double nib = St == Doing.Browse ? .05 * Math.Abs(Math.Sin(Tt * 2.2)) : 0;

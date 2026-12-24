@@ -33,6 +33,7 @@ static class Play
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
         if (Opt(a, "guimem", "") != "") GUI.Mem = new Dictionary<string, long>();
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
+        if (Opt(a, "feet", "") != "") Feet.Begin(view.Land);
         for (int k = 0; k < n; k++)
         {
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
@@ -42,7 +43,7 @@ static class Play
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
-        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show();
+        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Opt(a, "places", "") != "") Feet.Places(view);
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
         {

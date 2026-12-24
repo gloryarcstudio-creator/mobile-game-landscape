@@ -91,21 +91,21 @@ namespace TerraMir.Core
         // tprFlat(x0, z0, x1, z1, tx, tz, h0): the walk and .45 to each side on one level
         bool Flat(double x0, double z0, double x1, double z1, double tx, double tz, int h0)
         {
-            double L = TerraMath.JsHypot(x1 - x0, z1 - z0); int n = (int)Math.Ceiling(L / .25); double y0 = land.StandY(x0, z0);
+            double L = TerraMath.JsHypot(x1 - x0, z1 - z0); int n = (int)Math.Ceiling(L / .25); double y0 = land.Underfoot(x0, z0);
             for (int k = 0; k <= n; k++)
             {
                 double f = (double)k / n;
                 foreach (double o in new[] { 0, -.45, .45 })
                 {
                     double x = x0 + (x1 - x0) * f + tx * o, z = z0 + (z1 - z0) * f + tz * o;
-                    if (land.Heights[CellAt(x, z)] != h0 || f < .85 && Math.Abs(land.StandY(x, z) - y0) > .1) return false;
+                    if (land.Heights[CellAt(x, z)] != h0 || f < .85 && Math.Abs(land.Underfoot(x, z) - y0) > .1) return false;
                 }
             }
             return true;
         }
 
         // tprY(x, z, deep)
-        double Ground(double x, double z, double deep) => Math.Max(land.StandY(x, z), WaterY() - deep);
+        double Ground(double x, double z, double deep) => Math.Max(land.Underfoot(x, z), WaterY() - deep);
 
         // tprSite()
         public bool Site()

@@ -89,7 +89,7 @@ namespace TerraMir.Core
                 for (int b = 0; b < 4; b++)
                     for (int a = 0; a < 4; a++)
                     {
-                        double x = ij[0] + .125 + a * .25, z = ij[1] + .125 + b * .25, dp = LandShape.WATER - land.SampleY(x, z);
+                        double x = ij[0] + .125 + a * .25, z = ij[1] + .125 + b * .25, dp = LandShape.WATER - land.Below(x, z);
                         if (dp < .08 || dp > .5) continue;
                         if (ele.Init && TerraMath.JsHypot(x - ele.Sp[0], z - ele.Sp[1]) < 2) continue;
                         double dd = 9;
@@ -111,7 +111,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 200 && pads.Count < NP; n++)
             {
                 var q = near[(int)Math.Floor(TerraMath.Hash(n * 1.7 + best[0], n * 2.3 + best[1]) * near.Count)];
-                double x = q[0] + (TerraMath.Hash(n, 3.1) - .5) * .2, z = q[1] + (TerraMath.Hash(4.7, n) - .5) * .2, dp = LandShape.WATER - land.SampleY(x, z);
+                double x = q[0] + (TerraMath.Hash(n, 3.1) - .5) * .2, z = q[1] + (TerraMath.Hash(4.7, n) - .5) * .2, dp = LandShape.WATER - land.Below(x, z);
                 if (dp < .06 || TerraMath.JsHypot(x - best[0], z - best[1]) > .7) continue;
                 if (pads.All(p => TerraMath.JsHypot(p.X - x, p.Z - z) >= .17))
                     pads.Add(new Pad { X = x, Z = z, R = .075 + .035 * TerraMath.Hash(x * 9, z * 5), A = TerraMath.Hash(z * 3, x * 11) * 6.283, Dip = 0 });

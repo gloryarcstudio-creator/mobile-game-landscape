@@ -129,7 +129,7 @@ namespace TerraMir.Core
                     foreach (double r in new[] { .4, .55, .7 })
                     {
                         double x = C.X + Math.Cos(a) * r, z = C.Z + Math.Sin(a) * r;
-                        if (csp.Free(x, z, .15) && LandShape.WATER - land.SampleY(x, z) >= .2 && prf.Path(C.X, C.Z, x, z)) { sd.Add(new[] { x, z }); break; }
+                        if (csp.Free(x, z, .15) && LandShape.WATER - land.Below(x, z) >= .2 && prf.Path(C.X, C.Z, x, z)) { sd.Add(new[] { x, z }); break; }
                     }
                 }
                 if (sd.Count < 2) continue;
@@ -189,7 +189,7 @@ namespace TerraMir.Core
             {
                 if (P.Count >= NP) P.RemoveAt(0);
                 double a = Rand() * 6.283, v = .05 + Rand() * .08;
-                var p = new Puff { X = s[0], Y = land.SampleY(s[0], s[1]) + .01, Z = s[1], Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
+                var p = new Puff { X = s[0], Y = land.Below(s[0], s[1]) + .01, Z = s[1], Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
                 p.Vy = .1 + Rand() * .08; p.L = 1.6;
                 P.Add(p);
             }
@@ -229,7 +229,7 @@ namespace TerraMir.Core
                     }
                     else if (f.St == Doing.Go)
                     {
-                        double sy = land.SampleY(f.S[0], f.S[1]) + .075;
+                        double sy = land.Below(f.S[0], f.S[1]) + .075;
                         if (Mv(f, f.S[0] - Math.Cos(f.H) * .05, Math.Min(top, sy), f.S[1] - Math.Sin(f.H) * .05, .15, d)) { f.St = Doing.Tilt; f.U = 0; }
                         f.Pitch += (0 - f.Pitch) * Math.Min(1, d * 3);
                     }
@@ -251,7 +251,7 @@ namespace TerraMir.Core
                     }
                     else if (f.St == Doing.Peck)
                     {
-                        f.U += d; double sy = land.SampleY(f.S[0], f.S[1]); f.Y = Math.Max(sy + .045, f.Y - d * .06); MaxDip = Math.Min(MaxDip, f.Y - sy);
+                        f.U += d; double sy = land.Below(f.S[0], f.S[1]); f.Y = Math.Max(sy + .045, f.Y - d * .06); MaxDip = Math.Min(MaxDip, f.Y - sy);
                         if (f.U >= .8) { f.St = Doing.Back; f.U = 0; }
                     }
                     else
@@ -265,7 +265,7 @@ namespace TerraMir.Core
                 foreach (var p in P)
                 {
                     p.L -= d; p.X += p.Vx * d; p.Z += p.Vz * d; p.Y += p.Vy * d; p.Vy -= d * .18; p.Vx *= 1 - d * 1.5; p.Vz *= 1 - d * 1.5;
-                    double g = land.SampleY(p.X, p.Z) + .008;
+                    double g = land.Below(p.X, p.Z) + .008;
                     if (p.Y < g) { p.Y = g; p.Vy = 0; }
                 }
                 P.RemoveAll(p => !(p.L > 0));

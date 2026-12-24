@@ -99,12 +99,12 @@ namespace TerraMir.Core
                     if (sc > bs) { bs = sc; bx = x; bz = z; blv = lv; bP = pts; }
                 }
             if (bP == null) { Init = false; return false; }   // «Нет места для сервала»
-            X = bx; Z = bz; Lv = blv; P = bP; Y = land.StandY(X, Z);
+            X = bx; Z = bz; Lv = blv; P = bP; Y = land.Underfoot(X, Z);
             Tufts = new List<double[]>();
             for (int q = 0; q < NT; q++)
             {
                 double a = q * 2.4 + TerraMath.Hash(q, X) * .5, r = .15 + .8 * Math.Sqrt((q + .5) / 16), x = X + Math.Cos(a) * r, z = Z + Math.Sin(a) * r;
-                Tufts.Add(new[] { x, land.StandY(x, z), z, TerraMath.Hash(q * 1.7, Z) * 6.283, .8 + .5 * TerraMath.Hash(q * 2.9, X) });
+                Tufts.Add(new[] { x, land.Underfoot(x, z), z, TerraMath.Hash(q * 1.7, Z) * 6.283, .8 + .5 * TerraMath.Hash(q * 2.9, X) });
             }
             Ax = X; Az = Z; Ay = Y; Ah = TerraMath.Hash(X, Z) * 6.283; St = Doing.Listen; T = 2; Pt = 8; Init = true;
             return true;
@@ -170,19 +170,19 @@ namespace TerraMir.Core
                     Ah += dh * Math.Min(1, d * 4); Ap = -.08;
                     if (len <= v) { Ax = Tx; Az = Tz; St = Doing.Listen; T = 1.5 + Rand() * 1.5; }
                     else if (Math.Abs(dh) < 1.2) { Ax += dx / len * v; Az += dz / len * v; }
-                    Ay = land.StandY(Ax, Az);
+                    Ay = land.Underfoot(Ax, Az);
                 }
                 else if (St == Doing.Crouch)
                 {
                     U = Math.Min(1, U + d / .35);
                     double dh = Math.Atan2(Tz - Az, Tx - Ax) - Ah; dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh));
-                    Ah += dh * Math.Min(1, d * 10); Ap = -.12 * U; Ay = land.StandY(Ax, Az) - .05 * U;
-                    if (U >= 1) { St = Doing.Leap; U = 0; Fr = new[] { Ax, land.StandY(Ax, Az), Az }; }
+                    Ah += dh * Math.Min(1, d * 10); Ap = -.12 * U; Ay = land.Underfoot(Ax, Az) - .05 * U;
+                    if (U >= 1) { St = Doing.Leap; U = 0; Fr = new[] { Ax, land.Underfoot(Ax, Az), Az }; }
                 }
                 else if (St == Doing.Leap)
                 {
                     U = Math.Min(1, U + d / .7);
-                    double g = U, gy = land.StandY(Tx, Tz); var A = Fr;
+                    double g = U, gy = land.Underfoot(Tx, Tz); var A = Fr;
                     Ax = A[0] + (Tx - A[0]) * g; Az = A[2] + (Tz - A[2]) * g; Ay = A[1] + (gy - A[1]) * g + .6 * 4 * g * (1 - g); Ap = .7 * (1 - g) - .8 * g;
                     MaxUp = Math.Max(MaxUp, Ay - Math.Max(A[1], gy));
                     if (g >= 1)
@@ -212,7 +212,7 @@ namespace TerraMir.Core
                 }
                 if (F.On) { F.U += d / 1.2; F.X += Math.Cos(F.H) * 1.6 * d; F.Z += Math.Sin(F.H) * 1.6 * d; F.Y += 1.1 * d; if (F.U >= 1) F.On = false; }
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Ax - X, Az - Z));
-                if (St == Doing.Listen || St == Doing.Walk || St == Doing.Eat) MaxGap = Math.Max(MaxGap, Math.Abs(Ay - land.StandY(Ax, Az)));
+                if (St == Doing.Listen || St == Doing.Walk || St == Doing.Eat) MaxGap = Math.Max(MaxGap, Math.Abs(Ay - land.Underfoot(Ax, Az)));
             }
             Shown = true;
             int n = 0;

@@ -114,7 +114,7 @@ namespace TerraMir.Core
             for (int j = b.J - 3; j <= b.J + 4 && !sc; j++)
                 for (int i = b.I - 3; i <= b.I + 4; i++)
                     if (land.Inb(i, j) && land.Obj[land.Idx(i, j)] == SCARECROW) { sc = true; break; }
-            B = k; Scare = sc; Dir = Rand() * 6.283; Fx = b.I + 1; Fz = b.J + 1; Fy = land.StandY(Fx, Fz);
+            B = k; Scare = sc; Dir = Rand() * 6.283; Fx = b.I + 1; Fz = b.J + 1; Fy = land.Underfoot(Fx, Fz);
             int n = 5 + (int)Math.Floor(Rand() * 3); double a0 = Dir + Math.PI;
             List.Clear(); Visits++;
             for (int q = 0; q < n; q++)
@@ -125,7 +125,7 @@ namespace TerraMir.Core
                 o.D = q * .35 + Rand() * .3; o.X = Fx + Math.Sin(a0) * 10 + (Rand() - .5) * 3; o.Y = Fy + 5 + Rand() * 2; o.Z = Fz + Math.Cos(a0) * 10 + (Rand() - .5) * 3;
                 o.Pk = Rand() * 2; o.Hop = 1 + Rand() * 3; o.Ph = Rand() * 6;
                 if (sc) Fly(o, Fx + Math.Sin(q * .9) * 1.3, Fy + 1.6 + (q % 3) * .2, Fz + Math.Cos(q * .9) * 1.3, 4.5);
-                else Fly(o, tx, land.StandY(tx, tz), tz, 4.5 + Rand() * .8);
+                else Fly(o, tx, land.Underfoot(tx, tz), tz, 4.5 + Rand() * .8);
                 List.Add(o);
             }
             St = "in"; T2 = sc ? 6 : 15 + Rand() * 10;
@@ -187,7 +187,7 @@ namespace TerraMir.Core
                         {
                             if (outward) { c.St = "gone"; continue; }
                             if (Scare) { c.St = "circ"; c.Ang = Math.Atan2(c.X - Fx, c.Z - Fz); }
-                            else { c.St = "ground"; c.Y = land.StandY(c.X, c.Z); if (Rand() < .4) Caw(c.X, c.Z); }
+                            else { c.St = "ground"; c.Y = land.Underfoot(c.X, c.Z); if (Rand() < .4) Caw(c.X, c.Z); }
                         }
                     }
                 }
@@ -215,7 +215,7 @@ namespace TerraMir.Core
                         if (hu >= 1) { c.Hop = 1.5 + Rand() * 3; c.H0 = null; }
                     }
                     if (Rand() < dt * .08) Caw(c.X, c.Z);
-                    c.P += (p - c.P) * Math.Min(1, dt * 14); c.Y = land.StandY(c.X, c.Z) + hy;
+                    c.P += (p - c.P) * Math.Min(1, dt * 14); c.Y = land.Underfoot(c.X, c.Z) + hy;
                 }
                 bool flying = c.St == "fly" || c.St == "circ";
                 var A = At[n++];

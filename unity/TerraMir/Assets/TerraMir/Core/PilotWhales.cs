@@ -67,7 +67,7 @@ namespace TerraMir.Core
             for (int k = 0; k < NR; k++) RingAt[k] = new double[4];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // three.js's Matrix4.multiply (a = a · b), column by column
         static void Mul(double[] a, double[] b)
@@ -239,7 +239,7 @@ namespace TerraMir.Core
                         }
                         else { w.Y += (W - .32 - w.Y) * Math.Min(1, d * 3); w.Pitch *= Math.Max(0, 1 - d * 3); }
                     }
-                    MinDep = Math.Min(MinDep, W - land.SampleY(w.X, w.Z)); MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(w.X - X, w.Z - Z));
+                    MinDep = Math.Min(MinDep, W - land.Below(w.X, w.Z)); MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(w.X - X, w.Z - Z));
                 }
                 foreach (var p in S) { p.Age += d; p.X += p.Vx * d; p.Z += p.Vz * d; p.Y += p.Vy * d; p.Vy -= 1.6 * d; }
                 S = S.FindAll(p => p.Age < p.Life && p.Y > W - .05);

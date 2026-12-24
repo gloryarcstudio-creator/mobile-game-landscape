@@ -60,7 +60,7 @@ namespace TerraMir.Core
         public bool Wet(double x, double z)
         {
             if (!land.Inb((int)Math.Floor(x), (int)Math.Floor(z))) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER - .12 && y <= LandShape.WATER - .03;
         }
 
@@ -72,7 +72,7 @@ namespace TerraMir.Core
             {
                 double f = (double)q / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f;
                 if (!land.Inb((int)Math.Floor(x), (int)Math.Floor(z))) return false;
-                double y = land.StandY(x, z);
+                double y = land.Underfoot(x, z);
                 if (y < LandShape.WATER - .14 || y > LandShape.WATER - .01) return false;
             }
             return true;
@@ -94,7 +94,7 @@ namespace TerraMir.Core
                 }
             NP = P.Count;
             if (P.Count < 6) { Init = false; return false; }
-            var p = P[P.Count / 2]; X = p[0]; Z = p[1]; Y = land.StandY(p[0], p[1]); H = Math.Atan2(mdk.Z - Z, mdk.X - X) + Math.PI;
+            var p = P[P.Count / 2]; X = p[0]; Z = p[1]; Y = land.Underfoot(p[0], p[1]); H = Math.Atan2(mdk.Z - Z, mdk.X - X) + Math.PI;
             St = Doing.Stand; T = 2; Ht = 6 + Rand() * 4; F.Clear(); R.Clear(); Fish = false; Init = true;
             return true;
         }
@@ -187,7 +187,7 @@ namespace TerraMir.Core
                 if (St != Doing.Stand && St != Doing.Walk && U > 8) { St = Doing.Stand; T = 1; }
                 double rate = Math.Min(1, d * (St == Doing.Strike ? 40 : 6));
                 A += (ta - A) * rate; Hp += (thp - Hp) * rate; Leg = leg;
-                Y = land.StandY(X, Z); double dep = LandShape.WATER - Y; MinDep = Math.Min(MinDep, dep); MaxDep = Math.Max(MaxDep, dep);
+                Y = land.Underfoot(X, Z); double dep = LandShape.WATER - Y; MinDep = Math.Min(MinDep, dep); MaxDep = Math.Max(MaxDep, dep);
                 if (!Wet(X, Z) && !(dep >= .01 && dep <= .14)) Off++;
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - mdk.X, Z - mdk.Z));
                 foreach (var o in F) { o.T += d; o.X += Math.Cos(o.H) * .6 * d; o.Z += Math.Sin(o.H) * .6 * d; }

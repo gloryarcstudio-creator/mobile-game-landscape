@@ -79,7 +79,7 @@ namespace TerraMir.Core
                     foreach (double r in new[] { 1.2, 2.2 })
                     {
                         double ax = p.X + Math.Cos(a) * r, az = p.Z + Math.Sin(a) * r;
-                        if (!shark.In(ax, az) || LandShape.WATER - land.SampleY(ax, az) < .35) ok = false;
+                        if (!shark.In(ax, az) || LandShape.WATER - land.Below(ax, az) < .35) ok = false;
                     }
                     if (!ok) continue;
                     Why[3]++;
@@ -91,7 +91,7 @@ namespace TerraMir.Core
             }
             if (bp == null) { Init = false; C = null; return; }   // «Нет места для станции чистки»
             C = bp; X = bp.X; Z = bp.Z; Top = bp.Top; A = ba; Hx = bhx; Hz = bhz;
-            Hy = Math.Min(LandShape.WATER - .24, Math.Max(land.SampleY(bhx, bhz) + .12, bp.Top - .04));
+            Hy = Math.Min(LandShape.WATER - .24, Math.Max(land.Below(bhx, bhz) + .12, bp.Top - .04));
             St = Doing.Away; T = 6 + Rand() * 6; Jaw = 0;
             W = new List<Cleaner>();
             for (int q = 0; q < 2; q++)
@@ -109,7 +109,7 @@ namespace TerraMir.Core
         {
             if (!Init) return false;                // «Нет станции чистки»
             if (St != Doing.Away) return false;     // «Окунь уже здесь»
-            St = Doing.Come; Gx = X + Math.Cos(A) * 2.2; Gz = Z + Math.Sin(A) * 2.2; Gy = land.SampleY(Gx, Gz) + .2; Gh = A + Math.PI; Visits++;
+            St = Doing.Come; Gx = X + Math.Cos(A) * 2.2; Gz = Z + Math.Sin(A) * 2.2; Gy = land.Below(Gx, Gz) + .2; Gh = A + Math.PI; Visits++;
             return true;
         }
 
@@ -118,7 +118,7 @@ namespace TerraMir.Core
         {
             double dx = tx - Gx, dy = ty - Gy, dz = tz - Gz, L = TerraMath.JsHypot(dx, dy, dz);
             if (L < .015) return true;
-            double v = Math.Min(L, sp * d); Gx += dx / L * v; Gy += dy / L * v; Gz += dz / L * v; Gy = Math.Max(Gy, land.SampleY(Gx, Gz) + .08);
+            double v = Math.Min(L, sp * d); Gx += dx / L * v; Gy += dy / L * v; Gz += dz / L * v; Gy = Math.Max(Gy, land.Below(Gx, Gz) + .08);
             double hd = TerraMath.JsHypot(dx, dz);
             if (hd > .01) { double dh = Math.Atan2(dz, dx) - Gh; dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh)); Gh += dh * Math.Min(1, d * 3); }
             return false;
@@ -164,7 +164,7 @@ namespace TerraMir.Core
                 {
                     Gp = Math.Max(0, Gp - d * .8);
                     double tx = X + Math.Cos(A) * 2.4, tz = Z + Math.Sin(A) * 2.4;
-                    if (Swim(tx, land.SampleY(tx, tz) + .2, tz, .4, d)) { St = Doing.Away; T = 18 + Rand() * 10; }
+                    if (Swim(tx, land.Below(tx, tz) + .2, tz, .4, d)) { St = Doing.Away; T = 18 + Rand() * 10; }
                 }
                 if (St != Doing.Clean && St != Doing.Shake) Gp = Math.Max(0, Gp - d * .8);
                 bool gOn = St == Doing.Clean && U > 1.2; double gc = Math.Cos(Gh), gs = Math.Sin(Gh);
@@ -204,7 +204,7 @@ namespace TerraMir.Core
                     }
                     if (w.St == Wrasse.Mouth && L < .01) w.H = Gh + Math.PI;
                 }
-                if (St != Doing.Away) MinY = Math.Min(MinY, Gy - land.SampleY(Gx, Gz));
+                if (St != Doing.Away) MinY = Math.Min(MinY, Gy - land.Below(Gx, Gz));
             }
             Shown = true;
             GrouperShown = St != Doing.Away;

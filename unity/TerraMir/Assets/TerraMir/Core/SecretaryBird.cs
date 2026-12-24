@@ -135,7 +135,7 @@ namespace TerraMir.Core
         // sktPuff(x, z, n)
         void PuffAround(double x, double z, int n)
         {
-            double y = land.StandY(x, z) + .02;
+            double y = land.Underfoot(x, z) + .02;
             for (int q = 0; q < n && D.Count < ND; q++) { double a = Rand() * 6.283, v = .08 + Rand() * .1; D.Add(new Puff { X = x, Y = y, Z = z, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v }); }
         }
 
@@ -211,12 +211,12 @@ namespace TerraMir.Core
             Hd += (hd - Hd) * Math.Min(1, d * 6); Pt += (pt - Pt) * Math.Min(1, d * 5);
             Shown = true;
             double bob = St == Doing.Walk ? .008 * Math.Abs(Math.Sin(Wph)) : 0;
-            At[0] = X; At[1] = land.StandY(X, Z) + bob * S; At[2] = Z; At[3] = -H; At[4] = S;
+            At[0] = X; At[1] = land.Underfoot(X, Z) + bob * S; At[2] = Z; At[3] = -H; At[4] = S;
             double sw = St == Doing.Walk ? Math.Sin(Wph) * .4 : 0;
             for (int l = 0; l < 2; l++) { int sg = l == 1 ? -1 : 1; LegZ[l] = sg * sw + (l == 0 ? kick * .9 : 0); LegY[l] = .46 + (l == 0 ? .04 * kick : 0); }
             Wings = wing; WingA = wing ? .35 + .3 * Math.Sin(Tt * 9) : 0;
             HopperShown = G != null;
-            if (HopperShown) { HopperAt[0] = G.X; HopperAt[1] = land.StandY(G.X, G.Z) + .02 + G.Y; HopperAt[2] = G.Z; HopperAt[3] = -H + 1.2; }
+            if (HopperShown) { HopperAt[0] = G.X; HopperAt[1] = land.Underfoot(G.X, G.Z) + .02 + G.Y; HopperAt[2] = G.Z; HopperAt[3] = -H + 1.2; }
             int n = 0;
             foreach (var p in D) { double f = p.Age, sc = kk * (.6 + 1.6 * f) * (1 - .6 * f); var o = PuffAt[n++]; o[0] = p.X; o[1] = p.Y; o[2] = p.Z; o[3] = sc; }
             NPuff = n;

@@ -89,7 +89,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     if (!ftn.Sea(x, z)) continue;
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .8) continue;
                     Why[2]++;
                     double ml = 99; foreach (var p in LD) ml = Math.Min(ml, TerraMath.JsHypot(p[0] - x, p[1] - z));
@@ -105,7 +105,7 @@ namespace TerraMir.Core
                         for (int q = 0; q < 12 && ok; q++)
                         {
                             var p = Pos(q * .5236, ry, x, z);
-                            if (!In(p[0], p[1]) || !ftn.Sea(p[0], p[1]) || LandShape.WATER - land.SampleY(p[0], p[1]) < .6) ok = false;
+                            if (!In(p[0], p[1]) || !ftn.Sea(p[0], p[1]) || LandShape.WATER - land.Below(p[0], p[1]) < .6) ok = false;
                         }
                         if (ok) { got = ry; break; }
                     }
@@ -192,7 +192,7 @@ namespace TerraMir.Core
                         double w = up ? Math.Sin(Math.PI * (1 - f.B / .6)) : 0;
                         f.Y = W0 - .04 + .07 * w; f.P = .25 * Math.Cos(Math.PI * (1 - f.B / .6)) * (up ? 1 : 0);
                     }
-                    MaxY = Math.Max(MaxY, f.Y - W0); MinDep = Math.Min(MinDep, f.Y - land.SampleY(f.X, f.Z));
+                    MaxY = Math.Max(MaxY, f.Y - W0); MinDep = Math.Min(MinDep, f.Y - land.Below(f.X, f.Z));
                 }
                 foreach (var r in R) r.T += d;
                 R.RemoveAll(r => !(r.T < 1));

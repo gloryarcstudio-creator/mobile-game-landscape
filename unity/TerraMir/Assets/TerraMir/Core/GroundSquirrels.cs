@@ -122,12 +122,12 @@ namespace TerraMir.Core
                     foreach (var p in F) if (TerraMath.JsHypot(p[0] - x, p[1] - z) < p[2]) { close = true; break; }
                     if (close) continue;
                     Why[2]++;
-                    double y0 = land.StandY(x, z); var pts = new List<double[]>();
+                    double y0 = land.Underfoot(x, z); var pts = new List<double[]>();
                     for (double a = -1.5; a <= 1.51; a += .25)
                         for (double b = -1.5; b <= 1.51; b += .25)
                         {
                             double px = x + a, pz = z + b;
-                            if (TerraMath.JsHypot(a, b) > 1.5 || !srk.Good(px, pz) || Math.Abs(land.StandY(px, pz) - y0) > .2) continue;
+                            if (TerraMath.JsHypot(a, b) > 1.5 || !srk.Good(px, pz) || Math.Abs(land.Underfoot(px, pz) - y0) > .2) continue;
                             pts.Add(new[] { px, pz });
                         }
                     if (pts.Count < 24) continue;
@@ -138,7 +138,7 @@ namespace TerraMir.Core
                 if (found) break;
             }
             if (!found) { Init = false; A = new List<Squirrel>(); return false; }
-            X = bx; Z = bz; Y = land.StandY(bx, bz); P = bp;
+            X = bx; Z = bz; Y = land.Underfoot(bx, bz); P = bp;
             // the second burrow: of the points .7–1.01 out, the first with the least hash (a stable sort's first), else the first point
             double[] h2 = null; double hk = 0;
             foreach (var p in bp)
@@ -164,7 +164,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 4; q++)
             {
                 var p = st[q];
-                A.Add(new Squirrel { Q = q, X = p[0], Z = p[1], Y = land.StandY(p[0], p[1]), H = q * 1.6, Pitch = 0, St = Doing.Nibble, T = 1 + q * .8, Tx = p[0], Tz = p[1], Nx = Next.None });
+                A.Add(new Squirrel { Q = q, X = p[0], Z = p[1], Y = land.Underfoot(p[0], p[1]), H = q * 1.6, Pitch = 0, St = Doing.Nibble, T = 1 + q * .8, Tx = p[0], Tz = p[1], Nx = Next.None });
             }
             Init = true;
             return true;
@@ -201,7 +201,7 @@ namespace TerraMir.Core
             {
                 if (D.Count >= NS) D.RemoveAt(0);
                 double a = h + Math.PI + (Rand() - .5) * 1.2, v = .12 + Rand() * .12;
-                var p = new Puff { X = x, Y = land.StandY(x, z) + .02, Z = z, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
+                var p = new Puff { X = x, Y = land.Underfoot(x, z) + .02, Z = z, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
                 p.Vy = .25 + Rand() * .15; p.L = .9;
                 D.Add(p);
             }
@@ -281,8 +281,8 @@ namespace TerraMir.Core
                         if (o.T <= 0 && o.Dn <= 0) { o.St = Doing.Nibble; o.T = 1 + Rand() * 1.5; o.Dn = 0; }
                     }
                     if (o.St != Doing.Shade) { o.Tk = Math.Max(0, o.Tk - d * 2); if (o.Tk < .5) o.Sit = Math.Max(0, o.Sit - d * 2); }
-                    double g = land.StandY(o.X, o.Z), ux = Math.Cos(o.H), uz = Math.Sin(o.H);
-                    double sl = Math.Atan2(land.StandY(o.X + ux * .08, o.Z + uz * .08) - land.StandY(o.X - ux * .08, o.Z - uz * .08), .16);
+                    double g = land.Underfoot(o.X, o.Z), ux = Math.Cos(o.H), uz = Math.Sin(o.H);
+                    double sl = Math.Atan2(land.Underfoot(o.X + ux * .08, o.Z + uz * .08) - land.Underfoot(o.X - ux * .08, o.Z - uz * .08), .16);
                     o.Pitch = o.Sit * 1.0 + (1 - o.Sit) * (sl + (o.St == Doing.Nibble ? -.12 : 0)); o.Hb = o.St == Doing.Walk ? .004 * Math.Abs(Math.Sin(o.Leg)) : 0;
                     o.Y = g + (.028 + .02 * o.Sit + o.Hb - .07 * o.Dn) * SIZE;
                     double up = o.Y - g;
@@ -292,7 +292,7 @@ namespace TerraMir.Core
                 foreach (var p in D)
                 {
                     p.L -= d; p.X += p.Vx * d; p.Z += p.Vz * d; p.Y += p.Vy * d; p.Vy -= d * 1.2;
-                    double g = land.StandY(p.X, p.Z) + .01;
+                    double g = land.Underfoot(p.X, p.Z) + .01;
                     if (p.Y < g) { p.Y = g; p.Vy = 0; p.Vx *= .5; p.Vz *= .5; }
                 }
                 D.RemoveAll(p => !(p.L > 0));
@@ -310,7 +310,7 @@ namespace TerraMir.Core
             NBody = n; n = 0;
             foreach (var h in H)
             {
-                double y = land.StandY(h[0], h[1]);
+                double y = land.Underfoot(h[0], h[1]);
                 Set(MoundM[n], K, 0, 0, 0, K, 0, 0, 0, K, h[0], y + .004, h[1]);
                 Set(HoleM[n], K, 0, 0, 0, K, 0, 0, 0, K, h[0], y + .022 * K, h[1]);
                 n++;

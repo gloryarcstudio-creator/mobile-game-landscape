@@ -120,9 +120,9 @@ namespace TerraMir.Core
                     foreach (int sx in new[] { 1, -1 })
                     {
                         double[] pb = { t[0] + sx * .55, t[1] + .25 }, ps = { t[0] + sx * .6, t[1] - .3 }, ph = { t[0] + sx * .2, t[1] - 1.1 };
-                        double yb = land.StandY(pb[0], pb[1]);
+                        double yb = land.Underfoot(pb[0], pb[1]);
                         bool all = true;
-                        foreach (var p in new[] { pb, ps, ph }) if (!(Pt(p[0], p[1], c, .4) && Math.Abs(land.StandY(p[0], p[1]) - yb) < .25)) { all = false; break; }
+                        foreach (var p in new[] { pb, ps, ph }) if (!(Pt(p[0], p[1], c, .4) && Math.Abs(land.Underfoot(p[0], p[1]) - yb) < .25)) { all = false; break; }
                         if (!all) continue;
                         Why[3]++;
                         if (!Far(pb[0], pb[1])) continue;
@@ -224,11 +224,11 @@ namespace TerraMir.Core
                 if (St == Doing.Out || St == Doing.Back) Neck = Math.Max(0, Neck - d * 2);
                 Tg = Math.Max(0, Tg - d);
                 foreach (var f in F) { f.Y -= .25 * d; f.X += .05 * Math.Sin(Tt * 3 + f.Ph) * d; f.R += d * 3; }
-                F.RemoveAll(f => !(f.Y > land.StandY(f.X, f.Z) + .01));
+                F.RemoveAll(f => !(f.Y > land.Underfoot(f.X, f.Z) + .01));
                 if (St != Doing.Hidden) MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - B[0], Z - B[1]));
             }
             else Walking = St == Doing.Out || St == Doing.Back;
-            Y = land.StandY(X, Z);
+            Y = land.Underfoot(X, Z);
             BodyShown = !(St == Doing.Hidden || Vis <= .01);
             TongueShown = false;
             if (BodyShown)

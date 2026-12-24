@@ -61,7 +61,7 @@ namespace TerraMir.Core
             int c = land.Idx(i, j);
             if (land.Region[c] != 8 || land.Bld[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || land.Rock[c] != 0 || land.Path[c] != 0
                 || land.Obj[c] != 0 || lands.Hidden(c)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .03 && y <= LandShape.WATER + .4;
         }
 

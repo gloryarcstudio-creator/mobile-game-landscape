@@ -61,7 +61,7 @@ namespace TerraMir.Core
         public bool Free(double x, double z, double r)
         {
             if (!shark.In(x, z)) return false;
-            double dp = LandShape.WATER - land.SampleY(x, z);
+            double dp = LandShape.WATER - land.Below(x, z);
             if (dp < .3 || dp > 1.1) return false;
             foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - x, p.Z - z) < r) return false;
             return true;
@@ -78,7 +78,7 @@ namespace TerraMir.Core
                     int i = c % land.W, j = c / land.W;
                     double x = i + .125 + .25 * (sb % 4), z = j + .125 + .25 * (sb / 4);
                     if (!Free(x, z, .3)) continue;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .4 || dp > 1) continue;
                     if (gel.Init && TerraMath.JsHypot(x - gel.Cx, z - gel.Cz) < .8 || gby.Init && TerraMath.JsHypot(x - gby.X, z - gby.Z) < .8 || lnf.Init && TerraMath.JsHypot(x - lnf.Cx, z - lnf.Cz) < .8
                         || mrn.Init && TerraMath.JsHypot(x - mrn.Rx, z - mrn.Rz) < .8 || amf.Init && TerraMath.JsHypot(x - amf.X, z - amf.Z) < .8 || dgn.Init && TerraMath.JsHypot(x - dgn.Cx, z - dgn.Cz) < .8
@@ -92,7 +92,7 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет места для спинорога»
-            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.SampleY(best[0], best[1]);
+            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.Below(best[0], best[1]);
             U = new List<double[]>();
             for (int q = 0; q < 10; q++)
             {
@@ -101,7 +101,7 @@ namespace TerraMir.Core
             }
             if (U.Count < 2) { Init = false; return; }   // «Нет места для ежей»
             Ui = 0; Ur.On = true; Ur.G = 1; Ur.Flip = 0; Ur.Rock = 0; Ur.Eat = 0; Ur.Back = 0; St = Doing.Patrol; T = 18; A = 0;
-            Fx = X + .25; Fz = Z; Fy = land.SampleY(Fx, Fz) + .14; MinY = 9; MaxY = -9; Init = true;
+            Fx = X + .25; Fz = Z; Fy = land.Below(Fx, Fz) + .14; MinY = 9; MaxY = -9; Init = true;
         }
 
         public bool Ok() => Init && reef.Ok();   // spnOk
@@ -121,7 +121,7 @@ namespace TerraMir.Core
         {
             double dx = tx - Fx, dy = ty - Fy, dz = tz - Fz, L = TerraMath.JsHypot(dx, dy, dz);
             if (L < .02) return true;
-            double v = Math.Min(L, sp * d); Fx += dx / L * v; Fy += dy / L * v; Fz += dz / L * v; Fy = Math.Max(Fy, land.SampleY(Fx, Fz) + .08);
+            double v = Math.Min(L, sp * d); Fx += dx / L * v; Fy += dy / L * v; Fz += dz / L * v; Fy = Math.Max(Fy, land.Below(Fx, Fz) + .08);
             double hd = TerraMath.JsHypot(dx, dz);
             if (hd > .005) { double dh = Math.Atan2(dz, dx) - H; dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh)); H += dh * Math.Min(1, d * 4); }
             return false;
@@ -133,7 +133,7 @@ namespace TerraMir.Core
             for (int q = 0; q < n; q++)
             {
                 double a = Rand() * 6.283;
-                var p = new Puff { X = x, Y = land.SampleY(x, z) + .02, Z = z, Vx = Math.Cos(a) * .12 };
+                var p = new Puff { X = x, Y = land.Below(x, z) + .02, Z = z, Vx = Math.Cos(a) * .12 };
                 p.Vy = .08 + Rand() * .08; p.Vz = Math.Sin(a) * .12;
                 Dust.Add(p);
             }
@@ -154,7 +154,7 @@ namespace TerraMir.Core
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0) || !Init) { Blank(); return; }
-            double S = SIZE * K; var Us = U[Ui]; var u = Ur; double uy = land.SampleY(Us[0], Us[1]);
+            double S = SIZE * K; var Us = U[Ui]; var u = Ur; double uy = land.Below(Us[0], Us[1]);
             bool near = CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10;
             double pitch = 0;
             if (!Hold)
@@ -164,7 +164,7 @@ namespace TerraMir.Core
                 {
                     A += d * .12 / .25;
                     double tx = X + Math.Cos(A) * .25, tz = Z + Math.Sin(A) * .25;
-                    Swim(tx, land.SampleY(tx, tz) + .14 + .03 * Math.Sin(Tt * .7), tz, .2, d);
+                    Swim(tx, land.Below(tx, tz) + .14 + .03 * Math.Sin(Tt * .7), tz, .2, d);
                     if ((T -= d) <= 0) { T = 15 + Rand() * 10; Go(); }
                 }
                 else if (St == Doing.Go)
@@ -172,7 +172,7 @@ namespace TerraMir.Core
                     Bt += d;
                     if (Bt > 12) { St = Doing.Patrol; T = 10; }
                     double a = Math.Atan2(Fz - Us[1], Fx - Us[0]), gx = Us[0] + Math.Cos(a) * .13, gz = Us[1] + Math.Sin(a) * .13;
-                    if (Swim(gx, Math.Max(uy, land.SampleY(gx, gz)) + .09, gz, .2, d)) { St = Doing.Blow; N = 0; Bt = 0; }
+                    if (Swim(gx, Math.Max(uy, land.Below(gx, gz)) + .09, gz, .2, d)) { St = Doing.Blow; N = 0; Bt = 0; }
                 }
                 else if (St == Doing.Blow)
                 {
@@ -200,7 +200,7 @@ namespace TerraMir.Core
                 foreach (var p in Dust) { p.L -= d; p.X += p.Vx * d; p.Y += p.Vy * d; p.Z += p.Vz * d; p.Vx *= 1 - d; p.Vz *= 1 - d; p.Vy *= 1 - d * .8; }
                 Dust.RemoveAll(p => !(p.L > 0));
                 if (Dust.Count > ND) Dust.RemoveRange(0, Dust.Count - ND);
-                MinY = Math.Min(MinY, Fy - land.SampleY(Fx, Fz)); MaxY = Math.Max(MaxY, Fy - LandShape.WATER);
+                MinY = Math.Min(MinY, Fy - land.Below(Fx, Fz)); MaxY = Math.Max(MaxY, Fy - LandShape.WATER);
             }
             if (St == Doing.Blow) pitch = -.55 - .1 * Math.Sin(Bt * 10);
             else if (St == Doing.Roll || St == Doing.Bite) pitch = -.7 + (St == Doing.Bite ? .15 * Math.Sin(Tt * 12) : 0);

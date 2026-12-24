@@ -136,7 +136,7 @@ namespace TerraMir.Core
                     if (sc > bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return false; }
-            X = best[0]; Z = best[1]; Y = land.StandY(X, Z); H = TerraMath.Hash(X * .7, Z * 1.9) * 6.283;
+            X = best[0]; Z = best[1]; Y = land.Underfoot(X, Z); H = TerraMath.Hash(X * .7, Z * 1.9) * 6.283;
             Geom();
             A = new List<Bat>();
             for (int q = 0; q < NB; q++) A.Add(new Bat { Q = q, A = q * 2.094, R = .75 + .12 * q, St = Doing.Loop, Fl = q, F = -1 });

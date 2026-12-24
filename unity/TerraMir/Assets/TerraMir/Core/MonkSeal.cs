@@ -90,7 +90,7 @@ namespace TerraMir.Core
         bool Ground(double x, double z)
         {
             if (!ftn.Good(x, z)) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y >= LandShape.WATER + .03 && y <= LandShape.WATER + .3;
         }
 
@@ -105,7 +105,7 @@ namespace TerraMir.Core
         bool Water(double x, double z, double dp)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
-            return land.Inb(i, j) && !akl.In(x, z) && LandShape.WATER - land.SampleY(x, z) >= dp;
+            return land.Inb(i, j) && !akl.In(x, z) && LandShape.WATER - land.Below(x, z) >= dp;
         }
 
         // mnsInit(): false with no place («Нет пляжа для тюленя»); B, A and E keep the last way tried, as in the prototype
@@ -146,7 +146,7 @@ namespace TerraMir.Core
                         for (double d = .1; d < e && ok; d += .1)
                         {
                             double qx = x + Math.Cos(a) * d, qz = z + Math.Sin(a) * d;
-                            if (land.StandY(qx, qz) >= LandShape.WATER + .03 && !Ground(qx, qz)) ok = false;
+                            if (land.Underfoot(qx, qz) >= LandShape.WATER + .03 && !Ground(qx, qz)) ok = false;
                         }
                         if (!ok) continue;
                         Why[3]++;
@@ -273,7 +273,7 @@ namespace TerraMir.Core
                 S.RemoveAll(g => !(g.L > 0));
             }
             var p = Pos(U, Lat);
-            double gy = land.StandY(p[0], p[1]);
+            double gy = land.Underfoot(p[0], p[1]);
             bool wet = St == Doing.Swim || St == Doing.Home || (St == Doing.Hump || St == Doing.Back) && gy < LandShape.WATER - .02;
             double hum = St == Doing.Hump || St == Doing.Back ? Math.Abs(Math.Sin(Ph)) : 0;
             X = p[0]; Z = p[1];

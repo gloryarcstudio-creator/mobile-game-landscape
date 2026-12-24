@@ -78,7 +78,7 @@ namespace TerraMir.Core
         // oxpMat(Z, u, th, yw, hop, pk, out): into m
         void Mat(Zebras.Zebra Z, double u, double th, double yw, double hop, double pk)
         {
-            double s = Zebras.SIZE * zbr.K, y = Z.By != 0 ? Z.By : land.StandY(Z.X, Z.Z), f = Math.Sqrt(Math.Max(.05, 1 - (u / .19) * (u / .19))), r = SIZE / Zebras.SIZE;
+            double s = Zebras.SIZE * zbr.K, y = Z.By != 0 ? Z.By : land.Underfoot(Z.X, Z.Z), f = Math.Sqrt(Math.Max(.05, 1 - (u / .19) * (u / .19))), r = SIZE / Zebras.SIZE;
             // compose(position, setFromAxisAngle((0, 1, 0), -h), (s, s, s))
             double ha = -Z.H / 2, sh = Math.Sin(ha), qx = 0 * sh, qy = 1 * sh, qz = 0 * sh, qw = Math.Cos(ha);
             double x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
@@ -150,7 +150,7 @@ namespace TerraMir.Core
             if (!Init || !KeyIs()) Start();
             K = zbr.K; if (!(zbr.K > 0)) { Blank(); return; }
             double Kk = zbr.K; bool near = CamDist() < 24 && TerraMath.JsHypot(zbr.Z[0].X - CamX(), zbr.Z[0].Z - CamZ()) < 10;
-            double cx = 0, cz = 0; foreach (var Z in zbr.Z) { cx += Z.X; cz += Z.Z; } cx /= zbr.Z.Count; cz /= zbr.Z.Count; double gy = land.StandY(cx, cz);
+            double cx = 0, cz = 0; foreach (var Z in zbr.Z) { cx += Z.X; cz += Z.Z; } cx /= zbr.Z.Count; cz /= zbr.Z.Count; double gy = land.Underfoot(cx, cz);
             if (!Hold)
             {
                 Tt += d;
@@ -210,7 +210,7 @@ namespace TerraMir.Core
                     {
                         b.Ft += d; b.Ph += d * 1.3; double r = .7 + .15 * b.I;
                         Fly(b, cx + Math.Cos(b.Ph) * r, gy + .9 + .12 * b.I + .08 * Math.Sin(b.Ph * 2), cz + Math.Sin(b.Ph) * r, d, 1.8);
-                        double fh = b.Y - land.StandY(b.X, b.Z); if (b.Ft > 1) MinFH = Math.Min(MinFH, fh); MaxFH = Math.Max(MaxFH, fh);
+                        double fh = b.Y - land.Underfoot(b.X, b.Z); if (b.Ft > 1) MinFH = Math.Min(MinFH, fh); MaxFH = Math.Max(MaxFH, fh);
                         if (!zbr.Running && b.Ft > 2) { int zi = PickZ(-1); if (zi >= 0) ToZebra(b, zi); }
                     }
                     else if (b.St == Doing.To)

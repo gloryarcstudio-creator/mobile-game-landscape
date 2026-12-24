@@ -75,12 +75,12 @@ namespace TerraMir.Core
                     Why[3]++;
                     if (!dmn.Far(x, z) || dmn.Init && TerraMath.JsHypot(x - dmn.X, z - dmn.Z) < 3 || klp.Init && TerraMath.JsHypot(x - klp.X, z - klp.Z) < 3) continue;
                     Why[4]++;
-                    double yc = land.StandY(x, z); int ok = 0; bool bad = false;
+                    double yc = land.Underfoot(x, z); int ok = 0; bool bad = false;
                     for (int q = 0; q < 8; q++)
                     {
                         double t = q * .785, px = x + Math.Cos(t) * .6, pz = z + Math.Sin(t) * .6;
                         if (!agm.Good(px, pz)) { bad = true; break; }
-                        if (Math.Abs(land.StandY(px, pz) - yc) < .5) ok++;
+                        if (Math.Abs(land.Underfoot(px, pz) - yc) < .5) ok++;
                     }
                     if (bad || ok < 6) continue;
                     Why[5]++;
@@ -89,7 +89,7 @@ namespace TerraMir.Core
                 }
             if (best == null) { Init = false; return false; }   // «Нет места для гепардов»
             X = best[0]; Z = best[1]; Dc = best[2]; Lv = (int)best[3];
-            Y = Math.Min(land.StandY(X, Z), Math.Min(land.StandY(X + .3, Z), Math.Min(land.StandY(X - .3, Z), Math.Min(land.StandY(X, Z + .3), land.StandY(X, Z - .3))))) - .04;
+            Y = Math.Min(land.Underfoot(X, Z), Math.Min(land.Underfoot(X + .3, Z), Math.Min(land.Underfoot(X - .3, Z), Math.Min(land.Underfoot(X, Z + .3), land.Underfoot(X, Z - .3))))) - .04;
             Top = Y + .38;
             double outA = Math.Atan2(Z - SmokingHill.Z, X - SmokingHill.X);
             M = new Mother { Lie = false, T = 14, H = outA, Th = outA };
@@ -100,7 +100,7 @@ namespace TerraMir.Core
                 var cb = new Cub { Q = q, St = CubDoing.Rest, A = a, X = X + Math.Cos(a) * .6, Z = Z + Math.Sin(a) * .6, H = a + 1.571 };
                 C.Add(cb);
             }
-            foreach (var cb in C) cb.Y = land.StandY(cb.X, cb.Z);
+            foreach (var cb in C) cb.Y = land.Underfoot(cb.X, cb.Z);
             St = Doing.Rest; T = 3; Round = 0; Init = true;
             return true;
         }
@@ -111,7 +111,7 @@ namespace TerraMir.Core
         public double[] Ring(double a)
         {
             double x = X + Math.Cos(a) * .6, z = Z + Math.Sin(a) * .6;
-            return new[] { x, land.StandY(x, z), z };
+            return new[] { x, land.Underfoot(x, z), z };
         }
 
         // chtPlay() (G.chtPlay): false with no cheetahs («Нет гепардов») or the cubs already playing («Гепарды уже играют»)
@@ -162,7 +162,7 @@ namespace TerraMir.Core
                     {
                         var cb = C[q]; double a = q == 0 ? A : A - .7; var p = Ring(a);
                         cb.X = p[0]; cb.Z = p[2]; cb.Y = p[1] + .02 * Math.Abs(Math.Sin(tt * 16 + cb.Q)); cb.H = a + 1.571; cb.P = 0; cb.Rl = -.15;
-                        MaxGap = Math.Max(MaxGap, Math.Abs(cb.Y - land.StandY(cb.X, cb.Z)));
+                        MaxGap = Math.Max(MaxGap, Math.Abs(cb.Y - land.Underfoot(cb.X, cb.Z)));
                     }
                     if ((T -= d) <= 0) { St = Doing.Pounce; U = 0; var B = C[1]; B.Fr = new[] { B.X, B.Y, B.Z }; Pounces++; }
                 }
@@ -179,7 +179,7 @@ namespace TerraMir.Core
                 else if (St == Doing.Tumble)
                 {
                     U += d; var Aa = C[0]; var B = C[1]; double s2 = Math.Sin(U * 8);
-                    Aa.Rl = U * 6; B.Rl = -U * 6 + 1; Aa.Y = land.StandY(Aa.X, Aa.Z) + .03 + .03 * Math.Abs(s2); B.Y = Aa.Y + .02; Aa.P = B.P = 0;
+                    Aa.Rl = U * 6; B.Rl = -U * 6 + 1; Aa.Y = land.Underfoot(Aa.X, Aa.Z) + .03 + .03 * Math.Abs(s2); B.Y = Aa.Y + .02; Aa.P = B.P = 0;
                     if (U >= 1.2)
                     {
                         St = Doing.Rest; T = 2 + Rand() * 2;

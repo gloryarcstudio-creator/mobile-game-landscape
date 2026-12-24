@@ -67,7 +67,7 @@ namespace TerraMir.Core
                 double px = x + c * r, pz = z + s * r;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
                 if (!land.Inb(i, j) || akl.In(px, pz)) return -1;
-                double g = land.SampleY(px, pz);
+                double g = land.Below(px, pz);
                 if (edge < 0)
                 {
                     if (g < LandShape.WATER - .01) { if (r < .3 || r > 1.8) return -1; edge = r; }
@@ -102,7 +102,7 @@ namespace TerraMir.Core
                     if (!ftn.Good(i + .5, j + .5)) continue;   // lifeGround68(c, 8) with no object
                     foreach (var o in PTS)
                     {
-                        double x = i + o[0], z = j + o[1], y = land.StandY(x, z);
+                        double x = i + o[0], z = j + o[1], y = land.Underfoot(x, z);
                         if (y < LandShape.WATER + .03 || y > LandShape.WATER + .25) continue;
                         Why[1]++;
                         if (P.Any(p => TerraMath.JsHypot(x - p[0], z - p[1]) < p[2])) continue;
@@ -171,17 +171,17 @@ namespace TerraMir.Core
                     {
                         if (b.St == Going.Gone) continue;
                         all = false;
-                        if (b.St == Going.Dig) { b.T -= d; b.Y = land.StandY(b.X, b.Z) - .02 * Math.Max(0, b.T / .5); if (b.T <= 0) b.St = Going.Crawl; }
+                        if (b.St == Going.Dig) { b.T -= d; b.Y = land.Underfoot(b.X, b.Z) - .02 * Math.Max(0, b.T / .5); if (b.T <= 0) b.St = Going.Crawl; }
                         else if (b.St == Going.Crawl)
                         {
                             double sp = .22 * (.85 + .3 * TerraMath.Hash(b.Ph, 1.1));
                             b.U += sp * d; b.H = b.A + .35 * Math.Sin(Tt * 9 + b.Ph);
                             b.X += Math.Cos(b.A) * sp * d; b.Z += Math.Sin(b.A) * sp * d;
-                            double g = land.SampleY(b.X, b.Z);
-                            b.Y = Math.Max(land.StandY(b.X, b.Z), g);
+                            double g = land.Below(b.X, b.Z);
+                            b.Y = Math.Max(land.Underfoot(b.X, b.Z), g);
                             if ((b.Tr += sp * d) >= .05) { b.Tr = 0; Tr.Add(new Track { X = b.X, Z = b.Z, Y = b.Y, Age = 0 }); if (Tr.Count > NT) Tr.RemoveAt(0); }
                             if (!Said && near && K > .5) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
-                            MinUp = Math.Min(MinUp, b.Y - land.StandY(b.X, b.Z));
+                            MinUp = Math.Min(MinUp, b.Y - land.Underfoot(b.X, b.Z));
                             if (g < LandShape.WATER - .01) { b.St = Going.Swim; b.W = 0; Reached++; }
                         }
                         else if (b.St == Going.Swim)

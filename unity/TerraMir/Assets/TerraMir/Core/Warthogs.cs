@@ -79,8 +79,8 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
-            foreach (var o in NEAR4) if (Math.Abs(land.StandY(x + o[0], z + o[1]) - y) > .06) return false;
+            double y = land.Underfoot(x, z);
+            foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .06) return false;
             return true;
         }
 
@@ -283,20 +283,20 @@ namespace TerraMir.Core
                     if (a.Mv >= .6 && a.In < .2)
                     {
                         Em += dd * a.Mv * 6;
-                        if (Em >= 1) { Em--; D.Add(new Dust { X = a.X - Math.Cos(a.H) * .15 * a.S, Y = land.StandY(a.X, a.Z) + .03, Z = a.Z - Math.Sin(a.H) * .15 * a.S, Age = 0 }); }
+                        if (Em >= 1) { Em--; D.Add(new Dust { X = a.X - Math.Cos(a.H) * .15 * a.S, Y = land.Underfoot(a.X, a.Z) + .03, Z = a.Z - Math.Sin(a.H) * .15 * a.S, Age = 0 }); }
                     }
                 }
                 while (D.Count > ND) D.RemoveAt(0);
                 foreach (var p in D) { p.Age += dd; p.Y += .12 * dd; }
                 D.RemoveAll(p => !(p.Age < 1.2));
             }
-            NestAt[0] = N[0]; NestAt[1] = land.StandY(N[0], N[1]) + .005; NestAt[2] = N[1]; NestAt[3] = -Math.Atan2(U[1], U[0]); NestAt[4] = 0; NestAt[5] = kk;
+            NestAt[0] = N[0]; NestAt[1] = land.Underfoot(N[0], N[1]) + .005; NestAt[2] = N[1]; NestAt[3] = -Math.Atan2(U[1], U[0]); NestAt[4] = 0; NestAt[5] = kk;
             int nh = 0;
             foreach (var a in A)
             {
                 if (a.In > .97) continue;
                 double S = a.S * SIZE * kk, pin = a.St == Doing.Go && !ReferenceEquals(a, M) ? -.5 * a.In : .4 * a.In;
-                double y = land.StandY(a.X, a.Z) - a.In * .35 * S - .03 * a.Kn * S + (a.Mv > 0 ? .012 * S * Math.Abs(Math.Sin(a.Wph)) : 0);
+                double y = land.Underfoot(a.X, a.Z) - a.In * .35 * S - .03 * a.Kn * S + (a.Mv > 0 ? .012 * S * Math.Abs(Math.Sin(a.Wph)) : 0);
                 var o = HogAt[nh]; o[0] = a.X; o[1] = y; o[2] = a.Z; o[3] = -a.H; o[4] = 0; o[5] = -.22 * a.Kn + pin; o[6] = S;
                 HeadA[nh] = a.Hd;
                 TailA[nh] = -.35 - (Math.PI - .5) * a.Tail + .08 * Math.Sin(Tt * 9 + a.S * 5) * a.Tail;

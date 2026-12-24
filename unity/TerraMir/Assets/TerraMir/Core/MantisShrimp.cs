@@ -62,7 +62,7 @@ namespace TerraMir.Core
         public bool Free(double x, double z, double r)
         {
             if (!shark.In(x, z)) return false;
-            double dp = LandShape.WATER - land.SampleY(x, z);
+            double dp = LandShape.WATER - land.Below(x, z);
             if (dp < .3 || dp > 1.1) return false;
             foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - x, p.Z - z) < r) return false;
             return true;
@@ -91,7 +91,7 @@ namespace TerraMir.Core
                     int i = c % land.W, j = c / land.W;
                     double x = i + .125 + .25 * (sb % 4), z = j + .125 + .25 * (sb / 4);
                     if (!Free(x, z, .35)) continue;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .35 || dp > 1) continue;
                     if (gel.Init && TerraMath.JsHypot(x - gel.Cx, z - gel.Cz) < 1 || gby.Init && TerraMath.JsHypot(x - gby.X, z - gby.Z) < 1 || lnf.Init && TerraMath.JsHypot(x - lnf.Cx, z - lnf.Cz) < 1
                         || mrn.Init && TerraMath.JsHypot(x - mrn.Rx, z - mrn.Rz) < 1 || amf.Init && TerraMath.JsHypot(x - amf.X, z - amf.Z) < 1 || dgn.Init && TerraMath.JsHypot(x - dgn.Cx, z - dgn.Cz) < 1) continue;
@@ -102,7 +102,7 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }
-            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.SampleY(best[0], best[1]); St = Doing.In; Out = .3; Sn.On = false; Sn.Back = 2; Init = true;
+            X = best[0]; Z = best[1]; Dep = LandShape.WATER - land.Below(best[0], best[1]); St = Doing.In; Out = .3; Sn.On = false; Sn.Back = 2; Init = true;
         }
 
         public bool Ok() => Init && reef.Ok();   // rkbOk
@@ -157,7 +157,7 @@ namespace TerraMir.Core
                     T -= dd; double u = (1.35 - T) / .45, k = Math.Floor(u), f = u - k; Strike = f < .25 ? f / .25 : Math.Max(0, 1 - (f - .25) / .15);
                     if (f >= .25 && Hit <= k && k < 3)
                     {
-                        Hit = (int)k + 1; Hits++; Sn.Crack = (int)k + 1; double cx = Sn.X, cz = Sn.Z; Ub = 0; Ux = cx; Uz = cz; Uy = land.SampleY(cx, cz) + .03;
+                        Hit = (int)k + 1; Hits++; Sn.Crack = (int)k + 1; double cx = Sn.X, cz = Sn.Z; Ub = 0; Ux = cx; Uz = cz; Uy = land.Below(cx, cz) + .03;
                         for (int q = 0; q < (k == 2 ? 8 : 3) && Chips.Count < NK; q++)
                         {
                             double a = Rand() * 6.283, v = .06 + Rand() * .1, vy = .08 + Rand() * .08, rr = Rand() * 3;
@@ -180,7 +180,7 @@ namespace TerraMir.Core
                 if (Ub >= 0) { Ub += dd; if (Ub > .25) Ub = -1; }
                 foreach (var p in Chips)
                 {
-                    p.Age += dd; p.X += p.Vx * dd; p.Z += p.Vz * dd; p.Vy -= .25 * dd; p.Y = Math.Max(land.SampleY(p.X, p.Z) + .004, p.Y + p.Vy * dd); p.Vx *= .96; p.Vz *= .96;
+                    p.Age += dd; p.X += p.Vx * dd; p.Z += p.Vz * dd; p.Vy -= .25 * dd; p.Y = Math.Max(land.Below(p.X, p.Z) + .004, p.Y + p.Vy * dd); p.Vx *= .96; p.Vz *= .96;
                 }
                 Chips.RemoveAll(p => !(p.Age < 2.4));
             }
@@ -194,7 +194,7 @@ namespace TerraMir.Core
             ClubZ = -2.6 * (1 - Strike) - .1;
             BodyShown = o > .05; EyesShown = o > .02;
             SnailShown = Sn.On && Sn.Crack < 3;
-            if (SnailShown) { SnailAt[0] = Sn.X; SnailAt[1] = land.SampleY(Sn.X, Sn.Z) + .002; SnailAt[2] = Sn.Z; SnailAt[3] = -Sn.H; }
+            if (SnailShown) { SnailAt[0] = Sn.X; SnailAt[1] = land.Below(Sn.X, Sn.Z) + .002; SnailAt[2] = Sn.Z; SnailAt[3] = -Sn.H; }
             int n = 0;
             foreach (var p in Chips) { double f = Math.Min(1, p.Age / 2.4), sc = S * (1 - .6 * f); var c = ChipAt[n++]; c[0] = p.X; c[1] = p.Y; c[2] = p.Z; c[3] = p.R * 2; c[4] = p.R; c[5] = sc; }
             NChip = n;

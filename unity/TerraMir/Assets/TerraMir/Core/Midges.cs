@@ -70,7 +70,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j), o = land.Obj[c];
             return land.Heights[c] >= 2 && !sites.WaterAt(c) && land.Bld[c] == 0 && land.Rock[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)
-                   && o != Flora.T_TREE && o != Flora.T_BOULDER && o != Flora.T_ORCHARD && o != Flora.T_FRUIT && o != Flora.T_ARCH && Math.Abs(land.StandY(x, z) - y0) < .35;
+                   && o != Flora.T_TREE && o != Flora.T_BOULDER && o != Flora.T_ORCHARD && o != Flora.T_FRUIT && o != Flora.T_ARCH && Math.Abs(land.Underfoot(x, z) - y0) < .35;
         }
 
         // gagSeen(x, z, ux, uz): nothing tall within 5 toward the camera
@@ -113,7 +113,7 @@ namespace TerraMir.Core
             bool found = false; double bx = 0, bz = 0, by = 0;
             for (int q = 0; q < 60 && !found; q++)
             {
-                double a = Rand() * 6.283, r = 1.5 + Rand() * 2.5, x = CamX() + Math.Sin(a) * r, z = CamZ() + Math.Cos(a) * r, y0 = land.StandY(x, z);
+                double a = Rand() * 6.283, r = 1.5 + Rand() * 2.5, x = CamX() + Math.Sin(a) * r, z = CamZ() + Math.Cos(a) * r, y0 = land.Underfoot(x, z);
                 if (!Land(x, z, y0) || Tree(x, z, u0, u1) || !Seen(x, z, u0, u1)) continue;
                 var v = Project != null ? Project(x, y0 + 1.7, z) : new double[3];
                 if (v[2] >= 1 || Math.Abs(v[0]) > .6 || Math.Abs(v[1]) > .55) continue;

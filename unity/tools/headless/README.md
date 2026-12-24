@@ -50,3 +50,5 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 `photos=ПАПКА [most=12] [after=СЕКУНД]`: каждый снимок, который делает блокнот наблюдений (AlbumView), записывается в свою папку; рисует его `node shot/shot.js ПАПКА/ключ шейдеры.json кадр.png nogui`. Сам стенд снимков не рисует: в сохранении лежат пустышки. `until=СЛОВА`: игра идёт, пока эти слова не появятся на экране.
 
 `weather=fog` (or `rain`, `clear`): such weather all the time. A tap also finds a button by its GUIContent tooltip (the buttons that show a picture instead of a word). `stock=20`: so much of everything in the store (a made-up town has it full, so nobody works). `pace=1`: the game takes `dt` for the pace of a slow phone and makes itself cheaper. `arrive=1`: the camera begins high above and comes down (the first 3.4 s; with `warm=0`).
+
+`feet=1` lists the meshes that stand on the ground beside the place where it is drawn (step U760: `LandShape.Underfoot`), `places=1` where each wild scene has found its place, to compare two builds.

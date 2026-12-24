@@ -77,7 +77,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             return y > LandShape.WATER + .05 && Math.Abs(y - land.Heights[c] * LandShape.STEP) < .02;
         }
 
@@ -222,14 +222,14 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.L > 0));
             }
             Shown = true;
-            PatchAt[0] = X; PatchAt[1] = land.StandY(X, Z) + .004; PatchAt[2] = Z; PatchAt[3] = -Sa; PatchAt[4] = K;
+            PatchAt[0] = X; PatchAt[1] = land.Underfoot(X, Z) + .004; PatchAt[2] = Z; PatchAt[3] = -Sa; PatchAt[4] = K;
             int nb = 0;
             foreach (var c in C)
             {
                 var b = P[c.Q]; var h = BurrowAt[c.Q];
-                h[0] = b[0]; h[1] = land.StandY(b[0], b[1]); h[2] = b[1]; h[3] = S;
+                h[0] = b[0]; h[1] = land.Underfoot(b[0], b[1]); h[2] = b[1]; h[3] = S;
                 if (c.Out <= .001) continue;
-                double y = land.StandY(c.X, c.Z) - (1 - c.Out) * .075 * S, bob = c.St == Doing.Run ? .004 * Math.Abs(Math.Sin(Tt * 30 + c.Q)) : 0;
+                double y = land.Underfoot(c.X, c.Z) - (1 - c.Out) * .075 * S, bob = c.St == Doing.Run ? .004 * Math.Abs(Math.Sin(Tt * 30 + c.Q)) : 0;
                 var o = BodyAt[nb]; o[0] = c.X; o[1] = y + bob * S; o[2] = c.Z; o[3] = -c.H; o[4] = S;
                 BodyMale[nb] = c.Male;
                 double sw = Math.Sin(Math.PI * c.Sc) * .9;
@@ -242,7 +242,7 @@ namespace TerraMir.Core
             foreach (var p in D)
             {
                 double f = Math.Min(1, p.L / 5); var o = PelletAt[n++];
-                o[0] = p.X; o[1] = land.StandY(p.X, p.Z) + .004 * S; o[2] = p.Z; o[3] = S * f;
+                o[0] = p.X; o[1] = land.Underfoot(p.X, p.Z) + .004 * S; o[2] = p.Z; o[3] = S * f;
             }
             NPellet = n;
         }

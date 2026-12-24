@@ -211,7 +211,7 @@ namespace TerraMir.Core
                     var p = Loop(); Fold = 0; Flap = .5 * Math.Sin(Tt * 6);
                     if (Tropicbirds.Fly(F, p[0], p[1], p[2], 1.7, d) || F.Y > WA + 3.3) { St = Doing.Soar; if (Held) Sw = 1.5; }
                 }
-                MinUp = Math.Min(MinUp, F.Y - Math.Max(WA, land.StandY(F.X, F.Z)));
+                MinUp = Math.Min(MinUp, F.Y - Math.Max(WA, land.Underfoot(F.X, F.Z)));
             }
             Shown = true;
             Compose(F.X, F.Y, F.Z, 0, -F.H, 0, 1); TurnX(-F.Bank); TurnZ(F.Pitch); Scale(S); Array.Copy(m, BodyM, 16);

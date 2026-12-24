@@ -78,7 +78,7 @@ namespace TerraMir.Core
                 U += dt; if (door != null) f.Rot = Math.Atan2(door.I + 1 - f.X, door.J + 1 - f.Z);
                 Size = Math.Max(0, 1 - Math.Max(0, U - .6) / .5); if (Size <= 0) { End(); Cool = 200 + Rand() * 120; return; }
             }
-            double ahead = .22 + Rock, x = bx + Math.Sin(f.Rot) * ahead, z = bz + Math.Cos(f.Rot) * ahead; Hide(); Pram.Add(M4.Yxz(x, land.StandY(x, z), z, 0, f.Rot, 0, Math.Max(.01, Size)));
+            double ahead = .22 + Rock, x = bx + Math.Sin(f.Rot) * ahead, z = bz + Math.Cos(f.Rot) * ahead; Hide(); Pram.Add(M4.Yxz(x, land.Underfoot(x, z), z, 0, f.Rot, 0, Math.Max(.01, Size)));
         }
     }
 }

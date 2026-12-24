@@ -61,7 +61,7 @@ namespace TerraMir.Core
             for (int k = 0; k < NI; k++) InkAt[k] = new double[7];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // sqdSite()
         void Site()
@@ -250,7 +250,7 @@ namespace TerraMir.Core
                 foreach (var f in S)
                 {
                     f.Fl = Math.Max(0, f.Fl - d / 1.2);
-                    MaxR = Math.Max(MaxR, TerraMath.JsHypot(f.X - X, f.Z - Z)); MinDep = Math.Min(MinDep, LandShape.WATER - f.Y); MinFloor = Math.Min(MinFloor, f.Y - land.SampleY(f.X, f.Z));
+                    MaxR = Math.Max(MaxR, TerraMath.JsHypot(f.X - X, f.Z - Z)); MinDep = Math.Min(MinDep, LandShape.WATER - f.Y); MinFloor = Math.Min(MinFloor, f.Y - land.Below(f.X, f.Z));
                 }
             }
             Shown = true;

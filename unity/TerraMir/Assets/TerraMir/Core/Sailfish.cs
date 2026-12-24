@@ -58,7 +58,7 @@ namespace TerraMir.Core
             for (int k = 0; k < ND; k++) DropAt[k] = new double[4];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // slfSite()
         void Site()
@@ -186,7 +186,7 @@ namespace TerraMir.Core
                 }
                 else { Y1 = W0 - .045 + Dy + .008 * Math.Sin(tt * 2); P = .03 * Math.Sin(tt * 2); Rl = .06 * Math.Sin(tt * 1.3); }
                 if (St == Doing.Sail && SailK > .8 && (Wt -= d) <= 0) { Wt = .3; Splash(X1 - Math.Cos(hd) * .25, Z1 - Math.Sin(hd) * .25, false); }
-                MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X1 - X, Z1 - Z)); MinDep = Math.Min(MinDep, Y1 - land.SampleY(X1, Z1));
+                MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X1 - X, Z1 - Z)); MinDep = Math.Min(MinDep, Y1 - land.Below(X1, Z1));
                 if (St != Doing.Leap) MaxSail = Math.Max(MaxSail, Y1 + .17 * SailK * S - W0);
                 foreach (var r in R) r.T += d;
                 R.RemoveAll(r => !(r.T < (r.Big ? 1 : .7)));

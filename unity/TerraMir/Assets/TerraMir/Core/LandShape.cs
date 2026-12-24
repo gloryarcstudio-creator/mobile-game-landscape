@@ -237,6 +237,12 @@ namespace TerraMir.Core
             return SampleY(x, z);
         }
 
+        // Step U760: the height of the ground under a point of the picture. The drawn ground is moved sideways by up to a quarter of a cell (TerraMath.Wdx, Wdz); the scenes of the southern lands and a
+        // few others keep the places of their animals as they are drawn and asked for the height the ground has beside them, so that in the page they hang over slopes, sink into them or walk on the
+        // water. Underfoot is StandY and Below is SampleY there; before Glory's island (ArtRevision 455) both stay as in the page.
+        public double Underfoot(double x, double z) { if (ArtRevision >= 455) TerraMath.Unwarp(x, z, out x, out z); return StandY(x, z); }
+        public double Below(double x, double z) { if (ArtRevision >= 455) TerraMath.Unwarp(x, z, out x, out z); return SampleY(x, z); }
+
         // Where the drawn ground of a cell should go (setTarget in the prototype); the rules keep using Heights.
         public void SetTarget(int c, int level) => TgtY[c] = (float)LevelY(level);
 

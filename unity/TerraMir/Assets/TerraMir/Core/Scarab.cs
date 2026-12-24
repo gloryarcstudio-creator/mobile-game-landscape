@@ -133,14 +133,14 @@ namespace TerraMir.Core
                     if ((T -= d) <= 0)
                     {
                         double a = Rand() * 6.283;
-                        F = new[] { C[0] + Math.Cos(a) * 3, land.StandY(C[0], C[1]) + 1.2, C[1] + Math.Sin(a) * 3 }; U = 0; St = Doing.Fly; Grow = 0; Sink = 0; Route();
+                        F = new[] { C[0] + Math.Cos(a) * 3, land.Underfoot(C[0], C[1]) + 1.2, C[1] + Math.Sin(a) * 3 }; U = 0; St = Doing.Fly; Grow = 0; Sink = 0; Route();
                         Ax = Math.Cos(a) * .16; Az = Math.Sin(a) * .16; Bx = C[0] + Ax; Bz = C[1] + Az; H = a + Math.PI;
                     }
                 }
                 else if (St == Doing.Fly)
                 {
                     U = Math.Min(1, U + dd / 2.5);
-                    double e = U, tx = C[0] + Ax * 1.6, tz = C[1] + Az * 1.6, ty = land.StandY(tx, tz);
+                    double e = U, tx = C[0] + Ax * 1.6, tz = C[1] + Az * 1.6, ty = land.Underfoot(tx, tz);
                     X = F[0] + (tx - F[0]) * e; Z = F[2] + (tz - F[2]) * e; Y = F[1] + (ty - F[1]) * e + Math.Sin(Math.PI * e) * .3; H = Math.Atan2(tz - F[2], tx - F[0]); Pitch = 0;
                     if (e >= 1) { St = Doing.Make; T = 5; }
                 }
@@ -148,7 +148,7 @@ namespace TerraMir.Core
                 {
                     Grow = Math.Min(1, Grow + dd / 5);
                     double a = Tt * 1.3, r = R * Grow + .035 * S;
-                    X = Bx + Math.Cos(a) * r; Z = Bz + Math.Sin(a) * r; Y = land.StandY(X, Z); H = a + Math.PI; Pitch = -.2;
+                    X = Bx + Math.Cos(a) * r; Z = Bz + Math.Sin(a) * r; Y = land.Underfoot(X, Z); H = a + Math.PI; Pitch = -.2;
                     if ((T -= d) <= 0) { St = Doing.Roll; Balls++; Dn = 4 + Rand() * 2; }
                 }
                 else if (St == Doing.Roll || St == Doing.Dance)
@@ -161,7 +161,7 @@ namespace TerraMir.Core
                         {
                             double v = Math.Min(L, .1 * dd), ux = dx / L, uz = dz / L;
                             Bx += ux * v; Bz += uz * v; Ba += v / R; Br = Math.Atan2(uz, ux);
-                            X = Bx - ux * (R + .03 * S); Z = Bz - uz * (R + .03 * S); Y = land.StandY(X, Z); H = Math.Atan2(-uz, -ux); Pitch = -.75;
+                            X = Bx - ux * (R + .03 * S); Z = Bz - uz * (R + .03 * S); Y = land.Underfoot(X, Z); H = Math.Atan2(-uz, -ux); Pitch = -.75;
                             if ((Dn -= d) <= 0) { St = Doing.Dance; T = 2; Dances++; }
                             if (!Said && CamDist() < 16 && TerraMath.JsHypot(Bx - CamX(), Bz - CamZ()) < 6)
                             {
@@ -172,31 +172,31 @@ namespace TerraMir.Core
                     }
                     else
                     {
-                        X = Bx; Z = Bz; Y = land.StandY(Bx, Bz) + 2 * R * .94; H += dd * Math.PI; Pitch = 0;
+                        X = Bx; Z = Bz; Y = land.Underfoot(Bx, Bz) + 2 * R * .94; H += dd * Math.PI; Pitch = 0;
                         if ((T -= d) <= 0) { St = Doing.Roll; Dn = 4 + Rand() * 2; }
                     }
                 }
                 else if (St == Doing.Dig)
                 {
                     Sink = Math.Min(1, Sink + dd / 4);
-                    X = Bx + Math.Cos(Tt * 2) * .02; Z = Bz + Math.Sin(Tt * 2) * .02; Y = land.StandY(X, Z) + R * .5; Pitch = -.5;
+                    X = Bx + Math.Cos(Tt * 2) * .02; Z = Bz + Math.Sin(Tt * 2) * .02; Y = land.Underfoot(X, Z) + R * .5; Pitch = -.5;
                     if (Rand() < dd * 8 && D.Count < ND)
                     {
                         double a = Rand() * 6.283;
-                        var p = new Speck { X = Bx, Y = land.StandY(Bx, Bz) + .01, Z = Bz, Vx = Math.Cos(a) * .25 };
+                        var p = new Speck { X = Bx, Y = land.Underfoot(Bx, Bz) + .01, Z = Bz, Vx = Math.Cos(a) * .25 };
                         p.Vy = .4 + Rand() * .3; p.Vz = Math.Sin(a) * .25; D.Add(p);
                     }
                     if ((T -= d) <= 0) { St = Doing.Gone; T = 12 + Rand() * 8; Buried++; }
                 }
                 foreach (var p in D) { p.Age += dd; p.Vy -= 2.5 * dd; p.X += p.Vx * dd; p.Y += p.Vy * dd; p.Z += p.Vz * dd; }
-                D.RemoveAll(p => !(p.Age < 1 && p.Y > land.StandY(p.X, p.Z) - .01));
+                D.RemoveAll(p => !(p.Age < 1 && p.Y > land.Underfoot(p.X, p.Z) - .01));
             }
             Shown = true;
-            PatAt[0] = C[0]; PatAt[1] = land.StandY(C[0], C[1]) + .004; PatAt[2] = C[1]; PatAt[3] = kk * 1.2;
+            PatAt[0] = C[0]; PatAt[1] = land.Underfoot(C[0], C[1]) + .004; PatAt[2] = C[1]; PatAt[3] = kk * 1.2;
             BallShown = BodyShown = Wings = false;
             if (St != Doing.Gone)
             {
-                double sk = Sink, gy = land.StandY(Bx, Bz), br = R * Math.Max(.05, Grow);
+                double sk = Sink, gy = land.Underfoot(Bx, Bz), br = R * Math.Max(.05, Grow);
                 if (Grow > 0)
                 {
                     BallShown = true;

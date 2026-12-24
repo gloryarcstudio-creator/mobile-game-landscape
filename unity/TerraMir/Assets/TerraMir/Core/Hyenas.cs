@@ -248,7 +248,7 @@ namespace TerraMir.Core
             {
                 bool mv = o.St == Doing.Walk || o.St == Doing.Flee;
                 double sw = mv ? (o.St == Doing.Flee ? .6 : .4) * Math.Sin(o.Wph) : 0;
-                double gy = land.StandY(o.X, o.Z) + (o.St == Doing.Flee ? .02 * Math.Abs(Math.Sin(o.Wph)) : 0);
+                double gy = land.Underfoot(o.X, o.Z) + (o.St == Doing.Flee ? .02 * Math.Abs(Math.Sin(o.Wph)) : 0);
                 // compose(position, the quaternion about y by -h, (s, s, s))
                 double yy = Math.Sin(-o.H / 2), wq = Math.Cos(-o.H / 2), y2 = yy + yy, yy2 = yy * y2, wy = wq * y2;
                 Set(w, (1 - yy2) * s, 0, -wy * s, 0, s, 0, wy * s, 0, (1 - yy2) * s, o.X, gy, o.Z);

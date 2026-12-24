@@ -80,7 +80,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j) || akl.In(x, z)) return false;
             int c = land.Idx(i, j);
             if (land.Region[c] == 8 && land.Heights[c] >= 2) return false;
-            return LandShape.WATER - land.SampleY(x, z) > .6;
+            return LandShape.WATER - land.Below(x, z) > .6;
         }
 
         // ftnSite()
@@ -96,7 +96,7 @@ namespace TerraMir.Core
                     if (land.Region[c] != 8) continue;
                     Why[0]++;
                     double x = i + .5, z = j + .5;
-                    if (!Good(x, z) || land.StandY(x, z) < LandShape.WATER + .06) continue;
+                    if (!Good(x, z) || land.Underfoot(x, z) < LandShape.WATER + .06) continue;
                     Why[1]++;
                     int[] sh = null;
                     foreach (var ab in NB4)
@@ -131,7 +131,7 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; best = new[] { nx, nz, sp[0], sp[1] }; bestSh = sh; }
                 }
             if (best == null) { Init = false; return false; }
-            X = best[0]; Z = best[1]; Ny = land.StandY(best[0], best[1]); Sx = best[2]; Sz = best[3]; Nh = Math.Atan2(-(double)bestSh[1], -(double)bestSh[0]);   // -0 as in the prototype
+            X = best[0]; Z = best[1]; Ny = land.Underfoot(best[0], best[1]); Sx = best[2]; Sz = best[3]; Nh = Math.Atan2(-(double)bestSh[1], -(double)bestSh[0]);   // -0 as in the prototype
             Ly = LandShape.WATER + 2.4; St = Doing.Loop; T = 18 + Rand() * 10; Fish = 0; Feed = 0; Sp.Clear();
             B.Clear();
             B.Add(new Bird { X = X, Y = Ny + .02, Z = Z, H = Nh, Fly = false });

@@ -115,7 +115,7 @@ namespace TerraMir.Core
                     for (double b = -1.5; b <= 1.51; b += .25)
                     {
                         double px = x + a, pz = z + b, r = TerraMath.JsHypot(a, b);
-                        if (r < .5 || r > 1.6 || !srk.Good(px, pz) || Math.Abs(land.StandY(px, pz) - y0) > .25) continue;
+                        if (r < .5 || r > 1.6 || !srk.Good(px, pz) || Math.Abs(land.Underfoot(px, pz) - y0) > .25) continue;
                         pts.Add(new[] { px, pz });
                     }
                 if (pts.Count < 8) continue;
@@ -139,7 +139,7 @@ namespace TerraMir.Core
             if (!Init) return false;
             if (St != Doing.Perch) return false;
             var p = P[(int)Math.Floor(Rand() * P.Count)];
-            St = Doing.Down; U = 0; Drops++; Fr = new[] { B.X, B.Y, B.Z }; To = new[] { p[0], land.StandY(p[0], p[1]), p[1] };
+            St = Doing.Down; U = 0; Drops++; Fr = new[] { B.X, B.Y, B.Z }; To = new[] { p[0], land.Underfoot(p[0], p[1]), p[1] };
             return true;
         }
 
@@ -228,7 +228,7 @@ namespace TerraMir.Core
                     if (U >= 1) { St = Doing.Perch; B.X = Top[0]; B.Y = Top[1]; B.Z = Top[2]; T = Math.Max(T, 3); }
                 }
                 if (St == Doing.Climb || St == Doing.Tumble) MaxAlt = Math.Max(MaxAlt, B.Y - Top[1]);
-                if (St != Doing.Perch && St != Doing.Peck) MinUp = Math.Min(MinUp, B.Y - land.StandY(B.X, B.Z));
+                if (St != Doing.Perch && St != Doing.Peck) MinUp = Math.Min(MinUp, B.Y - land.Underfoot(B.X, B.Z));
             }
             bool fly = St != Doing.Perch && St != Doing.Peck;
             Compose(B.X, B.Y + .035 * S, B.Z, B.Roll, -B.H, B.Pitch, S); Array.Copy(m, BodyM, 16);

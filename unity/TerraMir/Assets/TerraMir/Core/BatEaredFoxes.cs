@@ -80,7 +80,7 @@ namespace TerraMir.Core
             {
                 var p = R[i];
                 A.Add(new Animal { I = i, X = p[0], Z = p[1], H = ory.H + (i != 0 ? -1 : 1) * .9, St = Doing.Lie, T = 0, U = 0, Tx = p[0], Tz = p[1], Hp = -.25, Hr = 0, Hy = 0, Wph = i * 1.7, Et = 1 + i,
-                    Drop = 1, Y = land.StandY(p[0], p[1]) });
+                    Drop = 1, Y = land.Underfoot(p[0], p[1]) });
             }
             Wt = 15 + Rand() * 10; Init = true;
         }
@@ -201,7 +201,7 @@ namespace TerraMir.Core
                     }
                     f.Hp += (thp - f.Hp) * Math.Min(1, d * 8); f.Hr += (thr - f.Hr) * Math.Min(1, d * 10); f.Hy += (thy - f.Hy) * Math.Min(1, d * 4); f.Drop += (drop - f.Drop) * Math.Min(1, d * 5);
                     if (f.St != Doing.Pounce) f.Hop = 0;
-                    f.Y = land.StandY(f.X, f.Z);
+                    f.Y = land.Underfoot(f.X, f.Z);
                 }
                 if (A.Count > 1)
                 {
@@ -222,7 +222,7 @@ namespace TerraMir.Core
             foreach (var f in A)
             {
                 bool moving = f.St == Doing.Trot || f.St == Doing.Walk || f.St == Doing.Back;
-                double sw = moving ? Math.Sin(f.Wph) * .6 : 0, by = (moving ? .008 * Math.Abs(Math.Sin(f.Wph)) : 0) + f.Hop - .062 * f.Drop, gy = land.StandY(f.X, f.Z);
+                double sw = moving ? Math.Sin(f.Wph) * .6 : 0, by = (moving ? .008 * Math.Abs(Math.Sin(f.Wph)) : 0) + f.Hop - .062 * f.Drop, gy = land.Underfoot(f.X, f.Z);
                 if (f.Drop < .05) MaxGap = Math.Max(MaxGap, Math.Abs(f.Y - gy));
                 var b = BodyAt[NFox]; b[0] = f.X; b[1] = f.Y + by * S; b[2] = f.Z; b[3] = -f.H; b[4] = f.St == Doing.Pounce ? .25 * Math.Cos(Math.PI * Math.Min(1, f.U / .4)) : 0; b[5] = 0; b[6] = S;
                 if (f.Drop < .6)

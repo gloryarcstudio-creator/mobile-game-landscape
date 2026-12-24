@@ -91,7 +91,7 @@ namespace TerraMir.Core
                     Why[1]++;
                     if (!Far(x, z)) continue;
                     Why[2]++;
-                    Hx = x; Hz = z; X = x; Z = z; Y = land.StandY(x, z); H = Math.Atan2(-pz * Math.Sign(k), -px * Math.Sign(k)); St = Doing.Eat; T = 3; Hid = 0; Hd = 0; Runs = zbr.Runs; Init = true; Key();
+                    Hx = x; Hz = z; X = x; Z = z; Y = land.Underfoot(x, z); H = Math.Atan2(-pz * Math.Sign(k), -px * Math.Sign(k)); St = Doing.Eat; T = 3; Hid = 0; Hd = 0; Runs = zbr.Runs; Init = true; Key();
                     return true;
                 }
             Init = false; Key();
@@ -163,7 +163,7 @@ namespace TerraMir.Core
                         if (!Said && near && Kk > .5) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
                     }
                 }
-                Y = land.StandY(X, Z); if (!srk.Good(X, Z)) Off++; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - Hx, Z - Hz));
+                Y = land.Underfoot(X, Z); if (!srk.Good(X, Z)) Off++; MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(X - Hx, Z - Hz));
             }
             double hid = Hid, headIn = St == Doing.Peek ? Math.Max(0, 1 - U) : hid, bob = St == Doing.Walk ? .003 * Math.Abs(Math.Sin(Wob)) : 0;
             Shown = true;

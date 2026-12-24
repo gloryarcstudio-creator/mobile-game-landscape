@@ -4153,6 +4153,8 @@ namespace TerraMir
         }
 
         // [x, y, z, turn about y, then about x, then about z, size] (YXZ), z mirrored: turned about y and x the other way, about z as it is
+        // step U760: a scene that finds its place by the cells of the shore stays with them; it is drawn as far aside as the ground of (x, z) is
+        Matrix4x4 Aside(double x, double z) => View.Land.ArtRevision >= 455 ? Matrix4x4.Translate(LandView.ToWorld(TerraMath.Wdx(x, z), 0, TerraMath.Wdz(x, z))) : Matrix4x4.identity;
         static Matrix4x4 YxzPose(double[] a) => Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.up)
             * Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)a[6]);
 
@@ -4179,13 +4181,13 @@ namespace TerraMir
             var jg = View.Jaguar;
             if (jg == null || jgrMesh == null || jgrHeadMesh == null || jgrTailMesh == null || jgrLegMesh == null || jgrDropMesh == null) return;
             jg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (!jg.Shown) return;
-            Draws.One(jgrMesh, ArmPose(jg.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Draws.One(jgrHeadMesh, YxzPose(jg.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            Draws.One(jgrTailMesh, ArmPose(jg.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < 4; k++) jgrLM[k] = ArmPose(jg.LegAt[k]);
+            if (!jg.Shown) return; var aside = Aside(jg.X, jg.Z);
+            Draws.One(jgrMesh, aside * ArmPose(jg.BodyAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(jgrHeadMesh, aside * YxzPose(jg.HeadAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(jgrTailMesh, aside * ArmPose(jg.TailAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < 4; k++) jgrLM[k] = aside * ArmPose(jg.LegAt[k]);
             Draws.Instanced(jgrLegMesh, 0, mat, jgrLM, 4, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < jg.NDrop; k++) jgrDM[k] = ArmPose(jg.DropAt[k]);
+            for (int k = 0; k < jg.NDrop; k++) jgrDM[k] = aside * ArmPose(jg.DropAt[k]);
             if (jg.NDrop > 0) Draws.Instanced(jgrDropMesh, 0, mat, jgrDM, jg.NDrop, null, ShadowCastingMode.Off, true);
         }
 
@@ -7708,15 +7710,15 @@ namespace TerraMir
             if (ps == null || pskBirdMesh == null || pskFoamMesh == null || pskWaterMesh == null) return;
             ps.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!ps.Shown) return;
-            for (int k = 0; k < ps.NBird; k++) pskBM[k] = YzxTRS(ps.BirdAt[k]);
+            for (int k = 0; k < ps.NBird; k++) pskBM[k] = Aside(ps.BirdAt[k][0], ps.BirdAt[k][2]) * YzxTRS(ps.BirdAt[k]);
             if (ps.NBird > 0) Draws.Instanced(pskBirdMesh, 0, mat, pskBM, ps.NBird, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < ps.NFoam; k++)
             {
                 var f = ps.FoamAt[k];
-                pskFM[k] = Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)f[4], (float)f[5], (float)f[6]));
+                pskFM[k] = Aside(f[0], f[2]) * Matrix4x4.TRS(LandView.ToWorld(f[0], f[1], f[2]), Quaternion.AngleAxis(-(float)f[3] * Mathf.Rad2Deg, Vector3.up), new Vector3((float)f[4], (float)f[5], (float)f[6]));
             }
             if (ps.NFoam > 0) Draws.Instanced(pskFoamMesh, 0, mat, pskFM, ps.NFoam, null, ShadowCastingMode.Off, true);
-            for (int k = 0; k < ps.NWater; k++) pskWM[k] = ThreeM(ps.WaterM[k]);
+            for (int k = 0; k < ps.NWater; k++) pskWM[k] = Aside(ps.WaterM[k][12], ps.WaterM[k][14]) * ThreeM(ps.WaterM[k]);
             if (ps.NWater > 0) Draws.Instanced(pskWaterMesh, 0, pskWaterMat != null ? pskWaterMat : mat, pskWM, ps.NWater, null, ShadowCastingMode.Off, false);
         }
 

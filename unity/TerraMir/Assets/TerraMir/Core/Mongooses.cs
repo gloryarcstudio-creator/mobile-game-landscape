@@ -113,12 +113,12 @@ namespace TerraMir.Core
                     if (sc > bs) { bs = sc; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет места для мангустов»
-            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; Y = land.StandY(X, Z); H = TerraMath.Hash(X * 1.3, Z * 2.1) * 6.283;
+            X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))]; Y = land.Underfoot(X, Z); H = TerraMath.Hash(X * 1.3, Z * 2.1) * 6.283;
             A = new List<Mongoose>();
             for (int i = 0; i < N; i++)
                 A.Add(new Mongoose { I = i, St = i == 0 ? Doing.Guard : Doing.Forage, X = X, Y = Y, Z = Z, H = i * 1.05, P = 0, Tx = X, Tz = Z, T = Rand() * 2, Hole = i % 3 });
             foreach (var m in A)
-                if (m.I > 0) { To(m); m.X = m.Tx; m.Z = m.Tz; m.Y = land.StandY(m.X, m.Z); m.St = Doing.Dig; m.T = 1 + Rand() * 2; }
+                if (m.I > 0) { To(m); m.X = m.Tx; m.Z = m.Tz; m.Y = land.Underfoot(m.X, m.Z); m.St = Doing.Dig; m.T = 1 + Rand() * 2; }
             St = Phase.Forage; T = 18; Init = true;
         }
 
@@ -196,7 +196,7 @@ namespace TerraMir.Core
                         double dx = m.Tx - m.X, dz = m.Tz - m.Z, L = TerraMath.JsHypot(dx, dz), v = .7 * d;
                         m.H = Math.Atan2(dz, dx); m.P = 0;
                         if (L <= v) { m.X = m.Tx; m.Z = m.Tz; m.St = Doing.Dig; m.T = 1 + Rand() * 1.5; Digs++; } else { m.X += dx / L * v; m.Z += dz / L * v; }
-                        m.Y = land.StandY(m.X, m.Z) + .012 * Math.Abs(Math.Sin(tt * 18 + m.I));
+                        m.Y = land.Underfoot(m.X, m.Z) + .012 * Math.Abs(Math.Sin(tt * 18 + m.I));
                     }
                     else if (m.St == Doing.Run)
                     {
@@ -204,17 +204,17 @@ namespace TerraMir.Core
                         {
                             m.P = 0; m.Y = Math.Max(Y, m.Y - 1.6 * d); var hh = HoleAt(m);
                             m.X += (hh[0] - m.X) * Math.Min(1, d * 4); m.Z += (hh[1] - m.Z) * Math.Min(1, d * 4); m.H = hh[2] + 3.14;
-                            if (m.Y <= Y + .05) m.Y = land.StandY(m.X, m.Z);
+                            if (m.Y <= Y + .05) m.Y = land.Underfoot(m.X, m.Z);
                             continue;
                         }
                         double dx = m.Tx - m.X, dz = m.Tz - m.Z, L = TerraMath.JsHypot(dx, dz), v = 1.6 * d;
                         m.H = Math.Atan2(dz, dx); m.P = -.05;
                         if (L <= v) { m.X = m.Tx; m.Z = m.Tz; m.St = Doing.In; } else { m.X += dx / L * v; m.Z += dz / L * v; }
-                        m.Y = land.StandY(m.X, m.Z) + .02 * Math.Abs(Math.Sin(tt * 24 + m.I));
+                        m.Y = land.Underfoot(m.X, m.Z) + .02 * Math.Abs(Math.Sin(tt * 24 + m.I));
                     }
                     else if (m.St == Doing.In)
                     {
-                        if (St == Phase.Emerge && (m.Dl -= d) <= 0) { var hh = HoleAt(m); m.X = hh[0]; m.Z = hh[1]; m.Y = land.StandY(m.X, m.Z); m.H = hh[2]; m.St = Doing.Peek; m.T = .6; }
+                        if (St == Phase.Emerge && (m.Dl -= d) <= 0) { var hh = HoleAt(m); m.X = hh[0]; m.Z = hh[1]; m.Y = land.Underfoot(m.X, m.Z); m.H = hh[2]; m.St = Doing.Peek; m.T = .6; }
                     }
                     else if (m.St == Doing.Peek)
                     {
@@ -234,7 +234,7 @@ namespace TerraMir.Core
                     if (m.St != Doing.In)
                     {
                         MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(m.X - X, m.Z - Z));
-                        MaxGap = Math.Max(MaxGap, m.St == Doing.Guard || m.St == Doing.Climb || m.St == Doing.Run && m.I == 0 ? 0 : Math.Abs(m.Y - land.StandY(m.X, m.Z)));
+                        MaxGap = Math.Max(MaxGap, m.St == Doing.Guard || m.St == Doing.Climb || m.St == Doing.Run && m.I == 0 ? 0 : Math.Abs(m.Y - land.Underfoot(m.X, m.Z)));
                     }
                 }
             }

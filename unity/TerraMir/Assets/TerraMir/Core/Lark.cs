@@ -69,7 +69,7 @@ namespace TerraMir.Core
             if (L.Count == 0) return false;
             int cc = L[(int)Math.Floor(Rand() * L.Count)];
             double x = cc % land.W + .5, z = cc / land.W + .5;
-            On = true; St = "up"; C = cc; U = 0; Gx = x; Gz = z; Gy = land.StandY(x, z); X = x; Z = z; Y = land.StandY(x, z);
+            On = true; St = "up"; C = cc; U = 0; Gx = x; Gz = z; Gy = land.Underfoot(x, z); X = x; Z = z; Y = land.Underfoot(x, z);
             A = Rand() * 6.28; Top = 2.6 + Rand() * .8; Sing = 0;
             Flights++;
             return true;

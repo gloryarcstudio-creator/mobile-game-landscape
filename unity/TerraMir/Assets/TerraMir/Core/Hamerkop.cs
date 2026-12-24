@@ -109,7 +109,7 @@ namespace TerraMir.Core
                         if (r < .6 || r > 4.5) continue;
                         int gi = (int)Math.Floor(x), gj = (int)Math.Floor(z);
                         if (!land.Inb(gi, gj)) continue;
-                        double dp = LandShape.WATER - land.SampleY(x, z);
+                        double dp = LandShape.WATER - land.Below(x, z);
                         bool wet = r >= 1 && dp >= .02 && dp <= .09 && land.BridgeAt[land.Idx(gi, gj)] == 0;
                         if (wet) foreach (var p in A) if (!(TerraMath.JsHypot(x - p[0], z - p[1]) >= p[2])) { wet = false; break; }
                         if (wet) Wp.Add(new[] { x, z });
@@ -150,7 +150,7 @@ namespace TerraMir.Core
             Nest = new[] { tp[0] + Math.Cos(bh) * .5 * bt[2], tp[1] - .62 * bt[2], tp[2] + Math.Sin(bh) * .5 * bt[2], bh };
             Sticks = 6;
             var w = W[(int)Math.Floor(TerraMath.Hash(bc, 2.2) * W.Count)];
-            B.X = w[0]; B.Y = land.SampleY(w[0], w[1]); B.Z = w[1]; B.H = bh + Math.PI; B.Pitch = 0; B.Fl = 0;
+            B.X = w[0]; B.Y = land.Below(w[0], w[1]); B.Z = w[1]; B.H = bh + Math.PI; B.Pitch = 0; B.Fl = 0;
             St = Doing.Wade; T = 6 + Rand() * 4; Tw = null; Stick = false; Init = true;
             return true;
         }
@@ -185,7 +185,7 @@ namespace TerraMir.Core
                 if (dd < bd) { bd = dd; s = p; }
             }
             Trips++;
-            Fly(new[] { s[0], land.StandY(s[0], s[1]), s[1] }, Next.Pick);
+            Fly(new[] { s[0], land.Underfoot(s[0], s[1]), s[1] }, Next.Pick);
             return true;
         }
 
@@ -204,7 +204,7 @@ namespace TerraMir.Core
             double dd = TerraMath.JsHypot(p[0] - B.X, p[1] - B.Z); int n = (int)Math.Ceiling(dd / .08);
             for (int q = 1; q < n; q++)
             {
-                double x = B.X + (p[0] - B.X) * q / n, z = B.Z + (p[1] - B.Z) * q / n, dp = LandShape.WATER - land.SampleY(x, z);
+                double x = B.X + (p[0] - B.X) * q / n, z = B.Z + (p[1] - B.Z) * q / n, dp = LandShape.WATER - land.Below(x, z);
                 if (dp > .09 || dp < -.02) return false;
             }
             return true;
@@ -252,7 +252,7 @@ namespace TerraMir.Core
                             if (Tw.Stab) pt = Tw.U > .9 ? .35 * Math.Min(1, (1.4 - Tw.U) / .25) : Tw.U > .5 ? .9 : .2;
                         }
                     }
-                    B.Y = land.SampleY(B.X, B.Z); MaxDepth = Math.Max(MaxDepth, LandShape.WATER - B.Y);
+                    B.Y = land.Below(B.X, B.Z); MaxDepth = Math.Max(MaxDepth, LandShape.WATER - B.Y);
                 }
                 else if (St == Doing.Fly)
                 {
@@ -260,7 +260,7 @@ namespace TerraMir.Core
                     double f = Math.Min(1, U / Dur);
                     B.X = Fr[0] + (To[0] - Fr[0]) * f; B.Z = Fr[2] + (To[2] - Fr[2]) * f; B.Y = Fr[1] + (To[1] - Fr[1]) * f + Arc * Math.Sin(Math.PI * f);
                     if (TerraMath.JsHypot(To[0] - Fr[0], To[2] - Fr[2]) > .05) Turn(Math.Atan2(To[2] - Fr[2], To[0] - Fr[0]), 6, d);
-                    fl = true; MaxAlt = Math.Max(MaxAlt, B.Y - Math.Max(LandShape.WATER, land.SampleY(B.X, B.Z)));
+                    fl = true; MaxAlt = Math.Max(MaxAlt, B.Y - Math.Max(LandShape.WATER, land.Below(B.X, B.Z)));
                     if (f >= 1)
                     {
                         U = 0;
@@ -290,7 +290,7 @@ namespace TerraMir.Core
                     if (U >= 1.6)
                     {
                         var w = W[(int)Math.Floor(Rand() * W.Count)];
-                        Fly(new[] { w[0], land.SampleY(w[0], w[1]), w[1] }, Next.Wade);
+                        Fly(new[] { w[0], land.Below(w[0], w[1]), w[1] }, Next.Wade);
                     }
                 }
                 B.Pitch += (pt - B.Pitch) * Math.Min(1, d * 8); B.Wing = fl; if (fl) B.Fl += d * 7;

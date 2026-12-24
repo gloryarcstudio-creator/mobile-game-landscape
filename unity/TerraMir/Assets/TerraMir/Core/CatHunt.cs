@@ -294,7 +294,8 @@ namespace TerraMir.Core
             {
                 var b = BirdPose(k, T, t);
                 if (b[6] < .01) continue;
-                BirdAt.Add(new[] { b[0], b[1], b[2], b[3], b[4], BIRD_S * b[6], b[5] });
+                bool drawn = land.ArtRevision >= 455;      // step U760: the sparrows sit on the drawn ground as the cat does
+                BirdAt.Add(new[] { b[0] + (drawn ? TerraMath.Wdx(b[0], b[2]) : 0), b[1], b[2] + (drawn ? TerraMath.Wdz(b[0], b[2]) : 0), b[3], b[4], BIRD_S * b[6], b[5] });
             }
             bool near = NearCam(C) && CamDist() < 36 && !ReducedMotion;
             double ts = T0[5] - .15;

@@ -111,14 +111,14 @@ namespace TerraMir.Core
                 foreach (var p in F) if (TerraMath.JsHypot(p[0] - tr[0], p[1] - tr[1]) < 2) { near = true; break; }
                 if (near) continue;
                 Why[1]++;
-                double y0 = land.StandY(tr[0], tr[1]);
+                double y0 = land.Underfoot(tr[0], tr[1]);
                 var Pc = new List<double[]>();
                 for (double a = -1.25; a <= 1.26; a += .25)
                     for (double b = -1.25; b <= 1.26; b += .25)
                     {
                         double x = tr[0] + a, z = tr[1] + b, r = TerraMath.JsHypot(a, b);
                         if (r < .45 || r > 1.3 || !ftn.Good(x, z)) continue;
-                        double y = land.StandY(x, z);
+                        double y = land.Underfoot(x, z);
                         if (y < LandShape.WATER + .06 || Math.Abs(y - y0) > .15) continue;
                         Pc.Add(new[] { x, z });
                     }
@@ -134,7 +134,7 @@ namespace TerraMir.Core
             for (int q = 0; q < N; q++)
             {
                 var p = P[(q * 5) % P.Count];
-                A.Add(new Pigeon { Q = q, X = p[0], Y = land.StandY(p[0], p[1]), Z = p[1], H = q * 2.1, St = Doing.Peck, T = 1 + q, Tx = p[0], Tz = p[1] });
+                A.Add(new Pigeon { Q = q, X = p[0], Y = land.Underfoot(p[0], p[1]), Z = p[1], H = q * 2.1, St = Doing.Peck, T = 1 + q, Tx = p[0], Tz = p[1] });
             }
             Init = true;
             return true;
@@ -242,7 +242,7 @@ namespace TerraMir.Core
                         dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh)); o.H += dh * Math.Min(1, d * 6); o.Nod += d * 14;
                         if (L <= v) { o.X = o.Tx; o.Z = o.Tz; o.St = Doing.Peck; o.T = 1 + Rand() * 2; }
                         else { o.X += dx / L * v; o.Z += dz / L * v; }
-                        o.Y = land.StandY(o.X, o.Z);
+                        o.Y = land.Underfoot(o.X, o.Z);
                         if (!ftn.Good(o.X, o.Z)) Off++;
                         MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(o.X - X, o.Z - Z));
                     }
@@ -257,11 +257,11 @@ namespace TerraMir.Core
                         o.Y = o.Fr[1] + (o.To[1] - o.Fr[1]) * (fly ? Math.Sin(e * Math.PI / 2) : e) + (!fly ? .15 * Math.Sin(Math.PI * o.U) : 0);
                         if (TerraMath.JsHypot(o.X - px, o.Z - pz) > 1e-4) o.H = Math.Atan2(o.Z - pz, o.X - px);
                         o.Fl += d * (fly ? 30 : 6);
-                        MinUp = Math.Min(MinUp, o.Y - land.StandY(o.X, o.Z));
+                        MinUp = Math.Min(MinUp, o.Y - land.Underfoot(o.X, o.Z));
                         if (o.U >= 1)
                         {
                             if (fly) { o.St = Doing.Perch; o.H = Math.Atan2(o.Z - Z, o.X - X); }
-                            else { o.St = Doing.Peck; o.T = 1 + Rand() * 2; o.Y = land.StandY(o.X, o.Z); Downs++; }
+                            else { o.St = Doing.Peck; o.T = 1 + Rand() * 2; o.Y = land.Underfoot(o.X, o.Z); Downs++; }
                         }
                     }
                     else if (o.St == Doing.Perch)
@@ -273,7 +273,7 @@ namespace TerraMir.Core
                         if ((o.Dl -= d) <= 0)
                         {
                             var p = Free(o, true) ?? P[o.Q];
-                            o.Tx = p[0]; o.Tz = p[1]; o.Fr = new[] { o.X, o.Y, o.Z }; o.To = new[] { p[0], land.StandY(p[0], p[1]), p[1] };
+                            o.Tx = p[0]; o.Tz = p[1]; o.Fr = new[] { o.X, o.Y, o.Z }; o.To = new[] { p[0], land.Underfoot(p[0], p[1]), p[1] };
                             o.St = Doing.Glide; o.U = 0; o.Dl = 0;
                         }
                     }

@@ -67,7 +67,7 @@ namespace TerraMir.Core
         public bool Wet(double x, double z)
         {
             if (!In(x, z)) return false;
-            double dp = LandShape.WATER - land.SampleY(x, z);
+            double dp = LandShape.WATER - land.Below(x, z);
             return dp >= .02 && dp <= .25;
         }
 
@@ -92,7 +92,7 @@ namespace TerraMir.Core
                 {
                     double x = c % w + .125 + .25 * (sb % 4), z = c / w + .125 + .25 * (sb / 4);
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .03 || dp > .2) continue;
                     Why[2]++;
                     if (jcn.Init && TerraMath.JsHypot(x - jcn.X, z - jcn.Z) < 1.8 || ele.Init && TerraMath.JsHypot(x - ele.Sp[0], z - ele.Sp[1]) < 2 || bgm.Init && TerraMath.JsHypot(x - bgm.X, z - bgm.Z) < 1.6) continue;
@@ -194,7 +194,7 @@ namespace TerraMir.Core
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Px - X, Pz - Z));
             }
             Shown = true;
-            double gy = land.SampleY(Px, Pz), bob = St == Doing.Wade ? .006 * Math.Sin(Tt * 8) : 0, um = Um, nk = Neck;
+            double gy = land.Below(Px, Pz), bob = St == Doing.Wade ? .006 * Math.Sin(Tt * 8) : 0, um = Um, nk = Neck;
             BodyAt[0] = Px; BodyAt[1] = gy + bob; BodyAt[2] = Pz; BodyAt[3] = 0; BodyAt[4] = -H; BodyAt[5] = -.25 * um; BodyAt[6] = S;
             HeadZ = nk > 0 ? -1.3 * nk - 1.0 * um : -nk * .9;
             FishShown = Fish > 0; FishS = Fish;

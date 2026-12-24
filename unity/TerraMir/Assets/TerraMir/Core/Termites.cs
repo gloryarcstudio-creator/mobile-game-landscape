@@ -122,7 +122,7 @@ namespace TerraMir.Core
                         if (o.St == Doing.Low)
                         {
                             o.Lt -= d; o.R += (o.Rr - o.R) * Math.Min(1, d * 1.5);
-                            double gy = land.StandY(cx + Math.Cos(o.A) * o.R, cz + Math.Sin(o.A) * o.R);
+                            double gy = land.Underfoot(cx + Math.Cos(o.A) * o.R, cz + Math.Sin(o.A) * o.R);
                             o.X = cx + Math.Cos(o.A) * o.R; o.Z = cz + Math.Sin(o.A) * o.R;
                             o.Y += (gy + o.Ly + .05 * Math.Sin(o.Ph * .2) - o.Y) * Math.Min(1, d * 3);
                             if (o.Lt <= 0) o.St = Doing.Rise;

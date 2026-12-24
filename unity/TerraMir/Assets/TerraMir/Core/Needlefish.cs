@@ -92,7 +92,7 @@ namespace TerraMir.Core
                         for (int q = 0; q < 24 && ok; q++)
                         {
                             double a = q * .2618, x = cx + Math.Cos(a) * r, z = cz + Math.Sin(a) * r;
-                            if (!shark.In(x, z) || LandShape.WATER - land.SampleY(x, z) < .22) ok = false;
+                            if (!shark.In(x, z) || LandShape.WATER - land.Below(x, z) < .22) ok = false;
                         }
                         if (!ok) continue;
                         Y3[1]++;
@@ -135,7 +135,7 @@ namespace TerraMir.Core
                 for (double r = .2; r <= 2.05 && ok; r += .2)
                 {
                     double x = f.X + Math.Cos(a) * r, z = f.Z + Math.Sin(a) * r;
-                    if (!shark.In(x, z) || LandShape.WATER - land.SampleY(x, z) < .15) ok = false;
+                    if (!shark.In(x, z) || LandShape.WATER - land.Below(x, z) < .15) ok = false;
                 }
                 if (ok) { h = a; has = true; break; }
             }

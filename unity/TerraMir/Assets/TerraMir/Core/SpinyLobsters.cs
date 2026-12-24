@@ -128,7 +128,7 @@ namespace TerraMir.Core
                 foreach (var rr in RS)
                 {
                     double x = c.X + Math.Cos(a) * rr, z = c.Z + Math.Sin(a) * rr;
-                    if (!shark.In(x, z) || LandShape.WATER - land.SampleY(x, z) < .18) continue;
+                    if (!shark.In(x, z) || LandShape.WATER - land.Below(x, z) < .18) continue;
                     bool close = false;
                     foreach (var p in res) if (TerraMath.JsHypot(p[0] - x, p[1] - z) < .13) { close = true; break; }
                     if (close) continue;
@@ -192,7 +192,7 @@ namespace TerraMir.Core
             for (int i = 0; i < b0.Count; i++)
             {
                 var p = b0[i];
-                L.Add(new Lobster { I = i, X = p[0], Y = land.SampleY(p[0], p[1]), Z = p[1], H = p[2], Pitch = 0, S = 0, St = Doing.Rest, Pts = null, Len = 0, St0 = 0, Q = i, Wv = i * 1.3, Leg = 0 });
+                L.Add(new Lobster { I = i, X = p[0], Y = land.Below(p[0], p[1]), Z = p[1], H = p[2], Pitch = 0, S = 0, St = Doing.Rest, Pts = null, Len = 0, St0 = 0, Q = i, Wv = i * 1.3, Leg = 0 });
             }
             Init = true;
             return true;
@@ -328,9 +328,9 @@ namespace TerraMir.Core
                 }
                 foreach (var o in L)
                 {
-                    double g = land.SampleY(o.X, o.Z), ux = Math.Cos(o.H), uz = Math.Sin(o.H);
+                    double g = land.Below(o.X, o.Z), ux = Math.Cos(o.H), uz = Math.Sin(o.H);
                     o.Y = g + .016 * SIZE + (o.St == Doing.Line || o.St == Doing.Join || o.St == Doing.Out ? .0015 * SIZE * Math.Abs(Math.Sin(o.Leg)) : 0);
-                    o.Pitch += (Math.Atan2(land.SampleY(o.X + ux * .1, o.Z + uz * .1) - land.SampleY(o.X - ux * .1, o.Z - uz * .1), .2) - o.Pitch) * Math.Min(1, d * 4);
+                    o.Pitch += (Math.Atan2(land.Below(o.X + ux * .1, o.Z + uz * .1) - land.Below(o.X - ux * .1, o.Z - uz * .1), .2) - o.Pitch) * Math.Min(1, d * 4);
                     double up = o.Y - g;
                     MaxUp = Math.Max(MaxUp, up); MinUp = Math.Min(MinUp, up); MinWet = Math.Min(MinWet, LandShape.WATER - o.Y);
                 }

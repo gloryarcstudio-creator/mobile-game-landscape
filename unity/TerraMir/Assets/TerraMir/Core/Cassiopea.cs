@@ -69,7 +69,7 @@ namespace TerraMir.Core
         public bool Free(double x, double z, double r)
         {
             if (!shark.In(x, z)) return false;
-            double dp = LandShape.WATER - land.SampleY(x, z);
+            double dp = LandShape.WATER - land.Below(x, z);
             if (dp < .22 || dp > .9) return false;
             if (prf != null) foreach (var p in prf.C) if (TerraMath.JsHypot(p.X - x, p.Z - z) < r) return false;
             return true;
@@ -121,7 +121,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     if (!Free(x, z, .2)) continue;
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .28 || dp > .8) continue;
                     Why[2]++;
                     if (!Far(x, z)) continue;
@@ -137,7 +137,7 @@ namespace TerraMir.Core
                 }
             J = new List<Jelly>();
             if (!found) { Init = false; return; }   // «Нет места для медуз»
-            X = bx; Z = bz; Dep = LandShape.WATER - land.SampleY(bx, bz);
+            X = bx; Z = bz; Dep = LandShape.WATER - land.Below(bx, bz);
             for (int q = 0; q < 40 && J.Count < NJ; q++)
             {
                 double a = q * 2.39996, r = .04 + .36 * Math.Sqrt((q + .5) / 40), jx = bx + Math.Cos(a) * r, jz = bz + Math.Sin(a) * r;
@@ -220,7 +220,7 @@ namespace TerraMir.Core
             foreach (var o in J)
             {
                 if (n >= NJ) break;
-                double fy = land.SampleY(o.X, o.Z); bool sw = o.St != Doing.Rest;
+                double fy = land.Below(o.X, o.Z); bool sw = o.St != Doing.Rest;
                 double p = mo * Math.Sin((Tt * (sw ? 2.4 : 1.1) + o.Ph) * 6.283), s = S * o.Sc;
                 Compose(BellM[n], o.X, fy + o.Lift, o.Z, o.Flip, -o.H, s * (1 + .1 * p), s * (1 - .18 * p), s * (1 + .1 * p));
                 Compose(ArmM[n], o.X, fy + o.Lift, o.Z, o.Flip, -o.H + .25 * mo * Math.Sin(Tt * .4 + o.Ph * 6), s * (1 - .05 * p), s * (1 + .1 * p), s * (1 - .05 * p));

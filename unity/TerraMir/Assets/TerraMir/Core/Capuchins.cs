@@ -186,7 +186,7 @@ namespace TerraMir.Core
             if (q == null || q.St != "sit" || Gnd >= 0) return false;
             var b = Base(q.Tree, Anv[0], Anv[1]);
             if (TerraMath.JsHypot(b[0] - Anv[0], b[1] - Anv[1]) > 3.5 || !Line(b[0], b[1], Anv[0], Anv[1], q.Tree)) return false;
-            q.St = "down"; q.T = 0; q.Fy = q.Y; q.Bx = b[0]; q.Bz = b[1]; q.Ty = land.StandY(b[0], b[1]); q.Ry = Math.Atan2(q.X - b[0], q.Z - b[1]); Gnd = q.N; Downs++;
+            q.St = "down"; q.T = 0; q.Fy = q.Y; q.Bx = b[0]; q.Bz = b[1]; q.Ty = land.Underfoot(b[0], b[1]); q.Ry = Math.Atan2(q.X - b[0], q.Z - b[1]); Gnd = q.N; Downs++;
             return true;
         }
 
@@ -263,17 +263,17 @@ namespace TerraMir.Core
                 else if (q.St == "walk" || q.St == "back")
                 {
                     double k = Math.Min(1, q.T / q.Dur);
-                    q.X = q.Fx + (q.Tx - q.Fx) * k; q.Z = q.Fz + (q.Tz - q.Fz) * k; q.Y = land.StandY(q.X, q.Z);
+                    q.X = q.Fx + (q.Tx - q.Fx) * k; q.Z = q.Fz + (q.Tz - q.Fz) * k; q.Y = land.Underfoot(q.X, q.Z);
                     pitch = .95; hp = -.8; arm = -.95 + Math.Sin(t * 10 + q.Ph) * .45 * m; sw = true; look = 0;
                     if (k >= 1)
                     {
                         if (q.St == "walk") { q.St = "crack"; q.T = 0; q.Nut = 0; q.Ry = Math.Atan2(ax - q.X, az - q.Z); }
-                        else { q.St = "up"; q.T = 0; q.Ty = land.StandY(q.X, q.Z); q.Ry = Math.Atan2(tcn.TopOf(q.Tree)[0] - q.X, tcn.TopOf(q.Tree)[2] - q.Z); }
+                        else { q.St = "up"; q.T = 0; q.Ty = land.Underfoot(q.X, q.Z); q.Ry = Math.Atan2(tcn.TopOf(q.Tree)[0] - q.X, tcn.TopOf(q.Tree)[2] - q.Z); }
                     }
                 }
                 else if (q.St == "crack")
                 {
-                    q.Y = land.StandY(q.X, q.Z);
+                    q.Y = land.Underfoot(q.X, q.Z);
                     double v = q.T - q.Nut * 3.4; look = 0; hp = .25;
                     if (v < .4) arm = -.6;
                     else if (v < 2.2)
@@ -292,7 +292,7 @@ namespace TerraMir.Core
                             for (int s2 = 0; s2 < 4; s2++)
                             {
                                 double a = Rand() * 6.283;
-                                Shells.Add(new Shell { X = ax, Y = land.StandY(ax, az) + .14, Z = az, Vx = Math.Sin(a) * .6, Vy = .9 + Rand() * .6, Vz = Math.Cos(a) * .6 });
+                                Shells.Add(new Shell { X = ax, Y = land.Underfoot(ax, az) + .14, Z = az, Vx = Math.Sin(a) * .6, Vy = .9 + Rand() * .6, Vz = Math.Cos(a) * .6 });
                             }
                             if (Shells.Count > SHELLS) Shells.RemoveRange(0, Shells.Count - SHELLS);
                             if (near && !Said) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
@@ -346,7 +346,7 @@ namespace TerraMir.Core
             A.RemoveAll(q => q.St == "gone");
             for (int i = 0; i < A.Count; i++) { if (Gnd == A[i].N) Gnd = i; A[i].N = i; }
             if (Gnd >= A.Count) Gnd = -1;
-            double ay = land.StandY(ax, az);
+            double ay = land.Underfoot(ax, az);
             AnvAt[0] = ax; AnvAt[1] = ay; AnvAt[2] = az; AnvAt[3] = .7; AnvAt[4] = K;
             NutOn = nutOn;
             if (nutOn) { NutAt[0] = ax; NutAt[1] = ay + .13; NutAt[2] = az; NutAt[3] = K; }
@@ -355,7 +355,7 @@ namespace TerraMir.Core
             foreach (var o in Shells)
             {
                 o.X += o.Vx * d; o.Z += o.Vz * d; o.Vy -= 4 * d; o.Y += o.Vy * d;
-                var r = ShellAt[ns++]; r[0] = o.X; r[1] = Math.Max(o.Y, land.StandY(o.X, o.Z) + .01); r[2] = o.Z; r[3] = o.T * 8; r[4] = o.T * 6; r[5] = 1.3 * K;
+                var r = ShellAt[ns++]; r[0] = o.X; r[1] = Math.Max(o.Y, land.Underfoot(o.X, o.Z) + .01); r[2] = o.Z; r[3] = o.T * 8; r[4] = o.T * 6; r[5] = 1.3 * K;
             }
             NShell = ns; NDrawn = A.Count; Shown = true;
         }

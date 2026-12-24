@@ -143,10 +143,10 @@ namespace TerraMir.Core
 
         void Draw(double dt, double t, double[] M, bool walks)
         {
-            var f = F; bool m = !Reduced; double[] fly = null;
+            var f = F; bool m = !Reduced; double[] fly = null, at = land.ArtRevision >= 455 ? Wl(Kx, Kz) : new[] { Kx, Kz };   // step U760: the bucket stands where the ground is drawn, as the resident does
             if (Flies)
             {
-                Fu += dt / .55; double e = Math.Min(1, Fu), by = land.StandY(Kx, Kz) + .075; fly = M4.Xyz(Fx + (Kx - Fx) * e, Fy + (by - Fy) * e + Math.Sin(Math.PI * e) * .22, Fz + (Kz - Fz) * e, Fr + e * 4, Fr + e * 7, 0, 1.6);
+                Fu += dt / .55; double e = Math.Min(1, Fu), by = land.StandY(Kx, Kz) + .075; fly = M4.Xyz(Fx + (at[0] - Fx) * e, Fy + (by - Fy) * e + Math.Sin(Math.PI * e) * .22, Fz + (at[1] - Fz) * e, Fr + e * 4, Fr + e * 7, 0, 1.6);
                 if (e >= 1)
                 {
                     Flies = false; fly = null; Catches++; if (Close) { Beep(950, .03, .012, "square", 700); Beep(760, .03, .01, "square", 600, .06); }
@@ -157,13 +157,13 @@ namespace TerraMir.Core
             // the page has a ball, a disc and a strip; here soft discs of that size
             var p = At(lamp, 0, -.052, 0); double ek = Math.Max(.35, EveNow), wl = WaterY(); bool over = Water(p[0], p[2]);
             Glow.On = Pool.On = true; Glow.X = Pool.X = Streak.X = p[0]; Glow.Y = p[1]; Glow.Z = Pool.Z = Streak.Z = p[2]; Ball = .085 + .02 * LampF + (m ? Math.Sin(t * 9) * .004 : 0); Glow.Size = Ball * 2 / .2867; Glow.Alpha = .3 * ek;
-            Pool.Y = (over ? wl : land.StandY(p[0], p[2])) + .012; Pool.Wide = Pool.Long = 2 * (.3 + .12 * LampF); Pool.Alpha = .12 * ek * (1 + .5 * LampF);
+            Pool.Y = (over ? wl : land.Underfoot(p[0], p[2])) + .012; Pool.Wide = Pool.Long = 2 * (.3 + .12 * LampF); Pool.Alpha = .12 * ek * (1 + .5 * LampF);
             Streak.On = over; if (over)
             {
                 double dx = CamPX() - p[0], dz = CamPZ() - p[2], l = Hyp(dx, dz); if (l == 0) l = 1; Streak.Ry = Math.Atan2(dx, dz); Streak.Wide = .07; Streak.Long = .4 + .2 * LampF; Streak.Alpha = .18 * ek * (m ? .85 + .15 * Math.Sin(t * 7) : 1);
                 Streak.X += dx / l * Streak.Long / 2; Streak.Z += dz / l * Streak.Long / 2; Streak.Y = wl + .014;   // from the lantern toward the camera
             }
-            Bucket.Add(Stands ? M4.Xyz(Kx, land.StandY(Kx, Kz), Kz, 0, A, 0) : M4.Mul(M, M4.T(.125, .03, .02), M4.RX(-f.RotX)));
+            Bucket.Add(Stands ? M4.Xyz(at[0], land.StandY(Kx, Kz), at[1], 0, A, 0) : M4.Mul(M, M4.T(.125, .03, .02), M4.RX(-f.RotX)));
             if (Hold || fly != null) Cray.Add(Hold ? M4.Mul(M, M4.T(.06, .27, .15), M4.RY(Math.PI / 2), M4.RZ(m ? Math.Sin(t * 12) * .25 : 0), M4.S(1.6, 1.6, 1.6)) : M4.S(0, 0, 0));
             if (fly != null) Cray.Add(fly);
         }

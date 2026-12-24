@@ -264,7 +264,7 @@ namespace TerraMir.Core
             double tgx = Lk != null ? Lk[0] : tg.X, tgz = Lk != null ? Lk[1] : tg.Z;
             double hy = Wrap(Math.Atan2(tgz - Z, tgx - X) - H); hy = Math.Max(-1.1, Math.Min(1.1, hy)); Hy += (hy - Hy) * Math.Min(1, d * 2);
             Shown = true;
-            BodyAt[0] = X; BodyAt[1] = land.StandY(X, Z); BodyAt[2] = Z; BodyAt[3] = -H; BodyAt[4] = 0; BodyAt[5] = 0; BodyAt[6] = S;
+            BodyAt[0] = X; BodyAt[1] = land.Underfoot(X, Z); BodyAt[2] = Z; BodyAt[3] = -H; BodyAt[4] = 0; BodyAt[5] = 0; BodyAt[6] = S;
             HeadY = -Hy; HeadZ = Lick > 0 ? -.45 : .05 + .25 * Jaw;
             JawZ = -.7 * Jaw - (Lick > 0 ? .15 * Math.Abs(Math.Sin(Tt * 8)) : 0);
             TailY = -(.25 * Math.Sin(Tt * .7) + Jerk * .5); TailZ = -.12 + .15 * Math.Max(0, Math.Sin(Tt * 5)) * (1 - Jerk);
@@ -273,7 +273,7 @@ namespace TerraMir.Core
             {
                 var c = Cubs[q]; bool run = c.St == Doing.Run || c.St == Doing.Go || c.St == Doing.Stalk || c.St == Doing.ToNap;
                 var u = CubAt[q];
-                u[0] = c.X; u[1] = land.StandY(c.X, c.Z) + c.Y - c.Lie * .12 * CS - c.Cr * .05 * CS; u[2] = c.Z; u[3] = -c.H; u[4] = c.Roll; u[5] = c.Pitch + 0 + c.Cr * -.15; u[6] = CS;
+                u[0] = c.X; u[1] = land.Underfoot(c.X, c.Z) + c.Y - c.Lie * .12 * CS - c.Cr * .05 * CS; u[2] = c.Z; u[3] = -c.H; u[4] = c.Roll; u[5] = c.Pitch + 0 + c.Cr * -.15; u[6] = CS;
                 CubWob[q] = c.Cr != 0 ? .12 * Math.Sin(Tt * 16) * c.Cr : 0;
                 double sw = run ? Math.Sin(c.Wph) * .6 : 0;
                 foreach (var L in LEGS) LegZ[nl++] = L[2] * sw + (L[0] > 0 ? -1 : 1) * 1.3 * c.Lie + (L[0] < 0 ? -.5 * c.Pitch : 0);

@@ -65,7 +65,7 @@ namespace TerraMir.Core
         // fbtSpots()
         void Spots()
         {
-            double c = Math.Cos(kkr.Ry), s = Math.Sin(kkr.Ry), gy = land.StandY(kkr.P[0], kkr.P[1]), px = kkr.P[0], pz = kkr.P[1];
+            double c = Math.Cos(kkr.Ry), s = Math.Sin(kkr.Ry), gy = land.Underfoot(kkr.P[0], kkr.P[1]), px = kkr.P[0], pz = kkr.P[1];
             void W(Spot o, double lx, double ly, double lz) { o.X = px + (lx * c + lz * s) * .91; o.Y = gy + ly * .91; o.Z = pz + (-lx * s + lz * c) * .91; }
             W(C, TOP[0], TOP[1], TOP[2]);
             NSpot = 0; var A = new double[FR.Length]; int na = 0;
@@ -157,7 +157,7 @@ namespace TerraMir.Core
                     x = p[0]; y = p[1]; z = p[2]; bl = p[3];
                     double ht = Math.Atan2(q[2] - q0[2], q[0] - q0[0]), hh = Math.Atan2(z - C.Z, x - C.X) + Math.PI, dh = hh - ht; dh = Math.Atan2(Math.Sin(dh), Math.Cos(dh));
                     h = ht + dh * bl; bank = -.45 * (1 - bl); open = 1 - bl; span = 1 - .6 * bl; fan = .85 * Math.Sin(Tt * 15);
-                    MinY = Math.Min(MinY, y - land.StandY(x, z)); MaxR = Math.Max(MaxR, TerraMath.JsHypot(x - C.X, z - C.Z));
+                    MinY = Math.Min(MinY, y - land.Underfoot(x, z)); MaxR = Math.Max(MaxR, TerraMath.JsHypot(x - C.X, z - C.Z));
                 }
                 else
                 {

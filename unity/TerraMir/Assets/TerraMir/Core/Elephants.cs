@@ -222,7 +222,7 @@ namespace TerraMir.Core
         // eleDraw(E, bi, K, walking, tusk)
         void Draw(Beast e, int bi, double kk, bool walking)
         {
-            double s = e.S * kk, y = land.StandY(e.X, e.Z) + (walking ? .01 * s * Math.Abs(Math.Sin(e.Wph)) : 0);
+            double s = e.S * kk, y = (land.ArtRevision >= 455 ? land.Underfoot(e.X + TerraMath.Wdx(e.X, e.Z) * .3, e.Z + TerraMath.Wdz(e.X, e.Z) * .3) : land.StandY(e.X, e.Z)) + (walking ? .01 * s * Math.Abs(Math.Sin(e.Wph)) : 0);
             double bx = e.X + TerraMath.Wdx(e.X, e.Z) * .3, bz = e.Z + TerraMath.Wdz(e.X, e.Z) * .3;
             var o = BodyAt[bi]; o[0] = bx; o[1] = y; o[2] = bz; o[3] = -e.H; o[4] = 0; o[5] = -e.Tilt; o[6] = s;
             EarFl[bi] = .2 + .35 * Math.Pow(.5 + .5 * Math.Sin(Tt * 2.1 + bi * 1.7), 3);

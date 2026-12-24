@@ -84,7 +84,7 @@ namespace TerraMir.Core
                     if (n >= 9 && n > bs) { bs = n; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return false; }
-            X = best[0]; Z = best[1]; Y = land.StandY(best[0], best[1]);
+            X = best[0]; Z = best[1]; Y = land.Underfoot(best[0], best[1]);
             P.Clear();
             foreach (var b in BR)
             {

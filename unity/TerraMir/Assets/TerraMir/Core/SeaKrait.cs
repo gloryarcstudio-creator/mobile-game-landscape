@@ -62,13 +62,13 @@ namespace TerraMir.Core
             if (!land.Inb(i, j) || akl.In(x, z)) return false;
             int c = land.Idx(i, j);
             if (land.Region[c] == 8 && land.Heights[c] >= 2) return false;
-            return LandShape.WATER - land.SampleY(x, z) > dmin;
+            return LandShape.WATER - land.Below(x, z) > dmin;
         }
 
         // plhRay(x, z, a): a way from the shore out to the sea
         public bool Ray(double x, double z, double a)
         {
-            if (!(land.SampleY(x + Math.Cos(a) * .6, z + Math.Sin(a) * .6) < LandShape.WATER - .02)) return false;
+            if (!(land.Below(x + Math.Cos(a) * .6, z + Math.Sin(a) * .6) < LandShape.WATER - .02)) return false;
             for (double r = 1; r <= 3.21; r += .37) if (!Wet(x + Math.Cos(a) * r, z + Math.Sin(a) * r, r >= 1.5 ? .6 : .05)) return false;
             return true;
         }
@@ -76,7 +76,7 @@ namespace TerraMir.Core
         // plhY(x, z): the krait's height there (on the ground, the rocks or the water)
         double Yat(double x, double z)
         {
-            double g = land.SampleY(x, z), d = TerraMath.JsHypot(x - X, z - Z), rk = d < .24 ? Y + .09 * (1 - (d / .24) * (d / .24)) : -9;
+            double g = land.Below(x, z), d = TerraMath.JsHypot(x - X, z - Z), rk = d < .24 ? Y + .09 * (1 - (d / .24) * (d / .24)) : -9;
             return Math.Max(Math.Max(g + .018, rk + .018), LandShape.WATER - .004);
         }
 
@@ -101,7 +101,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     double x = i + .5, z = j + .5;
                     if (!ftn.Good(x, z)) continue;   // lifeGround68(c, 8) with no object
-                    double y = land.StandY(x, z);
+                    double y = land.Underfoot(x, z);
                     if (y < LandShape.WATER + .03 || y > LandShape.WATER + .3) continue;
                     Why[1]++;
                     if (P.Any(p => TerraMath.JsHypot(x - p[0], z - p[1]) < p[2])) continue;
@@ -246,9 +246,9 @@ namespace TerraMir.Core
                 Tg = Math.Max(0, Tg - d);
                 if (Tr.Count > 0)
                 {
-                    for (int q = 0; q < N; q += 3) { var p = Seg(q); MinUp = Math.Min(MinUp, p[1] - land.SampleY(p[0], p[2])); }
+                    for (int q = 0; q < N; q += 3) { var p = Seg(q); MinUp = Math.Min(MinUp, p[1] - land.Below(p[0], p[2])); }
                     var h = Tr[Tr.Count - 1];
-                    if (land.SampleY(h[0], h[2]) > LandShape.WATER) LandMax = Math.Max(LandMax, TerraMath.JsHypot(h[0] - X, h[2] - Z));
+                    if (land.Below(h[0], h[2]) > LandShape.WATER) LandMax = Math.Max(LandMax, TerraMath.JsHypot(h[0] - X, h[2] - Z));
                 }
             }
             Shown = true;

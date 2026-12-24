@@ -63,7 +63,7 @@ namespace TerraMir.Core
             var c0 = krl.Lc; var L = new List<double[]>();
             for (int j = (int)Math.Floor(c0[1] - 11); j <= c0[1] + 11; j++)
                 for (int i = (int)Math.Floor(c0[0] - 11); i <= c0[0] + 11; i++)
-                    if (land.Inb(i, j) && land.SampleY(i + .5, j + .5) > LandShape.WATER) L.Add(new[] { i + .5, j + .5 });
+                    if (land.Inb(i, j) && land.Below(i + .5, j + .5) > LandShape.WATER) L.Add(new[] { i + .5, j + .5 });
             return L;
         }
 
@@ -81,7 +81,7 @@ namespace TerraMir.Core
                     Why[0]++;
                     if (!ftn.Sea(x, z)) continue;
                     Why[1]++;
-                    double dp = LandShape.WATER - land.SampleY(x, z);
+                    double dp = LandShape.WATER - land.Below(x, z);
                     if (dp < .9) continue;
                     Why[2]++;
                     double ml = 99; foreach (var p in LD) ml = Math.Min(ml, TerraMath.JsHypot(p[0] - x, p[1] - z));
@@ -93,7 +93,7 @@ namespace TerraMir.Core
                     for (int q = 0; q < 8 && ok; q++)
                     {
                         double t = q * .785, px = x + Math.Cos(t) * .9, pz = z + Math.Sin(t) * .9;
-                        if (!ftn.Sea(px, pz) || LandShape.WATER - land.SampleY(px, pz) < .7) ok = false;
+                        if (!ftn.Sea(px, pz) || LandShape.WATER - land.Below(px, pz) < .7) ok = false;
                     }
                     if (!ok) continue;
                     Why[5]++;
@@ -209,7 +209,7 @@ namespace TerraMir.Core
                     foreach (var p in S) if (p.Free) { p.L -= d / 1.6; p.X += p.Vx * d; p.Y = Math.Min(LandShape.WATER - .08, p.Y + p.Vy * d); p.Z += p.Vz * d; }
                     if (S.Count > 0 && S.All(p => p.Free && p.L <= 0)) { S = new List<Sardine>(); C.On = false; }
                 }
-                foreach (var f in F) { MinDep = Math.Min(MinDep, f.Y - land.SampleY(f.X, f.Z)); MaxTop = Math.Max(MaxTop, f.Y - LandShape.WATER); }
+                foreach (var f in F) { MinDep = Math.Min(MinDep, f.Y - land.Below(f.X, f.Z)); MaxTop = Math.Max(MaxTop, f.Y - LandShape.WATER); }
             }
             Shown = true;
             int n = 0;

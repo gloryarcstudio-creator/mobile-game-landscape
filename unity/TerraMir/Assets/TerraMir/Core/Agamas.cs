@@ -118,9 +118,9 @@ namespace TerraMir.Core
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!Good(x, z) || land.Heights[land.Idx(i, j)] != lv) return false;
-            double y = land.StandY(x, z), q = rr;
-            if (Math.Abs(land.StandY(x + q, z) - y) > .04 || Math.Abs(land.StandY(x - q, z) - y) > .04) return false;
-            if (Math.Abs(land.StandY(x, z + q) - y) > .04 || Math.Abs(land.StandY(x, z - q) - y) > .04) return false;
+            double y = land.Underfoot(x, z), q = rr;
+            if (Math.Abs(land.Underfoot(x + q, z) - y) > .04 || Math.Abs(land.Underfoot(x - q, z) - y) > .04) return false;
+            if (Math.Abs(land.Underfoot(x, z + q) - y) > .04 || Math.Abs(land.Underfoot(x, z - q) - y) > .04) return false;
             return true;
         }
 
@@ -161,7 +161,7 @@ namespace TerraMir.Core
             R.Clear();
             foreach (var e in RR)
             {
-                double yc = land.StandY(e[0], e[1]), y0 = yc - .04;
+                double yc = land.Underfoot(e[0], e[1]), y0 = yc - .04;
                 R.Add(new Rock { X = e[0], Z = e[1], R = e[2], Up = e[3], Y0 = y0, H = yc + e[3] - y0, Ry = TerraMath.Hash(e[0] * 3.3, e[1] * 1.1) * 6.283 });
             }
             Spots.Clear(); Spots.Add(new[] { R[1].X, R[1].Z }); Spots.Add(new[] { R[2].X, R[2].Z });
@@ -217,7 +217,7 @@ namespace TerraMir.Core
         // agmY(x, z): the rock top, its sloped side or the ground
         public double TopY(double x, double z)
         {
-            double y = land.StandY(x, z);
+            double y = land.Underfoot(x, z);
             foreach (var rk in R)
             {
                 double d = TerraMath.JsHypot(x - rk.X, z - rk.Z);
@@ -391,7 +391,7 @@ namespace TerraMir.Core
                 foreach (var o in L)
                     if (o.Vis > 0)
                     {
-                        MinAbove = Math.Min(MinAbove, TopY(o.X, o.Z) - land.StandY(o.X, o.Z) + .001);
+                        MinAbove = Math.Min(MinAbove, TopY(o.X, o.Z) - land.Underfoot(o.X, o.Z) + .001);
                         MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(o.X - X, o.Z - Z) * (o.Role == Role.R ? 0 : 1));
                     }
             }

@@ -272,7 +272,7 @@ namespace TerraMir.Core
                 if (s.Vis <= .01) continue;
                 double bob = s.Mv && St != "push" ? Math.Abs(Math.Sin(t * 7 + s.Ph)) * .01 : 0, sc = .85 * Math.Max(.01, s.Vis);
                 double c = Math.Cos(s.Ry), d = Math.Sin(s.Ry);
-                var m = new[] { c * sc, 0, -d * sc, 0, 0, sc, 0, 0, d * sc, 0, c * sc, 0, s.X, land.StandY(s.X, s.Z) + s.Lift + bob, s.Z, 1 };
+                var m = new[] { c * sc, 0, -d * sc, 0, 0, sc, 0, 0, d * sc, 0, c * sc, 0, s.X, land.Underfoot(s.X, s.Z) + s.Lift + bob, s.Z, 1 };
                 if (s.Rear > .001) m = Mul(Mul(Mul(m, Tr(0, 0, -.12)), Rx(-s.Rear)), Tr(0, 0, .12));
                 if (Math.Abs(s.Pitch) > .001) m = Mul(Mul(Mul(m, Tr(0, .34, -.05)), Rx(s.Pitch)), Tr(0, -.34, .05));
                 if (Math.Abs(s.Roll) > .001) m = Mul(m, Rz(s.Roll));

@@ -94,7 +94,7 @@ namespace TerraMir.Core
             }
             double a = Rand() * 6.28, gx = ci + .5 + (Rand() - .5) * .3, gz = cj + .5 + (Rand() - .5) * .3;
             On = true; St = "in"; U = 0; X = gx; Z = gz; Tx = gx; Tz = gz; Cx = cx; Cz = cz;
-            Sx = gx + Math.Sin(a) * 4; Sz = gz + Math.Cos(a) * 4; Sy = land.StandY(gx, gz) + 1.6; A = a + Math.PI;
+            Sx = gx + Math.Sin(a) * 4; Sz = gz + Math.Cos(a) * 4; Sy = land.Underfoot(gx, gz) + 1.6; A = a + Math.PI;
             Hops = 3 + (int)Math.Floor(Rand() * 3); Hw = .6; Chat = 1 + Rand() * 2; Coin = 1; Tree = -1;
             Visits++;
             return true;
@@ -118,7 +118,7 @@ namespace TerraMir.Core
             if (Coin == 1 && !FreeAt(Cx, Cz) && St != "in") Coin = 0;
             if (St == "in")
             {
-                double k = Sm(u / 1.8), gy = land.StandY(Tx, Tz) + .091;
+                double k = Sm(u / 1.8), gy = land.Underfoot(Tx, Tz) + .091;
                 x = Sx + (Tx - Sx) * k; z = Sz + (Tz - Sz) * k; y = Sy + (gy - Sy) * k + Math.Sin(Math.PI * k) * .15;
                 yaw = Math.Atan2(Tx - Sx, Tz - Sz); fly = k < .97;
                 if (u > 1.8) { St = "ground"; U = 0; A = yaw; Hx = Tx; Hz = Tz; Chatter(5); }
@@ -127,7 +127,7 @@ namespace TerraMir.Core
             {
                 if (St == "ground")
                 {
-                    y = land.StandY(x, z) + .091; Hw -= dt;
+                    y = land.Underfoot(x, z) + .091; Hw -= dt;
                     bool peck = Hw > .15 && Hw < .35 && Hops % 2 == 0;
                     pitch = peck ? .6 : Math.Sin(t * 3) * .04;
                     if ((Chat -= dt) <= 0) { Chat = 2.5 + Rand() * 3; Chatter(4 + (int)Math.Floor(Rand() * 4)); }
@@ -166,14 +166,14 @@ namespace TerraMir.Core
                 else
                 {
                     double k = Math.Min(1, u / .3);
-                    x = Hx + (Tx - Hx) * k; z = Hz + (Tz - Hz) * k; y = land.StandY(x, z) + .091 + Math.Sin(Math.PI * k) * .06; pitch = -.15 * Math.Sin(Math.PI * k);
+                    x = Hx + (Tx - Hx) * k; z = Hz + (Tz - Hz) * k; y = land.Underfoot(x, z) + .091 + Math.Sin(Math.PI * k) * .06; pitch = -.15 * Math.Sin(Math.PI * k);
                     if (u >= .3) { St = "ground"; U = 0; Hw = .3 + Rand() * .6; }
                 }
                 yaw = A;
             }
             else if (St == "pick")
             {
-                y = land.StandY(x, z) + .091; pitch = u < .6 ? .7 * Math.Sin(Math.PI * Math.Min(1, u / .6)) : 0;
+                y = land.Underfoot(x, z) + .091; pitch = u < .6 ? .7 * Math.Sin(Math.PI * Math.Min(1, u / .6)) : 0;
                 if (u > .35 && Coin == 1) { Coin = 2; Picks++; }
                 if (u > .7 && !Said && TerraMath.JsHypot(x - CamX(), z - CamZ()) < 14 && Coin == 2)
                 {
@@ -222,10 +222,10 @@ namespace TerraMir.Core
             X = x; Y = y; Z = z;
             Shown = true; Fly = fly; Pitch = fly ? -.1 : pitch; Yaw = yaw;
             Wing = fly ? .3 + .7 * Math.Abs(Math.Sin(t * 16)) : 0;
-            CoinY = Coin == 1 ? land.StandY(Cx, Cz) + .006 : 0;
+            CoinY = Coin == 1 ? land.Underfoot(Cx, Cz) + .006 : 0;
             double tw = Coin == 1 ? Math.Max(0, Math.Sin(t * 3.1) * Math.Sin(t * 1.7 + 1)) : 0;
             Spark = tw > .15 && !ReducedMotion;
-            if (Spark) { SparkY = land.StandY(Cx, Cz) + .05; SparkS = .4 + 1.1 * tw; SparkRz = t * .8; }
+            if (Spark) { SparkY = land.Underfoot(Cx, Cz) + .05; SparkS = .4 + 1.1 * tw; SparkRz = t * .8; }
         }
     }
 }

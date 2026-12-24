@@ -222,7 +222,7 @@ namespace TerraMir.Core
                                 m.Lj = 0; m.Y = 0; m.Lt = .5 + Rand() * .5;
                                 for (int k = 0; k < 3 && D.Count < 30; k++)
                                 {
-                                    double x = m.X + (Rand() - .5) * .2, y = land.StandY(m.X, m.Z) + .03, z = m.Z + (Rand() - .5) * .2;
+                                    double x = m.X + (Rand() - .5) * .2, y = land.Underfoot(m.X, m.Z) + .03, z = m.Z + (Rand() - .5) * .2;
                                     D.Add(new Dust { X = x, Y = y, Z = z });
                                 }
                             }
@@ -254,7 +254,7 @@ namespace TerraMir.Core
                 m.Hd += (hd - m.Hd) * Math.Min(1, d * 4);
                 bool air = m.Lj > 0; double tuck = air && !m.Pr ? Math.Sin(Math.PI * m.Lj) : 0, pitch = air && !m.Pr ? .25 * Math.Cos(Math.PI * m.Lj) : 0;
                 var u = BodyAt[q];
-                u[0] = m.X; u[1] = land.StandY(m.X, m.Z) + m.Y + (m.Mv > 0 && !air ? .01 * S * Math.Abs(Math.Sin(m.Wph)) : 0); u[2] = m.Z; u[3] = -m.H; u[4] = 0; u[5] = pitch; u[6] = S;
+                u[0] = m.X; u[1] = land.Underfoot(m.X, m.Z) + m.Y + (m.Mv > 0 && !air ? .01 * S * Math.Abs(Math.Sin(m.Wph)) : 0); u[2] = m.Z; u[3] = -m.H; u[4] = 0; u[5] = pitch; u[6] = S;
                 HeadZ[q] = m.Hd;
                 double sw = m.Mv > 0 && !air ? Math.Sin(m.Wph) * .55 : 0;
                 foreach (var L in LEGS) LegZ[nl++] = L[2] * sw + (L[0] > 0 ? 1.2 : -1.1) * tuck;

@@ -87,8 +87,8 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
-            foreach (var o in NEAR4) if (Math.Abs(land.StandY(x + o[0], z + o[1]) - y) > .08) return false;
+            double y = land.Underfoot(x, z);
+            foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .08) return false;
             return true;
         }
 
@@ -249,7 +249,7 @@ namespace TerraMir.Core
                             {
                                 Em--;
                                 if (D.Count >= ND) D.RemoveAt(0);
-                                var p = new Dust { X = e.X + (Rand() - .5) * .3, Y = land.StandY(e.X, e.Z) + .05 };
+                                var p = new Dust { X = e.X + (Rand() - .5) * .3, Y = land.Underfoot(e.X, e.Z) + .05 };
                                 p.Z = e.Z + (Rand() - .5) * .3; p.Vx = (Rand() - .5) * .15; p.Vz = (Rand() - .5) * .15;
                                 D.Add(p);
                             }
@@ -264,7 +264,7 @@ namespace TerraMir.Core
             int n = 0;
             foreach (var e in Z)
             {
-                double s = SIZE * kk, gy = land.StandY(e.X, e.Z), amp = e.St == Doing.Run ? .6 : e.St == Doing.Walk ? .3 : e.St == Doing.Roll ? .4 : 0,
+                double s = SIZE * kk, gy = land.Underfoot(e.X, e.Z), amp = e.St == Doing.Run ? .6 : e.St == Doing.Walk ? .3 : e.St == Doing.Roll ? .4 : 0,
                        y = gy + (e.St == Doing.Run ? .03 * s * Math.Abs(Math.Sin(e.Wph)) : 0);
                 bool moving = e.St == Doing.Walk || e.St == Doing.Run;
                 var o = ZebraAt[n]; o[0] = e.X; o[1] = y; o[2] = e.Z; o[3] = -e.H; o[4] = s; o[5] = e.Drop; o[6] = e.R; o[7] = e.Hd;

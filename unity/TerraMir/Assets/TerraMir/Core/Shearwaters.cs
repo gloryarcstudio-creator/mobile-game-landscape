@@ -61,7 +61,7 @@ namespace TerraMir.Core
             for (int k = 0; k < ND; k++) DropAt[k] = new double[4];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // brvSite()
         void Site()

@@ -205,12 +205,12 @@ namespace UnityEngine
     public static class Rec
     {
         public struct Draw { public Mesh mesh; public int part, n, layer; public Material mat; public Matrix4x4[] at; public MaterialPropertyBlock props; public bool cast, receive; }
-        public static readonly List<Draw> Draws = new List<Draw>(); public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
+        public static readonly List<Draw> Draws = new List<Draw>(); public static Action<Mesh, Matrix4x4[], int> Watch; public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
         public static void Clear() { Draws.Clear(); Calls = Instances = 0; Tris = 0; By.Clear(); }
         public static void Add(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r)
         {
             if (m == null) throw new ArgumentNullException("mesh"); if (a == null) throw new ArgumentNullException("material"); if (n > 1023) throw new ArgumentOutOfRangeException("count " + n + " > 1023 for " + m.name); if (at.Length < n) throw new ArgumentOutOfRangeException("matrices"); if (n <= 0) return;
-            Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
+            Watch?.Invoke(m, at, n); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
             if (!By.TryGetValue(m.name, out var v)) By[m.name] = v = new int[3]; v[0]++; v[1] += n; v[2] += t; var q = new Matrix4x4[n]; Array.Copy(at, q, n); Draws.Add(new Draw { mesh = m, part = part, n = n, mat = new Material(a), at = q, props = p?.Copy(), cast = c != ShadowCastingMode.Off, receive = r });
         }
     }

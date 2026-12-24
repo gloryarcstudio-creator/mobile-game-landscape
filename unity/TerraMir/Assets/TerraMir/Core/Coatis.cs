@@ -79,7 +79,7 @@ namespace TerraMir.Core
         public bool OkCell(double x, double z)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
-            return land.Inb(i, j) && drf.Meadow(land.Idx(i, j)) && land.StandY(x, z) > WaterY() + .12;
+            return land.Inb(i, j) && drf.Meadow(land.Idx(i, j)) && land.Underfoot(x, z) > WaterY() + .12;
         }
 
         static bool Near(double[] p, double x, double z, double r) => p != null && TerraMath.JsHypot(x - p[0], z - p[1]) < r;
@@ -101,14 +101,14 @@ namespace TerraMir.Core
         // nshSeg(x0, z0, x1, z1)
         bool Seg(double x0, double z0, double x1, double z1)
         {
-            double ln = TerraMath.JsHypot(x1 - x0, z1 - z0), tx = -(z1 - z0) / ln, tz = (x1 - x0) / ln, py = land.StandY(x0, z0);
+            double ln = TerraMath.JsHypot(x1 - x0, z1 - z0), tx = -(z1 - z0) / ln, tz = (x1 - x0) / ln, py = land.Underfoot(x0, z0);
             int n = (int)Math.Ceiling(ln / .2);
             for (int k = 0; k <= n; k++)
             {
                 double f = (double)k / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f;
                 foreach (double o in new[] { 0, -.25, .25 }) if (!OkCell(x + tx * o, z + tz * o)) return false;
                 if (k % 2 == 0 && !Clear(x, z)) return false;
-                double y = land.StandY(x, z);
+                double y = land.Underfoot(x, z);
                 if (Math.Abs(y - py) > .1) return false;
                 py = y;
             }
@@ -142,7 +142,7 @@ namespace TerraMir.Core
                 if (!ok) continue;
                 double mx = (rt[1][0] + rt[2][0]) / 2, mz = (rt[1][1] + rt[2][1]) / 2;
                 bool onScr = false;
-                if (Project != null) { var v = Project(mx, land.StandY(mx, mz), mz); onScr = v[2] < 1 && Math.Abs(v[0]) < .75 && Math.Abs(v[1]) < .7; }
+                if (Project != null) { var v = Project(mx, land.Underfoot(mx, mz), mz); onScr = v[2] < 1 && Math.Abs(v[0]) < .75 && Math.Abs(v[1]) < .7; }
                 double sc = -TerraMath.JsHypot(mx - CamX(), mz - CamZ()) * .4 + (onScr ? 4 : 0) + Rand() * .3;
                 if (sc > bs) { bs = sc; best = rt; }
             }
@@ -249,7 +249,7 @@ namespace TerraMir.Core
                     double ta = Math.Atan2(nx - q.X, nz - q.Z), da = ta - q.Ry;
                     da = Math.Atan2(Math.Sin(da), Math.Cos(da)); q.Ry += da * Math.Min(1, d * 8);
                 }
-                q.X = nx; q.Z = nz; q.Y = land.StandY(q.X, q.Z);
+                q.X = nx; q.Z = nz; q.Y = land.Underfoot(q.X, q.Z);
                 if (mv > .004 * Math.Max(d / .016, .1)) q.Ph += d * 11;
                 bool digging = St == "forage" && TerraMath.JsHypot(q.Gx - q.Ox, q.Gz - q.Oz) < .06 && (q.Gx != 0 || q.Gz != 0);
                 q.Dig += ((digging ? 1 : 0) - q.Dig) * Math.Min(1, d * 4);
@@ -287,7 +287,7 @@ namespace TerraMir.Core
             foreach (var o in Bits)
             {
                 o.X += o.Vx * d; o.Z += o.Vz * d; o.Vy -= 4 * d; o.Y += o.Vy * d;
-                var r = BitAt[n2++]; r[0] = o.X; r[1] = Math.Max(o.Y, land.StandY(o.X, o.Z)); r[2] = o.Z; r[3] = o.T * 6; r[4] = o.T * 5; r[5] = K * (1 - o.T / .5);
+                var r = BitAt[n2++]; r[0] = o.X; r[1] = Math.Max(o.Y, land.Underfoot(o.X, o.Z)); r[2] = o.Z; r[3] = o.T * 6; r[4] = o.T * 5; r[5] = K * (1 - o.T / .5);
             }
             NBit = n2; Shown = true;
         }

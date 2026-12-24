@@ -97,7 +97,7 @@ namespace TerraMir.Core
                 }
             if (bF == null) { Init = false; return false; }   // «Нет места для трубкозуба»
             X = bx; Z = bz; Lv = blv; F = bF;
-            Y = land.StandY(X, Z); H = TerraMath.Hash(X * 2.2, Z * 1.4) * 6.283; St = Doing.In; D = new List<Clod>(); Init = true;
+            Y = land.Underfoot(X, Z); H = TerraMath.Hash(X * 2.2, Z * 1.4) * 6.283; St = Doing.In; D = new List<Clod>(); Init = true;
             return true;
         }
 
@@ -170,7 +170,7 @@ namespace TerraMir.Core
                     Ap = -.3 + .06 * Math.Sin(tt * 16);
                     if (Rand() < d * 14 && D.Count < 30)
                     {
-                        double a = Ah + 3.14 + (Rand() - .5) * .8, y = land.StandY(Ax, Az);
+                        double a = Ah + 3.14 + (Rand() - .5) * .8, y = land.Underfoot(Ax, Az);
                         D.Add(new Clod { X = Ax + Math.Cos(Ah) * .2, Y = y + .05, Z = Az + Math.Sin(Ah) * .2, Vx = Math.Cos(a) * .7, Vy = .7 + Rand() * .5, Vz = Math.Sin(a) * .7 });
                     }
                     if (!Said && near && K > .5) { Said = true; if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f); }
@@ -190,13 +190,13 @@ namespace TerraMir.Core
                 }
                 if (St != Doing.In)
                 {
-                    double gy = land.StandY(Ax, Az);
+                    double gy = land.Underfoot(Ax, Az);
                     Ay = St == Doing.Out ? gy - .25 * (1 - U) : St == Doing.Go ? gy - .25 * U : gy;
                     if (St != Doing.Out && St != Doing.Go) MaxGap = Math.Max(MaxGap, Math.Abs(Ay - gy));
                     MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Ax - X, Az - Z));
                 }
                 foreach (var p in D) { p.Vy -= 3 * d; p.X += p.Vx * d; p.Y += p.Vy * d; p.Z += p.Vz * d; }
-                D.RemoveAll(p => !(p.Y > land.StandY(p.X, p.Z)));
+                D.RemoveAll(p => !(p.Y > land.Underfoot(p.X, p.Z)));
             }
             Shown = true;
             HoleAt[0] = X; HoleAt[1] = Y - .03; HoleAt[2] = Z; HoleAt[3] = -H; HoleAt[4] = K;

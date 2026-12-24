@@ -171,7 +171,7 @@ namespace TerraMir.Core
         void Put(int k, double x, double z, double ry, double sc, double rear, double pitch, double bob)
         {
             var P = At[k];
-            P[0] = x; P[1] = land.StandY(x, z) + bob; P[2] = z; P[3] = ry; P[4] = sc; P[5] = rear; P[6] = pitch;
+            P[0] = x; P[1] = land.Underfoot(x, z) + bob; P[2] = z; P[3] = ry; P[4] = sc; P[5] = rear; P[6] = pitch;
         }
 
         // updateBear84(dt, t)

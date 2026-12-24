@@ -100,7 +100,7 @@ namespace TerraMir.Core
                     if (sc < bs) { bs = sc; best = new[] { x, z, lv, dc, n }; }
                 }
             if (best == null) { Init = false; return; }   // «Нет камней для даманов»
-            X = best[0]; Z = best[1]; Lv = (int)best[2]; Dc = best[3]; Nb = (int)best[4]; Y = land.StandY(X, Z);
+            X = best[0]; Z = best[1]; Lv = (int)best[2]; Dc = best[3]; Nb = (int)best[4]; Y = land.Underfoot(X, Z);
             H = new List<Hyrax>();
             for (int q = 0; q < N; q++)
             {
@@ -115,7 +115,7 @@ namespace TerraMir.Core
         public double[] Crev()
         {
             double x = X + .2, z = Z + .26;
-            return new[] { x, Math.Max(Y, land.StandY(x, z)) + .02, z };
+            return new[] { x, Math.Max(Y, land.Underfoot(x, z)) + .02, z };
         }
 
         public bool Ok() => lands.LandOpen(7) && Init && CamDist() < 30 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 14;   // dmnOk
@@ -127,7 +127,7 @@ namespace TerraMir.Core
             if (E.On || St != Doing.Bask) return false;   // «Орёл уже здесь»
             double g = Y;
             for (int q = 0; q < 24; q++)
-                foreach (double r in new[] { 2.2, 3.5, 5, 6.5, 7.5 }) g = Math.Max(g, land.StandY(X + Math.Cos(q * .2618) * r, Z + Math.Sin(q * .2618) * r));
+                foreach (double r in new[] { 2.2, 3.5, 5, 6.5, 7.5 }) g = Math.Max(g, land.Underfoot(X + Math.Cos(q * .2618) * r, Z + Math.Sin(q * .2618) * r));
             E.On = true; E.U = 0; E.A = Rand() * 6.283; E.R = 6; E.H = 0; E.Y0 = Math.Max(Y + 2.6, g + 1.8); E.St = Flying.In;
             return true;
         }
@@ -213,8 +213,8 @@ namespace TerraMir.Core
                     if (all) { St = Doing.Bask; Backs++; foreach (var f in H) f.H = HEAD[f.Q]; }
                 }
                 foreach (var f in H)
-                    if (f.Vis > 0) { MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(f.X - X, f.Z - Z)); MinUp = Math.Min(MinUp, f.Y - land.StandY(f.X, f.Z)); }
-                if (E.On) EMin = Math.Min(EMin, E.Y0 + E.H - land.StandY(X + Math.Cos(E.A) * E.R, Z + Math.Sin(E.A) * E.R));
+                    if (f.Vis > 0) { MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(f.X - X, f.Z - Z)); MinUp = Math.Min(MinUp, f.Y - land.Underfoot(f.X, f.Z)); }
+                if (E.On) EMin = Math.Min(EMin, E.Y0 + E.H - land.Underfoot(X + Math.Cos(E.A) * E.R, Z + Math.Sin(E.A) * E.R));
             }
             Shown = true;
             RockAt[0] = X; RockAt[1] = Y - .04; RockAt[2] = Z; RockAt[3] = K;

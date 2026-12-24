@@ -58,7 +58,7 @@ namespace TerraMir.Core
             for (int k = 0; k < NR; k++) RingAt[k] = new double[5];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
         bool In(double x, double z) => land.Inb((int)Math.Floor(x), (int)Math.Floor(z));
 
         // hmrSite()
@@ -167,7 +167,7 @@ namespace TerraMir.Core
                         s.Wt = .45;
                         if (R.Count < NR) { R.Add(new Ring { X = s.X + Math.Cos(s.H) * .04, Z = s.Z + Math.Sin(s.H) * .04 }); Wakes++; }
                     }
-                    MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(s.X - X, s.Z - Z)); MinDep = Math.Min(MinDep, s.Y - .06 - land.SampleY(s.X, s.Z));
+                    MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(s.X - X, s.Z - Z)); MinDep = Math.Min(MinDep, s.Y - .06 - land.Below(s.X, s.Z));
                 }
                 foreach (var g in R) g.T += d;
                 R.RemoveAll(g => !(g.T < .8));

@@ -75,7 +75,7 @@ namespace TerraMir.Core
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
-            return Life(c) && land.Obj[c] == 0 && land.StandY(x, z) > LandShape.WATER + .06;
+            return Life(c) && land.Obj[c] == 0 && land.Underfoot(x, z) > LandShape.WATER + .06;
         }
 
         // kkrPath(x0, z0, x1, z1): good ground on one level all the way, in steps of .12
@@ -137,7 +137,7 @@ namespace TerraMir.Core
         public double[] Trunk(double t)
         {
             double lx = (-.11 + .23 * t * t) * .91, ly = (-.06 + 1.48 * t) * .91, lz = (.05 - .10 * t) * .91, c = Math.Cos(Ry), s = Math.Sin(Ry);
-            return new[] { P[0] + lx * c + lz * s, land.StandY(P[0], P[1]) + ly, P[1] - lx * s + lz * c };
+            return new[] { P[0] + lx * c + lz * s, land.Underfoot(P[0], P[1]) + ly, P[1] - lx * s + lz * c };
         }
 
         public bool Ok() => lands.LandOpen(8) && Init && CamDist() < 26 && TerraMath.JsHypot(P[0] - CamX(), P[1] - CamZ()) < 12;   // kkrOk
@@ -174,7 +174,7 @@ namespace TerraMir.Core
                 if (!Init || (St == Doing.Home && (!Good(P[0], P[1]) || !Good(B[0], B[1])))) Site();
             }
             if (!Init) { PalmShown = false; Hide(); return; }
-            double gy = land.StandY(P[0], P[1]);
+            double gy = land.Underfoot(P[0], P[1]);
             PalmShown = !(TerraMath.JsHypot(P[0] - CamX(), P[1] - CamZ()) > 40);
             PalmAt[0] = P[0]; PalmAt[1] = gy; PalmAt[2] = P[1]; PalmAt[3] = Ry;
             bool on = Ok();
@@ -189,14 +189,14 @@ namespace TerraMir.Core
                 if (Nuts < 3 && (Grow += d) >= 40) { Grow = 0; Nuts++; }
                 if (St == Doing.Home)
                 {
-                    X = B[0]; Z = B[1]; Y = land.StandY(X, Z) - .035 * S; Pitch = 0;
+                    X = B[0]; Z = B[1]; Y = land.Underfoot(X, Z) - .035 * S; Pitch = 0;
                     if (Co != null && Co.St == Nut.Open && (Co.Age += dd) > 10) Co = null;
                     if ((T -= d) <= 0) { if (Nuts > 0 && Co == null) St = Doing.Walk; else T = 5; }
                 }
                 else if (St == Doing.Walk)
                 {
                     if (Step(baseX, baseZ, .12, dd)) { St = Doing.Climb; U = 0; }
-                    Y = land.StandY(X, Z); Pitch = 0;
+                    Y = land.Underfoot(X, Z); Pitch = 0;
                 }
                 else if (St == Doing.Climb || St == Doing.Snip || St == Doing.Down)
                 {
@@ -222,7 +222,7 @@ namespace TerraMir.Core
                 }
                 else if (St == Doing.Walk2)
                 {
-                    var c = Co; Pitch = 0; Y = land.StandY(X, Z);
+                    var c = Co; Pitch = 0; Y = land.Underfoot(X, Z);
                     if (c != null && c.St != Nut.Fall)
                     {
                         double dx = X - c.X, dz = Z - c.Z, L0 = TerraMath.JsHypot(dx, dz), L = L0 != 0 ? L0 : 1, tx = c.X + dx / L * .09 * S, tz = c.Z + dz / L * .09 * S;
@@ -257,15 +257,15 @@ namespace TerraMir.Core
                 else if (St == Doing.Eat) { Cl += dd * 5; if ((T -= d) <= 0) { Eats++; St = Doing.Back; } }
                 else if (St == Doing.Back)
                 {
-                    Y = land.StandY(X, Z);
+                    Y = land.Underfoot(X, Z);
                     if (Step(B[0], B[1], .12, dd)) { St = Doing.Home; T = 20 + Rand() * 10; H = Math.Atan2(P[1] - B[1], P[0] - B[0]); }
                 }
-                if (!up && St != Doing.Home) Y = land.StandY(X, Z);
+                if (!up && St != Doing.Home) Y = land.Underfoot(X, Z);
                 var o = Co;
                 if (o != null && o.St == Nut.Fall)
                 {
                     o.Age += dd; o.Vy -= 5 * dd; o.X += o.Vx * dd; o.Z += o.Vz * dd; o.Y += o.Vy * dd; o.Rot += dd * 4;
-                    double g = land.StandY(o.X, o.Z) + .045 * kk * 1.6;
+                    double g = land.Underfoot(o.X, o.Z) + .045 * kk * 1.6;
                     if (o.Y <= g)
                     {
                         o.Y = g;
@@ -274,10 +274,10 @@ namespace TerraMir.Core
                     }
                 }
                 foreach (var b in Bits) { b.Age += dd; b.Vy -= 3 * dd; b.X += b.Vx * dd; b.Y += b.Vy * dd; b.Z += b.Vz * dd; }
-                Bits.RemoveAll(b => !(b.Age < 1.2 && b.Y > land.StandY(b.X, b.Z) - .01));
+                Bits.RemoveAll(b => !(b.Age < 1.2 && b.Y > land.Underfoot(b.X, b.Z) - .01));
             }
             Shown = true;
-            RockAt[0] = B[0]; RockAt[1] = land.StandY(B[0], B[1]); RockAt[2] = B[1]; RockAt[3] = Ry * 1.7; RockAt[4] = 0; RockAt[5] = kk;
+            RockAt[0] = B[0]; RockAt[1] = land.Underfoot(B[0], B[1]); RockAt[2] = B[1]; RockAt[3] = Ry * 1.7; RockAt[4] = 0; RockAt[5] = kk;
             bool walking = St == Doing.Walk || St == Doing.Walk2 || St == Doing.Back || St == Doing.Climb || St == Doing.Down;
             double bob = walking ? .006 * S * Math.Abs(Math.Sin(Tt * 14)) : 0;
             BodyAt[0] = X; BodyAt[1] = Y + bob; BodyAt[2] = Z; BodyAt[3] = -H; BodyAt[4] = 0; BodyAt[5] = Pitch; BodyAt[6] = S;
@@ -301,7 +301,7 @@ namespace TerraMir.Core
                     for (int q = 0; q < 2; q++)
                     {
                         double sg = q == 1 ? -1 : 1; var u = HalfAt[NHalf++];
-                        u[0] = co.X + sg * .06; u[1] = land.StandY(co.X, co.Z) + .04 * f; u[2] = co.Z + sg * .03; u[3] = f;
+                        u[0] = co.X + sg * .06; u[1] = land.Underfoot(co.X, co.Z) + .04 * f; u[2] = co.Z + sg * .03; u[3] = f;
                     }
                 }
             }

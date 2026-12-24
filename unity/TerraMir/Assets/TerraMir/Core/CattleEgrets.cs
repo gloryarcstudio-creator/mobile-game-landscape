@@ -65,7 +65,7 @@ namespace TerraMir.Core
         bool OkPt(Egret f, double[] p)
         {
             var C = ele.C;
-            if (!ele.Ground(p[0], p[1]) || land.StandY(p[0], p[1]) < LandShape.WATER + .03 || TerraMath.JsHypot(p[0] - C.X, p[1] - C.Z) < .32) return false;
+            if (!ele.Ground(p[0], p[1]) || land.Underfoot(p[0], p[1]) < LandShape.WATER + .03 || TerraMath.JsHypot(p[0] - C.X, p[1] - C.Z) < .32) return false;
             foreach (var g in F) if (g != f && g.Slot != BACK && g.HasT && TerraMath.JsHypot(g.Tx - p[0], g.Tz - p[1]) < .26) return false;
             return true;
         }
@@ -90,7 +90,7 @@ namespace TerraMir.Core
         }
 
         // egrTgt(F)
-        double[] Tgt(Egret f) => f.Slot == BACK ? new[] { Bx, By, Bz } : new[] { f.Tx, land.StandY(f.Tx, f.Tz), f.Tz };
+        double[] Tgt(Egret f) => f.Slot == BACK ? new[] { Bx, By, Bz } : new[] { f.Tx, land.Underfoot(f.Tx, f.Tz), f.Tz };
 
         // egrFly(F, go)
         void Fly(Egret f, Doing go)
@@ -179,11 +179,11 @@ namespace TerraMir.Core
                             if (L > .04)
                             {
                                 double v = Math.Min(L, (L > .3 ? .55 : .3) * d), nx = f.X + dx / L * v, nz = f.Z + dz / L * v;
-                                if (land.StandY(nx, nz) < LandShape.WATER + .03) { Fly(f, Doing.Walk); continue; }
+                                if (land.Underfoot(nx, nz) < LandShape.WATER + .03) { Fly(f, Doing.Walk); continue; }
                                 f.X = nx; f.Z = nz; double dh = Wrap(Math.Atan2(dz, dx) - f.H); f.H += dh * Math.Min(1, d * 8); f.Wph += v * 40; f.Mv = true;
                             }
                             else { f.Mv = false; double dh = Wrap(M.H - f.H); f.H += dh * Math.Min(1, d * 1.5); }
-                            f.Y = land.StandY(f.X, f.Z); if (f.Y < LandShape.WATER + .01) Wet++;
+                            f.Y = land.Underfoot(f.X, f.Z); if (f.Y < LandShape.WATER + .01) Wet++;
                             if (L < .3 && (f.Pk -= d) <= 0) { f.Pk = 1.2 + Rand() * 1.8; f.Pu = .3; Pecks++; }
                             MaxD = Math.Max(MaxD, TerraMath.JsHypot(f.X - M.X, f.Z - M.Z));
                         }

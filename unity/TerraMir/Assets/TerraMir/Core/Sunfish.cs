@@ -58,7 +58,7 @@ namespace TerraMir.Core
             for (int k = 0; k < NR; k++) RingAt[k] = new double[5];
         }
 
-        double Depth(double x, double z) => LandShape.WATER - land.SampleY(x, z);
+        double Depth(double x, double z) => LandShape.WATER - land.Below(x, z);
 
         // molSite()
         void Site()

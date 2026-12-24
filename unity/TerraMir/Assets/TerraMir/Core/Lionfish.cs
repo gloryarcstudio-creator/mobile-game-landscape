@@ -149,8 +149,8 @@ namespace TerraMir.Core
                     if (shark.Init) { double dh = Wrap(Math.Atan2(shark.Z - Z, shark.X - X) + Math.PI - H); H += dh * Math.Min(1, dd * 2); }
                     if ((T -= dd) <= 0) { St = Doing.Hover; T = Math.Max(T, 3); }
                 }
-                Y = Math.Min(LandShape.WATER - .12, Math.Max(land.SampleY(X, Z) + .1, Y));
-                if (Yf.On) Yf.Y = Math.Min(LandShape.WATER - .1, Math.Max(land.SampleY(Yf.X, Yf.Z) + .08, Yf.Y));
+                Y = Math.Min(LandShape.WATER - .12, Math.Max(land.Below(X, Z) + .1, Y));
+                if (Yf.On) Yf.Y = Math.Min(LandShape.WATER - .1, Math.Max(land.Below(Yf.X, Yf.Z) + .08, Yf.Y));
                 Fan += (fan - Fan) * Math.Min(1, dd * 3); Pitch += (pitch - Pitch) * Math.Min(1, dd * 3);
             }
             Shown = true;

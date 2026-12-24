@@ -81,7 +81,7 @@ namespace TerraMir.Core
                     if (n >= 7 && n > bs) { bs = n; best = new[] { x, z }; }
                 }
             if (best == null) { Init = false; return false; }
-            X = best[0]; Z = best[1]; Y = land.StandY(best[0], best[1]); Ry = TerraMath.Hash(best[0], best[1]) * 6.283; Ma = 0; Md = 1; Mw = 0;
+            X = best[0]; Z = best[1]; Y = land.Underfoot(best[0], best[1]); Ry = TerraMath.Hash(best[0], best[1]) * 6.283; Ma = 0; Md = 1; Mw = 0;
             J.St = Doing.Sit; J.T = 2; J.X = X + .5; J.Z = Z; J.Y = 0; Init = true;
             return true;
         }
@@ -185,17 +185,17 @@ namespace TerraMir.Core
             // 1 and 2: the grooming pair by the rock, the groomer sits behind the other and picks at its fur
             double ga = Ry + 2.6, gx = cx + Math.Cos(ga) * .5, gz = cz + Math.Sin(ga) * .5, faceA = ga + Math.PI / 2;
             int sitter = Groom != 0 ? 2 : 1, groomer = Groom != 0 ? 1 : 2;
-            Pose(sitter, gx, land.StandY(gx, gz), gz, faceA, .95, true, 0, .3 * Math.Sin(Tt * .4), -.1, 0, kk);
+            Pose(sitter, gx, land.Underfoot(gx, gz), gz, faceA, .95, true, 0, .3 * Math.Sin(Tt * .4), -.1, 0, kk);
             double bx = gx - Math.Cos(faceA) * .17, bz = gz - Math.Sin(faceA) * .17;
-            Pose(groomer, bx, land.StandY(bx, bz), bz, faceA, .95, true, 0, 0, -.35, 1.3 + .35 * Math.Sin(Tt * 5), kk);
+            Pose(groomer, bx, land.Underfoot(bx, bz), bz, faceA, .95, true, 0, 0, -.35, 1.3 + .35 * Math.Sin(Tt * 5), kk);
             // 3 the mother walking the ring, 5 the baby riding on her back
-            double man = ga + 1.1 + Ma, mx = cx + Math.Cos(man) * .5, mz = cz + Math.Sin(man) * .5, mh = man + Md * Math.PI / 2 - (Mw > 0 ? Md * Math.PI * Mw / 2 : 0), my = land.StandY(mx, mz);
+            double man = ga + 1.1 + Ma, mx = cx + Math.Cos(man) * .5, mz = cz + Math.Sin(man) * .5, mh = man + Md * Math.PI / 2 - (Mw > 0 ? Md * Math.PI * Mw / 2 : 0), my = land.Underfoot(mx, mz);
             Pose(3, mx, my, mz, mh, .95, false, Tt * 4.5, 0, 0, 0, kk);
             double S3 = .95 * kk;
             Pose(5, mx + Math.Cos(mh) * -.03 * S3, my + .27 * S3, mz + Math.Sin(mh) * -.03 * S3, mh, .42, true, 0, .4 * Math.Sin(Tt), 0, 0, kk);
             // 4 the youngster
             bool moving = J.St == Doing.Run || J.St == Doing.Jump;
-            Pose(4, J.X, (J.St == Doing.Jump ? gy : land.StandY(J.X, J.Z)) + J.Y, J.Z, J.H, .7, !moving, J.St == Doing.Run ? J.Ph : J.St == Doing.Jump ? 1.2 : 0, 0, 0, 0, kk);
+            Pose(4, J.X, (J.St == Doing.Jump ? gy : land.Underfoot(J.X, J.Z)) + J.Y, J.Z, J.H, .7, !moving, J.St == Doing.Run ? J.Ph : J.St == Doing.Jump ? 1.2 : 0, 0, 0, 0, kk);
             MouthShown = Yawning > 0;
         }
     }

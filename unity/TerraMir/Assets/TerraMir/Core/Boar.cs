@@ -116,7 +116,7 @@ namespace TerraMir.Core
             {
                 if (Dirt.Count >= DIRT) Dirt.RemoveAt(0);
                 double a = Ry + (Rand() - .5) * 3, v = .35 + Rand() * .5;
-                Dirt.Add(new Clod { X = sx, Z = sz, Y = land.StandY(sx, sz) + .04, Vx = Math.Sin(a) * v, Vz = Math.Cos(a) * v, Vy = .9 + Rand() * .7, T = 1.3 });
+                Dirt.Add(new Clod { X = sx, Z = sz, Y = land.Underfoot(sx, sz) + .04, Vx = Math.Sin(a) * v, Vz = Math.Cos(a) * v, Vy = .9 + Rand() * .7, T = 1.3 });
             }
         }
 
@@ -136,7 +136,7 @@ namespace TerraMir.Core
             {
                 if (p.T <= 0) continue;
                 p.T -= dt; p.Vy -= dt * 4; p.X += p.Vx * dt; p.Z += p.Vz * dt; p.Y += p.Vy * dt;
-                double gy = land.StandY(p.X, p.Z) + .015;
+                double gy = land.Underfoot(p.X, p.Z) + .015;
                 if (p.Y < gy) { p.Y = gy; p.Vx = p.Vz = p.Vy = 0; }
                 var D = DirtAt[n++];
                 D[0] = p.X; D[1] = p.Y; D[2] = p.Z; D[3] = p.T * 5; D[4] = p.T * 3; D[5] = Math.Min(1, p.T * 3);
@@ -148,7 +148,7 @@ namespace TerraMir.Core
                 if ((p.T -= dt) <= 0) continue;
                 double f = Math.Min(1, p.T / 8);
                 var A = PatchAt[m++];
-                A[0] = p.X; A[1] = land.StandY(p.X, p.Z) + .012; A[2] = p.Z; A[3] = p.R; A[4] = p.S * f; A[5] = p.S * .8 * f;
+                A[0] = p.X; A[1] = land.Underfoot(p.X, p.Z) + .012; A[2] = p.Z; A[3] = p.R; A[4] = p.S * f; A[5] = p.S * .8 * f;
             }
             PatchN = m;
             while (Patches.Count > 0 && Patches[0].T <= 0) Patches.RemoveAt(0);
@@ -221,7 +221,7 @@ namespace TerraMir.Core
             double sc = 1.15 * Math.Max(.01, Vis), pT = dig ? .32 + (rm ? Math.Sin(t * 9) * .07 : 0) : 0;
             Pitch += (pT - Pitch) * Math.Min(1, dt * 6);
             double bob = moving && rm ? Math.Abs(Math.Sin(t * (fast ? 16 : 9))) * (fast ? .025 : .01) : 0;
-            Put(SowAt, X, land.StandY(X, Z) + bob, Z, Ry, sc, Pitch);
+            Put(SowAt, X, land.Underfoot(X, Z) + bob, Z, Ry, sc, Pitch);
             for (int k = 1; k <= 4; k++)
             {
                 int q = Math.Max(0, Tr.Count - 1 - k * (fast ? 5 : 7)), q2 = Math.Min(Tr.Count - 1, q + 2);
@@ -230,7 +230,7 @@ namespace TerraMir.Core
                 double ry = TerraMath.JsHypot(p2[0] - p[0], p2[1] - p[1]) > .01 ? Math.Atan2(p2[0] - p[0], p2[1] - p[1]) : Ry, side = (k % 2 != 0 ? 1 : -1) * .07;
                 double px = p[0] + Math.Cos(ry) * side, pz = p[1] - Math.Sin(ry) * side;
                 double pp = dig && rm ? .3 + Math.Sin(t * 11 + k * 1.7) * .12 : 0, b = rm && !dig && moving ? Math.Abs(Math.Sin(t * (fast ? 18 : 13) + k)) * (fast ? .03 : .012) : 0;
-                Put(PigAt[k - 1], px, land.StandY(px, pz) + b, pz, ry + (dig && rm ? Math.Sin(t * 1.3 + k) * .4 : 0), .8 * Math.Max(.01, Vis), pp);
+                Put(PigAt[k - 1], px, land.Underfoot(px, pz) + b, pz, ry + (dig && rm ? Math.Sin(t * 1.3 + k) * .4 : 0), .8 * Math.Max(.01, Vis), pp);
             }
             Shown = true;
         }

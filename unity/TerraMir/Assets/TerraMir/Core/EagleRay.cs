@@ -80,7 +80,7 @@ namespace TerraMir.Core
         }
 
         // aetY(x, z): .2 over the floor, .12 under the surface at least
-        public double Level(double x, double z) => Math.Min(LandShape.WATER - .12, land.SampleY(x, z) + .2);
+        public double Level(double x, double z) => Math.Min(LandShape.WATER - .12, land.Below(x, z) + .2);
 
         // the dig points' test (cf in aetSite)
         bool DigOk(double x, double z)
@@ -108,7 +108,7 @@ namespace TerraMir.Core
                     for (int q = 0; q < 24 && ok; q++)
                     {
                         double a = q * .2618, x = cx + Math.Cos(a) * r, z = cz + Math.Sin(a) * r;
-                        if (!shark.In(x, z) || LandShape.WATER - land.SampleY(x, z) < .3) ok = false;
+                        if (!shark.In(x, z) || LandShape.WATER - land.Below(x, z) < .3) ok = false;
                     }
                     if (!ok) continue;
                     Why[1]++;
@@ -181,7 +181,7 @@ namespace TerraMir.Core
             {
                 if (P.Count >= NP) P.RemoveAt(0);
                 double a = Rand() * 6.283, v = .05 + Rand() * .07;
-                var p = new Puff { X = nx, Y = land.SampleY(nx, nz) + .01, Z = nz, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
+                var p = new Puff { X = nx, Y = land.Below(nx, nz) + .01, Z = nz, Vx = Math.Cos(a) * v, Vz = Math.Sin(a) * v };
                 p.Vy = .08 + Rand() * .07; p.L = 1.5;
                 P.Add(p);
             }
@@ -218,7 +218,7 @@ namespace TerraMir.Core
                 }
                 else if (St == Doing.Down)
                 {
-                    double sy = land.SampleY(S[0], S[1]) + .055, bx = S[0] - Math.Cos(H) * .1, bz = S[1] - Math.Sin(H) * .1;
+                    double sy = land.Below(S[0], S[1]) + .055, bx = S[0] - Math.Cos(H) * .1, bz = S[1] - Math.Sin(H) * .1;
                     if (Swim(bx, Math.Min(LandShape.WATER - .12, sy), bz, .2, d)) { St = Doing.Dig; U = 0; }
                     pt = -.12; fr = 2.2;
                 }
@@ -251,11 +251,11 @@ namespace TerraMir.Core
                     pt = .1; fr = 2;
                 }
                 Roll += (roll - Roll) * Math.Min(1, d * 2); Pitch += (pt - Pitch) * Math.Min(1, d * 3); Fl += d * fr;
-                MinWet = Math.Min(MinWet, LandShape.WATER - Y); MinClr = Math.Min(MinClr, Y - land.SampleY(X, Z));
+                MinWet = Math.Min(MinWet, LandShape.WATER - Y); MinClr = Math.Min(MinClr, Y - land.Below(X, Z));
                 foreach (var p in P)
                 {
                     p.L -= d; p.X += p.Vx * d; p.Z += p.Vz * d; p.Y += p.Vy * d; p.Vy -= d * .15; p.Vx *= 1 - d * 1.5; p.Vz *= 1 - d * 1.5;
-                    double g = land.SampleY(p.X, p.Z) + .008;
+                    double g = land.Below(p.X, p.Z) + .008;
                     if (p.Y < g) { p.Y = g; p.Vy = 0; }
                 }
                 P.RemoveAll(p => !(p.L > 0));

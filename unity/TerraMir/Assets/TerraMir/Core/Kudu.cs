@@ -125,7 +125,7 @@ namespace TerraMir.Core
         static readonly int[] PASSES = { 2, 1, 0 };
         static readonly double[] DRS = { 1.3, 1.1, .9 };
 
-        bool Level(double[] p, double y0) => srk.Good(p[0], p[1]) && Math.Abs(land.StandY(p[0], p[1]) - y0) <= .15;
+        bool Level(double[] p, double y0) => srk.Good(p[0], p[1]) && Math.Abs(land.Underfoot(p[0], p[1]) - y0) <= .15;
 
         // kduSite(): false with no place («Нет опушки для куду»)
         public bool Site()
@@ -162,7 +162,7 @@ namespace TerraMir.Core
                     Y6[1]++;
                     if (strict == 2 && !Wide(x, z, 1.6) || strict == 1 && agm.Far(x, z) != 0 || Near(F, x, z, 2.2)) continue;
                     Y6[2]++;
-                    double y0 = land.StandY(x, z);
+                    double y0 = land.Underfoot(x, z);
                     var trs = new List<double[]>();
                     for (int b = -4; b <= 4; b++)
                         for (int a = -4; a <= 4; a++)
@@ -352,7 +352,7 @@ namespace TerraMir.Core
             int n = 0, nl = 0;
             foreach (var a in A)
             {
-                double s = SIZE * K * (a.Q != 0 ? .88 : 1), sw = a.St == Doing.Shuffle || a.St == Doing.Back ? .35 * Math.Sin(a.Wph) : 0, gy = land.StandY(a.X, a.Z) + a.Jy * K;
+                double s = SIZE * K * (a.Q != 0 ? .88 : 1), sw = a.St == Doing.Shuffle || a.St == Doing.Back ? .35 * Math.Sin(a.Wph) : 0, gy = land.Underfoot(a.X, a.Z) + a.Jy * K;
                 bool fl = a.St == Doing.Flee;
                 Compose(w4, a.X, gy, a.Z, -a.H, a.Pitch, s); Array.Copy(w4, BodyM[n], 16);
                 Part(HeadM[n], .15, .36, 0, a.Hd, 1); if (a.Q == 0) Array.Copy(HeadM[n], HornM, 16);
@@ -367,7 +367,7 @@ namespace TerraMir.Core
             }
             NBody = n; NLeg = nl; HornShown = A.Count > 0;
             int nf = 0;
-            foreach (var p in Fp) Compose(ShrubM[nf++], p[0], land.StandY(p[0], p[1]), p[1], 0, 0, K);
+            foreach (var p in Fp) Compose(ShrubM[nf++], p[0], land.Underfoot(p[0], p[1]), p[1], 0, 0, K);
             NShrub = nf;
             Shown = true;
         }

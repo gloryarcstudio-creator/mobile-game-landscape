@@ -75,11 +75,11 @@ namespace TerraMir.Core
                     Why[3]++;
                     if (!dmn.Far(x, z) || dmn.Init && TerraMath.JsHypot(x - dmn.X, z - dmn.Z) < 3) continue;
                     Why[4]++;
-                    double yc = land.StandY(x, z); var nb = new List<double[]>();
+                    double yc = land.Underfoot(x, z); var nb = new List<double[]>();
                     for (int q = 0; q < 8; q++)
                     {
                         double t = q * .785, px = x + Math.Cos(t) * .85, pz = z + Math.Sin(t) * .85;
-                        if (agm.Good(px, pz) && Math.Abs(land.StandY(px, pz) - yc) < .4 && dmn.Far(px, pz)) nb.Add(new[] { Math.Cos(t) * .85, Math.Sin(t) * .85, t });
+                        if (agm.Good(px, pz) && Math.Abs(land.Underfoot(px, pz) - yc) < .4 && dmn.Far(px, pz)) nb.Add(new[] { Math.Cos(t) * .85, Math.Sin(t) * .85, t });
                     }
                     double[][] pr = null;
                     for (int u = 0; u < nb.Count && pr == null; u++)
@@ -99,7 +99,7 @@ namespace TerraMir.Core
             for (int q = 0; q < 3; q++)
             {
                 double x = X + bp[q][0], z = Z + bp[q][1];
-                double y = Math.Min(land.StandY(x, z), Math.Min(land.StandY(x + .15, z), Math.Min(land.StandY(x - .15, z), Math.Min(land.StandY(x, z + .15), land.StandY(x, z - .15))))) - .04;
+                double y = Math.Min(land.Underfoot(x, z), Math.Min(land.Underfoot(x + .15, z), Math.Min(land.Underfoot(x - .15, z), Math.Min(land.Underfoot(x, z + .15), land.Underfoot(x, z - .15))))) - .04;
                 R.Add(new Rock { X = x, Z = z, Y = y, Top = y + .36 * ROCK_H[q] });
             }
             A = new List<Buck>();

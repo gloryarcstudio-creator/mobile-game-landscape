@@ -264,7 +264,7 @@ namespace TerraMir.Core
                 double bob = o.St == Doing.Run ? .035 * Math.Abs(Math.Sin(o.Wph)) : o.St == Doing.Walk ? .008 * Math.Abs(Math.Sin(o.Wph)) : 0;
                 // compose(position, setFromAxisAngle((0, 1, 0), -h), (s, s, s)): the quaternion is (0, sin(-h/2), 0, cos(-h/2))
                 double ha = -o.H / 2, qy = Math.Sin(ha), qw = Math.Cos(ha), y2 = qy + qy, yy = qy * y2, wy = qw * y2;
-                Set(w, (1 - yy) * s, 0, -wy * s, 0, s, 0, wy * s, 0, (1 - yy) * s, o.X, land.StandY(o.X, o.Z) + bob * s, o.Z);
+                Set(w, (1 - yy) * s, 0, -wy * s, 0, s, 0, wy * s, 0, (1 - yy) * s, o.X, land.Underfoot(o.X, o.Z) + bob * s, o.Z);
                 Array.Copy(w, m, 16); Move(0, .5 + o.Drop, 0); TurnZ(o.Pitch); Move(0, -.5, 0); Array.Copy(m, bm, 16); Array.Copy(m, M[q * PARTS], 16);
                 Move(.17, .66, 0); TurnZ(o.Nz); TurnX(o.Nx); Array.Copy(m, M[q * PARTS + 1], 16);
                 Array.Copy(bm, m, 16); Move(.02, .64, .1); TurnX(o.SpL); Array.Copy(m, M[q * PARTS + 2], 16);

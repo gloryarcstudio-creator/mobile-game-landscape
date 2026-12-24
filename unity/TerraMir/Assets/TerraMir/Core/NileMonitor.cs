@@ -85,7 +85,7 @@ namespace TerraMir.Core
                     {
                         var b = new[] { mg.X + dx * r, mg.Z + dz * r };
                         if (!mg.Good(b[0], b[1]) || !Path(b[0], b[1], d[0], d[1])) continue;
-                        B = b; D = d; X = b[0]; Z = b[1]; Y = land.StandY(b[0], b[1]); H = a + Math.PI + .4; St = Doing.Bask; T = 25 + Rand() * 15; D2 = new List<Clod>(); Init = true;
+                        B = b; D = d; X = b[0]; Z = b[1]; Y = land.Underfoot(b[0], b[1]); H = a + Math.PI + .4; St = Doing.Bask; T = 25 + Rand() * 15; D2 = new List<Clod>(); Init = true;
                         return true;
                     }
                 }
@@ -160,7 +160,7 @@ namespace TerraMir.Core
                     if (Rand() < d * 12 && D2.Count < ND)
                     {
                         double b = H + Math.PI + (Rand() - .5) * 1.2, hx = X + Math.Cos(H) * .2 * S, hz = Z + Math.Sin(H) * .2 * S;
-                        D2.Add(new Clod { X = hx, Y = land.StandY(hx, hz) + .03, Z = hz, Vx = Math.Cos(b) * .5, Vy = .6 + Rand() * .4, Vz = Math.Sin(b) * .5 });
+                        D2.Add(new Clod { X = hx, Y = land.Underfoot(hx, hz) + .03, Z = hz, Vx = Math.Cos(b) * .5, Vy = .6 + Rand() * .4, Vz = Math.Sin(b) * .5 });
                     }
                     if (mg.St == Mongooses.Phase.Emerge && Peeking()) Seen = true;
                     if (Seen || mg.St == Mongooses.Phase.Forage && U > 2 || U > 8)
@@ -179,10 +179,10 @@ namespace TerraMir.Core
                     ty = -.45 * Math.Sin(Wph);
                     if (Walk(B[0], B[1], d)) { St = Doing.Bask; T = 25 + Rand() * 15; Backs++; }
                 }
-                Y = land.StandY(X, Z); MinMound = Math.Min(MinMound, TerraMath.JsHypot(X - mg.X, Z - mg.Z));
+                Y = land.Underfoot(X, Z); MinMound = Math.Min(MinMound, TerraMath.JsHypot(X - mg.X, Z - mg.Z));
                 if (!mg.Good(X, Z)) Off++;
                 foreach (var p in D2) { p.Vy -= 3 * d; p.X += p.Vx * d; p.Y += p.Vy * d; p.Z += p.Vz * d; }
-                D2.RemoveAll(p => !(p.Y > land.StandY(p.X, p.Z)));
+                D2.RemoveAll(p => !(p.Y > land.Underfoot(p.X, p.Z)));
                 Low = low; Lift = lift; Hp = hp; Hy = hy; Ty = ty; Dug = dig;
             }
             bool moving = St == Doing.Go || St == Doing.Back;
@@ -201,7 +201,7 @@ namespace TerraMir.Core
             }
             NDirt = 0;
             foreach (var p in D2) { var o = DirtAt[NDirt++]; o[0] = p.X; o[1] = p.Y; o[2] = p.Z; o[3] = Kk; }
-            if (!Hold && St != Doing.Hiss) MaxGap = Math.Max(MaxGap, Math.Abs(Y - land.StandY(X, Z)));
+            if (!Hold && St != Doing.Hiss) MaxGap = Math.Max(MaxGap, Math.Abs(Y - land.Underfoot(X, Z)));
         }
     }
 }

@@ -112,7 +112,7 @@ namespace TerraMir.Core
             if (best == null) { Init = false; return; }   // «Нет места для дикобраза»
             X = best[0]; Z = best[1]; Lv = land.Heights[land.Idx((int)Math.Floor(X), (int)Math.Floor(Z))];
             double an = TerraMath.Hash(X * 1.3, Z * 2.9) * 6.283;
-            Nx = X + Math.Cos(an) * .3; Nz = Z + Math.Sin(an) * .3; Ny = land.StandY(Nx, Nz); Na = an;
+            Nx = X + Math.Cos(an) * .3; Nz = Z + Math.Sin(an) * .3; Ny = land.Underfoot(Nx, Nz); Na = an;
             Px = X - Math.Cos(an) * .2; Pz = Z - Math.Sin(an) * .2; H = an; St = Doing.Walk; Tx = Px; Tz = Pz; Raise = 0;
             J.On = false; J.St = Jackal.Off; Jt = 30 + Rand() * 15; Drops = new List<double[]>(); Init = true;
         }
@@ -142,7 +142,7 @@ namespace TerraMir.Core
             for (int q = 0; q < n; q++)
             {
                 double a = Rand() * 6.283;
-                var p = new Puff { X = x, Y = land.StandY(x, z) + .02, Z = z, Vx = Math.Cos(a) * .15 };
+                var p = new Puff { X = x, Y = land.Underfoot(x, z) + .02, Z = z, Vx = Math.Cos(a) * .15 };
                 p.Vy = .25 + Rand() * .2; p.Vz = Math.Sin(a) * .15;
                 Puffs.Add(p);
             }
@@ -275,7 +275,7 @@ namespace TerraMir.Core
                 if (Puffs.Count > 14) Puffs.RemoveRange(0, Puffs.Count - 14);
                 MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(Px - Nx, Pz - Nz));
             }
-            double py = land.StandY(Px, Pz), sh = Shake > 0 ? .12 * Math.Sin(Tt * 60) : 0, wob = St == Doing.Walk ? .06 * Math.Sin(Tt * 14) : 0;
+            double py = land.Underfoot(Px, Pz), sh = Shake > 0 ? .12 * Math.Sin(Tt * 60) : 0, wob = St == Doing.Walk ? .06 * Math.Sin(Tt * 14) : 0;
             Shown = true;
             BodyAt[0] = Px; BodyAt[1] = py; BodyAt[2] = Pz; BodyAt[3] = sh * .3; BodyAt[4] = -H;
             BodyAt[5] = -(Digging != 0 ? .18 + .06 * Math.Sin(Tt * 12) : 0) + wob * .3; BodyAt[6] = S;
@@ -284,7 +284,7 @@ namespace TerraMir.Core
             JackalShown = J.On;
             if (J.On)
             {
-                double jy = land.StandY(J.X, J.Z);
+                double jy = land.Underfoot(J.X, J.Z);
                 JackalAt[0] = J.X; JackalAt[1] = jy + (J.St == Jackal.Yelp ? .12 * Math.Sin(Math.Min(1, J.U / .4) * Math.PI) : 0); JackalAt[2] = J.Z;
                 JackalAt[3] = -J.H; JackalAt[4] = 0; JackalAt[5] = J.St == Jackal.Lunge ? -.15 : 0; JackalAt[6] = S;
                 Gait = Math.Sin(J.Leg);
@@ -300,7 +300,7 @@ namespace TerraMir.Core
             {
                 if (n >= ND) break;
                 var o = DustAt[n++];
-                o[0] = q[0]; o[1] = land.StandY(q[0], q[1]) + .006; o[2] = q[1]; o[3] = q[2]; o[4] = K * 2.6; o[5] = K * .2; o[6] = K * .2;
+                o[0] = q[0]; o[1] = land.Underfoot(q[0], q[1]) + .006; o[2] = q[1]; o[3] = q[2]; o[4] = K * 2.6; o[5] = K * .2; o[6] = K * .2;
             }
             NDust = n;
         }

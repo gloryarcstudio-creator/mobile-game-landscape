@@ -101,7 +101,7 @@ namespace TerraMir.Core
                             if (!ok) continue;
                             Why[2]++;
                             double ex = x + ux * .6, ez = z + uz * .6;
-                            double sc = TerraMath.Hash(x * 1.7 + q, z * .9) + 2 * Math.Abs(LandShape.WATER - land.SampleY(ex, ez) - .4) + (lng.Far(ex, ez, .7) ? 0 : 1);
+                            double sc = TerraMath.Hash(x * 1.7 + q, z * .9) + 2 * Math.Abs(LandShape.WATER - land.Below(ex, ez) - .4) + (lng.Far(ex, ez, .7) ? 0 : 1);
                             if (sc < bs) { bs = sc; found = true; ba = new[] { x, z }; bb = new[] { x + ux * 1.2, z + uz * 1.2 }; bh = h; }
                         }
                     }
@@ -164,7 +164,7 @@ namespace TerraMir.Core
                     U += d; H = H0 + Math.PI * Math.Min(1, U / 4);
                     if (U >= 4) { St = Doing.Crawl; Dir = -Dir; }
                 }
-                double f = S / Len; X = Pa[0] + (Pb[0] - Pa[0]) * f; Z = Pa[1] + (Pb[1] - Pa[1]) * f; Y = land.SampleY(X, Z);
+                double f = S / Len; X = Pa[0] + (Pb[0] - Pa[0]) * f; Z = Pa[1] + (Pb[1] - Pa[1]) * f; Y = land.Below(X, Z);
                 foreach (var c in C) c.A += d;
                 C.RemoveAll(c => !(c.A < 60));
                 var R = Rear(); double bh = H + Math.PI;
@@ -226,7 +226,7 @@ namespace TerraMir.Core
             foreach (var c in C)
             {
                 double g = K * SIZE * .5 * Math.Min(1, c.A / 1) * (c.A > 50 ? Math.Max(0, (60 - c.A) / 10) : 1);
-                Compose(CastM[n++], c.X, land.SampleY(c.X, c.Z) + .004, c.Z, c.R, g, g, g);
+                Compose(CastM[n++], c.X, land.Below(c.X, c.Z) + .004, c.Z, c.R, g, g, g);
             }
             NCast = n;
             Shown = true;

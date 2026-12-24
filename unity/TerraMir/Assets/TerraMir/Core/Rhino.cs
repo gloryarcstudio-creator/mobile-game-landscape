@@ -79,8 +79,8 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return false;
             int c = land.Idx(i, j);
             if (!Life(c) || land.Obj[c] != 0) return false;
-            double y = land.StandY(x, z);
-            foreach (var o in NEAR4) if (Math.Abs(land.StandY(x + o[0], z + o[1]) - y) > .06) return false;
+            double y = land.Underfoot(x, z);
+            foreach (var o in NEAR4) if (Math.Abs(land.Underfoot(x + o[0], z + o[1]) - y) > .06) return false;
             return true;
         }
 
@@ -224,7 +224,7 @@ namespace TerraMir.Core
                     {
                         double a = H + (Rand() < .5 ? 1.57 : -1.57); a += Rand() - .5;
                         double vx = Math.Cos(a) * (.3 + Rand() * .4), vy = .8 + Rand() * .6, vz = Math.Sin(a) * (.3 + Rand() * .4);
-                        Dr.Add(new Drop { X = X + Math.Cos(a) * .25, Y = land.StandY(X, Z) + .05, Z = Z + Math.Sin(a) * .25, Vx = vx, Vy = vy, Vz = vz, Age = 0 });
+                        Dr.Add(new Drop { X = X + Math.Cos(a) * .25, Y = land.Underfoot(X, Z) + .05, Z = Z + Math.Sin(a) * .25, Vx = vx, Vy = vy, Vz = vz, Age = 0 });
                     }
                     if (!Said && CamDist() < 24 && TerraMath.JsHypot(X - CamX(), Z - CamZ()) < 10)
                     {
@@ -239,19 +239,19 @@ namespace TerraMir.Core
                     if (Emit(dd * 2))
                     {
                         double a = Rand() * 6.283;
-                        Dr.Add(new Drop { X = X + Math.Cos(a) * .2, Y = land.StandY(X, Z) + .35, Z = Z + Math.Sin(a) * .2, Vx = Math.Cos(a) * .6, Vy = .5, Vz = Math.Sin(a) * .6, Age = 0 });
+                        Dr.Add(new Drop { X = X + Math.Cos(a) * .2, Y = land.Underfoot(X, Z) + .35, Z = Z + Math.Sin(a) * .2, Vx = Math.Cos(a) * .6, Vy = .5, Vz = Math.Sin(a) * .6, Age = 0 });
                     }
                     if ((T -= d) <= 0) { St = Doing.Walk; ToHome = true; Roll = 0; }
                 }
                 while (Dr.Count > ND) Dr.RemoveAt(0);
                 foreach (var p in Dr) { p.Age += dd; p.Vy -= 3 * dd; p.X += p.Vx * dd; p.Y += p.Vy * dd; p.Z += p.Vz * dd; }
-                Dr.RemoveAll(p => !(p.Age < 1.2 && p.Y > land.StandY(p.X, p.Z) - .02));
+                Dr.RemoveAll(p => !(p.Age < 1.2 && p.Y > land.Underfoot(p.X, p.Z) - .02));
             }
             else { walking = St == Doing.Walk; hd = St == Doing.Graze ? -.5 : -.1; }
             Hd += (hd - Hd) * Math.Min(1, d * 3);
             // the wallow, body, head and legs
-            PoolAt[0] = P[0]; PoolAt[1] = land.StandY(P[0], P[1]) + .005; PoolAt[2] = P[1]; PoolAt[3] = kk;
-            double y = land.StandY(X, Z) - Lie * .13 * S + (walking ? .008 * S * Math.Abs(Math.Sin(Wph)) : 0); by0 = y;
+            PoolAt[0] = P[0]; PoolAt[1] = land.Underfoot(P[0], P[1]) + .005; PoolAt[2] = P[1]; PoolAt[3] = kk;
+            double y = land.Underfoot(X, Z) - Lie * .13 * S + (walking ? .008 * S * Math.Abs(Math.Sin(Wph)) : 0); by0 = y;
             BodyAt[0] = X; BodyAt[1] = y; BodyAt[2] = Z; BodyAt[3] = -H; BodyAt[4] = 0; BodyAt[5] = S;
             double sw = walking ? Math.Sin(Wph) * .3 : 0, fold = Lie * 1.2;
             for (int q = 0; q < 4; q++) LegA[q] = LEGS[q][2] * sw + (LEGS[q][0] > 0 ? -fold : fold);
@@ -267,7 +267,7 @@ namespace TerraMir.Core
                     {
                         if (B.St != Perch.Fly) { B.St = Perch.Fly; var v = Spot(B.Sp); B.X = v[0]; B.Y = v[1]; B.Z = v[2]; }
                         B.A += dd * 2.2;
-                        double tx = X + Math.Cos(B.A) * .35, tz = Z + Math.Sin(B.A) * .35, ty = land.StandY(X, Z) + .85 * kk + .06 * Math.Sin(B.A * 2);
+                        double tx = X + Math.Cos(B.A) * .35, tz = Z + Math.Sin(B.A) * .35, ty = land.Underfoot(X, Z) + .85 * kk + .06 * Math.Sin(B.A * 2);
                         B.X += (tx - B.X) * Math.Min(1, dd * 3); B.Y += (ty - B.Y) * Math.Min(1, dd * 3); B.Z += (tz - B.Z) * Math.Min(1, dd * 3);
                     }
                     else

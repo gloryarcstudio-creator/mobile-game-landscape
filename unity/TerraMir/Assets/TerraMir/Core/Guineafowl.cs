@@ -71,13 +71,13 @@ namespace TerraMir.Core
                     if (!dmn.Far(x, z) || dmn.Init && TerraMath.JsHypot(x - dmn.X, z - dmn.Z) < 3 || klp.Init && TerraMath.JsHypot(x - klp.X, z - klp.Z) < 3
                         || cht.Init && TerraMath.JsHypot(x - cht.X, z - cht.Z) < 4 || gzl.Init && TerraMath.JsHypot(x - gzl.X, z - gzl.Z) < 4) continue;
                     Why[2]++;
-                    double yc = land.StandY(x, z); var pts = new List<double[]>();
+                    double yc = land.Underfoot(x, z); var pts = new List<double[]>();
                     for (int b = -6; b <= 6; b++)
                         for (int a = -6; a <= 6; a++)
                         {
                             if (TerraMath.JsHypot(a, b) * .15 > .8) continue;
                             double px = x + a * .15, pz = z + b * .15;
-                            if (agm.Good(px, pz) && Math.Abs(land.StandY(px, pz) - yc) < .6) pts.Add(new[] { px, pz });
+                            if (agm.Good(px, pz) && Math.Abs(land.Underfoot(px, pz) - yc) < .6) pts.Add(new[] { px, pz });
                         }
                     if (pts.Count < 60) continue;
                     Why[3]++;
@@ -90,7 +90,7 @@ namespace TerraMir.Core
             {
                 var p = P[(int)Math.Floor(TerraMath.Hash(q * 1.9, Z) * P.Count) % P.Count];
                 if (B.Any(o => TerraMath.JsHypot(o.X - p[0], o.Z - p[1]) < .14)) continue;
-                B.Add(new Bird { Q = B.Count, X = p[0], Z = p[1], Y = land.StandY(p[0], p[1]), Tx = p[0], Tz = p[1], H = TerraMath.Hash(q, 2.9) * 6.283, St = BDoing.Peck, T = TerraMath.Hash(q, 4.1) * 3 });
+                B.Add(new Bird { Q = B.Count, X = p[0], Z = p[1], Y = land.Underfoot(p[0], p[1]), Tx = p[0], Tz = p[1], H = TerraMath.Hash(q, 2.9) * 6.283, St = BDoing.Peck, T = TerraMath.Hash(q, 4.1) * 3 });
             }
             if (B.Count < N) { Init = false; return false; }   // «Мало места для цесарок»
             Running = false; T = 10; Init = true;
@@ -181,7 +181,7 @@ namespace TerraMir.Core
                         }
                     }
                     else if (b.St == BDoing.Stand) { if ((b.T -= d) <= 0) { b.St = BDoing.Peck; b.T = 1 + Rand() * 2; } }
-                    double gy = land.StandY(b.X, b.Z); b.Y = gy + up; MaxUp = Math.Max(MaxUp, up);
+                    double gy = land.Underfoot(b.X, b.Z); b.Y = gy + up; MaxUp = Math.Max(MaxUp, up);
                     if (up == 0) MaxGap = Math.Max(MaxGap, Math.Abs(b.Y - gy));
                     MaxOff = Math.Max(MaxOff, TerraMath.JsHypot(b.X - X, b.Z - Z));
                 }
