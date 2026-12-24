@@ -522,7 +522,7 @@ namespace TerraMir
             BuildingView.Living = true;                                  // step U727
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
-                if (b.Type == "hen") mesh = BuildingView.ToMesh(b, gamma);
+                if (b.Type == "hen") { mesh = BuildingView.ToMesh(b, gamma); if (BuildingView.Soft) for (int k = 0; k < 2; k++) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.HenOf(k + 1, p, n, c, t); kinMesh[k] = BuildingView.Made(k == 0 ? "hen_brown" : "hen_laced", p, n, c, t, gamma); } }   // step U805
                 else if (b.Type == "rooster") roMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "rooster_wing") wingMesh = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "turkey") tkMesh = BuildingView.ToMesh(b, gamma);
@@ -1790,13 +1790,14 @@ namespace TerraMir
             if (mesh == null) { Debug.LogError("TerraMir: critters.bytes has no hen"); enabled = false; }
         }
 
+        readonly Mesh[] kinMesh = new Mesh[2]; readonly Matrix4x4[][] kinM = { new Matrix4x4[Hens.N], new Matrix4x4[Hens.N] }; readonly int[] kinN = new int[2];   // step U805: brown and laced hens
         SheepShearing shearing; YardRoom room;   // step U775: the farm's animals stand beside each other
         void Update()
         {
             var hens = View.Hens;
             if (hens == null) return;
             hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
-            int n = 0, own = 0;
+            int n = 0, own = 0; kinN[0] = kinN[1] = 0;
             foreach (var h in hens.List)
             {
                 own++; if (h.B == null || !h.Ok) continue;
@@ -1805,9 +1806,9 @@ namespace TerraMir
                 // crouching from the hawk (step U521) shivers about z and is flattened
                 float shiver = h.Crouch ? Mathf.Sin(Time.time * 31 + (float)h.Ph) * .05f : 0;
                 var q = Quaternion.AngleAxis(-(float)(h.Peck * .7) * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(shiver * Mathf.Rad2Deg, Vector3.forward);
-                mats[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, h.Crouch ? new Vector3(1.1f, .82f, 1.05f) : Vector3.one);
+                var stand = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, h.Crouch ? new Vector3(1.1f, .82f, 1.05f) : Vector3.one); int kin = own % 3 - 2; if (kin < 0) kin += 3; if (kin < 2 && kinMesh[kin] != null) kinM[kin][kinN[kin]++] = stand; else mats[n++] = stand;
             }
-            if (n > 0) Draws.Instanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true);
+            if (n > 0) Draws.Instanced(mesh, 0, mat, mats, n, null, ShadowCastingMode.On, true); for (int k = 0; k < 2; k++) if (kinN[k] > 0) Draws.Instanced(kinMesh[k], 0, mat, kinM[k], kinN[k], null, ShadowCastingMode.On, true);
             Roost();
             Strut();
             Hop();

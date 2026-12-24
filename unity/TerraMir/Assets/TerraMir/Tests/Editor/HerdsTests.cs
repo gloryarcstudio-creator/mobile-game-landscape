@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TerraMir.Tests
 {
-    // Step U801: horses, bison and moose drawn anew (Core/Herds); step U802: cow, sheep, deer, bear, boar (Core/Pasture); step U803: dogs, cat, goat, hare, fox (Core/Pets); step U804: zebra, impala, gazelle, roe (Core/Savanna)
+    // Step U801: horses, bison and moose drawn anew (Core/Herds); step U802: cow, sheep, deer, bear, boar (Core/Pasture); step U803: dogs, cat, goat, hare, fox (Core/Pets); step U804: zebra, impala, gazelle, roe (Core/Savanna); step U805: the birds of the farmyard (Core/Poultry)
     public class HerdsTests
     {
         static float[] Was(string type) { var b = BuildingMesh.Read(Resources.Load<TextAsset>(type.StartsWith("goat") || type.StartsWith("rabbit") ? "TerraMir/penmesh" : "TerraMir/critters").bytes).First(x => x.Type == type); var w = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); w[k * 3] = (float)x; w[k * 3 + 1] = (float)y; w[k * 3 + 2] = (float)z; } return w; }
@@ -16,6 +16,7 @@ namespace TerraMir.Tests
         [TestCase("cow")] [TestCase("cow_tail")] [TestCase("sheep")] [TestCase("rs_sh_sheep")] [TestCase("deer")] [TestCase("bear")] [TestCase("boar_sow")] [TestCase("boar_pig")] [TestCase("clf_body")] [TestCase("clf_tail")] [TestCase("der_body")] [TestCase("der_head")]
         [TestCase("dog")] [TestCase("stick_dog")] [TestCase("cat")] [TestCase("cat_tail")] [TestCase("dog_tail")] [TestCase("stick_dog_tail")] [TestCase("hare")] [TestCase("fox")] [TestCase("lsy_vixen")] [TestCase("lsy_cub")] [TestCase("goatbody")] [TestCase("goathead")] [TestCase("rabbit0")] [TestCase("rabbit3")]
         [TestCase("zbr_body")] [TestCase("zbr_head")] [TestCase("zbr_leg")] [TestCase("zbr_tail")] [TestCase("imp_body")] [TestCase("imp_neck")] [TestCase("imp_leg")] [TestCase("imp_horns")] [TestCase("gzl_body")] [TestCase("gzl_neck")] [TestCase("gzl_horns")] [TestCase("roe_doe")] [TestCase("roe_fawn")] [TestCase("roe_neck")] [TestCase("roe_head")] [TestCase("roe_leg")]
+        [TestCase("hen")] [TestCase("nh_hen")] [TestCase("rooster")] [TestCase("rooster_wing")] [TestCase("ptb_black")] [TestCase("ptb_wing")] [TestCase("turkey")] [TestCase("turkey_fan")] [TestCase("turkey_wing")] [TestCase("duck")] [TestCase("rs_gs_goose")]
         public void EachIsWholeAndAsLargeAsBefore(string type)
         {
             var was = Was(type); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, t)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(t.Count / 3, 6000, type); 
