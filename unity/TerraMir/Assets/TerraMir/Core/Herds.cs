@@ -104,7 +104,17 @@ namespace TerraMir.Core
             ["rkb_eye"] = Turned(MantisEye), ["rkb_club"] = Turned(MantisClub), ["spn_body"] = Turned(PicassoFish), ["spn_tail"] = Turned(PicassoTail), ["spn_fin"] = Turned(PicassoFin), ["nkt_male"] = Turned(SunbirdMale), ["nkt_female"] = Turned(SunbirdFemale),
             ["cpl_body"] = Turned(BlackHeron), ["cpl_head"] = Turned(BlackHeronHead), ["trb_body"] = Turned(TrumpetFish), ["trb_tail"] = Turned(TrumpetFishTail), ["grasshopper"] = Turned(MeadowHopper), ["scb_body"] = Turned(Scarab), ["trd_mantle"] = Turned(ClamMantle),
             // step U819 (Core/Townsfolk)
-            ["swallow"] = VillageSwallow
+            ["swallow"] = VillageSwallow,
+            // step U820 (Core/Belongings): what the residents hold and use
+            ["rs_app_basket"] = AppleBasket, ["rs_by_basket"] = BerryBasket, ["rs_kp_basket"] = PotatoBasket, ["rs_hrb_bkt"] = HerbBasket, ["rs_fkl_basket"] = FishBasket, ["rs_sv_basket"] = SowerBasket, ["rs_pn_basket"] = PicnicBasket, ["rs_ws_basket"] = m => LinenBasket(m, true),
+            ["rs_ld_basket"] = m => LinenBasket(m, false), ["rs_nts_basket"] = TwineBasket, ["rs_shl_basket"] = ShellBasket, ["rs_crf_bucket"] = CrayfishPail, ["rs_mk_pail"] = MilkPail, ["rs_vdr_bucket"] = WaterPail, ["rs_lw_bucket"] = LimePail, ["rs_wn_bkt"] = SoapBucket, ["rs_yk_yoke"] = Yoke,
+            ["rs_brt_tub"] = HoneyTub, ["rs_vdr_barrel"] = RainBarrel, ["rs_pht_churn"] = Churn, ["rs_pht_lid"] = ChurnLid, ["rs_pht_dash"] = ChurnDash, ["rs_pht_stump"] = ButterStump, ["rs_bnd_lid"] = BarrelLid, ["rs_bnd_stave"] = Stave, ["rs_bnd_hoop"] = LooseHoop, ["rs_mk_stool"] = MilkStool,
+            ["rs_rzb_stool"] = m => PlankStool(m, false), ["rs_vz_stool"] = m => PlankStool(m, true), ["rs_psd_bench"] = ParkBench, ["rs_kd_block"] = ChoppingBlock, ["rs_uha_seat"] = SeatLog, ["rs_kd_log"] = FireLog, ["rs_kd_half"] = SplitLog, ["rs_pl_log"] = SawLog, ["rs_pl_chock"] = SawnBlock,
+            ["rs_uha_logs"] = SoupLogs, ["rs_hv_bundle"] = Faggot, ["rs_kd_axe"] = SplittingAxe, ["rs_bnd_mallet"] = m => Mallet(m, C(.155, .082, .036), WROUGHT), ["rs_wt_mallet"] = m => Mallet(m, C(.26, .135, .056), C(.40, .28, .13)), ["rs_nb_ham"] = Hammer, ["rs_lw_brush"] = LimeBrush,
+            ["rs_smb_brush"] = TarBrush, ["rs_ws_paddle"] = WashPaddle, ["rs_vk_spade"] = Spade, ["rs_kp_fork"] = DiggingFork, ["rs_pl_saw"] = LongSaw, ["rs_rzb_knife"] = CarvingKnife, ["rs_arb_knife"] = MelonKnife, ["rs_rzb_spoon"] = CarvedSpoon, ["rs_rzb_block"] = SpoonBlank,
+            ["rs_jam_spoon"] = JamSpoon, ["rs_uha_ladle"] = Ladle, ["rs_scy"] = Scythe, ["rs_hay_scythe"] = HayScythe, ["rs_scy_stone"] = Whetstone, ["rs_sh_shears"] = SheepShears, ["rs_thr_handle"] = FlailHandle, ["rs_thr_beater"] = FlailBeater, ["rs_cs_brush"] = SweepBrush,
+            ["rs_wt_stake"] = Stake, ["rs_uha_pot"] = Cauldron, ["rs_uha_stones"] = SoupStones, ["rs_uha_tripod"] = SoupTripod, ["rs_smb_fire"] = TarFire, ["rs_smb_trestle"] = Trestles, ["rs_dec_fire"] = CampFire, ["rs_vz_ball"] = YarnBall, ["rs_vz_knit"] = Needles, ["rs_vz_scarf"] = KnittedScarf,
+            ["rs_vnk_broom"] = BirchWhisk, ["rs_vnk_twig"] = BirchTwig, ["rs_nb_box"] = NestingBox, ["rs_app_ladder"] = OrchardLadder, ["rs_cs_ladder"] = RoofLadder
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }

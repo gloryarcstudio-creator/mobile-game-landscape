@@ -1,0 +1,43 @@
+// Step U820: the things the residents hold and use (Core/Belongings) are whole, and as large as the page's, so they lie in the hands and in the scenes as before.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    public class BelongingsTests
+    {
+        [TestCase("app_basket")] [TestCase("by_basket")] [TestCase("kp_basket")] [TestCase("hrb_bkt")] [TestCase("fkl_basket")] [TestCase("sv_basket")] [TestCase("pn_basket")] [TestCase("ws_basket")] [TestCase("ld_basket")] [TestCase("nts_basket")] [TestCase("shl_basket")]
+        [TestCase("crf_bucket")] [TestCase("mk_pail")] [TestCase("vdr_bucket")] [TestCase("lw_bucket")] [TestCase("wn_bkt")] [TestCase("yk_yoke")] [TestCase("brt_tub")] [TestCase("vdr_barrel")] [TestCase("pht_churn")] [TestCase("pht_lid")] [TestCase("pht_dash")] [TestCase("pht_stump")]
+        [TestCase("bnd_lid")] [TestCase("bnd_stave")] [TestCase("bnd_hoop")] [TestCase("mk_stool")] [TestCase("rzb_stool")] [TestCase("vz_stool")] [TestCase("psd_bench")] [TestCase("kd_block")] [TestCase("uha_seat")] [TestCase("kd_log")] [TestCase("kd_half")] [TestCase("pl_log")]
+        [TestCase("pl_chock")] [TestCase("uha_logs")] [TestCase("hv_bundle")] [TestCase("kd_axe")] [TestCase("bnd_mallet")] [TestCase("wt_mallet")] [TestCase("nb_ham")] [TestCase("lw_brush")] [TestCase("smb_brush")] [TestCase("ws_paddle")] [TestCase("vk_spade")] [TestCase("kp_fork")]
+        [TestCase("pl_saw")] [TestCase("rzb_knife")] [TestCase("arb_knife")] [TestCase("rzb_spoon")] [TestCase("rzb_block")] [TestCase("jam_spoon")] [TestCase("uha_ladle")] [TestCase("scy")] [TestCase("hay_scythe")] [TestCase("scy_stone")] [TestCase("sh_shears")] [TestCase("thr_handle")]
+        [TestCase("thr_beater")] [TestCase("cs_brush")] [TestCase("wt_stake")] [TestCase("uha_pot")] [TestCase("uha_stones")] [TestCase("uha_tripod")] [TestCase("smb_fire")] [TestCase("smb_trestle")] [TestCase("dec_fire")] [TestCase("vz_ball")] [TestCase("vz_knit")] [TestCase("vz_scarf")]
+        [TestCase("vnk_broom")] [TestCase("vnk_twig")] [TestCase("nb_box")] [TestCase("app_ladder")] [TestCase("cs_ladder")]
+        public void EachIsWholeAndAsLargeAsBefore(string type)
+        {
+            type = "rs_" + type; var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == type); double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); double[] v = { x, y, z }; for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], v[i]); hi[i] = Math.Max(hi[i], v[i]); } }
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, t)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(t.Count / 3, 3600, type);
+            foreach (double v in p) Assert.IsFalse(double.IsNaN(v)); foreach (double v in c) Assert.IsTrue(v >= 0 && v <= 1); foreach (int k in t) Assert.IsTrue(k >= 0 && k < all); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6);
+            double size = Enumerable.Range(0, 3).Max(i => hi[i] - lo[i]), far = Math.Max(.006, .085 * size); for (int i = 0; i < 3; i++) { double now0 = Enumerable.Range(0, all).Min(k => p[k * 3 + i]), now1 = Enumerable.Range(0, all).Max(k => p[k * 3 + i]); Assert.AreEqual(lo[i], now0, far, type + " from " + i); Assert.AreEqual(hi[i], now1, far, type + " to " + i); }
+            int astray = 0; for (int k = 0; k < t.Count; k += 3)
+            {
+                int a = t[k] * 3, d = t[k + 1] * 3, e = t[k + 2] * 3; double ux = p[d] - p[a], uy = p[d + 1] - p[a + 1], uz = p[d + 2] - p[a + 2], vx = p[e] - p[a], vy = p[e + 1] - p[a + 1], vz = p[e + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+                if (x * (n[a] + n[d] + n[e]) + y * (n[a + 1] + n[d + 1] + n[e + 1]) + z * (n[a + 2] + n[d + 2] + n[e + 2]) < -1e-12) astray++;
+            }
+            Assert.LessOrEqual(astray, 4, type);
+        }
+
+        // what is poured into a vessel shows in it: nothing of the vessel lies over its middle between its floor and its rim
+        [TestCase("vdr_bucket", .076)] [TestCase("vdr_barrel", .040)] [TestCase("mk_pail", .020)] [TestCase("kp_basket", .020)] [TestCase("by_basket", .016)] [TestCase("app_basket", .0)] [TestCase("hrb_bkt", .050)] [TestCase("yk_yoke", .152)]
+        public void AVesselIsOpen(string type, double level)
+        {
+            var p = new List<double>(); var t = new List<int>(); Herds.Shape("rs_" + type, p, new List<double>(), new List<double>(), t); double at = type == "yk_yoke" ? .27 : 0, z0 = type == "yk_yoke" ? -.01 : 0; int over = 0;
+            for (int k = 0; k < t.Count; k += 3) { double[] X(int i) => new[] { p[t[k + i] * 3] - at - .011, p[t[k + i] * 3 + 1], p[t[k + i] * 3 + 2] - z0 - .017 }; double[] a = X(0), b = X(1), c = X(2); double S(double[] u, double[] v) => u[0] * v[2] - u[2] * v[0]; double ab = S(a, b), bc = S(b, c), ca = S(c, a); if (!(ab > 0 && bc > 0 && ca > 0 || ab < 0 && bc < 0 && ca < 0)) continue; double y = (a[1] * bc + b[1] * ca + c[1] * ab) / (ab + bc + ca); if (y > level) over++; }
+            Assert.AreEqual(0, over, type);
+        }
+    }
+}
