@@ -53,11 +53,23 @@ namespace TerraMir.Core
             ["decor"] = "line green 1.8 12 9 12 15 | disc pink 12 4.4 2.9 | disc pink 8 7.4 2.9 | disc pink 9.6 11.8 2.9 | disc pink 14.4 11.8 2.9 | disc pink 16 7.4 2.9 | disc gold 12 8.2 2.7 | poly red .8 6.4 15.4 17.6 15.4 16 21.4 8 21.4",
             ["move"] = "line ink 2.4 12 6 12 18 | line ink 2.4 6 12 18 12 | poly ink .3 12 1.6 7.8 6.6 16.2 6.6 | poly ink .3 12 22.4 7.8 17.4 16.2 17.4 | poly ink .3 1.6 12 6.6 7.8 6.6 16.2 | poly ink .3 22.4 12 17.4 7.8 17.4 16.2",
             ["again"] = "ring ink 2.4 12 12.4 7 -10 280 | poly ink .3 20.6 5.4 20.8 13.4 14 9.6",
+            // step U793: a boat, and the banners of the lands with the signs that Core/Jubilee hangs before the hall (0: the home bay)
+            ["boat"] = "poly white .6 12.8 2.6 12.8 14 21 14 | poly cream .6 10.8 5 10.8 14 4.6 14 | line wood 1.4 11.8 1.8 11.8 16 | poly red .8 2.4 15.6 21.6 15.6 18 21.2 6 21.2 | line cream 1.1 4.2 17.4 19.8 17.4",
+            ["land0"] = "line wood 2.2 4 3.2 20 3.2 | poly flag0 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly white .2 8.9 14.8 15.1 14.8 15.1 10.3 8.9 10.3 | poly wood .2 11 14.8 13 14.8 13 12.1 11 12.1 | poly red .6 7.2 10.6 12 6.4 16.8 10.6",
+            ["land1"] = "line wood 2.2 4 3.2 20 3.2 | poly flag1 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly cream .2 12 5.8 12.9 7.8 14.8 6.7 14.4 8.9 16.5 9.1 15 10.6 16.5 12.1 14.4 12.3 14.8 14.5 12.9 13.4 12 15.4 11.1 13.4 9.2 14.5 9.6 12.3 7.5 12.1 9 10.6 7.5 9.1 9.6 8.9 9.2 6.7 11.1 7.8",
+            ["land2"] = "line wood 2.2 4 3.2 20 3.2 | poly flag2 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly white .2 12 13.9 14.4 8.8 17 13.9 | poly cream .2 7.2 13.9 10.9 6.4 14.3 13.9",
+            ["land3"] = "line wood 2.2 4 3.2 20 3.2 | poly flag3 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly cream .2 11.5 16.6 11.5 14.7 8.6 14.7 11 12.4 9.3 12.4 11.3 10.1 10 10.1 12 6.1 14 10.1 12.7 10.1 14.7 12.4 13 12.4 15.4 14.7 12.5 14.7 12.5 16.6",
+            ["land4"] = "line wood 2.2 4 3.2 20 3.2 | poly flag4 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly gold .2 12 5.4 13.3 8.8 16.9 9 14.1 11.3 15 14.8 12 12.8 9 14.8 9.9 11.3 7.1 9 10.7 8.8",
+            ["land5"] = "line wood 2.2 4 3.2 20 3.2 | poly flag5 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | line cream 1.5 7.5 7.9 8.6 7 9.8 7.7 10.9 8.7 12 8.3 13.1 7.2 14.2 7.3 15.4 8.5 16.5 8.6 | line cream 1.5 7.5 9.9 8.6 10 9.8 11.2 10.9 11.3 12 10.2 13.1 9.8 14.2 10.8 15.4 11.5 16.5 10.6 | line cream 1.5 7.5 12.5 8.6 13.6 9.8 14.2 10.9 13.3 12 12.4 13.1 13.2 14.2 14.2 15.4 13.7 16.5 12.6",
+            ["land6"] = "line wood 2.2 4 3.2 20 3.2 | poly flag6 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | line white 1.8 7 11.1 8.5 8.8 10.2 8.7 12 10.9 13.8 8.7 15.5 8.8 17 11.1 | poly white .2 11.2 10.3 12.8 10.3 12.5 12.9 11.5 12.9",
+            ["land7"] = "line wood 2.2 4 3.2 20 3.2 | poly flag7 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly cream .2 7.4 15.1 10.5 10.1 13.5 10.1 16.6 15.1 | poly gold .2 10.9 9.5 10.6 7.6 11.5 8.2 12.1 5.4 12.9 7.9 13.3 7.5 13.1 9.5",
+            ["land8"] = "line wood 2.2 4 3.2 20 3.2 | poly flag8 .6 5.6 3.8 18.4 3.8 18.4 21.2 12 17.8 5.6 21.2 | poly cream .2 12 14.8 6 11.7 5.9 9.8 7.8 9.5 7.9 9.4 8.6 7.7 10.4 8.2 10.6 8.2 12 6.9 13.4 8.2 13.6 8.2 15.4 7.7 16.1 9.4 16.2 9.5 18.1 9.8 18 11.7 | line flag8 .7 12 14.3 8.2 9.9 | line flag8 .7 12 14.3 10.6 8.7 | line flag8 .7 12 14.3 13.4 8.7 | line flag8 .7 12 14.3 15.8 9.9",
         };
         static readonly Dictionary<string, uint> PAINT = new Dictionary<string, uint>
         {
             ["gold"] = 0xffc83c, ["rim"] = 0xb87814, ["pale"] = 0xf4ecd2, ["skin"] = 0xf2bf94, ["teal"] = 0x2f8f94, ["red"] = 0xd9523a, ["amber"] = 0xf59a1c, ["light"] = 0xffd27a, ["deep"] = 0xc96a0c, ["wood"] = 0x9a5f2c, ["glass"] = 0xbfe6f2, ["white"] = 0xffffff,
             ["steel"] = 0xa9b9c2, ["soil"] = 0xb5763f, ["green"] = 0x67b83c, ["cream"] = 0xf6e3b4, ["blue"] = 0x2f7fa8, ["dark"] = 0x35484e, ["paper"] = 0xfffbf2, ["bark"] = 0x6e4220, ["plank"] = 0xdda862, ["rock"] = 0x929a9c, ["chalk"] = 0xccd2d2, ["pink"] = 0xf598b2, ["wine"] = 0xa22e22,
+            ["flag0"] = 0x4a8f8a, ["flag1"] = 0xf19e39, ["flag2"] = 0x6f95c8, ["flag3"] = 0x3f9e61, ["flag4"] = 0xce4b50, ["flag5"] = 0x27aeb5, ["flag6"] = 0x7fb3d6, ["flag7"] = 0xae458c, ["flag8"] = 0xf08f7c,
         };
         public static readonly int Ink = 0x21403f, Bright = 0xffffff;      // the words on paper and on a pressed button
         const double RIM = .75; const uint EDGE = 0x3a2f22;

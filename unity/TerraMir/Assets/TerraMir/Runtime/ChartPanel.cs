@@ -1,6 +1,7 @@
-// Step U704: the «Острова» tab. On the left the map of the archipelago (Core/ArchipelagoMap) with the lands' names, the boat on its way and a frame
-// round the land that is chosen; on the right that land alone: how it stands there, its building sites, its wonder, the next expedition.
+// Step U704: the «Острова» tab. On the left the map of the archipelago (Core/ArchipelagoMap) with the lands' banners (step U793), the boat on its way and
+// the name of the land that is chosen; on the right that land alone, as cards: how it stands there, its building sites, its wonder, the next expedition.
 using System;
+using System.Collections.Generic;
 using TerraMir.Core;
 using UnityEngine;
 
@@ -8,8 +9,9 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        Texture2D chart; string chartKey = ""; int chartLand = -1; GUIStyle chartName, chartBack; float chartU;
-        static readonly string[] CHART = { "Родная\nбухта", "Южная\nземля", "Горный\nостров", "Лесной\nостров", "Большой\nостров", "Дальняя\nземля", "Птичий\nостров", "Тёплая\nземля", "Коралловый\nатолл" };
+        Texture2D chart; string chartKey = ""; int chartLand = -1; GUIStyle chartName; float chartU;
+        const int NAMES = 9; static readonly string[] FLAG = { "land0", "land1", "land2", "land3", "land4", "land5", "land6", "land7", "land8" };      // Core/Glyphs
+        static string LandName(int k) => k == 0 ? "Родная бухта" : Voyage.LANDS[k].Name;
 
         // the land the tab opens on: the wonder's, the one being explored, the next one, the last one
         int ChartLand()
@@ -29,92 +31,144 @@ namespace TerraMir
                 if (chart == null) chart = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Archipelago", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
                 chart.SetPixels32(px); chart.Apply(false, false);
             }
-            if (chartName == null || chartU != u)
-            {
-                chartU = u; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(11 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white;
-                chartBack = new GUIStyle(chartName); chartBack.normal.textColor = new Color(.05f, .14f, .16f, .85f);
-            }
+            if (chartName == null || chartU != u) { chartU = u; chartNote = null; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white; chartName.padding = new RectOffset(0, 0, 0, 0); }
             Vector2 On(double x, double z) => new Vector2(r.x + (float)(x / land.W) * r.width, r.y + (float)(z / land.H) * r.height);
-            GUI.DrawTexture(r, chart); int chosen = ChartLand(); float s = u;
-            void Dot(Vector2 at, float size, Color c) { var was = GUI.color; GUI.color = c; GUI.DrawTexture(new Rect(at.x - size * .5f, at.y - size * .5f, size, size), Texture2D.whiteTexture); GUI.color = was; }
+            GUI.DrawTexture(r, chart); int chosen = ChartLand(), next = View.Voyage.NextLand();
             var voyage = View.Voyage;
             if (voyage.Exploring && voyage.St != "none" && voyage.Path != null)
             {
-                for (int k = 0; k < voyage.Path.Count; k += 3) Dot(On(voyage.Path[k] % land.W + .5, voyage.Path[k] / land.W + .5), 2 * s, new Color(1, 1, 1, .85f));
-                var boat = On(voyage.X, voyage.Z); Dot(boat, 9 * s, new Color(.05f, .14f, .16f, .9f)); Dot(boat, 6 * s, new Color(1f, .78f, .25f));
+                var was = GUI.color; GUI.color = new Color(1, 1, 1, .85f); for (int k = 0; k < voyage.Path.Count; k += 3) { var at = On(voyage.Path[k] % land.W + .5, voyage.Path[k] / land.W + .5); GUI.DrawTexture(new Rect(at.x - u, at.y - u, 2 * u, 2 * u), Texture2D.whiteTexture); } GUI.color = was;
             }
-            for (int k = 0; k < CHART.Length; k++)
-            {
-                var at = On(ArchipelagoMap.X(k), ArchipelagoMap.Z(k)); var size = chartName.CalcSize(new GUIContent(CHART[k])); bool open = k == 0 || View.Lands.LandOpen(k); var box = new Rect(at.x - 44 * u, at.y - 16 * u, 88 * u, 32 * u);
-                float spare = (box.width - size.x) * .5f - 4 * u; box.x = Mathf.Clamp(box.x, r.x - spare, r.xMax - box.width + spare);
-                if (k == chosen) { var was = GUI.color; GUI.color = new Color(.12f, .40f, .43f, .92f); GUI.DrawTexture(new Rect(box.center.x - size.x * .5f - 4 * u, box.center.y - size.y * .5f - 2 * u, size.x + 8 * u, size.y + 4 * u), Texture2D.whiteTexture); GUI.color = was; }
-                else if (open) for (int q = 0; q < 4; q++) GUI.Label(new Rect(box.x + (q < 2 ? q * 2 - 1 : 0) * u * .8f, box.y + (q < 2 ? 0 : q * 2 - 5) * u * .8f, box.width, box.height), CHART[k], chartBack);
-                chartName.normal.textColor = open || k == chosen ? Color.white : new Color(.30f, .42f, .50f); GUI.Label(box, CHART[k], chartName);
-            }
+            // step U793: each land under its own banner; the names lay over one another. Pale: under the clouds, and not the next one
+            float Side(int k) => (k == chosen ? 42 : 30) * u;
+            Rect Pole(int k) { var at = On(ArchipelagoMap.X(k), ArchipelagoMap.Z(k)); float side = Side(k); return new Rect(Mathf.Clamp(at.x - side * .5f, r.x, r.xMax - side), Mathf.Clamp(at.y - side * .5f, r.y, r.yMax - side), side, side); }
+            for (int k = 0; k < NAMES; k++) if (k != chosen) Glyph(Pole(k), FLAG[k], false, k == 0 || k == next || View.Lands.LandOpen(k) ? 1 : .5f);
+            if (voyage.Exploring && voyage.St != "none") { var boat = On(voyage.X, voyage.Z); Glyph(new Rect(Mathf.Clamp(boat.x - 11 * u, r.x, r.xMax - 22 * u), Mathf.Clamp(boat.y - 13 * u, r.y, r.yMax - 22 * u), 22 * u, 22 * u), "boat"); }
+            var mine = Pole(chosen); var name = LandName(chosen); float nw = Mathf.Min(r.width, chartName.CalcSize(new GUIContent(name)).x + 12 * u), nh = 19 * u; bool over = mine.yMax + nh + 2 * u > r.yMax; var plate = new Rect(Mathf.Clamp(mine.center.x - nw * .5f, r.x, r.xMax - nw), over ? mine.y - nh - 1 * u : mine.yMax + 1 * u, nw, nh);
+            var had = GUI.color; GUI.color = new Color(.12f, .40f, .43f, .95f); GUI.DrawTexture(plate, Texture2D.whiteTexture); GUI.color = had; GUI.Label(plate, name, chartName); Glyph(mine, FLAG[chosen]);
             var e = Event.current;
             if (e.type == EventType.MouseDown && r.Contains(e.mousePosition))
             {
-                int hit = ArchipelagoMap.At(land, (e.mousePosition.x - r.x) / r.width * land.W, (e.mousePosition.y - r.y) / r.height * land.H);
+                int hit = -1; for (int k = 0; k < NAMES && hit < 0; k++) if (Pole(k).Contains(e.mousePosition)) hit = k;
+                if (hit < 0) hit = ArchipelagoMap.At(land, (e.mousePosition.x - r.x) / r.width * land.W, (e.mousePosition.y - r.y) / r.height * land.H);
                 if (hit >= 0) { chartLand = hit; selectedWonder = -1; campaignScroll = Vector2.zero; } e.Use();
             }
         }
 
-        void IslandsTab(float wide, float u, Action<string, bool> line, Func<string, bool, bool> action)
+        // step U793: cards in place of the lines and like buttons: the land with its banner, its expedition, its monument, and all the shores
+        void IslandsTab(float wide, float u)
         {
-            var voyage = View.Voyage; var town = View.Sites; var campaign = town.Campaign; int next = voyage.NextLand(), k = ChartLand(); void Line(string t, bool bold = false) => line(t, bold); bool Do(string t, bool on = true) => action(t, on);
-            bool open = k == 0 || View.Lands.LandOpen(k), sailing = voyage.Exploring && voyage.Goal == k;
-            Line(k == 0 ? "Родная бухта" : Voyage.LANDS[k].Name, true);
-            if (open) Line(ArchipelagoMap.ABOUT[k]);
-            if (k == 0) Line("Жителей: " + View.Folk.People.Count + ", построек: " + town.List.FindAll(b => b.Done && !b.Ruin).Count + ".");
-            else if (open) { int homes = campaign.HousesOn(k), sites = campaign.SitesOn(k); Line((homes > 0 ? "Домов: " + homes : "Домов пока нет") + (sites > 0 ? ", строится: " + sites : "") + "."); }
-            else if (sailing) Line((voyage.BoatLine() != "" ? voyage.BoatLine() : "Лодка в пути") + ". Экспедиция привезёт: " + ArchipelagoMap.Gift(k) + ".");
-            else if (k == next) Line("Следующий берег. Лежит под облаками: его разведает экспедиция с причала. Она привезёт: " + ArchipelagoMap.Gift(k) + ".");
-            else Line("Лежит под облаками. Экспедиция привезёт отсюда: " + ArchipelagoMap.Gift(k) + ". Сначала откройте берег «" + Voyage.LANDS[next > 0 ? next : k].Name + "».");
-            if (sailing)   // step U700: the exploring goes by the clock, sped up as a building site is
-            {
-                GUILayout.Space(3 * u); var bar = GUILayoutUtility.GetRect(wide, 12 * u, GUILayout.Width(wide)); var was = GUI.color; int all = Math.Max(1, Pace.Trip(k, voyage.Charter)); float done = Mathf.Clamp01(1 - voyage.LeftSeconds / (float)all);
-                GUI.color = new Color(.13f, .25f, .26f, .18f); GUI.DrawTexture(bar, Texture2D.whiteTexture); GUI.color = new Color(.12f, .40f, .43f); GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * done, bar.height), Texture2D.whiteTexture); GUI.color = was; GUILayout.Space(6 * u);
-                if (Do("Открыть сейчас · " + voyage.SkipCost + " " + IslandCampaign.CoinWord(voyage.SkipCost) + campaign.CoinsShort(voyage.SkipCost), voyage.CanSkip) && voyage.Skip()) { campaignOpen = false; View.SaveNow(); }
-                if (Do("Реклама: −30 мин · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.AdsLeft > 0) && voyage.AdBoost()) { View.SaveNow(); Toast("Разведка ускорена на 30 минут", false); }
-            }
-            if (!open && !sailing && k == next)
-            {
-                string why = voyage.St == "back" || voyage.St == "land" ? "Лодка ещё возвращается к причалу" : voyage.CharterReason(k); if (why != "") Line(why);
-                if (Do("Отправить лодку · " + voyage.Fare(k) + " монет и 4 еды" + (Pace.Trip(k, true) > 0 ? " · разведка " + Construction.LeftText(Pace.Trip(k, true)) : ""), why == ""))
-                {
-                    string error = voyage.SendCharter(k);
-                    if (error == "") { campaignOpen = false; View.SaveNow(); Toast("Лодка отправилась к берегу «" + Voyage.LANDS[k].Name + "»" + (voyage.LeftSeconds > 0 ? ". Разведка займёт " + Construction.LeftText(voyage.LeftSeconds) : ""), false, 4f); /* step U496 */ } else Toast(error, true, 4f);
-                }
-            }
+            JournalStyles(u); int k = ChartLand(), next = View.Voyage.NextLand(); bool open = k == 0 || View.Lands.LandOpen(k);
+            LandCard(k, open, wide, u); if (!campaignOpen) return; if (!open) { TripCard(k, next, wide, u); if (!campaignOpen) return; }
+            for (int id = 0; id < IslandCampaign.Wonders.Length; id++) if (IslandCampaign.Wonders[id].Region == k) { WonderCard(id, open, wide, u); if (!campaignOpen) return; }
+            ShoresCard(k, wide, u);
+        }
+
+        // the small buttons of a card, in rows as wide as it is
+        readonly List<(string glyph, string text)> keys = new List<(string, string)>(); const float KEY = 38, EDGE = 12;
+        float KeysHigh(float wide, float u) { if (keys.Count == 0) return 0; float x = 0; int rows = 1; foreach (var q in keys) { float w = Mathf.Min(wide, SideW(q.text)); if (x > 0 && x + w > wide) { x = 0; rows++; } x += w + 6 * u; } return rows * KEY * u + (rows - 1) * 6 * u; }
+        int Keys(Rect at, float u)
+        {
+            float x = 0, y = at.y; int hit = -1; for (int k = 0; k < keys.Count; k++) { float w = Mathf.Min(at.width, SideW(keys[k].text)); if (x > 0 && x + w > at.width) { x = 0; y += (KEY + 6) * u; } if (Key(new Rect(at.x + x, y, w, KEY * u), keys[k].glyph, keys[k].text)) hit = k; x += w + 6 * u; } return hit;
+        }
+        // the paper of a card with its picture's place at the left, its name and its words; y: where the rest begins
+        Rect Paper(float high, float wide, float u) { var r = GUILayoutUtility.GetRect(wide, high, GUILayout.Width(wide)); GUILayout.Space(8 * u); GUI.Box(r, GUIContent.none, hintStyle); return r; }
+        const float PICTURE = 66; float WordsWide(float wide, float u) => wide - (PICTURE + 2 * EDGE) * u; float SubHigh(string t, float wide, float u) => t == "" ? 0 : rowSub.CalcHeight(new GUIContent(t), WordsWide(wide, u));
+        float Words(Rect r, string name, string sub, float u)
+        {
+            float x = r.x + (PICTURE + EDGE + 6) * u, w = WordsWide(r.width, u), h = SubHigh(sub, r.width, u); GUI.Label(new Rect(x, r.y + 9 * u, w, 22 * u), name, rowText); if (h > 0) GUI.Label(new Rect(x, r.y + 30 * u, w, h), sub, rowSub); return r.y + 31 * u + h;
+        }
+        Rect Frame(Rect r, float u) => new Rect(r.x + 8 * u, r.y + 8 * u, PICTURE * u, PICTURE * u);
+
+        void LandCard(int k, bool open, float wide, float u)
+        {
+            var town = View.Sites; var campaign = town.Campaign; string about = open ? ArchipelagoMap.ABOUT[k] : "Берег лежит под облаками."; var site = open && k > 0 ? campaign.FirstSite(k) : null; keys.Clear();
+            if (open) { keys.Add(("eye", k == 0 ? "Посмотреть бухту" : "Посмотреть остров")); if (k > 0) keys.Add(("home", "Место для дома")); if (site != null) keys.Add(("build", "Показать стройку")); }
+            float sub = SubHigh(about, wide, u), inner = wide - 2 * EDGE * u, rows = KeysHigh(inner, u), body = Mathf.Max((PICTURE + 10) * u, 31 * u + sub + (open ? 28 * u : 0)); var r = Paper(body + (rows > 0 ? rows + 14 * u : 6 * u), wide, u);
+            Glyph(Frame(r, u), FLAG[k], false, open ? 1 : .55f); float y = Words(r, LandName(k), about, u);
             if (open)
             {
-                if (Do(k == 0 ? "Посмотреть бухту" : "Посмотреть остров")) { campaignOpen = false; if (k == 0) Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28); else Rig.FlyTo((float)Voyage.LANDS[k].Cx, (float)Voyage.LANDS[k].Cz, 29); }
-                var site = k == 0 ? null : campaign.FirstSite(k);   // step U492: one tap to the land's building site
-                if (site != null && Do("Показать стройку")) { campaignOpen = false; Rig.FlyTo(site.I + 1, site.J + 1, 18); }
-                if (k != 0 && Do("Выбрать участок для дома"))
-                {
+                price.Clear(); if (k == 0) { int people = View.Folk.People.Count, built = town.List.FindAll(b => b.Done && !b.Ruin).Count; price.Add(new Cost { Glyph = "people", Text = people + " " + Chronicle.Plur(people, "житель", "жителя", "жителей") }); price.Add(new Cost { Glyph = "home", Text = built + " " + Chronicle.Plur(built, "постройка", "постройки", "построек") }); }
+                else { int homes = campaign.HousesOn(k), sites = campaign.SitesOn(k); price.Add(new Cost { Glyph = "home", Text = homes > 0 ? homes + " " + Chronicle.Plur(homes, "дом", "дома", "домов") : "Домов пока нет" }); if (sites > 0) price.Add(new Cost { Glyph = "build", Text = "Строится: " + sites }); }
+                Prices(new Rect(r.x + (PICTURE + EDGE + 6) * u, y + 2 * u, WordsWide(wide, u), 24 * u), false, 1, false, 14);
+            }
+            if (keys.Count == 0) return; int hit = Keys(new Rect(r.x + EDGE * u, r.y + body + 4 * u, inner, rows), u); if (hit < 0) return;
+            switch (keys[hit].glyph)
+            {
+                case "eye": campaignOpen = false; if (k == 0) Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28); else Rig.FlyTo((float)Voyage.LANDS[k].Cx, (float)Voyage.LANDS[k].Cz, 29); break;
+                case "build": campaignOpen = false; Rig.FlyTo(site.I + 1, site.J + 1, 18); break;   // step U492: one tap to the land's building site
+                default:
                     if (campaign.FindPlot(k, out int hx, out int hz))
                     {
                         campaignOpen = false; SetEarth(false); clearMode = false; SetBuild(true); buildTab = BuildTab.Homes;
                         placeKind = "house"; SetHouse(hx + 1, hz + 1); Rig.FlyTo(hx + 1, hz + 1, 19);
                     }
-                    else Toast("Свободной площадки сейчас нет. Подготовьте ровный участок 2×2.", true, 4f);
+                    else Toast("Свободной площадки сейчас нет. Подготовьте ровный участок 2×2.", true, 4f); break;
+            }
+        }
+
+        static string Doing(string boat) { int end = boat.IndexOf(" · осталось", StringComparison.Ordinal); return boat == "" ? "Лодка в пути" : end > 0 ? boat.Substring(0, end) : boat; }      // the time stands beside the bar
+        void Gifts(int k) { price.Clear(); for (int q = 0; q < 4; q++) if (Voyage.VOY_GIFT[k][q] > 0) price.Add(new Cost { Glyph = GIFT[q], Text = "+" + Voyage.VOY_GIFT[k][q] }); }
+        static readonly string[] GIFT = { "wood", "planks", "stone", "food" };
+
+        // the expedition to a shore that is still under the clouds: before it, on its way, or not yet
+        void TripCard(int k, int next, float wide, float u)
+        {
+            var voyage = View.Voyage; var town = View.Sites; bool sailing = voyage.Exploring && voyage.Goal == k, now = !sailing && k == next; string why = !now ? "" : voyage.St == "back" || voyage.St == "land" ? "Лодка ещё возвращается к причалу" : voyage.CharterReason(k);
+            string sub = sailing ? Doing(voyage.BoatLine()) + "." : now ? (why != "" ? why : "Лодка с причала разведает этот берег") + "." : "Сначала откройте берег «" + LandName(next > 0 ? next : k) + "»."; keys.Clear();
+            if (sailing) keys.Add(("screen", "Реклама: −30 мин · " + town.AdsLeft + " из " + Construction.AdsPerDay)); else if (!now && next > 0) keys.Add((FLAG[next], "Показать этот берег"));
+            float inner = wide - 2 * EDGE * u, body = Mathf.Max((PICTURE + 10) * u, 31 * u + SubHigh(sub, wide, u) + 28 * u), bar = sailing ? 30 * u : 0, main = sailing || now ? 46 * u : 0, rows = KeysHigh(inner, u); var r = Paper(body + bar + main + (rows > 0 ? rows + 6 * u : 0) + 6 * u, wide, u);
+            var tex = AnyPicture("boat"); if (tex != null) GUI.DrawTexture(Frame(r, u), tex, ScaleMode.ScaleToFit, true); float y = Words(r, sailing ? "Экспедиция в пути" : "Экспедиция", sub, u), x = r.x + (PICTURE + EDGE + 6) * u; const string BRINGS = "Привезёт"; Tones(u);
+            GUI.Label(new Rect(x, y + 2 * u, 90 * u, 24 * u), BRINGS, tones[0]); Gifts(k); Prices(new Rect(x + PriceW(BRINGS) + 10 * u, y + 2 * u, WordsWide(wide, u) - 90 * u, 24 * u)); y = r.y + body;
+            if (sailing)   // step U700: the exploring goes by the clock, sped up as a building site is
+            {
+                int all = Math.Max(1, Pace.Trip(k, voyage.Charter)); string left = Construction.LeftText(Math.Max(1, voyage.LeftSeconds)); price.Clear(); price.Add(new Cost { Glyph = "clock", Text = left }); float lw = PricesW(0) + 4 * u;
+                Bar(new Rect(r.x + EDGE * u, y + 9 * u, inner - lw - 10 * u, 9 * u), Mathf.Min(.999f, 1 - voyage.LeftSeconds / (float)all)); Prices(new Rect(r.xMax - EDGE * u - lw, y + 2 * u, lw, 24 * u)); y += bar;
+                price.Clear(); Pay("coin", voyage.SkipCost, View.Stock.Coins); if (Paid(new Rect(r.x + EDGE * u, y, inner, 40 * u), "Открыть сейчас", voyage.CanSkip, voyage.CanSkip) && voyage.Skip()) { campaignOpen = false; View.SaveNow(); return; }
+            }
+            else if (now)
+            {
+                price.Clear(); Pay("coin", voyage.Fare(k), View.Stock.Coins); Pay("food", 4, View.Stock.Food); if (Pace.Trip(k, true) > 0) price.Add(new Cost { Glyph = "clock", Text = Construction.LeftText(Pace.Trip(k, true)) });
+                if (Paid(new Rect(r.x + EDGE * u, y, inner, 40 * u), "Отправить лодку", why == "", why == ""))
+                {
+                    string error = voyage.SendCharter(k);
+                    if (error == "") { campaignOpen = false; View.SaveNow(); Toast("Лодка отправилась к берегу «" + Voyage.LANDS[k].Name + "»" + (voyage.LeftSeconds > 0 ? ". Разведка займёт " + Construction.LeftText(voyage.LeftSeconds) : ""), false, 4f); /* step U496 */ return; } Toast(error, true, 4f);
                 }
             }
+            if (keys.Count == 0 || Keys(new Rect(r.x + EDGE * u, y + main, inner, rows), u) < 0) return;
+            if (!sailing) { chartLand = next; campaignScroll = Vector2.zero; } else if (town.AdsLeft > 0 && voyage.AdBoost()) { View.SaveNow(); Toast("Разведка ускорена на 30 минут", false); } else Toast("На сегодня просмотры закончились", true);
+        }
+
+        void WonderCard(int id, bool open, float wide, float u)
+        {
+            var w = IslandCampaign.Wonders[id]; var campaign = View.Sites.Campaign; bool known = campaign.Known(id), can = campaign.CanStudy(id); string sub = known ? w.Story : open ? "Древний памятник занесло землёй. Исследователи вернут ему прежний вид." : "Древний памятник. Откройте берег, чтобы его изучить."; keys.Clear(); if (open) keys.Add(("eye", "Показать памятник"));
+            float inner = wide - 2 * EDGE * u, body = Mathf.Max((PICTURE + 10) * u, 31 * u + SubHigh(sub, wide, u) + (known ? 6 : 28) * u), show = open ? SideW("Показать памятник") : 0, all = 0; if (open && !known) { price.Clear(); Pay("coin", w.Fee, View.Stock.Coins); all = WordW("Исследовать") + PricesW(9 * u) + 40 * u; }
+            var r = Paper(body + (open ? 46 * u : 0) + 4 * u, wide, u); WonderPicture(id, Frame(r, u)); float y = Words(r, w.Name + (known ? " ✓" : ""), sub, u), x = r.x + (PICTURE + EDGE + 6) * u; const string PRIZE = "Награда"; Tones(u);
+            if (!known) { GUI.Label(new Rect(x, y + 2 * u, 90 * u, 24 * u), PRIZE, tones[0]); price.Clear(); price.Add(new Cost { Glyph = "coin", Text = "+" + w.Prize }); if (w.Marks > 0) price.Add(new Cost { Glyph = "seal", Text = "+" + w.Marks }); price.Add(new Cost { Glyph = "amber", Text = "+" + AmberShop.WonderAmber }); Prices(new Rect(x + PriceW(PRIZE) + 10 * u, y + 2 * u, WordsWide(wide, u) - 90 * u, 24 * u)); }
+            if (!open) return; y = r.y + body; float bx = r.x + EDGE * u;
+            if (!known)
+            {
+                price.Clear(); Pay("coin", w.Fee, View.Stock.Coins); if (Paid(new Rect(bx, y, all, 40 * u), "Исследовать", can, can) && campaign.Study(id)) { View.SaveNow(); Toast(w.Story + " Награда: +" + w.Prize + " " + IslandCampaign.CoinWord(w.Prize) + (w.Marks > 0 ? ", марок +" + w.Marks : "") + ", янтарь +" + AmberShop.WonderAmber + ".", false, 6.5f); }   // step U495
+                bx += all + 6 * u;
+            }
+            if (Key(new Rect(bx, y, Mathf.Min(show, r.xMax - EDGE * u - bx), 40 * u), "eye", "Показать памятник")) { campaignOpen = false; Rig.FlyTo(w.X + .5f, w.Z + .5f, 15); }
+        }
+        void WonderPicture(int id, Rect at) { var tex = sites != null ? sites.Wonder(id) : null; if (tex == null) return; var was = GUI.color; if (!View.Sites.Campaign.Known(id)) GUI.color = new Color(.62f, .66f, .66f, .75f); GUI.DrawTexture(at, tex, ScaleMode.ScaleToFit, true); GUI.color = was; }
+
+        // all the shores and monuments, what is found in full colour; a touch chooses the land
+        void ShoresCard(int chosen, float wide, float u)
+        {
+            var voyage = View.Voyage; int lands = 0; for (int q = 1; q < View.Lands.Open.Length; q++) if (View.Lands.LandOpen(q)) lands++; bool away = voyage.TripLine() != "" && voyage.Goal != chosen;
+            float cell = (wide - 2 * EDGE * u) / 8, flag = Mathf.Min(cell, 40 * u), third = (wide - 2 * EDGE * u) / 3, high = (34 + (away ? 22 : 0) + 34 + 56 + 38) * u + flag; var r = Paper(high, wide, u); float x = r.x + EDGE * u, y = r.y + 9 * u;
+            GUI.Label(new Rect(x, y, wide, 22 * u), "Открыто берегов: " + lands + " из 8", rowText); y += 25 * u; if (away) { GUI.Label(new Rect(x, y - 3 * u, wide - 2 * EDGE * u, 20 * u), "Лодка в пути: " + voyage.TripLine(), rowSub); y += 22 * u; }
+            void Choose(int k) { chartLand = k; campaignScroll = Vector2.zero; SoundView.Now?.Sounds.Tap(); }
+            for (int k = 1; k <= 8; k++) { var at = new Rect(x + (k - 1) * cell + (cell - flag) * .5f, y, flag, flag); Glyph(at, FLAG[k], false, View.Lands.LandOpen(k) ? 1 : .4f); if (GUI.Button(new Rect(x + (k - 1) * cell, y - 3 * u, cell, flag + 6 * u), new GUIContent("", LandName(k)), GUIStyle.none)) Choose(k); } y += flag + 10 * u;
+            GUI.Label(new Rect(x, y, wide, 22 * u), "Изучено памятников: " + View.Sites.Campaign.KnownCount + " из " + IslandCampaign.Wonders.Length, rowText); y += 24 * u;
             for (int id = 0; id < IslandCampaign.Wonders.Length; id++)
             {
-                var w = IslandCampaign.Wonders[id]; if (w.Region != k) continue; GUILayout.Space(8 * u); Line(w.Name + (campaign.Known(id) ? " · изучено" : ""), true);
-                if (campaign.Known(id)) Line(w.Story);
-                else if (open)
-                {
-                    Line("Снарядить исследователей за " + w.Fee + " монет. Награда: " + w.Prize + " монет и портовых марок: " + w.Marks + ".");
-                    if (Do("Исследовать · " + w.Fee + " монет" + campaign.CoinsShort(w.Fee), campaign.CanStudy(id)) && campaign.Study(id)) { View.SaveNow(); Toast(w.Story + " Награда: +" + w.Prize + " " + IslandCampaign.CoinWord(w.Prize) + (w.Marks > 0 ? ", марок +" + w.Marks : "") + ", янтарь +" + AmberShop.WonderAmber + ".", false, 6.5f); }   // step U495
-                }
-                else Line("На этом берегу стоит древний памятник. Откройте землю, чтобы его изучить.");
-                if (open && Do("Показать памятник")) { campaignOpen = false; Rig.FlyTo(w.X + .5f, w.Z + .5f, 15); }
+                var at = new Rect(x + id * third, y, third, 92 * u); WonderPicture(id, new Rect(at.center.x - 28 * u, at.y, 56 * u, 56 * u)); GUI.Label(new Rect(at.x + 4 * u, at.y + 56 * u, at.width - 8 * u, 34 * u), IslandCampaign.Wonders[id].Name, chartNote ??= new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }); if (GUI.Button(at, GUIContent.none, GUIStyle.none)) Choose(IslandCampaign.Wonders[id].Region);
             }
-            GUILayout.Space(8 * u); int lands = 0; for (int q = 1; q < View.Lands.Open.Length; q++) if (View.Lands.LandOpen(q)) lands++;
-            Line("Открыто берегов: " + lands + " из 8. Изучено памятников: " + campaign.KnownCount + " из " + IslandCampaign.Wonders.Length + "." + (sailing || voyage.TripLine() == "" ? "" : " Лодка в пути: " + voyage.TripLine() + "."));
         }
+        GUIStyle chartNote;
     }
 }

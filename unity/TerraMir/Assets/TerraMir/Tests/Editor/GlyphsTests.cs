@@ -40,6 +40,20 @@ namespace TerraMir.Tests
             Assert.AreEqual(Glyphs.Ink >> 16, Top(dark, 0)); Assert.AreEqual(Glyphs.Ink & 255, Top(dark, 2)); Assert.AreEqual(255, Top(light, 0)); Assert.AreEqual(255, Top(light, 2));
         }
 
+        // step U793: the banners of the lands on the map of the archipelago: one for each, told apart by their cloth alone, with a sign in the middle
+        [Test]
+        public void EveryLandHasABannerOfItsOwn()
+        {
+            const int n = 48; var cloths = new System.Collections.Generic.List<int[]>();
+            for (int k = 0; k < Voyage.LANDS.Length; k++)
+            {
+                var px = Glyphs.Draw("land" + k, n, Glyphs.Ink); Assert.IsNotNull(px, "land" + k); int[] At(double x, double y) { int at = ((n - 1 - (int)(y * 2)) * n + (int)(x * 2)) * 4; return new int[] { px[at], px[at + 1], px[at + 2], px[at + 3] }; }
+                var cloth = At(7.4, 17.6); Assert.AreEqual(255, cloth[3], "land" + k); foreach (var c in cloths) Assert.Greater(System.Math.Abs(c[0] - cloth[0]) + System.Math.Abs(c[1] - cloth[1]) + System.Math.Abs(c[2] - cloth[2]), 40, "land" + k); cloths.Add(cloth);
+                int sign = 0; for (double x = 7; x < 17; x += .5) for (double y = 5.5; y < 16; y += .5) { var c = At(x, y); if (System.Math.Abs(c[0] - cloth[0]) + System.Math.Abs(c[1] - cloth[1]) + System.Math.Abs(c[2] - cloth[2]) > 60) sign++; } Assert.Greater(sign, 50, "land" + k + ": no sign");
+                Assert.AreEqual(0, At(1, 12)[3]); Assert.AreEqual(0, At(12, 22)[3], "land" + k + ": cut in below");
+            }
+        }
+
         [Test]
         public void AnUnknownNameIsNoPicture() { Assert.IsNull(Glyphs.Draw("no such thing", 32, 0)); }
 

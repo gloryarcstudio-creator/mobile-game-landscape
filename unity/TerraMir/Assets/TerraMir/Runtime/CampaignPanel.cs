@@ -54,7 +54,7 @@ namespace TerraMir
             }
             else
             {
-                IslandsTab(contentWidth,u,Line,Action);
+                IslandsTab(contentWidth,u);
             }
             if(campaignTab<2) { var end=GUILayoutUtility.GetRect(1,1);if(Event.current.type==EventType.Repaint) campaignHigh[campaignTab]=end.yMax; }
             GUILayout.EndScrollView();GUILayout.EndArea();

@@ -42,7 +42,7 @@ namespace TerraMir
         public Material Carved { get; private set; }
         public void Raise(bool gamma)
         {
-            if (Stone == null || Studied.Count > 0) return; Carved = new Material(Stone); Carved.SetFloat("_Grey", .72f);
+            if (Stone == null || Studied.Count > 0) return; faded = gamma; Carved = new Material(Stone); Carved.SetFloat("_Grey", .72f);
             foreach (string key in Monuments.KEYS)
             {
                 if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part) => Shape(key, gamma, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
@@ -57,6 +57,18 @@ namespace TerraMir
             foreach (var pair in Meshes) Settle(pair.Key, pair.Value, gamma);
         }
         public Material Cloth { get; private set; } public Mesh Banners { get; private set; }
+        // step U793: a monument in one piece, as it stands once it was studied, for its picture on the «Острова» tab
+        public Mesh Whole(int wonder)
+        {
+            if (wonders[wonder] == null && Studied.Count > 0) wonders[wonder] = Shape("monument", faded, (p, n, c, t) => 
+            {
+                foreach (var part in new[] { Monuments.Of.Stone, Monuments.Of.Raised }) Monuments.Make(Monuments.KEYS[wonder], part, p, n, c, t);
+                for (int k = 0; k < c.Count; k += 3) { c[k] *= .60; c[k + 1] *= .57; c[k + 2] *= .50; }      // the picture has no painted rock over the stones' own tint
+                Monuments.Make(Monuments.KEYS[wonder], Monuments.Of.Restored, p, n, c, t); return true;
+            });
+            return wonders[wonder];
+        }
+        readonly Mesh[] wonders = new Mesh[Monuments.KEYS.Length]; bool faded;
 
         delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
         static Mesh Shape(string key, bool gamma, Shaping shape)
@@ -139,6 +151,7 @@ namespace TerraMir
         {
             foreach (var m in Meshes.Values) Destroy(m);
             foreach (var a in Studied.Values) foreach (var m in a) if (m != null) Destroy(m);
+            foreach (var m in wonders) if (m != null) Destroy(m);
             if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved); if (Cloth != null) Destroy(Cloth); if (Banners != null) Destroy(Banners);
             if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }

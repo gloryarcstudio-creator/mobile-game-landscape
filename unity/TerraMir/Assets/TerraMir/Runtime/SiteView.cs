@@ -552,8 +552,9 @@ namespace TerraMir
         }
 
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
-        Pictures pictures; Material previewMat, previewPaint;
+        Pictures pictures; Material previewMat, previewPaint, previewPlain;
         public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind == "hall" ? "@hall" : kind);
+        public Texture Wonder(int id) => (pictures ??= new Pictures(Picture)).Get("@wonder" + id);      // step U793: a monument of the voyages
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
@@ -564,6 +565,7 @@ namespace TerraMir
         void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         (Mesh, Material) Picture(string kind)
         {
+            if (kind.StartsWith("@wonder")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Whole(kind[7] - '0') : null, previewPlain); }
             if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
             Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
@@ -578,6 +580,7 @@ namespace TerraMir
             pictures?.Destroy();
             if (previewMat != null) Destroy(previewMat);
             if (previewPaint != null) Destroy(previewPaint);
+            if (previewPlain != null) Destroy(previewPlain);
             if (bridgeMesh != null) Destroy(bridgeMesh);
             if (ghostBridgeMesh != null) Destroy(ghostBridgeMesh);
             if (stairMesh != null) Destroy(stairMesh);

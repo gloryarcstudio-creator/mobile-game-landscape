@@ -44,10 +44,12 @@ namespace TerraMir
         // step U732: the price of an upgrade, of a site finished at once, what a till holds: pictures with numbers after the words
         void PriceOf(BuildingCard.Act a) { price.Clear(); foreach (var q in a.Price) price.Add(new Cost { Glyph = q.Glyph, Text = q.Text, Tone = q.Lack ? 1 : 0 }); }
         float ActW(BuildingCard.Act a) { if (a.Price == null || !Pictured) return W(a.Text); GlyphStyles(U); PriceOf(a); return WordW(a.Word) + PricesW(9 * U) + 32 * U; }
-        bool Priced(Rect r, BuildingCard.Act a)
+        bool Priced(Rect r, BuildingCard.Act a) { PriceOf(a); return Paid(r, a.Word, a.First, a.Can); }
+        // a button with words and, after them, what stands in the list of prices
+        bool Paid(Rect r, string word, bool first, bool can)
         {
-            float u = U; GlyphStyles(u); drawn.Add(r); bool was = GUI.enabled; GUI.enabled = was && a.Can; bool hit = GUI.Button(r, a.Word, a.First ? wordBtnOn : wordBtn); GUI.enabled = was;
-            float x = r.x + 20 * u + WordW(a.Word); PriceOf(a); Prices(new Rect(x, r.y, r.xMax - x - 8 * u, r.height), false, a.Can ? 1 : .7f, a.First); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
+            float u = U; GlyphStyles(u); drawn.Add(r); bool was = GUI.enabled; GUI.enabled = was && can; bool hit = GUI.Button(r, word, first ? wordBtnOn : wordBtn); GUI.enabled = was;
+            float x = r.x + 20 * u + WordW(word); Prices(new Rect(x, r.y, r.xMax - x - 8 * u, r.height), false, can ? 1 : .7f, first); if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
 
         GUIStyle crewCount, crewWord;
