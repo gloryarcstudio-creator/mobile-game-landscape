@@ -42,8 +42,10 @@ namespace TerraMir.Tests
             }
         }
 
-        [Test] public void ASmallBoxGetsABevel() => Check(.03, .1, .026, 24, 44);
-        [Test] public void ALargeOneIsRounder() => Check(.2, .17, .3, 96, 108);
+        [Test] public void ASmallBoxGetsABevel() => Check(.06, .1, .02, 24, 44);
+        [Test] public void ALargeOneIsRounder() => Check(.2, .06, .3, 96, 108);
+        [Test] public void ANeckIsRound() => Check(.07, .25, .065, 216, 300);          // step U763
+        [Test] public void AHeadIsRoundToo() => Check(.2, .17, .22, 216, 300);
 
         [Test]
         public void OtherShapesAreLeftAlone()

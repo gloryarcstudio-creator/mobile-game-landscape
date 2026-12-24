@@ -14,7 +14,7 @@ static class Play
         CameraRig.Arrives = Opt(a, "arrive", "") != "";                         // arrive=1: the camera comes down to the island as at the start on a phone (step U737)
         PaceView.Works = Opt(a, "pace", "") != ""; if (int.TryParse(Opt(a, "pace", ""), out int eased) && eased > 1) IslandQuality.Keeper = new Smoothness((Easing)eased);                              // pace=1: the frames are as slow as dt says, and the game makes itself cheaper (step U736); pace=N: begins with these Easings
         SkinWork.Beside = Opt(a, "shot", "") == "" || Opt(a, "beside", "") != "";     // in a picture the animals have their skins at once (step U747); beside=1: made beside the game as on a phone; plain=1: none
-        Skins.Works = Opt(a, "plain", "") == "";
+        Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
@@ -79,7 +79,7 @@ static class Play
             var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); if (sh == "ship") { view.Ship.St = "dock"; view.Ship.Off ??= view.Ship.MakeOffer(); }
             if (sh == "trade") typeof(EarthTool).GetField("selB", ALL).SetValue(tool, view.Sites.List.Find(b => b.T == "market" && b.Done)); typeof(EarthTool).GetField(sh + "Open", ALL).SetValue(tool, true); for (int k = 0; k < 6; k++) { Rec.Keep = true; Step(dt); }
         }
-        if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); Shot.Write(to); return; }
+        if (Opt(a, "shot", "") is string to && to != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); Rec.Keep = true; Step(dt); What(Opt(a, "what", "")); Shot.Write(to); return; }
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
         foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame");
         if (Opt(a, "mesh", "") != "") foreach (var p in Rec.By.OrderByDescending(p => p.Value[2]).Take(60)) Console.WriteLine($"  {p.Key}: {p.Value[0]} calls, {p.Value[1]} instances, {p.Value[2]} triangles");
@@ -174,6 +174,14 @@ static class Play
     // state (hold=N: so many seconds later; without one: as soon as the resident is there). With tour or round the camera looks for a place where it can start
     static int caught; static double folkNear, hold; static bool natural;        // natural=1: the scene is let to start by itself
     static ResidentScene Wanted(LandView v, string what) => what == "" ? null : v.Scenes.FirstOrDefault(x => x.GetType().Name == what.Split(',', ':')[0]);
+    // what=x,y,r: with shot=, the meshes drawn within r pixels of this place of the picture
+    static void What(string at)
+    {
+        if (at == "") return; var q = at.Split(',').Select(Num).ToArray(); var cam = Camera.main; foreach (var d in Rec.Draws) for (int k = 0; k < d.n; k++)
+        {
+            var m = d.mesh.bounds.center; var p = d.at[k].MultiplyPoint3x4(m); var s = cam.WorldToScreenPoint(p); if (s.z > 0 && Math.Abs(s.x - q[0]) < q[2] && Math.Abs(Screen.height - s.y - q[1]) < q[2]) Console.WriteLine($"there: {d.mesh.name} at {p.x:0.00}, {p.y:0.00}, {-p.z:0.00}, {s.x:0},{Screen.height - s.y:0}, {s.z:0.0} away");
+        }
+    }
     // see=PROPERTY,dist,seconds: the run ends with the camera on this animal or weather of LandView, so many seconds after it has begun (St is no longer "off")
     static double seenFor;
     static bool Seen(LandView v, CameraRig rig, string what, float dt)

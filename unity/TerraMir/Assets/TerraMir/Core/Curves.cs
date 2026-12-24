@@ -65,10 +65,10 @@ namespace TerraMir.Core
                 boxes.Add(new[] { o, x, y, z }); paint.Add(k); o = new double[3]; x = new double[3]; y = new double[3]; z = new double[3]; k += Rounding.CORNERS;
             }
             bool dome = false; if (skin > 0) for (int k = boxes.Count - 1; k >= 0; k--) if (Skins.Hump(boxes, k)) { dome = true; Skins.Dome(boxes[k], c, paint[k] * s, s, rest); boxes.RemoveAt(k); paint.RemoveAt(k); }
-            int[] legs = null; var first = new List<int>();
+            if (skin > 0 && share < Rounding.LIVING) Torsos.Press(boxes); int[] legs = null; var first = new List<int>();
             if (boxes.Count > 0)
             {
-                if (share >= Rounding.LIVING) { double low = double.MaxValue; for (int k = 1; k < n * 3; k += 3) low = Math.Min(low, p[k]); var under = Rounding.Stand(boxes, share); legs = Limbs.Find(boxes, under, low); for (int k = 0; k < legs.Length; k++) if (legs[k] == k && !under[k]) Limbs.Reach(boxes[k], rest, s); } var pos = new List<float>(); var nor = new List<float>(); var own = new List<int>();
+                if (share >= Rounding.LIVING || skin > 0) { double low = double.MaxValue; for (int k = 1; k < n * 3; k += 3) low = Math.Min(low, p[k]); var under = Rounding.Stand(boxes, share); legs = Limbs.Find(boxes, under, low); for (int k = 0; k < legs.Length; k++) if (legs[k] == k && !under[k]) Limbs.Reach(boxes[k], rest, s); } var pos = new List<float>(); var nor = new List<float>(); var own = new List<int>();
                 for (int k = 0; k < boxes.Count; k++)
                 {
                     pos.Clear(); nor.Clear(); own.Clear(); var b = boxes[k]; if (legs != null && legs[k] == k) Limbs.Leg(b, pos, nor, own); else if (legs != null && legs[k] >= 0) Limbs.Band(b, boxes[legs[k]], pos, nor, own); else Rounding.Make(b[0], b[1], b[2], b[3], share, false, pos, nor, own); int at = into.Count / s; first.Add(at); foreach (int q in own) tri.Add(at + q);
@@ -76,7 +76,7 @@ namespace TerraMir.Core
                 }
             }
             first.Add(into.Count / s); if (rest.Count > 0) { Refine(rest, s, LEAST, tile); Join(rest, s, into, tri); }
-            return skin > 0 && Skins.Join(into, tri, s, boxes, first, legs, share, skin) || dome;
+            bool joined = skin > 0 && Skins.Join(into, tri, s, boxes, first, legs, share, skin); if (skin > 0 && Torsos.Shape(into, tri, s, boxes, legs, share)) joined = true; return joined || dome;
         }
 
         static (int, int, int) Point(List<float> c, int a) => ((int)Math.Round(c[a] * 8000.0), (int)Math.Round(c[a + 1] * 8000.0), (int)Math.Round(c[a + 2] * 8000.0));

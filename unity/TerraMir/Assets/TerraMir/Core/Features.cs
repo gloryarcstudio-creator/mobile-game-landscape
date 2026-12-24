@@ -8,7 +8,7 @@ namespace TerraMir.Core
     public static class Features
     {
         public enum Kind { None, Bead, Eye, Spot, Ear, Lop, Horn, Beak, Comb }
-        const int AROUND = 8;
+        const int AROUND = 8; const double GAP = 3.5;       // a horn or an ear whose foot hangs so far over the round head, of half its width, comes down to it
 
         // How far down (0: at the skin), how wide, how thick
         static readonly double[,] EAR = { { 0, .70, 1 }, { .16, .98, 1 }, { .40, 1.20, .95 }, { .64, 1.06, .8 }, { .84, .74, .6 }, { .95, .40, .4 }, { 1, .14, .2 } }, LOP = { { 0, .60, .8 }, { .18, .86, 1 }, { .48, 1.04, 1 }, { .78, .98, .9 }, { .93, .68, .7 }, { 1, .30, .3 } },
@@ -18,7 +18,7 @@ namespace TerraMir.Core
         // pair: it has a twin on the other side; large: half of what the body measures; dark, red: its colour
         public static Kind Of(double[][] b, double d, double[] g, double[] ends, bool pair, double large, bool dark, bool red)
         {
-            double h0 = Long(b[1]), h1 = Long(b[2]), h2 = Long(b[3]); if (h1 > .75 * large || h2 > 1.6 * large || d < -.9 * h0 || d > 1.2 * h2 + h0) return Kind.None;
+            double h0 = Long(b[1]), h1 = Long(b[2]), h2 = Long(b[3]); if (h1 > .75 * large || h2 > 1.6 * large || d < -.9 * h0 || d > 1.2 * h2 + h0 && !(pair && Math.Min(ends[0], ends[1]) < GAP * h1 && d < 2.2 * h2)) return Kind.None;
             double along = Math.Abs(Rounding.Dot(b[3], g)) / h2, flat = Math.Abs(Rounding.Dot(b[1], g)) / h0; bool stands = pair && Math.Max(ends[0], ends[1]) > .4 * h2;
             if (h2 < 2.4 * h0 && !(stands && h2 > 1.7 * h0 && along > .6)) return pair && dark && h2 < .3 * large ? Kind.Eye : Kind.Bead;
             if (flat > .75 && h0 < .5 * h1 && h2 < 4.5 * h1 && Math.Abs(d) < Math.Max(1.6 * h0, .7 * h1)) return Kind.Spot; if (red && !pair && g[1] > .6 && h0 < .7 * h1) return Kind.Comb; if (g[1] < -.45 || h2 > 7 * h1) return Kind.None;

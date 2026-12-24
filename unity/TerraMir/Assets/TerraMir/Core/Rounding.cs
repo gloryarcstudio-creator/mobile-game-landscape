@@ -9,12 +9,13 @@ namespace TerraMir.Core
     public static class Rounding
     {
         public const int CORNERS = 36;                                          // of a box, three to a triangle
+        const double POST = .92, HEAD = .8, SLIGHT = .012;
         public const double LIVING = .62, STRIPED = .34, MADE = .3, LARGE = .045, LEAST = .007, MOST = .05, BULK = .11;     // how much of half the shortest side goes into the bevel: animals, a piglet with its stripes laid on the sides, things; a side from which on it has two steps;
                                                                                                  // a side under which nothing is done; the widest bevel of a thing and of an animal
 
         // which of the scenes' models are animals (step U729): the rest of them are things
         static readonly HashSet<string> ALIVE = new HashSet<string> { "rs_bis_", "rs_zbk_", "rs_crn_", "rs_gs_", "rs_hrs_", "rs_elk_", "rs_ml_mole", "rs_sl_", "rs_egl_", "rs_sbk_dog", "rs_sbk_tail", "rs_sh_sheep", "rs_osl_body", "rs_osl_head", "rs_osl_leg", "rs_osl_tail", "rs_ls_chick",
-            "rs_bh_horse", "rs_bh_leg", "rs_pg_horse", "rs_pg_rook", "rs_pik_body", "rs_pik_tail", "rs_pik_fry", "rs_fks_dove", "rs_fks_wing", "rs_og_parrot" };
+            "rs_bh_horse", "rs_bh_leg", "rs_ri_rider", "rs_pg_horse", "rs_pg_rook", "rs_pik_body", "rs_pik_tail", "rs_pik_fry", "rs_fks_dove", "rs_fks_wing", "rs_og_parrot" };
         public static double Share(string type, bool animals)
         {
             if (!animals) return MADE; if (type == "boar_pig") return STRIPED; if (!type.StartsWith("rs_", StringComparison.Ordinal) && !type.StartsWith("kb_", StringComparison.Ordinal)) return LIVING;
@@ -46,7 +47,12 @@ namespace TerraMir.Core
         }
 
         // how far the edges of a box are drawn in
-        public static double Bevel(double[] a, double[] b, double[] c, double share) => Math.Min(share >= LIVING ? BULK : MOST, Least(a, b, c) * .5 * share);
+        public static double Bevel(double[] a, double[] b, double[] c, double share) => Math.Min(share >= LIVING ? BULK : MOST, Least(a, b, c) * .5 * (share >= LIVING ? Flesh(a, b, c, share) : share));
+        // Step U763: a neck, a muzzle, a trunk, whose cross-section is nearly a square, is round; a head is rounder than a flat part
+        static double Flesh(double[] a, double[] b, double[] c, double share)
+        {
+            double x = Dot(a, a), y = Dot(b, b), z = Dot(c, c), least = Math.Min(x, Math.Min(y, z)), most = Math.Max(x, Math.Max(y, z)), mid = x + y + z - least - most; return least < .25 * mid || least < SLIGHT * SLIGHT ? share : most > 1.5 * mid ? POST : HEAD;
+        }
 
         // The legs of an animal end where its body's edge was before that was rounded: those of the boxes (o, a, b, c each) that stand upright under a larger one grow up into it.
         // Which of them are legs (step U738) is said back: they become round and slender (Core/Limbs).
@@ -77,14 +83,14 @@ namespace TerraMir.Core
         // the box with round edges: where its corners are, which way the light meets them, and its triangles; turn: the triangles go the other way round
         public static void Make(double[] o, double[] a, double[] b, double[] c, double share, bool turn, List<float> pos, List<float> nor, List<int> tri)
         {
-            double A = Math.Sqrt(Dot(a, a)), B = Math.Sqrt(Dot(b, b)), C = Math.Sqrt(Dot(c, c)), least = Math.Min(A, Math.Min(B, C)), r = Bevel(a, b, c, share); bool fine = least * 2 >= LARGE;
+            double A = Math.Sqrt(Dot(a, a)), B = Math.Sqrt(Dot(b, b)), C = Math.Sqrt(Dot(c, c)), least = Math.Min(A, Math.Min(B, C)), r = Bevel(a, b, c, share); bool fine = least * 2 >= LARGE, round = r > .75 * least; if (round) fine = true;
             var ax = new[] { a, b, c }; var h = new[] { A, B, C }; int first = pos.Count / 3; bool right = Dot(Cross(a, b), c) > 0;
             for (int f = 0; f < 6; f++)                                         // the faces: along axis n, on the side s
             {
-                int n = f / 2, u = (n + 1) % 3, v = (n + 2) % 3; double s = f % 2 == 0 ? 1 : -1; int at = pos.Count / 3, m = fine ? 4 : 2;
+                int n = f / 2, u = (n + 1) % 3, v = (n + 2) % 3; double s = f % 2 == 0 ? 1 : -1; int at = pos.Count / 3, m = round ? 6 : fine ? 4 : 2;
                 for (int i = 0; i < m; i++) for (int j = 0; j < m; j++)
                 {
-                    double x = Step(i, h[u], r, fine), y = Step(j, h[v], r, fine), ix = Math.Max(-(h[u] - r), Math.Min(h[u] - r, x)), iy = Math.Max(-(h[v] - r), Math.Min(h[v] - r, y)), dx = x - ix, dy = y - iy, l = Math.Sqrt(dx * dx + dy * dy + r * r); dx /= l; dy /= l; double dz = r / l;
+                    double x = round ? Ring(i, h[u], r) : Step(i, h[u], r, fine), y = round ? Ring(j, h[v], r) : Step(j, h[v], r, fine), ix = Math.Max(-(h[u] - r), Math.Min(h[u] - r, x)), iy = Math.Max(-(h[v] - r), Math.Min(h[v] - r, y)), dx = x - ix, dy = y - iy, l = Math.Sqrt(dx * dx + dy * dy + r * r); dx /= l; dy /= l; double dz = r / l;
                     // the light of a face bends a little toward its edges
                     double px = ix + dx * r, py = iy + dy * r, pz = h[n] - r + dz * r, tx = dx, ty = dy, tz = dz; if (!fine || dx == 0 && dy == 0) { tx += .22 * Math.Sign(x); ty += .22 * Math.Sign(y); l = Math.Sqrt(tx * tx + ty * ty + tz * tz); tx /= l; ty /= l; tz /= l; }
                     for (int k = 0; k < 3; k++) { pos.Add((float)(o[k] + ax[u][k] / h[u] * px + ax[v][k] / h[v] * py + ax[n][k] / h[n] * pz * s)); nor.Add((float)(ax[u][k] / h[u] * tx + ax[v][k] / h[v] * ty + ax[n][k] / h[n] * tz * s)); }
@@ -103,6 +109,7 @@ namespace TerraMir.Core
             }
         }
 
+        static double Ring(int i, double h, double r) => (i < 3 ? -1 : 1) * (i == 0 || i == 5 ? h : i == 1 || i == 4 ? h - r * .55 : h - r);
         // where the i-th line of a face's grid runs: a small box has two, a large one four
         static double Step(int i, double h, double r, bool fine) => fine ? i == 0 ? -h : i == 1 ? -(h - r) : i == 2 ? h - r : h : i == 0 ? -(h - r) : h - r;
         internal static double[] Cross(double[] a, double[] b) => new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
