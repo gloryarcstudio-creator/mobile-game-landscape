@@ -29,7 +29,7 @@ namespace TerraMir.Tests
         [TestCase("dec_49", 3 * 12 * 3, 700, .02)]
         [TestCase("dec_55", 12 * 3, 200, .02)]
         [TestCase("dec_61", (3 * 14 + 2 * 12) * 3, 1500, .07)]
-        [TestCase("rs_wnd_stem", 132, 900, .15)]   // its leaves go all round now, the page's only to two sides
+        [TestCase("rs_wnd_stem", 132, 900, .16)]   // larger leaves, and all round the stalk: up to .21 from it
         [TestCase("rs_wnd_head", 576, 2600, .06)]
         [TestCase("rs_wnd_pin", 204, 700, .06)]
         [TestCase("rs_wnd_vane", 2 * 12 * 3, 1300, .10)]
