@@ -63,6 +63,10 @@ Shader "TerraMir/Land"
    float3 ground=lerp(turf,stone,saturate(face-tips*(.083+.083*macro)));
    float3 powder=tex2D(_Snow,uv*.34).rgb;
    powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70);
+   // Step U783: snow does not hold on a steep ledge, so the grey rock shows there, broken by the snow in its clefts.
+   float grit=dot(mineral,float3(.33,.34,.33)), crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
+   float ledge=smoothstep(.24,.36,1.-saturate(n.y)+crag*.42+(grit-.41)*.55);
+   powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92),ledge*.92);
    ground=lerp(ground,powder,snow);
    float3 sand=tex2D(_Seabed,uv*.26).rgb;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);

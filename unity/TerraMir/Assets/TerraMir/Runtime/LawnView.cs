@@ -22,7 +22,7 @@ namespace TerraMir
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden); patches = new Patch[lawn.Wide * lawn.Deep];
+            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden) }; patches = new Patch[lawn.Wide * lawn.Deep];
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -61,6 +61,7 @@ namespace TerraMir
 
         void Plant(Lawn.Sprig s, float young)
         {
+            if (s.Kind >= Strewn.MARRAM) { Lay(s, young); return; }
             Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); float size = (float)s.Size, turn = (float)s.Turn; var here = new Vector4(at.x, at.y, at.z, young); bool flower = s.Kind != Lawn.GRASS;
             void Corner(Vector3 p, Color c, float up, float own) { c.a = up; pos.Add(p); nor.Add(Vector3.up); col.Add(c); root.Add(new Vector4(here.x, here.y, here.z, young + own)); }
             int blades = flower ? 2 : 5;
@@ -85,6 +86,14 @@ namespace TerraMir
                 for (int k = 0; k < p.Count; k += 3) { pos.Add(to + way * new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2]) * wide); nor.Add(way * new Vector3((float)g[k], (float)g[k + 1], -(float)g[k + 2])); col.Add(new Color((float)c[k] * light, (float)c[k + 1] * light, (float)c[k + 2] * light, up)); root.Add(new Vector4(here.x, here.y, here.z, young + 1)); }
                 foreach (int k in head.Tri) tri.Add(t + k);
             }
+        }
+
+        // step U783: what lies on sand and snow (Core/Strewn)
+        void Lay(Lawn.Sprig s, float young)
+        {
+            var m = Strewn.Model(s.Kind, (int)(s.Turn * 9)); Vector3 at = LandView.ToWorld(s.X, s.Y, s.Z); var way = Quaternion.Euler(0, (float)s.Turn * Mathf.Rad2Deg, 0); float size = (float)s.Size, light = .93f + .14f * Mathf.Repeat((float)s.Turn * 5.3f, 1); int t = pos.Count; var p = m.Pos; var g = m.Nor; var c = m.Col;
+            for (int k = 0; k < p.Count; k += 3) { pos.Add(at + way * new Vector3((float)p[k], (float)p[k + 1], -(float)p[k + 2]) * size); nor.Add(way * new Vector3((float)g[k], (float)g[k + 1], -(float)g[k + 2])); col.Add(new Color((float)c[k] * light, (float)c[k + 1] * light, (float)c[k + 2] * light, (float)Strewn.Sway(s.Kind, p[k + 1]))); root.Add(new Vector4(at.x, at.y, at.z, young + 1)); }
+            for (int k = 0; k < m.Tri.Count; k += 3) { tri.Add(t + m.Tri[k]); tri.Add(t + m.Tri[k + 2]); tri.Add(t + m.Tri[k + 1]); }
         }
 
         void OnDestroy() { if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
