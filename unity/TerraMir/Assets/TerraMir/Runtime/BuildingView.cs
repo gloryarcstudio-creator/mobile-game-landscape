@@ -161,7 +161,7 @@ namespace TerraMir
 
         public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
-            if (Soft && Living && most == double.MaxValue && !dressing && (Fowl.Is(b.Type) || Coats.Is(b.Type))) return Dressed(b, gamma);
+            if (Soft && Living && most == double.MaxValue && !dressing && !Herds.Is(b.Type) && (Fowl.Is(b.Type) || Coats.Is(b.Type))) return Dressed(b, gamma);
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
             for (int k = 0; k < n; k++)

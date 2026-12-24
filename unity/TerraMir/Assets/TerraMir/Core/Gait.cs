@@ -17,7 +17,7 @@ namespace TerraMir.Core
         // the walk of a model (its corners as it stands in the world, three for every triangle), or null
         public static Gait Of(string type, float[] pos)
         {
-            if (NOT.Contains(type) || Rounding.Share(type, true) < Rounding.LIVING) return null; int n = pos.Length / 3; double low = double.MaxValue; for (int k = 0; k < n; k++) low = Math.Min(low, pos[k * 3 + 1]);
+            if (NOT.Contains(type) || Rounding.Share(type, true) < Rounding.LIVING && type != "boar_pig") return null; int n = pos.Length / 3; double low = double.MaxValue; for (int k = 0; k < n; k++) low = Math.Min(low, pos[k * 3 + 1]);
             var all = new List<double[][]>(); for (int k = 0; k < n;) { var q = new[] { new double[3], new double[3], new double[3], new double[3] }; if (Rounding.Box(pos, k, q[0], q[1], q[2], q[3])) { all.Add(q); k += Rounding.CORNERS; } else k += 3; }
             if (all.Count < 4 || all.Count * Rounding.CORNERS == n && all.Count == 4) return null; var of = Limbs.Find(all, Rounding.Stand(all, Rounding.LIVING), low); var legs = new List<Leg>();
             for (int i = 0; i < all.Count; i++)
@@ -33,11 +33,12 @@ namespace TerraMir.Core
         }
 
         // how far down its leg a corner of the model is (0: it belongs to none, 1: at the foot), and when that leg's turn is
+        // (step U802: a hoof or a paw is wider than the leg above it, and there is nothing else so low)
         public double Mark(double x, double y, double z, out double turn)
         {
             double best = 0; turn = 0; foreach (var l in Legs)
             {
-                double down = (l.Hip - y) / (l.Hip - l.Foot); if (down <= 0) continue; double off = Math.Max(Math.Abs(x - l.X) / l.Wide, Math.Abs(z - l.Z) / l.Deep), near = Math.Max(0, Math.Min(1, (2.3 - off) / .9)), w = Math.Min(1.1, down) * near * near * (3 - 2 * near); if (w > best) { best = w; turn = l.Turn; }
+                double down = (l.Hip - y) / (l.Hip - l.Foot); if (down <= 0) continue; double off = Math.Max(Math.Abs(x - l.X) / l.Wide, Math.Abs(z - l.Z) / l.Deep), foot = 1 + .8 * TerraMath.SStep(.62, .85, down), near = Math.Max(0, Math.Min(1, (2.3 - off / foot) / .9)), w = Math.Min(1.1, down) * near * near * (3 - 2 * near); if (w > best) { best = w; turn = l.Turn; }
             }
             return best;
         }

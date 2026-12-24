@@ -6,11 +6,13 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public static class Herds
+    public static partial class Herds
     {
         static readonly Dictionary<string, Action<Sculpt>> MADE = new Dictionary<string, Action<Sculpt>>
         {
-            ["rs_hrs_body"] = HorseBody, ["rs_hrs_head"] = HorseHead, ["rs_bis_body"] = BisonBody, ["rs_bis_head"] = BisonHead, ["rs_elk_body"] = MooseBody, ["rs_elk_head"] = MooseHead, ["swim_moose"] = MooseBody, ["swim_moose_head"] = MooseHead
+            ["rs_hrs_body"] = HorseBody, ["rs_hrs_head"] = HorseHead, ["rs_bis_body"] = BisonBody, ["rs_bis_head"] = BisonHead, ["rs_elk_body"] = MooseBody, ["rs_elk_head"] = MooseHead, ["swim_moose"] = MooseBody, ["swim_moose_head"] = MooseHead,
+            ["cow"] = Cow, ["cow_tail"] = CowTail, ["sheep"] = Sheep, ["rs_sh_sheep"] = Shorn, ["deer"] = Deer, ["deer_antlers"] = DeerAntlers, ["bear"] = Bear, ["boar_sow"] = Boar, ["boar_pig"] = Piglet,
+            ["clf_body"] = Calf, ["clf_tail"] = CalfTail, ["der_body"] = StagBody, ["der_head"] = StagHead   // step U802, Core/Pasture
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
