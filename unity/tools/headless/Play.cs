@@ -17,7 +17,7 @@ static class Play
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
-        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
+        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         photos = Opt(a, "photos", ""); most = (int)Num(Opt(a, "most", "12")); after = Num(Opt(a, "after", "0"));
         folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
@@ -386,6 +386,7 @@ static class Play
         }
         Console.WriteLine("bridges: " + laid + "; " + string.Join("; ", no.Take(6)));
     }
+    // lvl=2 with who=bldKIND: the buildings of that kind are of the second level
     // pier=N[,office|,build]: the pier stands at another place, the Nth of those that differ in height and in the way they look (use who=bldpier to look at it), with the office or half built; pier=none: there is none yet
     static void Pier(LandView v, string what)
     {

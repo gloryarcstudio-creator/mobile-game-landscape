@@ -85,7 +85,7 @@ namespace TerraMir
                 mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
                 foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma); Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
-                foreach (var kv in meshes) if (painted.Contains(kv.Value) && kv.Key.StartsWith("bld_market")) Restock(kv.Value, kv.Key);
+                foreach (var kv in meshes) if (painted.Contains(kv.Value) && Fittings.Own(kv.Key)) Restock(kv.Value, kv.Key);
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
