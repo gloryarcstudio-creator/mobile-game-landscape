@@ -15,12 +15,15 @@ namespace TerraMir.Tests
         static Dictionary<string, (float[] p, float[] c)> all;
         static (float[] p, float[] c) Of(string type)
         {
-            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) if (m.name.StartsWith("bld_")) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); } return all[type];
+            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) if (m.name.StartsWith("bld_") || m.name.StartsWith("wm_")) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); } return all[type];
         }
 
         // how many corners give way: a telescope and three legs, a board, a saw, a head and a hat; the lighthouse and the bakery only get more
-        [TestCase("bld_explorer", (32 + 3 * 12) * 3)]
-        [TestCase("tower", 12 * 3)]
+        [TestCase("bld_explorer", (32 + 3 * 12 + 12 + 9) * 3)]
+        [TestCase("tower", 2 * 12 * 3)]
+        [TestCase("wm_sails", 1248)]
+        [TestCase("blades", 180)]
+        [TestCase("bld_shipyard", 2 * 12 * 3)]
         [TestCase("bld_sawmill", 88 * 3)]
         [TestCase("bld_sawmill2", 88 * 3)]
         [TestCase("bld_farm", (20 + 18) * 3)]
@@ -31,7 +34,7 @@ namespace TerraMir.Tests
         {
             var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip(type, p, c, rest, pos, nor, col, tri), type);
             Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.Less(tri.Count / 3, 2300, type); foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3); foreach (double v in pos) Assert.IsFalse(double.IsNaN(v)); foreach (double v in col) Assert.IsTrue(v >= 0 && v <= 1);
-            for (int k = 0; k < pos.Count; k += 3) { Assert.IsTrue(Math.Abs(pos[k]) < 1.02 && Math.Abs(pos[k + 2]) < 1.02, type + " stays on its place"); Assert.Greater(pos[k + 1], -.05, type); }
+            for (int k = 0; k < pos.Count; k += 3) { if (type == "wm_sails" || type == "blades") { Assert.Less(Math.Sqrt(pos[k] * pos[k] + pos[k + 1] * pos[k + 1]), type == "blades" ? 1.05 : 1.45); Assert.Less(Math.Abs(pos[k + 2]), .18); continue; } double most = type == "bld_shipyard" ? 2 : 1.05; Assert.IsTrue(Math.Abs(pos[k]) < most && Math.Abs(pos[k + 2]) < most, type + " stays on its place"); Assert.Greater(pos[k + 1], -.05, type); }
         }
 
         [Test]
@@ -44,7 +47,35 @@ namespace TerraMir.Tests
         public void TheLadderStandsOnTheGroundAndReachesThePlatform()
         {
             var (p, c) = Of("tower"); var pos = new List<double>(); var none = new List<double>(); Fittings.Strip("tower", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); var y = Enumerable.Range(0, pos.Count / 3).Select(k => pos[k * 3 + 1]).ToArray(); Assert.AreEqual(0, y.Min(), .05); Assert.Greater(y.Max(), 1.7);
-            Assert.IsTrue(Enumerable.Range(0, pos.Count / 3).All(k => pos[k * 3] > .12), "beside the door");
+            Assert.IsTrue(Enumerable.Range(0, pos.Count / 3).All(k => pos[k * 3] > .12 || y[k] > 2.9), "beside the door");
+        }
+
+        // step U777
+        [Test]
+        public void TheLumpsOnTheCounterBecomeFruit()
+        {
+            // a lump of the market (18 triangles) and the board it lies on
+            var p = new List<float>(); var c = new List<float>(); void Tri(double[] rgb, params double[][] q) { foreach (var v in q) { foreach (double x in v) p.Add((float)x); foreach (double x in rgb) c.Add((float)x); } }
+            void Lump(double x, double z, double[] rgb) { const int N = 9; double[] On(int k, double y) => new[] { x + (Math.Abs(Math.Cos(2 * Math.PI * k / N)) > .99 ? .043 : .043 * Math.Cos(2 * Math.PI * (k % N) / N)), y, z + .043 * Math.Sin(2 * Math.PI * (k % N) / N) }; for (int k = 0; k < N; k++) { Tri(rgb, new[] { x, .48, z }, On(k, .515), On(k + 1, .515)); Tri(rgb, new[] { x, .55, z }, On(k + 1, .515), On(k, .515)); } }
+            Lump(.1, .1, new[] { .7, .09, .1 }); Lump(.3, .1, new[] { .9, .46, .06 }); Lump(.5, .1, new[] { .12, .41, .14 }); int lumps = p.Count / 3; Tri(new[] { .9, .7, .4 }, new[] { -.5, .47, -.5 }, new[] { -.5, .47, .5 }, new[] { -.4, .47, .5 });
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip("bld_market2", p, c, rest, pos, nor, col, tri)); Assert.AreEqual(3, rest.Count, "the board stays"); Assert.IsTrue(rest.All(k => k >= lumps));
+            for (int k = 0; k < pos.Count; k += 3) { Assert.Greater(pos[k + 1], .465); Assert.Less(pos[k + 1], .62); Assert.IsTrue(new[] { .1, .3, .5 }.Any(x => Math.Abs(pos[k] - x) < .085)); }
+            double[] Mean(double x) { var at = Enumerable.Range(0, pos.Count / 3).Where(k => Math.Abs(pos[k * 3] - x) < .085).ToArray(); return new[] { at.Average(k => col[k * 3]), at.Average(k => col[k * 3 + 1]) }; }
+            Assert.Greater(Mean(.1)[0], 2 * Mean(.1)[1], "red apples"); Assert.Greater(Mean(.5)[1], Mean(.5)[0], "a green cabbage"); Assert.Greater(Mean(.3)[0], Mean(.3)[1], "a pumpkin");
+        }
+
+        [Test]
+        public void OnlyTheLooseEndOfAFlagMoves()
+        {
+            Assert.AreEqual(0, Fittings.Sway("bld_tower", .012, 3.08, 0)); Assert.Greater(Fittings.Sway("bld_tower", .33, 3.08, 0), Fittings.Sway("bld_tower", .15, 3.08, 0)); Assert.AreEqual(0, Fittings.Sway("bld_tower", .30, 1.0, .9), "not the ladder"); Assert.AreEqual(0, Fittings.Sway("bld_farm", .33, 3.08, 0));
+        }
+
+        [Test]
+        public void TheStonesRoundTheFireStayWhereTheyAre()
+        {
+            var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == "rs_dec_fire"); var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
+            Assert.IsTrue(Fittings.Is("rs_dec_fire")); var rest = new List<int>(); var pos = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip("rs_dec_fire", p, b.Col, rest, pos, new List<double>(), new List<double>(), tri)); Assert.AreEqual((96 + 32) * 3, rest.Count, "the logs and the ashes stay");
+            for (int k = 0; k < pos.Count; k += 3) { double r = Math.Sqrt(pos[k] * pos[k] + pos[k + 2] * pos[k + 2]); Assert.IsTrue(r > .17 && r < .33); Assert.IsTrue(pos[k + 1] > -.04 && pos[k + 1] < .11); }
         }
 
         [Test]

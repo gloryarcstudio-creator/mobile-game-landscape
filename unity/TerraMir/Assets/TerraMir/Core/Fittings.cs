@@ -1,6 +1,8 @@
 // Step U776: things at the page's plain buildings that were only hinted at by a box or two, made anew: the explorers' telescope on its tripod (its brass was taken for thatch), the ladder of the watch
 // tower (a slanting board that began half a cell above the ground), the teeth of the sawmill's blade, the scarecrow's shirt, straw and hat, the lighthouse's lamp room and railing, the arch of the
 // baker's oven and the cap of its chimney. In the model's own space (y up, z toward the front).
+// Step U777: the sails of both mills (four bare planks; on the page's windmill a lattice of straight bars): canvas that the wind fills on a twisted lattice; the many-sided lumps on the counters of the
+// market: heaps of apples, pumpkins and cabbages; the flags (boards) as cloth in the wind, the map on the explorers' table, the doorway of their tent, the stones round the summer fire.
 using System;
 using System.Collections.Generic;
 
@@ -9,7 +11,8 @@ namespace TerraMir.Core
     public static class Fittings
     {
         static double[] C(params double[] c) => c;
-        static readonly double[] BRASS = { .74, .46, .10 }, SHINE = { .95, .72, .28 }, DARK = { .10, .055, .03 }, WOOD = { .30, .16, .07 }, PALE = { .52, .32, .14 }, STEEL = { .60, .65, .68 }, STRAW = { .86, .62, .18 }, SACK = { .72, .54, .30 }, SHIRT = { .16, .30, .52 }, PATCH = { .80, .22, .10 }, CREAM = { .84, .76, .60 }, BRICK = { .44, .14, .07 };
+        static readonly double[] BRASS = { .74, .46, .10 }, SHINE = { .95, .72, .28 }, DARK = { .10, .055, .03 }, WOOD = { .30, .16, .07 }, PALE = { .52, .32, .14 }, STEEL = { .60, .65, .68 }, STRAW = { .86, .62, .18 }, SACK = { .72, .54, .30 }, SHIRT = { .16, .30, .52 }, PATCH = { .80, .22, .10 }, CREAM = { .84, .76, .60 }, BRICK = { .44, .14, .07 },
+            CANVAS = { .86, .78, .60 }, DYED = { .62, .13, .07 }, APPLE = { .78, .07, .04 }, GREENISH = { .62, .70, .16 }, PUMPKIN = { .92, .36, .04 }, HEART = { .56, .80, .36 }, CABBAGE = { .30, .62, .20 };
 
         // type: the mesh's name without its «Site»; rest: the corners that stay; false: nothing here is made anew
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
@@ -17,7 +20,23 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire" };
+        public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
+
+        // how far the wind moves what was made at this place (as Shaders/Cladding has it): the loose end of a flag
+        public static double Sway(string type, double x, double y, double z)
+        {
+            foreach (var f in FLAGS) if (type == f.Type || type == f.Type + "2") { double u = (x - f.X) / f.Long; if (u > .01 && u < 1.1 && Math.Abs(y - f.Y) < f.High && Math.Abs(z - f.Z) < .12) return 1.1 * u; }
+            return 0;
+        }
+        // the flags: where each begins at its pole, the middle of its height, how long and how high it is, and the colours of its bands from the top
+        sealed class Banner { public string Type; public double X, Y, Z, Long, High; public double[][] Bands; }
+        static readonly Banner[] FLAGS =
+        {
+            new Banner { Type = "bld_tower", X = .012, Y = 3.08, Z = 0, Long = .34, High = .19, Bands = new[] { C(.90, .42, .05), C(.90, .82, .64), C(.90, .42, .05) } },
+            new Banner { Type = "bld_explorer", X = .62, Y = 1.36, Z = -.5, Long = .42, High = .24, Bands = new[] { C(.72, .12, .06), C(.72, .12, .06) } },
+            new Banner { Type = "bld_shipyard", X = 1.27, Y = 2.2, Z = -1.15, Long = .42, High = .24, Bands = new[] { C(.04, .19, .58), C(.90, .82, .64), C(.04, .19, .58) } },
+        };
 
         // what comes in the place of this part; false: it stays (and may have got something beside it)
         static bool Instead(Sculpt m, string type, Sculpt.Part q)
@@ -25,10 +44,16 @@ namespace TerraMir.Core
             bool At(double x, double y, double z, double e = .03) => Math.Abs(q.Mid(0) - x) < e && Math.Abs(q.Mid(1) - y) < e && Math.Abs(q.Mid(2) - z) < e;
             switch (type)
             {
+                case "blades": if (q.Faces == 12 && q.Half(0) < .07 && q.Half(1) < .07) Sails(m, 1.0, .19, .055, 7); return true;
+                case "wm_sails": if (q.Faces == 32) Sails(m, 1.36, .27, .08, 9); return true;
+                case "market": if (q.Faces != 18 || Math.Abs(q.Half(0) - .043) > .004 || Math.Abs(q.Half(1) - .035) > .003 || q.Lo[1] < .4) return false; Goods(m, q); return true;
                 case "explorer":
                     if (q.Faces == 32 && At(.62, .529, .455)) { Telescope(m); return true; }
+                    if (q.Faces == 12 && At(.81, 1.36, -.5)) { Flag(m, FLAGS[1]); return true; } if (q.Faces == 12 && At(.05, .335, .62)) { Chart(m); return false; } if (q.Faces == 9 && At(-.3, .25, .383)) { Doorway(m); return true; }
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs
-                case "tower": if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } return false;
+                case "tower": if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
+                case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return false; if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;
+                case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
                 case "sawmill": if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
@@ -58,6 +83,106 @@ namespace TerraMir.Core
             Drum(m, On(0), d, .03, .030, .024, DARK, 12); Drum(m, On(.02), d, .15, .027, .027, SHINE); Drum(m, On(.15), d, .16, .037, .037, BRASS); Drum(m, On(.29), d, .19, .048, .048, BRASS); foreach (var (u, r) in new[] { (.145, .042), (.285, .053), (.455, .056) }) Drum(m, On(u), d, .022, r, r, SHINE); Drum(m, On(.476), d, .003, .046, .046, C(.20, .38, .48), 14, C(.24, .46, .58));
             var hub = On(.235); hub[1] -= .055; Drum(m, C(hub[0], hub[1] - .02, hub[2]), C(0, 1, 0), .05, .028, .024, DARK, 10);
             for (int k = 0; k < 3; k++) { double w = Math.PI / 2 + 2 * Math.PI * k / 3; var foot = C(hub[0] + Math.Cos(w) * .19, 0, hub[2] + Math.Sin(w) * .19); Rod(m, C(hub[0] + Math.Cos(w) * .02, hub[1], hub[2] + Math.Sin(w) * .02), foot, .015, .012, WOOD); Drum(m, C(foot[0], 0, foot[2]), C(0, 1, 0), .03, .016, .015, BRASS, 8); var at = C(hub[0] + Math.Cos(w) * .10, hub[1] * .53, hub[2] + Math.Sin(w) * .10); Rod(m, C(hub[0], hub[1] * .53, hub[2]), at, .006, .006, BRASS, 5); }
+        }
+
+        // four sails round the hub at the origin, which turn to the left as one looks at them: the stock, the canvas behind it with its lattice, the narrow boards before it. The root stands more
+        // across the wind than the tip
+        static void Sails(Sculpt m, double length, double wide, double hub, int bars)
+        {
+            double root = length * .27, tip = length * .97; double Twist(double r) => .42 - .34 * (r - root) / (tip - root);
+            for (int arm = 0; arm < 4; arm++)
+            {
+                double a = Math.PI / 2 * arm, ux = -Math.Sin(a), uy = Math.Cos(a); double[] On(double r, double w, double fore = 0) { double t = Twist(Math.Max(root, r)), x = w * Math.Cos(t) + fore * Math.Sin(t), z = .022 - w * Math.Sin(t) + fore * Math.Cos(t); return C(ux * r + uy * x, uy * r - ux * x, z); }
+                double[] Way(double r, double w) { var p = On(r, w); var q = On(r, w, 1); return Sculpt.Less(q, p); }
+                m.Stick(new[] { On(0, 0), On(length * .5, 0), On(length, 0) }, new[] { hub * .46, hub * .38, hub * .24 }, WOOD, t => 1.15 - .15 * t, 6);
+                for (int k = 0; k < bars; k++) { double r = root + (tip - root) * k / (bars - 1); Rod(m, On(r, -wide * .27, .006), On(r, wide * 1.03, .006), .0075, .0065, PALE, 4, .9 + .2 * Sculpt.Dice(k, arm)); }
+                Rod(m, On(root - .01, wide, .004), On(tip + .01, wide, .004), .0085, .0085, PALE, 5); Rod(m, On(root, -wide * .25, .004), On(tip, -wide * .25, .004), .0075, .0075, PALE, 5);
+                // the canvas, filled between the bars; the last field but one is dyed
+                int rows = (bars - 1) * 2, across = 3; foreach (int s in new[] { 1, -1 }) foreach (var (first, last, dye) in new[] { (0, rows - 4, CANVAS), (rows - 4, rows - 2, DYED), (rows - 2, rows, CANVAS) })
+                {
+                    int from = m.Count; for (int u = first; u <= last; u++) for (int w = 0; w <= across; w++)
+                    {
+                        double r = root + (tip - root) * u / rows, x = wide * (.04 + .94 * w / across) * (w == across && (u & 1) == 1 ? .93 : 1), belly = -.018 * Math.Sin(Math.PI * w / across) * (.55 + .45 * (u & 1)); var at = On(r, x, belly - .006 + .001 * s); var g = Way(r, x);
+                        double lean = (w - across / 2.0) * .22, fold = (u & 1) == 1 ? 1.03 : .90; var n = C((g[0] - uy * lean) * s, (g[1] + ux * lean) * s, g[2] * s); m.Corner(at, n, dye, (s > 0 ? 1 : .86) * fold);
+                    }
+                    for (int u = 0; u < last - first; u++) for (int w = 0; w < across; w++) { int p = from + u * (across + 1) + w, q = p + across + 1; m.Face(p, p + 1, q); m.Face(p + 1, q + 1, q); }
+                }
+            }
+            Drum(m, C(0, 0, -.16), C(0, 0, 1), .16, hub * .5, hub * .5, DARK, 8); Drum(m, C(0, 0, -.02), C(0, 0, 1), .075, hub * 1.15, hub * 1.05, WOOD, 12); Ball(m, C(0, 0, .06), hub * .55, BRASS, 8, 4);
+        }
+
+        // what lies on a counter where one lump lay: red ones are apples, yellow ones a pumpkin, green ones a cabbage
+        static void Goods(Sculpt m, Sculpt.Part q)
+        {
+            double x = q.Mid(0), y = q.Lo[1], z = q.Mid(2), s = q.Mid(0) * 31 + q.Mid(2) * 17; double[] c = q.Col;
+            if (c[1] > c[0])
+            {
+                Ball(m, C(x, y + .036, z), .036, HEART, 9, 5);
+                for (int ring = 0; ring < 2; ring++) for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * ring) / 5 + s, up = ring == 0 ? .55 : 1.2; Crowns.Blade(m, C(x + Math.Cos(w) * .014, y + .004, z + Math.Sin(w) * .014), Sculpt.Unit(C(Math.Cos(w), up, Math.Sin(w))), C(Math.Cos(w) * .8, .6, Math.Sin(w) * .8), ring == 0 ? .066 : .058, CABBAGE, .95 + .25 * Sculpt.Dice(k, s + ring)); }
+            }
+            else if (c[0] > 2.6 * c[1])
+            {
+                for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * k / 4 + s; bool top = k == 4; Apple(m, C(x + (top ? 0 : Math.Cos(w) * .031), y + (top ? .060 : .021), z + (top ? 0 : Math.Sin(w) * .031)), .0225, Sculpt.Dice(k, s) > .72 ? GREENISH : APPLE, s + k); }
+            }
+            else Gourd(m, C(x, y, z), .050, s);
+        }
+        static void Apple(Sculpt m, double[] at, double r, double[] c, double s)
+        {
+            Ball(m, at, r, c, 7, 4); double w = s * 2.4; Rod(m, C(at[0], at[1] + r * .8, at[2]), C(at[0] + Math.Cos(w) * .005, at[1] + r * 1.55, at[2] + Math.Sin(w) * .005), .0022, .0018, DARK, 3);
+        }
+        static void Gourd(Sculpt m, double[] at, double r, double s)
+        {
+            const int N = 16, U = 5; int from = m.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double a = Math.PI * (.06 + .88 * u / U), w = 2 * Math.PI * k / N + s; bool rib = (k & 1) == 0; double wide = r * Math.Sin(a) * (rib ? 1 : .88), high = r * .74 * (1 + Math.Cos(a)) - (u == 0 ? r * .10 : 0); m.Corner(C(at[0] + Math.Cos(w) * wide, at[1] + high, at[2] + Math.Sin(w) * wide), C(Math.Cos(w) * Math.Sin(a), Math.Cos(a) * 1.2, Math.Sin(w) * Math.Sin(a)), PUMPKIN, rib ? 1.08 : .74); }
+            for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } for (int k = 1; k + 1 < N; k++) m.Face(from, from + k, from + k + 1);
+            m.Stick(new[] { C(at[0], at[1] + r * 1.32, at[2]), C(at[0] + .003, at[1] + r * 1.6, at[2]), C(at[0] + .012, at[1] + r * 1.8, at[2]) }, new[] { r * .16, r * .11, r * .10 }, C(.20, .28, .06), t => 1, 5);
+        }
+
+        // cloth from its pole along x: two sides, folds that grow toward the loose end, which is cut like a swallow's tail
+        static void Flag(Sculpt m, Banner f)
+        {
+            const int N = 9; int bands = f.Bands.Length; double[] At(double u, double v, double fore) { double cut = 1 - .26 * u * Math.Max(0, 1 - Math.Abs(v - .5) * 2.6) * Math.Max(0, u - .6) / .4; return C(f.X + f.Long * u * cut, f.Y + f.High * (.5 - v) * (1 - .10 * u) - .035 * u * u, f.Z + .030 * Math.Sin(u * 7.5 + v * 1.1) * Math.Sqrt(u) + fore); }
+            for (int b = 0; b < bands; b++) foreach (int s in new[] { 1, -1 })
+            {
+                int from = m.Count; const int V = 2; for (int k = 0; k <= N; k++) for (int j = 0; j <= V; j++) { double u = (double)k / N, v = (b + (double)j / V) / bands, slope = .030 * 7.5 * Math.Cos(u * 7.5 + v * 1.1) * Math.Sqrt(u) / f.Long; m.Corner(At(u, v, .0015 * s), C(-slope * s, .15, s), f.Bands[b], (s > 0 ? 1 : .88) * (1 + .22 * Math.Sin(u * 7.5 + v * 1.1) * Math.Sqrt(u))); }
+                for (int k = 0; k < N; k++) for (int j = 0; j < V; j++) { int a = from + k * (V + 1) + j; m.Face(a, a + 1, a + V + 1); m.Face(a + 1, a + V + 2, a + V + 1); }
+            }
+        }
+
+        // the tent stands on six corners, one of them to the front: an opening on both sides of that edge, its flaps thrown back, and the pole in it
+        static void Doorway(Sculpt m)
+        {
+            double[] apex = { -.3, .95, -.15 }, foot = { -.3, 0, .63 }; const double H = .50, W = .235; double[] Edge(double y) => C(-.3, y, foot[2] + (apex[2] - foot[2]) * y / .95);
+            foreach (int s in new[] { -1, 1 })
+            {
+                double[] side = { s * .866, 0, -.5 }, face = Sculpt.Unit(C(s * .5 * .95, .676, .866 * .95)); double[] On(double y, double u, double fore) { var e = Edge(y); return C(e[0] + side[0] * u + face[0] * fore, e[1] + face[1] * fore, e[2] + side[2] * u + face[2] * fore); }
+                int k = m.Count; double[] night = { .035, .022, .016 }; m.Corner(On(H, 0, .004), face, night); m.Corner(On(0, 0, .004), face, night, 1.6); m.Corner(On(0, W * 1.1, .004), face, night, 1.6); m.Face(k, k + 1, k + 2);
+                // the flap: from the slanting side of the opening outward, rolled a little
+                const int U = 5, V = 4; foreach (int o in new[] { 1, -1 })
+                {
+                    int from = m.Count; for (int u = 0; u <= U; u++) for (int v = 0; v <= V; v++) { double y = H * (1 - (double)u / U), at = W * 1.1 * (1 - y / H), w = (double)v / V, wide = .135 * Math.Pow((double)u / U, .8), roll = .012 + .040 * Math.Sin(Math.PI * Math.Min(1, w * 1.15)) * (.3 + .7 * u / U); var n = C(face[0] - side[0] * (w - .5) * -1.3, face[1], face[2] - side[2] * (w - .5) * -1.3); m.Corner(On(y, at + wide * w, roll + .001 * o), C(n[0] * o, n[1] * o, n[2] * o), CANVAS, (o > 0 ? .86 + .22 * Math.Sin(Math.PI * w) : .6)); }
+                    for (int u = 0; u < U; u++) for (int v = 0; v < V; v++) { int a = from + u * (V + 1) + v; m.Face(a, a + 1, a + V + 1); m.Face(a + 1, a + V + 2, a + V + 1); }
+                }
+            }
+            Rod(m, C(-.3, 0, .62), C(-.3, .52, .215), .013, .012, WOOD, 6); Rod(m, C(-.3, .90, -.15), C(-.3, 1.03, -.15), .014, .010, WOOD, 6);
+        }
+
+        // what is drawn on the sheet on the explorers' table: the sea, two islands, the way there and where it ends
+        static void Chart(Sculpt m)
+        {
+            double[] On(double a, double b, double h) => C(.05 + a * .147 + b * .020, .3465 + h, .62 - a * .030 + b * .098); double[] up = { 0, 1, 0 };
+            void Spot(double a, double b, double ra, double rb, double[] c, double h, double rough, int n = 11) { int mid = m.Corner(On(a, b, h), up, c); for (int k = 0; k < n; k++) { double w = 2 * Math.PI * k / n, r = 1 + rough * Math.Sin(w * 3 + a * 9) + rough * .6 * Math.Sin(w * 5 + b * 7); m.Corner(On(a + Math.Cos(w) * ra * r, b + Math.Sin(w) * rb * r, h), up, c); } for (int k = 0; k < n; k++) m.Face(mid, mid + 1 + k, mid + 1 + (k + 1) % n); }
+            void Dash(double a, double b, double a2, double b2, double wide, double[] c) { double da = a2 - a, db = b2 - b, l = Math.Sqrt(da * da + db * db); da *= wide / l; db *= wide / l; int k = m.Count; m.Corner(On(a - db, b + da * 1.5, .003), up, c); m.Corner(On(a + db, b - da * 1.5, .003), up, c); m.Corner(On(a2 + db, b2 - da * 1.5, .003), up, c); m.Corner(On(a2 - db, b2 + da * 1.5, .003), up, c); m.Face(k, k + 1, k + 2); m.Face(k, k + 2, k + 3); }
+            int sea = m.Count; double[] water = { .30, .58, .62 }; m.Corner(On(-.86, -.82, 0), up, water); m.Corner(On(.86, -.82, 0), up, water); m.Corner(On(.86, .82, 0), up, water); m.Corner(On(-.86, .82, 0), up, water); m.Face(sea, sea + 1, sea + 2); m.Face(sea, sea + 2, sea + 3);
+            Spot(-.42, .22, .34, .42, C(.80, .62, .30), .001, .13); Spot(-.44, .20, .24, .29, C(.24, .46, .12), .002, .15); Spot(.52, -.34, .22, .30, C(.80, .62, .30), .001, .14); Spot(.53, -.36, .13, .17, C(.24, .46, .12), .002, .15);
+            for (int k = 0; k < 5; k++) { double u = -.12 + k * .11, u2 = u + .06; Dash(u, .52 - .9 * (u + .12) - .25 * Math.Sin((u + .12) * 6), u2, .52 - .9 * (u2 + .12) - .25 * Math.Sin((u2 + .12) * 6), .018, PATCH); } Dash(.44, -.44, .60, -.24, .024, PATCH); Dash(.44, -.24, .60, -.44, .024, PATCH);
+        }
+
+        // a stone as it lies in a field, about so large
+        static void Pebble(Sculpt m, double[] at, double r, double[] c, double s)
+        {
+            const int N = 9, U = 5; int from = m.Count, first = m.Tri.Count; double wide = 1 + .22 * (Sculpt.Dice(s, 1) - .5), deep = 1 + .22 * (Sculpt.Dice(s, 2) - .5), high = .86 + .2 * (Sculpt.Dice(s, 3) - .5);
+            for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double a = Math.PI * (.07 + .86 * u / U), w = 2 * Math.PI * (k + .5 * (u & 1)) / N, e = u == 0 || u == U ? .96 : .86 + .26 * Sculpt.Dice(s + k * 3.7, u); double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; m.Corner(C(at[0] + d[0] * r * e * wide, at[1] + d[1] * r * e * high, at[2] + d[2] * r * e * deep), d, c, (.78 + .34 * (d[1] * .5 + .5)) * (.92 + .2 * Sculpt.Dice(s + k, u + 9))); }
+            for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N, t = u & 1; if (t == 0) { m.Face(a, b, a + N); m.Face(b, b + N, a + N); } else { m.Face(a, b, b + N); m.Face(a, b + N, a + N); } } for (int k = 1; k + 1 < N; k++) m.Face(from, from + k, from + k + 1); m.Light(from, first);
         }
 
         static void Ladder(Sculpt m)
