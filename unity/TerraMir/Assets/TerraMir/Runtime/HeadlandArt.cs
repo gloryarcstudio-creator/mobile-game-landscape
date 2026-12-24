@@ -45,15 +45,39 @@ namespace TerraMir
             if (Stone == null || Studied.Count > 0) return; Carved = new Material(Stone); Carved.SetFloat("_Grey", .72f);
             foreach (string key in Monuments.KEYS)
             {
-                if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part)
-                {
-                    var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!Monuments.Make(key, part, pos, nor, col, tri)) return null; int n = pos.Count / 3; var v = new Vector3[n]; var d = new Vector3[n]; var c = new Color[n]; var t = new int[tri.Count];
-                    for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); d[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); if (gamma) q = q.gamma; q.a = Festivities.Lit(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]) ? 0 : 1; c[k] = q; }
-                    for (int k = 0; k < t.Length; k += 3) { t[k] = tri[k]; t[k + 1] = tri[k + 2]; t[k + 2] = tri[k + 1]; }      // the space is mirrored
-                    var m = new Mesh { name = key }; if (n > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.vertices = v; m.normals = d; m.colors = c; m.uv = new Vector2[n]; m.triangles = t; m.RecalculateBounds(); return m;
-                }
+                if (!Meshes.TryGetValue(key, out var old)) continue; Mesh Of(Monuments.Of part) => Shape(key, gamma, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
                 Destroy(old); Meshes[key] = Of(Monuments.Of.Stone); Studied[key] = new[] { Of(Monuments.Of.Fallen), Of(Monuments.Of.Wild), Of(Monuments.Of.Raised), Of(Monuments.Of.Restored) };
             }
+            var cloth = Shader.Find("TerraMir/Cladding"); if (cloth != null && Meshes.TryGetValue("islandFlags", out var flags))      // step U791 (Core/Jubilee)
+            {
+                Destroy(flags); Meshes["islandFlags"] = Shape("islandFlags", gamma, (p, n, c, t) => { Jubilee.Masts(p, n, c, t); return true; }); Cloth = new Material(cloth) { mainTexture = Woven };
+                var at = new List<double>(); Banners = Shape("banners", gamma, (p, n, c, t) => { Jubilee.Banners(p, n, c, t); at = p; return true; }); var on = new List<Vector4>(); for (int k = 0; k < at.Count; k += 3) on.Add(new Vector4(0, 0, Cladding.NONE, 1 + (float)Jubilee.Sway(at[k], at[k + 1], at[k + 2])));
+                Banners.SetUVs(1, on); var paint = Banners.colors; for (int k = 0; k < paint.Length; k++) paint[k].a = 0; Banners.colors = paint;
+            }
+            foreach (var pair in Meshes) Settle(pair.Key, pair.Value, gamma);
+        }
+        public Material Cloth { get; private set; } public Mesh Banners { get; private set; }
+
+        delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
+        static Mesh Shape(string key, bool gamma, Shaping shape)
+        {
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!shape(pos, nor, col, tri)) return null; int n = pos.Count / 3; var v = new Vector3[n]; var d = new Vector3[n]; var c = new Color[n]; var t = new int[tri.Count];
+            for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); d[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); c[k] = Paint(col, k * 3, gamma); }
+            for (int k = 0; k < t.Length; k += 3) { t[k] = tri[k]; t[k + 1] = tri[k + 2]; t[k + 2] = tri[k + 1]; }      // the space is mirrored
+            var m = new Mesh { name = key }; if (n > 65535) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; m.vertices = v; m.normals = d; m.colors = c; m.uv = new Vector2[n]; m.triangles = t; m.RecalculateBounds(); return m;
+        }
+        static Color Paint(List<double> col, int k, bool gamma) { var q = new Color((float)col[k], (float)col[k + 1], (float)col[k + 2], 1); if (gamma) q = q.gamma; q.a = Festivities.Lit(col[k], col[k + 1], col[k + 2]) ? 0 : 1; return q; }
+
+        // step U791 (Core/Stilts): the heads of the piles end inside the floor, with a pot of flowers over those at the front; the lowest step lies on the grass
+        static void Settle(string key, Mesh m, bool gamma)
+        {
+            if (!Stilts.Own(key)) return; var v = m.vertices; var tri = m.triangles; var p = new float[tri.Length * 3]; for (int k = 0; k < tri.Length; k++) { var a = v[tri[k]]; p[k * 3] = a.x; p[k * 3 + 1] = a.y; p[k * 3 + 2] = -a.z; }
+            var move = new List<(int corner, double up)>(); var feet = new List<double[]>(); Stilts.Find(p, move, feet); if (move.Count == 0) return; var moved = new HashSet<int>(); foreach (var (k, up) in move) if (moved.Add(tri[k])) v[tri[k]].y += (float)up; m.vertices = v; if (feet.Count == 0 || !Stilts.Pots(key)) return;
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var t = new List<int>(); int seed = key.Length + key[key.Length - 1]; foreach (var f in feet) if (f[2] > 0) Stilts.Pot(pos, nor, col, t, f[0], f[1], f[2], seed++);
+            var at = new List<Vector3>(v); var light = new List<Vector3>(m.normals); var paint = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var all = new List<int>(tri); int first = at.Count;
+            for (int k = 0; k < pos.Count; k += 3) { at.Add(LandView.ToWorld(pos[k], pos[k + 1], pos[k + 2])); light.Add(LandView.ToWorld(nor[k], nor[k + 1], nor[k + 2])); paint.Add(Paint(col, k, gamma)); uv.Add(Vector2.zero); }
+            for (int k = 0; k < t.Count; k += 3) { all.Add(first + t[k]); all.Add(first + t[k + 2]); all.Add(first + t[k + 1]); }
+            m.Clear(); m.SetVertices(at); m.SetNormals(light); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(all, 0); m.RecalculateBounds();
         }
 
         void Awake()
@@ -115,7 +139,7 @@ namespace TerraMir
         {
             foreach (var m in Meshes.Values) Destroy(m);
             foreach (var a in Studied.Values) foreach (var m in a) if (m != null) Destroy(m);
-            if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved);
+            if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved); if (Cloth != null) Destroy(Cloth); if (Banners != null) Destroy(Banners);
             if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }
     }

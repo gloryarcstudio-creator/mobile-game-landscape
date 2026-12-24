@@ -26,9 +26,9 @@ namespace TerraMir.Core
         }
 
         // a round pole with a ribbon wound round it and a ball of brass on top (it had six flat sides)
-        static void Mast(Sculpt m, double x, double z, double top)
+        internal static void Mast(Sculpt m, double x, double z, double top, double LOW = .12)
         {
-            const int S = 14, U = 22; const double LOW = .12; for (int k = 0; k < S; k++)      // every strip winds round the pole, five of them are the ribbon
+            const int S = 14, U = 22; for (int k = 0; k < S; k++)      // every strip winds round the pole, five of them are the ribbon
             {
                 bool band = k < 5; double o = band ? .0022 : 0; int from = m.Count; for (int u = 0; u <= U; u++) for (int e = 0; e < 2; e++) { double t = (double)u / U, w = 2 * Math.PI * ((double)(k + e) / S + t * 3.6), r = .044 - .012 * t + o; m.Corner(C(x + Math.Cos(w) * r, LOW + (top - LOW) * t, z + Math.Sin(w) * r), C(Math.Cos(w), 0, Math.Sin(w)), band ? CHINA : FLAG, .92 + .14 * Math.Cos(w - 1)); }
                 for (int u = 0; u < U; u++) { int a = from + u * 2; m.Face(a, a + 1, a + 2); m.Face(a + 1, a + 3, a + 2); }

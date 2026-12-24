@@ -88,7 +88,7 @@ namespace TerraMir.Core
                 for (int k = 0; k < many; k++) { var o = On((k + (many == 2 ? .62 : .5)) / many); Lantern(m, o, .040 + .006 * Sculpt.Dice(k, side + 3), n++ % 2 == 0 ? PAPER : ROSE); }
             }
         }
-        static void Lantern(Sculpt m, double[] at, double r, double[] c)
+        internal static void Lantern(Sculpt m, double[] at, double r, double[] c)
         {
             const int S = 14, U = 8; double x = at[0], y = at[1] - .022 - r * .92, z = at[2]; m.Stick(new[] { at, C(x, y + r * .86, z) }, new[] { .0028, .0028 }, ROPE, t => .8, 4); int from = m.Count;
             for (int u = 0; u <= U; u++) for (int k = 0; k < S; k++) { double a = Math.PI * (.12 + .76 * u / U), w = 2 * Math.PI * k / S, rib = 1 - .05 * (u & 1), o = Math.Sin(a) * r * rib; m.Corner(C(x + Math.Cos(w) * o, y + Math.Cos(a) * r * .92, z + Math.Sin(w) * o), C(Math.Cos(w) * Math.Sin(a), Math.Cos(a) + ((u & 1) == 0 ? .25 : -.25), Math.Sin(w) * Math.Sin(a)), c); }

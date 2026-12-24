@@ -79,6 +79,7 @@ namespace TerraMir
                     foreach(var matrix in pair.Value){Draws.One(mesh,matrix,art.Carved,0);for(int k=0;k<2;k++)if(more[from+k]!=null)Draws.One(more[from+k],matrix,k==0?art.Carved:art.Surface,0);}
                     continue;
                 }
+                if(pair.Key=="islandFlags" && art.Banners!=null) foreach(var matrix in pair.Value) Draws.One(art.Banners,matrix,art.Cloth,0);      // step U791
                 if(SystemInfo.supportsInstancing) Draws.Instanced(mesh,0,art.Of(pair.Key),pair.Value,null,ShadowCastingMode.On,true);
                 else foreach(var matrix in pair.Value) Draws.One(mesh,matrix,art.Of(pair.Key),0);
             }
