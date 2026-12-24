@@ -33,12 +33,16 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U771: the birds of the wood, and how many corners of theirs give way: boards for a tail, for wings, small boxes and balls for eyes
+        static readonly Dictionary<string, int> Wood = new Dictionary<string, int> { ["swallow"] = 72, ["magpie"] = 108, ["jy_body"] = 180, ["crow"] = 108, ["ff_body"] = 108, ["cuckoo"] = 300, ["oriole"] = 216, ["blackbird"] = 36, ["sparrow"] = 72, ["nightingale"] = 36, ["lark"] = 36, ["mob_crow"] = 36, ["kry_crow"] = 36 };
+
         [Test]
         public void ATailOfFeathersReplacesTheBoards()
         {
             foreach (var b in Birds())
             {
-                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; Assert.AreEqual(b.Type == "hen" || b.Type == "duck" ? 36 : b.Type == "rooster" || b.Type == "ptb_black" || b.Type == "nh_hen" ? 108 : b.Type == "bat" || b.Type == "feeder_bird" ? 72 : b.Type == "goldfinch" ? 144 : b.Type == "tt_male" ? 2 * 36 + 2 * 36 + 120 + 240 : 0, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
+                var p = World(b); var rest = new List<int>(); var pos = new List<double>(); Fowl.Dress(b.Type, p, rest, pos, new List<double>(), new List<double>(), new List<int>()); int gone = b.N - rest.Count; if (Wood.TryGetValue(b.Type, out int boards)) { Assert.AreEqual(boards, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count()); Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), Enumerable.Range(0, b.N).Min(k => p[k * 3 + 2]) + .012, b.Type + " has a tail as long as before"); continue; }
+                Assert.AreEqual(b.Type == "hen" || b.Type == "duck" ? 36 : b.Type == "rooster" || b.Type == "ptb_black" || b.Type == "nh_hen" ? 108 : b.Type == "bat" || b.Type == "feeder_bird" ? 72 : b.Type == "goldfinch" ? 144 : b.Type == "tt_male" ? 2 * 36 + 2 * 36 + 120 + 240 : 0, gone, b.Type); Assert.AreEqual(rest.Count, rest.Distinct().Count());
                 if (gone > 0 && !new[] { "bat", "feeder_bird", "goldfinch" }.Contains(b.Type)) Assert.Less(Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + 2]), -.12, b.Type + " has a new tail");
             }
         }
@@ -57,13 +61,24 @@ namespace TerraMir.Tests
             Assert.IsTrue(Leaflets.Shape("turkey_fan", p, b.Col, rest, pos, nor, col, tri)); Assert.AreEqual(0, rest.Count); Assert.AreEqual(9 * 2 * 8 * 5, pos.Count / 3); for (int g = 0; g < 2; g++) { double lo = Enumerable.Range(0, b.N).Min(k => p[k * 3 + g]), a = Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + g]); Assert.AreEqual(lo, a, .03); }
         }
 
+        // step U771: the swallow's outer feathers are the longest, the magpie's the shortest
+        [Test]
+        public void ASwallowHasAForkAndAMagpieAWedge()
+        {
+            foreach (var type in new[] { "swallow", "magpie" })
+            {
+                var b = Birds().First(q => q.Type == type); var pos = new List<double>(); Fowl.Dress(type, World(b), new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); double End(double from, double to) => Enumerable.Range(0, pos.Count / 3).Where(k => Math.Abs(pos[k * 3]) >= from && Math.Abs(pos[k * 3]) < to).Min(k => pos[k * 3 + 2]);
+                double middle = End(0, .006), beside = End(.022, .06); if (type == "swallow") Assert.Less(beside, middle - .02); else Assert.Greater(beside, middle + .02);
+            }
+        }
+
         // step U767: about forty more have eyes, small balls on both sides of the head that look out of it
         [Test]
         public void BeastsAndBirdsHaveEyes()
         {
             foreach (var b in Birds())
             {
-                if (b.Type == "swan" || b.Type == "coot" || b.Type == "grebe") continue; var p = World(b); Assert.IsTrue(Fowl.Fits(b.Type, p), b.Type); var pos = new List<double>(); var col = new List<double>(); Fowl.Dress(b.Type, p, new List<int>(), pos, new List<double>(), col, new List<int>()); int side = ALONG_X.Contains(b.Type) ? 2 : 0;
+                if (new[] { "swan", "coot", "grebe", "blackbird", "sparrow", "nightingale" }.Contains(b.Type)) continue; var p = World(b); Assert.IsTrue(Fowl.Fits(b.Type, p), b.Type); var pos = new List<double>(); var col = new List<double>(); Fowl.Dress(b.Type, p, new List<int>(), pos, new List<double>(), col, new List<int>()); int side = ALONG_X.Contains(b.Type) ? 2 : 0;
                 foreach (int s in new[] { 1, -1 })
                 {
                     var glint = Enumerable.Range(0, pos.Count / 3).Where(k => col[k * 3] == .95 && col[k * 3 + 1] == .95 && col[k * 3 + 2] == .95 && s * pos[k * 3 + side] > 0).ToList(); Assert.AreEqual(20, glint.Count, b.Type);

@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public sealed class Canopy
     {
         const int G = 36; const double R = 1.12, TRUNK = .24, NONE = -9;      // cells across, half their width in the tree's own size; nearer than TRUNK the wood would count as leaves below
-        sealed class Crown { public readonly float[] High = new float[G * G], Low = new float[G * G]; }
+        sealed class Crown { public readonly float[] High = new float[G * G], Low = new float[G * G]; public double Peak = NONE; }
         readonly LandShape land; readonly Dictionary<string, Crown> kinds = new Dictionary<string, Crown>();
         public Canopy(LandShape land) { this.land = land; }
         public bool Knows(string kind) => kinds.ContainsKey(kind);
@@ -30,6 +30,7 @@ namespace TerraMir.Core
                         float y = (float)(ay + (by - ay) * u + (cy - ay) * v); int k = j * G + i; if (y > c.High[k]) c.High[k] = y; if (y < c.Low[k]) c.Low[k] = y;
                     }
             }
+            for (int k = 0; k + 2 < pos.Count; k += 3) if (pos[k] * pos[k] + pos[k + 2] * pos[k + 2] < .006) c.Peak = Math.Max(c.Peak, pos[k + 1]);
             kinds[kind] = c;
         }
 
@@ -50,6 +51,9 @@ namespace TerraMir.Core
         {
             if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; Turn((x - p.X) / sc, (z - p.Z) / sc, p.Rot, out var u, out var v); double y = Read(crown.High, u, v); return y == NONE ? double.NaN : p.Y + y * sc;
         }
+
+        // the very top over the trunk: a fir's ends in a point, narrower than a cell
+        public double Top(int c, double sc) { if (sc <= 0 || !Tree(c, out var crown, out var p)) return double.NaN; double y = Math.Max(crown.Peak - .02, Read(crown.High, 0, 0)); return y < 0 ? double.NaN : p.Y + y * sc; }
 
         // and that of the lowest leaves there
         public double Under(int c, double sc, double x, double z)
