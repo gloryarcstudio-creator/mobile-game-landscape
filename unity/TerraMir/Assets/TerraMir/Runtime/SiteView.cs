@@ -116,7 +116,7 @@ namespace TerraMir
         internal static Bushes Plant(Mesh m)
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
-            var rest = new List<int>(); var b = new Bushes(); if (!Crowns.Strip(p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();
+            var rest = new List<int>(); var b = new Bushes(); if (!Crowns.Strip(m.name.Substring(m.name.LastIndexOf(' ') + 1), p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();
             int n = rest.Count; var v2 = new Vector3[n]; var n2 = new Vector3[n]; var c2 = new Color[n]; var tri = new int[n]; for (int k = 0; k < n; k++) { v2[k] = v[rest[k]]; n2[k] = nr[rest[k]]; c2[k] = col[rest[k]]; tri[k] = k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1; }
             m.Clear(); m.vertices = v2; m.normals = n2; m.colors = c2; m.triangles = tri; m.RecalculateBounds(); return b;
         }

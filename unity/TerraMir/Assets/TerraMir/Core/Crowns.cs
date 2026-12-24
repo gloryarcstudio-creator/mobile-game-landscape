@@ -19,12 +19,13 @@ namespace TerraMir.Core
             return tri.Count > 0;
         }
 
-        // step U753: the green balls that stand for bushes and crowns in a building, a ruin or a decoration; rest: the corners of all the other triangles. False: there are none
-        public static bool Strip(IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        // step U753: the green balls that stand for bushes and crowns in a building, a ruin or a decoration (and the flowers of Core/Posies); rest: the corners of all the other triangles. False: there are none
+        public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (Ball(q)) Clump(m, q, seed); else rest.AddRange(q.At); } return tri.Count > 0;
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; bool posy = Posies.Is(type); foreach (var q in Sculpt.Split(p, c)) { seed++; if (Ball(q) || posy && (q.Faces == 80 || q.Faces == 20) && q.Half(1) > .3 * q.Half(0) && Green(q.Col)) Clump(m, q, seed); else if (posy && Posies.Flower(q)) Posies.Make(m, q, seed); else rest.AddRange(q.At); } return tri.Count > 0;
         }
-        static bool Ball(Sculpt.Part q) { double most = Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2))), least = Math.Min(q.Half(0), Math.Min(q.Half(1), q.Half(2))); return (q.Faces == 80 && most > .075 || q.Faces == 20 && most > .065) && least > .32 * most && Math.Abs(q.Half(0) - q.Half(2)) < .25 * most && Green(q.Col); }
+        static bool Ball(Sculpt.Part q) { double most = Math.Max(q.Half(0), Math.Max(q.Half(1), q.Half(2))), least = Math.Min(q.Half(0), Math.Min(q.Half(1), q.Half(2))); return (q.Faces == 80 && most > .075 || q.Faces == 20 && most > .065) && least > .32 * most && Math.Abs(q.Half(0) - q.Half(2)) < .25 * most && (Green(q.Col) || most > .12 && Rosy(q.Col)); }
+        static bool Rosy(double[] c) => c[0] > .85 && c[0] > 1.2 * c[1] && c[2] > 1.04 * c[1];   // a cherry in blossom (step U754)
 
         // a single leaf in the place of a flat little box
         static void Leaf(Sculpt m, Sculpt.Part q, int seed)
@@ -53,7 +54,7 @@ namespace TerraMir.Core
         static double[] Out(double[] half, double[] d) => Sculpt.Unit(new[] { d[0] / half[0], d[1] / half[1], d[2] / half[2] });
 
         // one leaf: from its foot along t, folded along its middle; g: the way out of the crown, by which it is lit
-        static void Blade(Sculpt m, double[] foot, double[] t, double[] g, double size, double[] c, double light)
+        internal static void Blade(Sculpt m, double[] foot, double[] t, double[] g, double size, double[] c, double light)
         {
             double[] b = Sculpt.Unit(Rounding.Cross(t, g)), up = Rounding.Cross(b, t); if (Rounding.Dot(up, g) < 0) for (int i = 0; i < 3; i++) up[i] = -up[i]; var n = new double[3]; double[] a = new double[3], l = new double[3], r = new double[3], e = new double[3], nl = new double[3], nr = new double[3], warm = { c[0] * (light > 1 ? 1 + (light - 1) * 1.6 : 1), c[1], c[2] };
             for (int i = 0; i < 3; i++) { n[i] = g[i] * .6 + up[i] * .4; a[i] = foot[i] - t[i] * size * .15; e[i] = foot[i] + t[i] * size - up[i] * size * .12; l[i] = foot[i] + t[i] * size * .38 + b[i] * size * .3 - up[i] * size * .1; r[i] = foot[i] + t[i] * size * .38 - b[i] * size * .3 - up[i] * size * .1; nl[i] = n[i] + b[i] * .3; nr[i] = n[i] - b[i] * .3; }
