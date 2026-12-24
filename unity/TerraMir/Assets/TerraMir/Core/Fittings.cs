@@ -12,15 +12,15 @@ namespace TerraMir.Core
     {
         static double[] C(params double[] c) => c;
         static readonly double[] BRASS = { .74, .46, .10 }, SHINE = { .95, .72, .28 }, DARK = { .10, .055, .03 }, WOOD = { .30, .16, .07 }, PALE = { .52, .32, .14 }, STEEL = { .60, .65, .68 }, STRAW = { .86, .62, .18 }, SACK = { .72, .54, .30 }, SHIRT = { .16, .30, .52 }, PATCH = { .80, .22, .10 }, CREAM = { .84, .76, .60 }, BRICK = { .44, .14, .07 },
-            CANVAS = { .86, .78, .60 }, DYED = { .62, .13, .07 }, APPLE = { .78, .07, .04 }, GREENISH = { .62, .70, .16 }, PUMPKIN = { .92, .36, .04 }, HEART = { .56, .80, .36 }, CABBAGE = { .30, .62, .20 };
+            CANVAS = { .86, .78, .60 }, DYED = { .62, .13, .07 }, APPLE = { .78, .07, .04 }, GREENISH = { .62, .70, .16 }, PUMPKIN = { .92, .36, .04 }, HEART = { .56, .80, .36 }, CABBAGE = { .30, .62, .20 }, PANE = { .27, .53, .63 };
 
         // type: the mesh's name without its «Site»; rest: the corners that stay; false: nothing here is made anew
         public static bool Strip(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
-            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } return tri.Count > 0;
+            var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs" };
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
         // how far the wind moves what was made at this place (as Shaders/Cladding has it): the loose end of a flag
@@ -61,6 +61,10 @@ namespace TerraMir.Core
                 case "tools": if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
                 case "carpenter": if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
                 case "museum": if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
+                case "quarry": return Stoneyard.Instead(m, q);                                             // step U785
+                case "lodge":                                                                              // the green balls in the ranger's bed
+                    if (q.Faces != 80 || Math.Abs(q.Half(0) - .06) > .01 || Math.Abs(q.Mid(1) - .07) > .02) return false; Cabbage(m, q.Mid(0), .042, q.Mid(2), q.Mid(0) * 7 + q.Mid(2) * 5, 1.25 + .2 * Sculpt.Dice(q.Mid(0) * 9, q.Mid(2) * 13)); return true;
+                case "obs": if (q.Faces == 12 && At(Math.Sign(q.Mid(0)) * .45, .68, .43)) { Pane(m, q); return true; } if (q.Faces == 210) Knob(m, q.Hi[1]); return false;
                 case "sawmill": if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
@@ -125,14 +129,18 @@ namespace TerraMir.Core
             double x = q.Mid(0), y = q.Lo[1], z = q.Mid(2), s = q.Mid(0) * 31 + q.Mid(2) * 17; double[] c = q.Col;
             if (c[1] > c[0])
             {
-                Ball(m, C(x, y + .036, z), .036, HEART, 9, 5);
-                for (int ring = 0; ring < 2; ring++) for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * ring) / 5 + s, up = ring == 0 ? .55 : 1.2; Crowns.Blade(m, C(x + Math.Cos(w) * .014, y + .004, z + Math.Sin(w) * .014), Sculpt.Unit(C(Math.Cos(w), up, Math.Sin(w))), C(Math.Cos(w) * .8, .6, Math.Sin(w) * .8), ring == 0 ? .066 : .058, CABBAGE, .95 + .25 * Sculpt.Dice(k, s + ring)); }
+                Cabbage(m, x, y, z, s);
             }
             else if (c[0] > 2.6 * c[1])
             {
                 for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * k / 4 + s; bool top = k == 4; Apple(m, C(x + (top ? 0 : Math.Cos(w) * .031), y + (top ? .060 : .021), z + (top ? 0 : Math.Sin(w) * .031)), .0225, Sculpt.Dice(k, s) > .72 ? GREENISH : APPLE, s + k); }
             }
             else Gourd(m, C(x, y, z), .050, s);
+        }
+        static void Cabbage(Sculpt m, double x, double y, double z, double s, double big = 1)
+        {
+            Ball(m, C(x, y + .036 * big, z), .036 * big, HEART, 9, 5);
+            for (int ring = 0; ring < 2; ring++) for (int k = 0; k < 5; k++) { double w = 2 * Math.PI * (k + .5 * ring) / 5 + s, up = ring == 0 ? .55 : 1.2; Crowns.Blade(m, C(x + Math.Cos(w) * .014 * big, y + .004, z + Math.Sin(w) * .014 * big), Sculpt.Unit(C(Math.Cos(w), up, Math.Sin(w))), C(Math.Cos(w) * .8, .6, Math.Sin(w) * .8), (ring == 0 ? .066 : .058) * big, CABBAGE, .95 + .25 * Sculpt.Dice(k, s + ring)); }
         }
         static void Apple(Sculpt m, double[] at, double r, double[] c, double s)
         {
@@ -192,6 +200,16 @@ namespace TerraMir.Core
             for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double a = Math.PI * (.07 + .86 * u / U), w = 2 * Math.PI * (k + .5 * (u & 1)) / N, e = u == 0 || u == U ? .96 : .86 + .26 * Sculpt.Dice(s + k * 3.7, u); double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; m.Corner(C(at[0] + d[0] * r * e * wide, at[1] + d[1] * r * e * high, at[2] + d[2] * r * e * deep), d, c, (.78 + .34 * (d[1] * .5 + .5)) * (.92 + .2 * Sculpt.Dice(s + k, u + 9))); }
             for (int u = 0; u < U; u++) for (int k = 0; k < N; k++) { int a = from + u * N + k, b = from + u * N + (k + 1) % N, t = u & 1; if (t == 0) { m.Face(a, b, a + N); m.Face(b, b + N, a + N); } else { m.Face(a, b, b + N); m.Face(a, b + N, a + N); } } for (int k = 1; k + 1 < N; k++) m.Face(from, from + k, from + k + 1); m.Light(from, first);
         }
+
+        // a small window of the observatory's round wall: glass between boards, a cross of bars and a sill
+        static void Pane(Sculpt m, Sculpt.Part q)
+        {
+            double r = Math.Sqrt(.5); int to = Math.Sign(q.Mid(0)); double[] o = { q.Mid(0), q.Mid(1), q.Mid(2) }, g = C(to * r, 0, r), t = C(r, 0, -to * r);
+            void Board(double u0, double u1, double y0, double y1, double d, double[] c, double light) { var by = new[] { t, C(0, 1, 0), g }; var lo = C(u0, y0, -.05); var hi = C(u1, y1, d); for (int f = 0; f < 6; f++) { int a = f / 2, u = (a + 1) % 3, v = (a + 2) % 3, from = m.Count; if (f == 5) continue; for (int k = 0; k < 4; k++) { var p = new double[3]; p[a] = f % 2 == 0 ? hi[a] : lo[a]; p[u] = k == 0 || k == 3 ? lo[u] : hi[u]; p[v] = k < 2 ? lo[v] : hi[v]; var w = C(o[0], o[1], o[2]); for (int i = 0; i < 3; i++) for (int e = 0; e < 3; e++) w[i] += by[e][i] * p[e]; double s = f % 2 == 0 ? 1 : -1; m.Corner(w, C(by[a][0] * s, by[a][1] * s, by[a][2] * s), c, light); } m.Face(from, from + 1, from + 2); m.Face(from, from + 2, from + 3); } }
+            Board(-.068, .068, -.095, .095, .026, PANE, 1); foreach (int s in new[] { -1, 1 }) Board(s * .076 - .014, s * .076 + .014, -.10, .10, .042, WOOD, 1); Board(-.100, .100, .095, .124, .048, WOOD, 1.1); Board(-.104, .104, -.122, -.094, .066, WOOD, 1.1); Board(-.007, .007, -.095, .095, .034, WOOD, 1); Board(-.068, .068, .012, .026, .034, WOOD, 1);
+        }
+        // the end of the dome: a ring where its plates meet, and a ball on it
+        static void Knob(Sculpt m, double top) { Ornaments.Lathe(m, 0, 0, new[] { .255, top - .062, .262, top - .045, .240, top - .030, .150, top - .006, .070, top + .010, .038, top + .030, .030, top + .055, .058, top + .078, .068, top + .108, .052, top + .138, .012, top + .160, .006, top + .215 }, BRASS, 18, .3); }
 
         static void Ladder(Sculpt m)
         {

@@ -83,7 +83,7 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = art.Surface.mainTexture };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); Clad(m, gamma); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); }   // step U729: their barrels, pots and posts are round too
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
                 foreach (var kv in meshes) if (painted.Contains(kv.Value) && kv.Key.StartsWith("bld_market")) Restock(kv.Value, kv.Key);
                 clads = true;
@@ -116,6 +116,14 @@ namespace TerraMir
         // step U753 (Core/Crowns): a building, ruin or decoration without the green balls that stood for its bushes, and leafy ones in their place. Plant: before the cladding, while every triangle has
         // corners of its own; Leaf: after it, when the edges are round
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); }
+        // step U785 (Core/Hips): roofs whose corners stood askew; before everything else, while every triangle has corners of its own
+        internal static void Straighten(Mesh m)
+        {
+            var v = m.vertices; if (m.triangles.Length != v.Length) return; var p = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; }
+            var moved = Hips.Straighten(m.name.Substring(m.name.LastIndexOf(' ') + 1), p); if (moved == null) return; var nr = m.normals; moved.Sort(); foreach (int k in moved) v[k] = new Vector3(p[k * 3], p[k * 3 + 1], -p[k * 3 + 2]);
+            for (int t = 0; t + 2 < moved.Count; t += 3) { int a = moved[t]; var f = Vector3.Cross(v[a + 1] - v[a], v[a + 2] - v[a]).normalized; if (Vector3.Dot(f, nr[a]) < 0) f = -f; nr[a] = nr[a + 1] = nr[a + 2] = f; }
+            m.vertices = v; m.normals = nr; m.RecalculateBounds();
+        }
         internal static Bushes Plant(Mesh m) => Take(m, Crowns.Strip);
         internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
         internal static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
