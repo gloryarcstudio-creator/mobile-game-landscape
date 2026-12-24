@@ -149,8 +149,18 @@ namespace TerraMir
             var m = new Mesh { name = "Building " + type }; m.vertices = v; m.normals = nr; m.colors = cs; m.triangles = tri.ToArray(); m.RecalculateBounds(); return m;
         }
 
+        // step U766 (Core/Fowl): a hen with eyes, wings and a tail of feathers on her body
+        static bool dressing;
+        static Mesh Dressed(BuildingMesh b, bool gamma)
+        {
+            var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Fowl.Dress(b.Type, p, rest, pos, nor, col, tri);
+            dressing = true; try { return Join(ToMesh(Part(b, rest, b.Type), gamma), Made(b.Type, pos, nor, col, tri, gamma), b.Type); } finally { dressing = false; }
+        }
+
         public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
+            if (Soft && Living && most == double.MaxValue && !dressing && Fowl.Is(b.Type)) return Dressed(b, gamma);
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
             for (int k = 0; k < n; k++)

@@ -188,7 +188,8 @@ static class Play
     {
         if (what == "") return false; var q = what.Split(','); var o = typeof(LandView).GetProperty(q[0], ALL)?.GetValue(v); if (o == null) { Console.WriteLine("no " + q[0]); return true; }
         var t = o.GetType(); if (seenFor == 0 && t.GetField("Cool", ALL) is FieldInfo cool && cool.FieldType == typeof(double) && (double)cool.GetValue(o) > 5) cool.SetValue(o, 5.0); if (t.GetField("St", ALL)?.GetValue(o) as string == "off") { seenFor = 0; return false; } double? Of(string n) => t.GetField(n, ALL)?.GetValue(o) as double?;
-        if ((seenFor += dt) < (q.Length > 2 ? Num(q[2]) : 3)) return false; var first = (t.GetField("BodyAt", ALL)?.GetValue(o) as double[][])?[0]; rig.tx = (float)(Of("Cx") ?? Of("X") ?? first?[0] ?? rig.tx); rig.tz = (float)(Of("Cz") ?? Of("Z") ?? first?[2] ?? rig.tz); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 8; rig.Apply();
+        if ((seenFor += dt) < (q.Length > 2 ? Num(q[2]) : 3)) return false; var first = (t.GetField("BodyAt", ALL)?.GetValue(o) as double[][])?[0]; if (first == null && t.GetField("List", ALL)?.GetValue(o) is System.Collections.IEnumerable flock) foreach (var one in flock) { var k = one.GetType(); if (k.GetField("Ok", ALL)?.GetValue(one) is false || !(k.GetField("X", ALL)?.GetValue(one) is double fx) || !(k.GetField("Z", ALL)?.GetValue(one) is double fz) || fx == 0) continue; first = new[] { fx, 0, fz }; break; }   // Hens, Ducks: the first of the flock
+        rig.tx = (float)(Of("Cx") ?? Of("X") ?? first?[0] ?? rig.tx); rig.tz = (float)(Of("Cz") ?? Of("Z") ?? first?[2] ?? rig.tz); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 8; rig.Apply();
         if (seenFor < (q.Length > 2 ? Num(q[2]) : 3) + .5) return false; Console.WriteLine($"{q[0]} at {rig.tx:0.0}, {rig.tz:0.0}"); return true;
     }
     // ring=MESH,dist: the run ends with the camera on a ring on the water (Core/WaterRings) that this mesh stood for, .3 s old; ring=all counts the rings of each mesh

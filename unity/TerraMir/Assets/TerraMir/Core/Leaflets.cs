@@ -8,13 +8,13 @@ namespace TerraMir.Core
 {
     public static class Leaflets
     {
-        enum Kind { None, Leaf, Oak, Cut, Petal, Key, Feather, Grass, Blade, Veil, Bat, Glide, Berry }
+        enum Kind { None, Fan, Leaf, Oak, Cut, Petal, Key, Feather, Grass, Blade, Veil, Bat, Glide, Berry }
         static readonly Dictionary<string, Kind> THESE = new Dictionary<string, Kind>
         {
             ["jy_leaf"] = Kind.Oak, ["sng_leaf"] = Kind.Leaf, ["okp_leaf"] = Kind.Leaf, ["rs_kng_leaf"] = Kind.Leaf, ["vx_bit"] = Kind.Leaf, ["grf_leaf"] = Kind.Leaf, ["lct_leaf"] = Kind.Cut, ["ipe_petal"] = Kind.Petal, ["ipe_carpet"] = Kind.Petal,
             ["rs_wd_petal"] = Kind.Petal, ["kl_seed"] = Kind.Key, ["hk_feather"] = Kind.Feather, ["ptb_feather_r"] = Kind.Feather, ["ptb_feather_k"] = Kind.Feather, ["grebe_weed"] = Kind.Grass, ["pka_tuft"] = Kind.Grass, ["dgn_blade"] = Kind.Blade, ["kon_blade"] = Kind.Blade,
             ["bee"] = Kind.Veil, ["apb_bee"] = Kind.Veil, ["shk_bee"] = Kind.Veil, ["rs_roj_bee"] = Kind.Veil, ["kz_moth"] = Kind.Veil, ["glg_moth"] = Kind.Veil, ["chm_fly"] = Kind.Veil, ["gko_fly"] = Kind.Veil, ["trm_wing"] = Kind.Veil, ["scb_wing"] = Kind.Veil,
-            ["chafer_wing"] = Kind.Veil, ["ccd_wing"] = Kind.Veil, ["nkt_wing_r"] = Kind.Veil, ["nkt_wing_l"] = Kind.Veil, ["skt_hopper"] = Kind.Veil, ["fbt_wing_r"] = Kind.Bat, ["fbt_wing_l"] = Kind.Bat, ["bao_wing"] = Kind.Bat, ["ltg_wing"] = Kind.Glide, ["rs_by_leaf"] = Kind.Berry,
+            ["chafer_wing"] = Kind.Veil, ["ccd_wing"] = Kind.Veil, ["nkt_wing_r"] = Kind.Veil, ["nkt_wing_l"] = Kind.Veil, ["skt_hopper"] = Kind.Veil, ["fbt_wing_r"] = Kind.Bat, ["fbt_wing_l"] = Kind.Bat, ["bao_wing"] = Kind.Bat, ["ltg_wing"] = Kind.Glide, ["rs_by_leaf"] = Kind.Berry, ["turkey_fan"] = Kind.Fan,
         };
         public static bool Is(string type) => THESE.ContainsKey(type);
 
@@ -41,6 +41,7 @@ namespace TerraMir.Core
                 case Kind.Blade: Stalk(m, first, true, flat.Count > 1 ? Other(flat, first).Col : null); return true;
                 case Kind.Bat: Bat(m, all); return true;
                 case Kind.Glide: Glide(m, first); return true;
+                case Kind.Fan: Fan(m, all); return true;
                 case Kind.Berry: Berry(m, all, rest); return true;
                 default: Insect(m, type, all, rest); return true;
             }
@@ -117,6 +118,15 @@ namespace TerraMir.Core
             {
                 if (s < .22) return new[] { .07, .07 }; double u = (s - .22) / .78, w = Math.Max(.05, Math.Pow(Math.Sin(Math.PI * (.12 + .88 * Math.Pow(u, 1.3))), .6)); return new[] { w * .78, w * (s == .47 || s == .73 ? .62 : 1) };
             }, (s, v) => b.Long * (.22 * (s - .35) * (s - .35) + .06 * (1 - Math.Abs(v))), (s, v) => s < .22 || v == 0 ? quill : Dim(b.Col, Math.Abs(v) == 1 ? .82 : 1.05));
+        }
+        // a turkey's tail: every long board and the pale one at its end are one feather, dark before the pale edge; one lies over the other
+        static void Fan(Sculpt m, List<Board> all)
+        {
+            double[] at = { 0, .3, .6, .78, .84, .88, .95, 1 }; for (int k = 0; k + 1 < all.Count; k += 2)
+            {
+                var b = all[k]; var end = all[k + 1]; if (Rounding.Dot(b.L, b.O) < 0) Turn(b.L); double far = 0; for (int i = 0; i < 3; i++) far += (end.O[i] - b.O[i]) * b.L[i]; far += Math.Min(end.Long, end.Wide); var q = new Board { L = b.L, W = b.W, T = b.T, Long = (b.Long + far) / 2, Wide = Math.Max(end.Long, b.Wide) * 1.12, Thin = b.Thin, Col = b.Col }; for (int i = 0; i < 3; i++) q.O[i] = b.O[i] + b.L[i] * (far - b.Long) / 2 + (i == 2 ? (k / 2 % 2 == 0 ? .0025 : -.0025) : 0);
+                Sheet(m, q, at, FIVE, s => { double w = s < .84 ? .34 + .66 * s / .84 : Math.Sqrt(Math.Max(.12, 1 - Math.Pow((s - .84) / .18, 2))); return new[] { w, w }; }, (s, v) => q.Wide * .16 * (1 - v * v), (s, v) => s > .86 ? end.Col : s > .75 ? Dim(b.Col, .35) : Dim(Mix(b.Col, new[] { .30, .17, .07 }, .5 + .5 * Math.Sin(s * 34)), v == 0 ? .7 : 1.1));
+            }
         }
         // a stalk with two pointed ends, or a blade that grows (its lower end wide) and bends over a little
         static void Stalk(Sculpt m, Board b, bool grows, double[] tip)
