@@ -69,7 +69,7 @@ namespace TerraMir.Core
         static void Rod(Sculpt m, double[] a, double[] b, double r0, double r1, double[] c, int sides = 7, double light = 1) => m.Stick(new[] { a, b }, new[] { r0, r1 }, c, t => light * (.92 + .12 * t), sides);
 
         // a short drum with flat ends: from a along d
-        static void Drum(Sculpt m, double[] a, double[] d, double length, double r0, double r1, double[] c, int sides = 14, double[] end = null)
+        internal static void Drum(Sculpt m, double[] a, double[] d, double length, double r0, double r1, double[] c, int sides = 14, double[] end = null)
         {
             d = Sculpt.Unit(d); var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(side, d); double[] On(double w, double r, double u) => C(a[0] + d[0] * u + (side[0] * Math.Cos(w) + up[0] * Math.Sin(w)) * r, a[1] + d[1] * u + (side[1] * Math.Cos(w) + up[1] * Math.Sin(w)) * r, a[2] + d[2] * u + (side[2] * Math.Cos(w) + up[2] * Math.Sin(w)) * r); int from = m.Count;
             for (int e = 0; e < 2; e++) for (int k = 0; k < sides; k++) { double w = 2 * Math.PI * k / sides; m.Corner(On(w, e == 0 ? r0 : r1, e * length), C(side[0] * Math.Cos(w) + up[0] * Math.Sin(w), side[1] * Math.Cos(w) + up[1] * Math.Sin(w), side[2] * Math.Cos(w) + up[2] * Math.Sin(w)), c); }
@@ -178,7 +178,7 @@ namespace TerraMir.Core
         }
 
         // a stone as it lies in a field, about so large
-        static void Pebble(Sculpt m, double[] at, double r, double[] c, double s)
+        internal static void Pebble(Sculpt m, double[] at, double r, double[] c, double s)
         {
             const int N = 9, U = 5; int from = m.Count, first = m.Tri.Count; double wide = 1 + .22 * (Sculpt.Dice(s, 1) - .5), deep = 1 + .22 * (Sculpt.Dice(s, 2) - .5), high = .86 + .2 * (Sculpt.Dice(s, 3) - .5);
             for (int u = 0; u <= U; u++) for (int k = 0; k < N; k++) { double a = Math.PI * (.07 + .86 * u / U), w = 2 * Math.PI * (k + .5 * (u & 1)) / N, e = u == 0 || u == U ? .96 : .86 + .26 * Sculpt.Dice(s + k * 3.7, u); double[] d = { Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w) }; m.Corner(C(at[0] + d[0] * r * e * wide, at[1] + d[1] * r * e * high, at[2] + d[2] * r * e * deep), d, c, (.78 + .34 * (d[1] * .5 + .5)) * (.92 + .2 * Sculpt.Dice(s + k, u + 9))); }
@@ -203,7 +203,7 @@ namespace TerraMir.Core
             Drum(m, C(x, y, z - .03), C(0, 0, 1), .062, .075, .072, C(.34, .08, .05), 14); Drum(m, C(x, y, z), C(0, 0, 1), .055, .024, .022, DARK, 8);
         }
 
-        static void Scarecrow(Sculpt m, double x, double z)
+        internal static void Scarecrow(Sculpt m, double x, double z)
         {
             // the crossbar lies along x at .6; the shirt hangs on it
             double[] X = { .075, .105, .10, .135 }, Y = { .665, .60, .47, .33 }, Z = { .045, .062, .060, .080 }; const int N = 12; int from = m.Count;
@@ -224,7 +224,7 @@ namespace TerraMir.Core
         }
         static void Straw(Sculpt m, double[] foot, double[] d, double l) => Crowns.Blade(m, foot, Sculpt.Unit(d), C(d[0] * .2, .9, d[2] * .2 + .3), l, STRAW, .85 + .35 * Sculpt.Dice(foot[0] * 91, foot[2] * 57 + d[1]));
 
-        static void Ball(Sculpt m, double[] at, double r, double[] c, int around = 12, int up = 7)
+        internal static void Ball(Sculpt m, double[] at, double r, double[] c, int around = 12, int up = 7)
         {
             int from = m.Count; for (int u = 0; u <= up; u++) for (int k = 0; k < around; k++) { double a = Math.PI * (.04 + .92 * u / up), w = 2 * Math.PI * (k + .5 * (u & 1)) / around; var d = C(Math.Sin(a) * Math.Cos(w), Math.Cos(a), Math.Sin(a) * Math.Sin(w)); m.Corner(C(at[0] + d[0] * r, at[1] + d[1] * r, at[2] + d[2] * r), d, c, .95 + .08 * d[1]); }
             for (int u = 0; u < up; u++) for (int k = 0; k < around; k++) { int a = from + u * around + k, b = from + u * around + (k + 1) % around; m.Face(a, b, a + around); m.Face(b, b + around, a + around); } for (int k = 1; k + 1 < around; k++) { m.Face(from, from + k, from + k + 1); int e = from + up * around; m.Face(e, e + k, e + k + 1); }

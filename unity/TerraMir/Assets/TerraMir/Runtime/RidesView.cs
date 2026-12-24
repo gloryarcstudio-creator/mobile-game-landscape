@@ -11,7 +11,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh horse, boat;
+        Mesh horse, boat; public Mesh Horse => horse;
         Material mat;
         readonly Matrix4x4[] horseM = new Matrix4x4[60], boatM = new Matrix4x4[60];
 
@@ -23,7 +23,7 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
-                if (b.Type == "horse") horse = BuildingView.ToMesh(b, gamma);
+                if (b.Type == "horse") { b.Type = "rockhorse"; BuildingView.Living = true; horse = BuildingView.ToMesh(b, gamma); BuildingView.Living = false; }   // step U778 (Core/Ornaments)
                 else if (b.Type == "boat") boat = BuildingView.ToMesh(b, gamma);
             }
             if (horse == null || boat == null) { Debug.LogError("TerraMir: ridemesh.bytes lacks the rocking horse or the swing boat"); enabled = false; return; }

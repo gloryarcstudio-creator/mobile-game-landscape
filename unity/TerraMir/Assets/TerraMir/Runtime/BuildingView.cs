@@ -103,7 +103,7 @@ namespace TerraMir
 
         // world positions baked in, z mirrored, triangle order turned round, one normal per triangle (soft over what is round where Soft is on)
         // step U733 (Core/Plumage): the boards of a bird's wing as a wing; null when they are not spread
-        static BuildingMesh Part(BuildingMesh b, List<int> corners, string type)
+        internal static BuildingMesh Part(BuildingMesh b, List<int> corners, string type)
         {
             var q = new BuildingMesh { Type = type, I = b.I, J = b.J, Ruin = b.Ruin, VisibleAtStart = b.VisibleAtStart, Matrix = b.Matrix, Pos = new float[corners.Count * 3], Col = new float[corners.Count * 3] };
             for (int k = 0; k < corners.Count; k++) for (int x = 0; x < 3; x++) { q.Pos[k * 3 + x] = b.Pos[corners[k] * 3 + x]; q.Col[k * 3 + x] = b.Col[corners[k] * 3 + x]; } return q;
@@ -121,7 +121,7 @@ namespace TerraMir
         static Mesh Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!(Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Fittings.Is(b.Type) ? Fittings.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!(Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Fittings.Is(b.Type) ? Fittings.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Ornaments.Is(b.Type) ? Ornaments.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
             var w = Made(b.Type, pos, nor, col, tri, gamma); return rest.Count == 0 ? w : Join(ToMesh(Part(b, rest, b.Type + "."), gamma), w, b.Type);
         }
         static Mesh Bloom(string type, bool gamma)      // steps U740, U746, U759 (Core/Blooms, Corals, Fungi): dandelions, corals, mushrooms
@@ -179,7 +179,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745, U746 and U764
+            if (Soft && Living && most == double.MaxValue && (Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) || Ornaments.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745, U746 and U764
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             unskinned = null; if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };

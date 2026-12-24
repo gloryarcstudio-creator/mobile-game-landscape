@@ -116,7 +116,7 @@ namespace TerraMir
         internal sealed class Bushes { public readonly List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); public readonly List<int> Tri = new List<int>(); }
         internal static Bushes Plant(Mesh m) => Take(m, Crowns.Strip);
         internal delegate bool Strips(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri);
-        static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
+        internal static Bushes Take(Mesh m, Strips strip)      // step U776: the same for Core/Fittings
         {
             var v = m.vertices; var nr = m.normals; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var rest = new List<int>(); var b = new Bushes(); if (!strip(m.name.Substring(m.name.LastIndexOf(' ') + 1), p, c, rest, b.Pos, b.Nor, b.Col, b.Tri)) return null; rest.Sort();

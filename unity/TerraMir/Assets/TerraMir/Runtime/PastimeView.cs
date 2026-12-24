@@ -13,7 +13,7 @@ namespace TerraMir
         public LandView View;
 
         Mesh axe, stuck, tube;
-        Material mat;
+        Material mat; public Mesh Tube => tube;
         readonly Matrix4x4[] axeM = new Matrix4x4[12], stuckM = new Matrix4x4[60], tubeM = new Matrix4x4[60];
 
         void Start()
@@ -26,7 +26,7 @@ namespace TerraMir
             {
                 if (b.Type == "axe") axe = BuildingView.ToMesh(b, gamma);
                 else if (b.Type == "axe_stuck") stuck = BuildingView.ToMesh(b, gamma);
-                else if (b.Type == "tube") tube = BuildingView.ToMesh(b, gamma);
+                else if (b.Type == "tube") { BuildingView.Living = true; tube = BuildingView.ToMesh(b, gamma); BuildingView.Living = false; }   // step U778 (Core/Ornaments)
             }
             if (axe == null || stuck == null || tube == null) { Debug.LogError("TerraMir: pastimemesh.bytes lacks the axe or the tube"); enabled = false; return; }
             mat = new Material(shader) { enableInstancing = true };

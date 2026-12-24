@@ -70,7 +70,7 @@ namespace TerraMir.Core
                 int i = c % land.W, j = c / land.W;
                 for (int q = 0; q < 4; q++)
                 {
-                    double u = t * .8 + q * .25 + TerraMath.Hash(i, j), p = u % 1, a = q * 1.571 + Math.Floor(u) * 2.4 + TerraMath.Hash(j, i) * 6, r = .03 + .22 * p, k = 1 - .4 * p;
+                    double u = t * .8 + q * .25 + TerraMath.Hash(i, j), p = u % 1, a = q * 1.571 + Math.Floor(u) * 2.4 + TerraMath.Hash(j, i) * 6, r = .03 + .22 * p, k = (1 - .4 * p) * (land.Canopy != null ? .35 : 1);
                     Jet.Add(M4.Mul(Foot(c, .6 + .5 * p - .92 * p * p, Math.Cos(a) * r, Math.Sin(a) * r), M4.S(k, k, k)));
                 }
             }

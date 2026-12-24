@@ -10,7 +10,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh goat, head, rope;
+        Mesh goat, head, rope; public Mesh Goat => goat; public Mesh Head => head;
         readonly Mesh[] rabbit = new Mesh[4];
         Material mat;
         readonly Matrix4x4[] goatM = new Matrix4x4[60], headM = new Matrix4x4[60], ropeM = new Matrix4x4[60];

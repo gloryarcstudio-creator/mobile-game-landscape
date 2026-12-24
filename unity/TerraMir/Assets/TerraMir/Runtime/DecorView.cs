@@ -43,12 +43,13 @@ namespace TerraMir
                 if (b.Type.StartsWith("bare_")) { if (int.TryParse(b.Type.Substring(5), out int u)) bare[u] = BuildingView.ToMesh(b, gamma); continue; }
                 int t = b.Type == "dec_rail" ? -1 : int.TryParse(b.Type.Substring(4), out int v) ? v : 0;
                 if (t != 0) { var m = BuildingView.ToMesh(b, gamma); kinds[t] = new Kind { Mesh = m, Whole = m }; }
+                if (Ornaments.Still(t, out int still)) { var on = new List<int>(still); for (int k = 0; k < still; k++) on.Add(k); bare[t] = BuildingView.ToMesh(BuildingView.Part(b, on, "bare_" + t), gamma); }   // step U778: its moving parts were drawn twice
             }
             foreach (var kv in bare) if (kinds.TryGetValue(kv.Key, out var k)) k.Mesh = kv.Value;
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
             if (clad == null) return; clads = true;
             mat = new Material(clad) { mainTexture = art.Surface.mainTexture, enableInstancing = true };
-            foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; Dress(k.Mesh); if (k.Whole != k.Mesh) Dress(k.Whole); void Dress(Mesh m) { var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m); SiteView.Leaf(m, bushes); } }   // step U728: round after that
+            foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; Dress(k.Mesh); if (k.Whole != k.Mesh) Dress(k.Whole); void Dress(Mesh m) { var made = SiteView.Take(m, Ornaments.Strip); var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m); SiteView.Leaf(m, bushes); SiteView.Leaf(m, made); } }   // step U728: round after that
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>
@@ -88,12 +89,17 @@ namespace TerraMir
         {
             if (composed.TryGetValue(t, out var done)) return done;
             var hen = View.GetComponent<HenView>(); var play = View.GetComponent<PlaygroundView>(); var L = new List<(Mesh m, Matrix4x4 at)> { (whole, Matrix4x4.identity) };
-            void Put(Mesh m, float x, float y, float z, float turn = 0, float wide = 1, float high = 1) { if (m != null) L.Add((m, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(0, turn, 0), new Vector3(wide, high, 1)))); }
+            void Put(Mesh m, float x, float y, float z, float turn = 0, float wide = 1, float high = 1, float lean = 0) { if (m != null) L.Add((m, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(lean, turn, 0), new Vector3(wide, high, 1)))); }
+            // step U778: the live parts in place of the exported ones, once their views have them
+            bool Bare(bool ready) { if (ready && clads) L[0] = (kinds[t].Mesh, Matrix4x4.identity); return ready && clads; }
             Mesh Part(string name) => hen != null ? hen.SceneMesh(name) : null;
             if (t == 14 && kinds.TryGetValue(-1, out var rail)) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
             else if (t == WindDecor.T_VANE) Put(Part("rs_wnd_vane"), 0, .95f, 0, 20);
             else if (t == WindDecor.T_PINWHEEL) Put(Part("rs_wnd_pin"), 0, .64f, -.03f);
-            else if (t == WindDecor.T_BELL) Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0);
+            else if (t == WindDecor.T_BELL) { Bare(Part("rs_wnd_bell") != null); Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0); }
+            else if (t == Rides.T_HORSE) { var rides = View.GetComponent<RidesView>(); if (Bare(rides != null && rides.Horse != null)) Put(rides.Horse, 0, 0, 0); }
+            else if (t == Pens.T_GOAT) { var pens = View.GetComponent<PenView>(); if (Bare(pens != null && pens.Goat != null)) { Put(pens.Goat, .3f, 0, 0); Put(pens.Head, .3f, .2f, -.1f, 0, 1, 1, -28.6f); } }
+            else if (t == Folk.T_TELESCOPE) { var tube = View.GetComponent<PastimeView>(); if (Bare(tube != null && tube.Tube != null)) Put(tube.Tube, 0, .37f, 0, 0, 1, 1, 28.6f); }
             else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
             else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
             else if (t == Kids.T_SEESAW && play != null) Put(play.Beam, 0, .22f, 0);
