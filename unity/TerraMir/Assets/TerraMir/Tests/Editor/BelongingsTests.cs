@@ -21,6 +21,10 @@ namespace TerraMir.Tests
         [TestCase("pht_butter")] [TestCase("kp_fill")] [TestCase("kp_tuber")] [TestCase("kp_top")] [TestCase("osl_carrot")] [TestCase("hrb_bun")] [TestCase("hrb_tuft")] [TestCase("hrb_fill")] [TestCase("thr_sheaf")] [TestCase("mlk_saucer")] [TestCase("ku_bowl")] [TestCase("brt_comb")]
         [TestCase("brt_board")] [TestCase("bee_frame")] [TestCase("fkl_fish")] [TestCase("uha_fish")] [TestCase("snv_fish")] [TestCase("crf_cray")] [TestCase("ork_drum")] [TestCase("ork_stick")] [TestCase("ork_trumpet")] [TestCase("ork_tuba")] [TestCase("shp_horn")] [TestCase("og_box")]
         [TestCase("og_crank")] [TestCase("ht_hat")] [TestCase("roj_hat")] [TestCase("cs_hat")] [TestCase("fg_hat")] [TestCase("fks_hat")] [TestCase("wd_hat")] [TestCase("wm_hat")] [TestCase("wd_veil")]
+        [TestCase("fks_table")] [TestCase("fks_wand")] [TestCase("fg_tripod")] [TestCase("pm_pram")] [TestCase("vl_frame")] [TestCase("vl_wheel")] [TestCase("wm_lamp")] [TestCase("wm_rattle")] [TestCase("pol_beater")] [TestCase("pol_rack")] [TestCase("pol_rug")] [TestCase("kra_frame")] [TestCase("kra_stack")]
+        [TestCase("mail_bag")] [TestCase("mail_flag")] [TestCase("kup_wreath")] [TestCase("ls_nest")] [TestCase("vk_soil")] [TestCase("vk_clod")] [TestCase("vk_sprout")] [TestCase("kp_soil")] [TestCase("sv_shoot")] [TestCase("wr_bloom")] [TestCase("wr_stem")] [TestCase("wr_ring")] [TestCase("ws_cloth")]
+        [TestCase("ws_stone")] [TestCase("wd_arch")] [TestCase("lan_paper")] [TestCase("lan_rim")] [TestCase("bm_rack")] [TestCase("bm_shut")] [TestCase("bln_ball")] [TestCase("slc_bar")] [TestCase("slc_bell")] [TestCase("snv_heap")] [TestCase("snv_float")] [TestCase("roj_box")] [TestCase("roj_cluster")]
+        [TestCase("shl_scallop")] [TestCase("shl_spiral")] [TestCase("shl_cowrie")] [TestCase("pg_plough")] [TestCase("nts_rack")] [TestCase("vnk_rack")] [TestCase("hv_stick")] [TestCase("ml_hill")] [TestCase("fkl_spear")] [TestCase("fkl_torch")] [TestCase("sh_pile")] [TestCase("sh_tuft")] [TestCase("rsw_bar")]
         public void EachIsWholeAndAsLargeAsBefore(string type)
         {
             type = "rs_" + type; var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == type); double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); double[] v = { x, y, z }; for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], v[i]); hi[i] = Math.Max(hi[i], v[i]); } }
@@ -36,7 +40,7 @@ namespace TerraMir.Tests
         }
 
         // what is poured into a vessel shows in it: nothing of the vessel lies over its middle between its floor and its rim
-        [TestCase("vdr_bucket", .076)] [TestCase("vdr_barrel", .040)] [TestCase("mk_pail", .020)] [TestCase("kp_basket", .020)] [TestCase("by_basket", .016)] [TestCase("app_basket", .0)] [TestCase("hrb_bkt", .050)] [TestCase("yk_yoke", .152)]
+        [TestCase("vdr_bucket", .076)] [TestCase("vdr_barrel", .040)] [TestCase("mk_pail", .020)] [TestCase("kp_basket", .020)] [TestCase("by_basket", .016)] [TestCase("app_basket", .0)] [TestCase("hrb_bkt", .050)] [TestCase("yk_yoke", .152)] [TestCase("roj_box", .0)]
         public void AVesselIsOpen(string type, double level)
         {
             var p = new List<double>(); var t = new List<int>(); Herds.Shape("rs_" + type, p, new List<double>(), new List<double>(), t); double at = type == "yk_yoke" ? .27 : 0, z0 = type == "yk_yoke" ? -.01 : 0; int over = 0;

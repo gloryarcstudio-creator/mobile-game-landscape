@@ -120,7 +120,15 @@ namespace TerraMir.Core
             ["rs_pn_blanket"] = PicnicCloth, ["rs_arb_slice"] = MelonSlice, ["rs_pht_butter"] = ButterPat, ["rs_kp_fill"] = PotatoHeap, ["rs_kp_tuber"] = OnePotato, ["rs_kp_top"] = PotatoPlant, ["rs_osl_carrot"] = HeldCarrot, ["rs_hrb_bun"] = HerbBundle, ["rs_hrb_tuft"] = HerbTuft,
             ["rs_hrb_fill"] = HerbHeap, ["rs_thr_sheaf"] = WheatSheaf, ["rs_mlk_saucer"] = MilkSaucer, ["rs_ku_bowl"] = GrainBowl, ["rs_brt_comb"] = WildComb, ["rs_brt_board"] = HiveLid, ["rs_bee_frame"] = HiveFrame, ["rs_fkl_fish"] = SpearedFish, ["rs_uha_fish"] = SoupFish,
             ["rs_snv_fish"] = NettedFish, ["rs_crf_cray"] = Crayfish, ["rs_ork_drum"] = SideDrum, ["rs_ork_stick"] = DrumStick, ["rs_ork_trumpet"] = Trumpet, ["rs_ork_tuba"] = Tuba, ["rs_shp_horn"] = ShepherdPipe, ["rs_og_box"] = StreetOrgan, ["rs_og_crank"] = OrganCrank, ["rs_ht_hat"] = StrawHat,
-            ["rs_roj_hat"] = BeeHat, ["rs_cs_hat"] = SweepHat, ["rs_fg_hat"] = ArtistHat, ["rs_fks_hat"] = MagicHat, ["rs_wd_hat"] = GroomHat, ["rs_wm_hat"] = WatchHat, ["rs_wd_veil"] = BrideVeil
+            ["rs_roj_hat"] = BeeHat, ["rs_cs_hat"] = SweepHat, ["rs_fg_hat"] = ArtistHat, ["rs_fks_hat"] = MagicHat, ["rs_wd_hat"] = GroomHat, ["rs_wm_hat"] = WatchHat, ["rs_wd_veil"] = BrideVeil,
+            // step U822 (Core/Household)
+            ["rs_fks_table"] = ConjurorTable, ["rs_fks_wand"] = MagicWand, ["rs_fg_tripod"] = OldCamera, ["rs_pm_pram"] = Pram, ["rs_vl_frame"] = Bicycle, ["rs_vl_wheel"] = BicycleWheel, ["rs_wm_lamp"] = HandLantern, ["rs_wm_rattle"] = WatchRattle,
+            ["rs_pol_beater"] = RugBeater, ["rs_pol_rack"] = RugRack, ["rs_pol_rug"] = PatternedRug, ["rs_kra_frame"] = DyeRack, ["rs_kra_stack"] = LinenPile, ["rs_mail_bag"] = PostBag, ["rs_mail_flag"] = PostFlag, ["rs_kup_wreath"] = FloatingWreath,
+            ["rs_ls_nest"] = SwallowsNest, ["rs_vk_soil"] = DugSoil, ["rs_vk_clod"] = SpadeClod, ["rs_vk_sprout"] = BedSprout, ["rs_kp_soil"] = PotatoSoil, ["rs_sv_shoot"] = YoungGrain, ["rs_wr_bloom"] = LooseBloom, ["rs_wr_stem"] = CutStem,
+            ["rs_wr_ring"] = HeadWreath, ["rs_ws_cloth"] = WashedCloth, ["rs_ws_stone"] = WashingStone, ["rs_wd_arch"] = WeddingArch, ["rs_lan_paper"] = SkyLantern, ["rs_lan_rim"] = LanternRim, ["rs_bm_rack"] = Racket, ["rs_bm_shut"] = Shuttlecock,
+            ["rs_bln_ball"] = PaperBalloon, ["rs_slc_bar"] = BarBell, ["rs_slc_bell"] = KettleBell, ["rs_snv_heap"] = NetHeap, ["rs_snv_float"] = CorkFloat, ["rs_roj_box"] = SwarmBasket, ["rs_roj_cluster"] = BeeSwarm, ["rs_shl_scallop"] = Scallop,
+            ["rs_shl_spiral"] = Whelk, ["rs_shl_cowrie"] = Cowrie, ["rs_pg_plough"] = HorsePlough, ["rs_nts_rack"] = NetRack, ["rs_vnk_rack"] = BroomRack, ["rs_hv_stick"] = Deadwood, ["rs_ml_hill"] = MoleHill, ["rs_fkl_spear"] = FishSpear,
+            ["rs_fkl_torch"] = FishingTorch, ["rs_sh_pile"] = WoolPile, ["rs_sh_tuft"] = WoolTuft, ["rs_rsw_bar"] = SwingSeat,
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
