@@ -25,8 +25,8 @@ static class Shot
         object One(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, bool cast, bool receive)
         {
             mats.Add(new { shader = a.shader.name, queue = a.renderQueue, p = Values(a.P), t = a.Tx.Where(x => !(x.Value is null)).ToDictionary(x => x.Key, x => Tex(x.Value)), off = new[] { a.mainTextureOffset.x, a.mainTextureOffset.y } });
-            object ic = null; int kc = Shader.PropertyToID("_Color"); if (p != null && p.A.TryGetValue(kc, out var arr)) ic = o.F(arr.Take(n).SelectMany(V));
-            var b = m.bounds.center; var mid = Vector3.zero; for (int k = 0; k < n; k++) mid += at[k].MultiplyPoint3x4(b); return new { mesh = Me(m), part, n, mat = mats.Count - 1, at = o.F(at.Take(n).SelectMany(Rows)), ic, p = p == null ? null : Values(p.P), cast, receive, mid = new[] { mid.x / n, mid.y / n, mid.z / n } };
+            object ic = null; int kc = Shader.PropertyToID("_Color"); if (p != null && p.A.TryGetValue(kc, out var arr)) ic = o.F(arr.Take(n).SelectMany(V)); object st = null; if (p != null && p.A.TryGetValue(Shader.PropertyToID("_Step"), out var steps)) st = o.F(steps.Take(n).SelectMany(V));
+            var b = m.bounds.center; var mid = Vector3.zero; for (int k = 0; k < n; k++) mid += at[k].MultiplyPoint3x4(b); return new { mesh = Me(m), part, n, mat = mats.Count - 1, at = o.F(at.Take(n).SelectMany(Rows)), ic, st, p = p == null ? null : Values(p.P), cast, receive, mid = new[] { mid.x / n, mid.y / n, mid.z / n } };
         }
         foreach (var d in Rec.Draws) Add(d.mesh, d.part, d.mat, d.at, d.n, d.props, d.cast, d.receive);
         foreach (var q in Engine.All.OfType<MeshRenderer>().ToArray())

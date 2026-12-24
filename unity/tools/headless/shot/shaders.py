@@ -19,7 +19,7 @@ def inc(s, seen):
     return re.sub(r'#include\s+"([^"]+)"', one, s)
 SEM = {'POSITION': 'float4(a0, 1)', 'NORMAL': 'a1', 'COLOR': 'a2', 'COLOR0': 'a2', 'TEXCOORD0': 'a3', 'TEXCOORD1': 'a4'}
 SW = {'float': '.x', 'float2': '.xy', 'float3': '.xyz', 'float4': '', 'fixed4': '', 'half4': '', 'fixed3': '.xyz', 'half3': '.xyz'}
-IN = ', '.join('[[vk::location(%d)]] %s %s : A%d' % (k, t, n, k) for k, (t, n) in enumerate([('float3', 'a0'), ('float3', 'a1'), ('float4', 'a2'), ('float4', 'a3'), ('float4', 'a4'), ('float4', 'r0'), ('float4', 'r1'), ('float4', 'r2'), ('float4', 'ic')]))
+IN = ', '.join('[[vk::location(%d)]] %s %s : A%d' % (k, t, n, k) for k, (t, n) in enumerate([('float3', 'a0'), ('float3', 'a1'), ('float4', 'a2'), ('float4', 'a3'), ('float4', 'a4'), ('float4', 'r0'), ('float4', 'r1'), ('float4', 'r2'), ('float4', 'ic'), ('float4', 'st')]))
 def fields(src, name):
     b = block(src, re.search(r'struct\s+' + name + r'\b', src).start()); out = []
     for d in b.split(';'):
@@ -46,9 +46,9 @@ def convert(path):
     o['zwrite'] = st('ZWrite', 'On').split()[0] == 'On'; o['cull'] = st('Cull', 'Back').split()[0]; o['ztest'] = st('ZTest', 'LEqual').split()[0]
     m = re.search(r'\bBlend\s+(\w+)\s+(\w+)', state); o['blend'] = [m.group(1), m.group(2)] if m else None
     m = re.search(r'\bOffset\s+(-?[\d.]+)\s*,\s*(-?[\d.]+)', state); o['offset'] = [float(m.group(1)), float(m.group(2))] if m else None
-    prag = re.search(r'#pragma\s+surface\s+(\w+)\s+(\w+)([^\n]*)', code); seen = set(); body = inc(plain(code), seen); body = re.sub(r'#pragma[^\n]*', '', body); inst = '_Color' if 'UNITY_DEFINE_INSTANCED_PROP' in body else None
+    prag = re.search(r'#pragma\s+surface\s+(\w+)\s+(\w+)([^\n]*)', code); seen = set(); body = inc(plain(code), seen); body = re.sub(r'#pragma[^\n]*', '', body); inst = '_Color' if re.search(r'INSTANCED_PROP\(\w+, _Color', body) else None
     o['instanced'] = bool(inst); head = read(HERE + '/unity.hlsl') + (read(HERE + '/surface.hlsl') if prag else ''); src = head + textures(body)
-    world = 'unity_ObjectToWorld = float4x4(r0, r1, r2, float4(0, 0, 0, 1));' + (' _Color = ic;' if inst else '')
+    world = 'unity_ObjectToWorld = float4x4(r0, r1, r2, float4(0, 0, 0, 1));' + (' _Color = ic;' if inst else '') + (' _Step = st;' if re.search(r'INSTANCED_PROP\(\w+, _Step', body) else '')
     if not prag:
         ap = re.search(r'\bv2f\s+vert\s*\(\s*(\w+)\s+(\w+)\s*\)', body); fs = fields(src, ap.group(1)); o['caster'] = 'FallBack' in s
         src += '\nstruct VOut { v2f o; float4 inst : INSTC; };\nVOut vmain(%s) { %s %s v = (%s)0; %s VOut q = (VOut)0; q.o = vert(v); q.inst = ic; return q; }\n' % (IN, world, ap.group(1), ap.group(1), fill('v', fs))
@@ -65,7 +65,7 @@ def convert(path):
             elif n.startswith('uv_'): put.append('IN.%s = q.uv;' % n)
             else: own.append((t, n, k)); put.append('IN.%s = q.%s;' % (n, n)); k += 1
         src += '\nstruct VOut { float4 pos : SV_POSITION; float3 wp : T0; float3 wn : T1; float4 col : T2; float2 uv : T3; float eye : T4; float4 inst : T5; %s };\n' % ' '.join('%s %s : T%d;' % (t, n, k) for t, n, k in own)
-        src += 'VOut vmain(%s) { %s appdata_full v = (appdata_full)0; %s VOut q = (VOut)0; %s q.wp = mul(unity_ObjectToWorld, v.vertex).xyz; q.wn = UnityObjectToWorldNormal(v.normal); q.pos = WorldToClip(q.wp); q.col = v.color; q.uv = v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw; q.eye = q.pos.w; q.inst = ic; return q; }\n' % (IN, world, fill('v', fields(src, 'appdata_full')), ('Input I = (Input)0; %s(v, I); %s' % (vert.group(1), ' '.join('q.%s = I.%s;' % (n, n) for t, n, k in own))) if vert else '')
+        src += 'VOut vmain(%s) { %s appdata_full v = (appdata_full)0; %s VOut q = (VOut)0; %s q.wp = mul(unity_ObjectToWorld, v.vertex).xyz; q.wn = UnityObjectToWorldNormal(v.normal); q.pos = WorldToClip(q.wp); q.col = v.color; q.uv = v.texcoord.xy * _MainTex_ST.xy + _MainTex_ST.zw; q.eye = q.pos.w; q.inst = ic; return q; }\n' % (IN, world, fill('v', fields(src, 'appdata_full')), ('%s(v);' % vert.group(1) if re.search(r'\bvoid\s+' + vert.group(1) + r'\s*\(\s*inout\s+\w+\s+\w+\s*\)', body) else ('Input I = (Input)0; %s(v, I); %s' % (vert.group(1), ' '.join('q.%s = I.%s;' % (n, n) for t, n, k in own)))) if vert else '')
         light = 'LightingThreeLambert_GI(s, d, g); float4 c = LightingThreeLambert(s, g);' if model == 'ThreeLambert' else 'g = UnityGlobalIllumination(d, 1., s.Normal); g.indirect.diffuse = lerp(_AmbientGround.rgb, _AmbientSky.rgb, .5 * s.Normal.y + .5); float4 c = Lighting%s(s, normalize(_WorldSpaceCameraPos - q.wp), g);' % model
         src += 'float4 fmain(VOut q, bool face : SV_IsFrontFace) : SV_Target { %s Input IN = (Input)0; %s SurfaceOutput s = (SurfaceOutput)0; s.Normal = normalize(q.wn); %s(IN, s); UnityGIInput d = (UnityGIInput)0; d.light.color = _SunColor.rgb; d.light.dir = _SunDir.xyz; d.worldPos = q.wp; d.atten = %s; UnityGI g = (UnityGI)0; %s c.rgb += s.Emission; UNITY_APPLY_FOG(q.eye, c); return float4(c.rgb, %s); }\n' % ('_Color = q.inst;' if inst else '', ' '.join(put), surf, 'Sunlit(q.wp, s.Normal)' if o['receives'] else '1.', light, 's.Alpha' if fade else '1.')
     with tempfile.TemporaryDirectory() as t:

@@ -5,25 +5,30 @@ Shader "TerraMir/SmoothTint"
     Properties
     {
         _Color ("Colour (linear)", Color) = (1, 1, 1, 1)
+        _Step ("Step of a walking animal", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf ThreeLambert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
+        #pragma surface surf ThreeLambert vertex:vert addshadow fullforwardshadows nolightmap nodynlightmap nodirlightmap nometa
         #pragma multi_compile_instancing
         #pragma target 3.0
         #include "ThreeLambert.cginc"
+        #include "Gait.cginc"
 
         UNITY_INSTANCING_BUFFER_START(Props)
             UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
+            UNITY_DEFINE_INSTANCED_PROP(float4, _Step)
         UNITY_INSTANCING_BUFFER_END(Props)
 
         struct Input
         {
             float4 color : COLOR;
         };
+
+        void vert(inout appdata_full v) { Walk(v, UNITY_ACCESS_INSTANCED_PROP(Props, _Step)); }
 
         void surf(Input IN, inout SurfaceOutput o)
         {

@@ -45,7 +45,7 @@ namespace TerraMir
                 if (w.Fault != null) Debug.LogError("skin: " + w.Fault); if (w.Out == null || w.M == null) continue; n++;
                 int k = w.Out.Count / 9, all = k; foreach (var (p, _, _, _) in w.More) all += p.Length; var v = new Vector3[all]; var nr = new Vector3[all]; var col = new Color[all]; Fill(w.Out, k, v, nr, col); var tri = w.Tri;
                 foreach (var (p, q, c, t) in w.More) { p.CopyTo(v, k); q.CopyTo(nr, k); c.CopyTo(col, k); foreach (int i in t) tri.Add(k + i); k += p.Length; }
-                w.M.Clear(); if (all > 65535) w.M.indexFormat = IndexFormat.UInt32; w.M.vertices = v; w.M.normals = nr; w.M.colors = col; w.M.SetTriangles(tri, 0); w.M.RecalculateBounds();
+                w.M.Clear(); if (all > 65535) w.M.indexFormat = IndexFormat.UInt32; w.M.vertices = v; w.M.normals = nr; w.M.colors = col; w.M.SetTriangles(tri, 0); w.M.RecalculateBounds(); Gaits.Mark(w.M);
             }
         }
 

@@ -116,7 +116,7 @@ namespace TerraMir
         static Mesh Join(Mesh m, Mesh w, string type)
         {
             var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var tri = new List<int>(m.triangles); int n = v.Count; v.AddRange(w.vertices); nr.AddRange(w.normals); col.AddRange(w.colors); foreach (int k in w.triangles) tri.Add(n + k);
-            m.Clear(); m.name = "Building " + type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); SkinWork.Also(m, w); Object.Destroy(w); return m;
+            m.Clear(); m.name = "Building " + type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); SkinWork.Also(m, w); Gaits.Mark(m); Object.Destroy(w); return m;
         }
         static Mesh Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
@@ -179,14 +179,14 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Heaps.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) || Ornaments.Is(b.Type) || Trinkets.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) || Skiffs.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745, U746 and U764
+            if (Soft && Living && most == double.MaxValue && (Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Heaps.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) || Ornaments.Is(b.Type) || Trinkets.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) || Skiffs.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) { Gaits.Learn(wing, b); return wing; }   // steps U733, U734, U740, U745, U746 and U764
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             unskinned = null; if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };
             if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
             m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
             m.RecalculateBounds();
-            if (unskinned != null) { SkinWork.Add(m, unskinned, Rounding.Share(b.Type, Living), Skins.Of(b.Type)); unskinned = null; } return m;
+            if (unskinned != null) { SkinWork.Add(m, unskinned, Rounding.Share(b.Type, Living), Skins.Of(b.Type)); unskinned = null; } if (Soft && Living && most == double.MaxValue) Gaits.Learn(m, b); return m;   // step U800
         }
 
         // the geometry in its own coordinates (the boat moves, a restored place grows): z mirrored, as ToMesh does with world positions
