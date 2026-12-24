@@ -48,7 +48,7 @@ namespace TerraMir
                 bool boatPart = (b.Type == "harbour7" && b.N == 972) || (b.Type == "harbour8" && b.N == 72);
                 int fisher = b.N == 348 ? (b.Type == "harbour4" ? 0 : b.Type == "harbour5" ? 1 : -1) : -1;
                 go.AddComponent<MeshFilter>().sharedMesh = boatPart || fisher >= 0 ? LocalMesh(b, gamma) : ToMesh(b, gamma, ROOF);
-                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); }
+                if (clad != null) { var own = go.GetComponent<MeshFilter>().sharedMesh; SiteView.Straighten(own); var bushes = SiteView.Plant(own); SiteView.Clad(own, gamma); Round(own); SiteView.Leaf(own, bushes); if (b.Type.StartsWith("harbour")) { var lit = new List<Quayside.Light>(); SiteView.Kindle(own, gamma, lit); if (lit.Count > 0) lights.Add((go, lit)); } }
                 if (fisher >= 0) { fishers[fisher] = go; fisherScale[fisher] = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour7") { boat = go; boatScale = Mathf.Sqrt(b.Matrix[0] * b.Matrix[0] + b.Matrix[1] * b.Matrix[1] + b.Matrix[2] * b.Matrix[2]); }
                 if (boatPart && b.Type == "harbour8") crates = go;
@@ -213,6 +213,10 @@ namespace TerraMir
             m.RecalculateBounds();
             return m;
         }
+
+        // step U797: the panes and lanterns of the harbour's houses and quay that are seen now
+        readonly List<(GameObject go, List<Quayside.Light> lit)> lights = new List<(GameObject, List<Quayside.Light>)>();
+        public void Lights(List<Quayside.Light> into) { foreach (var (go, lit) in lights) if (go.activeSelf) into.AddRange(lit); }
 
         void UpdateVisible()
         {

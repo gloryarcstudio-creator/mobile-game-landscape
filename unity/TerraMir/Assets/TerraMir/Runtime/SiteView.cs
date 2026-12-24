@@ -187,6 +187,21 @@ namespace TerraMir
             m.uv = uv; m.SetUVs(1, on); m.colors = c;
         }
 
+        // step U797: the panes and lanterns of a finished model shine in the evening (Core/Quayside, Shaders/Cladding); they are added to all, in the place of the model
+        public readonly List<Quayside.Light> PierLights = new List<Quayside.Light>();
+        internal static void Kindle(Mesh m, bool gamma, List<Quayside.Light> all)
+        {
+            var c = m.colors; var on = new List<Vector4>(); m.GetUVs(1, on); if (on.Count != c.Length) return; var v = m.vertices; var tri = m.triangles; var at = new List<double>(tri.Length * 3); var kind = new List<int>(tri.Length / 3); var glass = new int[c.Length]; bool any = false;
+            for (int k = 0; k < c.Length; k++) { var paint = gamma ? c[k] : c[k].gamma; if ((glass[k] = Quayside.Glass(paint.r, paint.g, paint.b)) != Quayside.NONE) any = true; } if (!any) return;
+            for (int t = 0; t < tri.Length; t++) { var p = v[tri[t]]; at.Add(p.x); at.Add(p.y); at.Add(-p.z); if (t % 3 == 0) kind.Add(glass[tri[t]]); } var found = Quayside.Find(at, kind);
+            for (int k = 0; k < c.Length; k++)
+            {
+                if (glass[k] == Quayside.NONE) continue; Quayside.Light best = null; double near = 1e9; foreach (var l in found) { double d = (l.X - v[k].x) * (l.X - v[k].x) + (l.Y - v[k].y) * (l.Y - v[k].y) + (l.Z + v[k].z) * (l.Z + v[k].z); if (l.Kind == glass[k] && d < near) { near = d; best = l; } }
+                on[k] = new Vector4(on[k].x, on[k].y, 40, best == null || best.Kind == Quayside.LANTERN ? -1 : -1 - (float)Quayside.Turn(best.X, best.Y, best.Z)); c[k].a = 0;
+            }
+            m.colors = c; m.SetUVs(1, on); all.AddRange(found);
+        }
+
         // a non-indexed three.js mesh -> Unity, z mirrored, one normal per triangle (flatShading)
         internal static Mesh Flat(MeshData d, bool gamma)
         {
@@ -458,10 +473,11 @@ namespace TerraMir
             }
             if (key == dockKey) return;
             dockKey = key;
-            if (dock != null) { Destroy(dock); dock = null; }
+            if (dock != null) { Destroy(dock); dock = null; } PierLights.Clear();
             if (pier == null) return;
             var d = haven ? DockMesh.Haven(land, View.Sites, pier.I, pier.J, key.EndsWith("o")) : DockMesh.Build(land, View.Sites, pier.I, pier.J);
             if (d != null && d.Tris > 0) dock = TriMesh(d.Pos, d.Col, "Pier dock", gamma);
+            if (dock != null) { PierLights.Clear(); Kindle(dock, gamma, PierLights); if (haven) foreach (var l in PierLights) { double c = System.Math.Cos(d.Turn), s = System.Math.Sin(d.Turn), x = l.X, z = l.Z; l.X = d.Stands.X + x * c + z * s; l.Y += d.Stands.Y; l.Z = d.Stands.Z - x * s + z * c; } }
             if (haven && d != null) dockAt = Matrix4x4.TRS(LandView.ToWorld(d.Stands.X, d.Stands.Y, d.Stands.Z), Quaternion.Euler(0, -(float)(d.Turn * Mathf.Rad2Deg), 0), Vector3.one);
         }
 

@@ -16,18 +16,31 @@ namespace TerraMir
         void OnDisable() { On = false; Shader.SetGlobalVector(RoomId, Vector4.zero); }
         void OnDestroy() { if (map != null) Destroy(map); }
 
+        // step U797: what of it is a flame or a pane that the sea can mirror (GlimmerView), and the lanterns of the harbour (EveningView draws their shine)
+        public readonly List<GlimmerView.Flame> Flames = new List<GlimmerView.Flame>(); public static readonly List<Quayside.Light> Quay = new List<Quayside.Light>(); readonly List<Quayside.Light> panes = new List<Quayside.Light>(); BuildingView harbour; SiteView sites;
         void Add(int kind, long k, double x, double y, double z, double far, double power) => want.Add((kind * 1000000L + k, new Lamplight.Source(x, y, z, far, power)));
+        void Mirror(long name, double x, double y, double z, double power, double nx = 0, double nz = 0) => Flames.Add(new GlimmerView.Flame { Name = name, X = (float)x, Y = (float)y, Z = (float)z, Power = (float)power, Nx = (float)nx, Nz = (float)nz });
+        void Harbour()
+        {
+            Quay.Clear(); panes.Clear(); if (harbour == null) harbour = View.GetComponent<BuildingView>(); if (sites == null) sites = View.GetComponent<SiteView>(); if (harbour != null) harbour.Lights(panes); if (sites != null) panes.AddRange(sites.PierLights); double eve = EveningView.Eve;
+            for (int k = 0; k < panes.Count; k++)
+            {
+                var l = panes[k]; long name = 10 * 1000000L + k; if (l.Kind == Quayside.LANTERN) { Quay.Add(l); Add(10, k, l.X, l.Y, l.Z, 2.9, 1); Mirror(name, l.X, l.Y, l.Z, 1.1); continue; }
+                double turn = .12 + Quayside.Turn(l.X, l.Y, l.Z) * .5, on = System.Math.Max(0, System.Math.Min(1, (eve - turn) / .18)); if (on <= 0) continue; Add(10, k, l.X + l.Nx * .30, l.Y, l.Z + l.Nz * .30, 1.4, .38 * on); Mirror(name, l.X, l.Y, l.Z, .55 * on, l.Nx, l.Nz);
+            }
+        }
 
         void Gather()
         {
-            want.Clear(); fires.Clear(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
+            want.Clear(); fires.Clear(); Flames.Clear(); Harbour(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
             foreach (var l in Evening.Lamps(land, lifted)) Add(1, (long)l[4], l[0], l[1], l[2], 2.7, 1.05 * (View.LampLighter != null ? View.LampLighter.Glow((int)l[4]) : 1));
+            for (int k = 0; k < want.Count; k++) if (want[k].Item1 / 1000000L == 1) Mirror(want[k].Item1, want[k].Item2.X, want[k].Item2.Y, want[k].Item2.Z, want[k].Item2.Power);
             var eve = EveningView.Lights; if (eve != null)
             {
                 for (int k = 0; k < eve.Doors.Count; k++) { var d = eve.Doors[k]; Add(2, (long)(d[0] * 10) * 2000 + (long)(d[2] * 10), d[0], d[1] + .45, d[2], 1.6, .60); }
-                for (int k = 0; k < eve.Windows.Count; k++) { var w = eve.Windows[k]; double a = eve.WinTurn[k]; Add(3, (long)(w[0] * 10) * 2000 + (long)(w[2] * 10), w[0] + System.Math.Sin(a) * .30, w[1], w[2] + System.Math.Cos(a) * .30, 1.25, .34); }
+                for (int k = 0; k < eve.Windows.Count; k++) { var w = eve.Windows[k]; double a = eve.WinTurn[k]; long at = (long)(w[0] * 10) * 2000 + (long)(w[2] * 10); Add(3, at, w[0] + System.Math.Sin(a) * .30, w[1], w[2] + System.Math.Cos(a) * .30, 1.25, .34); Mirror(3 * 1000000L + at, w[0], w[1], w[2], .5, System.Math.Sin(a), System.Math.Cos(a)); }
             }
-            NightLights.Huts(land, View.Lands, huts); for (int k = 0; k < huts.Count; k++) Add(4, k, huts[k][0], huts[k][1], huts[k][2], 2.2, .9);
+            NightLights.Huts(land, View.Lands, huts); for (int k = 0; k < huts.Count; k++) { Add(4, k, huts[k][0], huts[k][1], huts[k][2], 2.2, .9); Mirror(4 * 1000000L + k, huts[k][0], huts[k][1], huts[k][2], .8); }
             if (View.Folk != null && View.FirePits != null) foreach (int c in View.Folk.FireCells())
             {
                 if (View.Lands.Hidden(c) || !View.FirePits.K.TryGetValue(c, out double v) || v < .05) continue; int i = c % land.W, j = c / land.W; Add(5, c, i + .5 + TerraMath.Wdx(i + .5, j + .5), land.CurY[c] + .45, j + .5 + TerraMath.Wdz(i + .5, j + .5), 3.4, 1.15 * System.Math.Min(1, v));
@@ -43,7 +56,7 @@ namespace TerraMir
             }
             for (int n = 0; n < View.Scenes.Count; n++)
             {
-                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (l.On && l.Power > 0 && !l.Walks) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); }
+                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (!l.On || l.Power <= 0) continue; if (!l.Walks) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); if (!l.Flat) Mirror(8 * 1000000L + n * 1000 + k, l.X, l.Y, l.Z, l.Power); }
             }
             if (garden == null) garden = View.GetComponent<HeadlandGarden>(); if (garden == null) return; garden.Lights(more); foreach (var (x, y, z, far, power) in more) Add(7, (long)(x * 4) * 2000 + (long)(z * 4), x, y, z, far, power);
         }

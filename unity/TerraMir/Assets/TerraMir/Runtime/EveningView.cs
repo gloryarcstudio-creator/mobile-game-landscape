@@ -438,11 +438,12 @@ namespace TerraMir
                         lampP.Add(Matrix4x4.TRS(LandView.ToWorld(l[0], l[3], l[2]), Quaternion.identity, size));
                     }
                 }
-                if (LamplightView.On && lampM.Count > 0 && Cam != null)      // step U792: a soft shine round the lantern and a bright flame in it, not a flat ball
+                if (LamplightView.On && lampM.Count + LamplightView.Quay.Count > 0 && Cam != null)      // step U792: a soft shine round the lantern and a bright flame in it, not a flat ball
                 {
                     if (softMat == null) { var spark = Shader.Find("TerraMir/Spark"); if (spark != null) { softMat = new Material(spark) { enableInstancing = true, renderQueue = 3004 }; soft = NightLightsView.Soft(); softProps = new MaterialPropertyBlock(); } }
                     int n = Mathf.Min(lampM.Count, shineM.Length); float a = (float)Evening.LampOpacity(e, t); var turn = Cam.transform.rotation; var eye = Cam.transform.position;
                     for (int q = 0; q < n; q++) { var m = lampM[q]; Vector3 at = m.GetColumn(3); at += (eye - at).normalized * .5f; shineM[q] = Matrix4x4.TRS(at, turn, Vector3.one * 1.9f * m.m00); coreM[q] = Matrix4x4.TRS(at, turn, Vector3.one * .42f * m.m00); }
+                    foreach (var l in LamplightView.Quay) { if (n >= shineM.Length) break; Vector3 at = LandView.ToWorld(l.X, l.Y, l.Z); at += (eye - at).normalized * .4f; float size = Mathf.Clamp((float)l.Size * 11, .7f, 1.25f); shineM[n] = Matrix4x4.TRS(at, turn, Vector3.one * 1.8f * size); coreM[n++] = Matrix4x4.TRS(at, turn, Vector3.one * .36f * size); }      // step U797: the lanterns of the pier and the quay
                     if (softMat != null)
                     {
                         softProps.SetVector(ColorId, new Vector4(.62f * a, .34f * a, .11f * a, 1)); Draws.Instanced(soft, 0, softMat, shineM, n, softProps, ShadowCastingMode.Off, false);
