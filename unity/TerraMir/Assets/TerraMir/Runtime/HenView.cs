@@ -252,7 +252,7 @@ namespace TerraMir
         readonly Matrix4x4[] rmrBM = new Matrix4x4[Remoras.N];   // step U385
         readonly Matrix4x4[] vrnLM = new Matrix4x4[4], vrnDM = new Matrix4x4[NileMonitor.ND];   // step U386
         readonly Matrix4x4[] pskBM = new Matrix4x4[Sanderlings.N], pskFM = new Matrix4x4[Sanderlings.NF], pskWM = new Matrix4x4[2 * Sanderlings.NF];   // step U387
-        LapView sdpLap, pskLap; readonly double[][] lapAt = Laps0();      // step U761: the lapping waves of the sandpipers and the sanderlings
+        LapView sdpLap, pskLap, seaLap; readonly double[][] lapAt = Laps0();      // step U761: the lapping waves of the sandpipers and the sanderlings
         static double[][] Laps0() { var r = new double[32][]; for (int k = 0; k < r.Length; k++) r[k] = new double[2]; return r; }
         double Shore(double x, double z) => System.Math.Max(LandShape.WATER, View.Land.Underfoot(x, z));
         Material pskWaterMat;   // step U387: the sanderlings' sheet of water (0xc4ecee at .55, see-through)
@@ -1731,7 +1731,7 @@ namespace TerraMir
             if (blob != null) { var vrc = Lin(SpinnerDolphins.SPRAY); vrtRingMat = new Material(blob) { enableInstancing = true }; vrtRingMat.SetVector(ColorId, new Vector4(vrc.r, vrc.g, vrc.b, .8f)); }   // step U345
             if (blob != null) { var mlc = Lin(Sunfish.RING); molRingMat = new Material(blob) { enableInstancing = true }; molRingMat.SetVector(ColorId, new Vector4(mlc.r, mlc.g, mlc.b, .7f)); }   // step U349
             if (blob != null) { var rhc = Lin(ReefHeron.RING); rfhRingMat = new Material(blob) { enableInstancing = true }; rfhRingMat.SetVector(ColorId, new Vector4(rhc.r, rhc.g, rhc.b, .65f)); }   // step U381
-            sdpLap = LapView.For(View); pskLap = LapView.For(View);
+            sdpLap = LapView.For(View); pskLap = LapView.For(View); seaLap = LapView.For(View);
             if (blob != null) { var pwc = Lin(Sanderlings.WATER_C); pskWaterMat = new Material(blob) { enableInstancing = true }; pskWaterMat.SetVector(ColorId, new Vector4(pwc.r, pwc.g, pwc.b, Sanderlings.WATER_A)); }   // step U387
             if (seeThrough != null) { var gsc = Lin(PilotWhales.SPRAY); grnSprayMat = new Material(seeThrough) { enableInstancing = true }; grnSprayMat.SetVector(ColorId, new Vector4(gsc.r, gsc.g, gsc.b, .85f)); }   // step U389
             if (blob != null) { var grc = Lin(PilotWhales.RING); grnRingMat = new Material(blob) { enableInstancing = true }; grnRingMat.SetVector(ColorId, new Vector4(grc.r, grc.g, grc.b, .6f)); }   // step U389
@@ -3045,6 +3045,7 @@ namespace TerraMir
         // stretched flat. No shadows, as in the prototype
         void SurfBreak()
         {
+            var br = View.Breakers; if (br != null && seaLap != null) { br.Update(Mathf.Min(Time.deltaTime, .1f)); seaLap.Draw(br.Pos, br.Way, br.Tri, 1, br.Kind); }   // step U762
             var sf = View.Surf;
             if (sf == null || prbDropMesh == null || prbFoamMesh == null || prbDropMat == null) return;
             sf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);

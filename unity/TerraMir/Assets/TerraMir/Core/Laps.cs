@@ -17,7 +17,7 @@ namespace TerraMir.Core
             pos.Clear(); way.Clear(); tri.Clear(); if (n < 2) return false; double l = Math.Sqrt(wx * wx + wz * wz); if (l < 1e-9) return false; wx /= l; wz /= l; int rows = BACK.Length, all = (n - 1) * FINE + 1; double far = 0, px = 0, pz = 0;
             for (int k = 0; k < all; k++)
             {
-                int i = Math.Min(n - 2, k / FINE); double u = k / (double)FINE - i, x = Curve(at, n, i, u, 0), z = Curve(at, n, i, u, 1), film = Math.Max(.1, back(i) + (back(i + 1) - back(i)) * u), end = Math.Min(1, 2.5 * Math.Min(k, all - 1 - k) / (all - 1.0) * Math.Min(1, n / 4.0) * 2); if (k > 0) far += Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)); px = x; pz = z;
+                int i = Math.Min(n - 2, k / FINE); double u = k / (double)FINE - i, x = Curve(at, n, i, u, 0), z = Curve(at, n, i, u, 1), film = Math.Max(.1, back(i) + (back(i + 1) - back(i)) * u), end = Math.Min(1, 2.5 * Math.Min(k, all - 1 - k) / (all - 1.0) * Math.Min(1, n / 4.0) * 2); end *= end * (3 - 2 * end); if (k > 0) far += Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)); px = x; pz = z;
                 for (int r = 0; r < rows; r++)
                 {
                     double d = r == rows - 1 ? film : Math.Min(film * .9, BACK[r]), X = x + wx * (d - FRONT), Z = z + wz * (d - FRONT); pos.Add(X); pos.Add(ground(X, Z) + OVER); pos.Add(Z); way.Add(far); way.Add(d); way.Add(end); way.Add(film);

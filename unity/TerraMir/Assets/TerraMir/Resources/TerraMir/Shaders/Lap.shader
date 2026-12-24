@@ -1,5 +1,5 @@
 // The edge of a small wave on the sand (step U761, Core/Laps): a torn white lip in front, lace that opens behind it and a thin film of water running back. On the strip's corners: how far along
-// the shore and how far behind the front, in units of the world; how near the strip's ends (0) or inside (1), and how long the film is. No depth writes, fogged, dimmer in the evening.
+// the shore and how far behind the front, in units of the world; how much of it is seen (0 at the strip's ends, 1 inside), and how long the film is. No depth writes, fogged, dimmer in the evening.
 Shader "TerraMir/Lap"
 {
     Properties
@@ -47,7 +47,7 @@ Shader "TerraMir/Lap"
                 float2 p = i.uv.xy + 7; float back = i.uv.y - .010 - (noise(float2(p.x * 11, 3)) - .5) * .022 - (noise(float2(p.x * 37, 9)) - .5) * .009;
                 float lip = smoothstep(-.006, .002, back) * (1 - smoothstep(.007, .021, back)) * (.75 + .25 * noise(p * 60));
                 float net = noise(p * float2(26, 34) + _Time.y * .2) * .6 + noise(p * float2(61, 73) - _Time.y * .1) * .4, lace = (1 - smoothstep(.02, .13, abs(net - .5))) * smoothstep(0, .012, back) * (1 - smoothstep(.02, .1, back)) * .8;
-                float foam = saturate(lip + lace) * _Color.a, film = smoothstep(-.005, .004, back) * (1 - smoothstep(.35, 1, i.uv.y / max(.02, i.uv.w))) * _Film.a, a = foam + film * (1 - foam), ends = smoothstep(0, 1, i.uv.z);
+                float foam = saturate(lip + lace) * _Color.a, film = smoothstep(-.005, .004, back) * (1 - smoothstep(.35, 1, i.uv.y / max(.02, i.uv.w))) * _Film.a, a = foam + film * (1 - foam), ends = i.uv.z;
                 half4 o = half4(lerp(_Film.rgb, _Color.rgb, saturate(foam / max(1e-3, a))) * (1 - _Night * .75), a * ends);
                 UNITY_APPLY_FOG(i.fogCoord, o);
                 return o;

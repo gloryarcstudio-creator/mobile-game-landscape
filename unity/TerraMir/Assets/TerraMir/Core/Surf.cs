@@ -24,13 +24,14 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public Action<double, double> Ripple;       // ripple(x, z)
+        public Func<Spot, bool, Spot> Shore;        // step U762: where such a wave breaks on the new island and the lace of foam that stands for its balls (Core/Breakers.Take); null: as in the page
         public bool ReducedMotion, Force;
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
 
         public sealed class Spot { public int C; public double Ex, Ez, Dx, Dz, Sc, T; }
         public sealed class Drop { public double X, Y, Z, Vx, Vy, Vz, T; }
-        public sealed class Wave { public Spot P; public double T, S; public bool Storm, Fired; public readonly double[][] J = new double[PUFFS][]; }
+        public sealed class Wave { public Spot P; public double T, S; public bool Storm, Fired, Lace; public readonly double[][] J = new double[PUFFS][]; }
 
         // PRB
         public double Chk, MaxH;
@@ -157,6 +158,7 @@ namespace TerraMir.Core
                             var w = new Wave { P = p, T = 0, Storm = storm, Fired = false };
                             w.S = (.85 + Rand() * .3) * (storm ? 1.35 : 1);
                             for (int k = 0; k < PUFFS; k++) { double a = (Rand() - .5) * .08; w.J[k] = new[] { a, .8 + Rand() * .4 }; }
+                            if (Shore != null) { var at = Shore(p, storm); if (at == null) continue; w.P = at; w.Lace = true; }
                             Wv.Add(w); Waves++;
                         }
                     }
@@ -184,6 +186,7 @@ namespace TerraMir.Core
                 w.T += d;
                 if (!w.Fired && w.T >= 1.2) { w.Fired = true; Break(w, CamDist() < 34 && TerraMath.JsHypot(CamX() - w.P.Ex, CamZ() - w.P.Ez) < 12); }
                 if (w.T >= 2) { Wv.RemoveAt(j); continue; }
+                if (w.Lace) continue;
                 double ex = w.P.Ex, ez = w.P.Ez, dx = w.P.Dx, dz = w.P.Dz, sx = -dz, sz = dx, u = Math.Min(1, w.T / 1.2), v = Math.Max(0, (w.T - 1.2) / .8);
                 double off = .9 * (1 - u) + .05, sc = w.S * (w.T < 1.2 ? .7 + .5 * u : 1.2 * (1 - v) + .001), fl = w.T < 1.2 ? .4 : .4 * (1 - v * .6), sp = 1 + v * .35;
                 double rise = w.T < 1.2 ? .03 * Math.Sin(Math.PI * u) : 0, turn = Math.Atan2(-sz, sx);
