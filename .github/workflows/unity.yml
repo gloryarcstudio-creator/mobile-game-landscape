@@ -166,19 +166,27 @@ jobs:
         run: |
           # game-ci v0.1.77 после успешной сборки и возврата лицензии иногда пишет
           # «There was an error building the project». Итог решают APK и строка из CiBuild.
+          # Иногда Gradle не может скачать плагин Android (сбой сети у GitHub или Google). Library к этому
+          # времени уже собрана, поэтому попытка повторяется; другие ошибки сборки не повторяются.
+          net='was not found in any of the following sources|Could not (GET|HEAD|resolve all)|Connection (reset|timed out)|Read timed out'
           set +e
-          game-ci build --engine=unity "$PROJECT_PATH" \
-            --targetPlatform=Android \
-            --buildName=TerraMir \
-            --buildMethod=TerraMir.Setup.CiBuild.Android \
-            --androidExportType=androidPackage \
-            --versioningStrategy=Custom \
-            --version=0.2.${{ github.run_number }} \
-            --androidVersionCode=${{ github.run_number }} \
-            --dockerIsolationMode=default \
-            --containerRegistryRepository=unityci/editor \
-            --containerRegistryImageVersion=3 2>&1 | tee "$RUNNER_TEMP/build.log"
-          code=${PIPESTATUS[0]}
+          for try in 1 2 3; do
+            game-ci build --engine=unity "$PROJECT_PATH" \
+              --targetPlatform=Android \
+              --buildName=TerraMir \
+              --buildMethod=TerraMir.Setup.CiBuild.Android \
+              --androidExportType=androidPackage \
+              --versioningStrategy=Custom \
+              --version=0.2.${{ github.run_number }} \
+              --androidVersionCode=${{ github.run_number }} \
+              --dockerIsolationMode=default \
+              --containerRegistryRepository=unityci/editor \
+              --containerRegistryImageVersion=3 2>&1 | tee "$RUNNER_TEMP/build.log"
+            code=${PIPESTATUS[0]}
+            if grep -q 'TerraMir build: Succeeded' "$RUNNER_TEMP/build.log" || ! grep -qE "$net" "$RUNNER_TEMP/build.log" || [ "$try" = 3 ]; then break; fi
+            echo "::warning title=Сборка APK::Gradle не скачал плагин или библиотеку (попытка $try), повторяю."
+            sleep $((try * 45))
+          done
           set -e
           apk=$(find . -maxdepth 6 -type f -name '*.apk' -not -path '*/Library/*' | head -1)
           if [ -n "$apk" ] && grep -q 'TerraMir build: Succeeded' "$RUNNER_TEMP/build.log"; then
