@@ -20,13 +20,14 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter" };
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
         // how far the wind moves what was made at this place (as Shaders/Cladding has it): the loose end of a flag
         public static double Sway(string type, double x, double y, double z)
         {
             foreach (var f in FLAGS) if (type == f.Type || type == f.Type + "2") { double u = (x - f.X) / f.Long; if (u > .01 && u < 1.1 && Math.Abs(y - f.Y) < f.High && Math.Abs(z - f.Z) < .12) return 1.1 * u; }
+            if (type == "bld_weaver" && Math.Abs(z - Wares.LINE) < .09 && x > .26 && x < .84 && y < Wares.BAR - .02) return .45 * (Wares.BAR - y) / .38;      // the cloths on their bar (step U780)
             return 0;
         }
         // the flags: where each begins at its pole, the middle of its height, how long and how high it is, and the colours of its bands from the top
@@ -54,12 +55,19 @@ namespace TerraMir.Core
                 case "tower": if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
                 case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return false; if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
+                case "weaver":                                                                              // step U780 (Core/Wares)
+                    if (q.Faces == 32) { Wares.Yarn(m, q); return true; }
+                    if (q.Faces != 12 || q.Half(1) < .1) return false; if (q.Half(2) < .011) { Wares.Cloth(m, q); return true; } if (At(.675, .32, -.1)) { Wares.Loom(m, q); return true; } return false;
+                case "tools": if (q.Faces == 12 && At(.35, .24, .6)) { Wares.Anvil(m, .35, .26, .6); return true; } return q.Faces == 12 && At(.35, .31, .6);
+                case "carpenter": if (q.Faces != 12 || !At(.55, .41, .52)) return false; Wares.Plane(m, q); return true;
+                case "museum": if (q.Faces == 80) { Wares.Jar(m, q); return true; } if (q.Faces == 20) { Wares.Crystals(m, q); return true; } return false;
                 case "sawmill": if (q.Faces == 88 && Math.Abs(q.Half(0) - .29) < .02) { Saw(m, q); return true; } return false;
                 case "farm":
                     if (q.Faces == 20 && At(.6, .82, -.5)) { Scarecrow(m, .6, -.5); return true; }
                     return q.Faces == 18 && At(.6, .93, -.5);
                 case "light": if (q.Faces == 176) Lamp(m); return false;
                 case "bakery":
+                    if (q.Faces == 20 && Math.Abs(q.Mid(1) - .37) < .02) { Wares.Loaf(m, q); return true; }           // step U780
                     if (q.Faces == 12 && At(.68, .17, .68)) { Arch(m, .68, .10, .665); return false; }
                     if (q.Faces == 12 && Math.Abs(q.Half(1) - .36) < .01 && At(.68, .58, .22)) Cap(m, q); return false;
             }

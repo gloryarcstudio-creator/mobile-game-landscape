@@ -67,9 +67,9 @@ namespace TerraMir.Core
 
         // ---- tools
         // a thin cloth or board: a grid of points, seen from both sides; paint gives a colour and how light it is
-        static void Sheet(Sculpt m, int nu, int nv, Func<double, double, double[]> at, Func<double, double, double[]> paint, double under = .72)
+        internal static void Sheet(Sculpt m, int nu, int nv, Func<double, double, double[]> at, Func<double, double, double[]> paint, double under = .72, int sides = 2)
         {
-            for (int side = 0; side < 2; side++)
+            for (int side = 0; side < sides; side++)
             {
                 int from = m.Count; for (int u = 0; u <= nu; u++) for (int v = 0; v <= nv; v++)
                 {
