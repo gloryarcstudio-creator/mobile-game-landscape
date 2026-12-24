@@ -23,7 +23,10 @@ namespace TerraMir.Core
             // Core/Longlegs (step U806)
             ["stork"] = Stork, ["heron"] = HeronBird, ["rs_crn_body"] = CraneBody, ["rs_crn_neck"] = CraneNeck, ["swan"] = SwanBird, ["peacock"] = PeacockBird, ["peacock_feather"] = PeacockFeather, ["peahen"] = Peahen, ["peahen_head"] = PeahenHead, ["pheasant"] = PheasantBird,
             ["ost_body_m"] = Turned(m => OstrichBody(m, JET, JETEDGE, WHITEPLUME, 171)), ["ost_body_f"] = Turned(m => OstrichBody(m, UMBER, UMBEREDGE, DUNPLUME, 181)), ["ost_neck_m"] = Turned(m => OstrichNeck(m, BLUSH, C(.30, .24, .21))), ["ost_neck_f"] = Turned(m => OstrichNeck(m, DUN, C(.26, .20, .14))),
-            ["ost_leg_m"] = Turned(m => OstrichLeg(m, C(.66, .27, .22))), ["ost_leg_f"] = Turned(m => OstrichLeg(m, C(.44, .34, .24))), ["ost_wing_m"] = Turned(m => OstrichWing(m, JET, JETEDGE, WHITEPLUME, 172)), ["ost_wing_f"] = Turned(m => OstrichWing(m, UMBER, UMBEREDGE, DUNPLUME, 182))
+            ["ost_leg_m"] = Turned(m => OstrichLeg(m, C(.66, .27, .22))), ["ost_leg_f"] = Turned(m => OstrichLeg(m, C(.44, .34, .24))), ["ost_wing_m"] = Turned(m => OstrichWing(m, JET, JETEDGE, WHITEPLUME, 172)), ["ost_wing_f"] = Turned(m => OstrichWing(m, UMBER, UMBEREDGE, DUNPLUME, 182)),
+            // Core/Woodland (step U807)
+            ["hedgehog"] = Hedgehog, ["squirrel"] = Squirrel, ["badger"] = Badger, ["raccoon"] = RaccoonBody, ["raccoon_head"] = RaccoonHead, ["raccoon_tail"] = RaccoonTail, ["raccoon_leg"] = m => Limb(m, .069, .0115, ASH, MASK, .35, C(.30, .27, .23)),
+            ["lynx"] = LynxBody, ["lynx_leg"] = m => Limb(m, .078, .0118, SAND, SANDPALE, .72, null), ["otter"] = Otter, ["beaver"] = Beaver
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
