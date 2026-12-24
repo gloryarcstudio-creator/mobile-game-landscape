@@ -33,7 +33,7 @@ namespace TerraMir.Tests
                 }
                 if (antler) Assert.AreEqual(-Enumerable.Range(0, p.Count / 3).Min(k => p[k * 3]), Enumerable.Range(0, p.Count / 3).Max(k => p[k * 3]), .004, b.Type);   // alike on both sides
             }
-            Assert.AreEqual(4, crowns); Assert.AreEqual(12, holes); Assert.AreEqual(4, antlers);
+            Assert.AreEqual(4, crowns); Assert.AreEqual(17, holes); Assert.AreEqual(4, antlers);
         }
 
         // Step U753: the green balls beside the ruins, restored places and decorations are leafy bushes; nothing else of them is touched

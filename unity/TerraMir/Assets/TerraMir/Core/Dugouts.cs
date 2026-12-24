@@ -8,7 +8,9 @@ namespace TerraMir.Core
     public static class Dugouts
     {
         static readonly HashSet<string> HOLES = new HashSet<string> { "brd_hole", "wtg_burrow", "dkb_burrow", "ory_burrow", "gby_burrow", "ghc_burrow", "rkb_burrow", "skr_burrow", "souslik_mound", "srk_mound" }, POOLS = new HashSet<string> { "rhn_pool", "pgf_puddle" };   // a pool of mud: shallow, wet, with a trodden rim
-        public static bool Is(string type) => HOLES.Contains(type) || POOLS.Contains(type);
+        // step U757: trodden and dug up places, on the page flat plates of one colour, and the burrows of the sand martins in a steep bank, on the page a black disc on a light one
+        static readonly HashSet<string> BARE = new HashSet<string> { "sparrow_patch", "boar_patch", "skr_patch", "trt_patch" }; const string BANK = "bgv_hole";
+        public static bool Is(string type) => HOLES.Contains(type) || POOLS.Contains(type) || BARE.Contains(type) || type == BANK;
         const int AROUND = 30;
         // from the middle of the hole out: how far (0..1 in the hole, 1..2 from its rim to the heap's), how high, how light
         static readonly double[,] RINGS = { { .55, .10, 0 }, { .86, .22, .10 }, { 1.0, .62, .45 }, { 1.12, 1.0, 1.12 }, { 1.30, .86, 1.0 }, { 1.52, .50, .94 }, { 1.76, .20, 1.02 }, { 2.0, -.12, .9 } },
@@ -16,6 +18,7 @@ namespace TerraMir.Core
 
         public static bool Shape(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<int> rest, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
+            if (BARE.Contains(type)) return Bare(type, p, c, pos, nor, col, tri); if (type == BANK) return Bank(p, c, pos, nor, col, tri);
             Sculpt.Part heap = null, hole = null; bool mud = POOLS.Contains(type); var parts = Sculpt.Split(p, c); double[,] rings = mud ? MUD : RINGS; foreach (var q in parts) { bool dark = q.Col[0] + q.Col[1] + q.Col[2] < (mud ? .18 : .09); if (dark ? hole == null || q.Half(0) > hole.Half(0) : false) hole = q; else if (!dark && (heap == null || q.Half(0) > heap.Half(0))) heap = q; } if (heap == null || hole == null) return false;
             foreach (var q in parts) if (q != heap && q != hole && q.Half(0) < .3 * heap.Half(0)) rest.AddRange(q.At); var m = new Sculpt(pos, nor, col, tri); double[] black = { hole.Col[0] * .6, hole.Col[1] * .6, hole.Col[2] * .6 }; double top = Math.Max(heap.Hi[1], hole.Hi[1]), low = Math.Max(0, Math.Min(heap.Lo[1], top * .2)), seed = type.Length * 3 + type[0];
             // the hole keeps to the heap: not wider than two thirds of it
@@ -30,6 +33,26 @@ namespace TerraMir.Core
                     var earth = new double[3]; for (int i = 0; i < 3; i++) earth[i] = mud && f <= 1 ? hole.Col[i] * e * (1 + .25 * rag) : black[i] * Math.Max(0, 1 - e * 2) * (mud ? 0 : 1) + heap.Col[i] * e * (.84 + .34 * Sculpt.Dice(k * 3 + r, seed + 8)); m.Corner(new[] { x, y, z }, new double[] { 0, 1, 0 }, earth);
                 }
             for (int k = 0; k < AROUND; k++) { m.Face(middle, from + k, from + (k + 1) % AROUND); for (int r = 1; r < rings.GetLength(0); r++) { int a = from + (r - 1) * AROUND + k, b = from + (r - 1) * AROUND + (k + 1) % AROUND; m.Face(a, b, a + AROUND); m.Face(b, b + AROUND, a + AROUND); } }
+            m.Light(0, 0); return true;
+        }
+
+        // a shallow ragged bowl with crumbs along its edge, lighter where it is dry
+        static bool Bare(string type, IReadOnlyList<float> p, IReadOnlyList<float> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            double[] lo = { 1e9, 1e9, 1e9 }, hi = { -1e9, -1e9, -1e9 }, sum = new double[3]; int n = p.Count / 3; for (int k = 0; k < n; k++) for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], p[k * 3 + i]); hi[i] = Math.Max(hi[i], p[k * 3 + i]); sum[i] += c[k * 3 + i] / n; } if (n == 0) return false;
+            var m = new Sculpt(pos, nor, col, tri); double x0 = (lo[0] + hi[0]) / 2, z0 = (lo[2] + hi[2]) / 2, hx = (hi[0] - lo[0]) / 2, hz = (hi[2] - lo[2]) / 2, top = Math.Max(hi[1], 0), seed = type.Length * 3 + type[0]; const int N = 40; double[] far = { .34, .62, .80, .90, 1.0 }, high = { .002, .004, .011, .016, -.012 }, pale = { .84, .90, 1.02, 1.22, 1.12 };
+            int middle = m.Corner(new[] { x0, top + .002, z0 }, new double[] { 0, 1, 0 }, sum, .86), from = m.Count;
+            for (int r = 0; r < far.Length; r++) for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, rag = .80 + .22 * Wave(w, seed) + (r < 2 ? 0 : .09 * (Sculpt.Dice(k, seed + r) - .5)), crumb = r == 2 || r == 3 ? .010 * Sculpt.Dice(k * 3 + r, seed + 4) : 0; m.Corner(new[] { x0 + Math.Cos(w) * hx * far[r] * rag, top + high[r] + crumb, z0 + Math.Sin(w) * hz * far[r] * rag }, new double[] { 0, 1, 0 }, sum, pale[r] * (.9 + .2 * Sculpt.Dice(k * 5 + r, seed + 9))); }
+            for (int k = 0; k < N; k++) { m.Face(middle, from + k, from + (k + 1) % N); for (int r = 1; r < far.Length; r++) { int a = from + (r - 1) * N + k, b = from + (r - 1) * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } }
+            m.Light(0, 0); return true;
+        }
+        // z looks out of the bank: a worn lip of soil round the mouth, within it the light falls on the floor and not on the ceiling
+        static bool Bank(IReadOnlyList<float> p, IReadOnlyList<float> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            Sculpt.Part soil = null; foreach (var q in Sculpt.Split(p, c)) if (soil == null || q.Half(0) > soil.Half(0)) soil = q; if (soil == null) return false; var m = new Sculpt(pos, nor, col, tri); const int N = 18; double h = soil.Half(0), v = soil.Half(1); double[] far = { .34, .58, .70, .82, .97, 1.14 }, high = { .003, .005, .009, .014, .009, -.014 };
+            int middle = m.Corner(new[] { 0, 0, .003 }, new double[] { 0, 0, 1 }, soil.Col, .02), from = m.Count;
+            for (int r = 0; r < far.Length; r++) for (int k = 0; k < N; k++) { double w = 2 * Math.PI * k / N, sn = Math.Sin(w), rag = r < 1 ? 1 : .93 + .14 * Wave(w, 4 + r * .4), light = r == 0 ? .03 + .05 * Math.Max(0, -sn) : r == 1 ? .07 + .24 * Math.Max(0, -sn) : r == 2 ? .34 + .3 * Math.Max(0, -sn) : r == 3 ? .80 : r == 4 ? .90 : .78; m.Corner(new[] { Math.Cos(w) * h * far[r] * rag, sn * v * far[r] * rag, high[r] }, new double[] { 0, 0, 1 }, soil.Col, light * (.93 + .14 * Sculpt.Dice(k * 5 + r, 3))); }
+            for (int k = 0; k < N; k++) { m.Face(middle, from + k, from + (k + 1) % N); for (int r = 1; r < far.Length; r++) { int a = from + (r - 1) * N + k, b = from + (r - 1) * N + (k + 1) % N; m.Face(a, b, a + N); m.Face(b, b + N, a + N); } }
             m.Light(0, 0); return true;
         }
 

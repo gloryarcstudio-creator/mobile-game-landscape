@@ -22,7 +22,7 @@ namespace TerraMir.Tests
         public void AMeshIsKnownByTheEndOfItsName()
         {
             Assert.AreEqual(.75, Hazes.Of("Building zbr_dust")); Assert.AreEqual(.75, Hazes.Of("zbr_dust"));
-            Assert.AreEqual(0, Hazes.Of("Building sparrow_puff"), "a sparrow that has puffed itself up"); Assert.AreEqual(0, Hazes.Of("Building rs_bee_smoker"), "the thing, not its smoke"); Assert.AreEqual(0, Hazes.Of(null));
+            Assert.AreEqual(.75, Hazes.Of("Building sparrow_puff"), "the dust of the sparrows' bath (step U757)"); Assert.AreEqual(0, Hazes.Of("Building bustard_puff"), "a bustard that has puffed itself up"); Assert.AreEqual(0, Hazes.Of("Building rs_bee_smoker"), "the thing, not its smoke"); Assert.AreEqual(0, Hazes.Of(null));
         }
 
         [Test]

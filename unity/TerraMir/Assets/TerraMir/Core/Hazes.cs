@@ -12,7 +12,7 @@ namespace TerraMir.Core
             // smoke and steam
             ["bk_puff"] = .7, ["rs_brt_puff"] = .7, ["rs_fg_smoke"] = .85, ["rs_fkl_smoke"] = .55, ["rs_smb_smoke"] = .65, ["rs_fks_puff"] = .9, ["kb_steam"] = .7, ["rs_uha_steam"] = .6, ["tkl_steam"] = .5,
             // dust, sand and pollen
-            ["dkb_dust"] = .75, ["gby_puff"] = .75, ["hvk_puff"] = .75, ["imp_dust"] = .75, ["kzv_puff"] = .75, ["mfl_dust"] = .7, ["skt_dust"] = .75, ["spn_dust"] = .8, ["wtg_dust"] = .75, ["zbr_dust"] = .75,
+            ["dkb_dust"] = .75, ["gby_puff"] = .75, ["hvk_puff"] = .75, ["imp_dust"] = .75, ["kzv_puff"] = .75, ["mfl_dust"] = .7, ["skt_dust"] = .75, ["spn_dust"] = .8, ["wtg_dust"] = .75, ["zbr_dust"] = .75, ["sparrow_puff"] = .75, ["prf_sand"] = .8, ["ghc_sand"] = .8, ["trt_sand"] = .8, ["mns_sand"] = .8, ["xrs_sand"] = .8, ["aet_sand"] = .8,   // the last seven: step U757
             ["rs_pol_puff"] = .6, ["rs_slc_puff"] = .6, ["pyl_cloud"] = .5,
             // ink in the water
             ["apl_ink"] = .85, ["krt_ink"] = .85, ["octopus_ink"] = .9, ["sqd_ink"] = .9,
