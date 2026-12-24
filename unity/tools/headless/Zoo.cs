@@ -1,4 +1,4 @@
-// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all. …@30 turns them.
+// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations with what moves on them, zoo=decor:dec_61,dec_35 these): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all. …@30 turns them.
 using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using TerraMir; using TerraMir.Core; using UnityEngine; using UnityEngine.Rendering;
 sealed class Zoo : MonoBehaviour
 {
@@ -13,7 +13,7 @@ sealed class Zoo : MonoBehaviour
             var all = typeof(HenView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(hen) as Mesh).Concat(((System.Collections.IDictionary)typeof(HenView).GetField("sceneMesh", ALL).GetValue(hen)).Values.Cast<Mesh>()).Concat(typeof(ShipView).GetFields(ALL).Where(f => f.FieldType == typeof(Mesh)).Select(f => f.GetValue(UnityEngine.Object.FindFirstObjectByType<ShipView>()) as Mesh)).Where(m => m != null && m.name.StartsWith("Building ")).GroupBy(m => m.name).Select(g => g.First()).ToList(); double big(Mesh m) => m.bounds.size.x * m.bounds.size.y * m.bounds.size.z;
             if (What.StartsWith("decor:"))
             {
-                var d = UnityEngine.Object.FindFirstObjectByType<DecorView>(); mat = typeof(DecorView).GetField("mat", ALL).GetValue(d) as Material; var kinds = (System.Collections.IDictionary)typeof(DecorView).GetField("kinds", ALL).GetValue(d); all.Clear(); foreach (var k in kinds.Values) all.Add((Mesh)k.GetType().GetField("Whole", ALL).GetValue(k)); What = What.Substring(6);
+                var d = UnityEngine.Object.FindFirstObjectByType<DecorView>(); mat = typeof(DecorView).GetField("mat", ALL).GetValue(d) as Material; var kinds = (System.Collections.IDictionary)typeof(DecorView).GetField("kinds", ALL).GetValue(d); all.Clear(); var whole = typeof(DecorView).GetMethod("Composed", ALL); foreach (System.Collections.DictionaryEntry e in kinds) { var o = (Mesh)e.Value.GetType().GetField("Whole", ALL).GetValue(e.Value); var c = (Mesh)whole.Invoke(d, new object[] { e.Key, o }); if (c != o) c.name = o.name; all.Add(c); } What = What.Substring(6);
             }
             if (char.IsDigit(What[0])) { var q = What.Split(':'); int n = int.Parse(q[0]), p = q.Length > 1 ? int.Parse(q[1]) : 0; list = all.Where(m => m.vertexCount > 300 && big(m) > .0005).Skip(n * p).Take(n).ToList(); }
             else list = What.Split(',').Select(w => all.Find(m => m.name == "Building " + w)).Where(m => m != null).ToList();

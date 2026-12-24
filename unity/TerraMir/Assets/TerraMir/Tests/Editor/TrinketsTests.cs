@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir.Tests
+{
+    // Step U779: the small decorations made anew
+    public class TrinketsTests
+    {
+        static Dictionary<string, (float[] p, float[] c)> all;
+        static (float[] p, float[] c) Of(string type)
+        {
+            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (string file in new[] { "decormesh", "raremesh", "playmesh", "critters" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) if (Trinkets.Is(b.Type) || b.Type == "dec_12") all[b.Type] = (b.Pos, b.Col); }
+            return all[type];
+        }
+
+        // how many corners give way, how many triangles come at most, how far beyond the old model's box
+        [TestCase("dec_11", 12 * 3 * 3, 700, .075)]
+        [TestCase("dec_19", 12 * 3, 200, .02)]
+        [TestCase("dec_21", (64 + 32) * 3, 1200, .03)]
+        [TestCase("dec_37", 3 * 12 * 3, 1200, .06)]
+        [TestCase("dec_39", 4 * 12 * 3, 800, .02)]
+        [TestCase("dec_40", 12 * 3, 200, .03)]
+        [TestCase("dec_43", 84 * 3, 1700, .055)]
+        [TestCase("dec_44", 6 * 12 * 3, 2200, .08)]
+        [TestCase("dec_49", 3 * 12 * 3, 700, .02)]
+        [TestCase("dec_55", 12 * 3, 200, .02)]
+        [TestCase("dec_61", (3 * 14 + 2 * 12) * 3, 1500, .07)]
+        [TestCase("rs_wnd_stem", 132, 900, .15)]   // its leaves go all round now, the page's only to two sides
+        [TestCase("rs_wnd_head", 576, 2600, .06)]
+        [TestCase("rs_wnd_pin", 204, 700, .06)]
+        [TestCase("rs_wnd_vane", 2 * 12 * 3, 1300, .10)]
+        [TestCase("cartop", 1308 - (64 + 20) * 3, 9000, .06)]
+        public void TheNewStandsWhereTheOldStood(string type, int gone, int most, double beyond)
+        {
+            var (p, c) = Of(type); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Trinkets.Strip(type, p, c, rest, pos, nor, col, tri), type);
+            Assert.AreEqual(gone, p.Length / 3 - rest.Count, type); Assert.Greater(tri.Count, 0); Assert.LessOrEqual(tri.Count / 3, most, type); Assert.AreEqual(0, rest.Count % 3); Assert.AreEqual(rest.Count, rest.Distinct().Count());
+            Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); foreach (int k in tri) Assert.IsTrue(k >= 0 && k < pos.Count / 3); foreach (var l in new[] { pos, nor, col }) foreach (double x in l) Assert.IsFalse(double.IsNaN(x) || double.IsInfinity(x), type); foreach (double x in col) Assert.IsTrue(x >= 0 && x <= 1);
+            for (int d = 0; d < 3; d++)
+            {
+                double lo = double.MaxValue, hi = double.MinValue; for (int k = d; k < p.Length; k += 3) { lo = Math.Min(lo, p[k]); hi = Math.Max(hi, p[k]); }
+                for (int k = d; k < pos.Count; k += 3) Assert.IsTrue(pos[k] > lo - beyond && pos[k] < hi + beyond, type + " " + d + ": " + pos[k] + " out of " + lo + ".." + hi);
+            }
+        }
+
+        [Test]
+        public void OthersStandAsTheyAre()
+        {
+            var (p, c) = Of("dec_12"); var none = new List<double>(); Assert.IsFalse(Trinkets.Strip("dec_12", p, c, new List<int>(), none, none, none, new List<int>())); Assert.IsEmpty(none);
+            foreach (int kind in new[] { 11, 19, 21, 37, 39, 40, 43, 44, 49, 55, 61 }) Assert.IsFalse(Ornaments.Is("dec_" + kind) || Fittings.Is("dec_" + kind), "in one list only: " + kind);
+        }
+
+        [Test]
+        public void SomeoneLiesInTheHammockNotUnderIt()
+        {
+            var (p, c) = Of("dec_44"); var pos = new List<double>(); var none = new List<double>(); Trinkets.Strip("dec_44", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>());
+            for (int k = 0; k < pos.Count; k += 3) if (Math.Abs(pos[k]) < .06 && Math.Abs(pos[k + 2]) < .04) Assert.Less(pos[k + 1], .29, "the middle of the cloth is where the page's boards lay");
+        }
+    }
+}

@@ -23,7 +23,7 @@ namespace TerraMir
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var b in BuildingMesh.Read(bytes.bytes))
             {
-                if (b.Type == "cartop") top = BuildingView.ToMesh(b, gamma);
+                if (b.Type == "cartop") { BuildingView.Living = true; top = BuildingView.ToMesh(b, gamma); BuildingView.Living = false; }   // step U779 (Core/Trinkets)
                 else if (b.Type == "sawbeam") beam = BuildingView.ToMesh(b, gamma);
             }
             if (top == null || beam == null) { Debug.LogError("TerraMir: playmesh.bytes lacks the carousel top or the seesaw beam"); enabled = false; return; }

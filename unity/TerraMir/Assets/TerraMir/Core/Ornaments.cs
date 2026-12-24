@@ -8,8 +8,8 @@ namespace TerraMir.Core
 {
     public static class Ornaments
     {
-        static double[] C(params double[] c) => c;
-        static readonly double[] BRASS = { .74, .44, .09 }, DARK = { .10, .055, .03 }, WOOD = { .30, .16, .07 }, BARK = { .26, .14, .07 }, CUT = { .66, .42, .20 }, STONE = { .50, .50, .45 }, WATER = { .12, .50, .60 }, SPRAY = { .74, .90, .94 }, CLAY = { .56, .20, .08 };
+        internal static double[] C(params double[] c) => c;
+        internal static readonly double[] BRASS = { .74, .44, .09 }, DARK = { .10, .055, .03 }, WOOD = { .30, .16, .07 }, BARK = { .26, .14, .07 }, CUT = { .66, .42, .20 }, STONE = { .50, .50, .45 }, WATER = { .12, .50, .60 }, SPRAY = { .74, .90, .94 }, CLAY = { .56, .20, .08 };
 
         // The page places these kinds without the parts that move or come and go; the exported model is the whole one, and its last corners are those parts. kind → the corners that stand still
         static readonly Dictionary<int, int> STILL = new Dictionary<int, int> { { 63, 672 }, { 65, 933 }, { 66, 132 }, { 70, 216 }, { 71, 1584 }, { 75, 1542 }, { 82, 624 }, { 83, 420 }, { 87, 708 }, { 92, 1224 } };
@@ -64,14 +64,14 @@ namespace TerraMir.Core
 
         // ---- tools
         // what `draw` makes, so large, turned about y and set there
-        static void Put(Sculpt m, Action<Sculpt> draw, double[] at, double size, double turn = 0)
+        internal static void Put(Sculpt m, Action<Sculpt> draw, double[] at, double size, double turn = 0)
         {
             var s = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>()); draw(s); int from = m.Count; double co = Math.Cos(turn), si = Math.Sin(turn);
             for (int k = 0; k < s.Count; k++) { double x = s.Pos[k * 3], z = s.Pos[k * 3 + 2], nx = s.Nor[k * 3], nz = s.Nor[k * 3 + 2]; m.Corner(C(at[0] + (x * co + z * si) * size, at[1] + s.Pos[k * 3 + 1] * size, at[2] + (z * co - x * si) * size), C(nx * co + nz * si, s.Nor[k * 3 + 1], nz * co - nx * si), C(s.Col[k * 3], s.Col[k * 3 + 1], s.Col[k * 3 + 2])); }
             foreach (int t in s.Tri) m.Tri.Add(from + t);
         }
         // a thing turned on a lathe: rim = r, y, r, y … from below up its outside, over the edge and down its inside; shine: a streak of light on polished metal
-        static void Lathe(Sculpt m, double x, double z, double[] rim, double[] c, int sides = 16, double shine = 0, double rough = 0)
+        internal static void Lathe(Sculpt m, double x, double z, double[] rim, double[] c, int sides = 16, double shine = 0, double rough = 0)
         {
             int n = rim.Length / 2, from = m.Count; double low = double.MaxValue, high = -double.MaxValue; for (int u = 0; u < n; u++) { low = Math.Min(low, rim[u * 2 + 1]); high = Math.Max(high, rim[u * 2 + 1]); }
             for (int u = 0; u < n; u++)
@@ -81,11 +81,11 @@ namespace TerraMir.Core
             }
             for (int u = 0; u + 1 < n; u++) for (int k = 0; k < sides; k++) { int a = from + u * sides + k, b = from + u * sides + (k + 1) % sides; m.Face(a, b, a + sides); m.Face(b, b + sides, a + sides); }
         }
-        static void Bar(Sculpt m, double[] a, double[] b, double r, double[] c, int sides) => m.Stick(new[] { a, b }, new[] { r, r }, c, t => .95 + .1 * t, sides);
-        static void Disc(Sculpt m, double[] at, double r, double[] c, double[] edge, int sides = 16) { int mid = m.Corner(at, C(0, 1, 0), c); for (int k = 0; k < sides; k++) { double w = 2 * Math.PI * k / sides; m.Corner(C(at[0] + Math.Cos(w) * r, at[1], at[2] + Math.Sin(w) * r), C(0, 1, 0), edge ?? c); } for (int k = 0; k < sides; k++) m.Face(mid, mid + 1 + k, mid + 1 + (k + 1) % sides); }
-        static void Hoop(Sculpt m, double[] at, double r0, double r1, double[] c, int sides = 18, double light = 1) { int from = m.Count; for (int k = 0; k < sides; k++) { double w = 2 * Math.PI * k / sides; m.Corner(C(at[0] + Math.Cos(w) * r0, at[1], at[2] + Math.Sin(w) * r0), C(0, 1, 0), c, light); m.Corner(C(at[0] + Math.Cos(w) * r1, at[1], at[2] + Math.Sin(w) * r1), C(0, 1, 0), c, light); } for (int k = 0; k < sides; k++) { int a = from + k * 2, b = from + (k + 1) % sides * 2; m.Face(a, a + 1, b); m.Face(a + 1, b + 1, b); } }
+        internal static void Bar(Sculpt m, double[] a, double[] b, double r, double[] c, int sides) => m.Stick(new[] { a, b }, new[] { r, r }, c, t => .95 + .1 * t, sides);
+        internal static void Disc(Sculpt m, double[] at, double r, double[] c, double[] edge, int sides = 16) { int mid = m.Corner(at, C(0, 1, 0), c); for (int k = 0; k < sides; k++) { double w = 2 * Math.PI * k / sides; m.Corner(C(at[0] + Math.Cos(w) * r, at[1], at[2] + Math.Sin(w) * r), C(0, 1, 0), edge ?? c); } for (int k = 0; k < sides; k++) m.Face(mid, mid + 1 + k, mid + 1 + (k + 1) % sides); }
+        internal static void Hoop(Sculpt m, double[] at, double r0, double r1, double[] c, int sides = 18, double light = 1) { int from = m.Count; for (int k = 0; k < sides; k++) { double w = 2 * Math.PI * k / sides; m.Corner(C(at[0] + Math.Cos(w) * r0, at[1], at[2] + Math.Sin(w) * r0), C(0, 1, 0), c, light); m.Corner(C(at[0] + Math.Cos(w) * r1, at[1], at[2] + Math.Sin(w) * r1), C(0, 1, 0), c, light); } for (int k = 0; k < sides; k++) { int a = from + k * 2, b = from + (k + 1) % sides * 2; m.Face(a, a + 1, b); m.Face(a + 1, b + 1, b); } }
         // a ball drawn out along its axes
-        static void Egg(Sculpt m, double[] at, double[] half, double[] c, int around = 10, int up = 6, double tip = 0)
+        internal static void Egg(Sculpt m, double[] at, double[] half, double[] c, int around = 10, int up = 6, double tip = 0)
         {
             int from = m.Count; double co = Math.Cos(tip), si = Math.Sin(tip); for (int u = 0; u <= up; u++) for (int k = 0; k < around; k++)
             {
@@ -113,7 +113,7 @@ namespace TerraMir.Core
         static void Well(Sculpt m)
         {
             // three rows of laid stones and a broader one on top, round a dark shaft
-            Lathe(m, 0, 0, C(.262, 0, .262, .285), DARK, 16); Lathe(m, 0, 0, C(.205, .30, .20, .20, .20, .10), C(.13, .12, .10), 16); Disc(m, C(0, .155, 0), .201, C(.05, .26, .34), C(.02, .12, .17)); Hoop(m, C(.03, .157, .02), .062, .072, SPRAY, 14, .8);
+            Lathe(m, 0, 0, C(.262, 0, .262, .290, .204, .306), DARK, 16); Lathe(m, 0, 0, C(.205, .30, .20, .20, .20, .10), C(.13, .12, .10), 16); Disc(m, C(0, .155, 0), .201, C(.05, .26, .34), C(.02, .12, .17)); Hoop(m, C(.03, .157, .02), .062, .072, SPRAY, 14, .8);
             for (int row = 0; row < 4; row++)
             {
                 bool top = row == 3; int n = top ? 12 : 10; double y0 = top ? .268 : .004 + row * .089, y1 = top ? .318 : y0 + .083; for (int k = 0; k < n; k++)
