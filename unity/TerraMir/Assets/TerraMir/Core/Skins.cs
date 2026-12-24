@@ -82,10 +82,12 @@ namespace TerraMir.Core
             int n = c.Count / s; var part = Parts(c, tri, s, n, boxes.Count > 0 ? first[boxes.Count] : 0, out int count); int known = 0; var solid = new List<Solid>(); var at = new List<int>[count]; for (int k = 0; k < n; k++) if (part[k] >= 0) (at[part[k]] ??= new List<int>()).Add(k);
             var of = new int[count]; for (int p = 0; p < count; p++) of[p] = -1; for (int k = 0; k < boxes.Count; k++) { int p = part[first[k]]; if (p >= 0) of[p] = of[p] == -1 && (legs == null || legs[k] < 0) ? k : -2; while (solid.Count < count) solid.Add(null); if (p >= 0 && solid[p] == null) solid[p] = Board(boxes[k], legs != null ? legs[k] == k ? 1 : legs[k] >= 0 ? -1 : 0 : 0, share); }
             while (solid.Count < count) solid.Add(null); double large = 0;
-            for (int p = 0; p < count; p++) { if (at[p] == null) continue; if (solid[p] == null && (boxes.Count == 0 || at[p][0] >= first[boxes.Count])) solid[p] = Ball(c, s, at[p]); if (solid[p] is Solid q) { known++; if (q.Kind != Solid.LEG) large = Math.Max(large, q.Size); foreach (int k in at[p]) for (int i = 0; i < 3; i++) q.Col[i] += c[k * s + 6 + i] / at[p].Count; } }
-            var dot = new bool[count]; if (known < 2) return false; for (int p = 0; p < count; p++) if (solid[p] is Solid q && q.Kind != Solid.LEG && q.Size < SMALL * large && !(q.Kind == Solid.BOX && q.Size > NECK * large && Math.Max(q.H[0], Math.Max(q.H[1], q.H[2])) > .8 * large && (Math.Abs(q.O[0]) < .004 || Math.Abs(q.O[2]) < .004))) { dot[p] = q.Kind == Solid.BALL; solid[p] = null; }
+            for (int p = 0; p < count; p++) if (at[p] != null && solid[p] == null && (boxes.Count == 0 || at[p][0] >= first[boxes.Count])) solid[p] = Ball(c, s, at[p]);
             // a barrel's rings may lie on a ball too, its sides do not
             for (int t = 0; t + 2 < tri.Count; t += 3) if (part[tri[t]] is int p && p >= 0 && solid[p] is Solid q && q.Kind == Solid.BALL && q.Deep((c[tri[t] * s] + c[tri[t + 1] * s] + (double)c[tri[t + 2] * s]) / 3, (c[tri[t] * s + 1] + c[tri[t + 1] * s + 1] + (double)c[tri[t + 2] * s + 1]) / 3, (c[tri[t] * s + 2] + c[tri[t + 1] * s + 2] + (double)c[tri[t + 2] * s + 2]) / 3) < .6) solid[p] = null;
+            for (int p = 0; p < count; p++) { if (at[p] == null) continue; if (solid[p] is Solid q) { known++; if (q.Kind != Solid.LEG) large = Math.Max(large, q.Size); foreach (int k in at[p]) for (int i = 0; i < 3; i++) q.Col[i] += c[k * s + 6 + i] / at[p].Count; } }
+            var dot = new bool[count]; if (known < 2) return false; for (int p = 0; p < count; p++) if (solid[p] is Solid q && q.Kind != Solid.LEG && q.Size < SMALL * large && !(q.Kind == Solid.BOX && q.Size > NECK * large && Math.Max(q.H[0], Math.Max(q.H[1], q.H[2])) > .8 * large && (Math.Abs(q.O[0]) < .004 || Math.Abs(q.O[2]) < .004))) { dot[p] = q.Kind == Solid.BALL; solid[p] = null; }
+            Freckles(solid, dot, large);
             // which of them touch
             var g = new double[3]; bool any = false; var patch = new bool[count]; double Out(int p, Solid q, ref bool inside) { double far = 0; if (q.Far(solid[p].O[0], solid[p].O[1], solid[p].O[2], g) < 0) inside = true; foreach (int k in at[p]) { double d = q.Far(c[k * s], c[k * s + 1], c[k * s + 2], g); if (d < 0) inside = true; far = Math.Max(far, d); } return far; }
             for (int p = 0; p < count; p++) for (int o = p + 1; o < count; o++)
@@ -94,14 +96,14 @@ namespace TerraMir.Core
                 double k = Math.Min(proud, Math.Min(WIDEST * large, a.Kind == Solid.LEG ? HIP * a.Size : b.Kind == Solid.LEG ? HIP * b.Size : Math.Min(a.Size, b.Size) * (a.Size < b.Size ? a : b).Soft)) * soft; if (k < FINE * large) continue; a.Next.Add((b, k)); b.Next.Add((a, k)); any = true;
             }
             for (int p = 0; p < count; p++) if (patch[p] && solid[p] is Solid flat) { foreach (var (o, _) in flat.Next) o.Next.RemoveAll(e => e.Item1 == flat); solid[p] = null; }      // what lies flat on another part is a patch of colour
-            if (Small(c, tri, s, boxes, part, at, of, solid, large)) any = true;
+            var fur = Spots(c, tri, s, part, at, dot, solid, large); if (Small(c, tri, s, boxes, part, at, of, solid, large) || fur.Count > 0) any = true;
             if (!any) return false; Clear(c, tri, s, part, solid); for (int k = 0; k < CUTS; k++) Cut(c, tri, s, part, solid, LEAST * large);
             // the small parts first, by the shapes as they were
             var box = new double[count][]; for (int p = 0; p < count; p++) { if (solid[p] != null || at[p] == null) continue; var b = box[p] = new[] { 1e9, 1e9, 1e9, -1e9, -1e9, -1e9 }; foreach (int k in at[p]) for (int i = 0; i < 3; i++) { b[i] = Math.Min(b[i], c[k * s + i]); b[i + 3] = Math.Max(b[i + 3], c[k * s + i]); } }
             bool Alone(int p) { for (int o = 0; o < count; o++) if (o != p && box[o] != null && !(dot[o] && dot[p])) { bool off = false; for (int i = 0; i < 3; i++) if (box[o][i] > box[p][i + 3] + .002 || box[o][i + 3] < box[p][i] - .002) off = true; if (!off) return false; } return true; }
             for (int p = 0; p < count; p++)
             {
-                if (box[p] == null) continue; var b = box[p]; double x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = (b[2] + b[5]) / 2, half = Math.Min(b[3] - b[0], Math.Min(b[4] - b[1], b[5] - b[2])) / 2; Solid under = null; double best = double.MaxValue;
+                if (box[p] == null || fur.Contains(p)) continue; var b = box[p]; double x = (b[0] + b[3]) / 2, y = (b[1] + b[4]) / 2, z = (b[2] + b[5]) / 2, half = Math.Min(b[3] - b[0], Math.Min(b[4] - b[1], b[5] - b[2])) / 2; Solid under = null; double best = double.MaxValue;
                 foreach (var q in solid) if (q != null) { double d = q.Far(x, y, z, g); if (d < best) { best = d; under = q; } } if (under == null || best > .9 * large || best < -.5 * large) continue; double skin = under.Skin(x, y, z, g, null, null), more = best - skin;
                 if (skin > .9 * half && Alone(p)) more = .2 * half - skin;      // a spot that hung in the air
                 if (Math.Abs(more) < 1e-5) continue; foreach (int k in at[p]) for (int i = 0; i < 3; i++) c[k * s + i] += (float)(g[i] * more);
@@ -115,6 +117,54 @@ namespace TerraMir.Core
                 q.Skin(X, Y, Z, g, paint, own); c[k * s] = (float)(x + (X - x) * deep); c[k * s + 1] = (float)(y + (Y - y) * deep); c[k * s + 2] = (float)(z + (Z - z) * deep); for (int i = 0; i < 3; i++) { c[k * s + 3 + i] = (float)g[i]; c[k * s + 6 + i] = (float)paint[i]; }
             }
             Tidy(c, tri, s); return true;
+        }
+
+        // Step U758: the spots of a jaguar, a cheetah, a fawn, a grouper: small balls alike in size and colour, four at least, of another colour than what they stick in. They lie flat on the skin
+        // there instead of standing out of it, and are round. Which parts they are
+        static HashSet<int> Spots(List<float> c, List<int> tri, int s, List<int> part, List<int>[] at, bool[] dot, List<Solid> solid, double large)
+        {
+            var r = new HashSet<int>(); var lies = new List<(int, Solid)>(); int n = dot.Length; var mid = new double[n][]; var g = new double[3];
+            for (int p = 0; p < n; p++)
+            {
+                if (!dot[p] || at[p] == null) continue; double[] lo = { 1e9, 1e9, 1e9 }, hi = { -1e9, -1e9, -1e9 }, tone = new double[3]; foreach (int k in at[p]) for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], c[k * s + i]); hi[i] = Math.Max(hi[i], c[k * s + i]); tone[i] += c[k * s + 6 + i] / at[p].Count; }
+                double h0 = (hi[0] - lo[0]) / 2, h1 = (hi[1] - lo[1]) / 2, h2 = (hi[2] - lo[2]) / 2, least = Math.Min(h0, Math.Min(h1, h2)), most = Math.Max(h0, Math.Max(h1, h2)); if (least < .3 * most) continue; mid[p] = new[] { (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, most, tone[0], tone[1], tone[2], least };
+            }
+            for (int p = 0; p < n; p++)
+            {
+                if (mid[p] == null) continue; var same = new List<int>(); for (int o = 0; o < n; o++) if (mid[o] != null && Math.Max(mid[o][3], mid[p][3]) < 1.7 * Math.Min(mid[o][3], mid[p][3]) && Math.Abs(mid[o][4] - mid[p][4]) + Math.Abs(mid[o][5] - mid[p][5]) + Math.Abs(mid[o][6] - mid[p][6]) < .06) same.Add(o); if (same.Count < 4) continue;
+                int near = 0; foreach (int o in same) if (On(o, 1.5, true) != null) near++; if (near < 4 || On(p, 1.5, true) == null && near * 4 < same.Count * 3) continue;          // where most of them lie well, one that hangs in the air is brought down
+                if (On(p, 4, false) is Solid under) { r.Add(p); lies.Add((p, under)); }
+            }
+            // what the ball p lies on: at most so many of its halves away, of another colour; flat: and the ball does not stand out like a fin
+            Solid On(int p, double off, bool flat)
+            {
+                var m = mid[p]; Solid under = null; double best = 1e9; foreach (var q in solid) if (q != null) { double d = q.Far(m[0], m[1], m[2], g); if (d < best) { best = d; under = q; } } if (under == null || under.Size < .4 * large || Math.Abs(under.Skin(m[0], m[1], m[2], g, null, null)) > off * m[3] || Math.Abs(under.Col[0] - m[4]) + Math.Abs(under.Col[1] - m[5]) + Math.Abs(under.Col[2] - m[6]) < .2) return null;
+                double lo = 0, hi = 0; foreach (int k in at[p]) { double d = (c[k * s] - m[0]) * g[0] + (c[k * s + 1] - m[1]) * g[1] + (c[k * s + 2] - m[2]) * g[2]; lo = Math.Min(lo, d); hi = Math.Max(hi, d); } return flat && m[7] < .6 * m[3] && (hi - lo) / 2 > .93 * m[3] ? null : under;
+            }
+            if (r.Count == 0) return r; int kept = 0; for (int t = 0; t + 2 < tri.Count; t += 3) if (!r.Contains(part[tri[t]])) { tri[kept] = tri[t]; tri[kept + 1] = tri[t + 1]; tri[kept + 2] = tri[t + 2]; kept += 3; }
+            tri.RemoveRange(kept, tri.Count - kept); foreach (var (p, under) in lies) at[p] = Lay(c, tri, s, part, p, at[p], under, mid[p]); return r;
+        }
+        // spots that are large for the animal they are on (a gecko's): four balls alike on its upper side, of quite another colour than it is
+        static void Freckles(List<Solid> solid, bool[] dot, double large)
+        {
+            Solid most = null; foreach (var q in solid) if (q != null && q.Kind == Solid.BALL && (most == null || q.Wide > most.Wide)) most = q; if (most == null) return; double Off(Solid a, Solid b) => Math.Abs(a.Col[0] - b.Col[0]) + Math.Abs(a.Col[1] - b.Col[1]) + Math.Abs(a.Col[2] - b.Col[2]);
+            var found = new List<int>(); for (int p = 0; p < solid.Count; p++) { var q = solid[p]; if (q == null || q.Kind != Solid.BALL || q.Size > .8 * large || q.Wide > 1.3 * q.Size || q.O[1] < most.O[1] || Off(q, most) < .5) continue; int alike = 0; foreach (var o in solid) if (o != null && o.Kind == Solid.BALL && Math.Abs(o.Size - q.Size) < .1 * q.Size && o.O[1] >= most.O[1] && Off(o, q) < .06) alike++; if (alike >= 4) found.Add(p); }
+            foreach (int p in found) { solid[p] = null; dot[p] = true; }
+        }
+        const int ROUND = 12; static readonly double[] RINGS = { .5, .9, 1 }, LIFT = { .15, .11, -.08 };          // a spot: its corners round about, how far out its rings are, how high over the skin, of its half
+        static List<int> Lay(List<float> c, List<int> tri, int s, List<int> part, int p, List<int> own, Solid under, double[] mid)
+        {
+            var g = new double[3]; under.Skin(mid[0], mid[1], mid[2], g, null, null); double[] n = { g[0], g[1], g[2] }, a = Math.Abs(n[0]) < .8 ? new[] { 1 - n[0] * n[0], -n[0] * n[1], -n[0] * n[2] } : new[] { -n[2] * n[0], -n[2] * n[1], 1 - n[2] * n[2] }; double l = Long(a), wide = 0, high = 0; for (int i = 0; i < 3; i++) a[i] /= l; double[] b = { n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0] };
+            foreach (int k in own) { double x = c[k * s] - mid[0], y = c[k * s + 1] - mid[1], z = c[k * s + 2] - mid[2]; wide = Math.Max(wide, Math.Abs(x * a[0] + y * a[1] + z * a[2])); high = Math.Max(high, Math.Abs(x * b[0] + y * b[1] + z * b[2])); }
+            var made = new List<int>(); int first = c.Count / s, like = own[0] * s;
+            void Put(double u, double v, double up)
+            {
+                double x = mid[0] + a[0] * u + b[0] * v, y = mid[1] + a[1] * u + b[1] * v, z = mid[2] + a[2] * u + b[2] * v; for (int i = 0; i < STEPS; i++) { double f = under.Skin(x, y, z, g, null, null); x -= g[0] * f; y -= g[1] * f; z -= g[2] * f; }
+                up *= mid[3]; c.Add((float)(x + g[0] * up)); c.Add((float)(y + g[1] * up)); c.Add((float)(z + g[2] * up)); for (int i = 0; i < 3; i++) c.Add((float)g[i]); for (int i = 6; i < s; i++) c.Add(c[like + i]); part.Add(p); made.Add(part.Count - 1);
+            }
+            Put(0, 0, LIFT[0] + .02); for (int r = 0; r < RINGS.Length; r++) for (int k = 0; k < ROUND; k++) { double w = 2 * Math.PI * k / ROUND; Put(Math.Cos(w) * wide * RINGS[r], Math.Sin(w) * high * RINGS[r], LIFT[r]); }
+            for (int k = 0; k < ROUND; k++) { int o = (k + 1) % ROUND; tri.Add(first); tri.Add(first + 1 + k); tri.Add(first + 1 + o); for (int r = 0; r + 1 < RINGS.Length; r++) { int e = first + 1 + r * ROUND; tri.Add(e + k); tri.Add(e + ROUND + k); tri.Add(e + ROUND + o); tri.Add(e + k); tri.Add(e + ROUND + o); tri.Add(e + o); } }
+            return made;
         }
 
         // what lies deep inside another part is not needed

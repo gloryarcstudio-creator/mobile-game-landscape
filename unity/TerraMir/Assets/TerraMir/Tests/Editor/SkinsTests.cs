@@ -78,5 +78,34 @@ namespace TerraMir.Tests
             }
             Assert.Greater(n, 300); Assert.Less(all, 3 * plain);
         }
+
+        static List<float> Model(BuildingMesh b)
+        {
+            var c = new List<float>(); var p = new double[9]; for (int k = 0; k + 2 < b.N; k += 3)
+            {
+                for (int i = 0; i < 3; i++) { b.World(k + i, out double x, out double y, out double z); p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; } double ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.Sqrt(nx * nx + ny * ny + nz * nz) + 1e-12;
+                for (int i = 0; i < 3; i++) foreach (double v in new[] { p[i * 3], p[i * 3 + 1], p[i * 3 + 2], nx / l, ny / l, nz / l, b.Col[(k + i) * 3], b.Col[(k + i) * 3 + 1], b.Col[(k + i) * 3 + 2] }) c.Add((float)v);
+            }
+            return c;
+        }
+
+        // Step U758: the spots of spotted animals lie on the skin, as many as there were, round and seen from outside; what has none stays without
+        [Test]
+        public void SpotsLieFlatOnTheSkin()
+        {
+            var with = new List<string>(); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            {
+                double soft = Skins.Of(b.Type); if (soft <= 0) continue; var c = Model(b); var into = new List<float>(); var tri = new List<int>(); Curves.Shape(c, S, Rounding.Share(b.Type, true), -1, into, tri, -1, soft); int spots = 0;
+                for (int t = 0; t + 2 < tri.Count; t++)          // a spot begins with a fan about its middle
+                {
+                    if (t % 3 != 0) continue; int m = tri[t]; bool fan = tri[t + 1] == m + 1 && tri[t + 2] == m + 2 && m + 36 < into.Count / S; if (!fan) continue; for (int k = 1; k <= 36 && fan; k++) for (int i = 6; i < 9; i++) if (into[(m + k) * S + i] != into[m * S + i]) fan = false; if (!fan || tri.Count(q => q == m) != 12) continue; spots++; for (int k = m; k <= m + 36; k++) Assert.AreEqual(1, Math.Sqrt(into[k * S + 3] * into[k * S + 3] + into[k * S + 4] * into[k * S + 4] + into[k * S + 5] * into[k * S + 5]), .02, b.Type + ": light");
+                    for (int k = 1; k <= 12; k++) { double inner = Far(into, m + k, into[m * S], into[m * S + 1], into[m * S + 2]), outer = Far(into, m + 24 + k, into[m * S], into[m * S + 1], into[m * S + 2]); Assert.Greater(outer, inner, b.Type); }
+                    double wide = Enumerable.Range(m + 25, 12).Max(k => Far(into, k, into[m * S], into[m * S + 1], into[m * S + 2])), up = Enumerable.Range(m, 37).Max(k => (into[k * S] - into[m * S]) * into[m * S + 3] + (into[k * S + 1] - into[m * S + 1]) * into[m * S + 4] + (into[k * S + 2] - into[m * S + 2]) * (double)into[m * S + 5]); Assert.Less(up, .35 * wide, b.Type + ": flat");
+                    int a = tri[t] * S, d = tri[t + 1] * S, e = tri[t + 2] * S; double ux = into[d] - into[a], uy = into[d + 1] - into[a + 1], uz = into[d + 2] - into[a + 2], vx = into[e] - into[a], vy = into[e + 1] - into[a + 1], vz = into[e + 2] - into[a + 2]; Assert.Greater((uy * vz - uz * vy) * into[a + 3] + (uz * vx - ux * vz) * into[a + 4] + (ux * vy - uy * vx) * into[a + 5], 0, b.Type + ": seen from outside");
+                }
+                if (spots > 0) { with.Add(b.Type + ":" + spots); foreach (float v in into) Assert.IsFalse(float.IsNaN(v), b.Type); foreach (int q in tri) Assert.Less(q, into.Count / S); }
+            }
+            string all = string.Join(" ", with); foreach (string s in new[] { "roe_fawn:14", "jgr_body:16", "leo_body:24", "cht_body:11", "ltr_body:12", "gko_body:4", "chs_grouper:14", "rs_pik_body:14", "srv_body:9" }) Assert.IsTrue((all + " ").Contains(s + " "), s + " of " + all); foreach (string s in new[] { "zbr_head", "cow", "fox", "octopus" }) Assert.IsFalse(all.Contains(s + ":"), s); Assert.LessOrEqual(with.Count, 30, all);
+        }
     }
 }
