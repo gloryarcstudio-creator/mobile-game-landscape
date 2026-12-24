@@ -16,7 +16,8 @@ namespace TerraMir.Core
         static readonly HashSet<string> PADDLES = new HashSet<string> { "beaver", "ltg_body" };
         static readonly HashSet<string> SWIM = new HashSet<string> { "dolphin", "bto_body", "kas_body", "kt_body", "chs_grouper", "tun_body", "tun_bait", "slf_body", "hmr_body", "gsl_seal", "gby_goby", "brc_sardine", "sqd_jack", "wsh_pilot", "wsh_front" };
         // tails and fins that are drawn apart from their animal: they begin at the point 0
-        static readonly Dictionary<string, Kind> APART = new Dictionary<string, Kind> { ["prf_fin"] = Kind.Paddle, ["lnf_tail"] = Kind.Paddle, ["spn_fin"] = Kind.Paddle, ["npl_tail"] = Kind.Paddle, ["trb_tail"] = Kind.Fork, ["hmr_tail"] = Kind.Flipper, ["turtle_leg"] = Kind.Flipper, ["flying_fish_fin"] = Kind.Flipper, ["mns_fin"] = Kind.Flipper };
+        static readonly Dictionary<string, Kind> APART = new Dictionary<string, Kind> { ["prf_fin"] = Kind.Paddle, ["lnf_tail"] = Kind.Paddle, ["spn_fin"] = Kind.Paddle, ["npl_tail"] = Kind.Paddle, ["trb_tail"] = Kind.Fork, ["hmr_tail"] = Kind.Flipper, ["turtle_leg"] = Kind.Flipper, ["flying_fish_fin"] = Kind.Flipper, ["mns_fin"] = Kind.Flipper,
+            ["rooster_wing"] = Kind.Folded, ["turkey_wing"] = Kind.Folded, ["ptb_wing"] = Kind.Folded, ["glh_wing"] = Kind.Folded };      // step U764: wings that hang at the side of their bird, their ends behind
         const double THIN = .42, REAR = .12, SPECK = .1;
         const int ALONG = 6, ACROSS = 8;
 
@@ -92,9 +93,9 @@ namespace TerraMir.Core
             // a flipper at the hind end near the middle (a seal's feet, a whale's two flukes) leads backward as well as outward
             bool fan = kind == Kind.Feathers || kind == Kind.Paddle || kind == Kind.Fork || kind == Kind.Folded, level = Turned(q.Thin, 1) > .6, back = kind == Kind.Flipper && level && q.O[f] < lo[f] + .25 * (hi[f] - lo[f]) && Math.Abs(q.O[e] - mid[e]) < 1.3 * Reach(q, e); int l;
             double Off(int x) => Math.Abs((q.O[0] * q.Half[x][0] + q.O[1] * q.Half[x][1] + q.O[2] * q.Half[x][2]) / q.Size[x]);
-            if (!whole) l = Off(i) >= Off(j) ? i : j; else if (fan) l = Turned(i, f) >= Turned(j, f) ? i : j; else if (back) l = q.Size[i] >= q.Size[j] ? i : j; else { int g = kind == Kind.Flukes || level ? e : 1; l = Turned(i, g) >= Turned(j, g) ? i : j; }
+            bool hangs = kind == Kind.Folded; if (!whole && !hangs) l = Off(i) >= Off(j) ? i : j; else if (fan) l = Turned(i, f) >= Turned(j, f) ? i : j; else if (back) l = q.Size[i] >= q.Size[j] ? i : j; else { int g = kind == Kind.Flukes || level ? e : 1; l = Turned(i, g) >= Turned(j, g) ? i : j; }
             int wi = 3 - q.Thin - l; var L = Unit(q.Half[l]); var W = Unit(q.Half[wi]); var T = Unit(q.Half[q.Thin]); double len = q.Size[l], wide = q.Size[wi], thick = q.Size[q.Thin]; var o = (double[])q.O.Clone();
-            double to = !whole ? L[0] * q.O[0] + L[1] * q.O[1] + L[2] * q.O[2] : fan ? -L[f] : level ? L[e] * (q.O[e] - mid[e]) + (back ? L[f] * rear : 0) : L[1] * (q.O[1] - mid[1]); if (to < 0) Turn(L); if ((fan ? kind == Kind.Fork || kind == Kind.Folded || !whole ? W[1] : W[e] : Math.Abs(W[f]) < .3 ? W[e] : W[f]) < 0) Turn(W); if (T[1] < -.01) Turn(T);
+            double to = !whole && !hangs ? L[0] * q.O[0] + L[1] * q.O[1] + L[2] * q.O[2] : fan ? -L[f] : level ? L[e] * (q.O[e] - mid[e]) + (back ? L[f] * rear : 0) : L[1] * (q.O[1] - mid[1]); if (to < 0) Turn(L); if ((fan ? kind == Kind.Fork || kind == Kind.Folded || !whole ? W[1] : W[e] : Math.Abs(W[f]) < .3 ? W[e] : W[f]) < 0) Turn(W); if (T[1] < -.01) Turn(T);
             if (parts.Count > 1)       // a tail of several boards: from where the first begins to where the last ends
             {
                 double from = -len, till = len; foreach (var z in parts) { double at = 0, h = 0; for (int x = 0; x < 3; x++) at += (z.O[x] - q.O[x]) * L[x]; foreach (var s in z.Half) { double m = 0; for (int x = 0; x < 3; x++) m += s[x] * L[x]; h += Math.Abs(m); } from = Math.Min(from, at - h); till = Math.Max(till, at + h); }

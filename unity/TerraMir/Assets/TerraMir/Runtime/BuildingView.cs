@@ -121,7 +121,7 @@ namespace TerraMir
         static Mesh Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!(Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!(Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
             var w = Made(b.Type, pos, nor, col, tri, gamma); return rest.Count == 0 ? w : Join(ToMesh(Part(b, rest, b.Type + "."), gamma), w, b.Type);
         }
         static Mesh Bloom(string type, bool gamma)      // steps U740, U746, U759 (Core/Blooms, Corals, Fungi): dandelions, corals, mushrooms
@@ -130,6 +130,7 @@ namespace TerraMir
         }
         static Mesh Wing(BuildingMesh b, bool gamma)
         {
+            var spots = new List<int>(); if (Plumage.Is(b.Type) && Plumage.Spots(b.Pos, spots) is List<int> boards) { var w = Wing(Part(b, boards, b.Type), gamma); return w == null ? null : Join(ToMesh(Part(b, spots, b.Type + "."), gamma), w, b.Type); }   // step U764: small balls on a wing stay on it
             var p = new List<double>(b.N * 3); var c = new List<double>(b.N * 3); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return (Flutter.Is(b.Type) ? Flutter.Shape(b.Type, p, c, pos, nor, col, tri) : Plumage.Shape(p, c, pos, nor, col, tri)) ? Made(b.Type, pos, nor, col, tri, gamma) : null;
         }
@@ -167,7 +168,7 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745 and U746
+            if (Soft && Living && most == double.MaxValue && (Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) return wing;   // steps U733, U734, U740, U745, U746 and U764
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
             unskinned = null; if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
             var m = new Mesh { name = "Building " + b.Type };

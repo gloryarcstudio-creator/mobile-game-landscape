@@ -8,8 +8,8 @@ namespace TerraMir.Core
     public static class Plumage
     {
         // wings that are no feathers: insects, bats, a shell
-        static readonly string[] BARE = { "dragonfly", "puddler", "monarch", "chafer", "rs_bfl", "fbt_", "bao_", "scb_", "trm_", "ccd_", "ltg_", "tts_" };
-        const double LEAST = .07, FLAT = .3, BIG = .17;                 // the shortest wing worth it, how thin a board is, from what length the feathers' ends show
+        static readonly string[] BARE = { "dragonfly", "puddler", "monarch", "chafer", "rs_bfl", "fbt_", "bao_", "scb_", "trm_", "ccd_", "ltg_", "tts_", "rooster_", "turkey_", "ptb_", "glh_", "nkt_" };
+        const double LEAST = .017, SMALL = .07, FLAT = .3, BIG = .17;                 // the shortest wing worth it, up to what length it is a small one (step U764: fewer triangles), how thin a board is, from what length the feathers' ends show
         const int LOOKS = 24, FINGERS = 6;
         // birds drawn with their wings on: the thin boards beside the body are the wings
         static readonly string[] WHOLE = { "swallow", "dove", "sky_bird", "cnd_body" };
@@ -32,11 +32,26 @@ namespace TerraMir.Core
         public static bool Shape(IReadOnlyList<double> p, IReadOnlyList<double> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             int n = p.Count / 9; if (n == 0) return false; var lo = new[] { 1e9, 1e9, 1e9 }; var hi = new[] { -1e9, -1e9, -1e9 }; for (int k = 0; k < p.Count; k++) { lo[k % 3] = Math.Min(lo[k % 3], p[k]); hi[k % 3] = Math.Max(hi[k % 3], p[k]); }
-            double sx = hi[0] - lo[0], sy = hi[1] - lo[1], sz = hi[2] - lo[2]; int a = sx >= sz ? 0 : 2; double len = Math.Max(sx, sz), wide = Math.Min(sx, sz); if (wide < 1e-6 || len < wide * 1.15 || sy > wide * FLAT && sy > len * .12) return false;
+            double sx = hi[0] - lo[0], sy = hi[1] - lo[1], sz = hi[2] - lo[2]; if (sz < FLAT * sy && sx > sy) return Upright(p, c, pos, nor, col, tri); int a = sx >= sz ? 0 : 2; double len = Math.Max(sx, sz), wide = Math.Min(sx, sz); if (wide < 1e-6 || len < wide * 1.1 || sy > wide * FLAT && sy > len * .12) return false;
             bool both = lo[a] < -.3 * len && hi[a] > .3 * len; if ((both ? len / 2 : len) < LEAST) return false;
             if (both) { if (!Side(p, c, a, 1, Root(p, a, 1), hi[a], pos, nor, col, tri) || !Side(p, c, a, -1, Root(p, a, -1), -lo[a], pos, nor, col, tri)) return false; }
             else { int s = Math.Abs(hi[a]) >= Math.Abs(lo[a]) ? 1 : -1; double from = s > 0 ? lo[a] : -hi[a], to = s > 0 ? hi[a] : -lo[a]; if (!Side(p, c, a, s, from, to, pos, nor, col, tri)) return false; }
             return true;
+        }
+
+        // step U764: the corners of the boards of a wing that has small balls on it (spots: theirs), null: it has none
+        public static List<int> Spots(float[] p, List<int> spots)
+        {
+            var boards = new List<int>(); double[] o = new double[3], a = new double[3], b = new double[3], c = new double[3]; int n = p.Length / 3, k = 0; while (k + 2 < n) { bool box = Rounding.Box(p, k, o, a, b, c); for (int i = box ? Rounding.CORNERS : 3; i > 0; i--) (box ? boards : spots).Add(k++); }
+            if (spots.Count == 0 || boards.Count == 0) return null; double Far(List<int> l, int from, int till) { double far = 0; for (int g = 0; g < 3; g++) { double lo = 1e9, hi = -1e9; for (int i = from; i < till; i++) { double v = p[l[i] * 3 + g]; lo = Math.Min(lo, v); hi = Math.Max(hi, v); } far = Math.Max(far, hi - lo); } return far; }
+            double all = Far(boards, 0, boards.Count); for (int t = 0; t < spots.Count; t += 60) if (Far(spots, t, Math.Min(spots.Count, t + 60)) > .25 * all) return null; return boards;     // a ball has twenty triangles
+        }
+
+        // step U764: a wing that is modelled upright (its front edge above): laid down, shaped, set up again
+        static bool Upright(IReadOnlyList<double> p, IReadOnlyList<double> c, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var q = new double[p.Count]; for (int k = 0; k + 2 < q.Length; k += 3) { q[k] = p[k]; q[k + 1] = p[k + 2]; q[k + 2] = p[k + 1]; } int from = pos.Count, first = tri.Count; if (!Shape(q, c, pos, nor, col, tri)) return false;
+            for (int k = from; k + 2 < pos.Count; k += 3) { (pos[k + 1], pos[k + 2]) = (pos[k + 2], pos[k + 1]); (nor[k + 1], nor[k + 2]) = (nor[k + 2], nor[k + 1]); } for (int t = first; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]); return true;
         }
 
         // where the boards of one side begin: in the middle, or beside the body
@@ -62,7 +77,7 @@ namespace TerraMir.Core
             for (int k = LOOKS; k > 0; k--) if (lead[k] - trail[k] < fullest * .3) { double mid = (lead[k] + trail[k]) / 2; int q = k; while (q > 0 && lead[q] - trail[q] < fullest * .3) q--; double half = (lead[q] - trail[q]) / 2; lead[k] = mid + half * .6; trail[k] = mid - half * .6; } else break;   // a slanted board ends in a corner
             Smooth(lead); Smooth(trail);
 
-            bool big = len >= BIG; int along = big ? 5 + FINGERS * 2 : 8, across = big ? 4 : 3, first = pos.Count / 3; double[] ts = new double[along + 1];
+            bool big = len >= BIG; int along = big ? 5 + FINGERS * 2 : len < SMALL ? 5 : 8, across = big ? 4 : len < SMALL ? 2 : 3, first = pos.Count / 3; double[] ts = new double[along + 1];
             for (int k = 0; k <= along; k++) ts[k] = big ? k <= 5 ? .42 * k / 5.0 : .42 + .58 * (k - 5) / (FINGERS * 2.0) : k / (double)along;
             var P = new double[2, along + 1, across + 1, 3]; double thick = 0;
             for (int k = 0; k <= along; k++)
@@ -71,7 +86,7 @@ namespace TerraMir.Core
                 double front = l - chord * .55 * (1 - round) - chord * .10 * Math.Pow(1 - Math.Min(1, t / .25), 2), back = b - chord * .42 * Math.Sin(Math.PI * Math.Min(1, t * .85 + .12)) * (1 - tip * tip) + chord * .34 * (1 - round);
                 if (big && k > 5 && k < along && (k - 5) % 2 == 1) back += chord * (.10 + .12 * tip);      // between two feathers
                 if (back > front - chord * .04) { double mid = (front + back) / 2; front = mid + chord * .02; back = mid - chord * .02; }
-                thick = Math.Max(chord * .10, .003) * (1 - .6 * t);
+                thick = Math.Max(chord * .10, Math.Min(.003, len * .043)) * (1 - .6 * t);
                 for (int q = 0; q <= across; q++)
                 {
                     double v = q / (double)across, z = front + (back - front) * v, seen = Math.Max(.02, Math.Min(.98, v)), fromBoard = l + (b - l) * seen, x = s * (from + len * Math.Max(.004, Math.Min(.996, t))), high = Height(p, a, f, x, fromBoard, out _, out _), hump = Math.Sin(Math.PI * Math.Pow(v, .7)) * thick;

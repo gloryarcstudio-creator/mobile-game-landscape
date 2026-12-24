@@ -52,7 +52,7 @@ namespace TerraMir.Tests
         [Test]
         public void AFoldedWingAndAShortOneStayAsTheyAre()
         {
-            Board(p, c, -.008, .008, -.07, 0, -.06, .06, .5); Assert.IsFalse(Shape()); Clean(); Board(p, c, 0, .05, -.002, .002, -.01, .01, .5); Assert.IsFalse(Shape());
+            Board(p, c, -.008, .008, -.07, 0, -.06, .06, .5); Assert.IsFalse(Shape()); Clean(); Board(p, c, 0, .014, -.0006, .0006, -.003, .003, .5); Assert.IsFalse(Shape());       // (since step U764 a wing of .05 is shaped too: LeafletsTests)
         }
 
         [Test]
