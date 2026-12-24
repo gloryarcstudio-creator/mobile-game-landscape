@@ -67,11 +67,16 @@ namespace TerraMir
             if (headland != null && View.Land.ArtRevision >= 455)   // step U752: palms with feathered fronds, here and in the gardens
             {
                 if (kinds.TryGetValue("sand", out var palm)) { Destroy(palm.Mesh); if (palm.LowMesh != null) Destroy(palm.LowMesh); palm.Mesh = Palm(1, false, gamma); palm.LowMesh = Palm(1, true, gamma); palm.Mat = foliage; }
+                foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
             }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
         }
 
+        static Mesh Fir(string kind, bool far, bool gamma)
+        {
+            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Firs.Make(kind, far, pos, nor, col, tri); return BuildingView.Made(kind + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
+        }
         static Mesh Palm(int seed, bool far, bool gamma)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Palms.Make(seed, far, pos, nor, col, tri); return BuildingView.Made("palm" + seed + (far ? "__lod" : ""), pos, nor, col, tri, gamma);
