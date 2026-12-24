@@ -28,10 +28,17 @@ namespace TerraMir
 
         public void Add(Mesh mesh, in Matrix4x4 m)
         {
-            if (n >= MOST) return; if (frame != Time.frameCount) { frame = Time.frameCount; var cam = Camera.main; if (cam == null) return; turn = cam.transform.rotation; up = turn * Vector3.up; on = turn * Vector3.forward; }
+            if (n >= MOST) return; Aim(); if (Camera.main == null) return;
             var b = mesh.bounds; float x = ((Vector3)m.GetColumn(0)).magnitude, y = ((Vector3)m.GetColumn(1)).magnitude, z = ((Vector3)m.GetColumn(2)).magnitude, wide = Mathf.Max(b.size.x * x, b.size.z * z) * WIDER, high = b.size.y * y * HIGHER; if (high < .01f || wide < .005f) return;
             var foot = m.MultiplyPoint3x4(new Vector3(b.center.x, b.min.y, b.center.z)); int own = (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19) + n % 3; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, Mathf.Max(high, wide * .8f), 1 + own));
         }
+
+        // step U794: a fire that has no mesh of its own, such as the one on the fort's great tower: its foot, how wide and how high it is
+        public void Burn(Vector3 foot, float wide, float high)
+        {
+            if (n >= MOST || high < .01f) return; Aim(); if (Camera.main == null) return; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, high, 1 + (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19)));
+        }
+        void Aim() { if (frame == Time.frameCount) return; var cam = Camera.main; if (cam == null) return; frame = Time.frameCount; turn = cam.transform.rotation; up = turn * Vector3.up; on = turn * Vector3.forward; }
 
         void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Ripples != null) Draws.Ripples.Draw(); if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); }
         void OnDestroy() { if (Draws.Flames == this) Draws.Flames = null; }

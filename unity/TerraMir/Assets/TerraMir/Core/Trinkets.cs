@@ -185,7 +185,7 @@ namespace TerraMir.Core
 
         // step U781: hay thrown up round a pole: broad below, combed down by the rake, a tuft where the pole comes out; before it were three balls
         static readonly double[] HAY = { .74, .50, .11 }, OLD = { .50, .31, .055 };
-        static void Haystack(Sculpt m)
+        internal static void Haystack(Sculpt m)
         {
             double[] R = { .285, .312, .318, .300, .262, .212, .158, .104, .056, .022 }, Y = { -.01, .045, .12, .20, .285, .37, .445, .51, .565, .61 }; const int S = 34; int from = m.Count, first = m.Tri.Count;
             double Wide(int u, int k) => R[u] * (1 + .035 * Math.Sin(2 * Math.PI * k / S * 3 + 1.3) + .06 * (Sculpt.Dice(k % S, u + 3) - .5));

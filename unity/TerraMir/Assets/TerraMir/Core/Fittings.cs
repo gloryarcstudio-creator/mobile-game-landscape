@@ -20,7 +20,7 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
@@ -38,6 +38,7 @@ namespace TerraMir.Core
             new Banner { Type = "bld_tower", X = .012, Y = 3.08, Z = 0, Long = .34, High = .19, Bands = new[] { C(.90, .42, .05), C(.90, .82, .64), C(.90, .42, .05) } },
             new Banner { Type = "bld_explorer", X = .62, Y = 1.36, Z = -.5, Long = .42, High = .24, Bands = new[] { C(.72, .12, .06), C(.72, .12, .06) } },
             new Banner { Type = "bld_shipyard", X = 1.27, Y = 2.2, Z = -1.15, Long = .42, High = .24, Bands = new[] { C(.04, .19, .58), C(.90, .82, .64), C(.04, .19, .58) } },
+            new Banner { Type = "fort", X = .218, Y = 2.82, Z = -.75, Long = .42, High = .22, Bands = new[] { C(.62, .05, .04), C(.90, .62, .06), C(.62, .05, .04) } },
         };
 
         // what comes in the place of this part; false: it stays (and may have got something beside it)
@@ -55,6 +56,8 @@ namespace TerraMir.Core
                     return q.Faces == 12 && q.Half(0) < .021 && Math.Abs(q.Half(1) - .23) < .01 && q.Mid(0) > .5;       // the three upright legs
                 case "tower": if (q.Faces == 12 && At(0, 1.1, .62)) { Ladder(m); return true; } if (q.Faces == 12 && At(.16, 3.08, 0)) { Flag(m, FLAGS[0]); return true; } return false;
                 case "shipyard": if (q.Faces != 12 || !At(1.45, 2.2, -1.15)) return false; if (q.Half(1) > .1) Flag(m, FLAGS[2]); return true;
+                case "fort": if (q.Faces == 12 && At(.38, 2.82, -.75)) { if (q.Half(1) > .05) Flag(m, FLAGS[3]); return true; } return Garrison.Instead(m, q);      // step U794
+                case "mill": if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
                 case "weaver":                                                                              // step U780 (Core/Wares)
                     if (q.Faces == 32) { Wares.Yarn(m, q); return true; }

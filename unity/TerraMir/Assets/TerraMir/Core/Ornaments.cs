@@ -96,7 +96,7 @@ namespace TerraMir.Core
         }
 
         // a log between two points: its bark, and on both ends the rings of its years
-        static void Log(Sculpt m, double[] a, double[] b, double r, double seed)
+        internal static void Log(Sculpt m, double[] a, double[] b, double r, double seed)
         {
             const int S = 11; var d = Sculpt.Unit(Sculpt.Less(b, a)); var side = Sculpt.Unit(Rounding.Cross(d, Math.Abs(d[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var up = Rounding.Cross(side, d); double[] Way(double w) => C(side[0] * Math.Cos(w) + up[0] * Math.Sin(w), side[1] * Math.Cos(w) + up[1] * Math.Sin(w), side[2] * Math.Cos(w) + up[2] * Math.Sin(w));
             double Wide(int k) => r * (.93 + .12 * Sculpt.Dice(k % S, seed)); int from = m.Count; for (int e = 0; e < 2; e++) for (int k = 0; k < S; k++) { var g = Way(2 * Math.PI * k / S); var o = e == 0 ? a : b; m.Corner(C(o[0] + g[0] * Wide(k), o[1] + g[1] * Wide(k), o[2] + g[2] * Wide(k)), g, BARK, .8 + .45 * Sculpt.Dice(k, seed + 3)); }

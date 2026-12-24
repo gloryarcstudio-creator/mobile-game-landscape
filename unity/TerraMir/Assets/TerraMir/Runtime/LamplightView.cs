@@ -10,7 +10,7 @@ namespace TerraMir
     {
         public LandView View; public static bool On { get; private set; }
         static readonly int MapId = Shader.PropertyToID("_LampMap"), RoomId = Shader.PropertyToID("_LampRoom"), HandId = Shader.PropertyToID("_LampHand"), HandFarId = Shader.PropertyToID("_LampHandFar");
-        const float OFTEN = .15f;
+        const float OFTEN = .15f; readonly List<Vector3> fires = new List<Vector3>();
         Lamplight light; Texture2D map; float wait; bool lit; readonly List<(long, Lamplight.Source)> want = new List<(long, Lamplight.Source)>(); readonly List<double[]> huts = new List<double[]>(); readonly List<(double x, double y, double z, double far, double power)> more = new List<(double x, double y, double z, double far, double power)>(); HeadlandGarden garden;
 
         void OnDisable() { On = false; Shader.SetGlobalVector(RoomId, Vector4.zero); }
@@ -20,7 +20,7 @@ namespace TerraMir
 
         void Gather()
         {
-            want.Clear(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
+            want.Clear(); fires.Clear(); var land = View.Land; int lifted = View.Decor != null ? View.Decor.Lifted : -1;
             foreach (var l in Evening.Lamps(land, lifted)) Add(1, (long)l[4], l[0], l[1], l[2], 2.7, 1.05 * (View.LampLighter != null ? View.LampLighter.Glow((int)l[4]) : 1));
             var eve = EveningView.Lights; if (eve != null)
             {
@@ -34,6 +34,10 @@ namespace TerraMir
             }
             foreach (var b in View.Sites.List)
             {
+                if (b.T == "fort" && b.Done && !b.Ruin && !View.Lands.Hidden(land.Idx(b.I, b.J)))      // step U794: the fire on its great tower (Core/Garrison)
+                {
+                    var o = Evening.Origin(land, b.I, b.J); double x = o[0] + Garrison.FIRE[0], y = o[1] + Garrison.FIRE[1], z = o[2] + Garrison.FIRE[2]; Add(9, land.Idx(b.I, b.J), x, y + .3, z, 3.6, 1); fires.Add(LandView.ToWorld(x, y, z));
+                }
                 if (!b.Done || b.Ruin || View.Lands.Hidden(land.Idx(b.I, b.J)) || !Festivities.Glows(b.T, out double high, out double far, out double power)) continue;
                 var at = Evening.Origin(land, b.I, b.J); Add(6, land.Idx(b.I, b.J), at[0], at[1] + high, at[2], far, power);
             }
@@ -64,6 +68,7 @@ namespace TerraMir
                 light = new Lamplight(View.Land.W, View.Land.H); map = new Texture2D(light.W, light.H, TextureFormat.RGBA32, false, true) { name = "Lamplight", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; Shader.SetGlobalTexture(MapId, map); wait = 0;
             }
             On = true; if ((wait -= Time.deltaTime) <= 0) { Gather(); if (light.Follow(want, OFTEN - wait, !lit)) { map.LoadRawTextureData(light.Map); map.Apply(false); } wait = OFTEN; lit = true; }
+            float seen = Mathf.Min(1, (float)eve * 1.6f); if (Draws.Flames != null) foreach (var foot in fires) Draws.Flames.Burn(foot, .40f * seen, .46f * seen);
             Hand(); Shader.SetGlobalVector(RoomId, new Vector4(1f / View.Land.W, 1f / View.Land.H, (float)(Mathf.Min(1, (float)eve * 1.25f) * Evening.Flicker(Time.time)), 0));
         }
     }

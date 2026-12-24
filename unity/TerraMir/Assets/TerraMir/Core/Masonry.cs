@@ -21,7 +21,7 @@ namespace TerraMir.Core
         // p: the corners of the model, three to a triangle; paint: their colours as painted (sRGB); null: there is no such wall
         public static Masonry Of(string type, float[] p, float[] paint)
         {
-            if (!Is(type)) return null; var r = new Masonry(); foreach (var q in Sculpt.Split(p, paint)) if (Courtyard.Paved(type)) { if (Courtyard.Slab(q)) r.Yard(paint, q); } else if (q.Faces >= 32) r.Part(p, paint, q); return r.Gone.Count > 0 ? r : null;
+            if (!Is(type)) return null; var r = new Masonry(); foreach (var q in Sculpt.Split(p, paint)) if (Courtyard.Paved(type)) { if (Courtyard.Slab(q)) r.Yard(paint, q); } else { if (q.Faces >= 30) r.Roof(p, paint, q); if (q.Faces >= 32) r.Part(p, paint, q); } return r.Gone.Count > 0 ? r : null;
         }
 
         void Part(float[] p, float[] paint, Sculpt.Part q)
@@ -71,6 +71,44 @@ namespace TerraMir.Core
             {
                 double[] a = Courtyard.Edge(k), b = Courtyard.Edge(k + 1); double dx = b[0] - a[0], dz = b[1] - a[1], l = Math.Sqrt(dx * dx + dz * dz); Add(Cladding.FLAGS, Top(0, 0), Top(b[0], b[1]), Top(a[0], a[1]));
                 double[] Low(double[] p, double y, double u) => new[] { p[0] + p[2] * (y < 0 ? .05 : 0), y, p[1] + p[3] * (y < 0 ? .05 : 0), 8 + u / size, 8 + y / size, p[2], 0, p[3] }; double y1 = side.Y, y0 = -Courtyard.DEEP; Add(Cladding.STONE, Low(a, y0, way), Low(a, y1, way), Low(b, y1, way + l)); Add(Cladding.STONE, Low(a, y0, way), Low(b, y1, way + l), Low(b, y0, way + l)); way += l;
+            }
+        }
+        // step U794: a round roof that comes to a point. It had ten flat sides, on each of which the rows of tiles began anew; now the rows run round it, and it curves a little outward at the eaves.
+        static readonly double[] ROWS = { .090, .222, .367, .506, .637, .789, .952 };      // where on the picture of the tiles a row begins, from below
+        const double SAG = .055, EAVE = .034;
+        void Roof(float[] p, float[] paint, Sculpt.Part q)
+        {
+            double cx = q.Mid(0), cz = q.Mid(2), top = q.Hi[1]; double Far(int k) { double x = p[k * 3] - cx, z = p[k * 3 + 2] - cz; return Math.Sqrt(x * x + z * z); } bool Tip(int k) => Far(k) < .02 && top - p[k * 3 + 1] < .01;
+            double foot = 0, wide = 0; int sides = 0, first = -1; var c = new double[9]; var uv = new double[6];
+            for (int t = 0; t + 2 < q.At.Count; t += 3)
+            {
+                int o = Tip(q.At[t]) ? 0 : Tip(q.At[t + 1]) ? 1 : Tip(q.At[t + 2]) ? 2 : -1; if (o < 0) continue; int a = q.At[t + (o + 1) % 3], b = q.At[t + (o + 2) % 3]; double r = Far(a), y = p[a * 3 + 1]; if (r < LEAST || Math.Abs(r - Far(b)) > SAME || Math.Abs(y - p[b * 3 + 1]) > SAME || top - y < .1) continue;
+                for (int k = 0; k < 3; k++) for (int i = 0; i < 3; i++) c[k * 3 + i] = p[q.At[t + k] * 3 + i]; int f = q.At[t]; if (Cladding.Face(c, paint[f * 3], paint[f * 3 + 1], paint[f * 3 + 2], uv) != Cladding.TILES) continue; if (sides++ == 0) { foot = y; wide = r; first = f / 3; } else if (Math.Abs(r - wide) > SAME || Math.Abs(y - foot) > SAME) return;
+            }
+            if (sides < 8 || sides > 16 || sides < 10 && wide > .5) return;      // the pavilion has eight corners on purpose: a post stands under each
+            // its flat sides and its floor go
+            bool Its(int k) { double r = Far(k), y = p[k * 3 + 1]; return Tip(k) || Math.Abs(y - foot) < SAME && (r < .02 || Math.Abs(r - wide) < SAME); }
+            var gone = new List<int>(); for (int t = 0; t + 2 < q.At.Count; t += 3) if (Its(q.At[t]) && Its(q.At[t + 1]) && Its(q.At[t + 2])) { gone.Add(q.At[t] / 3); Gone.Add(q.At[t] / 3); } int turns = 0;
+            void Add(int what, params double[][] at)      // place (how far out, how high, which way), place on the picture, light (outward, up)
+            {
+                var g = Normal(new[] { at[0][0] * Math.Cos(at[0][2]), at[0][1], at[0][0] * Math.Sin(at[0][2]), at[1][0] * Math.Cos(at[1][2]), at[1][1], at[1][0] * Math.Sin(at[1][2]), at[2][0] * Math.Cos(at[2][2]), at[2][1], at[2][0] * Math.Sin(at[2][2]) }); double seen = 0; foreach (var e in at) seen += g[0] * e[5] * Math.Cos(e[2]) + g[1] * e[6] + g[2] * e[5] * Math.Sin(e[2]); if (seen < 0) (at[1], at[2]) = (at[2], at[1]);
+                foreach (var e in at) { Pos.Add(cx + e[0] * Math.Cos(e[2])); Pos.Add(e[1]); Pos.Add(cz + e[0] * Math.Sin(e[2])); Uv.Add(e[3]); Uv.Add(e[4]); Nor.Add(e[5] * Math.Cos(e[2])); Nor.Add(e[6]); Nor.Add(e[5] * Math.Sin(e[2])); } From.Add(gone[turns++ % gone.Count]); What.Add(what);
+            }
+            double high = top - foot, size = Cladding.STUFF[Cladding.TILES].Size, slope = Math.Sqrt(high * high + wide * wide); double Rim(double t) => wide * (1 - t - SAG * 4 * t * (1 - t)); double Lean(double t) => -wide * (1 + SAG * 4 * (1 - 2 * t));
+            double[] Side(double t, double w, double u, double v) { double d = Lean(t), l = Math.Sqrt(d * d + high * high); return new[] { t >= 1 ? 0 : Rim(t), foot + high * t, w, u, v, high / l, -d / l }; }
+            int rows = Math.Max(3, (int)Math.Round(slope / size * ROWS.Length)); double Row(int k) => k / ROWS.Length + ROWS[k % ROWS.Length]; double all = Row(rows) - Row(0);
+            for (int k = 0; k < rows; k++)
+            {
+                double t0 = (Row(k) - Row(0)) / all, t1 = k + 1 == rows ? 1 : (Row(k + 1) - Row(0)) / all, v0 = 8 + k + Row(k), v1 = 8 + k + Row(k + 1), times = Math.Max(1, Math.Round(2 * Math.PI * Rim((t0 + t1) / 2) / size)), own = k * .37;
+                for (int s = 0; s < AROUND; s++)
+                {
+                    double w0 = 2 * Math.PI * s / AROUND, w1 = 2 * Math.PI * (s + 1) / AROUND, u0 = 8 + own - times * s / AROUND, u1 = 8 + own - times * (s + 1) / AROUND; Add(Cladding.TILES, Side(t0, w0, u0, v0), Side(t0, w1, u1, v0), Side(t1, w0, u0, v1)); if (t1 < 1) Add(Cladding.TILES, Side(t0, w1, u1, v0), Side(t1, w1, u1, v1), Side(t1, w0, u0, v1));
+                }
+            }
+            for (int s = 0; s < AROUND; s++)      // the eaves and the ceiling
+            {
+                double w0 = 2 * Math.PI * s / AROUND, w1 = 2 * Math.PI * (s + 1) / AROUND, inner = wide - .012; double[] E(double r, double y, double w, double o, double up) => new[] { r, y, w, 0, 0, o, up }; double l = Math.Sqrt(EAVE * EAVE + .012 * .012), a = EAVE / l, b = -.012 / l;
+                Add(Cladding.NONE, E(wide, foot, w0, a, b), E(wide, foot, w1, a, b), E(inner, foot - EAVE, w0, a, b)); Add(Cladding.NONE, E(wide, foot, w1, a, b), E(inner, foot - EAVE, w1, a, b), E(inner, foot - EAVE, w0, a, b)); Add(Cladding.NONE, E(0, foot - EAVE, w0, 0, -1), E(inner, foot - EAVE, w0, 0, -1), E(inner, foot - EAVE, w1, 0, -1));
             }
         }
         static int Cuts(Ring e) => (AROUND + e.At.Count - 1) / e.At.Count;
