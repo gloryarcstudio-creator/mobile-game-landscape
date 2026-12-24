@@ -52,6 +52,7 @@ namespace TerraMir.Tests
         [TestCase("spn_urchin")] [TestCase("cpl_canopy")] [TestCase("scb_ball")] [TestCase("akl_body")] [TestCase("akl_tail")] [TestCase("mrn_head")] [TestCase("mrn_jaw")] [TestCase("mrn_neck")] [TestCase("krt_head")] [TestCase("krt_body")] [TestCase("krt_tentacle")] [TestCase("krt_fin")]
         [TestCase("sqd_body")] [TestCase("lng_body")] [TestCase("apl_body")] [TestCase("apl_wing")] [TestCase("gby_shrimp")] [TestCase("rkb_body")] [TestCase("rkb_eye")] [TestCase("rkb_club")] [TestCase("spn_body")] [TestCase("spn_tail")] [TestCase("spn_fin")] [TestCase("nkt_male")]
         [TestCase("nkt_female")] [TestCase("cpl_body")] [TestCase("cpl_head")] [TestCase("trb_body")] [TestCase("trb_tail")] [TestCase("grasshopper")] [TestCase("scb_body")] [TestCase("trd_mantle")]
+        [TestCase("swallow")]
         public void EachIsWholeAndAsLargeAsBefore(string type)
         {
             var was = Was(type); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, t)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(t.Count / 3, 6000, type); 

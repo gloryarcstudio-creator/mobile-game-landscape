@@ -119,12 +119,12 @@ namespace TerraMir
         {
             int n = d.n;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tw = new List<Vector4>(n);
-            bool hasNor = d.nor != null && d.nor.Length == n * 3, hasCol = d.col != null && d.col.Length == n * 3, hasTwig = d.twig != null && d.twig.Length == n * 3;
+            bool hasNor = d.nor != null && d.nor.Length == n * 3, hasCol = d.col != null && d.col.Length == n * 3, hasTwig = d.twig != null && d.twig.Length == n * 3, hasOwn = d.own != null && d.own.Length == n;
             for (int k = 0; k < n; k++)
             {
                 v[k] = new Vector3(d.pos[k * 3], d.pos[k * 3 + 1], -d.pos[k * 3 + 2]);
                 if (hasNor) nr[k] = new Vector3(d.nor[k * 3], d.nor[k * 3 + 1], -d.nor[k * 3 + 2]);
-                var c = hasCol ? new Color(d.col[k * 3], d.col[k * 3 + 1], d.col[k * 3 + 2], 1) : Color.white;
+                var c = hasCol ? new Color(d.col[k * 3], d.col[k * 3 + 1], d.col[k * 3 + 2], hasOwn ? 1 - d.own[k] : 1) : Color.white;
                 col[k] = gamma ? c.gamma : c;
                 tw.Add(hasTwig ? new Vector4(d.twig[k * 3], d.twig[k * 3 + 1], d.twig[k * 3 + 2], 0) : Vector4.zero);
             }

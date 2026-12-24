@@ -1,0 +1,176 @@
+// Step U819: the residents and the children drawn anew, for the animals round them had become finer than they were. The same measures as in step U690 (every hat, pack and tool of the scenes still fits): clothes cut from
+// one surface, the body's (Dressed: belts, hems and blouses are painted on it; aprons, vests and shawls are pieces of it that lie a little higher: Piece), sleeves with a cuff, hands with fingers, boots with a sole, a
+// face with a chin, ears, eyes that can shut, and hair in locks. A corner has a fourth number, Own: 0 takes the person's colour (cloth, skin, hair), 1 keeps the colour it has (Shaders/Person).
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public static partial class Herds
+    {
+        internal sealed class Suit
+        {
+            public readonly Sculpt M = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>()); readonly List<double> own = new List<double>();
+            // what was drawn since the last mark takes the person's colour (0) or keeps its own (1)
+            public int Marked => own.Count;
+            public void Mark(double o) { while (own.Count < M.Count) own.Add(o); }
+            public int Corner(double[] p, double[] n, double[] c) { int k = M.Corner(p, n, c); own.Add(c.Length > 3 ? c[3] : 0); return k; }
+            public MeshData Done(string name) { Mark(0); float[] F(List<double> a) { var o = new float[a.Count]; for (int k = 0; k < o.Length; k++) o[k] = (float)a[k]; return o; } return new MeshData { name = name, n = M.Count, pos = F(M.Pos), nor = F(M.Nor), col = F(M.Col), own = F(own), idx = M.Tri.ToArray() }; }
+        }
+        static double[] Own(double[] c, double o = 1) => new[] { c[0], c[1], c[2], o };
+        static double[] Dyed(double k) => new[] { k, k, k, 0 };
+
+        // how wide the body is at a height: rows of height, half the width; smooth between them
+        static double Girth(double[,] rows, double y)
+        {
+            int n = rows.GetLength(0), k = 0; while (k < n - 2 && y > rows[k + 1, 0]) k++; double h = rows[k + 1, 0] - rows[k, 0], t = Math.Max(0, Math.Min(1, (y - rows[k, 0]) / h)); double Way(int i) => i <= 0 || i >= n - 1 ? (rows[Math.Min(n - 1, i + 1), 1] - rows[Math.Max(0, i - 1), 1]) / (rows[Math.Min(n - 1, i + 1), 0] - rows[Math.Max(0, i - 1), 0]) : (rows[i + 1, 1] - rows[i - 1, 1]) / (rows[i + 1, 0] - rows[i - 1, 0]);
+            double a = rows[k, 1], b = rows[k + 1, 1], u = t * t * (3 - 2 * t), p = t * (1 - t) * (1 - t), q = t * t * (t - 1); return a + (b - a) * u + h * (Way(k) * p + Way(k + 1) * q);
+        }
+        // a round body: the point at a height, a: the way round from the front, off: so much higher than the skin
+        sealed class Cut
+        {
+            public double[,] Rows; public double Deep = .87, Pleat, PleatFrom, PleatTo; public int Pleats = 1;
+            double Wide(double y, double a) => Girth(Rows, y) * (1 + (Pleat > 0 ? Pleat * Math.Cos(Pleats * a) * Ease(PleatFrom, PleatTo, y) : 0));
+            public double[] At(double y, double a, double off = 0) { double r = Wide(y, a) + off; return C(r * Math.Sin(a), y, (Wide(y, a) * Deep + off) * Math.Cos(a)); }
+            public double[] Out(double y, double a) { var g = Sculpt.Unit(Rounding.Cross(Sculpt.Less(At(y, a + .04), At(y, a - .04)), Sculpt.Less(At(y + .003, a), At(y - .003, a)))); return g[0] * Math.Sin(a) + g[2] * Math.Cos(a) < 0 ? C(-g[0], -g[1], -g[2]) : g; }
+        }
+        // the whole body in rings at these heights; off(y): a belt lies a little higher; paint(y, a): colour and Own
+        static void Dressed(Suit s, Cut b, double[] at, int around, Func<double, double> off, Func<double, double, double[]> paint)
+        {
+            int from = s.M.Count; foreach (double y in at) for (int k = 0; k < around; k++) { double a = 2 * Math.PI * k / around; s.Corner(b.At(y, a, off(y)), b.Out(y, a), paint(y, a)); } for (int j = 0; j < at.Length - 1; j++) for (int k = 0; k < around; k++) { int e = from + j * around + k, f = from + j * around + (k + 1) % around; s.M.Face(e, f, e + around); s.M.Face(f, f + around, e + around); }
+            int low = s.M.Count; for (int k = 0; k < around; k++) { double a = 2 * Math.PI * k / around; var p = b.At(at[0], a); s.Corner(C(p[0] * .5, p[1] + .006, p[2] * .5), C(0, -1, 0), Dyed(.35)); } for (int k = 0; k < around; k++) { int e = from + k, f = from + (k + 1) % around; s.M.Face(low + k, low + (k + 1) % around, e); s.M.Face(low + (k + 1) % around, f, e); }
+        }
+        // a piece of cloth on that body between two angles, from low(a) to high(a); its rim goes down to the skin
+        static void Piece(Suit s, Cut b, double a0, double a1, Func<double, double> low, Func<double, double> high, double off, int na, int ny, Func<double, double, double[]> paint)
+        {
+            int from = s.M.Count; for (int i = -1; i <= na + 1; i++) for (int j = -1; j <= ny + 1; j++) { double u = Math.Max(0, Math.Min(1, (double)i / na)), t = Math.Max(0, Math.Min(1, (double)j / ny)), a = a0 + (a1 - a0) * u, y = low(a) + (high(a) - low(a)) * t; bool rim = i < 0 || j < 0 || i > na || j > ny; var c = paint(u, t); s.Corner(b.At(y, a, rim ? 0 : off), b.Out(y, a), rim ? new[] { c[0] * .7, c[1] * .7, c[2] * .7, c[3] } : c); }
+            int w = ny + 3; for (int i = 0; i < na + 2; i++) for (int j = 0; j < ny + 2; j++) { int e = from + i * w + j; s.M.Face(e, e + 1, e + w); s.M.Face(e + 1, e + w + 1, e + w); }
+        }
+
+        static readonly double[] CREAM = { .86, .80, .66 }, POPPY = { .56, .050, .030 }, HIDE = { .135, .065, .028 }, CLASP = { .74, .50, .13 }, DENIM = { .061, .098, .195 }, SKYWEAR = { .42, .60, .74 }, SAFFRON = { .80, .43, .060 }, VEST = { .115, .062, .036 }, INKY = { .040, .024, .016 };
+
+        static readonly double[,] SHIRT = { { .078, .0760 }, { .092, .0820 }, { .112, .0810 }, { .140, .0770 }, { .170, .0785 }, { .215, .0790 }, { .245, .0755 }, { .268, .0680 }, { .286, .0555 }, { .300, .0400 }, { .318, .0290 } };
+        static readonly double[,] GOWN = { { .038, .0945 }, { .052, .0980 }, { .080, .0950 }, { .115, .0860 }, { .145, .0755 }, { .170, .0690 }, { .195, .0715 }, { .225, .0755 }, { .250, .0725 }, { .268, .0660 }, { .286, .0540 }, { .300, .0395 }, { .318, .0290 } };
+
+        // the bodies: 0 an embroidered shirt with a sash, 1 a vest, 2 braces, 3 a neckerchief; 4 an apron, 5 a shawl, 6 a sarafan over a blouse, 7 an apron with a bib
+        internal const int GARBS = 8, SARAFAN = 6, BRACES = 2;
+        internal static MeshData Garb(int kind)
+        {
+            var s = new Suit(); var m = s.M;
+            if (kind < 4)
+            {
+                var b = new Cut { Rows = SHIRT, Pleat = .022, Pleats = 10, PleatFrom = .135, PleatTo = .085 }; var belt = kind == 0 ? POPPY : HIDE; bool Belt(double y) => y > .1305 && y < .1495;
+                Dressed(s, b, new[] { .078, .0855, .0860, .0965, .0970, .1130, .1300, .1310, .1400, .1490, .1500, .1700, .1950, .2200, .2420, .2600, .2740, .2860, .2960, .3060, .3180 }, 20, y => Belt(y) ? .0034 : 0, (y, a) => Belt(y) ? Own(belt) : kind == 0 && y > .0857 && y < .0967 ? Own(Math.Round(a * 20 / (2 * Math.PI)) % 2 == 0 ? POPPY : CREAM) : kind == BRACES && y < .131 ? Own(Lit(DENIM, y < .08 ? .6 : 1)) : Dyed(y < .08 ? .55 : y > .1495 && y < .16 ? .86 : 1 - .10 * Math.Pow(Math.Sin(a * 5), 2) * Ease(.20, .10, y)));
+                m.Stick(Ringlet(b, .3040, .0035, 14), Even(15, .0052), C(1, 1, 1), t => .82, 6); s.Mark(0); if (kind == 0) { Piece(s, b, .10, .40, a => .196, a => .300, .0022, 4, 13, (u, t) => { int i = (int)Math.Round(u * 4), j = (int)Math.Round(t * 13); return Own(i == 0 || i == 4 ? POPPY : (i + j) % 4 == 0 || (i - j + 16) % 4 == 0 ? POPPY : CREAM); }); foreach (double y in new[] { .222, .252, .280 }) { var p = b.At(y, .25, .0040); Ball(m, p[0], p[1], p[2], .0036, .0036, .0030, CLASP); } foreach (int k in new[] { 0, 1 }) { var p = b.At(.139, -.52 - .16 * k, .0060); m.Stick(new[] { p, C(p[0] - .002, .112, p[2] + .003), C(p[0] - .004 - .004 * k, .086 + .010 * k, p[2] + .004) }, new[] { .0050, .0042, .0052 }, POPPY, t => 1 - .15 * t, 5); } Ball(m, b.At(.140, -.58, .0050)[0], .1400, b.At(.140, -.58, .0050)[2], .0085, .0075, .0065, Lit(POPPY, .85)); }
+                else { var p = b.At(.140, 0, .0040); foreach (double dx in new[] { -.0085, .0085 }) m.Stick(new[] { C(dx, .1325, p[2] + .0005), C(dx, .1475, p[2] + .0005) }, new[] { .0018, .0018 }, CLASP, t => 1, 5); foreach (double dy in new[] { -.0075, .0075 }) m.Stick(new[] { C(-.0085, .1400 + dy, p[2] + .0005), C(.0085, .1400 + dy, p[2] + .0005) }, new[] { .0018, .0018 }, CLASP, t => 1, 5); m.Stick(new[] { C(-.0085, .1400, p[2] + .0010), C(.0040, .1400, p[2] + .0020) }, new[] { .0012, .0010 }, CLASP, t => 1, 4); }
+                s.Mark(1);
+                if (kind == 1) { Piece(s, b, .30, 2 * Math.PI - .30, a => .118, a => .296 - .055 * Math.Pow(Math.Max(0, Math.Cos(a)), 3), .0062, 24, 7, (u, t) => Own(u < .02 || u > .98 || t < .06 ? Lit(VEST, 1.9) : VEST)); foreach (double y in new[] { .165, .195, .225 }) { var p = b.At(y, .42, .0070); Ball(m, p[0], p[1], p[2], .0042, .0042, .0030, CLASP); } Piece(s, b, -.95, -.55, a => .176, a => .206, .0085, 3, 2, (u, t) => Own(Lit(VEST, t > .8 ? 1.9 : 1.35))); foreach (double y in new[] { .235, .262 }) { var p = b.At(y, 0, .0015); Ball(m, p[0], p[1], p[2], .0030, .0030, .0022, CREAM); } }
+                if (kind == BRACES) { foreach (int q in new[] { -1, 1 }) { var at = new List<double[]>(); for (int k = 0; k <= 6; k++) at.Add(b.At(.148 + .138 * k / 6, q * (.60 - .06 * k / 6), .0020)); for (int k = 1; k <= 7; k++) at.Add(b.At(.286 - .138 * k / 7, Math.PI - q * (.62 - 1.0 * k / 7), .0020)); m.Stick(at, Even(at.Count, .0058), HIDE, t => 1, 5); foreach (double y in new[] { .156 }) { var p = b.At(y, q * .60, .0080); Ball(m, p[0], p[1], p[2], .0050, .0050, .0030, CLASP); } } foreach (double y in new[] { .175, .210, .245 }) { var p = b.At(y, 0, .0015); Ball(m, p[0], p[1], p[2], .0030, .0030, .0022, CREAM); } s.Mark(1); }
+                if (kind == 3) { Piece(s, b, -Math.PI, Math.PI, a => .286 - .046 * Math.Pow(Math.Max(0, Math.Cos(a)), 4), a => .313, .0065, 26, 4, (u, t) => Own((int)Math.Round(u * 26) % 3 == 1 && (int)Math.Round(t * 4) % 2 == 1 ? CREAM : POPPY)); var p = b.At(.262, 0, .0060); Ball(m, 0, .2880, .0480, .0090, .0085, .0080, Lit(POPPY, .8)); foreach (int q in new[] { -1, 1 }) m.Stick(new[] { C(0, .2860, .0500), C(.0130 * q, .2720, .0590), C(.0200 * q, .2520, .0650) }, new[] { .0050, .0072, .0030 }, POPPY, t => 1, 6); Piece(s, b, .40, .85, a => .196, a => .232, .0030, 3, 3, (u, t) => Dyed(t > .9 ? .62 : .80)); }
+                return s.Done("figure_garb" + kind);
+            }
+            var g = new Cut { Rows = GOWN, Deep = .89, Pleat = .045, Pleats = 13, PleatFrom = .160, PleatTo = .055 }; bool sash = kind == 4 || kind == 7; var tie = kind == 4 ? CREAM : SKYWEAR; bool Waist(double y) => y > .1625 && y < .1755; var top = kind == SARAFAN ? CREAM : null;
+            Dressed(s, g, new[] { .0380, .0450, .0520, .0525, .0630, .0635, .0880, .1150, .1400, .1620, .1630, .1690, .1750, .1760, .2000, .2300, .2310, .2520, .2700, .2850, .2970, .3180 }, 26, y => Waist(y) ? .0026 : 0, (y, a) => Waist(y) ? sash ? Own(tie) : kind == SARAFAN ? Own(SAFFRON) : Dyed(.55) : top != null && y > .2305 ? Own(Lit(top, y > .300 ? .8 : 1)) : y > .0523 && y < .0632 ? kind == SARAFAN ? Own(SAFFRON) : kind == 5 ? Own(CREAM) : Dyed(.62) : Dyed(y < .040 ? .5 : (y > .300 ? .75 : 1) * (1 - .16 * (.5 - .5 * Math.Cos(13 * a)) * Ease(.160, .07, y))));
+            s.Mark(0); m.Stick(Ringlet(g, .3040, .0030, 14), Even(15, .0048), CREAM, t => 1, 6); s.Mark(1);
+            if (sash) { double far = .1755; foreach (int q in new[] { -1, 1 }) { m.Stick(new[] { C(0, .1690, -.0660), C(.0150 * q, .1800, -.0730), C(.0270 * q, .1720, -.0740), C(.0160 * q, .1630, -.0720), C(0, .1690, -.0670) }, new[] { .0035, .0055, .0060, .0055, .0035 }, tie, t => 1 - .15 * t, 5); m.Stick(new[] { C(0, .1690, -.0670), C(.0090 * q, .1400, -.0800), C(.0140 * q, far - .066, -.0880) }, new[] { .0040, .0050, .0060 }, tie, t => 1 - .1 * t, 5); } s.Mark(1); }
+            if (kind == 4) { Piece(s, g, -1.0, 1.0, a => .060 + .012 * a * a, a => .168, .0050, 14, 8, (u, t) => Own(t > .09 && t < .16 || t > .24 && t < .26 ? POPPY : t > .16 && t < .30 && (int)Math.Round(u * 14) % 2 == 0 ? POPPY : CREAM)); foreach (double y in new[] { .195, .225, .255 }) { var p = g.At(y, 0, .0012); Ball(m, p[0], p[1], p[2], .0030, .0030, .0022, CREAM); } s.Mark(1); }
+            if (kind == 7) { Piece(s, g, -.98, .98, a => .062 + .010 * a * a, a => .168, .0050, 12, 6, (u, t) => Own(t < .02 || u < .02 || u > .98 ? Lit(SKYWEAR, .72) : SKYWEAR)); Piece(s, g, -.46, .46, a => .170, a => .256, .0046, 6, 5, (u, t) => Own(t > .95 ? CREAM : SKYWEAR)); Piece(s, g, -.36, .36, a => .098 + .010 * a * a, a => .134, .0095, 5, 3, (u, t) => Own(t > .9 ? CREAM : Lit(SKYWEAR, .86))); foreach (int q in new[] { -1, 1 }) { var at = new List<double[]>(); for (int k = 0; k <= 4; k++) at.Add(g.At(.252 + .040 * k / 4, q * (.40 + .10 * k / 4), .0022)); for (int k = 1; k <= 6; k++) at.Add(g.At(.292 - .120 * k / 6, Math.PI - q * (.58 - .95 * k / 6), .0022)); m.Stick(at, Even(at.Count, .0050), SKYWEAR, t => 1, 5); } s.Mark(1); }
+            if (kind == SARAFAN) { Piece(s, g, -.105, .105, a => .064, a => .229, .0030, 2, 10, (u, t) => Own(u < .1 || u > .9 ? SAFFRON : POPPY)); for (int k = 0; k < 6; k++) { var p = g.At(.078 + .028 * k, 0, .0048); Ball(m, p[0], p[1], p[2], .0034, .0034, .0026, CLASP); } foreach (int q in new[] { -1, 1 }) { var at = new List<double[]>(); for (int k = 0; k <= 5; k++) at.Add(g.At(.228 + .058 * k / 5, q * (.50 + .08 * k / 5), .0022)); for (int k = 1; k <= 5; k++) at.Add(g.At(.286 - .058 * k / 5, Math.PI - q * (.58 - .10 * k / 5), .0022)); s.Mark(1); m.Stick(at, Even(at.Count, .0072), C(1, 1, 1), t => .85, 5); s.Mark(0); } }
+            if (kind == 5)
+            {
+                double Low(double a) => .236 - .072 * Math.Pow(Math.Max(0, -Math.Cos(a)), 2) - .020 * Math.Pow(Math.Max(0, Math.Cos(a)), 6); Piece(s, g, -Math.PI, Math.PI, Low, a => .309, .0088, 28, 6, (u, t) => { int i = (int)Math.Round(u * 28), j = (int)Math.Round(t * 6); return Own(t < .10 ? SAFFRON : (i + 2 * j) % 5 == 0 ? SAFFRON : (i + 2 * j) % 5 == 2 && j % 2 == 0 ? CREAM : POPPY); });
+                for (int k = 0; k < 24; k++) { double a = -Math.PI + 2 * Math.PI * (k + .5) / 24, y = Low(a); var p = g.At(y + .002, a, .0080); var q = g.At(y - .014, a, .0090); m.Stick(new[] { p, q }, new[] { .0022, .0012 }, SAFFRON, t => 1, 3); } Ball(m, 0, .2520, .0760, .0100, .0085, .0060, CLASP); s.Mark(1);
+            }
+            return s.Done("figure_garb" + kind);
+        }
+        // a ring of points round the body, closed; and as many equal widths
+        static List<double[]> Ringlet(Cut b, double y, double off, int n) { var o = new List<double[]>(); for (int k = 0; k <= n; k++) o.Add(b.At(y, 2 * Math.PI * k / n, off)); return o; }
+        static double[] Even(int n, double w) { var o = new double[n]; for (int k = 0; k < n; k++) o[k] = w; return o; }
+
+        // it hangs from the hip, which is its own origin; the toe forward. The boot keeps its colour
+        internal static MeshData Trouser()
+        {
+            var s = new Suit(); var b = new Cut { Deep = 1, Rows = new[,] { { -.066, .0225 }, { -.050, .0255 }, { -.030, .0250 }, { .000, .0285 }, { .020, .0200 } } }; Dressed(s, b, new[] { -.066, -.056, -.044, -.028, -.012, .004, .020 }, 9, y => y < -.05 ? .0012 : 0, (y, a) => Dyed(y < -.06 ? .62 : y < -.05 ? .80 : 1 - .10 * Math.Pow(Math.Sin(a * 2 + y * 90), 2)));
+            double[] boot = C(.120, .055, .026), sole = C(.045, .026, .017); s.M.Stick(new[] { C(0, -.0560, -.001), C(0, -.0720, .000), C(0, -.0840, .001) }, new[] { .0215, .0205, .0190 }, boot, t => 1.1 - .2 * t, 9); int from = s.M.Count; const int A = 12, U = 6; for (int u = 0; u <= U; u++) for (int k = 0; k < A; k++) { double p = Math.PI * .5 * u / U, w = 2 * Math.PI * k / A, z = Math.Cos(w), x = Math.Sin(w), r = Math.Cos(p); s.M.Corner(C((.0205 + .0035 * Math.Max(0, z)) * x * r, -.0915 + (.0240 - .0070 * z) * Math.Sin(p), .0120 + .0390 * z * r - .0040 * Math.Sin(p)), C(x, .3 + Math.Sin(p) * 1.4, z), Lit(boot, .9 + .4 * Math.Sin(p))); } for (int u = 0; u < U; u++) for (int k = 0; k < A; k++) { int e = from + u * A + k, f = from + u * A + (k + 1) % A; s.M.Face(e, f, e + A); s.M.Face(f, f + A, e + A); }
+            int low = s.M.Count; foreach (double y in new[] { -.0915, -.0970 }) for (int k = 0; k < A; k++) { double w = 2 * Math.PI * k / A, z = Math.Cos(w), x = Math.Sin(w); s.M.Corner(C((.0222 + .0035 * Math.Max(0, z)) * x, y, .0120 + .0410 * z), C(x, y < -.095 ? -.6 : .3, z), sole); } for (int k = 0; k < A; k++) { int e = low + k, f = low + (k + 1) % A; s.M.Face(e, f, e + A); s.M.Face(f, f + A, e + A); } int mid = s.M.Corner(C(0, -.0970, .0120), C(0, -1, 0), sole); for (int k = 0; k < A; k++) s.M.Face(mid, low + A + k, low + A + (k + 1) % A); s.Mark(1); return s.Done("figure_leg");
+        }
+        // it hangs from the shoulder: a sleeve with a cuff
+        internal static MeshData Sleeve()
+        {
+            var s = new Suit(); var b = new Cut { Deep = 1, Rows = new[,] { { -.0980, .0170 }, { -.0900, .0228 }, { -.0780, .0210 }, { -.0500, .0222 }, { -.0200, .0238 }, { .0020, .0240 }, { .0160, .0165 }, { .0225, .0040 } } }; Dressed(s, b, new[] { -.0980, -.0960, -.0865, -.0860, -.0720, -.0520, -.0320, -.0120, .0040, .0150, .0225 }, 10, y => y < -.0862 && y > -.097 ? .0022 : 0, (y, a) => Dyed(y < -.0862 ? .70 : 1 - .10 * Math.Pow(Math.Sin(a + y * 70), 2))); return s.Done("figure_arm");
+        }
+        // the palm to the body, the thumb forward
+        internal static MeshData Palm()
+        {
+            var s = new Suit(); var m = s.M; double[] skin = C(1, 1, 1), low = C(.90, .80, .76); Orb(m, C(0, -.1040, .0005), .0100, .0135, .0142, y => skin, 9, 6); for (int k = 0; k < 4; k++) { double z = -.0098 + .0064 * k; m.Stick(new[] { C(0, -.1090, z), C(.0004, -.1190, z * 1.02), C(-.0010, -.1265 + .0014 * Math.Abs(k - 1.6), z * .98) }, new[] { .0044, .0041, .0033 }, k % 2 == 0 ? skin : low, t => 1, 4); } m.Stick(new[] { C(0, -.0985, .0100), C(-.0010, -.1070, .0180), C(-.0020, -.1160, .0195) }, new[] { .0056, .0050, .0036 }, skin, t => 1, 5); return s.Done("figure_hand");
+        }
+
+        const double FACE_Y = .38, CROWN = .0815;
+        static double[] Skull(double[] d) { double chin = Ease(0, 1, -d[1]), front = Math.Max(0, d[2]); return C(.0750 * d[0] * (1 - .17 * chin * chin + .015 * front), FACE_Y + .0750 * d[1], (.0720 + .0015 * front) * d[2] * (1 - .06 * chin) + .0060 * chin * front); }
+        // the point of the face before (x, y), so much out of it
+        static double[] Visage(double x, double y, double off) { double dx = x / .075, dy = (y - FACE_Y) / .075, dz = Math.Sqrt(Math.Max(.02, 1 - dx * dx - dy * dy)); var p = Skull(C(dx, dy, dz)); var g = Sculpt.Unit(C(dx, dy, dz)); return C(x + g[0] * off, y + g[1] * off, p[2] + g[2] * off); }
+        internal static MeshData Visage(bool shut)
+        {
+            var s = new Suit(); var m = s.M; const int A = 20, U = 12; int from = m.Count; for (int u = 0; u <= U; u++) for (int k = 0; k < A; k++) { double p = Math.PI * u / U, w = 2 * Math.PI * k / A; var d = C(Math.Sin(p) * Math.Sin(w), Math.Cos(p), Math.Sin(p) * Math.Cos(w)); var o = Skull(d); double q = Math.Abs(o[0]) - .0430, r = o[1] - .3580, blush = o[2] > 0 ? Math.Exp(-(q * q + r * r) / .00022) : 0; m.Corner(o, C(d[0], d[1] - .12 * Math.Max(0, -d[1]), d[2]), C(1, 1 - .24 * blush, 1 - .30 * blush)); } for (int u = 0; u < U; u++) for (int k = 0; k < A; k++) { int e = from + u * A + k, f = from + u * A + (k + 1) % A; m.Face(e, f, e + A); m.Face(f, f + A, e + A); }
+            foreach (int q in new[] { -1, 1 }) { Orb(m, C(.0745 * q, .3760, -.0020), .0085, .0165, .0125, y => C(1, .90, .86), 8, 5); Orb(m, C(.0800 * q, .3765, .0020), .0042, .0100, .0070, y => C(.84, .60, .52), 6, 4); } Orb(m, C(0, .3680, .0745), .0095, .0085, .0100, y => C(1, .84, .78), 9, 5); m.Stick(new[] { Visage(-.0090, .3375, -.0010), Visage(0, .3362, -.0006), Visage(.0090, .3375, -.0010) }, new[] { .0010, .0032, .0010 }, C(1, .72, .66), t => 1, 6); s.Mark(0);
+            foreach (int q in new[] { -1, 1 })
+                if (shut) { m.Stick(new[] { Visage(.0150 * q, .3835, .0008), Visage(.0210 * q, .3805, .0014), Visage(.0290 * q, .3802, .0014), Visage(.0370 * q, .3835, .0006) }, new[] { .0010, .0019, .0021, .0010 }, INKY, t => 1, 5); s.Mark(1); }
+                else { var o = Visage(.0262 * q, .3850, -.0012); Orb(m, o, .0125, .0140, .0062, y => C(.93, .92, .88), 11, 5); var p = Visage(.0255 * q, .3842, .0020); Orb(m, p, .0092, .0115, .0044, y => y > .2 ? INKY : C(.120, .060, .026), 10, 5); Orb(m, C(p[0], p[1], p[2] + .0016), .0052, .0068, .0034, y => C(.012, .009, .008), 8, 4); Dab(m, C(p[0] + .0030, p[1] + .0045, p[2] + .0052), C(.10, .15, 1), .0030, C(1, 1, 1)); m.Stick(new[] { Visage(.0135 * q, .3895, .0010), Visage(.0200 * q, .3975, .0028), Visage(.0300 * q, .3985, .0028), Visage(.0395 * q, .3915, .0004) }, new[] { .0010, .0020, .0022, .0010 }, INKY, t => 1, 4); s.Mark(1); }
+            m.Stick(new[] { Visage(-.0200, .3525, .0002), Visage(-.0110, .3478, .0012), Visage(0, .3462, .0014), Visage(.0110, .3478, .0012), Visage(.0200, .3525, .0002) }, new[] { .0009, .0021, .0026, .0021, .0009 }, C(.34, .065, .045), t => 1, 5); s.Mark(1); return s.Done(shut ? "figure_asleep" : "figure_head");
+        }
+
+        // hair in locks over the skull: from its edge (low(a): how far from the crown it reaches, a from the brow round) up to the crown or the bald patch; hang: below the ears it falls straight
+        static void Mane(Suit s, Func<double, double> low, double bald, bool hang, int locks, int each, int rows, double swirl, double depth, Func<double, double, double[]> paint = null)
+        {
+            int around = locks * each, from = s.M.Count; double[] P(double th, double a, double lift) { double r = CROWN * lift, y = Math.Cos(th) * r, q = Math.Sin(th) * r; if (hang && th > Math.PI / 2) { y = -CROWN * (th - Math.PI / 2); q = r * (1 - .10 * (th - Math.PI / 2)); } return C(q * Math.Sin(a), FACE_Y + .004 + y, q * Math.Cos(a) - .004); }
+            for (int j = 0; j <= rows + 1; j++) for (int k = 0; k < around; k++)
+                {
+                    double a = 2 * Math.PI * k / around, v = (double)k / each % 1, bump = 1 - Math.Pow(Math.Abs(2 * v - 1), 1.6), edge = low(a) + (depth > 0 ? .15 : 0) * (bump - .55), t = Math.Max(0, (double)(j - 1) / rows), th = edge + (Math.Min(bald, edge) - edge) * t, fall = Ease(0, .55, th); double lift = j == 0 ? .90 : (bald > 0 && j == rows + 1 ? .92 : .985 + depth * (bump - .5) * fall + (j == 1 ? -.02 : 0)), turn = a + swirl * Math.Max(0, 1.2 - th) * .5;
+                    var p = P(th, turn, lift); var u = Sculpt.Less(P(th - .05, turn, lift), P(th + .05, turn, lift)); double slope = depth * 2.4 * Math.Sign(1 - 2 * v) * Math.Pow(Math.Abs(2 * v - 1), .8) * fall * locks / 9.0; var side = C(Math.Cos(turn), 0, -Math.Sin(turn)); var g = Sculpt.Unit(Rounding.Cross(side, u)); if (g[0] * p[0] + g[1] * (p[1] - FACE_Y + (hang && th > 1.5 ? 1 : 0)) + g[2] * p[2] < 0 && !(hang && th > 1.5) || hang && th > 1.5 && g[0] * Math.Sin(turn) + g[2] * Math.Cos(turn) < 0) g = C(-g[0], -g[1], -g[2]);
+                    g = Sculpt.Unit(C(g[0] - side[0] * slope, g[1], g[2] - side[2] * slope)); if (j == 0) g = Sculpt.Unit(Plus(g, Sculpt.Unit(u), -.9)); s.Corner(p, g, paint != null ? paint(t, a) : Dyed((j == 0 ? .5 : .66 + .34 * bump) * (.86 + .14 * Sculpt.Dice(k / each, 1961))));
+                }
+            for (int j = 0; j <= rows; j++) for (int k = 0; k < around; k++) { int e = from + j * around + k, f = from + j * around + (k + 1) % around; s.M.Face(e, f, e + around); s.M.Face(f, f + around, e + around); }
+        }
+        // a flat lock of hair through these points: a stick that is wider than thick would twist, so it is three of them side by side
+        static void Lock3(Sculpt m, double[][] at, double wide, double[] side, double shade) { for (int k = -1; k <= 1; k++) { var p = new double[at.Length][]; var w = new double[at.Length]; for (int i = 0; i < at.Length; i++) { double t = (double)i / (at.Length - 1); p[i] = Plus(at[i], side, wide * .55 * k * (1 - .75 * t)); w[i] = wide * (k == 0 ? .52 : .42) * (1 - .82 * t * t); } m.Stick(p, w, C(shade, shade, shade), t => (k == 0 ? 1 : .82) * (.85 + .15 * t), 4); } }
+        static void Brows(Suit s, double[] own) { foreach (int q in new[] { -1, 1 }) s.M.Stick(new[] { Visage(.0125 * q, .4055, .0012), Visage(.0225 * q, .4095, .0026), Visage(.0330 * q, .4090, .0026), Visage(.0410 * q, .4040, .0010) }, new[] { .0022, .0034, .0032, .0012 }, own ?? C(.72, .72, .72), t => 1, 5); s.Mark(own == null ? 0 : 1); }
+        static void Whiskered(Suit s, double down)
+        {
+            var m = s.M; Orb(m, C(0, .3375 - down * .35, .0360), .0500, .0220 + down * .5, .0370, y => C(.78, .78, .78), 11, 5); for (int k = -3; k <= 3; k++) { double a = k * .38, len = down * (1.15 - .10 * Math.Abs(k)) + .012; var o = C(.0470 * Math.Sin(a), .3400 + .0035 * Math.Abs(k), .0360 + .0360 * Math.Cos(a)); Lock3(m, new[] { o, C(o[0] * 1.05, o[1] - len * .55, o[2] + .0040), C(o[0] * .80, o[1] - len * 1.15, o[2] - .0040) }, .0155, C(Math.Cos(a), 0, -Math.Sin(a)), k % 2 == 0 ? 1 : .88); }
+            foreach (int q in new[] { -1, 1 }) Lock3(m, new[] { C(.0020 * q, .3580, .0790), C(.0140 * q, .3575, .0785), C(.0270 * q, .3520, .0700), C(.0340 * q, .3480, .0620) }, .0080, C(0, 1, 0), 1); s.Mark(0);
+        }
+        // 0 short, 1 short with a beard, 2 a bald crown with a beard, 3 long, 4 a bun, 5 plaits, 6 a kerchief tied under the chin
+        internal static MeshData Locks(int kind)
+        {
+            var s = new Suit(); var m = s.M; double Edge(double a, double front, double back, double from, double to) => front + (back - front) * TerraMath.SStep(from, to, (1 - Math.Cos(a)) / 2);
+            switch (kind)
+            {
+                case FigureShape.BALD: Mane(s, a => Edge(a, .62, 2.02, .24, .50), 1.08, false, 17, 3, 3, 0, .05); Whiskered(s, .050); Brows(s, null); break;
+                case FigureShape.LONG: Mane(s, a => Edge(a, .80, 2.95, .32, .56), 0, true, 17, 3, 8, .30, .05); Fringe(s, .0800); Brows(s, null); break;
+                case FigureShape.BUN:
+                    Mane(s, a => Edge(a, .80, 2.02, .27, .54), 0, false, 17, 3, 6, 0, .04); Orb(m, C(0, .4330, -.0600), .0290, .0270, .0270, y => C(.70, .70, .70), 10, 7); var coil = new List<double[]>(); var fat = new List<double>(); for (int k = 0; k <= 30; k++) { double t = k / 30.0, a = 2 * Math.PI * 2.4 * t, r = .0260 * Math.Cos(1.35 * t); coil.Add(C(r * Math.Cos(a), .4330 + .0240 * Math.Sin(1.35 * t) - .004, -.0610 + r * Math.Sin(a))); fat.Add(.0088 * (1 - .35 * t)); } m.Stick(coil, fat, C(1, 1, 1), t => .84 + .16 * Math.Pow(Math.Sin(t * 40), 2), 6); s.Mark(0); Brows(s, null); break;
+                case FigureShape.PLAITS:
+                    Mane(s, a => Edge(a, .80, 2.02, .27, .54), 0, false, 17, 3, 5, 0, .04); foreach (int q in new[] { -1, 1 }) { for (int k = 0; k < 5; k++) { double t = k / 4.0, x = .0790 + .0090 * Math.Sin(t * 2), y = .3510 - .0162 * k, z = -.0240 + .0240 * t; foreach (int h in new[] { -1, 1 }) Orb(m, C((x + .0052 * h * (k % 2 * 2 - 1)) * q, y - (h > 0 ? .0060 : 0), z + .0040 * h), .0124 - .0009 * k, .0132, .0118 - .0009 * k, v => Lit(C(1, 1, 1), h > 0 ? .98 : .78), 6, 4); } s.Mark(0); var e = C(.0860 * q, .2700, .0010); Orb(m, e, .0080, .0045, .0080, v => POPPY, 8, 4); foreach (int h in new[] { -1, 1 }) Orb(m, C(e[0] + .0050 * h * q, e[1] + .0020, e[2] + .0100 * h), .0040, .0062, .0085, v => POPPY, 7, 5); s.Mark(1); m.Stick(new[] { C(e[0], e[1] - .002, e[2]), C(e[0] + .001 * q, e[1] - .0130, e[2] + .001), C(e[0], e[1] - .0230, e[2] + .002) }, new[] { .0062, .0068, .0016 }, C(.88, .88, .88), t => 1, 6); s.Mark(0); } Fringe(s, .0800); Brows(s, null); break;
+                case FigureShape.KERCHIEF:
+                    Mane(s, a => Edge(a, .74, 2.62, .15, .34), 0, false, 17, 3, 8, 0, 0, (t, a) => Dyed(t < .02 ? .62 : 1 - .12 * Math.Pow(Math.Sin(a * 8), 2))); s.Mark(0); for (int k = 0; k < 34; k++) { double y = 1 - 1.62 * (k + .5) / 34, a = k * 2.39996, r = Math.Sqrt(1 - y * y); var d = C(r * Math.Sin(a), y, r * Math.Cos(a)); if (Math.Acos(y) > Edge(a, .74, 2.62, .15, .34) - .22) continue; Dab(m, C(d[0] * (CROWN + .0004), FACE_Y + .004 + d[1] * (CROWN + .0004), d[2] * (CROWN + .0004) - .004), d, .0062, CREAM); } s.Mark(1);
+                    Orb(m, C(0, .3130, .0500), .0110, .0095, .0090, y => C(.85, .85, .85), 9, 6); foreach (int q in new[] { -1, 1 }) { m.Stick(new[] { C(.0030 * q, .3110, .0540), C(.0130 * q, .2990, .0660), C(.0240 * q, .2800, .0730) }, new[] { .0055, .0085, .0040 }, C(.95, .95, .95), t => 1, 6); m.Stick(new[] { Visage(.0600 * q, .3530, .0030), Visage(.0420 * q, .3260, .0030), C(.0060 * q, .3110, .0520) }, new[] { .0060, .0085, .0060 }, C(.92, .92, .92), t => 1, 6); } s.Mark(0);
+                    foreach (int q in new[] { -1, 1 }) Lock3(m, new[] { Visage(.0020 * q, .4420, .0030), Visage(.0190 * q, .4350, .0040), Visage(.0400 * q, .4200, .0030) }, .0095, C(0, 1, 0), 1); Repaint(s, C(.110, .052, .024)); Brows(s, C(.110, .052, .024)); break;
+                default: Mane(s, a => Edge(a, .80 + .10 * Math.Sin(a), 1.97, .27, .54), 0, false, 17, 3, 5, .55, .06); Fringe(s, .0800); if (kind == FigureShape.BEARD) Whiskered(s, .034); Brows(s, null); break;
+            }
+            return s.Done("figure_hair" + kind);
+        }
+        // the corners drawn since the last mark keep this colour, darker where they were darker
+        static void Repaint(Suit s, double[] c) { int to = s.M.Count, from = s.Marked; for (int k = from; k < to; k++) { double w = s.M.Col[k * 3]; for (int i = 0; i < 3; i++) s.M.Col[k * 3 + i] = c[i] * w; } s.Mark(1); }
+        // a round dab of colour on a skin
+        static void Dab(Sculpt m, double[] p, double[] g, double r, double[] c) { var a = Sculpt.Unit(Rounding.Cross(g, Math.Abs(g[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var b = Rounding.Cross(g, a); int mid = m.Corner(Plus(p, g, r * .10), g, c); for (int k = 0; k < 8; k++) { double w = Math.PI * k / 4; m.Corner(Plus(Plus(p, a, r * Math.Cos(w)), b, r * Math.Sin(w)), g, c); } for (int k = 0; k < 8; k++) m.Face(mid, mid + 1 + k, mid + 1 + (k + 1) % 8); }
+
+        // the swallows, always over the village and near to who looks: sickle wings of single feathers, a rusty throat, two long streamers
+        static void VillageSwallow(Sculpt m)
+        {
+            double[] blue = C(.020, .036, .110), gloss = C(.034, .066, .175), cream = C(.86, .78, .66), rust = C(.36, .060, .018), ink = C(.020, .022, .034); Songbird(m, new Bird { Y = 0, W = .0225, H = .0205, Back = -.054, Front = .052, HeadY = .0045, HeadZ = .0560, HeadR = .0148, Top = blue, Under = cream, Breast = cream, Crown = blue, Cheek = blue, Throat = rust, Tail = ink, Bill = BLIND, BillLong = .0075, BillThick = .0034, Folded = false, Mark = (u, w, c) => { double s = Math.Sin(w); return s > .02 ? (Sculpt.Dice(Math.Round(u * 5), Math.Round(w * 5)) > .55 ? gloss : blue) : u > 3.6 && u < 4.2 ? blue : c; }, Face = (u, w, c) => Math.Sin(w) < .05 && u > 1.2 ? rust : u > 3.1 && Math.Sin(w) > .2 ? rust : Sculpt.Dice(Math.Round(u * 4), Math.Round(w * 5)) > .6 ? gloss : c });
+            Outspread(m, C(.0120, .0090, .0080), .1450, .0620, 13, .0050, (t, u) => t < .5 && u < .3 ? gloss : u > .5 ? ink : blue, .05); foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 4; k++) { double t = k / 3.0, l = .034 + .043 * t * t; Quill(m, new[] { C(.0035 * s * (1 + t), .0040 - .0005 * k, -.0480), C((.0060 + .0065 * t) * s, .0030 - .0005 * k, -.0480 - .5 * l), C((.0075 + .0175 * t) * s, .0020 - .0005 * k, -.0480 - l) }, C(1, 0, 0), .0072 - .0030 * t, u => k < 3 && u > .62 && u < .80 ? cream : ink, .4); }
+        }
+        // locks that fall over the brow, parted at one side
+        static void Fringe(Suit s, double r) { var m = s.M; for (int k = 0; k < 5; k++) { double x0 = -.0260 + .0060 * k, x1 = -.0440 + .0215 * k, top = .4470; Lock3(m, new[] { Visage(x0, top, .0060), Visage(.5 * (x0 + x1), .4390 - .0010 * Math.Abs(k - 2), .0100), Visage(x1, .4235 - .0035 * Math.Abs(k - 2), .0070) }, .0125, Sculpt.Unit(C(1, .25 * (k - 2), 0)), k % 2 == 0 ? 1 : .88); } s.Mark(0); }
+    }
+}

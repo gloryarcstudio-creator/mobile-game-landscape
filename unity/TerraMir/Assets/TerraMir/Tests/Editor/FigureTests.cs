@@ -11,17 +11,17 @@ namespace TerraMir.Tests
     {
         static IEnumerable<MeshData> Shapes()
         {
-            yield return FigureShape.Shirt(); yield return FigureShape.Dress(); yield return FigureShape.Leg(); yield return FigureShape.Arm(); yield return FigureShape.Hand(); yield return FigureShape.Head();
+            for (int k = 0; k < FigureShape.BODIES; k++) yield return FigureShape.Body(k); yield return FigureShape.Leg(); yield return FigureShape.Arm(); yield return FigureShape.Hand(); yield return FigureShape.Head(); yield return FigureShape.Head(true);
             for (int k = 0; k < FigureShape.HAIRS; k++) yield return FigureShape.Hair(k);
         }
 
         [Test]
         public void ShapesAreWholeAndLookOutward()
         {
-            Assert.AreEqual(6 + FigureShape.HAIRS, Shapes().Select(d => d.name).Distinct().Count());
+            Assert.AreEqual(5 + FigureShape.BODIES + FigureShape.HAIRS, Shapes().Select(d => d.name).Distinct().Count());
             foreach (var d in Shapes())
             {
-                Assert.AreEqual(d.n * 3, d.pos.Length); Assert.AreEqual(d.n * 3, d.nor.Length); Assert.AreEqual(d.n * 3, d.col.Length); Assert.AreEqual(0, d.idx.Length % 3); Assert.Less(d.n, 700, d.name); Assert.That(d.idx, Is.All.InRange(0, d.n - 1));
+                Assert.AreEqual(d.n * 3, d.pos.Length); Assert.AreEqual(d.n * 3, d.nor.Length); Assert.AreEqual(d.n * 3, d.col.Length); Assert.AreEqual(0, d.idx.Length % 3); Assert.Less(d.n, 1700, d.name); Assert.AreEqual(d.n, d.own.Length); Assert.That(d.idx, Is.All.InRange(0, d.n - 1));
                 Assert.That(d.pos.Concat(d.col), Is.All.InRange(-.5f, 1.3f), d.name); int with = 0, against = 0;
                 for (int k = 0; k < d.n; k++) Assert.AreEqual(1, d.nor[k * 3] * d.nor[k * 3] + d.nor[k * 3 + 1] * d.nor[k * 3 + 1] + d.nor[k * 3 + 2] * d.nor[k * 3 + 2], 1e-4, d.name);
                 double[] P(int i) => new double[] { d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2] };
@@ -41,9 +41,9 @@ namespace TerraMir.Tests
         public void TheyAreAsBigAsThePagesFigures()
         {
             double Top(MeshData d) => Enumerable.Range(0, d.n).Max(k => d.pos[k * 3 + 1]); double Side(MeshData d) => Enumerable.Range(0, d.n).Max(k => Math.Abs(d.pos[k * 3])); double Low(MeshData d) => Enumerable.Range(0, d.n).Min(k => d.pos[k * 3 + 1]);
-            Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); Assert.Less(Side(FigureShape.Shirt()), .09); Assert.Less(Side(FigureShape.Dress()), .105);
+            Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Side(FigureShape.Body(k)), k < FigureShape.DRESS ? .095 : .108, "body " + k);
             for (int k = 0; k < FigureShape.HAIRS; k++) { Assert.Less(Top(FigureShape.Hair(k)), .475); Assert.Less(Side(FigureShape.Hair(k)), .11); Assert.Greater(Low(FigureShape.Hair(k)), .24); }
-            Assert.AreEqual(0, FigureShape.HIP_Y + Low(FigureShape.Leg()), .012, "the soles are on the ground"); Assert.Less(Low(FigureShape.Shirt()), FigureShape.HIP_Y);
+            Assert.AreEqual(0, FigureShape.HIP_Y + Low(FigureShape.Leg()), .012, "the soles are on the ground"); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Low(FigureShape.Body(k)), FigureShape.HIP_Y);
         }
 
         static Figure Walk(double speed, double seconds, Figure.Stance s = Figure.Stance.Stand, Figure.Hands h = Figure.Hands.Down, double lift = 0, Action<Figure> each = null)
@@ -107,6 +107,21 @@ namespace TerraMir.Tests
                 var c = Figure.Of(k, true); Assert.That(c.Hair, Is.EqualTo(0).Or.EqualTo(FigureShape.PLAITS).Or.EqualTo(FigureShape.LONG), "a child has neither beard nor kerchief");
             }
             Assert.Greater(seen.Count, 45);
+        }
+
+        // step U819: the clothes are different, the eyes blink and are shut in sleep, a person stays light enough for a village
+        [Test]
+        public void TheyWearDifferentClothesAndBlink()
+        {
+            var worn = new HashSet<int>(); for (int k = 0; k < 40; k++) { var o = Figure.Of(k, false); worn.Add(o.Garb); Assert.AreEqual(o.Dress, o.Garb >= FigureShape.DRESS); var c = Figure.Of(k, true); Assert.AreEqual(c.Dress, c.Garb >= FigureShape.DRESS); } Assert.AreEqual(FigureShape.BODIES, worn.Count);
+            int shut = 0, all = 0, times = 0; bool was = false; Walk(0, 60, each: f => { all++; if (f.Shut) { shut++; if (!was) times++; } was = f.Shut; }); Assert.That(times, Is.InRange(12, 30), "blinks in a minute"); Assert.That((double)shut / all, Is.InRange(.01, .10)); Assert.IsTrue(Walk(0, 1, Figure.Stance.Lie).Shut, "asleep");
+        }
+
+        [Test]
+        public void TheEyesTheBeltAndTheBootsKeepTheirColour()
+        {
+            foreach (var d in Shapes()) Assert.That(d.own, Is.All.InRange(0f, 1f), d.name); foreach (var d in new[] { FigureShape.Head(), FigureShape.Leg(), FigureShape.Body(0) }) { Assert.IsTrue(d.own.Any(x => x == 1), d.name); Assert.IsTrue(d.own.Any(x => x == 0), d.name); } Assert.IsTrue(FigureShape.Hand().own.All(x => x == 0)); Assert.IsTrue(FigureShape.Arm().own.All(x => x == 0));
+            int limbs = 2 * (FigureShape.Leg().idx.Length + FigureShape.Arm().idx.Length + FigureShape.Hand().idx.Length) / 3 + FigureShape.Head().idx.Length / 3, body = Enumerable.Range(0, FigureShape.BODIES).Max(k => FigureShape.Body(k).idx.Length / 3), hair = Enumerable.Range(0, FigureShape.HAIRS).Max(k => FigureShape.Hair(k).idx.Length / 3); Assert.Less(limbs + body + hair, 7200, limbs + " " + body + " " + hair);
         }
     }
 }

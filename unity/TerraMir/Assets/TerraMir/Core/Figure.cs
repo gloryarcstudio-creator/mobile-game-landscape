@@ -11,13 +11,13 @@ namespace TerraMir.Core
         public enum Hands { Down, Hold, Work, Up, Knees, Talk, Wave }   // Talk, Wave: step U693
 
         // radians forward from hanging straight down; Out: how far the arms stand off; Hip: how much higher the legs turn; Drop: how much lower the figure is; Swing: the waving arm to the side
-        public double LegL, LegR, ArmL, ArmR, Out, Hip, Drop, Swing;
+        public double LegL, LegR, ArmL, ArmR, Out, Hip, Drop, Swing; public bool Shut;   // Shut: the eyes, for a blink or asleep (step U819)
         double talk, say, wave, leg, arm, going, work, px = double.NaN, pz; bool swam;
 
         // lift: how high it sits (Folk.Person.SitY); beat: the time of its steps, half a turn to each
         public void Update(double dt, double x, double z, double lift, double beat, Stance s, Hands h)
         {
-            double v = double.IsNaN(px) || dt <= 0 ? 0 : TerraMath.JsHypot(x - px, z - pz) / dt, k = Math.Min(1, dt * 11), c = Math.Cos(beat); px = x; pz = z;
+            double v = double.IsNaN(px) || dt <= 0 ? 0 : TerraMath.JsHypot(x - px, z - pz) / dt, k = Math.Min(1, dt * 11), c = Math.Cos(beat); px = x; pz = z; double lid = (beat % 43 + 43) % 43; Shut = s == Stance.Lie || lid < 1.6 || lid > 3.4 && lid < 4.8 && Math.Floor(beat / 43) % 3 == 0;
             going += ((s != Stance.Stand && s != Stance.Ride || v > 6 ? 0 : Math.Min(1, v / .5)) - going) * k; work += ((h == Hands.Work ? 1 : 0) - work) * k;
             leg += ((s == Stance.Sit ? 1.32 : s == Stance.Ground ? 1.48 : s == Stance.Ride ? .8 : 0) - leg) * k;
             arm += ((s == Stance.Lie ? .25 : h == Hands.Hold ? 1 : h == Hands.Work ? .6 : h == Hands.Up ? 2.65 : h == Hands.Knees ? .62 : 0) - arm) * k;
@@ -73,7 +73,7 @@ namespace TerraMir.Core
         }
 
         // what the k-th resident or child looks like, always the same: the names go in turn (Мила, Тихон, Ива …), so does the look
-        public struct Look { public bool Dress; public int Hair, HairCol, Skin, Legs; }
+        public struct Look { public bool Dress; public int Hair, HairCol, Skin, Legs, Garb; }
         static readonly int[] SKIN = { 0xf0c9a0, 0xf6d6b4, 0xe3b184, 0xf0c9a0, 0xc99467 }, LOCKS = { 0x4a2e1c, 0x8a5a2e, 0xd8ae5c, 0x2a1d16, 0xa8481f, 0x6b4a34, 0xc48a42 }, CLOTH = { 0xf4ecdc, 0xc9483a, 0x3f7fb0, 0xe9b93f }, LEGS = { 0x46587a, 0x6d5a44, 0x4a5b3c, 0x5e4a68, 0x82705a }, SOCKS = { 0xf0e6d6, 0x8a5a4a, 0x5a6a8c };
         const int GREY = 0xc9c6c0;
         static readonly int[] HERS = { FigureShape.LONG, FigureShape.KERCHIEF, FigureShape.BUN, FigureShape.PLAITS, FigureShape.LONG, FigureShape.BUN, FigureShape.KERCHIEF }, HIS = { 0, FigureShape.BEARD, 0, FigureShape.BALD, 0, FigureShape.BEARD, 0 };
@@ -82,7 +82,7 @@ namespace TerraMir.Core
             bool her = k % 2 == (child ? 1 : 0) /* as the names go: Folk.Name, Doings.KID_NM */; int q = k / 2; var o = new Look { Dress = her, Skin = SKIN[(k * 3 + 1) % SKIN.Length] };
             o.Hair = child ? her ? q % 2 == 0 ? FigureShape.PLAITS : FigureShape.LONG : 0 : her ? HERS[q % HERS.Length] : HIS[q % HIS.Length];
             o.HairCol = o.Hair == FigureShape.KERCHIEF ? CLOTH[q % CLOTH.Length] : o.Hair == FigureShape.BALD || o.Hair == FigureShape.BUN && q % 5 == 2 ? GREY : LOCKS[(k * 5 + q) % LOCKS.Length];
-            o.Legs = her ? SOCKS[q % SOCKS.Length] : LEGS[q % LEGS.Length]; return o;
+            o.Garb = her ? FigureShape.DRESS + (child ? 2 + q % 2 : (q * 3 + q / 4) % 4) : child ? 2 + q % 2 : (q * 3 + q / 4) % 4; o.Legs = her ? SOCKS[q % SOCKS.Length] : LEGS[o.Garb == FigureShape.BRACES ? 0 : q % LEGS.Length]; return o;   // step U819: braces go with blue trousers
         }
     }
 }

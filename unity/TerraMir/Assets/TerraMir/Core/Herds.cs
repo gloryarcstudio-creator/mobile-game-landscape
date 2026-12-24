@@ -102,7 +102,9 @@ namespace TerraMir.Core
             ["akl_tail"] = Turned(ReefSharkTail), ["mrn_head"] = Turned(MorayHead), ["mrn_jaw"] = Turned(MorayJaw), ["mrn_neck"] = Turned(MorayNeck), ["krt_head"] = Turned(CuttlefishHead), ["krt_body"] = Turned(CuttlefishBody), ["krt_tentacle"] = Turned(CuttlefishTentacle),
             ["krt_fin"] = Turned(CuttlefishFin), ["sqd_body"] = Turned(SquidBody), ["lng_body"] = Turned(SpinyLobster), ["apl_body"] = Turned(SeaHare), ["apl_wing"] = Turned(SeaHareWing), ["gby_shrimp"] = Turned(PistolShrimp), ["rkb_body"] = Turned(MantisShrimp),
             ["rkb_eye"] = Turned(MantisEye), ["rkb_club"] = Turned(MantisClub), ["spn_body"] = Turned(PicassoFish), ["spn_tail"] = Turned(PicassoTail), ["spn_fin"] = Turned(PicassoFin), ["nkt_male"] = Turned(SunbirdMale), ["nkt_female"] = Turned(SunbirdFemale),
-            ["cpl_body"] = Turned(BlackHeron), ["cpl_head"] = Turned(BlackHeronHead), ["trb_body"] = Turned(TrumpetFish), ["trb_tail"] = Turned(TrumpetFishTail), ["grasshopper"] = Turned(MeadowHopper), ["scb_body"] = Turned(Scarab), ["trd_mantle"] = Turned(ClamMantle)
+            ["cpl_body"] = Turned(BlackHeron), ["cpl_head"] = Turned(BlackHeronHead), ["trb_body"] = Turned(TrumpetFish), ["trb_tail"] = Turned(TrumpetFishTail), ["grasshopper"] = Turned(MeadowHopper), ["scb_body"] = Turned(Scarab), ["trd_mantle"] = Turned(ClamMantle),
+            // step U819 (Core/Townsfolk)
+            ["swallow"] = VillageSwallow
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }

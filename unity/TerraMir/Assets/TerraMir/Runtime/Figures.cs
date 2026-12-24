@@ -18,14 +18,14 @@ namespace TerraMir
             public void Draw() { if (n == 0) return; props.SetVectorArray(ColorId, col); Draws.Instanced(mesh, 0, mat, at, n, props, cast, true); n = 0; }
         }
         static readonly int ColorId = Shader.PropertyToID("_Color");
-        readonly Many shirt, dress, leg, arm, hand, head; readonly Many[] hair = new Many[FigureShape.HAIRS];
+        readonly Many leg, arm, hand, head, asleep; readonly Many[] hair = new Many[FigureShape.HAIRS], body = new Many[FigureShape.BODIES]; static readonly Vector4 BLOUSE = new Vector4(.86f, .80f, .66f, 1);
         readonly List<Figure> all = new List<Figure>(); readonly List<Vector4[]> looks = new List<Vector4[]>(); readonly List<Figure.Look> kinds = new List<Figure.Look>(); readonly bool children;
 
         public Figures(int max, bool children)
         {
-            this.children = children; var mat = new Material(Shader.Find("TerraMir/SmoothTint")) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
-            shirt = new Many(FigureShape.Shirt(), mat, max, ON); dress = new Many(FigureShape.Dress(), mat, max, ON); leg = new Many(FigureShape.Leg(), mat, max * 2, ON); arm = new Many(FigureShape.Arm(), mat, max * 2, ON);
-            hand = new Many(FigureShape.Hand(), mat, max * 2, OFF); head = new Many(FigureShape.Head(), mat, max, ON); for (int k = 0; k < hair.Length; k++) hair[k] = new Many(FigureShape.Hair(k), mat, max, OFF);
+            this.children = children; var mat = new Material(Shader.Find("TerraMir/Person")) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
+            for (int k = 0; k < body.Length; k++) body[k] = new Many(FigureShape.Body(k), mat, max, ON); leg = new Many(FigureShape.Leg(), mat, max * 2, ON); arm = new Many(FigureShape.Arm(), mat, max * 2, ON);
+            hand = new Many(FigureShape.Hand(), mat, max * 2, OFF); head = new Many(FigureShape.Head(), mat, max, ON); asleep = new Many(FigureShape.Head(true), mat, max, ON); for (int k = 0; k < hair.Length; k++) hair[k] = new Many(FigureShape.Hair(k), mat, max, OFF);
         }
 
         static Vector4 Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
@@ -64,12 +64,12 @@ namespace TerraMir
         {
             var f = this[k]; var o = kinds[k]; var c = looks[k]; var cloth = Lin(colour);
             if (f.Drop > .0005) { var down = Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); body *= down; top *= down; }
-            (o.Dress ? dress : shirt).Add(body, cloth); head.Add(top, c[0]); hair[o.Hair].Add(top, c[1]);
+            this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
             for (int q = -1; q <= 1; q += 2)
             {
                 leg.Add(body * At(q * FigureShape.HIP_X, FigureShape.HIP_Y + f.Hip, q < 0 ? f.LegL : f.LegR, 0), c[2]);
                 var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out + (q > 0 ? f.Swing : 0)); var g = grasps.Count > k * 2 + 1 ? grasps[k * 2 + (q < 0 ? 0 : 1)] : null; var end = a;
-                if (g != null && g.K > 0) a = Reach(a, new Vector3(q * (float)FigureShape.ARM_X, (float)FigureShape.ARM_Y, 0), g, out end); arm.Add(body * a, cloth); hand.Add(body * end, c[0]);
+                if (g != null && g.K > 0) a = Reach(a, new Vector3(q * (float)FigureShape.ARM_X, (float)FigureShape.ARM_Y, 0), g, out end); arm.Add(body * a, sleeve); hand.Add(body * end, c[0]);
             }
         }
         // a limb hanging from a point of the body, swung forward and out to the side (z is mirrored, see LandView.ToWorld)
@@ -80,19 +80,21 @@ namespace TerraMir
         }
 
         // step U716: a resident from the head to the belt, standing, as one mesh in linear colours for a small picture (Pictures); its bounds hold only what is to be seen
-        public static Mesh Bust(int k, bool child, int colour)
+        public static Mesh Bust(int k, bool child, int colour) => Whole(k, child, colour, false);
+        // the same with legs, for a look at them all (the stand's zoo=folk)
+        public static Mesh Whole(int k, bool child, int colour, bool legs = true)
         {
-            var o = Figure.Of(k, child); Vector4 cloth = Lin(colour), skin = Lin(o.Skin); var v = new List<Vector3>(); var nr = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
+            var o = Figure.Of(k, child); Vector4 cloth = Lin(colour), skin = Lin(o.Skin), sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; var v = new List<Vector3>(); var nr = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
             void Put(MeshData d, Matrix4x4 m, Vector4 c)
             {
-                int at = v.Count; for (int q = 0; q < d.n; q++) { v.Add(m.MultiplyPoint3x4(new Vector3(d.pos[q * 3], d.pos[q * 3 + 1], -d.pos[q * 3 + 2]))); nr.Add(m.MultiplyVector(new Vector3(d.nor[q * 3], d.nor[q * 3 + 1], -d.nor[q * 3 + 2]))); col.Add(new Color(d.col[q * 3] * c.x, d.col[q * 3 + 1] * c.y, d.col[q * 3 + 2] * c.z, 1)); }
+                int at = v.Count; for (int q = 0; q < d.n; q++) { v.Add(m.MultiplyPoint3x4(new Vector3(d.pos[q * 3], d.pos[q * 3 + 1], -d.pos[q * 3 + 2]))); nr.Add(m.MultiplyVector(new Vector3(d.nor[q * 3], d.nor[q * 3 + 1], -d.nor[q * 3 + 2]))); float w = d.own[q]; col.Add(new Color(d.col[q * 3] * Mathf.Lerp(c.x, 1, w), d.col[q * 3 + 1] * Mathf.Lerp(c.y, 1, w), d.col[q * 3 + 2] * Mathf.Lerp(c.z, 1, w), 1)); }
                 for (int q = 0; q + 2 < d.idx.Length; q += 3) { tri.Add(at + d.idx[q]); tri.Add(at + d.idx[q + 2]); tri.Add(at + d.idx[q + 1]); }
             }
-            var one = Matrix4x4.identity; Put(o.Dress ? FigureShape.Dress() : FigureShape.Shirt(), one, cloth); Put(FigureShape.Head(), one, skin); Put(FigureShape.Hair(o.Hair), one, Lin(o.HairCol));
-            for (int q = -1; q <= 1; q += 2) { var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, 0, q * .12); Put(FigureShape.Arm(), a, cloth); Put(FigureShape.Hand(), a, skin); }
-            var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); mesh.bounds = new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
+            var one = Matrix4x4.identity; Put(FigureShape.Body(o.Garb), one, cloth); Put(FigureShape.Head(), one, skin); Put(FigureShape.Hair(o.Hair), one, Lin(o.HairCol));
+            for (int q = -1; q <= 1; q += 2) { var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, 0, q * .12); Put(FigureShape.Arm(), a, sleeve); Put(FigureShape.Hand(), a, skin); if (legs) Put(FigureShape.Leg(), At(q * FigureShape.HIP_X, FigureShape.HIP_Y, 0, 0), Lin(o.Legs)); }
+            var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
         }
 
-        public void Draw() { shirt.Draw(); dress.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); foreach (var h in hair) h.Draw(); }
+        public void Draw() { foreach (var b in body) b.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); asleep.Draw(); foreach (var h in hair) h.Draw(); }
     }
 }

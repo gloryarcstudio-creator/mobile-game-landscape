@@ -101,6 +101,7 @@ namespace TerraMir.Core
         public int n;                  // vertices
         public float[] pos, nor, col;  // 3 per vertex, prototype coordinates, linear colours
         public float[] twig;           // twig118: u, v, and 1 on the leafy sprig cards
+        public float[] own;           // step U819: 1 where a corner keeps its colour whatever the colour of its instance is (the figures)
         public int[] idx;              // triangles, three.js winding
         public int count;              // instances in the prototype's new game
         public float[] first;          // the first (up to 12) instance matrices, 16 numbers each, column-major
