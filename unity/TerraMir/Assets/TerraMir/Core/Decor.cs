@@ -24,7 +24,6 @@ namespace TerraMir.Core
         public const string MOVE_NONE = "Украшений пока нет: выберите их в списке «Украшения»";
         public const string MOVE_TIP = "Украшение можно бесплатно переставить: инструмент «Переставить»";
         public const string MOVE_BACK = ". Украшение вернулось на место";
-        public const string NOTE_TAIL = ". Украшения рядом с домами добавляют уют: когда его хватает, новому жителю нужно меньше еды.";
 
         public readonly DecorSet Set;
         public readonly Dictionary<string, DecorKind> Kinds = new Dictionary<string, DecorKind>();

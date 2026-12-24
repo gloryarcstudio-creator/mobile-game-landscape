@@ -76,7 +76,7 @@ namespace TerraMir
 
         // step U697: a picture of each decoration for the catalogue
         Pictures pictures; Material paint;
-        public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330)).Get(key);
+        public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(key);
         (Mesh, Material) Picture(string key)
         {
             if (!View.Decor.Kinds.TryGetValue(key, out var d) || !kinds.TryGetValue(d.t, out var k)) return (null, null);

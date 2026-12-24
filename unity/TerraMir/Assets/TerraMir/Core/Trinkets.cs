@@ -11,7 +11,7 @@ namespace TerraMir.Core
         static double[] C(params double[] c) => c;
         static readonly double[] CREAM = { .92, .82, .62 }, RED = { .66, .07, .05 }, GOLD = { .92, .62, .16 }, IRON = { .05, .08, .10 }, SOIL = { .125, .062, .028 }, LEAF = { .11, .36, .07 }, DARK = { .035, .018, .010 }, WOOD = { .22, .12, .055 };
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_37", "dec_39", "dec_40", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_11", "dec_19", "dec_21", "dec_29", "dec_30", "dec_37", "dec_39", "dec_40", "dec_43", "dec_44", "dec_49", "dec_55", "dec_61", "rs_wnd_stem", "rs_wnd_head", "rs_wnd_pin", "rs_wnd_vane", "cartop" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -28,10 +28,13 @@ namespace TerraMir.Core
             {
                 case "dec_11": Lantern(m); break;
                 case "dec_21": Vase(m); break;
+                case "dec_29": Haystack(m); break;
+                case "dec_30": Skep(m); break;
                 case "dec_37": Vines(m); break;
                 case "dec_43": Ornaments.Put(m, s => Firs.Make("fir", false, s.Pos, s.Nor, s.Col, s.Tri), C(0, 0, 0), .365); break;
                 case "dec_44": Hammock(m); break;
                 case "dec_49": Letters(m); break;
+                case "dec_55": Barrow(m); break;
                 case "dec_61": Tent(m); break;
                 case "rs_wnd_stem": Stalk(m); break;
                 case "rs_wnd_head": Sunflower(m); break;
@@ -53,10 +56,13 @@ namespace TerraMir.Core
                 case "dec_11": return q.Mid(1) > .7;
                 case "dec_19": case "dec_39": return q.Col[0] < .08 && q.Half(1) < .05;                       // the dark squares of their doors
                 case "dec_21": return q.Faces != 20;                                                          // its flowers are Core/Posies' and Crowns'
+                case "dec_29": return q.Half(1) < .39;                                                        // all but the pole
+                case "dec_30": return q.Mid(1) > .24 || q.Mid(1) < .06;                                       // the stand stays
                 case "dec_37": return q.Faces == 12 && q.Half(1) < .01;
                 case "dec_43": return true;
                 case "dec_44": return Math.Abs(q.Mid(0)) < .40;
                 case "dec_49": return q.Mid(1) > .5;
+                case "dec_55": return q.Faces == 40 || q.Half(2) > .15 && q.Half(0) < .02;                    // the wheel and the handles
                 case "dec_61": return q.Mid(1) < .5 || q.Mid(1) > .9;
                 case "rs_wnd_stem": case "rs_wnd_head": case "rs_wnd_pin": return true;
                 case "rs_wnd_vane": return q.Col[0] > .3;
@@ -121,6 +127,75 @@ namespace TerraMir.Core
             // small blue leaves on the white band
             for (int k = 0; k < 9; k++) { double w = 2 * Math.PI * k / 9, co = Math.Cos(w), si = Math.Sin(w); foreach (int s in new[] { -1, 1 }) Petal(m, C(co * .170, .205, si * .170), C(-si * s * .7, 1, co * s * .7), C(co, 0, si), .038, .008, 0, blue, blue, .5, 0, 2); }
             Ornaments.Hoop(m, C(0, .453, 0), .118, .134, C(.80, .58, .18), 18);
+        }
+
+        // step U781: hay thrown up round a pole: broad below, combed down by the rake, a tuft where the pole comes out; before it were three balls
+        static readonly double[] HAY = { .74, .50, .11 }, OLD = { .50, .31, .055 };
+        static void Haystack(Sculpt m)
+        {
+            double[] R = { .285, .312, .318, .300, .262, .212, .158, .104, .056, .022 }, Y = { -.01, .045, .12, .20, .285, .37, .445, .51, .565, .61 }; const int S = 34; int from = m.Count, first = m.Tri.Count;
+            double Wide(int u, int k) => R[u] * (1 + .035 * Math.Sin(2 * Math.PI * k / S * 3 + 1.3) + .06 * (Sculpt.Dice(k % S, u + 3) - .5));
+            for (int u = 0; u < R.Length; u++) for (int k = 0; k < S; k++) { double w = 2 * Math.PI * k / S; m.Corner(C(Math.Cos(w) * Wide(u, k), Y[u], Math.Sin(w) * Wide(u, k)), C(Math.Cos(w), .5, Math.Sin(w)), Mix(OLD, HAY, .25 + .55 * u / (R.Length - 1.0)), .62 + .42 * Sculpt.Dice(k * 3, 7) + .12 * Sculpt.Dice(k, u * .31)); }
+            for (int u = 0; u + 1 < R.Length; u++) for (int k = 0; k < S; k++) { int a = from + u * S + k, b = from + u * S + (k + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); }
+            m.Light(from, first);
+            // the stalks that hang down its sides, row over row
+            for (int row = 0; row < 12; row++)
+            {
+                double t = row / 11.0, y = .13 + t * .46; int n = (int)(46 - 34 * t); for (int k = 0; k < n; k++)
+                {
+                    double w = 2 * Math.PI * (k + .5 * (row & 1) + .9 * Sculpt.Dice(k, row)) / n, high = y + .05 * (Sculpt.Dice(k, row + 40) - .5); int u = 0; while (u + 2 < Y.Length && Y[u + 1] < high) u++; double f = Math.Max(0, Math.Min(1, (high - Y[u]) / (Y[u + 1] - Y[u]))), r = R[u] + (R[u + 1] - R[u]) * f, dr = R[u] - R[u + 1], dy = Y[u + 1] - Y[u], l = Math.Sqrt(dr * dr + dy * dy), co = Math.Cos(w), si = Math.Sin(w), side = .9 * (Sculpt.Dice(k, row + 80) - .5);
+                    Wisp(m, C(co * (r + .006), high, si * (r + .006)), C(co * (dr / l + .13) - si * side, -dy / l, si * (dr / l + .13) + co * side), C(co * dy / l, dr / l + .2, si * dy / l), .10 + .06 * Sculpt.Dice(k, row + 120), .0085, HAY, .72 + .55 * Sculpt.Dice(k, row + 160));
+                }
+            }
+            for (int k = 0; k < 14; k++) { double w = 2 * Math.PI * k / 14, up = .1 + .9 * Sculpt.Dice(k, 9); Wisp(m, C(Math.Cos(w) * .010, .595, Math.Sin(w) * .010), C(Math.Cos(w), up, Math.Sin(w)), C(Math.Cos(w) * -up, 1, Math.Sin(w) * -up), .085, .009, HAY, .9 + .3 * Sculpt.Dice(k, 5)); }
+            // what fell from the fork
+            for (int k = 0; k < 26; k++) { double w = 2 * Math.PI * Sculpt.Dice(k, 200), r = .30 + .075 * Sculpt.Dice(k, 201), a = 6.3 * Sculpt.Dice(k, 202); Wisp(m, C(Math.Cos(w) * r, .012, Math.Sin(w) * r), C(Math.Cos(a), .05, Math.Sin(a)), C(0, 1, 0), .075, .007, HAY, .85 + .3 * Sculpt.Dice(k, 203)); }
+        }
+        // one stalk from its foot along d, seen from the side g points to
+        static void Wisp(Sculpt m, double[] foot, double[] d, double[] g, double size, double wide, double[] c, double light)
+        {
+            d = Sculpt.Unit(d); var s = Sculpt.Unit(Rounding.Cross(d, g)); g = Rounding.Cross(s, d); int a = m.Corner(C(foot[0] - s[0] * wide * .6, foot[1] - s[1] * wide * .6, foot[2] - s[2] * wide * .6), g, c, light * .75), b = m.Corner(C(foot[0] + s[0] * wide * .6, foot[1] + s[1] * wide * .6, foot[2] + s[2] * wide * .6), g, c, light * .75);
+            double[] mid = { foot[0] + d[0] * size * .55 + g[0] * size * .05, foot[1] + d[1] * size * .55 + g[1] * size * .05, foot[2] + d[2] * size * .55 + g[2] * size * .05 }; int p = m.Corner(C(mid[0] - s[0] * wide, mid[1] - s[1] * wide, mid[2] - s[2] * wide), g, c, light), q = m.Corner(C(mid[0] + s[0] * wide, mid[1] + s[1] * wide, mid[2] + s[2] * wide), g, c, light), e = m.Corner(C(foot[0] + d[0] * size, foot[1] + d[1] * size, foot[2] + d[2] * size), g, c, light * 1.1);
+            m.Face(a, b, p); m.Face(b, q, p); m.Face(p, q, e);
+        }
+
+        // a hive of straw rope laid in coils, with a round door over a little step, a loop to lift it by, and a flower at two of its feet
+        static void Skep(Sculpt m)
+        {
+            const int COILS = 9, S = 16; double y0 = .232, step = .0355; double[] rope = { .70, .43, .10 }; double Wide(double t) => .178 * Math.Pow(Math.Max(0, 1 - Math.Pow(t, 2.7)), .5); int from = m.Count, first = m.Tri.Count, rows = 0;
+            for (int u = 0; u < COILS; u++) for (int e = 0; e < 3; e++)
+            {
+                double r = Wide(Math.Min(.985, (u + e / 3.0) / COILS)) + (e == 0 ? -.004 : .009), y = y0 + (u + e / 3.0) * step; rows++;
+                for (int k = 0; k < S; k++) { double w = 2 * Math.PI * (k + u * .5) / S; m.Corner(C(Math.Cos(w) * r, y, Math.Sin(w) * r), C(Math.Cos(w), .3, Math.Sin(w)), rope, e == 0 ? .58 : (k & 1) == 0 ? 1.10 : .92); }
+            }
+            for (int u = 0; u + 1 < rows; u++) for (int k = 0; k < S; k++) { int a = from + u * S + k, b = from + u * S + (k + 1) % S; m.Face(a, b, a + S); m.Face(b, b + S, a + S); }
+            int top = m.Corner(C(0, y0 + COILS * step + .004, 0), C(0, 1, 0), rope, 1.1); for (int k = 0; k < S; k++) m.Face(from + (rows - 1) * S + k, from + (rows - 1) * S + (k + 1) % S, top); m.Light(from, first);
+            double up = y0 + COILS * step - .004; m.Stick(new[] { C(-.034, up - .012, 0), C(-.031, up + .022, 0), C(0, up + .044, 0), C(.031, up + .022, 0), C(.034, up - .012, 0) }, new[] { .010, .009, .009, .009, .010 }, rope, t => .9 + .2 * t, 6);
+            Fittings.Drum(m, C(0, .278, .165), C(0, .1, 1), .030, .040, .036, rope, 14, rope); Fittings.Drum(m, C(0, .278, .194), C(0, .1, 1), .003, .026, .026, DARK, 14, DARK); m.Stick(new[] { C(-.045, .236, .205), C(.045, .236, .205) }, new[] { .012, .012 }, WOOD, t => 1.25, 6);
+            Bloom(m, .24, .16, C(.90, .30, .48), 1); Bloom(m, -.22, .20, C(.98, .66, .14), 2);
+        }
+        static void Bloom(Sculpt m, double x, double z, double[] c, double seed)
+        {
+            double[] foot = { x, 0, z }, head = { x + .012, .085, z + .012 }, up = Sculpt.Unit(C(.25, .9, .35)), s = Sculpt.Unit(Rounding.Cross(up, C(1, 0, 0))), q = Rounding.Cross(up, s); m.Stick(new[] { foot, C(x + .002, .045, z), head }, new[] { .006, .005, .004 }, LEAF, t => .8 + .2 * t, 5);
+            for (int k = 0; k < 4; k++) { double w = 1.571 * k + seed; Petal(m, foot, C(Math.Cos(w), .9, Math.Sin(w)), C(-Math.Cos(w), 1.1, -Math.Sin(w)), .065, .013, .5, Lit(LEAF, .8), LEAF, .55, .25, 3); }
+            for (int k = 0; k < 6; k++) { double w = 2 * Math.PI * k / 6; var d = C(s[0] * Math.Cos(w) + q[0] * Math.Sin(w), s[1] * Math.Cos(w) + q[1] * Math.Sin(w), s[2] * Math.Cos(w) + q[2] * Math.Sin(w)); Petal(m, head, C(d[0] + up[0] * .35, d[1] + up[1] * .35, d[2] + up[2] * .35), up, .040, .014, .15, Lit(c, .8), c, .65, .2, 2); }
+            Ornaments.Egg(m, C(head[0] + up[0] * .004, head[1] + up[1] * .004, head[2] + up[2] * .004), C(.012, .009, .012), GOLD, 8, 4);
+        }
+
+        // two long shafts from the axle to the handles, a wheel with spokes in its iron tyre, two legs to stand on
+        static void Barrow(Sculpt m)
+        {
+            double[] hub = { 0, .076, .205 }, shaft = { .26, .145, .06 }; const double R = .074;
+            var ring = new List<double[]>(); var iron = new List<double[]>(); for (int k = 0; k <= 16; k++) { double w = 2 * Math.PI * k / 16; ring.Add(C(0, hub[1] + Math.Cos(w) * (R - .013), hub[2] + Math.Sin(w) * (R - .013))); iron.Add(C(0, hub[1] + Math.Cos(w) * (R - .004), hub[2] + Math.Sin(w) * (R - .004))); }
+            Wheel(ring, .0115, WOOD, 1.5); Wheel(iron, .0075, IRON, 1.6); void Wheel(List<double[]> at, double r, double[] c, double light) { var wide = new double[at.Count]; for (int k = 0; k < wide.Length; k++) wide[k] = r; m.Stick(at, wide, c, t => light, 6); }
+            for (int k = 0; k < 6; k++) { double w = Math.PI * k / 3 + .3; Ornaments.Bar(m, hub, C(0, hub[1] + Math.Cos(w) * (R - .012), hub[2] + Math.Sin(w) * (R - .012)), .0065, Lit(WOOD, 1.7), 5); }
+            Fittings.Drum(m, C(-.019, hub[1], hub[2]), C(1, 0, 0), .038, .017, .017, WOOD, 10, Lit(WOOD, .7)); Ornaments.Bar(m, C(-.062, hub[1], hub[2]), C(.062, hub[1], hub[2]), .0065, IRON, 6);
+            foreach (int s in new[] { -1, 1 })
+            {
+                m.Stick(new[] { C(s * .052, hub[1] - .004, hub[2] + .022), C(s * .060, .088, .14), C(s * .098, .118, -.10), C(s * .118, .146, -.27), C(s * .120, .150, -.35) }, new[] { .0125, .0135, .0135, .012, .0095 }, shaft, t => .9 + .2 * t, 6);
+                Ornaments.Bar(m, C(s * .095, .125, -.085), C(s * .112, .004, -.105), .011, shaft, 6);
+            }
+            Ornaments.Bar(m, C(-.103, .060, -.096), C(.103, .060, -.096), .0075, shaft, 5);
         }
 
         static void Vines(Sculpt m)

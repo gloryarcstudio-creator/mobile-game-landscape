@@ -10,11 +10,11 @@ namespace TerraMir
 {
     public sealed class Pictures
     {
-        public const int SIZE = 128;
+        public const int SIZE = 128; readonly int side;
         readonly Dictionary<string, RenderTexture> done = new Dictionary<string, RenderTexture>();
         readonly List<string> asked = new List<string>();
         readonly Func<string, (Mesh mesh, Material mat)> what; readonly float turn, down; RenderTexture sheet;
-        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24) { this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees
+        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE) { this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; side: how many points
 
         public Texture Get(string key)
         {
@@ -44,7 +44,7 @@ namespace TerraMir
         RenderTexture Draw(string key)
         {
             var (mesh, mat) = what(key); if (mesh == null || mat == null) return null;
-            if (sheet == null) sheet = new RenderTexture(SIZE, SIZE, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Preview sheet" };
+            if (sheet == null) sheet = new RenderTexture(side, side, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Preview sheet" };
             if (!sheet.IsCreated()) sheet.Create();
             var bounds = mesh.bounds;
             float r = Mathf.Max(.05f, bounds.extents.magnitude);
@@ -62,7 +62,7 @@ namespace TerraMir
             cmd.DrawMesh(mesh, Matrix4x4.identity, mat, 0, 0);
             Graphics.ExecuteCommandBuffer(cmd);
             cmd.Release();
-            var rt = new RenderTexture(SIZE, SIZE, 0, RenderTextureFormat.ARGB32) { name = "Preview " + key };
+            var rt = new RenderTexture(side, side, 0, RenderTextureFormat.ARGB32) { name = "Preview " + key };
             rt.Create(); var was = RenderTexture.active; Graphics.Blit(sheet, rt); RenderTexture.active = was;
             return rt;
         }

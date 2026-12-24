@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U780";
+        public const string Cycle = "U781";
 
         public LandView View;
         public CameraRig Rig;
@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, decorStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1203,7 +1203,7 @@ namespace TerraMir
             hintStyle.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true, alignment = TextAnchor.MiddleCenter };
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
-            decorStyle = null; taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
+            taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
             headStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };    // .lh
             rowDone = new GUIStyle(label);                                      // .goal.done
             rowDone.normal.textColor = new Color(.38f, .48f, .43f);
@@ -1398,7 +1398,7 @@ namespace TerraMir
             if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (tradeOpen) { if (View.Land.ArtRevision >= 455) DrawTradeCards(u, left, right, top, bottom); else DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (shipOpen) { if (View.Land.ArtRevision >= 455) DrawShipCards(u, left, right, top, bottom); else DrawShip(u, left, right, top); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (decorOpen) { DrawDecor(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (decorOpen) { DrawShowcase(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
 
             // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
             cardRight = cardLow = 0;
@@ -1911,89 +1911,6 @@ namespace TerraMir
             }
             GUI.enabled = was;
             if (GUI.Button(new Rect(x, card.yMax - pad - closeH, iw, closeH), "Закрыть", btn)) shipOpen = false;
-        }
-
-        // openCatalog('d'): the comfort note, then each group of DECOR_GROUPS with the decorations it lists (before the
-        // first basket of fish only the simple ones); a press chooses one to put down; a finger drag scrolls the list
-        void DrawDecor(float u, float left, float right, float top, float bottom)
-        {
-            var all = new Rect(0, 0, Screen.width, Screen.height);
-            drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
-            float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), ch = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u;
-            var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
-            GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
-            labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), "Украшения", labelBold);
-            var view = new Rect(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, ch - 2 * pad - 32 * u - closeH - 8 * u);
-            float iw = view.width - 20 * u, gapR = 6 * u, ph = 58 * u;   // ph: the picture's side (step U697)
-            if (decorStyle == null || decorStyle.padding.left != taskStyle.padding.left + Mathf.RoundToInt(ph)) { decorStyle = new GUIStyle(taskStyle); var pd = taskStyle.padding; decorStyle.padding = new RectOffset(pd.left + Mathf.RoundToInt(ph), pd.right, pd.top, pd.bottom); }
-            if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
-            var dec = View.Decor; var bay = View.Folk.Bay;
-            int deliveries = bay != null ? bay.Deliveries : 0; bool stones = bay != null && bay.Stones;
-            // the rows: kind 0 the note, 1 a group's heading, 2 a decoration
-            var texts = new List<string>(); var kinds = new List<int>(); var keys = new List<string>();
-            texts.Add("Уют " + View.Sites.Comfort() + " из " + View.Sites.ComfortNeed() + Decor.NOTE_TAIL); kinds.Add(0); keys.Add(null);
-            int small = Mathf.RoundToInt(14 * u);
-            // the rare ones bought from the trade ship and still in the store (step U91)
-            bool rareHead = false;
-            foreach (var rk in TradeShip.RARE)
-            {
-                if (dec.Rare(rk) <= 0 || !dec.Kinds.TryGetValue(rk, out var rd)) continue;
-                if (!rareHead) { texts.Add("Диковины с корабля, готовы к установке"); kinds.Add(1); keys.Add(null); rareHead = true; }
-                texts.Add("<b>" + rd.name + "</b>\n<size=" + small + ">Диковина с корабля, в запасе: " + dec.Rare(rk) + " · " + rd.desc + "</size>");
-                kinds.Add(2); keys.Add(rk);
-            }
-            foreach (var g in dec.Set.groups)
-            {
-                bool any = false;
-                foreach (var k in g.keys) if (dec.Kinds.TryGetValue(k, out var gk) && !gk.rare) any = true;
-                if (!any) continue;
-                texts.Add(g.name); kinds.Add(1); keys.Add(null);
-                foreach (var k in g.keys)
-                {
-                    if (!dec.Kinds.TryGetValue(k, out var d) || !Decor.Listed(d, deliveries, stones)) continue;
-                    texts.Add("<b>" + d.name + "</b>" + (dec.IsNew(k) ? "  <color=#ffd866>новое</color>" : "") + "\n<size=" + small + ">" + Decor.CostText(d) + " · " + d.desc + "</size>");
-                    kinds.Add(2); keys.Add(k);
-                }
-            }
-            var hs = new float[texts.Count];
-            float total = 0;
-            for (int q = 0; q < texts.Count; q++)
-            {
-                hs[q] = kinds[q] == 0 ? label.CalcHeight(new GUIContent(texts[q]), iw) + 8 * u
-                      : kinds[q] == 1 ? headStyle.CalcHeight(new GUIContent(texts[q]), iw) + 12 * u
-                      : Mathf.Max(ph + 4 * u, decorStyle.CalcHeight(new GUIContent(texts[q]), iw)) + gapR;
-                total += hs[q];
-            }
-            Draw(view, ref dScroll, 0, total);
-            dScroll = GUI.BeginScrollView(view, dScroll, new Rect(0, 0, iw, total));
-            float y = 0;
-            for (int q = 0; q < texts.Count; q++)
-            {
-                if (kinds[q] == 0) GUI.Label(new Rect(0, y, iw, hs[q] - 8 * u), texts[q], label);
-                else if (kinds[q] == 1) GUI.Label(new Rect(0, y + 8 * u, iw, hs[q] - 12 * u), texts[q], headStyle);
-                else
-                {
-                    var oldBg = GUI.backgroundColor;
-                    if (keys[q] == decorKind) GUI.backgroundColor = new Color(1f, .85f, .4f);   // the one being put down
-                    bool hit = GUI.Button(new Rect(0, y, iw, hs[q] - gapR), texts[q], decorStyle);
-                    GUI.backgroundColor = oldBg;
-                    if (y + hs[q] > dScroll.y && y < dScroll.y + view.height && decorView != null && decorView.Preview(keys[q]) is Texture pic) GUI.DrawTexture(new Rect(5 * u, y + (hs[q] - gapR - ph) * .5f, ph, ph), pic, ScaleMode.ScaleToFit, true);
-                    if (!hit) { y += hs[q]; continue; }
-                    // choose it: tool.build = 'decor' in the build mode
-                    SetEarth(false); clearMode = false; selB = null;
-                    if (!buildMode) SetBuild(true);
-                    CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
-                    decorKind = keys[q]; decorOpen = false;
-                    GUI.EndScrollView();
-                    return;
-                }
-                y += hs[q];
-            }
-            GUI.EndScrollView();
-            if (GUI.Button(new Rect(card.x + pad, card.yMax - pad - closeH, cw - 2 * pad, closeH), "Закрыть", btn)) decorOpen = false;
         }
     }
 }

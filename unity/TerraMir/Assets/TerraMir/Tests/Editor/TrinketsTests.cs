@@ -21,13 +21,15 @@ namespace TerraMir.Tests
         [TestCase("dec_11", 12 * 3 * 3, 700, .075)]
         [TestCase("dec_19", 12 * 3, 200, .02)]
         [TestCase("dec_21", (64 + 32) * 3, 1200, .03)]
+        [TestCase("dec_29", (80 + 80 + 20 + 2 * 12) * 3, 1800, .13)]   // stalks lie further round it
+        [TestCase("dec_30", (160 + 3 * 20 + 3 * 12) * 3, 1800, .07)]
         [TestCase("dec_37", 3 * 12 * 3, 1200, .06)]
         [TestCase("dec_39", 4 * 12 * 3, 800, .02)]
         [TestCase("dec_40", 12 * 3, 200, .03)]
         [TestCase("dec_43", 84 * 3, 1700, .055)]
         [TestCase("dec_44", 6 * 12 * 3, 2200, .08)]
         [TestCase("dec_49", 3 * 12 * 3, 700, .02)]
-        [TestCase("dec_55", 12 * 3, 200, .02)]
+        [TestCase("dec_55", (12 + 40 + 2 * 12) * 3, 1000, .03)]
         [TestCase("dec_61", (3 * 14 + 2 * 12) * 3, 1500, .07)]
         [TestCase("rs_wnd_stem", 132, 900, .16)]   // larger leaves, and all round the stalk: up to .21 from it
         [TestCase("rs_wnd_head", 576, 2600, .06)]
@@ -50,7 +52,24 @@ namespace TerraMir.Tests
         public void OthersStandAsTheyAre()
         {
             var (p, c) = Of("dec_12"); var none = new List<double>(); Assert.IsFalse(Trinkets.Strip("dec_12", p, c, new List<int>(), none, none, none, new List<int>())); Assert.IsEmpty(none);
-            foreach (int kind in new[] { 11, 19, 21, 37, 39, 40, 43, 44, 49, 55, 61 }) Assert.IsFalse(Ornaments.Is("dec_" + kind) || Fittings.Is("dec_" + kind), "in one list only: " + kind);
+            foreach (int kind in new[] { 11, 19, 21, 29, 30, 37, 39, 40, 43, 44, 49, 55, 61 }) Assert.IsFalse(Ornaments.Is("dec_" + kind) || Fittings.Is("dec_" + kind), "in one list only: " + kind);
+        }
+
+        // step U781
+        [Test]
+        public void TheHayIsOneHeapRoundItsPole()
+        {
+            var (p, c) = Of("dec_29"); var rest = new List<int>(); var pos = new List<double>(); var none = new List<double>(); Trinkets.Strip("dec_29", p, c, rest, pos, new List<double>(), new List<double>(), new List<int>());
+            Assert.AreEqual(20 * 3, rest.Count, "the pole stays"); double Far(double low, double high) { double r = 0; for (int k = 0; k < pos.Count; k += 3) if (pos[k + 1] >= low && pos[k + 1] < high) r = Math.Max(r, Math.Sqrt(pos[k] * pos[k] + pos[k + 2] * pos[k + 2])); return r; }
+            for (double y = .1; y < .55; y += .1) Assert.Greater(Far(y, y + .1) + .012, Far(y + .1, y + .2), "narrower toward the top, at " + y);
+        }
+
+        [Test]
+        public void TheBarrowStandsOnItsWheelAndTwoLegs()
+        {
+            var (p, c) = Of("dec_55"); var pos = new List<double>(); Trinkets.Strip("dec_55", p, c, new List<int>(), pos, new List<double>(), new List<double>(), new List<int>()); bool At(Func<double, double, bool> there) { for (int k = 0; k < pos.Count; k += 3) if (pos[k + 1] < .012 && there(pos[k], pos[k + 2])) return true; return false; }
+            Assert.IsTrue(At((x, z) => Math.Abs(x) < .02 && z > .18), "the wheel"); Assert.IsTrue(At((x, z) => x > .09 && z < -.08), "a leg"); Assert.IsTrue(At((x, z) => x < -.09 && z < -.08), "the other leg");
+            for (int k = 1; k < pos.Count; k += 3) Assert.Greater(pos[k], -.012);
         }
 
         [Test]
