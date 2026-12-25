@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, trough, filled, whole, rim, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, trough, filled, whole, rim, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime, cardName, cardWhy;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1203,7 +1203,7 @@ namespace TerraMir
             hintStyle.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true, alignment = TextAnchor.MiddleCenter };
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
-            taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
+            taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true, font = Lettering.Strong, fontStyle = Lettering.Fat };   // #taskBtn
             headStyle = Lettering.Head(label, Mathf.RoundToInt(16 * u));    // .lh
             titleStyle = Lettering.Head(labelBold, Mathf.RoundToInt(17.5f * u));   // step U826: the names of panels
             titleBeside = new GUIStyle(titleStyle) { alignment = TextAnchor.MiddleLeft };    // beside a button
@@ -1215,7 +1215,7 @@ namespace TerraMir
             IslandUI.Card(hintStyle); IslandUI.Note(toastStyle); IslandUI.Style(taskStyle);
             toastBadStyle = new GUIStyle(toastStyle); IslandUI.Alarm(toastBadStyle);
             countStyle = new GUIStyle(label) { alignment = TextAnchor.UpperRight, wordWrap = false };
-            cardTime = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12.5f * u) }; cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true };   // step U671: the words of a building's card
+            cardTime = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12.5f * u) }; cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true }; cardName = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, font = Lettering.Strong, fontStyle = Lettering.Fat, fontSize = Mathf.RoundToInt(14 * u) }; cardWhy = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(13 * u) }; cardWhy.normal.textColor = new Color(.373f, .478f, .439f);   // step U671: the words of a building's card
             sideStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleRight, wordWrap = false };   // .item .c
         }
 
@@ -1413,9 +1413,9 @@ namespace TerraMir
                     Guide.Card(Works, View.Sites, out string tl, out string tt);
                     cardAsked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
                     if (cardAsked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
-                    cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>" + tl + "  ›</b></size>\n<b>" + tt + "</b>");
+                    cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + tl + "  ›</size>\n" + tt);
                     cardShows = Pictured ? CardShows(Guide.Phase(Works, View.Sites)[3]) : ""; if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
-                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent("<b>" + tt + "</b>")).x + 24 * u));
+                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent(tt)).x + 24 * u));
                     cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
                     whileText = null;
                     if (!cardAsked)   // step U702: something to do while it only waits
@@ -1423,7 +1423,7 @@ namespace TerraMir
                         View.Meanwhile.Update(Time.unscaledTime, Guide.Phase(Works, View.Sites)[3]);
                         if (View.Meanwhile.Now != Meanwhile.What.None)
                         {
-                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + "><b>ПОКА ЖДЁТЕ  ›</b></size>\n" + View.Meanwhile.Line);
+                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">ПОКА ЖДЁТЕ  ›</size>\n" + View.Meanwhile.Line);
                             whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), taskStyle.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max(44 * u, taskStyle.CalcHeight(whileText, whileSize.x));
                         }
                     }
@@ -1676,8 +1676,8 @@ namespace TerraMir
                 if (Pictured)
                 {
                     if (timed) { float tx = r.x + (12 + PIC) * u, tw = r.xMax - tx - 4 * u; if (Event.current.type == EventType.Repaint) Glyph(new Rect(tx + (tw - 18 * u) * .5f, 12 * u, 18 * u, 18 * u), "clock"); GUI.Label(new Rect(tx, 32 * u, tw, 34 * u), Construction.LeftText(View.Sites.NextTimer(kind)), cardTime); }
-                    if (why.Length > 0) { int dot = why.IndexOf(". "); GUI.Label(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), "<b>" + Construction.Kinds[kind].Name + "</b>\n<size=" + Mathf.RoundToInt(13 * u) + "><color=#5f7a70>" + (dot > 0 ? why.Substring(0, dot) : why) + "</color></size>", cardStyle); continue; }
-                    GUI.Label(new Rect(r.x + 3 * u, (PIC + 3) * u, cw - 6 * u, 38 * u), "<b>" + Construction.Kinds[kind].Name + "</b>", cardStyle); Ask(kind); Prices(new Rect(r.x + 4 * u, ch - 27 * u, cw - 8 * u, 22 * u), true); continue;
+                    if (why.Length > 0) { int dot = why.IndexOf(". "); Named(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), Construction.Kinds[kind].Name, dot > 0 ? why.Substring(0, dot) : why); continue; }
+                    Named(new Rect(r.x + 3 * u, (PIC + 3) * u, cw - 6 * u, 38 * u), Construction.Kinds[kind].Name, ""); Ask(kind); Prices(new Rect(r.x + 4 * u, ch - 27 * u, cw - 8 * u, 22 * u), true); continue;
                 }
                 string text = "<b>" + Construction.Kinds[kind].Name + "</b>\n<size=" + Mathf.RoundToInt(13 * u) + ">" + (why.Length > 0 ? "<color=#5f7a70>" + why + "</color>" : lack.Length > 0 ? "<color=#b43c2a>" + lack + "</color>" : Construction.CostText(kind).Replace(' ', '\u00a0').Replace("·\u00a0", "· ")) + "</size>";
                 GUI.Label(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), text, cardStyle);
@@ -1732,6 +1732,13 @@ namespace TerraMir
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
             var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, st.CalcHeight(text, tw)); GUI.Box(plate, toastMsg, st);
             if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
+        }
+
+        // a card's name and, smaller, why it cannot be had yet, in the middle of their place
+        void Named(Rect r, string name, string why)
+        {
+            var head = new GUIContent(name); var rest = why == "" ? null : new GUIContent(why); float h = cardName.CalcHeight(head, r.width), k = rest == null ? 0 : cardWhy.CalcHeight(rest, r.width), y = r.y + Mathf.Max(0, (r.height - h - k) * .5f);
+            GUI.Label(new Rect(r.x, y, r.width, h), head, cardName); if (rest != null) GUI.Label(new Rect(r.x, y + h, r.width, k), rest, cardWhy);
         }
 
         // a hint on its plate, above what is already there
@@ -1858,7 +1865,7 @@ namespace TerraMir
                 bool can = Market.CanDo(st, t);
                 var row = new Rect(x, y, iw, rowH);
                 bool was = GUI.enabled; GUI.enabled = was && can;
-                if (GUI.Button(row, "<b>" + t.Text + "</b>", taskStyle)) Market.Do(st, t);
+                if (GUI.Button(row, t.Text, taskStyle)) Market.Do(st, t);
                 GUI.Label(new Rect(row.xMax - cWide - 10 * u, row.y, cWide, rowH), "Обменять", sideStyle);
                 GUI.enabled = was;
                 y += rowH + gapR;
@@ -1868,7 +1875,7 @@ namespace TerraMir
                 string cost = Construction.CostText(uc[0], uc[1], uc[2]);
                 float costW = sideStyle.CalcSize(new GUIContent(cost)).x;
                 var row = new Rect(x, y, iw, upH);
-                string tx = "<b>" + Market.Expand + "</b>\n<size=" + Mathf.RoundToInt(14 * u) + ">" + Market.ExpandDesc + "</size>";
+                string tx = Market.Expand + "\n<size=" + Mathf.RoundToInt(14 * u) + ">" + Market.ExpandDesc + "</size>";
                 if (GUI.Button(row, tx, taskStyle) && View.Sites.Upgrade(selB)) tradeOpen = false;
                 GUI.Label(new Rect(row.xMax - costW - 10 * u, row.y, costW, upH), cost, sideStyle);
             }

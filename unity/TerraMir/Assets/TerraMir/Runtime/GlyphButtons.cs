@@ -67,6 +67,7 @@ namespace TerraMir
         void Prices(Rect r, bool middle = false, float seen = 1, bool bright = false, float apart = 9, bool jump = false)
         {
             float u = U, s = COIN * u, near = 4 * u, far = apart * u, wide = PricesW(far); if (wide > r.width && price.Count > 1) { far = Mathf.Max(3 * u, far - (wide - r.width) / (price.Count - 1)); wide = PricesW(far); }
+            if (wide > r.width && price.Count > 0) { float less = Mathf.Min(3 * u, (wide - r.width) / price.Count); near -= less; wide -= less * price.Count; }     // three prices on a narrow card
             float x = middle ? r.x + Mathf.Max(0, (r.width - wide) * .5f) : r.x; foreach (var q in price) { float w = PriceW(q.Text); if (Event.current.type == EventType.Repaint) { Glyph(new Rect(x, r.y + (r.height - s) * .5f, s, s), q.Glyph, false, seen, jump && jumps.TryGetValue(q.Glyph, out float from) && Time.unscaledTime - from < .45f ? 1 + .35f * Mathf.Sin((Time.unscaledTime - from) / .45f * Mathf.PI) : 1); GUI.Label(new Rect(x + s + near, r.y, w + 2 * u, r.height), q.Text, tones[bright ? 3 : q.Tone]); } x += s + near + w + far; }
         }
 
