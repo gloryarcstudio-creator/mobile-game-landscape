@@ -27,7 +27,7 @@ Shader "TerraMir/Land"
   #include "Meadow.cginc"
   sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving, _Lanes, _LaneMap;
   float4 _MapScale;
-  float _Ink, _ReefClear;
+  float _Ink, _ReefClear, _GroundFine;
   float4 _Reef;
   struct Input { float4 color:COLOR; float layer; float paving; float3 worldPos; float3 worldNormal; };
   void vert(inout appdata_full v, out Input o)
@@ -57,11 +57,24 @@ Shader "TerraMir/Land"
    float drySand=zones.a*(1.-snow)*(1.-rock);
    float face=smoothstep(.08,.47,1.-saturate(n.y));
    float3 w=pow(abs(n),4.); w/=max(.0001,w.x+w.y+w.z);
+   // Step U881: on a walk the ground is a step away and one dot of its pictures would cover several of the screen. There the same pictures are laid over it once more, three times as fine, as light and
+   // shade: grass, rock, sand and snow each by its own (about 1). From the usual height nothing of this is reached; a slow phone goes without (_GroundFine, IslandQuality).
+   float3 dpx=ddx(p), dpy=ddy(p); float near=_GroundFine*(1.-smoothstep(.0020,.0060,min(length(dpx),length(dpy)))); float4 fine=1;
+   UNITY_BRANCH if(near>.001)
+   {
+    float2 gx=dpx.xz, gy=dpy.xz;
+    fine.x=1.+(tex2Dgrad(_Grass,float2(uv.y,-uv.x)*1.37,float2(gx.y,-gx.x)*1.37,float2(gy.y,-gy.x)*1.37).g/.506-1.)*2.2;
+    fine.y=1.+((tex2Dgrad(_Rock,p.zy*1.23+.37,dpx.zy*1.23,dpy.zy*1.23).r*w.x+tex2Dgrad(_Rock,p.xz*1.23+.37,gx*1.23,gy*1.23).r*w.y+tex2Dgrad(_Rock,p.xy*1.23+.37,dpx.xy*1.23,dpy.xy*1.23).r*w.z)/.674-1.)*.85;
+    fine.z=1.+(tex2Dgrad(_Seabed,uv*.97,gx*.97,gy*.97).g/.561-1.)*2.4;
+    fine.w=1.+(tex2Dgrad(_Snow,uv*1.21,gx*1.21,gy*1.21).g/.771-1.)*2.4;
+    fine=lerp(1.,clamp(fine,.45,1.6),near);
+   }
    float3 mineral=tex2D(_Rock,p.zy*.37).rgb*w.x+tex2D(_Rock,p.xz*.37).rgb*w.y+tex2D(_Rock,p.xy*.37).rgb*w.z;
    // Different scales and rotated axes break repeat recognition, while mipmaps retain calm distance views.
    float3 turf=lerp(tex2D(_Grass,uv*.43).rgb,tex2D(_Grass,float2(-uv.y,uv.x)*.187+float2(.31,.67)).rgb,.28);
    turf=lerp(float3(.14,.49,.082),turf, .68+.32*detail);
-   turf*=Meadow(uv,jungle);                             // step U739
+   turf*=Meadow(uv,jungle)*fine.x;                      // step U739
+   mineral*=fine.y;
    turf=lerp(turf,mineral*float3(.74,.82,.77),rock*.82);
    float3 stone=mineral*lerp(float3(.88,.82,.72),float3(.78,.86,.92),rock);
    // A warm sediment band along the lower terraces and cooler stone on the upper headlands.
@@ -69,15 +82,17 @@ Shader "TerraMir/Land"
    float warmCoast = (1.-smoothstep(2.1,5.5,p.y))*(1.-rock)*(1.-snow);
    stone *= lerp(float3(1,1,1),lerp(float3(1.12,.91,.77),float3(1.07,1.015,.91),strata),warmCoast*.79);
    float tips = smoothstep(.18,.70,n.y)*(1.-smoothstep(.76,.97,n.y));
-   float3 ground=lerp(turf,stone,saturate(face-tips*(.083+.083*macro)));
-   float3 powder=tex2D(_Snow,uv*.34).rgb;
+   float bare=saturate(face-tips*(.083+.083*macro));
+   bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
+   float3 ground=lerp(turf,stone,bare);
+   float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
    powder=lerp(powder,float3(.53,.65,.76)*(.85+.25*mineral),face*.70);
    // Step U783: snow does not hold on a steep ledge, so the grey rock shows there, broken by the snow in its clefts.
    float grit=dot(mineral,float3(.33,.34,.33)), crag=noise452(float2(p.x*1.1-p.z*.7,p.y*2.3+p.z*.5))-.5;
    float ledge=smoothstep(.24,.36,1.-saturate(n.y)+crag*.42+(grit-.41)*.55);
    powder=lerp(powder,float3(.64,.68,.76)*(.12+grit*.92),ledge*.92);
    ground=lerp(ground,powder,snow);
-   float3 sand=tex2D(_Seabed,uv*.26).rgb;
+   float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
    shore=max(shore,drySand*(1.-face*.45));

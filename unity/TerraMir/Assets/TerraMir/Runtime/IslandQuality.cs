@@ -54,6 +54,7 @@ namespace TerraMir
             QualitySettings.shadowCascades=high?2:0; QualitySettings.shadowCascade2Split=.55f;      // the camera looks down: nothing stands in the nearest third
             QualitySettings.shadowResolution=high?ShadowResolution.High:low?ShadowResolution.Low:ShadowResolution.Medium;
             Beat();
+            Shader.SetGlobalFloat("_GroundFine", Level==ECONOMY||Eased(Easing.Sharp)?0:1);      // step U881: grass, sand and rock drawn finer on a walk
             Size(Auto?(float)Keeper.Scale:1);
             Changed?.Invoke(high);
         }

@@ -6,6 +6,7 @@
 #define half float
 #define half3 float3
 #define half4 float4
+#define UNITY_BRANCH
 #define FOG_LINEAR 1
 #define UNITY_VERTEX_INPUT_INSTANCE_ID
 #define UNITY_SETUP_INSTANCE_ID(v)
