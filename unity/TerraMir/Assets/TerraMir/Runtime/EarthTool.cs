@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U827";
+        public const string Cycle = "U828";
 
         public LandView View;
         public CameraRig Rig;
@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, trough, filled, whole, rim, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1191,7 +1191,7 @@ namespace TerraMir
             if (btn != null && styleUnit == u) return;
             styleUnit = u;
             int fs = Mathf.RoundToInt(15 * u);
-            Lettering.Dress(); btn = new GUIStyle(GUI.skin.button) { fontSize = fs, wordWrap = false };
+            Lettering.Dress(); IslandUI.Unit(u); btn = new GUIStyle(GUI.skin.button) { fontSize = fs, wordWrap = false };
             btn.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
             btnOn = new GUIStyle(btn) { font = Lettering.Strong, fontStyle = Lettering.Fat };
             btnOn.normal.textColor = btnOn.hover.textColor = new Color(1f, .85f, .4f);
@@ -1211,8 +1211,8 @@ namespace TerraMir
             rowDone.normal.textColor = new Color(.38f, .48f, .43f);
             rowCur = new GUIStyle(label) { font = Lettering.Strong, fontStyle = Lettering.Fat };       // .goal.cur
             rowCur.normal.textColor = new Color(.12f, .40f, .38f);
-            IslandUI.Style(btn); IslandUI.Style(btnOn, true); IslandUI.Sheet(box);
-            IslandUI.Style(hintStyle); IslandUI.Style(toastStyle, true); IslandUI.Style(taskStyle);
+            IslandUI.Style(btn); IslandUI.Style(btnOn, true); IslandUI.Sheet(box); IslandUI.Rails(u); IslandUI.Bar(trough = new GUIStyle(), 0); IslandUI.Bar(filled = new GUIStyle(), 1); IslandUI.Bar(whole = new GUIStyle(), 2); IslandUI.Rim(rim = new GUIStyle());
+            IslandUI.Card(hintStyle); IslandUI.Note(toastStyle); IslandUI.Style(taskStyle);
             toastBadStyle = new GUIStyle(toastStyle); IslandUI.Alarm(toastBadStyle);
             countStyle = new GUIStyle(label) { alignment = TextAnchor.UpperRight, wordWrap = false };
             cardTime = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12.5f * u) }; cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true };   // step U671: the words of a building's card
@@ -1749,7 +1749,7 @@ namespace TerraMir
             var e = Event.current;
             if (e.type == EventType.MouseDown && view.Contains(e.mousePosition))
             {
-                bool rolled = listFling.On; drawnBy = 0; drawing = high <= view.height || e.mousePosition.x < view.xMax - 16; drawnIn = view; drawnNow = Vector2.zero; listFling.Stop();
+                bool rolled = listFling.On; drawnBy = 0; drawing = high <= view.height || e.mousePosition.x < view.xMax - 10 * U; drawnIn = view; drawnNow = Vector2.zero; listFling.Stop();
                 if (rolled) e.Use();
             }
             else if (e.type == EventType.MouseDown && view == drawnIn) drawing = false;

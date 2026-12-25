@@ -52,7 +52,7 @@ namespace TerraMir
             return GUI.Button(new Rect(r.x, r.y, r.width, 88 * u), GUIContent.none, GUIStyle.none);
         }
 
-        void Bar(Rect r, float part) { var was = GUI.color; GUI.color = new Color(.13f, .25f, .26f, .18f); GUI.DrawTexture(r, Texture2D.whiteTexture); if (part > 0) { GUI.color = part >= 1 ? new Color(.93f, .66f, .20f) : new Color(.12f, .40f, .43f); GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Min(1, part), r.height), Texture2D.whiteTexture); } GUI.color = was; }
+        void Bar(Rect r, float part) { GUI.Box(r, GUIContent.none, trough); if (part > 0) GUI.Box(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * Mathf.Min(1, part)), r.height), GUIContent.none, part >= 1 ? whole : filled); }
 
         void VenueCard(Building b, Rect r, float u, long now)
         {

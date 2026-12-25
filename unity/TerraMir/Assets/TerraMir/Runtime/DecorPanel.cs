@@ -17,7 +17,7 @@ namespace TerraMir
             GUIStyle Of(float size, FontStyle face, TextAnchor at, bool wrap = false) => new GUIStyle(label) { fontSize = Mathf.RoundToInt(size * u), font = face == FontStyle.Bold ? Lettering.Strong : null, fontStyle = face == FontStyle.Bold ? Lettering.Fat : face, alignment = at, wordWrap = wrap };
             decorName = Of(14, FontStyle.Bold, TextAnchor.MiddleCenter); decorSays = Of(12, FontStyle.Normal, TextAnchor.UpperCenter, true);
             cozyName = Of(14, FontStyle.Bold, TextAnchor.MiddleLeft); cozySays = Of(12.5f, FontStyle.Normal, TextAnchor.MiddleLeft);
-            decorNew = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Gold(decorNew); decorHave = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Style(decorHave, true); decorNew.padding = decorHave.padding = new RectOffset(0, 0, 0, 0);
+            decorNew = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Gold(decorNew); decorHave = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Note(decorHave); decorNew.padding = decorHave.padding = new RectOffset(0, 0, 0, 0);
         }
 
         void DrawShowcase(float u, float left, float right, float top, float bottom)

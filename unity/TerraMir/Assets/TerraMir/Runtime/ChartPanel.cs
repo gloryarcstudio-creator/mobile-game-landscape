@@ -38,14 +38,14 @@ namespace TerraMir
         void ChartMap(Rect room, float u, out float wide)
         {
             var land = View.Land; wide = room.width * MAP; float high = wide * land.H / land.W; var view = new Rect(room.x, room.y + Mathf.Max(0, (room.height - high) * .5f), wide, Mathf.Min(room.height, high)); float most = high - view.height;
-            if (chartName == null || chartU != u) { chartU = u; chartNote = null; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white; chartName.padding = new RectOffset(0, 0, 0, 0); }
+            if (chartName == null || chartU != u) { chartU = u; chartNote = null; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white; chartName.padding = new RectOffset(0, 0, 0, 0); IslandUI.Note(chartName); }
             if (chartLand < 0) chartSeen = -1; int chosen = ChartLand(), next = View.Voyage.NextLand(); var voyage = View.Voyage; var e = Event.current;
             // the map goes to the land that was chosen on the cards; a finger draws it along, a touch without drawing chooses
             if (chartSeen != chosen) { chartAim = Mathf.Clamp((float)(ArchipelagoMap.Z(chosen) / land.H) * high - view.height * .5f, 0, most); if (chartSeen < 0) { chartScroll.y = chartAim; chartAim = -1; } chartSeen = chosen; }
             if (e.type == EventType.MouseDown) chartPress = false; Draw(view, ref chartScroll, wide, high); if (e.type == EventType.MouseDown && view.Contains(e.mousePosition)) { chartPress = true; chartAim = -1; }
             if (e.type == EventType.ScrollWheel && view.Contains(e.mousePosition)) { chartAim = -1; chartScroll.y = Mathf.Clamp(chartScroll.y + e.delta.y * 20 * u, 0, most); e.Use(); }
             if (e.type == EventType.Repaint && chartAim >= 0) { chartScroll.y = Mathf.Lerp(chartScroll.y, chartAim, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); if (Mathf.Abs(chartScroll.y - chartAim) < .5f) { chartScroll.y = chartAim; chartAim = -1; } }
-            GUI.BeginGroup(view); var r = new Rect(0, -Mathf.Round(chartScroll.y), wide, high);
+            float under = Mathf.Round(3.6f * u); GUI.BeginGroup(new Rect(view.x + under, view.y + under, view.width - 2 * under, view.height - 2 * under)); var r = new Rect(-under, -under - Mathf.Round(chartScroll.y), wide, high);     // its corners are hidden by the frame's
             Vector2 On(double x, double z) => new Vector2(r.x + (float)(x / land.W) * r.width, r.y + (float)(z / land.H) * r.height);
             float shown = chart == null ? 0 : Mathf.Clamp01((Time.unscaledTime - chartFrom) / .35f); var sea = GUI.color; if (shown < 1) { GUI.color = new Color(.165f, .427f, .694f); GUI.DrawTexture(new Rect(0, 0, wide, view.height), Texture2D.whiteTexture); }   // open sea, out of which the islands come up
             if (shown > 0) { GUI.color = new Color(1, 1, 1, shown); GUI.DrawTexture(r, chart); } GUI.color = sea;
@@ -58,11 +58,9 @@ namespace TerraMir
             Rect Pole(int k) { var at = On(ArchipelagoMap.X(k), ArchipelagoMap.Z(k)); float side = Side(k); return new Rect(Mathf.Clamp(at.x - side * .5f, r.x, r.xMax - side), Mathf.Clamp(at.y - side * .5f, r.y, r.yMax - side), side, side); }
             for (int k = 0; k < NAMES; k++) if (k != chosen) Glyph(Pole(k), FLAG[k], false, k == 0 || k == next || View.Lands.LandOpen(k) ? 1 : .5f);
             if (voyage.Exploring && voyage.St != "none") { var boat = On(voyage.X, voyage.Z); Glyph(new Rect(Mathf.Clamp(boat.x - 14 * u, r.x, r.xMax - 28 * u), Mathf.Clamp(boat.y - 16 * u, r.y, r.yMax - 28 * u), 28 * u, 28 * u), "boat"); }
-            var mine = Pole(chosen); var name = LandName(chosen); float nw = Mathf.Min(r.width, chartName.CalcSize(new GUIContent(name)).x + 14 * u), nh = 21 * u; bool over = mine.yMax + nh + 2 * u > r.yMax; var plate = new Rect(Mathf.Clamp(mine.center.x - nw * .5f, r.x, r.xMax - nw), over ? mine.y - nh - 1 * u : mine.yMax + 1 * u, nw, nh);
-            var had = GUI.color; GUI.color = new Color(.12f, .40f, .43f, .95f); GUI.DrawTexture(plate, Texture2D.whiteTexture); GUI.color = had; GUI.Label(plate, name, chartName); Glyph(mine, FLAG[chosen]);
-            if (most > 1) { float part = view.height / high; GUI.color = new Color(1, 1, 1, .55f); GUI.DrawTexture(new Rect(wide - 9 * u, 6 * u + (view.height - 12 * u) * chartScroll.y / high, 3 * u, (view.height - 12 * u) * part), Texture2D.whiteTexture); GUI.color = had; }   // how far down it is
-            void Rim(float at, float thick, Color colour) { GUI.color = colour; float fw = view.width - 2 * at, fh = view.height - 2 * at; GUI.DrawTexture(new Rect(at, at, fw, thick), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(at, at + fh - thick, fw, thick), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(at, at + thick, thick, fh - 2 * thick), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(at + fw - thick, at + thick, thick, fh - 2 * thick), Texture2D.whiteTexture); GUI.color = had; }
-            Rim(0, 3 * u, new Color(.541f, .353f, .200f)); Rim(3 * u, 1 * u, new Color(.914f, .784f, .553f, .8f));   // a wooden frame
+            var mine = Pole(chosen); var name = LandName(chosen); float nw = Mathf.Min(view.width - 2 * under - 8 * u, chartName.CalcSize(new GUIContent(name)).x + 14 * u), nh = 21 * u; bool over = mine.yMax + nh + 2 * u > r.yMax; var plate = new Rect(Mathf.Clamp(mine.center.x - nw * .5f, 4 * u, view.width - 2 * under - 4 * u - nw), over ? mine.y - nh - 1 * u : mine.yMax + 1 * u, nw, nh);
+            var had = GUI.color; GUI.Label(plate, name, chartName); Glyph(mine, FLAG[chosen]);
+            if (most > 1) { float part = view.height / high; GUI.color = new Color(1, 1, 1, .55f); GUI.DrawTexture(new Rect(view.width - 2 * under - 6 * u, 5 * u + (view.height - 2 * under - 10 * u) * chartScroll.y / high, 3 * u, (view.height - 2 * under - 10 * u) * part), Texture2D.whiteTexture); GUI.color = had; }   // how far down it is
             if (e.type == EventType.MouseUp && chartPress)
             {
                 chartPress = false; if (new Rect(0, 0, wide, view.height).Contains(e.mousePosition) && drawnIn == view && drawnBy < 8 * U)
@@ -73,6 +71,7 @@ namespace TerraMir
                 }
             }
             GUI.EndGroup();
+            GUI.Box(new Rect(view.x + 4 * u, view.y + 4 * u, view.width - 8 * u, view.height - 8 * u), GUIContent.none, rim);   // a wooden frame
         }
 
         // step U793: cards in place of the lines and like buttons: the land with its banner, its expedition, its monument, and all the shores
