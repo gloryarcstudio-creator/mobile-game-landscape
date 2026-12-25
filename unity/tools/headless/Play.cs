@@ -42,7 +42,7 @@ static class Play
             if (q.Length > 1) { int c = p.Cell[(int)q[1]]; rig.tx = c % view.Land.W + .5f; rig.tz = c / view.Land.W + .5f; rig.dist = q.Length > 2 ? (float)q[2] : 9; }
         }
         if (Opt(a, "stage", "") is string sg && sg != "") { view.Sites.Campaign.Stage = int.Parse(sg); view.Stock.Coins = 200; view.Stock.Food = 50; }
-        if (Opt(a, "robot", "") is string rb && rb != "") { Robot.Run(view, rb, Opt(a, "timber", "1") != "0", Opt(a, "skip", "") != "", Opt(a, "ads", "") != "", (int)Num(Opt(a, "session", "-1")), dt, Opt(a, "shot", "") != "", Opt(a, "on", "") != ""); if (Opt(a, "shot", "") is string rs && rs != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); for (int k = 0; k < 12; k++) Step(.1f); Rec.Keep = true; Step(dt); Shot.Write(rs); } return; }
+        if (Opt(a, "robot", "") is string rb && rb != "") { Robot.Run(view, rb, Opt(a, "timber", "1") != "0", Opt(a, "skip", "") != "", Opt(a, "ads", "") != "", (int)Num(Opt(a, "session", "-1")), dt, Opt(a, "shot", "") != "", (int)Num(Opt(a, "on", "0"))); if (Opt(a, "shot", "") is string rs && rs != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); for (int k = 0; k < 12; k++) Step(.1f); Rec.Keep = true; Step(dt); Shot.Write(rs); } return; }
         if (Opt(a, "stock", "") is var sk && sk != "") { var q = view.Stock; q.Wood = q.Stone = q.Planks = q.Food = int.Parse(sk); }   // stock=N: so much of everything in the store
         if (Opt(a, "sail", "") != "") { var c = view.Sites.Campaign; c.Stage = Math.Max(2, c.Stage); view.Stock.Coins += 60; view.Stock.Food += 8; int to2 = view.Voyage.NextLand(); Console.WriteLine($"sail to {to2}: {view.Voyage.SendCharter(to2)}"); }   // sail=1: an expedition leaves for the next shore
         if (Opt(a, "weather", "") is var we && we != "" && view.Weather != null) { view.Weather.Kind = view.Weather.Cur = we; view.Weather.K = we == "clear" ? 0 : 1; view.Weather.Left = 1e9; }   // weather=fog|rain|clear: such weather all the time
@@ -405,9 +405,9 @@ static class Play
             {
                 var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var w = word.Substring(6).Split(',').Select(int.Parse).ToArray(); int k = (int)typeof(EarthTool).GetField("dressK", ALL).GetValue(tool); bool kid = (bool)typeof(EarthTool).GetField("dressKid", ALL).GetValue(tool); var o = Figure.Of(k, kid); Wardrobe.Wear(k, kid, w[0], Wardrobe.Tint(w[0], o.HairCol), o.Skin, w[1], Wardrobe.CLOTHS[w[2]]); Console.WriteLine("wears: " + Wardrobe.HAIR_NAMES[w[0]] + ", " + Wardrobe.GARB_NAMES[w[1]]);
             }
-            else if (word.StartsWith("#b:"))   // #b:KIND: the panel of the first building of that kind (#b:KIND?: one that is still being built)
+            else if (word.StartsWith("#b:"))   // #b:KIND: the panel of the first building of that kind (#b:KIND?: one that is still being built, #b:KIND!: a ruin)
             {
-                bool site = word.EndsWith("?"); string kind = word.Substring(3).TrimEnd('?'); var b = v.Sites.List.Find(q => q.T == kind && !q.Ruin && q.Done == !site); if (b == null) { Console.WriteLine("no such building: " + word); return; }
+                bool site = word.EndsWith("?"), old = word.EndsWith("!"); string kind = word.Substring(3).TrimEnd('?', '!'); var b = v.Sites.List.Find(q => q.T == kind && (old ? q.Ruin : !q.Ruin && q.Done == !site)); if (b == null) { Console.WriteLine("no such building: " + word); return; }
                 r.tx = b.I + 1; r.tz = b.J + 1; typeof(EarthTool).GetField("selB", ALL).SetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), b);
             }
             else if (word == "#ship") { for (float t = 0; t < 600 && v.Ship.St != "dock"; t += .1f) { if (v.Ship.St == "away") v.Ship.T = 0; v.Ship.Update(.1); } if (v.Ship.St != "dock") { Console.WriteLine("no ship: " + v.Ship.MarketLine()); return; } r.tx = (float)v.Ship.X; r.tz = (float)v.Ship.Z; }

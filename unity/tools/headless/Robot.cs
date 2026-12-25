@@ -4,7 +4,7 @@
 // the building clocks; ads=1: the daily ads take their half hour off the longest clock. session=n plays only the n-th time of all (from 0) from the
 // save that the one before has left (with save=1 from the second on): robot.sh goes through them one by one, so the game is really closed in between. With shot= the picture is of the moment it stops playing.
 using System; using System.Collections.Generic; using System.Linq; using UnityEngine; using TerraMir; using TerraMir.Core;
-static class Robot
+static partial class Robot
 {
     static LandView v; static Construction S; static IslandCampaign C; static Stock K; static double play; static long now, began; static int day; static readonly Dictionary<string, double> waits = new Dictionary<string, double>(); static string wait = ""; static readonly Dictionary<string, double> offers = new Dictionary<string, double>();
     static readonly HashSet<string> said = new HashSet<string>();
@@ -57,10 +57,10 @@ static class Robot
         if (wait == "" && C.Stage < 4) wait = C.Missing(); if (wait == "" && C.Stage == 4) wait = C.FestivalGoal();
     }
     // on=1: after the feast the robot goes on with what the next-step card and the journal ask for, until the finale (step U853)
-    static bool beyond, finale; static bool Over => beyond ? C.FestivalHeld && finale : C.FestivalHeld;
+    static bool beyond, finale, deeds; static bool Over => beyond ? C.FestivalHeld && finale && (!deeds || v.Folk.Journal.DeedsDone() == v.Folk.Journal.Deeds.Length) : C.FestivalHeld;
     static void Further(bool timber, bool skip)
     {
-        var J = v.Folk.Journal; if (J.GoalsDone() == J.Goals.Length) { finale = true; Say("THE FINALE"); return; } v.Onward.Update(play); if (v.Onward.Now != Onward.What.None) Once("the card goes on: " + v.Onward.Label.Split('·')[0].Trim() + ": " + v.Onward.Line); wait = "";
+        var J = v.Folk.Journal; if (J.GoalsDone() == J.Goals.Length) { if (!finale) Once("THE FINALE"); finale = true; if (deeds) Deeds(timber); return; } v.Onward.Update(play); if (v.Onward.Now != Onward.What.None) Once("the card goes on: " + v.Onward.Label.Split('·')[0].Trim() + ": " + v.Onward.Line); wait = "";
         bool Bridge(Func<int, bool> there) { var reach = S.Reach(); BridgeCheck best = null; for (int c = 0; c < v.Land.N; c++) if (reach[c] != 0) foreach (var r in v.Bridges.From(c % v.Land.W, c / v.Land.W)) if (there(v.Bridges.End(r.Br)) && reach[v.Bridges.End(r.Br)] == 0 && (best == null || r.Br.N < best.Br.N)) best = r; if (best == null) { wait = "NO WAY for a bridge"; return false; } if (v.Bridges.Short(best)) { wait = "a bridge: " + Bridges.Cost(best.Br) + " wood"; return false; } if (!v.Bridges.Build(best)) return false; Say("builds a bridge of " + best.Br.N); v.Discovery.AfterChange(); return true; }
         bool Better(Func<Building, bool> fits) { var b = S.List.Where(q => q.Done && !q.Ruin && fits(q) && Construction.UpCost(q) != null).OrderBy(q => Construction.UpCost(q).Sum()).FirstOrDefault(); if (b == null) { wait = "nothing to make better"; return false; } var up = Construction.UpCost(b); string lack = S.Lack(up[0], up[1], up[2]); if (lack != "") { wait = "to make " + b.T + " better: " + lack; return false; } return S.Upgrade(b); }
         bool Mend() { foreach (var b in S.List.Where(q => q.Ruin && !v.Lands.Hidden(v.Land.Idx(q.I, q.J))).ToList()) if (S.Restore(b)) { Say("restores the old " + b.T); return true; } wait = "a ruin, or what it takes"; return false; }
@@ -85,10 +85,10 @@ static class Robot
     // when the session-th time of all begins: the game is loaded by this clock (Play.Main)
     const long START = 1800000000L / 86400 * 86400 + 6 * 3600;
     public static long Begins(string how, int session) { var q = how.Split(','); int times = q.Length > 2 ? int.Parse(q[2]) : 4; return START + session / times * 86400L + session % times * (15L * 3600 / Math.Max(1, times)); }
-    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all, bool on = false)
+    public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all, int on = 0)
     {
         var q = how.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); int days = (int)q[0], times = q.Length > 2 ? (int)q[2] : 4; double minutes = q.Length > 1 ? q[1] : 10;
-        beyond = on; v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = START; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
+        beyond = on > 0; deeds = on > 1; v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = START; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
         S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;
         if (!all) foreach (string n in new[] { "HenView", "FloraView", "HeadlandGarden", "HabitatView", "CloudView", "NotebookView", "WaterView", "EveningView" }) Engine.Lives.RemoveAll(l => l.b.GetType().Name == n);
         for (day = 0; day < days && !Over; day++) for (int s = 0; s < times && !Over; s++)
@@ -104,6 +104,7 @@ static class Robot
             }
             Say("at work: " + string.Join(", ", S.List.Where(b => b.Done && !b.Ruin && Construction.MaxW(b) > 0).Select(b => $"{b.T} {v.Folk.WorkersOf(b)}/{Construction.MaxW(b)}{(S.IdleWhy(b) is string y && y != "" ? " «" + y + "»" : "")}")) + "; " + string.Join(", ", v.Folk.People.GroupBy(f => f.State + (f.JobKind != null ? " " + f.JobKind : "") + (f.Role != null ? " of " + f.Role.T : "")).Select(g => g.Key + " " + g.Count())));
             Say($"closes the game; most of these {(int)((play - p0) / 60)} min waited for: " + string.Join("; ", waits.OrderByDescending(p => p.Value).Take(3).Select(p => $"«{p.Key}» {(int)(p.Value / 60)} min")));
+            if (deeds && finale) Left();
             Say("«Пока ждёте»: " + string.Join("; ", offers.OrderByDescending(p => p.Value).Take(9).Select(p => $"«{p.Key}» {p.Value:0} s")));
         }
         if (only >= 0) { v.SaveNow(); if (Over) Console.WriteLine("the end"); }

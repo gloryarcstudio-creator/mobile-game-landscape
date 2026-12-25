@@ -2,6 +2,7 @@
 // where that would do had to be guessed.
 using System.Collections.Generic;
 using TerraMir.Core;
+using UnityEngine;
 
 namespace TerraMir
 {
@@ -24,6 +25,14 @@ namespace TerraMir
             }
             else if (buildMode && stairMode) sites.Room("stair", c => View.Stairs.From(c % View.Land.W, c / View.Land.W).Count > 0, Rig);
             else sites.Room(null, (Building)null, Rig);
+        }
+
+        // step U858: the bridge that leads to a place nobody can walk to (Core/Crossing), shown and ready to be built
+        void BridgeTo(Building b)
+        {
+            selB = null; SetEarth(false); clearMode = false; SetBuild(true); SetBridge(true); var steps = Crossing.Doorstep(View.Sites, b); var r = Crossing.Toward(View.Bridges, View.Land, View.Lands, View.Sites.Reach(), steps.Contains, out int all); float near = Mathf.Min(Rig.dist, 20);
+            if (r == null) { Lay(b.I + 1, b.J + 1, near); Toast(Crossing.NONE, false, 6); return; }
+            ShowBridge(r); Lay(r.Br.Ai + .5f + r.Br.Di * (r.Br.N + 1) * .5f, r.Br.Aj + .5f + r.Br.Dj * (r.Br.N + 1) * .5f, near); Toast(all > 1 ? Crossing.NEXT : Crossing.READY, false, 5.2f);
         }
 
         // the light cell beside the finger, when it is not on one

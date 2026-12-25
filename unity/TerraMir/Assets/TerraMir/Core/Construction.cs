@@ -313,6 +313,7 @@ namespace TerraMir.Core
         }
 
         bool Reached(string t, int i, int j, byte[] r) => Ring(t, i, j, c => r[c] == 1);
+        public bool Reached(Building b, byte[] reach) => Reached(b.T, b.I, b.J, reach);
 
         // lockReason(kind) for the quick menu: one pier, after the first woodcutters' lodge (step U18)
         // bayDesigns: the house designs of the quick menu, their style and level (step U100; the stilt houses step U101)
@@ -709,6 +710,19 @@ namespace TerraMir.Core
             return si >= 0;
         }
 
+        // step U858: the same on one of the new lands: beside the buildings that stand there, or by its middle
+        public bool SuggestOn(int region, string kind, out int si, out int sj)
+        {
+            si = sj = -1; double x = 0, z = 0; int n = 0; foreach (var b in List) if (!b.Ruin && Land.Region[Land.Idx(b.I, b.J)] == region) { x += b.I; z += b.J; n++; }
+            if (n == 0) for (int c = 0; c < Land.N; c++) if (Land.Region[c] == region && Land.Heights[c] >= 2 && !Lands.Hidden(c)) { x += c % Land.W; z += c / Land.W; n++; }
+            if (n == 0) return false; x /= n; z /= n; double bd = 1e9; var r0 = Reach();
+            for (int c = 0; c < Land.N; c++)
+            {
+                if (Land.Region[c] != region) continue; int i = c % Land.W, j = c / Land.W; double d = (i - x) * (i - x) + (j - z) * (j - z); if (d >= bd || PlaceCheck(i, j, kind, r0).Length > 0) continue; si = i; sj = j; bd = d;
+            }
+            return si >= 0;
+        }
+
         // the 'place' branch of confirmOp: pay, add the site, wake the residents
         public Building Place(int i, int j, string kind)
         {
@@ -954,11 +968,12 @@ namespace TerraMir.Core
         // worksAs(t): a finished building of this kind stands (a ruin or a site does not count)
         public bool WorksAs(string t) => List.Exists(b => b.T == t && b.Done && !b.Ruin);
 
+        // step U858: in the campaign that goes for every old place: the observatory on its islet took the goods, and nobody ever came
         // restoreRuin(): pay B[t].restore; the ruin becomes a building site the residents restore in time × BUILD_K s
         public bool Restore(Building b)
         {
             if (b == null || !b.Ruin || !Kinds.TryGetValue(b.T, out var d) || d.Restore == null) return false;
-            if (Array.IndexOf(NewRuins, b.T) >= 0 && !Reached(b.T, b.I, b.J, Reach())) { Toast?.Invoke(NoWayText, true); return false; }
+            if ((Array.IndexOf(NewRuins, b.T) >= 0 || Land.ArtRevision >= 455) && !Reached(b.T, b.I, b.J, Reach())) { Toast?.Invoke(NoWayText, true); return false; }
             var r = d.Restore;
             string miss = Lack(r[0], r[1], r[2]);
             if (miss.Length > 0) { Toast?.Invoke(miss, true); return false; }

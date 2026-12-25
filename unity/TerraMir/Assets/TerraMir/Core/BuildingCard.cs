@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -26,10 +26,15 @@ namespace TerraMir.Core
         public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null)      // kids: all the children of the valley
         {
             var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
-            if (b.Ruin) { c.Line = "Руины"; if (d.Restore != null) { c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); } return c; }
+            // step U858: a place no builder can walk to says so, and its first button takes up the bridge
+            if (b.Ruin)
+            {
+                c.Line = "Руины"; if (d.Restore == null) return c; bool far = town.Land.ArtRevision >= 455 && !town.Reached(b, town.Reach()); if (far) { c.Line = "Руины · строителям сюда не дойти"; c.Add(Do.Bridge, "Проложить мост", true, true); }
+                c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); if (far) { var a = c.Acts[1]; a.Can = false; c.Acts[1] = a; } return c;
+            }
             if (!b.Done)
             {
-                c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) c.Note = Upper(town.SiteWhy(b));
+                c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) { string why = town.SiteWhy(b); c.Note = Upper(why); if (why == Construction.WHY_NOWAY && town.Land.ArtRevision >= 455) c.Add(Do.Bridge, "Проложить мост", true, true); }
                 int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b)); c.Said("Готово сейчас", "coin", cost.ToString(), cost > st.Coins);
                 c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Construction.CanCancel(b)) c.Add(Do.Cancel, "Отменить", true); return c;      // step U850
             }

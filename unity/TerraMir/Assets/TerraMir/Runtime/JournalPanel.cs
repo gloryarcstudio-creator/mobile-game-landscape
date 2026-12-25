@@ -66,7 +66,7 @@ namespace TerraMir
 
         void DeedCards(Journal jr, float wide, float view, float u, ref float y)
         {
-            if (ways == null || Time.unscaledTime - waysAt > .5f) { waysAt = Time.unscaledTime; ways ??= new DeedWays.Way[jr.Deeds.Length]; for (int k = 0; k < ways.Length; k++) ways[k] = jr.DDone[k] ? default : DeedWays.Of(k, View.Sites, View.Lands, View.Land, View.Wishes.Now != null, View.Ship != null && View.Ship.St == "dock" && View.Ship.Off != null); }
+            if (ways == null || Time.unscaledTime - waysAt > .5f) { waysAt = Time.unscaledTime; ways ??= new DeedWays.Way[jr.Deeds.Length]; var reach = View.Sites.Reach(); for (int k = 0; k < ways.Length; k++) ways[k] = jr.DDone[k] ? default : DeedWays.Of(k, View.Sites, View.Lands, View.Land, View.Wishes.Now != null, View.Ship != null && View.Ship.St == "dock" && View.Ship.Off != null, reach); }
             foreach (int k in jr.DeedOrder())
             {
                 var d = jr.Deeds[k]; bool ok = jr.DDone[k]; var way = ways[k].What;
@@ -83,9 +83,10 @@ namespace TerraMir
             if (way.What == DeedWays.Do.Wish) { ShowWish(); return; }
             if (way.What == DeedWays.Do.Chart) { OpenCampaign(2); selectedWonder = -1; chartLand = way.Land; return; }
             journalOpen = false; if (way.What == DeedWays.Do.Ship) { selB = null; shipOpen = true; return; }
+            if (way.What == DeedWays.Do.Bridge && way.At != null) { BridgeTo(way.At); return; }      // step U858
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; float near = Mathf.Min(Rig.dist, 20);
             if (way.At != null) { selB = way.At; Rig.FlyTo(way.At.I + 1, way.At.J + 1, Mathf.Min(near, 18)); }
-            else if (way.What == DeedWays.Do.Place) GoalPlace(way.Kind);
+            else if (way.What == DeedWays.Do.Place) GoalPlace(way.Kind, way.Land);
             else if (way.What == DeedWays.Do.Decorate) { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; }
             else if (way.What == DeedWays.Do.Path) { SetBuild(true); SetPath(true); }
             else if (way.What == DeedWays.Do.Bridge) { SetBuild(true); SetBridge(true); }

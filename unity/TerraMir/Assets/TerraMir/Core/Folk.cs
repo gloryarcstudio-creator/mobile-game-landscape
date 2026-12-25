@@ -175,8 +175,15 @@ namespace TerraMir.Core
         public event Action<Building> PartyBegan;   // the first guest came: confetti (hwArrive)
         static readonly string[] FOLK_NAMES = { "Мила", "Тихон", "Ива", "Савва", "Лада", "Матвей", "Вера", "Яков", "Нина", "Фома", "Зоя", "Лука", "Ася", "Прохор", "Тая", "Клим", "Уля", "Назар", "Рада", "Ефим", "Даша", "Глеб", "Поля", "Остап", "Майя", "Демид", "Варя", "Игнат" };
 
+        // step U858: the page's 28 names began again with «Мила 2»; in the campaign 72 more come after them, women and men by turns as above
+        static readonly string[] MORE_NAMES = { "Агата", "Борис", "Стеша", "Макар", "Злата", "Архип", "Луша", "Егор", "Марта", "Захар", "Дуня", "Родион", "Алёна", "Кузьма", "Груня", "Семён", "Лиза", "Гордей", "Фрося", "Мирон", "Настя", "Влас", "Ксеня", "Данила", "Оля", "Тимофей", "Устя", "Лев", "Люба", "Степан", "Глаша", "Никита", "Тоня", "Пахом", "Яна", "Роман",
+            "Ника", "Трофим", "Аня", "Богдан", "Клава", "Филипп", "Надя", "Емельян", "Катя", "Артём", "Юля", "Харитон", "Таня", "Олег", "Лена", "Фёдор", "Алина", "Илья", "Света", "Герман", "Галя", "Павел", "Инна", "Денис", "Маруся", "Кирилл", "Нюра", "Антон", "Олеся", "Юрий", "Василиса", "Иван", "Рита", "Леонид", "Зина", "Платон" };
+        public static bool Many;      // set with the world
         // folkName(k)
-        public static string Name(int k) => Wardrobe.NameOf(k, false) ?? FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
+        public static string Name(int k)
+        {
+            string own = Wardrobe.NameOf(k, false); if (own != null) return own; int all = FOLK_NAMES.Length + (Many ? MORE_NAMES.Length : 0), q = k % all; return (q < FOLK_NAMES.Length ? FOLK_NAMES[q] : MORE_NAMES[q - FOLK_NAMES.Length]) + (k >= all ? " " + (k / all + 1) : "");
+        }
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,

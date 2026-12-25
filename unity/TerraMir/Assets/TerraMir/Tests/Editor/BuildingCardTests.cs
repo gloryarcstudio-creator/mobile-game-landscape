@@ -82,5 +82,13 @@ namespace TerraMir.Tests
             var b = Add("pier"); Assert.IsEmpty(Card(b).Acts); var c = BuildingCard.Of(b, town, false, "home", true); Assert.AreEqual(2, c.Acts.Count); Assert.AreEqual(BuildingCard.Do.Ship, c.Acts[0].What); Assert.IsTrue(c.Acts[0].First); Assert.IsFalse(c.Acts[1].First);
             var ruin = town.List.Find(q => q.Ruin && Construction.Kinds.TryGetValue(q.T, out var d) && d.Restore != null); Assert.IsNotNull(ruin); c = Card(ruin); Assert.AreEqual("Руины", c.Line); StringAssert.StartsWith("Восстановить · ", c.Acts.Single().Text);
         }
+
+        // step U858
+        [Test]
+        public void APlaceNobodyCanWalkToAsksForABridge()
+        {
+            var isle = town.List.Find(q => q.T == "obs"); var c = Card(isle); Assert.AreEqual("Руины · строителям сюда не дойти", c.Line); Assert.AreEqual((BuildingCard.Do.Bridge, true, true), (c.Acts[0].What, c.Acts[0].Can, c.Acts[0].First)); Assert.AreEqual((BuildingCard.Do.Restore, false, false), (c.Acts[1].What, c.Acts[1].Can, c.Acts[1].First));
+            isle.Ruin = false; isle.Done = false; c = Card(isle); if (town.Folk != null && town.Folk.FreeFolk() > 0) { StringAssert.Contains("не дойти", c.Note); Assert.AreEqual(BuildingCard.Do.Bridge, c.Acts[0].What); }
+        }
     }
 }

@@ -1475,7 +1475,7 @@ namespace TerraMir
             {
                 var spare = SaveStore.Spare(); if (spare != null && SaveGame.Refusal(spare, Land, Sites).Length == 0) { SaveStore.PutAside(); save = spare; readable = spared = true; Debug.LogWarning("TerraMir: the save could not be used, the one of the last start is taken"); }
             }
-            Wardrobe.Clear();   // step U854
+            Wardrobe.Clear(); Folk.Many = Land.ArtRevision >= 455;   // steps U854, U858
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
                 Wardrobe.Load(save.wd);

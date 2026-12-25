@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U857";
+        public const string Cycle = "U858";
 
         public LandView View;
         public CameraRig Rig;
@@ -857,7 +857,7 @@ namespace TerraMir
             }
         }
 
-        void GoalPlace(string kind)
+        void GoalPlace(string kind, int land = -1)      // land: the one to build on (step U858), or anywhere
         {
             var d = Construction.Kinds[kind];
             string why = View.Sites.LockReason(kind);
@@ -866,10 +866,10 @@ namespace TerraMir
             SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false);
             buildTab = TabFor(kind);
             placeKind = kind;
-            bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
+            int si, sj; bool sp = land > 0 ? View.Sites.SuggestOn(land, kind, out si, out sj) : View.Sites.SuggestSpot(kind, out si, out sj);
             if (sp) { SetHouse(si + 1, sj + 1); Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
             else if (sites != null) sites.GhostKind = null;
-            Toast(sp ? "Выбрано: " + d.Name + ". Нажмите на свободное ровное место"
+            Toast(sp ? "Выбрано: " + d.Name + (land > 0 ? ". Земля: " + Voyage.LANDS[land].Name : ". Нажмите на свободное ровное место")
                      : "Выбрано: " + d.Name + ". Ровного свободного места "+Side(kind)+" сейчас нет: выровняйте землю или расчистите место", false, sp ? 4.2f : 6f);
         }
 

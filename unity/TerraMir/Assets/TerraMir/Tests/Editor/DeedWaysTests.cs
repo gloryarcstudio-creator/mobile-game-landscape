@@ -32,7 +32,7 @@ namespace TerraMir.Tests
                     if (way.What == DeedWays.Do.Place) { Assert.IsTrue(Construction.Kinds.ContainsKey(way.Kind), of); Assert.AreEqual("", town.LockReason(way.Kind), of); }
                     if (way.What == DeedWays.Do.Restore) Assert.IsTrue(way.At.Ruin, of);
                     if (way.What == DeedWays.Do.Improve) Assert.IsNotNull(Construction.UpCost(way.At), of);
-                    if (way.What == DeedWays.Do.Chart) { Assert.Greater(way.Land, 0, of); Assert.Less(way.Land, 9, of); } else Assert.AreEqual(-1, way.Land, of);
+                    if (way.What == DeedWays.Do.Chart) { Assert.Greater(way.Land, 0, of); Assert.Less(way.Land, 9, of); } else if (way.What == DeedWays.Do.Place && way.Land > 0) { Assert.IsTrue(lands.LandOpen(way.Land), of); Assert.AreEqual("house", way.Kind, of); } else Assert.AreEqual(-1, way.Land, of);
                     if (way.What != DeedWays.Do.None) Assert.IsNull(way.Why, of); else if (k != 15 && round == 0) Assert.AreNotEqual("", way.Why, of + ": says what is lacking");
                     if (way.Cell >= 0) Assert.IsFalse(lands.Hidden(way.Cell), of);
                 }
@@ -50,6 +50,52 @@ namespace TerraMir.Tests
             Leads("Откройте плаваниями Дальнюю", DeedWays.Do.Chart, 5); Leads("Заселите Дальнюю", DeedWays.Do.Chart, 5); Leads("Откройте плаваниями Тёплую", DeedWays.Do.Chart, 7); Leads("Заселите Тёплую", DeedWays.Do.Chart, 7);
             Leads("Разбейте террасный", DeedWays.Do.Decorate); Leads("Расширьте морскую", DeedWays.Do.Lower); Leads("Проведите в долине", DeedWays.Do.None);
             foreach (string begins in new[] { "Выполните пять", "Поставьте три диковины" }) Assert.AreEqual(DeedWays.Do.None, Way(Deed(begins)).What, "nobody asks, no ship");
+        }
+
+        // step U858: once the land was open the button still led to the chart, where nothing more could be done
+        [Test]
+        public void ANewLandIsSettledFromTheJournal()
+        {
+            Building Home(int region, bool done) { int c = System.Array.FindIndex(land.Region, r => r == region); var b = new Building { T = "house", I = c % land.W, J = c / land.W, Done = done, Prog = done ? 1 : .5, Lvl = 1 }; town.List.Add(b); return b; }
+            foreach (var (begins, region, homes) in new[] { ("Заселите Южную", 1, 1), ("Заселите Большой", 4, 3), ("Заселите Дальнюю", 5, 1), ("Заселите Тёплую", 7, 2) })
+            {
+                int k = Deed(begins); Assert.AreEqual(DeedWays.Do.Chart, Way(k).What, begins); lands.Open[region] = true; Building last = null;
+                for (int n = 0; n < homes; n++) { var way = Way(k); Assert.AreEqual((DeedWays.Do.Place, "house", region), (way.What, way.Kind, way.Land), begins + " " + n); last = Home(region, n < homes - 1); }
+                if (region != 4) { Assert.AreEqual(DeedWays.Do.Watch, Way(k).What, begins); Assert.AreSame(last, Way(k).At); last.Done = true; Assert.AreEqual(DeedWays.Do.None, Way(k).What, begins); continue; }
+                last.Done = true; var old = town.List.Find(b => b.T == "terem"); Assert.IsNotNull(old); Assert.AreEqual(DeedWays.Do.Bridge, Way(k).What, "the homes stand: now the old terem"); Assert.AreEqual(land.Idx(old.I, old.J), Way(k).Cell); old.Ruin = false; old.Done = false; old.Nb = 1; Assert.AreEqual(DeedWays.Do.Watch, Way(k).What); old.Done = true; Assert.AreEqual(DeedWays.Do.None, Way(k).What);
+            }
+        }
+
+        // the observatory stands on an islet: before, its goods were taken and nobody ever came to build
+        [Test]
+        public void AnOldPlaceNobodyCanWalkToNeedsABridge()
+        {
+            int k = Deed("Восстановите старую обс"); var isle = town.List.Find(b => b.T == "obs"); lands.FoundD = true; town.Stock.Wood = town.Stock.Planks = town.Stock.Stone = 200; Assert.IsFalse(town.Reached(isle, town.Reach())); var way = Way(k); Assert.AreEqual(DeedWays.Do.Bridge, way.What); Assert.AreEqual(land.Idx(isle.I, isle.J), way.Cell); Assert.AreSame(isle, way.At);
+            string said = ""; town.Toast += (m, bad) => said = m; Assert.IsFalse(town.Restore(isle)); Assert.AreEqual(Construction.NoWayText, said); Assert.AreEqual(200, town.Stock.Wood, "and nothing is taken");
+            var bridges = new Bridges(land, lands, town.Stock); var over = Crossing.Toward(bridges, land, lands, town.Reach(), Crossing.Doorstep(town, isle).Contains, out int all); Assert.IsNotNull(over); Assert.AreEqual(1, all, "one bridge reaches it"); Assert.IsTrue(bridges.Build(over)); Assert.IsTrue(town.Reached(isle, town.Reach())); Assert.AreEqual(DeedWays.Do.Restore, Way(k).What); Assert.IsTrue(town.Restore(isle)); Assert.AreEqual(DeedWays.Do.Watch, Way(k).What); Assert.AreSame(isle, Way(k).At); isle.Done = true; Assert.AreEqual(DeedWays.Do.None, Way(k).What);
+        }
+
+        // over islets and bays: bridge after bridge as the card offers them, every old place of the new lands can be walked to
+        [Test]
+        public void EveryOldPlaceCanBeReachedOverBridges()
+        {
+            for (int n = 1; n < 9; n++) lands.Open[n] = true; lands.Found = lands.FoundC = lands.FoundD = true; town.Stock.Wood = 100000; var bridges = new Bridges(land, lands, town.Stock);
+            foreach (string t in new[] { "obs", "manor", "fort", "lodge", "terem", "apiary", "birdst" })
+            {
+                var b = town.List.Find(q => q.T == t); int left = 99; for (int n = 0; !town.Reached(b, town.Reach()); n++)
+                {
+                    Assert.Less(n, 8, t); var over = Crossing.Toward(bridges, land, lands, town.Reach(), Crossing.Doorstep(town, b).Contains, out int all); Assert.IsNotNull(over, t + ": no bridge helps after " + n); Assert.Less(all, left, t + ": each one brings it nearer"); left = all; Assert.IsTrue(bridges.Build(over));
+                }
+            }
+        }
+
+        [Test]
+        public void ThereIsAPlaceForAHouseOnEveryNewLand()
+        {
+            foreach (int region in new[] { 1, 4, 5, 7 })
+            {
+                Assert.IsFalse(town.SuggestOn(region, "house", out _, out _), "closed: " + region); lands.Open[region] = true; Assert.IsTrue(town.SuggestOn(region, "house", out int i, out int j), "land " + region); Assert.AreEqual(region, land.Region[land.Idx(i, j)]); Assert.AreEqual("", town.PlaceCheck(i, j, "house"));
+            }
         }
 
         [Test]

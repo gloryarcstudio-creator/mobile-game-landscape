@@ -102,7 +102,7 @@ namespace TerraMir.Core
 
     public static class SaveGame
     {
-        public const int MaxPop = 60;
+        public const int MaxPop = 60, MANY = 400;      // MANY: step U858. In the campaign more than 60 can live in the settlement, and whoever was over it was gone after each start of the game
 
         public static SaveData Capture(LandShape land, Lands lands, Earthworks works, Construction sites, Folk folk)
         {
@@ -282,7 +282,7 @@ namespace TerraMir.Core
 
             var workers = new int[s.b.Length];
             for (int k = 0; k < workers.Length; k++) workers[k] = Math.Max(0, s.b[k].workers);
-            folk.Restore(Math.Min(Math.Max(s.pop, Folk.START_FOLK), MaxPop), s.rg, workers);
+            folk.Restore(Math.Min(Math.Max(s.pop, Folk.START_FOLK), land.ArtRevision >= 455 ? MANY : MaxPop), s.rg, workers);
             folk.ChronKeys.Clear();
             if (s.lk != null) foreach (var k in s.lk) if (!string.IsNullOrEmpty(k)) folk.ChronKeys.Add(k);
             if (s.homes != null)

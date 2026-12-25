@@ -7,7 +7,7 @@ namespace TerraMir.Core
     public static class DeedWays
     {
         public enum Do { None, Place, Restore, Improve, Watch, Decorate, Path, Bridge, Raise, Lower, Extend, Wish, Finds, Chart, Ship }
-        public struct Way { public Do What; public string Kind, Say, Why; public Building At; public int Land, Cell; }   // Land: the one to show on the chart; Cell: where to look, or -1; Say: what to do there; Why: where nothing can be done, what is lacking
+        public struct Way { public Do What; public string Kind, Say, Why; public Building At; public int Land, Cell; }   // Land: the one to show on the chart, or (step U858) the one to build on; Cell: where to look, or -1; Say: what to do there; Why: where nothing can be done, what is lacking
 
         static Way Tool(Do what, string say = "", int cell = -1) => new Way { What = what, Say = say, Land = -1, Cell = cell };
         static Way None(string why = "") { var w = Tool(Do.None); w.Why = why; return w; }
@@ -15,9 +15,11 @@ namespace TerraMir.Core
         static Way Chart(int land) { var w = Tool(Do.Chart); w.Land = land; return w; }
         static Way Place(string kind) { var w = Tool(Do.Place); w.Kind = kind; return w; }
 
-        // k: the deed's place in Journal.Deeds; wish: somebody asks for something now; docked: the trade ship lies at the pier
-        public static Way Of(int k, Construction sites, Lands lands, LandShape land, bool wish, bool docked)
+        // k: the deed's place in Journal.Deeds; wish: somebody asks for something now; docked: the trade ship lies at the pier; reach: Construction.Reach() where it is known already (whoever asks for all of them)
+        public static Way Of(int k, Construction sites, Lands lands, LandShape land, bool wish, bool docked, byte[] reach = null)
         {
+            // step U858: whether builders can walk to it; the observatory's islet and the old places of the new lands need a bridge first
+            bool Near(Building b) => sites.Reached(b, reach ??= sites.Reach()); Way Bridge(Building b) { var w = At(Do.Bridge, b); w.Cell = land.Idx(b.I, b.J); return w; }
             // the first of these kinds that does not stand yet: its building site, or a place for it
             Way Build(params string[] kinds)
             {
@@ -33,7 +35,8 @@ namespace TerraMir.Core
             // the first forgotten place of these that can be seen; for one on a land not open yet, the land
             Way Mend(params string[] kinds)
             {
-                foreach (string t in kinds) { var ruin = sites.List.Find(b => b.T == t && b.Ruin && !lands.Hidden(land.Idx(b.I, b.J))); if (ruin != null) return At(Do.Restore, ruin, "Нажмите «Восстановить» в панели руин"); }
+                foreach (string t in kinds) { var ruin = sites.List.Find(b => b.T == t && b.Ruin && !lands.Hidden(land.Idx(b.I, b.J))); if (ruin != null) return Near(ruin) ? At(Do.Restore, ruin, "Нажмите «Восстановить» в панели руин") : Bridge(ruin); }
+                foreach (string t in kinds) { var site = sites.List.Find(b => b.T == t && !b.Ruin && !b.Done); if (site != null) return site.Nb > 0 || Near(site) ? At(Do.Watch, site) : Bridge(site); }
                 foreach (string t in kinds) { var ruin = sites.List.Find(b => b.T == t && b.Ruin); if (ruin == null) continue; int region = land.Region[land.Idx(ruin.I, ruin.J)]; if (region > 0 && !lands.LandOpen(region)) return Chart(region); }
                 return None(sites.List.Exists(b => b.Ruin && Array.IndexOf(kinds, b.T) >= 0) ? "Это место ещё скрыто облаками" : "");
             }
@@ -45,6 +48,13 @@ namespace TerraMir.Core
             }
             // an old hoard shows as a dark patch on the ground
             Way Buried() { for (int c = 0; c < land.N; c++) if (land.Secret[c] != 0 && !lands.Hidden(c)) return Tool(Do.Lower, "Тёмное пятно на земле: здесь что-то зарыто. Опустите это место", c); return None("Остальные лежат под облаками"); }
+            // step U858: homes on a new land. Once it is open the button takes up a house at a good place there (before, it led to the chart, where nothing more could be done)
+            Way Settle(int region, int homes)
+            {
+                if (!lands.LandOpen(region)) return Chart(region); int n = 0; Building site = null;
+                foreach (var b in sites.List) if (b.T == "house" && land.Region[land.Idx(b.I, b.J)] == region) { n++; if (!b.Done && site == null) site = b; }
+                if (n >= homes) return site != null ? At(Do.Watch, site) : None(); string why = sites.LockReason("house"); if (why.Length > 0) return None(why); var way = Place("house"); way.Land = region; return way;
+            }
             Way Open(params int[] which) { foreach (int n in which) if (!lands.LandOpen(n)) return Chart(n); return None(); }
 
             switch (k)
@@ -72,22 +82,22 @@ namespace TerraMir.Core
                 case 18: { var isle = Mend("obs"); if (isle.What == Do.None && !lands.FoundD && sites.List.Exists(b => b.T == "tower" && b.Ruin)) isle.Why = "Островок видно со смотровой башни: сначала восстановите её"; return isle; }
                 case 19: return Build("shipyard");
                 case 20: return Open(Voyage.ORDER);
-                case 21: return Chart(1);
+                case 21: return Settle(1, 1);
                 case 22: return Mend("manor", "fort", "lodge");
                 case 23: return Build("school", "windmill");
                 case 24: return Build("inn", "stable");
                 case 25: return Chart(4);
-                case 26: return Chart(4);
+                case 26: { var home = Settle(4, 3); if (home.What == Do.Place || home.What == Do.Chart) return home; var old = Mend("terem"); return old.What != Do.None ? old : home; }
                 case 27: return Build("nhall");
                 case 28: return Build("boats");
                 case 29: { var home = sites.List.Find(b => b.T == "house" && b.Done && !b.Ruin); return home == null ? None("Сначала постройте жилой дом") : Tool(Do.Path, "Соедините дома дорожками: считаются участки в двух шагах от стен", land.Idx(home.I, home.J)); }
                 case 30: return Tool(Do.Decorate, "Сначала поднимите землю, потом ставьте на неё украшения");
                 case 31: return Tool(Do.Lower, "Опускайте берег у самого моря: вода зайдёт следом");
                 case 32: return Open(5, 6);
-                case 33: return Chart(5);
+                case 33: return Settle(5, 1);
                 case 34: return Mend("apiary", "birdst");
                 case 35: return Open(7, 8);
-                case 36: return Chart(7);
+                case 36: return Settle(7, 2);
                 default: return None();                                        // time passes by itself
             }
         }

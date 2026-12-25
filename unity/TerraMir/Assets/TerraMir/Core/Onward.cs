@@ -31,7 +31,7 @@ namespace TerraMir.Core
         {
             can.Clear(); var p = town.Campaign.Places; void Places(int stage) { if (p != null) for (int k = 0; k < Mysteries.LIST.Length; k++) if (p.Open(k) && p.Stage[k] == stage && (stage != Mysteries.KNOWN || p.CanWork(k))) can.Add((What.Place, k, default)); }
             Places(Mysteries.READY); foreach (int k in Journal.GoalOrder()) if (!Journal.GoalDone(k) && Journal.Why(k) == "") can.Add((What.Goal, k, default)); Places(Mysteries.UNSEEN); Places(Mysteries.KNOWN);
-            int deeds = 0; foreach (int k in Journal.DeedOrder()) { if (Journal.DDone[k]) continue; if (deeds >= DEEDS) break; var way = DeedWays.Of(k, town, lands, land, Wish(), Docked()); if (way.What == DeedWays.Do.None || way.What == DeedWays.Do.Finds) continue; can.Add((What.Deed, k, way)); deeds++; }
+            int deeds = 0; byte[] reach = null; foreach (int k in Journal.DeedOrder()) { if (Journal.DDone[k]) continue; if (deeds >= DEEDS) break; var way = DeedWays.Of(k, town, lands, land, Wish(), Docked(), reach ??= town.Reach()); if (way.What == DeedWays.Do.None || way.What == DeedWays.Do.Finds) continue; can.Add((What.Deed, k, way)); deeds++; }
             if (Book != null && Book.Count < Book.List.Length) can.Add((What.Book, 0, default));
         }
 
