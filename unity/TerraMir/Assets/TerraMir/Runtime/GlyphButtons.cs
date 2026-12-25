@@ -99,7 +99,7 @@ namespace TerraMir
         }
         void CardPicture(Rect card, string key)
         {
-            float u = U, s = 44 * u; var at = new Rect(card.x + 9 * u, card.y + (Mathf.Min(card.height, 56 * u) - s) * .5f, s, s); if (key.StartsWith("@")) { at = new Rect(at.x + 5 * u, at.y + 5 * u, 34 * u, 34 * u); Glyph(at, key.Substring(1)); return; }
+            float u = U, s = Mathf.Min(44 * u, card.height - 10 * u); var at = new Rect(card.x + 9 * u + (44 * u - s) * .5f, card.y + (Mathf.Min(card.height, 56 * u) - s) * .5f, s, s); if (key.StartsWith("@wonder")) { if (sites != null) GUI.DrawTexture(at, sites.Wonder(key[7] - '0'), ScaleMode.ScaleToFit, true); return; } if (key.StartsWith("@")) { at = new Rect(at.x + 5 * u, at.y + 5 * u, 34 * u, 34 * u); Glyph(at, key.Substring(1)); return; }
             var tex = AnyPicture(key); if (tex != null) GUI.DrawTexture(at, tex, ScaleMode.ScaleToFit, true);
         }
     }

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U859";
+        public const string Cycle = "U860";
 
         public LandView View;
         public CameraRig Rig;
@@ -1263,7 +1263,7 @@ namespace TerraMir
         }
 
         // step U675: the till's button and the next-step card, kept for a quarter of a second
-        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked, whileOn, tillFull; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
+        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = "", whileShows = ""; bool cardAsked, whileOn, tillFull; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
@@ -1418,14 +1418,15 @@ namespace TerraMir
                     cardShows = !Pictured ? "" : on ? View.Onward.Picture : CardShows(aim); if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
                     float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent(tt)).x + 24 * u));
                     cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
-                    whileText = null; whileOn = cardAsked && more;
+                    whileText = null; whileOn = cardAsked && more; whileShows = "";
                     if (!cardAsked || more)   // step U702: something to do while it only waits; step U853: or besides the residents' wish
                     {
                         if (!whileOn) View.Meanwhile.Update(Time.unscaledTime, aim);
                         if (whileOn || View.Meanwhile.Now != Meanwhile.What.None)
                         {
                             whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + (whileOn ? View.Onward.Label : "ПОКА ЖДЁТЕ") + "  ›</size>\n" + (whileOn ? View.Onward.Line : View.Meanwhile.Line));
-                            whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), taskStyle.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max(44 * u, taskStyle.CalcHeight(whileText, whileSize.x));
+                            whileShows = !Pictured ? "" : whileOn ? View.Onward.Picture : View.Meanwhile.Picture; var look = whileShows != "" ? taskPic : taskStyle;      // step U860: a picture here too
+                            whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), look.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max((whileShows != "" ? 50 : 44) * u, look.CalcHeight(whileText, whileSize.x));
                         }
                     }
                 }
@@ -1438,7 +1439,8 @@ namespace TerraMir
                 if (whileText != null)
                 {
                     var wr = new Rect(left, tr.yMax + gap, whileSize.x, whileSize.y); drawn.Add(wr); cardRight = Mathf.Max(cardRight, wr.xMax); cardLow = wr.yMax;
-                    if (GUI.Button(wr, whileText, taskStyle)) { cardNext = 0; if (whileOn) DoOnward(); else DoMeanwhile(); return; }
+                    bool go = GUI.Button(wr, whileText, whileShows != "" ? taskPic : taskStyle); if (whileShows != "") CardPicture(wr, whileShows);
+                    if (go) { cardNext = 0; if (whileOn) DoOnward(); else DoMeanwhile(); return; }
                 }
             }
 
@@ -1526,6 +1528,11 @@ namespace TerraMir
                 if (pathMode && Pictured) DrawLanes(left, right, gap, ref above);      // step U857
                 string toolHint = pathMode ? Pictured ? paths.Changed != laneFrom ? null : laneRub ? PathStroke.HintRub : PathStroke.HintKinds : PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
                 if (Pictured && toolHint != null && !pathMode && sites != null && sites.RoomNone) toolHint = "Рядом нет подходящего места. Передвиньте карту" + (bridgeMode || stairMode ? " двумя пальцами" : "");      // step U851
+                int lacks = decK != null && !decK.rare ? Buying(decK.wood, decK.planks, decK.stone) : 0; if (lacks > 0)      // step U860: a decoration that cannot be paid for: what is missing is bought right here
+                {
+                    bool can = View.Stock.Coins >= lacks; var r = new Rect(left, above - h, BuyW(lacks), h); drawn.Add(r); above -= h + gap; price.Clear(); price.Add(new Cost { Glyph = "coin", Text = Num(lacks), Tone = can ? 0 : 1 }); if (Paid(r, "Докупить", can, can)) Bought(decK.wood, decK.planks, decK.stone);
+                }
+                if (Pictured && decK != null && !decK.rare && View.Decor.Lack(decK.k) is string miss && miss != "") toolHint = decK.name + ". " + miss;
                 if (toolHint != null && !laid)
                 {
                     Hint(toolHint, left, right, gap, ref above);

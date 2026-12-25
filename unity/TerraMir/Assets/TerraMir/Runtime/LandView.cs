@@ -1488,6 +1488,7 @@ namespace TerraMir
                 Chronicle?.Load(save);                            // step U643
                 Wishes.Load(save);                                // step U644
                 Walks.AtHome();                                   // step U677
+                clockSeen = Sites.NowSeconds(); long back = ClockBack.By(save.seen, clockSeen); ClockBack.Shift(Sites, Voyage, back); if (back > 0) PendingToast = ClockBack.SAID;   // step U860
                 if (save.seen > 0) Welcome = Away.Of(Sites, Voyage.Exploring && Voyage.LeftSeconds <= 0 ? Voyage.Goal : 0, Sites.NowSeconds() - save.seen);   // step U710
                 Surface.RebuildAll();
             }
@@ -1669,8 +1670,16 @@ namespace TerraMir
         }
 
         int solidAs = -1;
+        long clockSeen;      // step U860: the clock as it was in the last frame
+        void WatchClock()
+        {
+            if (artPreview || Sites == null || Sites.NowSeconds == null) return; long now = Sites.NowSeconds(), by = ClockBack.By(clockSeen, now); clockSeen = now;
+            if (by > 0) { ClockBack.Shift(Sites, Voyage, by); FindFirstObjectByType<EarthTool>()?.Toast(ClockBack.SAID, false, 6f); SaveSoon(); }
+        }
+
         void Update()
         {
+            WatchClock();
             if (Folk?.Ways != null)                          // step U686: the garden's rocks and trees moved
             {
                 if (garden == null) garden = GetComponent<HeadlandGarden>();

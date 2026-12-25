@@ -15,6 +15,9 @@ namespace TerraMir.Core
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
+        // step U860: what the line shows: a building, "@" a sign, "&" an old place, "@wonder" a monument, as on the next-step card
+        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
+
         public const double TURN = 75;          // seconds each of those is offered before the next
         static readonly What[] TURNS = { What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
@@ -76,9 +79,12 @@ namespace TerraMir.Core
             return false;
         }
 
+        // step U860: what is missing for the campaign's own buildings can be bought, and the coins of the next expedition are left
+        bool Affordable(string kind) { var d = Construction.Kinds[kind]; int coins = Purchase.Missing(town, d.Wood, d.Planks, d.Stone); return coins > 0 && town.Stock.Coins >= coins + Keep(); }
+
         bool Offer(string kind, string line, What what = What.Build)
         {
-            if (town.LockReason(kind) != "" || town.Lack(kind) != "") return false;
+            if (town.LockReason(kind) != "" || town.Lack(kind) != "" && !(what == What.Build && Affordable(kind))) return false;
             if (!room.TryGetValue(kind, out var r) || r.Item1 != town.Version) room[kind] = r = (town.Version, town.SuggestSpot(kind, out _, out _));
             if (!r.Item2) return false; Kind = kind; return Say(what, line);
         }

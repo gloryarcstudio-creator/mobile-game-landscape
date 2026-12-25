@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public sealed class PlaceCard
     {
-        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List }
+        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy }
         public struct Act { public Do What; public string Text; public bool First; }
 
         public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there; "&3" an old place of the archipelago
@@ -42,7 +42,7 @@ namespace TerraMir.Core
             switch (all.Stage[k])
             {
                 case Mysteries.UNSEEN: p.Line = q.Lead; p.Note = "Тайна архипелага. Осмотрите место, чтобы узнать его историю."; p.Add(Do.Study, "Осмотреть", true); break;
-                case Mysteries.KNOWN: string lack = all.Lack(k); p.Line = q.Story; p.Note = lack == "" ? gift : lack + ". " + gift; p.Add(Do.Work, q.Act + ": " + Low(Construction.CostText(q.Wood, q.Planks, q.Stone)) + " · " + Construction.LeftText(all.Seconds(k)), lack == ""); break;
+                case Mysteries.KNOWN: string lack = all.Lack(k); p.Line = q.Story; p.Note = lack == "" ? gift : lack + ". " + gift; p.Add(Do.Work, q.Act + ": " + Low(Construction.CostText(q.Wood, q.Planks, q.Stone)) + " · " + Construction.LeftText(all.Seconds(k)), lack == ""); int buy = Purchase.Missing(town, q.Wood, q.Planks, q.Stone); if (buy > 0 && town.Stock.Coins >= buy) p.Add(Do.Buy, "Докупить за " + Purchase.Coins(buy), true); break;      // Buy: step U860
                 case Mysteries.WORK: int coins = all.SkipCost(k); p.Line = "Жители восстанавливают это место. Осталось " + Construction.LeftText(Math.Max(1, all.Left(k))) + "."; p.Note = gift; p.Add(Do.Skip, "Закончить сейчас: " + coins + " " + IslandCampaign.CoinWord(coins), all.CanSkip(k)); p.Add(Do.Watch, "Реклама: −30 мин · " + town.AdsLeft + " из " + Construction.AdsPerDay); break;
                 case Mysteries.READY: p.Line = "Работа закончена. Жители нашли для вас подарок."; p.Note = gift; p.Add(Do.Take, "Забрать подарок", true); break;
                 default: p.Line = q.After; p.Note = "Восстановлено тайн архипелага: " + all.Restored + " из " + all.Count + "."; p.Add(Do.List, "На карту"); break;

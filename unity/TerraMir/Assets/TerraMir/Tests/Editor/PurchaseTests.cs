@@ -64,6 +64,15 @@ namespace TerraMir.Tests
             st.Coins = coins - 1; act = Offer(b); Assert.IsFalse(act.Value.Can); Assert.IsTrue(act.Value.Price.Single().Lack); st.Coins = coins; Assert.AreNotEqual("", Purchase.BuyMissing(town, up[0], up[1], up[2])); Assert.IsNull(Offer(b), "nothing is missing any more"); Assert.IsTrue(town.Upgrade(b));
         }
 
+        // step U860: an old place of the archipelago too
+        [Test]
+        public void AnOldPlaceOffersWhatIsMissing()
+        {
+            Add("sawmill"); Add("quarry"); Add("store"); var all = town.Campaign.Places = new Mysteries(town); all.Settle(); int k = System.Array.FindIndex(Mysteries.LIST, q => q.Land == 0); Assert.GreaterOrEqual(k, 0); Assert.GreaterOrEqual(all.Cell[k], 0); all.Stage[k] = Mysteries.KNOWN; var p = Mysteries.LIST[k];
+            PlaceCard Card() => PlaceCard.Of(all.Cell[k], town.Land, town.Folk, null, town); int coins = Purchase.Missing(town, p.Wood, p.Planks, p.Stone); Assert.Greater(coins, 0); var buy = Card().Acts.Single(a => a.What == PlaceCard.Do.Buy); Assert.AreEqual("Докупить за " + Purchase.Coins(coins), buy.Text);
+            st.Coins = coins - 1; Assert.IsFalse(Card().Acts.Any(a => a.What == PlaceCard.Do.Buy)); st.Coins = coins; Assert.AreNotEqual("", Purchase.BuyMissing(town, p.Wood, p.Planks, p.Stone)); Assert.IsFalse(Card().Acts.Any(a => a.What == PlaceCard.Do.Buy)); Assert.AreEqual("", all.Lack(k));
+        }
+
         // outside the campaign nothing is sold: the frozen world and its cards stay as they are
         [Test]
         public void OnlyInTheCampaign()

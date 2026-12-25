@@ -41,6 +41,14 @@ namespace TerraMir.Tests
             Poor(); m.Update(1, "campaign"); Assert.AreNotEqual(Meanwhile.What.Build, m.Now, "it cannot be paid for");
         }
 
+        // step U860: a building whose goods are short is offered as well when the coins are there, and the next expedition's are not touched
+        [Test]
+        public void WhatIsMissingMayBeBought()
+        {
+            Poor(); m.Update(0, "campaign"); Assert.AreNotEqual(Meanwhile.What.Build, m.Now); int coins = Purchase.Missing(town, Construction.Kinds["house"].Wood, 0, 0); Assert.Greater(coins, 0); town.Stock.Coins = coins; m.Update(1, "campaign"); Assert.AreEqual(Meanwhile.What.Build, m.Now); Assert.AreEqual("house", m.Kind); Assert.AreEqual("house", m.Picture);
+            m.Keep = () => coins; m.Update(2, "campaign"); Assert.AreNotEqual(Meanwhile.What.Build, m.Now);
+        }
+
         [Test]
         public void ByTurnsWhenThereIsNoHurry()
         {

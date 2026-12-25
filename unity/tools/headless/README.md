@@ -62,4 +62,4 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 
 `large=0` or `large=1`: the interface without or with «Крупный вид» (step U848); without the option the size of the screen decides, and the stand's usual screen is a phone with small letters, so it is large.
 
-Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over it in half a second (an outline under it goes along, otherwise the map), `&DEG` turns two in the middle against the clock and prints how far the ground slipped under them.
+Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over it in half a second (an outline under it goes along, otherwise the map), `&DEG` turns two in the middle against the clock and prints how far the ground slipped under them. `#clock:SECONDS` puts the phone's clock on or back (step U860).

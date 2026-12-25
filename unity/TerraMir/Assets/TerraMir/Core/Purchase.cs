@@ -30,8 +30,10 @@ namespace TerraMir.Core
         public static string BuyMissing(Construction town, int wood, int planks, int stone)
         {
             int sum = Missing(town, wood, planks, stone); if (sum <= 0 || sum > town.Stock.Coins) return ""; string said = "";
-            foreach (var (res, n) in Wanted(town, wood, planks, stone)) { town.Stock.Add(res, n); said += (said == "" ? "" : ", ") + Supplies.NameOf(res).ToLowerInvariant() + " +" + n; } town.Stock.Coins -= sum; town.Version++; return "Куплено за " + sum + " " + (sum % 10 == 1 && sum % 100 != 11 ? "монету" : IslandCampaign.CoinWord(sum)) + ": " + said;
+            foreach (var (res, n) in Wanted(town, wood, planks, stone)) { town.Stock.Add(res, n); said += (said == "" ? "" : ", ") + Supplies.NameOf(res).ToLowerInvariant() + " +" + n; } town.Stock.Coins -= sum; town.Version++; return "Куплено за " + Coins(sum) + ": " + said;
         }
+
+        public static string Coins(int n) => n + " " + (n % 10 == 1 && n % 100 != 11 ? "монету" : IslandCampaign.CoinWord(n));      // «за 21 монету»
 
         static List<(string, int)> Wanted(Construction town, int wood, int planks, int stone)
         {
