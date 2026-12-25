@@ -10,11 +10,11 @@ namespace TerraMir
 {
     public sealed class Pictures
     {
-        public const int SIZE = 128; readonly int side;
+        public const int SIZE = 128; readonly int side; readonly bool stands;
         readonly Dictionary<string, RenderTexture> done = new Dictionary<string, RenderTexture>();
         readonly List<string> asked = new List<string>();
         readonly Func<string, (Mesh mesh, Material mat)> what; readonly float turn, down; RenderTexture sheet;
-        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE) { this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; side: how many points
+        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE, bool stands = true) { this.stands = stands; this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; stands: it throws a shadow on the ground; side: how many points
 
         public Texture Get(string key)
         {
@@ -48,23 +48,46 @@ namespace TerraMir
             if (!sheet.IsCreated()) sheet.Create();
             var bounds = mesh.bounds;
             float r = Mathf.Max(.05f, bounds.extents.magnitude);
-            var rot = Quaternion.Euler(down, turn, 0);
-            // step U671: as near as the thing's own corners allow (before, the ball round it left it half as large)
-            Vector3 lo = Vector3.one * 1e9f, hi = -lo; var back = Quaternion.Inverse(rot);
-            for (int k = 0; k < 8; k++) { var c = back * Vector3.Scale(bounds.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c); }
-            var pos = bounds.center - rot * Vector3.forward * (Mathf.Max(hi.x, hi.y) * .92f / Mathf.Tan(15 * Mathf.Deg2Rad) + hi.z * .5f);
-            var view = Matrix4x4.TRS(pos, rot, new Vector3(1, 1, -1)).inverse;
-            var proj = Matrix4x4.Perspective(30, 1, r * .1f, r * 12 + 10);
+            var rot = Quaternion.Euler(down, turn, 0); var shade = stands ? Shade(bounds) : Matrix4x4.identity;
+            var view = Matrix4x4.TRS(Stand(mesh, bounds, rot, shade), rot, new Vector3(1, 1, -1)).inverse;
+            var proj = Matrix4x4.Perspective(FIELD, 1, r * .1f, r * 12 + 10);
             var cmd = new CommandBuffer { name = "TerraMir preview" };
             cmd.SetRenderTarget(sheet);
             cmd.ClearRenderTarget(true, true, new Color(0, 0, 0, 0));
             cmd.SetViewProjectionMatrices(view, proj);
+            if (stands && dark == null) { dark = new Material(mat); dark.SetFloat("_Shade", .2f); }
+            if (stands) cmd.DrawMesh(mesh, shade, dark, 0, 0);
             cmd.DrawMesh(mesh, Matrix4x4.identity, mat, 0, 0);
             Graphics.ExecuteCommandBuffer(cmd);
             cmd.Release();
             var rt = new RenderTexture(side, side, 0, RenderTextureFormat.ARGB32) { name = "Preview " + key };
             rt.Create(); var was = RenderTexture.active; Graphics.Blit(sheet, rt); RenderTexture.active = was;
             return rt;
+        }
+
+        // Step U834: the thing's shadow on the ground it stands on: every corner slid down along the light. A thing that hangs in the water or stands on
+        // posts throws it from its lowest point.
+        const float FIELD = 30, ASIDE = .34f, BEHIND = .16f; Material dark;
+        static Matrix4x4 Shade(Bounds b)
+        {
+            float low = b.min.y; var m = Matrix4x4.identity; m.m01 = ASIDE; m.m03 = -ASIDE * low; m.m11 = 0; m.m13 = low; m.m21 = BEHIND; m.m23 = -BEHIND * low; return m;
+        }
+
+        // Step U834: where to look from, so that the thing and its shadow just fill the picture: by its own corners, not by the box round it
+        static Vector3 Stand(Mesh mesh, Bounds b, Quaternion rot, Matrix4x4 shade)
+        {
+            const float FULL = .95f; float tan = Mathf.Tan(FIELD * .5f * Mathf.Deg2Rad) * FULL; var back = Quaternion.Inverse(rot); Vector3[] all = mesh.isReadable ? mesh.vertices : null;
+            if (all == null || all.Length == 0) { all = new Vector3[8]; for (int k = 0; k < 8; k++) all[k] = b.center + Vector3.Scale(b.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); }
+            // a corner at x, z of the view is inside when |x − cx| ≤ (z − cz) tan: the four edges of the picture, each pushed out to the farthest corner
+            float right = -1e9f, left = -1e9f, up = -1e9f, under = -1e9f;
+            for (int k = 0; k < all.Length; k++)
+                for (int s = 0; s < 2; s++)
+                {
+                    var p = back * ((s == 0 ? all[k] : shade.MultiplyPoint3x4(all[k])) - b.center); float t = p.z * tan;
+                    right = Mathf.Max(right, p.x - t); left = Mathf.Max(left, -p.x - t); up = Mathf.Max(up, p.y - t); under = Mathf.Max(under, -p.y - t);
+                }
+            float away = Mathf.Max(right + left, up + under) * .5f / tan;
+            return b.center + rot * new Vector3((right - left) * .5f, (up - under) * .5f, -away);
         }
 
         // the materials of the pictures: painted as the island's houses are, laid on by Core/Cladding, or in plain colours
@@ -77,7 +100,7 @@ namespace TerraMir
         public void Destroy()
         {
             foreach (var p in done.Values) if (p != null) { p.Release(); UnityEngine.Object.Destroy(p); }
-            done.Clear(); asked.Clear(); if (sheet != null) { sheet.Release(); UnityEngine.Object.Destroy(sheet); sheet = null; }
+            done.Clear(); asked.Clear(); if (dark != null) UnityEngine.Object.Destroy(dark); dark = null; if (sheet != null) { sheet.Release(); UnityEngine.Object.Destroy(sheet); sheet = null; }
         }
     }
 }

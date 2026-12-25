@@ -15,7 +15,7 @@ namespace TerraMir
             stocksOpen=settingsOpen=journalOpen=false;
         }
 
-        readonly float[] campaignHigh=new float[2];   // how high the words of a tab are
+        readonly float[] campaignHigh=new float[3];   // how high the words of a tab are
         void DrawCampaign(float left,float right,float top,float bottom,float u)
         {
             if(Event.current.type==EventType.Repaint) ChartWork();   // step U827: the map is ready before its tab is opened
@@ -35,7 +35,7 @@ namespace TerraMir
             y+=46*u;
             var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
             if(campaignTab==2) {ChartMap(scroll,u,out float chartW);chartW+=14*u;scroll=new Rect(scroll.x+chartW,scroll.y,scroll.width-chartW,scroll.height);}   // step U704
-            float contentWidth=campaignTab<2&&campaignHigh[campaignTab]>0?Inner(scroll,campaignHigh[campaignTab],u):scroll.width-20*u;
+            float contentWidth=campaignHigh[campaignTab]>0?Inner(scroll,campaignHigh[campaignTab],u):scroll.width-20*u;
             // Layout computes the actual height of wrapped labels, available buttons and narrow-screen content.
             Draw(scroll,ref campaignScroll,0,99999*u);   // step U671; the list clamps itself
             GUILayout.BeginArea(scroll);campaignScroll=GUILayout.BeginScrollView(campaignScroll);
@@ -57,7 +57,7 @@ namespace TerraMir
             {
                 IslandsTab(contentWidth,u);
             }
-            if(campaignTab<2) { var end=GUILayoutUtility.GetRect(1,1);if(Event.current.type==EventType.Repaint) campaignHigh[campaignTab]=end.yMax; }
+            var end=GUILayoutUtility.GetRect(1,1);if(Event.current.type==EventType.Repaint) campaignHigh[campaignTab]=end.yMax;
             GUILayout.EndScrollView();GUILayout.EndArea();
         }
     }

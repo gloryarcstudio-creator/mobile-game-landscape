@@ -107,7 +107,7 @@ namespace TerraMir
         }
 
         // one mesh of several; those Core/Cladding has not seen are marked plain (the colour's alpha 0)
-        static Mesh Join(List<(Mesh m, Matrix4x4 at)> parts)
+        internal static Mesh Join(List<(Mesh m, Matrix4x4 at)> parts)
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var uv = new List<Vector2>(); var on = new List<Vector4>(); var t = new List<int>(); var its = new List<Vector4>();
             foreach (var (m, at) in parts)

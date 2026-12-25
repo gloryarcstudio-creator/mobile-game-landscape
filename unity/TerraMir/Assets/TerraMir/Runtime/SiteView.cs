@@ -578,13 +578,13 @@ namespace TerraMir
 
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
         Pictures pictures; Material previewMat, previewPaint, previewPlain;
-        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture)).Get(kind == "hall" ? "@hall" : kind);
-        public Texture Wonder(int id) => (pictures ??= new Pictures(Picture)).Get("@wonder" + id);      // step U793: a monument of the voyages
+        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(kind == "hall" ? "@hall" : kind);
+        public Texture Wonder(int id) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@wonder" + id);      // step U793: a monument of the voyages
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
             string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
-            return (pictures ??= new Pictures(Picture)).Get(name[0] == '@' || meshes.ContainsKey(name) ? portraitKey : b.T);
+            return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(name[0] == '@' || meshes.ContainsKey(name) ? portraitKey : b.T);
         }
         string portraitOf, portraitKey;
         void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
@@ -596,13 +596,29 @@ namespace TerraMir
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
             if (previewMat == null) { previewMat = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); previewPaint = Pictures.Paint(surface, false); }
-            return (mesh, painted.Contains(mesh) || kind == "@hall" ? previewPaint : previewMat);
+            if (painted.Contains(mesh) || kind == "@hall") return (mesh, previewPaint); return (Entire(mesh), previewMat);
+        }
+        // step U834: with what turns or swings on it in the valley and is drawn apart: the windmill's cap and sails, the old mill's sails, the school's birch and bell
+        readonly Dictionary<Mesh, Mesh> entire = new Dictionary<Mesh, Mesh>();
+        Mesh Entire(Mesh mesh)
+        {
+            if (entire.TryGetValue(mesh, out var done)) return done; var L = new List<(Mesh, Matrix4x4)> { (mesh, Matrix4x4.identity) };
+            bool Is(string name) => meshes.TryGetValue(name, out var m) && m == mesh; void Put(Mesh part, double x, double y, double z, Quaternion turn) { if (part != null) L.Add((part, Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, Vector3.one))); } Mesh Part(string name) => meshes.TryGetValue(name, out var m) ? m : null;
+            if (Is("bld_windmill"))
+            {
+                const double YAW = .2; var yaw = Quaternion.AngleAxis(-(float)YAW * Mathf.Rad2Deg, Vector3.up); double x = Windmill.CAP_X, y = Windmill.CAP_Y, z = Windmill.CAP_Z;
+                Put(Part("wm_cap"), x, y, z, yaw); Put(Part("wm_sails"), x + System.Math.Sin(YAW) * Windmill.SAIL_OUT, y + Windmill.SAIL_UP, z + System.Math.Cos(YAW) * Windmill.SAIL_OUT, yaw * Quaternion.AngleAxis(20, Vector3.forward));
+            }
+            else if (Is("bld_mill")) Put(blades, 0, 1.12, .62, Quaternion.AngleAxis(20, Vector3.forward));
+            else if (Is("bld_school")) { Put(Part("sch_crown"), 1.62, 1, .45, Quaternion.identity); Put(Part("sch_bell"), .66, .955, .55, Quaternion.identity); }
+            return entire[mesh] = L.Count > 1 ? DecorView.Join(L) : mesh;
         }
 
         void OnDestroy()
         {
             if (dock != null) Destroy(dock);
             pictures?.Destroy();
+            foreach (var e in entire) if (e.Value != null && e.Value != e.Key) Destroy(e.Value);
             if (previewMat != null) Destroy(previewMat);
             if (previewPaint != null) Destroy(previewPaint);
             if (previewPlain != null) Destroy(previewPlain);

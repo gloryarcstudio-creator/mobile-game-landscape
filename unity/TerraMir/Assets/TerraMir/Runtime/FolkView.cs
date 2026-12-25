@@ -227,7 +227,7 @@ namespace TerraMir
         Pictures faces; Material faceMat;
         public Texture Face(int k) => Face("r" + k + "/" + Folk.People[k].Col);
         public Texture Face(Kids.Kid h) => Face("c" + h.K + "/" + h.Col);
-        Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(key.Substring(comma + 1))), faceMat); }, 24, 6)).Get(key0);
+        Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(key.Substring(comma + 1))), faceMat); }, 24, 6, stands: false)).Get(key0);
         void OnApplicationPause(bool paused) { if (!paused) faces?.Again(); }
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
