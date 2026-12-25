@@ -37,6 +37,7 @@ namespace TerraMir.Core
         readonly Construction town;
         public int Stage, Discoveries;
         public bool FestivalHeld;
+        public Mysteries Places;       // the old places of the archipelago (step U841), null: there are none in this world
         public bool Active => town.Land.ArtRevision >= 455;
         public int Slots => 2*Stage;
         public int Used {get{int n=0;foreach(var b in town.List)if(Venue(b.T)!=null)n++;return n;}}

@@ -1433,6 +1433,7 @@ namespace TerraMir
             var tidings = Touch == null ? null : Resources.Load<TextAsset>("TerraMir/tidings");
             if (Touch != null && tidings == null) Debug.LogError("TerraMir: Resources/TerraMir/tidings.json is missing");
             Tidings = tidings == null ? null : new Tidings(JsonUtility.FromJson<TidingSet>(tidings.text), Notebook);   // step U829: a message is touched, and the camera shows what it tells of
+            Sites.Campaign.Places = Land.ArtRevision >= 455 ? new Mysteries(Sites) { Decor = Decor } : null;   // step U841
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
@@ -1485,6 +1486,7 @@ namespace TerraMir
 #if UNITY_EDITOR
             if (districtPreview) { DistrictPreview.Populate(Sites); Surface.RebuildAll(); }
 #endif
+            if (!artPreview) Sites.Campaign.Places?.Settle();   // step U841
             // unlockReady: what is already reached when the game starts is marked without gifts or toasts
             Folk.Journal.Check();
             Folk.Journal.Ready = true;
@@ -1667,7 +1669,7 @@ namespace TerraMir
             if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
             if(!artPreview && Sites!=null)
             {
-                Sites.Campaign.TickCrews(Time.deltaTime);
+                Sites.Campaign.TickCrews(Time.deltaTime); Sites.Campaign.Places?.Update();
                 chapterCheck+=Time.deltaTime;
                 if(chapterCheck>=.5){chapterCheck=0;Sites.Campaign.Advance();}
             }

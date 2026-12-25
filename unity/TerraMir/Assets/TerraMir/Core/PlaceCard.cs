@@ -7,10 +7,10 @@ namespace TerraMir.Core
 {
     public sealed class PlaceCard
     {
-        public enum Do { Mark, Unmark, Move, More, Remove }
+        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List }
         public struct Act { public Do What; public string Text; public bool First; }
 
-        public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there
+        public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there; "&3" an old place of the archipelago
         public readonly List<Act> Acts = new List<Act>();
 
         // what is on the cell, or null: nothing
@@ -24,6 +24,7 @@ namespace TerraMir.Core
                 p.Note = (Decor.ByHouse(c, land, town.List) ? "Уют +1: рядом стоит дом. " : "Уюта не добавляет: рядом нет дома. ") + back;
                 p.Add(Do.Move, "Переставить", true); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
             }
+            int place = town.Campaign.Places != null ? town.Campaign.Places.At(c) : -1; if (place >= 0) return Place(place, town.Campaign.Places, town);
             if (k == Flora.T_ORCHARD || k == Flora.T_FRUIT) { p.Name = "Старая яблоня"; p.Line = k == Flora.T_FRUIT ? "Яблоки созрели: собиратели придут за ними." : "Яблоки поспеют позже."; p.Note = "Старый сад не рубят."; return p; }
             if (k == Flora.T_ARCH) { p.Name = "Арка старого сада"; p.Line = "Осталась от прежних жителей."; p.Note = "Старый сад не трогают."; return p; }
             bool tree = k == Flora.T_TREE, rock = k == Flora.T_BOULDER, marked = folk.Mark[c] != 0; string res = tree ? "wood" : rock ? "stone" : "food"; int have = town.Stock.Get(res), cap = town.StoreCap();
@@ -32,6 +33,21 @@ namespace TerraMir.Core
             else p.Line = tree ? "Житель срубит его и принесёт дерево: +" + Folk.GAIN_TREE + "." : rock ? "Житель расколет его и принесёт камень: +" + Folk.GAIN_ROCK + "." : k == Flora.T_BUSH ? "Собиратели берут здесь еду. Когда ягод нет, они поспевают снова." : "Ягоды скоро поспеют снова.";
             p.Note = (have >= cap ? "Склад полон: " : "На складе: ") + (tree ? "дерево " : rock ? "камень " : "еда ") + have + " из " + cap + ". Место освободится для стройки.";
             if (marked) p.Add(Do.Unmark, "Снять отметку"); else p.Add(Do.Mark, tree ? "Срубить" : rock ? "Расколоть" : "Убрать куст", tree || rock); return p;
+        }
+
+        // step U841: an old place of the archipelago: its story, what the work takes and gives, how long it still goes on
+        static PlaceCard Place(int k, Mysteries all, Construction town)
+        {
+            var q = Mysteries.LIST[k]; var p = new PlaceCard { Name = q.Name, Pic = "&" + k }; string gift = "Награда: " + all.GiftText(k) + ".";
+            switch (all.Stage[k])
+            {
+                case Mysteries.UNSEEN: p.Line = q.Lead; p.Note = "Тайна архипелага. Осмотрите место, чтобы узнать его историю."; p.Add(Do.Study, "Осмотреть", true); break;
+                case Mysteries.KNOWN: string lack = all.Lack(k); p.Line = q.Story; p.Note = lack == "" ? gift : lack + ". " + gift; p.Add(Do.Work, q.Act + ": " + Low(Construction.CostText(q.Wood, q.Planks, q.Stone)) + " · " + Construction.LeftText(all.Seconds(k)), lack == ""); break;
+                case Mysteries.WORK: int coins = all.SkipCost(k); p.Line = "Жители восстанавливают это место. Осталось " + Construction.LeftText(Math.Max(1, all.Left(k))) + "."; p.Note = gift; p.Add(Do.Skip, "Закончить сейчас: " + coins + " " + IslandCampaign.CoinWord(coins), all.CanSkip(k)); p.Add(Do.Watch, "Реклама: −30 мин · " + town.AdsLeft + " из " + Construction.AdsPerDay); break;
+                case Mysteries.READY: p.Line = "Работа закончена. Жители нашли для вас подарок."; p.Note = gift; p.Add(Do.Take, "Забрать подарок", true); break;
+                default: p.Line = q.After; p.Note = "Восстановлено тайн архипелага: " + all.Restored + " из " + all.Count + "."; p.Add(Do.List, "На карту"); break;
+            }
+            return p;
         }
 
         static string Low(string s) => s.ToLowerInvariant().Replace(" · ", ", ");

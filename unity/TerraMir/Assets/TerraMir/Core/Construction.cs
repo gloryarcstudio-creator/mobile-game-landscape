@@ -358,7 +358,7 @@ namespace TerraMir.Core
             if (d.Level == 2 && !(bay != null && bay.Licensed.Contains(d.Style))) return "Сначала улучшите такой дом на карте";
             if (d.Style == "forest" && !List.Exists(b => b.T == "lumber" && b.Done)) return "Откроется у лесорубов";
             if (d.Style == "stone" && !(bay != null && bay.Stones)) return "Сначала постройте каменоломню";
-            if (d.Style == "stilt" && !(bay != null && bay.StiltPlan)) return "Чертёж подарят рыбаки за ремонт настила";
+            if (d.Style == "stilt" && !(bay != null && (bay.StiltPlan || bay.Licensed.Contains(d.Style)))) return "Чертёж подарят рыбаки за ремонт настила";
             return "";
         }
 

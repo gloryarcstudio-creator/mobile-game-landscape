@@ -30,6 +30,11 @@ static class Robot
     {
         wait = ""; if (C.Ready(now) > 0) C.CollectAll(); if (S.ReadySeals(now) > 0) S.CollectSeals();
         for (int w = 0; w < 3; w++) if (C.Study(w)) Say("studies " + IslandCampaign.Wonders[w].Name);
+        var P = C.Places; for (int o = 0; P != null && o < Mysteries.LIST.Length; o++)      // step U841: what is left over goes into the old places
+        {
+            string name = Mysteries.LIST[o].Name; if (P.Study(o)) Say("looks at " + name); if (S.Stock.Planks >= Mysteries.LIST[o].Planks + 12 && S.Stock.Wood >= Mysteries.LIST[o].Wood + 20 && S.Stock.Stone >= Mysteries.LIST[o].Stone + 20 && P.Work(o)) Say("restores " + name);
+            if (P.Stage[o] == Mysteries.READY) { string gift = P.GiftText(o); if (P.Take(o)) Say("takes at " + name + ": " + gift); }
+        }
         if (C.CanCelebrate && C.Celebrate()) Say("THE FEAST");
         if (ads && S.AdsLeft > 0) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderByDescending(q => S.LeftSeconds(q)).FirstOrDefault(); if (b != null && S.LeftSeconds(b) > 900 && S.AdBoost(b)) Say("an ad for " + b.T); }
         if (skip) { var b = S.List.Where(q => !q.Done && !q.Ruin && q.BuildSince > 0).OrderBy(q => S.LeftSeconds(q)).FirstOrDefault(); int keep = C.Stage >= 2 ? v.Voyage.Fare(Math.Max(1, v.Voyage.NextLand())) : 0; if (b != null && K.Coins >= S.SkipCost(b) + keep) { int c = S.SkipCost(b); if (S.Skip(b)) Say($"ends the clock of {b.T} for {c}"); } }

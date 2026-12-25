@@ -70,6 +70,23 @@ namespace TerraMir
         }
         readonly Mesh[] wonders = new Mesh[Monuments.KEYS.Length]; bool faded;
 
+        // Step U841: the old places of the archipelago (Core/Antiquities). Each part is made when it is first drawn, one in a frame; null: not yet
+        const int PARTS = 5; readonly Mesh[] relics = new Mesh[Mysteries.LIST.Length * PARTS], sights = new Mesh[Mysteries.LIST.Length * 2]; Mesh camp; int madeAt = -1;
+        public Mesh Relic(int place, Monuments.Of part)
+        {
+            int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null || madeAt == Time.frameCount) return relics[at]; madeAt = Time.frameCount; string key = Mysteries.LIST[place].Key; return relics[at] = Shape(key, faded, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
+        }
+        public Mesh Camp() { if (camp != null || madeAt == Time.frameCount) return camp; madeAt = Time.frameCount; return camp = Shape("camp", faded, Monuments.Camp); }
+        // in one piece for its picture, as it is and as it will be
+        public Mesh Sight(int place, bool restored)
+        {
+            int at = place * 2 + (restored ? 1 : 0); if (sights[at] != null || Carved == null) return sights[at]; string key = Mysteries.LIST[place].Key;
+            return sights[at] = Shape("sight", faded, (p, n, c, t) =>
+            {
+                Monuments.Make(key, Monuments.Of.Stone, p, n, c, t); Monuments.Make(key, restored ? Monuments.Of.Raised : Monuments.Of.Fallen, p, n, c, t); for (int k = 0; k < c.Count; k += 3) { c[k] *= .60; c[k + 1] *= .57; c[k + 2] *= .50; } Monuments.Make(key, restored ? Monuments.Of.Restored : Monuments.Of.Wild, p, n, c, t); if (restored) Monuments.Fire(key, p, n, c, t); return true;
+            });
+        }
+
         internal delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
         internal static Mesh Shape(string key, bool gamma, Shaping shape)
         {
@@ -152,6 +169,7 @@ namespace TerraMir
             foreach (var m in Meshes.Values) Destroy(m);
             foreach (var a in Studied.Values) foreach (var m in a) if (m != null) Destroy(m);
             foreach (var m in wonders) if (m != null) Destroy(m);
+            foreach (var m in relics) if (m != null) Destroy(m); foreach (var m in sights) if (m != null) Destroy(m); if (camp != null) Destroy(camp);
             if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved); if (Cloth != null) Destroy(Cloth); if (Banners != null) Destroy(Banners);
             if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }

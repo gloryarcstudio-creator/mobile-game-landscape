@@ -595,6 +595,7 @@ namespace TerraMir
         Pictures pictures; Material previewMat, previewPaint, previewPlain;
         public Texture Preview(string kind) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(kind == "hall" ? "@hall" : kind);
         public Texture Wonder(int id) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@wonder" + id);      // step U793: a monument of the voyages
+        public Texture Place(int id, bool restored) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@place" + id + (restored ? "+" : ""));      // step U841: an old place of the archipelago
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
@@ -606,6 +607,7 @@ namespace TerraMir
         (Mesh, Material) Picture(string kind)
         {
             if (kind.StartsWith("@wonder")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Whole(kind[7] - '0') : null, previewPlain); }
+            if (kind.StartsWith("@place")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Sight(kind[6] - '0', kind.EndsWith("+")) : null, previewPlain); }
             if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
             Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);

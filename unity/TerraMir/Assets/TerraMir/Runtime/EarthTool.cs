@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U840";
+        public const string Cycle = "U841";
 
         public LandView View;
         public CameraRig Rig;
@@ -437,6 +437,7 @@ namespace TerraMir
                 View.Notebook.Quiet = () => Time.unscaledTime >= toastUntil && later.Count == 0;
             }
             View.Anthills.Toast += (msg, secs) => Scene(msg, secs);   // step U442: the anthills
+            OldPlaces();   // step U841
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
             View.Folk.Journal.GoalReached += msg => { if (View.Land.ArtRevision >= 455 || Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
@@ -712,6 +713,7 @@ namespace TerraMir
         {
             var m = View.Meanwhile; var what = m.Now; SetEarth(false); clearMode = false; SetBuild(false); selB = null;
             if (what == Meanwhile.What.Wonder) { selectedWonder = m.K; OpenCampaign(2); }
+            else if (what == Meanwhile.What.Place) ToPlace(m.K);
             else if (what == Meanwhile.What.Build || what == Meanwhile.What.Trade) { SetBuild(true); ChooseKind(m.Kind); }
             else if (what == Meanwhile.What.Goal) ShowGoal(m.K);
             else if (what == Meanwhile.What.Wish) ShowWish();
@@ -1108,6 +1110,7 @@ namespace TerraMir
             if (PickCell(screen, out int i, out int j))
             {
                 int cell = View.Land.Idx(i,j);
+                int old = Old != null ? Old.At(cell) : -1; if (old >= 0 && Old.Open(old)) { SoundView.Now?.Sounds.Tap(); ToPlace(old); return; }   // step U841
                 int wonder=IslandCampaign.WonderAt(i,j);
                 if(wonder>=0 && !View.Lands.Hidden(cell))
                 { selectedWonder=wonder; selB=null; OpenCampaign(2); return; }
@@ -1621,6 +1624,7 @@ namespace TerraMir
             rotL = new Rect(right - s, ry, s, s); rotR = new Rect(right - s, ry + s + gap, s, s);
             if (Pictured) { Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻"); } else { Button(rotL, "↺"); Button(rotR, "↻"); }
 
+            if (paper) { float since = Time.unscaledTime - stageFrom; if (since > 5.5f) paper = false; else Confetti(since, u); }   // step U841: a place stands again
             DrawToast(u, left, right, top);
             Finish();
         }

@@ -596,7 +596,7 @@ namespace TerraMir.Core
         public void ToggleMark(int c)
         {
             int k = land.Obj[c];
-            if (k == Flora.T_ORCHARD || k == Flora.T_ARCH || k == Flora.T_FRUIT) { Toast?.Invoke("Старый сад лучше сохранить", false); return; }
+            if (k == Flora.T_ORCHARD || k == Flora.T_ARCH || k == Flora.T_FRUIT) { Toast?.Invoke(land.Protected[c] != 0 ? "Древнее место лучше сохранить" : "Старый сад лучше сохранить", false); return; }
             if (k == 0) { Toast?.Invoke("Здесь нечего убирать", false); return; }
             if (Mark[c] != 0) { Mark[c] = 0; Toast?.Invoke("Отметка снята", false); return; }
             if (MarkCount() >= MaxMarks) { Toast?.Invoke("Слишком много отметок: дайте жителям закончить", true); return; }

@@ -36,7 +36,7 @@ namespace TerraMir
 
         void Do(PlaceCard.Do what, int c)
         {
-            pcardNext = 0;
+            pcardNext = 0; if (Old != null && DoPlace(what, Old.At(c))) return;
             switch (what)
             {
                 case PlaceCard.Do.Mark: case PlaceCard.Do.Unmark: SoundView.Now?.Sounds.Tap(); View.Folk.ToggleMark(c); break;

@@ -9,6 +9,8 @@ namespace TerraMir
     {
         readonly Dictionary<string,List<Matrix4x4>> batches = new Dictionary<string,List<Matrix4x4>>();
         HeadlandArt art; LandView view;
+        // step U841: the old places of the archipelago that can be seen; how high each is, and where it shines in the evening, how far and how bright
+        readonly List<(int k, Matrix4x4 m)> places = new List<(int k, Matrix4x4 m)>(); static readonly float[] HIGH = { 1.1f, 1.8f, 2.0f, 2.6f, 1.9f, .9f, 1.6f }; static readonly double[,] SHINE = { { .55, 3.0, 1.0 }, { .75, 2.4, .7 }, { .7, 2.4, .8 }, { .8, 2.8, .9 }, { 1.45, 4.6, 1.15 }, { .5, 2.4, .7 }, { .9, 2.4, .7 } };
         int visibility=-1, ground=-1, sites=-1, props=-1, bridges=-1, stairs=-1, brook=-1; float next;
         // step U683: the plants and rocks as drawn, for ViewLine
         public int Placed { get; private set; }
@@ -25,6 +27,7 @@ namespace TerraMir
                     if (pair.Key != "islandFlags") sight.Plant(at.x, -at.z, r * size);
                 }
             }
+            foreach (var (k, m) in places) { Vector3 at = m.GetColumn(3); sight.Add(at.x, -at.z, .9f, at.y, at.y + HIGH[k]); sight.Plant(at.x, -at.z, 1.2f); }
         }
 
         // step U686: the cells nobody walks through when there is a way round
@@ -41,6 +44,7 @@ namespace TerraMir
                     ViewLine.Cells(land, at.x, -at.z, r * ((Vector3)m.GetColumn(1)).magnitude, solid);
                 }
             }
+            foreach (var (_, m) in places) { Vector3 at = m.GetColumn(3); ViewLine.Cells(land, at.x, -at.z, 1.15f, solid); }
         }
 
         // step U792: what shines here in the evening (Core/Lamplight): the lanterns between the banners, the lamps of a monument that was studied
@@ -49,6 +53,7 @@ namespace TerraMir
             to.Clear(); if (view == null || view.Sites == null) return; void At(Matrix4x4 m, float dx, float up, double far, double power) { var p = m.MultiplyPoint3x4(new Vector3(dx, up, 0)); to.Add((p.x, p.y, -p.z, far, power)); }
             if (batches.TryGetValue("islandFlags", out var flags)) foreach (var m in flags) for (int k = -1; k <= 1; k++) At(m, k * .6f, 1.25f, 2.1, .25);
             for (int k = 0; k < IslandCampaign.Wonders.Length; k++) if (view.Sites.Campaign.Known(k) && batches.TryGetValue(IslandCampaign.Wonders[k].Key, out var place)) foreach (var m in place) At(m, 0, .75f, 2.6, .85);
+            foreach (var (k, m) in places) if (view.Sites.Campaign.Places.Stage[k] >= Mysteries.READY) At(m, 0, (float)SHINE[k, 0], SHINE[k, 1], SHINE[k, 2]);
         }
 
         void Start() { art=GetComponent<HeadlandArt>(); view=GetComponent<LandView>(); }
@@ -71,12 +76,18 @@ namespace TerraMir
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));
                 }
+                places.Clear(); var old = view.Sites.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Open(k)) { double x = old.Cell[k] % land.W + .5, z = old.Cell[k] / land.W + .5; places.Add((k, Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.identity, Vector3.one))); }
                 if(view.Sites.Campaign.FestivalHeld && view.Sites.Hall!=null)
                 {
                     if(!batches.TryGetValue("islandFlags",out var flags))batches["islandFlags"]=flags=new List<Matrix4x4>();
                     var hall=view.Sites.Hall;double x=hall.I+1,z=hall.J+1.84;
                     flags.Add(Matrix4x4.TRS(LandView.ToWorld(x+Core.TerraMath.Wdx(x,z),land.SampleY(x,z),z+Core.TerraMath.Wdz(x,z)),Quaternion.identity,Vector3.one));
                 }
+            }
+            foreach (var (k, m) in places)      // step U841: as it was found, with the residents' things while they work there, as it stands again
+            {
+                int stage = view.Sites.Campaign.Places.Stage[k]; bool again = stage >= Mysteries.READY; void Draw(Mesh mesh, Material of) { if (mesh != null) Draws.One(mesh, m, of, 0); }
+                Draw(art.Relic(k, Monuments.Of.Stone), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Raised : Monuments.Of.Fallen), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Restored : Monuments.Of.Wild), art.Surface); if (stage == Mysteries.WORK) Draw(art.Camp(), art.Surface);
             }
             foreach(var pair in batches)
             {

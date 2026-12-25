@@ -30,6 +30,11 @@ static class Play
         Draws.Sparing = Opt(a, "sparing", "1") == "1"; Distant.Works = Opt(a, "distant", "1") == "1"; Distant.Beside = SkinWork.Beside; string crowd = Opt(a, "crowd", ""); if (crowd == "page") typeof(FolkView).GetField("still", ALL).SetValue(view.GetComponent<FolkView>() ?? UnityEngine.Object.FindFirstObjectByType<FolkView>(), (Func<int, bool>)(k => true));
         bool row = Opt(a, "row", "") != ""; Grip.On = Opt(a, "grips", "") != ""; if (Opt(a, "zoo", "") is string zo && zo != "") Zoo.Begin(view, zo); if (Opt(a, "board", "") is string bd && bd != "") Board.Begin(view, bd); if (Opt(a, "meshes", "") is string mf && mf != "") Grip.Dump(mf);
         poke = Opt(a, "poke", "") != ""; int stay = (int)(Num(Opt(a, "stay", "60")) / dt), step = (int)Num(Opt(a, "step", "12")); float homeX = rig.tx, homeZ = rig.tz; double secs = Num(Opt(a, "seconds", "20")), warm = Num(Opt(a, "warm", "5")); var tour = new List<(int i, int j)>(); if (Opt(a, "round", "") is string rd && rd != "") { int R = (int)Num(rd); float x0 = rig.tx, z0 = rig.tz; for (int j = -R; j <= R; j += 5) for (int i = -R; i <= R; i += 5) if (view.Land.Inb((int)x0 + i, (int)z0 + j)) tour.Add(((int)x0 + i, (int)z0 + j)); } if (Opt(a, "tour", "") != "") for (int j = 5; j < view.Land.H; j += step) for (int i = 5; i < view.Land.W; i += step) tour.Add((i, j));
+        if (Opt(a, "old", "") is string od && od != "")   // old=STAGE[,K[,DIST]]: the old places of the archipelago all so far on (0 unseen … 4 restored); the camera at the K-th
+        {
+            var q = od.Split(',').Select(Num).ToArray(); var p = view.Sites.Campaign.Places; for (int k = 0; k < p.Stage.Length; k++) { p.Stage[k] = (int)q[0]; p.Ends[k] = view.Sites.NowSeconds() + p.Seconds(k) * 2 / 3; Console.WriteLine($"old {k} {Mysteries.LIST[k].Key} at {p.Cell[k] % view.Land.W},{p.Cell[k] / view.Land.W} open {p.Open(k)}"); }
+            if (q.Length > 1) { int c = p.Cell[(int)q[1]]; rig.tx = c % view.Land.W + .5f; rig.tz = c / view.Land.W + .5f; rig.dist = q.Length > 2 ? (float)q[2] : 9; }
+        }
         if (Opt(a, "stage", "") is string sg && sg != "") { view.Sites.Campaign.Stage = int.Parse(sg); view.Stock.Coins = 200; view.Stock.Food = 50; }
         if (Opt(a, "robot", "") is string rb && rb != "") { Robot.Run(view, rb, Opt(a, "timber", "1") != "0", Opt(a, "skip", "") != "", Opt(a, "ads", "") != "", (int)Num(Opt(a, "session", "-1")), dt, Opt(a, "shot", "") != ""); if (Opt(a, "shot", "") is string rs && rs != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); for (int k = 0; k < 12; k++) Step(.1f); Rec.Keep = true; Step(dt); Shot.Write(rs); } return; }
         if (Opt(a, "stock", "") is var sk && sk != "") { var q = view.Stock; q.Wood = q.Stone = q.Planks = q.Food = int.Parse(sk); }   // stock=N: so much of everything in the store
@@ -40,7 +45,7 @@ static class Play
         if (Opt(a, "guimem", "") != "") GUI.Mem = new Dictionary<string, long>();
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
-        if (Opt(a, "close", "") != "") Close();
+        if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
         for (int k = 0; k < n; k++)
         {
@@ -51,7 +56,7 @@ static class Play
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); if (told) Told(view, rig); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
-        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Hid.On) Hid.Show(); if (Opt(a, "places", "") != "") Feet.Places(view); foreach (var spot in Opt(a, "near", "").Split(';')) if (spot.Contains(",")) Near(view.Land, (int)Num(spot.Split(',')[0]), (int)Num(spot.Split(',')[1]));
+        if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Hid.On) Hid.Show(); if (Busy.On) Busy.Show(); if (Opt(a, "places", "") != "") Feet.Places(view); foreach (var spot in Opt(a, "near", "").Split(';')) if (spot.Contains(",")) Near(view.Land, (int)Num(spot.Split(',')[0]), (int)Num(spot.Split(',')[1]));
         if (told) { foreach (var q in tidings) Console.WriteLine($"told: {q.Value.how} «{q.Key}» {q.Value.where}"); Console.WriteLine("messages: " + string.Join(", ", tidings.Values.GroupBy(q => q.how).Select(g => g.Key + " " + g.Count()))); }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
@@ -355,6 +360,7 @@ static class Play
                 for (int k = 0; k < 4; k++) Step(dt); return;
             }
             if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
+            if (word.StartsWith("#old:")) { typeof(EarthTool).GetMethod("ToPlace", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), new object[] { int.Parse(word.Substring(5)) }); for (float t = 0; t < 2; t += dt) Step(dt); return; }   // the card of an old place
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
             if (word is "#tree" or "#rock" or "#bush" or "#decor") { On(word, dt); return; }

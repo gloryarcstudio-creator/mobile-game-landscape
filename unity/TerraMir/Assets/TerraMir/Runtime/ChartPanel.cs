@@ -80,6 +80,7 @@ namespace TerraMir
             JournalStyles(u); int k = ChartLand(), next = View.Voyage.NextLand(); bool open = k == 0 || View.Lands.LandOpen(k);
             LandCard(k, open, wide, u); if (!campaignOpen) return; if (!open) { TripCard(k, next, wide, u); if (!campaignOpen) return; }
             for (int id = 0; id < IslandCampaign.Wonders.Length; id++) if (IslandCampaign.Wonders[id].Region == k) { WonderCard(id, open, wide, u); if (!campaignOpen) return; }
+            if (Old != null) for (int q = 0; q < Mysteries.LIST.Length; q++) if (Mysteries.LIST[q].Land == k) { OldCard(q, open, wide, u); if (!campaignOpen) return; }      // step U841
             ShoresCard(k, wide, u);
         }
 
@@ -88,7 +89,7 @@ namespace TerraMir
         float KeysHigh(float wide, float u) { if (keys.Count == 0) return 0; float x = 0; int rows = 1; foreach (var q in keys) { float w = Mathf.Min(wide, SideW(q.text)); if (x > 0 && x + w > wide) { x = 0; rows++; } x += w + 6 * u; } return rows * KEY * u + (rows - 1) * 6 * u; }
         int Keys(Rect at, float u)
         {
-            float x = 0, y = at.y; int hit = -1; for (int k = 0; k < keys.Count; k++) { float w = Mathf.Min(at.width, SideW(keys[k].text)); if (x > 0 && x + w > at.width) { x = 0; y += (KEY + 6) * u; } if (Key(new Rect(at.x + x, y, w, KEY * u), keys[k].glyph, keys[k].text)) hit = k; x += w + 6 * u; } return hit;
+            float x = 0, y = at.y; int hit = -1; for (int k = 0; k < keys.Count; k++) { float w = Mathf.Min(at.width, SideW(keys[k].text)); if (x > 0 && x + w > at.width) { x = 0; y += (KEY + 6) * u; } if (Key(new Rect(at.x + x, y, w, KEY * u), keys[k].glyph, keys[k].text, k == keyMain)) hit = k; x += w + 6 * u; } return hit;
         }
         // the paper of a card with its picture's place at the left, its name and its words; y: where the rest begins
         Rect Paper(float high, float wide, float u) { var r = GUILayoutUtility.GetRect(wide, high, GUILayout.Width(wide)); GUILayout.Space(8 * u); GUI.Box(r, GUIContent.none, hintStyle); return r; }
@@ -178,7 +179,7 @@ namespace TerraMir
         void ShoresCard(int chosen, float wide, float u)
         {
             var voyage = View.Voyage; int lands = 0; for (int q = 1; q < View.Lands.Open.Length; q++) if (View.Lands.LandOpen(q)) lands++; bool away = voyage.TripLine() != "" && voyage.Goal != chosen;
-            float cell = (wide - 2 * EDGE * u) / 8, flag = Mathf.Min(cell, 40 * u), third = (wide - 2 * EDGE * u) / 3, high = (34 + (away ? 22 : 0) + 34 + 56 + 38) * u + flag; var r = Paper(high, wide, u); float x = r.x + EDGE * u, y = r.y + 9 * u;
+            float cell = (wide - 2 * EDGE * u) / 8, flag = Mathf.Min(cell, 40 * u), third = (wide - 2 * EDGE * u) / 3, high = (34 + (away ? 22 : 0) + 34 + 56 + 38 + (Old != null ? OLD_ROW : 0)) * u + flag; var r = Paper(high, wide, u); float x = r.x + EDGE * u, y = r.y + 9 * u;
             GUI.Label(new Rect(x, y, wide, 22 * u), "Открыто берегов: " + lands + " из 8", rowText); y += 25 * u; if (away) { GUI.Label(new Rect(x, y - 3 * u, wide - 2 * EDGE * u, 20 * u), "Лодка в пути: " + voyage.TripLine(), rowSub); y += 22 * u; }
             void Choose(int k) { chartLand = k; campaignScroll = Vector2.zero; SoundView.Now?.Sounds.Tap(); }
             for (int k = 1; k <= 8; k++) { var at = new Rect(x + (k - 1) * cell + (cell - flag) * .5f, y, flag, flag); Glyph(at, FLAG[k], false, View.Lands.LandOpen(k) ? 1 : .4f); if (GUI.Button(new Rect(x + (k - 1) * cell, y - 3 * u, cell, flag + 6 * u), new GUIContent("", LandName(k)), GUIStyle.none)) Choose(k); } y += flag + 10 * u;
@@ -187,6 +188,7 @@ namespace TerraMir
             {
                 var at = new Rect(x + id * third, y, third, 92 * u); WonderPicture(id, new Rect(at.center.x - 28 * u, at.y, 56 * u, 56 * u)); GUI.Label(new Rect(at.x + 4 * u, at.y + 56 * u, at.width - 8 * u, 34 * u), IslandCampaign.Wonders[id].Name, chartNote ??= new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }); if (GUI.Button(at, GUIContent.none, GUIStyle.none)) Choose(IslandCampaign.Wonders[id].Region);
             }
+            if (Old != null) OldRow(new Rect(x, y + 94 * u, wide - 2 * EDGE * u, OLD_ROW * u), u, Choose);
         }
         GUIStyle chartNote;
     }

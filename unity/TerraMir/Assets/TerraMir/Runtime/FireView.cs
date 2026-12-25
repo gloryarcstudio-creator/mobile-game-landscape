@@ -15,7 +15,7 @@ namespace TerraMir
         public Camera Cam;
 
         const int FPG_N = 60, FPS_N = 240;
-        Mesh flame, accordion, glow, spark;
+        Mesh flame, blaze, accordion, glow, spark;
         Material flameMat, accMat, glowMat, sparkMat;
         readonly Matrix4x4[] flameM = new Matrix4x4[FPG_N], glowM = new Matrix4x4[FPG_N], sparkM = new Matrix4x4[FPS_N], accM = new Matrix4x4[FirePits.MAX_PLAYERS];
         readonly Vector4[] glowC = new Vector4[FPG_N], sparkC = new Vector4[FPS_N];
@@ -102,9 +102,19 @@ namespace TerraMir
                     s++;
                 }
             }
+            var old = View.Sites?.Campaign?.Places;      // step U841: the bowl of the settlers' circle and the basket of the beacon
+            for (int k = 0; old != null && k < Mysteries.LIST.Length && n < FPG_N; k++)
+            {
+                if (old.Stage[k] < Mysteries.READY || !old.Open(k)) continue; double size = Monuments.Hearth(Mysteries.LIST[k].Key, out double up); if (size <= 0) continue;
+                int i = old.Cell[k] % land.W, j = old.Cell[k] / land.W; double x = i + .5, z = j + .5, y = land.SampleY(x, z) + up, live = .8 + .2 * eve; (x, z) = (x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z));
+                FirePits.Flame(i, j, size * live, t, out double rot, out double sx, out double sy, out double sz); flameM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(rot * .5 * Mathf.Rad2Deg), Vector3.up), new Vector3((float)sx, (float)sy, (float)sz));
+                float b = (float)FirePits.Glow(i, j, 1, t); glowM[n] = Matrix4x4.TRS(LandView.ToWorld(x, y + .22 * size, z), face, Vector3.one * (float)size); glowC[n] = new Vector4(b, b * .55f, b * .2f, 1) * op; n++;
+                for (int q = 0; q < 4 && s < FPS_N; q++) { FirePits.Spark(i, j, q, 1, t, out double dx, out double dy, out double dz, out double e); sparkM[s] = Matrix4x4.TRS(LandView.ToWorld(x + dx * size, y + dy * size, z + dz * size), face, Vector3.one * (float)(.5 + .5 * size)); sparkC[s] = new Vector4((float)e, (float)e * .6f, (float)e * .2f, 1); s++; }
+            }
             if (n > 0)
             {
-                Draws.Instanced(flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
+                if (blaze == null && land.ArtRevision >= 455) blaze = HeadlandArt.Shape("Blaze", QualitySettings.activeColorSpace == ColorSpace.Gamma, Blaze.Make);      // step U841: one flame for all fires
+                Draws.Instanced(blaze != null ? blaze : flame, 0, flameMat, flameM, n, null, ShadowCastingMode.Off, false);
                 glowProps.SetVectorArray(ColorId, glowC);
                 Draws.Instanced(glow, 0, glowMat, glowM, n, glowProps, ShadowCastingMode.Off, false);
             }

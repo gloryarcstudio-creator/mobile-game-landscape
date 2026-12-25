@@ -93,6 +93,7 @@ namespace TerraMir.Core
         public int starN;          // wishes made on falling stars (step U626), set by LandView
         public string nm; public int[] chT; public string[] chK;   // the settlement's name and its chronicle (step U643), set by LandView
         public Wish[] wi; public int wn;   // the residents' wish, if there is one, and how many were fulfilled (step U644), set by LandView
+        public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
     }
 
@@ -125,7 +126,7 @@ namespace TerraMir.Core
             var homes = new string[folk.People.Count];
             for (int k = 0; k < homes.Length; k++) homes[k] = folk.Homes.TryGetValue(k, out string h) ? h : "";
             var s = works.Stock;
-            return new SaveData
+            var data = new SaveData
             {
                 v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
                 festivalHeld=sites.Campaign.FestivalHeld, campaignRevision=land.ArtRevision, coins=s.Coins, chapter=sites.Campaign.Stage, wonders=sites.Campaign.Discoveries,
@@ -141,6 +142,7 @@ namespace TerraMir.Core
                 br = land.Bridges.ConvertAll(e => new SavedBridge { ai = e.Ai, aj = e.Aj, di = e.Di, dj = e.Dj, n = e.N, ha = e.Ha, hb = e.Hb }).ToArray(),
                 st = land.Stairs.ConvertAll(e => new SavedStair { a = e.A, b = e.B }).ToArray(),
             };
+            sites.Campaign.Places?.Save(data); return data;
         }
 
         static int[] Flags(bool[] a)
@@ -247,7 +249,7 @@ namespace TerraMir.Core
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
             st.Coins=s.campaignRevision>=455 ? Math.Max(0,s.coins) : 18;
             st.Amber=s.amberSet ? Math.Max(0,s.amber) : AmberShop.StartAmber; st.StarterBought=s.starter; st.GiftDay=s.giftDay;   // step U509: older saves start with the new-game amount
-            sites.Campaign.FestivalHeld=s.festivalHeld;
+            sites.Campaign.FestivalHeld=s.festivalHeld; sites.Campaign.Places?.Load(s);
             sites.Campaign.Stage=Math.Max(0,Math.Min(4,s.chapter)); sites.Campaign.Discoveries=s.wonders&7;
             if(land.ArtRevision>=455 && s.campaignRevision<455)
             {

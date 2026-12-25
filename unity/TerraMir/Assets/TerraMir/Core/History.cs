@@ -18,6 +18,7 @@ namespace TerraMir.Core
         {
             for (int k = 1; k < IslandCampaign.Chapters.Length; k++) text["c:s" + k] = "Начался этап «" + IslandCampaign.Chapters[k] + "»";
             for (int k = 0; k < IslandCampaign.Wonders.Length; k++) text["c:w" + k] = "Изучен памятник «" + IslandCampaign.Wonders[k].Name + "»";
+            for (int k = 0; k < Mysteries.LIST.Length; k++) text["c:m" + k] = "Восстановлено древнее место «" + Mysteries.LIST[k].Name + "»";
             for (int k = 1; k < Voyage.LANDS.Length; k++) text["land" + k] = "Экспедиция открыла новую землю: " + Voyage.LANDS[k].Name;   // it sails from the pier, not from the shipyard
             text["c:f"] = "Жители всех островов собрались на Праздник архипелага";
             foreach (var d in Construction.Kinds) if (d.Key != "hall" && !text.ContainsKey("b:" + d.Key)) text["b:" + d.Key] = IslandCampaign.Venue(d.Key) != null ? "Открыто место досуга «" + d.Value.Name + "»" : "Построено здание «" + d.Value.Name + "»";
@@ -26,6 +27,7 @@ namespace TerraMir.Core
         {
             var c = sites.Campaign; for (int k = 1; k <= c.Stage; k++) ok("c:s" + k, true, text["c:s" + k]);
             for (int k = 0; k < IslandCampaign.Wonders.Length; k++) ok("c:w" + k, c.Known(k), text["c:w" + k]); ok("c:f", c.FestivalHeld, text["c:f"]);
+            for (int k = 0; c.Places != null && k < Mysteries.LIST.Length; k++) ok("c:m" + k, c.Places.Stage[k] == Mysteries.DONE, text["c:m" + k]);
         }
 
         // a game that went on before the chronicle told of these: they stand at its beginning, without a time
@@ -46,7 +48,7 @@ namespace TerraMir.Core
         public static string Picture(Entry e)
         {
             string k = e.Key ?? ""; if (k.StartsWith("b:", StringComparison.Ordinal)) return k.Substring(2);
-            if (k.StartsWith("c:w", StringComparison.Ordinal)) return "statue"; if (k.StartsWith("c:", StringComparison.Ordinal)) return "bunting"; if (Land(e) > 0) return "@land" + Land(e); if (k.StartsWith("bay-", StringComparison.Ordinal)) return "boat";
+            if (k.StartsWith("c:w", StringComparison.Ordinal)) return "statue"; if (k.StartsWith("c:m", StringComparison.Ordinal)) return "&" + k.Substring(3); if (k.StartsWith("c:", StringComparison.Ordinal)) return "bunting"; if (Land(e) > 0) return "@land" + Land(e); if (k.StartsWith("bay-", StringComparison.Ordinal)) return "boat";
             switch (k) { case "inn70": return "inn"; case "school69": return "school"; case "wed1": return "bunting"; case "obs10": case "obsAll": return "telescope"; case "kid1": return "swing"; case "kid8": return "carousel"; }
             foreach (var (word, pic) in WORDS) if (e.Text.Contains(word)) return pic; return k == "" ? "hall" : "house";
         }
@@ -59,6 +61,7 @@ namespace TerraMir.Core
             if (k.StartsWith("b:", StringComparison.Ordinal)) { string t = k.Substring(2); b = sites.List.Find(q => q.T == t && q.Done && !q.Ruin); if (b == null) return false; x = b.I + 1; z = b.J + 1; return true; }
             if (Land(e) > 0) { var l = Voyage.LANDS[Land(e)]; x = l.Cx; z = l.Cz; return lands.LandOpen(Land(e)); }
             if (k.StartsWith("c:w", StringComparison.Ordinal)) { var w = IslandCampaign.Wonders[k[3] - '0']; x = w.X + .5; z = w.Z + .5; return true; }
+            if (k.StartsWith("c:m", StringComparison.Ordinal)) { int p = k[3] - '0', at = sites.Campaign.Places != null ? sites.Campaign.Places.Cell[p] : -1; if (at < 0) return false; x = at % land.W + .5; z = at / land.W + .5; return true; }
             return false;
         }
 

@@ -11,9 +11,9 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place }
         public What Now; public string Line = "";
-        public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the goal or the notebook's entry; the building it is about
+        public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
         public const double TURN = 75;          // seconds each of those is offered before the next
         static readonly What[] TURNS = { What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
@@ -54,6 +54,9 @@ namespace TerraMir.Core
             var c = town.Campaign; int seals = town.ReadySeals(town.NowSeconds());
             if (seals > 0) { At = town.List.Find(b => b.T == "portbank" && b.Done); if (At != null) return Say(What.Seals, seals == 1 ? "Забрать марку в банке" : "Забрать марки в банке"); }
             for (int w = 0; w < IslandCampaign.Wonders.Length; w++) if (c.CanStudy(w)) { K = w; return Say(What.Wonder, "Исследовать: " + IslandCampaign.Wonders[w].Name); }
+            var p = c.Places; if (p == null) return false;                   // step U841: a present that waits, a place nobody has looked at, one that the store can pay for
+            for (int stage = 0; stage < 3; stage++) for (int k = 0; k < Mysteries.LIST.Length; k++)
+                if (p.Open(k) && p.Stage[k] == (stage == 0 ? Mysteries.READY : stage == 1 ? Mysteries.UNSEEN : Mysteries.KNOWN) && (stage < 2 || p.CanWork(k))) { K = k; return Say(What.Place, (stage == 0 ? "Забрать подарок: " : stage == 1 ? "Осмотреть: " : "Восстановить: ") + Mysteries.LIST[k].Name); }
             return false;
         }
 

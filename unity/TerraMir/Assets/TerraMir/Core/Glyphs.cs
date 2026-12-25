@@ -11,6 +11,7 @@ namespace TerraMir.Core
         // disc colour x y r | ring colour width x y r [from to: degrees, clockwise from the right] | line colour width x y x y … | poly colour round x y x y …
         static readonly Dictionary<string, string> ART = new Dictionary<string, string>
         {
+            ["gift"] = "poly red .8 3.6 11.4 20.4 11.4 20.4 21 3.6 21 | poly red .8 2.4 7.4 21.6 7.4 21.6 11.4 2.4 11.4 | line gold 3 12 7.4 12 21 | ring gold 2 8.8 5 2.4 | ring gold 2 15.2 5 2.4",
             ["coin"] = "disc rim 12 12 9.6 | disc gold 12 12 8.2 | ring rim 1.2 12 12 5.4 | line pale 1.5 9.2 9.4 11.4 7.8",
             ["people"] = "poly teal 2 9.4 20 10.4 14.6 13 12.6 18.4 12.6 21 14.6 21.6 20 | disc skin 15.7 8 3.5 | poly red 2 2.4 20.6 3.2 15.6 5.4 13.8 10.6 13.8 12.8 15.6 13.6 20.6 | disc skin 8 9.4 3.7",
             ["amber"] = "poly amber 1 12 2.6 18.6 8.6 17.2 17.4 12 21.4 6.8 17.4 5.4 8.6 | poly light .4 12 4.6 12 12 7.4 9.4 | poly deep .4 12 12 16.4 9.6 15.4 16.4 12 19",

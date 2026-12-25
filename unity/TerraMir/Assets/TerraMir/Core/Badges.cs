@@ -8,9 +8,9 @@ namespace TerraMir.Core
 {
     public sealed class Badge
     {
-        public enum Of { Site, Waits, Coins, Seals, Wish, Ship }
+        public enum Of { Site, Waits, Coins, Seals, Wish, Ship, Sight, Work, Gift }
         public Building B; public Of Kind; public string Text; public double Part;   // Part: how far the building or how full the till is, 0..1
-        public int Who = -1; public string Pic = "";   // the resident who asks; or the picture: of the thing wished for, of the ship's rarity
+        public int Who = -1, Place = -1; public string Pic = "";   // the resident who asks; or the picture: of the thing wished for, of the ship's rarity; Place: an old place of the archipelago (step U841): to be looked at, worked at, its present
     }
 
     public static class Badges
@@ -27,6 +27,11 @@ namespace TerraMir.Core
                 if (n > 0) got = new Badge { B = b, Kind = Badge.Of.Coins, Text = "+" + n * IslandCampaign.Venue(b.T).Coins * b.Lvl, Part = n / 3.0 };
                 else if (b.T == "portbank" && seals > 0) got = new Badge { B = b, Kind = Badge.Of.Seals, Text = "+" + seals + (seals == 1 ? " марка" : " марки"), Part = seals / 2.0 };
                 if (got != null) to.Insert(ready++, got);
+            }
+            var places = town.Campaign.Places; for (int k = 0; places != null && k < Mysteries.LIST.Length; k++)
+            {
+                int stage = places.Stage[k]; if (stage == Mysteries.DONE || !places.Open(k)) continue; var b = new Badge { Place = k, Part = places.Part(k), Kind = stage == Mysteries.READY ? Badge.Of.Gift : stage == Mysteries.WORK ? Badge.Of.Work : Badge.Of.Sight, Pic = stage == Mysteries.UNSEEN ? "eye" : "build" };
+                b.Text = stage == Mysteries.READY ? "Подарок" : stage == Mysteries.WORK ? Construction.LeftText(Math.Max(1, places.Left(k))) : ""; if (stage == Mysteries.READY) to.Insert(ready++, b); else to.Add(b);
             }
             var at = wish == null || wish.bt == "" ? null : town.List.Find(b => b.I == wish.i && b.J == wish.j && !b.Ruin);
             if (at != null)

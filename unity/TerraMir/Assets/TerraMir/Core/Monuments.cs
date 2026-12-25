@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public static class Monuments
+    public static partial class Monuments
     {
         public static readonly string[] KEYS = { "solstice", "tide", "stars" };          // as in IslandCampaign.Wonders
         // its stones; those before and after it was studied; and what is no stone, before and after
@@ -14,7 +14,7 @@ namespace TerraMir.Core
 
         public static bool Make(string key, Of part, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            var m = new Sculpt(pos, nor, col, tri); if (key == "solstice") Circle(m, part); else if (key == "tide") Sanctuary(m, part); else if (key == "stars") Observatory(m, part); else return false; return tri.Count > 0;
+            var m = new Sculpt(pos, nor, col, tri); if (key == "solstice") Circle(m, part); else if (key == "tide") Sanctuary(m, part); else if (key == "stars") Observatory(m, part); else if (!Old(m, key, part)) return false; return tri.Count > 0;
         }
 
         // the trees before a monument, seen from where the camera looks at first, are young ones: a grown tree hid all of it. 1: any other tree
