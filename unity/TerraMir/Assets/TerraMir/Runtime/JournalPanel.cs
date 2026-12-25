@@ -60,6 +60,7 @@ namespace TerraMir
                 float from = y; if (Card(ref y, wide, view, u, wish.dk != "" ? wish.dk : "mailbox", wish.t, "Просьба жителей · подарок: " + Journal.GiftText(wish.gr, wish.gn), -1, "Показать", false, 92, FaceOf(wish.who))) { ShowWish(); return; }
                 if (GUI.Button(new Rect(wide - 108 * u, from + 49 * u, 102 * u, 36 * u), "Не сейчас", btn)) { journalOpen = false; View.Wishes.Skip(); return; }
             }
+            if (jr.GoalsDone() == jr.Goals.Length && Card(ref y, wide, view, u, "@card", "Поселение расцвело", "Открытка на память и всё, чего вы добились", -1, "Открыть", false)) { OpenFinale(false); return; }      // step U852
             foreach (int k in jr.GoalOrder()) { bool ok = jr.GoalDone(k); string why = ok ? "" : jr.Why(k); if (Card(ref y, wide, view, u, Journal.GOAL_PIC[k], jr.Goals[k].T, why, -1, ok || why != "" ? "" : "Показать", ok)) { ShowGoal(k); return; } }
         }
 

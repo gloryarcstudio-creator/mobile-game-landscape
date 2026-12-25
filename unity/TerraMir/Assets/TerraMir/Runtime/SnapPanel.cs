@@ -15,11 +15,16 @@ namespace TerraMir
         void OpenSnap() { SetPhoto(true); SnapBar(true); Toast("Двигайте карту и выберите рамку. Круглая кнопка делает снимок", false, 4.2f); }
         void SnapBar(bool on) { snapBar = on; snapHid = !on; photoIdle = 0; }
         void LeaveSnap() { snapBar = snapHid = snapOpen = snapWhole = false; SnapView.Now?.Leave(); }
+        void HearSnap(SnapView snap)
+        {
+            if (snapHeard) return; snapHeard = true;
+            snap.Taken += ok => { if (finaleOpen) { ShowFinale(); return; } if (!View.Photo) { snap.Leave(); return; } snapOpen = ok; snapKept = false; snapPlace = ""; if (!ok) Toast("Снимок не получился. Попробуйте ещё раз", true, 3); };      // step U852: the finale takes one too
+        }
         void DropPrint() { snapOpen = snapWhole = snapKept = false; snapPlace = ""; SnapView.Now?.Drop(); }
 
         void DrawSnap(float u, float left, float right, float top, float bottom)
         {
-            var snap = SnapView.Now; if (snap == null) return; if (!snapHeard) { snapHeard = true; snap.Taken += ok => { if (!View.Photo) { snap.Leave(); return; } snapOpen = ok; snapKept = false; snapPlace = ""; if (!ok) Toast("Снимок не получился. Попробуйте ещё раз", true, 3); }; }
+            var snap = SnapView.Now; if (snap == null) return; HearSnap(snap);
             if (snapOpen && snap.Print != null) { DrawPrint(snap, u, left, right, top, bottom); return; }
             float sw = Screen.width, sh = Screen.height; var kind = SnapKind; var q = Postcard.Window(kind, sw, sh, 9 * u); var window = new Rect((float)q.X, (float)q.Y, (float)q.W, (float)q.H); bool paint = Event.current.type == EventType.Repaint;
             if (kind == Postcard.Of.Card) snap.Lay(Town, View.Folk.People.Count, DateTime.Now);
@@ -40,7 +45,7 @@ namespace TerraMir
             float s = 44 * u, big = 78 * u, mid = (top + bottom) / 2; rotL = new Rect(right - s, mid - big / 2 - s - 10 * u, s, s); rotR = new Rect(right - s, mid + big / 2 + 10 * u, s, s); Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻");
             var round = new Rect(right - big, mid - big / 2, big, big); drawn.Add(round); if (GUI.Button(round, new GUIContent("", "Снять"), GUIStyle.none) && snap.Take(kind, window.height, Town, View.Folk.People.Count, DateTime.Now)) { snapFlash = Time.unscaledTime; SoundView.Now?.Sounds.Shutter(); toastMsg = null; }
             if (paint) Glyph(round, "shutter", false, 1, snap.Busy ? .90f : 1);
-            float since = Time.unscaledTime - snapFlash; if (paint && since < .45f) { var was = GUI.color; GUI.color = new Color(1, 1, 1, .85f * (1 - since / .45f)); GUI.DrawTexture(new Rect(0, 0, sw, sh), Texture2D.whiteTexture); GUI.color = was; }
+            Flash();
         }
 
         // the photograph on the table, and what to do with it

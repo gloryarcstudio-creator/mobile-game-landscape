@@ -17,7 +17,7 @@ namespace TerraMir
         public bool Busy => asked >= 0 || work != null;
         public Action<bool> Taken;                                      // false: nothing came of it
 
-        Camera lens; RenderTexture film; int asked = -1, w, h; double part; string title, line, day, framed = ""; Task<byte[]> work, frame; Caption letters;
+        Camera lens; RenderTexture film; int asked = -1, w, h; double part; string title, line, day, framed = ""; Task<byte[]> work, frame; Caption letters; byte[] negative;      // negative: what the postcard shows, for other words below it
         Caption Letters => letters ??= new Caption(Resources.Load<TextAsset>("TerraMir/caption").bytes);
         void Awake() => Now = this;
 
@@ -55,7 +55,7 @@ namespace TerraMir
             try
             {
                 var paper = new Texture2D(w, h, TextureFormat.RGBA32, false); var was = RenderTexture.active; RenderTexture.active = film; paper.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); RenderTexture.active = was; var raw = paper.GetRawTextureData(); Destroy(paper); film.Release(); Destroy(film); film = null;
-                if (Postcard.Flat(raw)) throw new Exception("a picture of one colour"); var l = Letters; string a = title, b = line, c = day; bool card = Kind == Postcard.Of.Card; work = Beside(() => card ? Postcard.Make(raw, l, a, b, c) : Postcard.Whole(raw));
+                if (Postcard.Flat(raw)) throw new Exception("a picture of one colour"); var l = Letters; string a = title, b = line, c = day; bool card = Kind == Postcard.Of.Card; negative = card ? raw : null; work = Beside(() => card ? Postcard.Make(raw, l, a, b, c) : Postcard.Whole(raw));
             }
             catch (Exception e) { Debug.LogWarning("TerraMir: the photograph: " + e.Message); Taken?.Invoke(false); }
         }
@@ -65,7 +65,9 @@ namespace TerraMir
         }
 
         // the sheet is closed: large pictures are not kept
-        public void Drop() { if (Print != null) Destroy(Print); Print = null; }
+        public void Drop() { if (Print != null) Destroy(Print); Print = null; negative = null; }
+        // step U852: the same postcard with the settlement's new name
+        public void Rename(string town, int residents, DateTime now) { if (Busy || negative == null) return; Words(town, residents, now); var l = Letters; var raw = negative; string a = title, b = line, c = day; work = Beside(() => Postcard.Make(raw, l, a, b, c)); }
         public void Leave() { Drop(); if (Frame != null) Destroy(Frame); Frame = null; framed = ""; }
         void OnDestroy() { Leave(); if (film != null) film.Release(); if (lens != null) Destroy(lens.gameObject); if (Now == this) Now = null; }
     }

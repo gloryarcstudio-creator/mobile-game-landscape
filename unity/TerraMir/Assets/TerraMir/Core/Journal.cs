@@ -284,7 +284,7 @@ namespace TerraMir.Core
             CheckDeeds();
             if (!InCampaign && (bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && gi > LastGoal && gi < Goals.Length)
                 GoalReached?.Invoke("Цель выполнена: «" + Goals[gi - 1].T + "»");
-            if ((bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && LastGoal < Goals.Length && gi >= Goals.Length) Finished?.Invoke();
+            if ((InCampaign || bay == null || bay.Deliveries > 0) && Ready && LastGoal >= 0 && LastGoal < Goals.Length && gi >= Goals.Length) Finished?.Invoke();      // step U852: in the campaign whoever has never sailed to the fishers had no finale at all
             LastGoal = gi;
         }
 

@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(852, "@card", "Открытка в финале", "Когда все цели выполнены, игра покажет открытку поселения и всё, чего вы добились."),
             New(851, "@bridge", "Мосты и лестницы", "Выберите инструмент и коснитесь светлой клетки: мост или лестница встанут сами."),
             New(850, "@undo", "Отмена стройки", "В карточке стройки есть «Отменить»: все материалы вернутся. Там же стройку можно перенести."),
             New(849, "@left", "Жесты", "Двумя пальцами карту можно повернуть. Новое здание ведите пальцем, а карта при этом двигается как обычно."),
