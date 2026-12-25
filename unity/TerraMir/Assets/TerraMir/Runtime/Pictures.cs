@@ -13,7 +13,10 @@ namespace TerraMir
         public const int SIZE = 128; readonly int side; readonly bool stands;
         readonly Dictionary<string, RenderTexture> done = new Dictionary<string, RenderTexture>();
         readonly List<string> asked = new List<string>();
-        readonly Func<string, (Mesh mesh, Material mat)> what; readonly float turn, down; RenderTexture sheet;
+        readonly Func<string, (Mesh mesh, Material mat)> what; readonly float down; float turn; RenderTexture sheet;
+        // step U854: a thing that is turned round: from which side it is seen just now (the key must tell the sides apart), and as large from every side
+        public float Turn { set => turn = value; } public bool Steady;
+        public bool Boxed;     // only what is in the box round the mesh need be seen: a face, not all of the person (step U854, so it was before U834)
         public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE, bool stands = true) { this.stands = stands; this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; stands: it throws a shadow on the ground; side: how many points
 
         public Texture Get(string key)
@@ -26,6 +29,9 @@ namespace TerraMir
             if (!asked.Contains(key)) asked.Add(key);
             return null;
         }
+
+        // step U854: gives up all the pictures but this one
+        public void Only(string key) { if (done.Count < 2) return; var gone = new List<string>(); foreach (var p in done) if (p.Key != key) { gone.Add(p.Key); if (p.Value != null) { p.Value.Release(); UnityEngine.Object.Destroy(p.Value); } } foreach (var k in gone) done.Remove(k); }
 
         // step U498: a phone can drop render textures' contents while the game sits in the background, so the pictures are drawn again when it comes back
         public void Again() { foreach (var p in done) if (p.Value != null && !asked.Contains(p.Key)) asked.Add(p.Key); }
@@ -49,7 +55,7 @@ namespace TerraMir
             var bounds = mesh.bounds;
             float r = Mathf.Max(.05f, bounds.extents.magnitude);
             var rot = Quaternion.Euler(down, turn, 0); var shade = stands ? Shade(bounds) : Matrix4x4.identity;
-            var view = Matrix4x4.TRS(Stand(mesh, bounds, rot, shade), rot, new Vector3(1, 1, -1)).inverse;
+            var view = Matrix4x4.TRS(Stand(mesh, bounds, rot, shade, Steady, Boxed), rot, new Vector3(1, 1, -1)).inverse;
             var proj = Matrix4x4.Perspective(FIELD, 1, r * .1f, r * 12 + 10);
             var cmd = new CommandBuffer { name = "TerraMir preview" };
             cmd.SetRenderTarget(sheet);
@@ -74,9 +80,10 @@ namespace TerraMir
         }
 
         // Step U834: where to look from, so that the thing and its shadow just fill the picture: by its own corners, not by the box round it
-        static Vector3 Stand(Mesh mesh, Bounds b, Quaternion rot, Matrix4x4 shade)
+        static Vector3 Stand(Mesh mesh, Bounds b, Quaternion rot, Matrix4x4 shade, bool steady, bool boxed)
         {
-            const float FULL = .95f; float tan = Mathf.Tan(FIELD * .5f * Mathf.Deg2Rad) * FULL; var back = Quaternion.Inverse(rot); Vector3[] all = mesh.isReadable ? mesh.vertices : null;
+            const float FULL = .95f; float tan = Mathf.Tan(FIELD * .5f * Mathf.Deg2Rad) * FULL; var back = Quaternion.Inverse(rot); Vector3[] all = mesh.isReadable && !steady && !boxed ? mesh.vertices : null;
+            if (steady) { all = new Vector3[32]; float wide = Mathf.Max(b.extents.x, b.extents.z); for (int k = 0; k < 32; k++) all[k] = new Vector3(b.center.x + wide * Mathf.Cos(k * Mathf.PI / 8), k < 16 ? b.min.y : b.max.y, b.center.z + wide * Mathf.Sin(k * Mathf.PI / 8)); }
             if (all == null || all.Length == 0) { all = new Vector3[8]; for (int k = 0; k < 8; k++) all[k] = b.center + Vector3.Scale(b.extents, new Vector3((k & 1) * 2 - 1, (k >> 1 & 1) * 2 - 1, (k >> 2) * 2 - 1)); }
             // a corner at x, z of the view is inside when |x − cx| ≤ (z − cz) tan: the four edges of the picture, each pushed out to the farthest corner
             float right = -1e9f, left = -1e9f, up = -1e9f, under = -1e9f;

@@ -42,7 +42,7 @@ namespace TerraMir.Tests
         {
             double Top(MeshData d) => Enumerable.Range(0, d.n).Max(k => d.pos[k * 3 + 1]); double Side(MeshData d) => Enumerable.Range(0, d.n).Max(k => Math.Abs(d.pos[k * 3])); double Low(MeshData d) => Enumerable.Range(0, d.n).Min(k => d.pos[k * 3 + 1]);
             Assert.AreEqual(.455, Top(FigureShape.Head()), 1e-3); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Side(FigureShape.Body(k)), k < FigureShape.DRESS ? .095 : .108, "body " + k);
-            for (int k = 0; k < FigureShape.HAIRS; k++) { Assert.Less(Top(FigureShape.Hair(k)), .475); Assert.Less(Side(FigureShape.Hair(k)), .11); Assert.Greater(Low(FigureShape.Hair(k)), .24); }
+            for (int k = 0; k < FigureShape.HAIRS; k++) { bool brim = k == FigureShape.HAT || k == FigureShape.SUNHAT; Assert.Less(Top(FigureShape.Hair(k)), k < FigureShape.HAT ? .475 : .49); Assert.Less(Side(FigureShape.Hair(k)), brim ? .125 : .11); Assert.Greater(Low(FigureShape.Hair(k)), .24); }
             Assert.AreEqual(0, FigureShape.HIP_Y + Low(FigureShape.Leg()), .012, "the soles are on the ground"); for (int k = 0; k < FigureShape.BODIES; k++) Assert.Less(Low(FigureShape.Body(k)), FigureShape.HIP_Y);
         }
 

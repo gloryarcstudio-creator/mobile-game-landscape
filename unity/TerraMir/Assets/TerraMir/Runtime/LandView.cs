@@ -1463,8 +1463,10 @@ namespace TerraMir
             {
                 var spare = SaveStore.Spare(); if (spare != null && SaveGame.Refusal(spare, Land, Sites).Length == 0) { SaveStore.PutAside(); save = spare; readable = spared = true; Debug.LogWarning("TerraMir: the save could not be used, the one of the last start is taken"); }
             }
+            Wardrobe.Clear();   // step U854
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
+                Wardrobe.Load(save.wd);
                 if (!spared) SaveStore.KeepSpare();
                 Loaded = true; Voyage.Charter=save.charter; Voyage.Due = save.vy > 0 ? System.Math.Max(0, save.vyDue) : 0;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
@@ -1740,6 +1742,7 @@ namespace TerraMir
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642
+            data.wd = Wardrobe.Save();                                     // step U854
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
             return data;

@@ -15,8 +15,11 @@ namespace TerraMir.Core
         public static MeshData Hand() => Herds.Palm();
         public static MeshData Head(bool shut = false) => Herds.Visage(shut);
 
-        // the heads of hair: 0 short, 1 short with a beard, 2 a bald crown with a beard, 3 long, 4 a bun, 5 plaits, 6 a kerchief
-        public const int HAIRS = 7, BEARD = 1, BALD = 2, LONG = 3, BUN = 4, PLAITS = 5, KERCHIEF = 6;
+        // the heads of hair: 0 short, 1 short with a beard, 2 a bald crown with a beard, 3 long, 4 a bun, 5 plaits, 6 a kerchief; step U854, from the wardrobe only:
+        // 7 a straw hat on short hair, 8 a straw hat with a ribbon on long hair, 9 a wreath of flowers on long hair, 10 a peaked cap on short hair
+        public const int HAIRS = 11, BEARD = 1, BALD = 2, LONG = 3, BUN = 4, PLAITS = 5, KERCHIEF = 6, HAT = 7, SUNHAT = 8, WREATH = 9, CAP = 10;
         public static MeshData Hair(int kind) => Herds.Locks(kind);
+        // the same hair with nothing on it, for a scene that puts a hat of its own on the head
+        public static int Bare(int hair) => hair == HAT || hair == CAP ? 0 : hair == SUNHAT || hair == WREATH ? LONG : hair;
     }
 }

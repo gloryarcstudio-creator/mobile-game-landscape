@@ -29,6 +29,7 @@ namespace TerraMir
             if (remindOpen) { Answer(false); return true; }
             if (campaignOpen) { campaignOpen = false; return true; }
             if (shopOpen) { shopOpen = false; return true; }
+            if (dressOpen) { CloseWardrobe(); return true; }
             if (howOpen || moveOpen) { howOpen = moveOpen = false; return true; }
             if (stocksOpen || settingsOpen) { stocksOpen = settingsOpen = false; resetArm = -1; return true; }
             if (journalOpen)

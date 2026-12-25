@@ -34,7 +34,7 @@ namespace TerraMir
         void OpenFinale(bool feast)
         {
             if (View.Photo) SetPhoto(false);
-            journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = howOpen = moveOpen = false;
+            journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = howOpen = moveOpen = false; if (dressOpen) CloseWardrobe();
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; View.Picked = null; View.PickedKid = null; CloseSight();
             finaleOpen = true; finaleShown = finaleNaming = finaleWhole = snapKept = false; snapPlace = ""; finaleFeast = feast; finaleScroll = Vector2.zero; if (feast) View.Folk.StartFest(22);
             var (x, z, dist) = Outcome.Middle(View.Sites, Guide.HallI + 1, Guide.HallJ + 1); Rig.FlyTo((float)x, (float)z, (float)dist, false, true); finaleShot = Time.unscaledTime + 1.7f;

@@ -30,10 +30,14 @@ namespace TerraMir
 
         static Vector4 Lin(int h) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
 
+        // step U854: somebody has been given other clothes
+        int worn = Wardrobe.Version; void Renew() { worn = Wardrobe.Version; for (int k = 0; k < kinds.Count; k++) { var o = Figure.Of(k, children); kinds[k] = o; looks[k] = Skins(o); } }
+        static Vector4[] Skins(Figure.Look o) => new[] { Lin(o.Skin), Lin(o.HairCol), Lin(o.Legs) };
+
         // the k-th person's limbs
         public Figure this[int k]
         {
-            get { while (all.Count <= k) { var o = Figure.Of(all.Count, children); all.Add(new Figure()); kinds.Add(o); looks.Add(new[] { Lin(o.Skin), Lin(o.HairCol), Lin(o.Legs) }); } return all[k]; }
+            get { while (all.Count <= k) { var o = Figure.Of(all.Count, children); all.Add(new Figure()); kinds.Add(o); looks.Add(Skins(o)); } return all[k]; }
         }
 
         // step U726: a hand that holds a thing goes to it and stays there; the arm is stretched a little, or shortened, to reach it
@@ -61,9 +65,10 @@ namespace TerraMir
 
         public Matrix4x4 Palm { get; private set; }      // step U843: the right hand of the last one added
         // body, top: where the page draws the body and the head
-        public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour)
+        // hatted: the scene puts a hat of its own on the head
+        public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour, bool hatted = false)
         {
-            var f = this[k]; var o = kinds[k]; var c = looks[k]; var cloth = Lin(colour);
+            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(Wardrobe.Cloth(k, children, colour)); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
             if (f.Drop > .0005) { var down = Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); body *= down; top *= down; }
             this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
             for (int q = -1; q <= 1; q += 2)
@@ -91,9 +96,9 @@ namespace TerraMir
                 int at = v.Count; for (int q = 0; q < d.n; q++) { v.Add(m.MultiplyPoint3x4(new Vector3(d.pos[q * 3], d.pos[q * 3 + 1], -d.pos[q * 3 + 2]))); nr.Add(m.MultiplyVector(new Vector3(d.nor[q * 3], d.nor[q * 3 + 1], -d.nor[q * 3 + 2]))); float w = d.own[q]; col.Add(new Color(d.col[q * 3] * Mathf.Lerp(c.x, 1, w), d.col[q * 3 + 1] * Mathf.Lerp(c.y, 1, w), d.col[q * 3 + 2] * Mathf.Lerp(c.z, 1, w), 1)); }
                 for (int q = 0; q + 2 < d.idx.Length; q += 3) { tri.Add(at + d.idx[q]); tri.Add(at + d.idx[q + 2]); tri.Add(at + d.idx[q + 1]); }
             }
-            var one = Matrix4x4.identity; Put(FigureShape.Body(o.Garb), one, cloth); Put(FigureShape.Head(), one, skin); Put(FigureShape.Hair(o.Hair), one, Lin(o.HairCol));
+            var one = Matrix4x4.identity; var top = child && legs ? Matrix4x4.TRS(new Vector3(0, -.05f / .6f, 0), Quaternion.identity, Vector3.one * (.76f / .6f)) : one /* a child's head is larger, see KidView */; Put(FigureShape.Body(o.Garb), one, cloth); Put(FigureShape.Head(), top, skin); Put(FigureShape.Hair(o.Hair), top, Lin(o.HairCol));
             for (int q = -1; q <= 1; q += 2) { var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, 0, q * .12); Put(FigureShape.Arm(), a, sleeve); Put(FigureShape.Hand(), a, skin); if (legs) Put(FigureShape.Leg(), At(q * FigureShape.HIP_X, FigureShape.HIP_Y, 0, 0), Lin(o.Legs)); }
-            var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
+            var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = o.Hair == FigureShape.HAT || o.Hair == FigureShape.SUNHAT ? new Bounds(new Vector3(0, .350f, 0), new Vector3(.25f, .26f, .02f)) : new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
         }
 
         public void Draw() { foreach (var b in body) b.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); asleep.Draw(); foreach (var h in hair) h.Draw(); }

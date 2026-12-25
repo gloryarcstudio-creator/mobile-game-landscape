@@ -225,9 +225,11 @@ namespace TerraMir
 
         // step U716: the face of the k-th resident, or of a child, for the card
         Pictures faces; Material faceMat;
-        public Texture Face(int k) => Face("r" + k + "/" + Folk.People[k].Col);
-        public Texture Face(Kids.Kid h) => Face("c" + h.K + "/" + h.Col);
-        Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(key.Substring(comma + 1))), faceMat); }, 24, 6, stands: false)).Get(key0);
+        public Texture Face(int k) => Face("r" + k + "/" + Worn(k, false, Folk.People[k].Col));
+        public Texture Face(Kids.Kid h) => Face("c" + h.K + "/" + Worn(h.K, true, h.Col));
+        // the colour of the clothes and, for whom the wardrobe has dressed, the whole look: it tells their pictures apart (step U854)
+        static string Worn(int k, bool kid, int col) { if (!Wardrobe.Dressed(k, kid)) return col.ToString(); var o = Figure.Of(k, kid); return Wardrobe.Cloth(k, kid, col) + "/" + o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb; }
+        Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'), more = key.IndexOf('/', comma + 1); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(more < 0 ? key.Substring(comma + 1) : key.Substring(comma + 1, more - comma - 1))), faceMat); }, 24, 6, stands: false) { Boxed = true }).Get(key0);
         void OnApplicationPause(bool paused) { if (!paused) faces?.Again(); }
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
@@ -247,7 +249,7 @@ namespace TerraMir
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
                 if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
-                figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col);
+                figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k]));
             }
             Restore(dt, t); figures.Draw();
         }

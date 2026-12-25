@@ -1,4 +1,4 @@
-// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations with what moves on them, zoo=decor:dec_61,dec_35 these; zoo=folk:16 sixteen residents from the 16th on, zoo=kids): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all. …@30 turns them.
+// zoo=N (or zoo=cow,pig,…; zoo=decor:N:P the decorations with what moves on them, zoo=decor:dec_61,dec_35 these; zoo=folk:16 sixteen residents from the 16th on, zoo=kids, zoo=hats what is worn on the head): the models of the animals stand in rows before the camera, N to a picture page (zoo=N:P the page P), each as large as the others, for a look at them all. …@30 turns them.
 using System; using System.Collections.Generic; using System.Linq; using System.Reflection; using TerraMir; using TerraMir.Core; using UnityEngine; using UnityEngine.Rendering;
 sealed class Zoo : MonoBehaviour
 {
@@ -16,9 +16,11 @@ sealed class Zoo : MonoBehaviour
                 var d = UnityEngine.Object.FindFirstObjectByType<DecorView>(); mat = typeof(DecorView).GetField("mat", ALL).GetValue(d) as Material; var kinds = (System.Collections.IDictionary)typeof(DecorView).GetField("kinds", ALL).GetValue(d); all.Clear(); var whole = typeof(DecorView).GetMethod("Composed", ALL); foreach (System.Collections.DictionaryEntry e in kinds) { var o = (Mesh)e.Value.GetType().GetField("Whole", ALL).GetValue(e.Value); var c = (Mesh)whole.Invoke(d, new object[] { e.Key, o }); if (c != o) c.name = o.name; all.Add(c); } What = What.Substring(6);
             }
             if (char.IsDigit(What[0])) { var q = What.Split(':'); int n = int.Parse(q[0]), p = q.Length > 1 ? int.Parse(q[1]) : 0; list = all.Where(m => m.vertexCount > 300 && big(m) > .0005).Skip(n * p).Take(n).ToList(); }
+            else if (What == "hats") list = Enumerable.Range(0, FigureShape.HAIRS).Select(k => { Wardrobe.Wear(k, false, k, Wardrobe.TintsOf(k)[k % 8], Wardrobe.SKINS[k % 6], k < FigureShape.LONG || k == FigureShape.HAT || k == FigureShape.CAP ? k % 4 : 4 + k % 4, Wardrobe.CLOTHS[k]); var m = Figures.Whole(k, false, Wardrobe.CLOTHS[k]); m.name = "Building w" + k; return m; }).ToList();   // step U854
             else if (What.StartsWith("folk") || What.StartsWith("kids")) { bool child = What[0] == 'k'; var q = What.Split(':'); int from = q.Length > 1 ? int.Parse(q[1]) : 0; list = Enumerable.Range(from, child ? 8 : 16).Select(k => { var m = Figures.Whole(k, child, Folk.Cols[k % Folk.Cols.Length]); m.name = "Building " + What[0] + k; return m; }).ToList(); }
             else list = What.Split(',').Select(w => all.Find(m => m.name == "Building " + w)).Where(m => m != null).ToList();
             Console.WriteLine("zoo: " + string.Join(" ", list.Select(m => m.name.Substring(9))));
+            foreach (var m in list) if (Passing.Meant(m.name)) m.name += " stone";   // nearer than half of the way it would grow see-through (Core/Passing)
         }
         int cols = (int)Math.Ceiling(Math.Sqrt(list.Count * 1.9)), rows = (list.Count + cols - 1) / cols; var t = cam.transform; float far = 9, w = far * 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * .92f, step = Mathf.Min(w / rows, w * 1.9f / cols);
         for (int k = 0; k < list.Count; k++)

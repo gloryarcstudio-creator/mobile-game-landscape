@@ -53,7 +53,7 @@ namespace TerraMir
         float ChipW(string name) { float u = U; if (chip == null || chipU != u) { GlyphStyles(u); chipU = u; chip = new GUIStyle(sideBtn); chip.padding = new RectOffset((int)(41 * u), (int)(12 * u), sideBtn.padding.top, sideBtn.padding.bottom); chip.wordWrap = false; } return Mathf.Ceil(chip.CalcSize(new GUIContent(name)).x + 2 * u); }
         bool Chip(Rect r, Texture face, string name)
         {
-            float u = U; drawn.Add(r); bool hit = GUI.Button(r, name, chip); if (face != null) { float s = 32 * u; GUI.BeginGroup(new Rect(r.x + 6 * u, r.y + 3 * u, s, s)); GUI.DrawTexture(new Rect(-s * .36f, -s * .06f, s * 1.72f, s * 1.72f), face); GUI.EndGroup(); }      // the head and the shoulders
+            float u = U; drawn.Add(r); bool hit = GUI.Button(r, name, chip); if (face != null) { float s = 32 * u; GUI.BeginGroup(new Rect(r.x + 6 * u, r.y + 3 * u, s, s)); GUI.DrawTexture(new Rect(-s * .13f, -s * .02f, s * 1.26f, s * 1.26f), face); GUI.EndGroup(); }      // the head and the shoulders
             if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
         // the view goes to a resident or a child, and their card opens; who is at home is looked for there

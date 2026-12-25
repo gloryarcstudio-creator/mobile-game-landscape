@@ -59,6 +59,9 @@ namespace TerraMir.Core
             if (scene == "BikeRide" && f.SitY > .05) s = Stance.Ride; else if (SEATS.Contains(scene) && f.SitY > .03) s = Stance.Sit; else if (FLOOR.Contains(scene) && f.SitY < -.05) s = Stance.Ground;
         }
 
+        // step U854: the scenes that put a hat on whoever is in them
+        public static readonly HashSet<string> HATS = new HashSet<string> { "HatChase", "HiveKeeper", "BeeSwarm", "ChimneySweep", "Photographer", "Conjurer", "Wedding", "NightWatch" };
+
         static readonly HashSet<int> KID_SEATS = new HashSet<int> { Kids.T_CAROUSEL, Kids.T_SEESAW, Rides.T_HORSE, Rides.T_SWINGBOAT, 33 };
         static readonly HashSet<int> KID_UP = new HashSet<int> { Kids.PK_LUZ, Kids.PK_PUDDLE, Kids.PK_BRZ, Kids.PK_KAR, Kids.PK_ORGAN, Kids.PK_RUC, Strides.T_GIANT, RopeSwings.T_SWING, 29 };
         static readonly HashSet<int> KID_HOLD = new HashSet<int> { 27, Kids.PK_POTATO, Kids.PK_BALLOON, Kids.PK_BUBBLE, Kids.PK_CREAM, Kids.PK_NET, Kids.PK_HOOP, Kids.PK_TOP, Kids.PK_PLANE, Kids.PK_KITE, Kids.PK_ROPE, Kids.PK_LSH, Kids.PK_TDP, Kids.PK_CASTLE,
@@ -77,7 +80,10 @@ namespace TerraMir.Core
         static readonly int[] SKIN = { 0xf0c9a0, 0xf6d6b4, 0xe3b184, 0xf0c9a0, 0xc99467 }, LOCKS = { 0x4a2e1c, 0x8a5a2e, 0xd8ae5c, 0x2a1d16, 0xa8481f, 0x6b4a34, 0xc48a42 }, CLOTH = { 0xf4ecdc, 0xc9483a, 0x3f7fb0, 0xe9b93f }, LEGS = { 0x46587a, 0x6d5a44, 0x4a5b3c, 0x5e4a68, 0x82705a }, SOCKS = { 0xf0e6d6, 0x8a5a4a, 0x5a6a8c };
         const int GREY = 0xc9c6c0;
         static readonly int[] HERS = { FigureShape.LONG, FigureShape.KERCHIEF, FigureShape.BUN, FigureShape.PLAITS, FigureShape.LONG, FigureShape.BUN, FigureShape.KERCHIEF }, HIS = { 0, FigureShape.BEARD, 0, FigureShape.BALD, 0, FigureShape.BEARD, 0 };
-        public static Look Of(int k, bool child)
+        public static Look Of(int k, bool child) => Wardrobe.Worn(k, child, Born(k, child));
+        // what is given from the wardrobe (step U854); the socks and the trousers go with the clothes
+        public static Look Dressed(int hair, int hairCol, int skin, int garb, int k) => new Look { Dress = garb >= FigureShape.DRESS, Hair = hair, HairCol = hairCol, Skin = skin, Garb = garb, Legs = garb >= FigureShape.DRESS ? SOCKS[k / 2 % SOCKS.Length] : LEGS[garb == FigureShape.BRACES ? 0 : k / 2 % LEGS.Length] };
+        public static Look Born(int k, bool child)
         {
             bool her = k % 2 == (child ? 1 : 0) /* as the names go: Folk.Name, Doings.KID_NM */; int q = k / 2; var o = new Look { Dress = her, Skin = SKIN[(k * 3 + 1) % SKIN.Length] };
             o.Hair = child ? her ? q % 2 == 0 ? FigureShape.PLAITS : FigureShape.LONG : 0 : her ? HERS[q % HERS.Length] : HIS[q % HIS.Length];

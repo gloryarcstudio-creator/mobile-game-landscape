@@ -54,6 +54,7 @@ namespace TerraMir
                 case ResidentCard.Do.Home: case ResidentCard.Do.Work: View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); selB = a.At; Rig.FlyTo(a.At.I + 1, a.At.J + 1, Mathf.Min(Rig.dist, 22)); break;
                 case ResidentCard.Do.Wish: ShowWish(); break;
                 case ResidentCard.Do.Employ: if (View.Folk.Employ(f, a.At, Construction.MaxW(a.At))) { Toast(Folk.Name(k) + " теперь работает: " + Construction.DisplayName(a.At).ToLowerInvariant(), false); View.SaveNow(); } break;
+                case ResidentCard.Do.Dress: OpenWardrobe(k, h); break;
                 case ResidentCard.Do.Dismiss: if (View.Folk.Dismiss(f)) View.SaveNow(); break;
             }
         }

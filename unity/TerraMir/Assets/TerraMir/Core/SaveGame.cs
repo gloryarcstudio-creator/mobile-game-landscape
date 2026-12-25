@@ -93,6 +93,7 @@ namespace TerraMir.Core
         public int starN;          // wishes made on falling stars (step U626), set by LandView
         public string nm; public int[] chT; public string[] chK;   // the settlement's name and its chronicle (step U643), set by LandView
         public Wish[] wi; public int wn;   // the residents' wish, if there is one, and how many were fulfilled (step U644), set by LandView
+        public Suit[] wd;          // the names and clothes given to residents and children (step U854), set by LandView
         public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
     }

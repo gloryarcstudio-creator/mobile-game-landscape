@@ -176,7 +176,7 @@ namespace TerraMir.Core
         static readonly string[] FOLK_NAMES = { "Мила", "Тихон", "Ива", "Савва", "Лада", "Матвей", "Вера", "Яков", "Нина", "Фома", "Зоя", "Лука", "Ася", "Прохор", "Тая", "Клим", "Уля", "Назар", "Рада", "Ефим", "Даша", "Глеб", "Поля", "Остап", "Майя", "Демид", "Варя", "Игнат" };
 
         // folkName(k)
-        public static string Name(int k) => FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
+        public static string Name(int k) => Wardrobe.NameOf(k, false) ?? FOLK_NAMES[k % FOLK_NAMES.Length] + (k >= FOLK_NAMES.Length ? " " + (k / FOLK_NAMES.Length + 1) : "");
         public readonly HashSet<int> Reserved = new HashSet<int>();
         public readonly Dictionary<int, int> Resting = new Dictionary<int, int>();   // resting: residents at or going to a decoration
         public const int T_BENCH = 12, T_WELL = 13, T_FOUNTAIN = 15, T_SWING = 22, T_HAMMOCK = 44, T_ROCKER = 50, T_FIREPIT = 51, T_PICNIC = 45, T_CHOP = 54, T_TELESCOPE = 67,

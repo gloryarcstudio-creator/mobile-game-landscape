@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U853";
+        public const string Cycle = "U854";
 
         public LandView View;
         public CameraRig Rig;
@@ -430,7 +430,7 @@ namespace TerraMir
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen || howOpen || moveOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen || howOpen || moveOpen || dressOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => { Scene(msg, secs); albumMsg = msg; };
@@ -925,7 +925,7 @@ namespace TerraMir
 
         void Update()
         {
-            LaterToasts(); SayHeld(); finds?.Update();
+            LaterToasts(); SayHeld(); finds?.Update(); DressPicture();
             FullTillWatch();
             HelloTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
@@ -1203,7 +1203,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen || howOpen || moveOpen) return true;
+            if(campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen || howOpen || moveOpen || dressOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1379,6 +1379,7 @@ namespace TerraMir
             {
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height)); In(Slot.Sheet, "menu", 0, RISE*u, 0); DrawSettings(u, left, right, top, bottom); Out(); DrawToast(u,left,right,top,Sheet.Right,440*u); Finish(); return;
             }
+            if (dressOpen) { In(Slot.Sheet, "dress", 0, 0, RISE * u); DrawWardrobe(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U854
             if (howOpen || moveOpen) { In(Slot.Sheet, howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen && howNew) DrawUpdates(u, left, right, top, bottom); else if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (stocksOpen)
             {
