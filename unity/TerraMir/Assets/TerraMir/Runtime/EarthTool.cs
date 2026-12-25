@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U835";
+        public const string Cycle = "U836";
 
         public LandView View;
         public CameraRig Rig;
@@ -796,7 +796,7 @@ namespace TerraMir
         }
 
         // step U703: a strait to be bridged stands above the build menu, not under it; step U835: so do a building's place and the shore
-        void Lay(float x, float z, float dist, float share = .14f)
+        void Lay(float x, float z, float dist, float share = .1f)
         {
             if (View.Land.ArtRevision >= 455) { float down = dist * share; x -= down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
             Rig.FlyTo(x, z, dist);
@@ -1488,7 +1488,8 @@ namespace TerraMir
                 // first lodge is finished); the buttons wrap upwards on a narrow screen
                 float bx = left, by = above - h; In(Slot.Bar, "build", Placing ? 1 : 0, 0, RISE * u);
                 float tabWidth = Mathf.Min((Pictured ? 168 : 154) * u, (right - left - 3 * gap) / 4);
-                for (int k = 0; k < BuildTabNames.Length; k++)
+                bool laid = Pictured && (bridgeMode && brOp != null || stairMode && stOp != null), alone = laid || Pictured && Placing;   // step U836: while a place is being chosen there is nothing to open: the tabs leave the map to the building
+                for (int k = 0; k < BuildTabNames.Length && !alone; k++)
                 {
                     if (Key(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), TAB_GLYPHS[k], BuildTabNames[k], (int)buildTab == k) && (int)buildTab != k)
                     {
@@ -1497,13 +1498,16 @@ namespace TerraMir
                         buildTab = (BuildTab)k;
                     }
                 }
-                by -= h + gap;
+                if (!alone) by -= h + gap;
                 if (!Placing) BuildCards(u, left, right, gap, h, ref by);   // while a place is being chosen, the map stays clear
                 var decK = decorKind != null && View.Decor.Kinds.TryGetValue(decorKind, out var decD) ? decD : null;
                 if (buildTab == BuildTab.Paths)
                 {
                     // «Дороги и инструменты» → «Дорожка» (clearing is the «Убрать» mode here); «Украшения»: the catalogue's second tab, the chosen decoration's name while one is being put down
-                    float hp = Pictured ? TALL * u : h; by -= hp - h;   // step U731: the picture over the word
+                    float hp = Pictured ? TALL * u : h;   // step U731: the picture over the word
+                    // step U836: beside the modes, as the tools of the earth are, where there is room: a row less over the map
+                    string kept = decK != null ? decK.name : "Украшения"; float from = x + 2 * gap; bool beside = Pictured && from + TallW("Дорожка") + TallW("Мост") + TallW("Лестница") + TallW(kept) + TallW("Переставить") + 4 * gap <= right;
+                    float free = by; if (beside) { bx = from; by = y; } else by -= hp - h;
                     bool Tool(string glyph, string words, bool on)
                     {
                         float w = TallW(words); if (bx > left && bx + w > right) { bx = left; by -= hp + gap; }
@@ -1512,13 +1516,13 @@ namespace TerraMir
                     if (Tool("path", "Дорожка", pathMode)) SetPath(!pathMode);
                     if (Tool("bridge", "Мост", bridgeMode)) SetBridge(!bridgeMode);
                     if (Tool("stair", "Лестница", stairMode)) SetStair(!stairMode);
-                    if (Tool("decor", decK != null ? decK.name : "Украшения", decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
+                    if (Tool("decor", kept, decK != null)) { dScroll = Vector2.zero; decorOpen = true; }
                     if (Tool("move", "Переставить", moveMode)) SetMove(!moveMode);
-                    by -= h + gap;
+                    if (beside) by = free; else by -= h + gap;
                 }
                 above = by + h;
                 string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
-                if (toolHint != null)
+                if (toolHint != null && !laid)
                 {
                     Hint(toolHint, left, right, gap, ref above);
                 }
@@ -1604,7 +1608,7 @@ namespace TerraMir
                 string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
                 string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(View.Sites.NextTimer(placeKind)) : "");   // step U504: how long it will build
                 if (Pictured) { Ask(placeKind); if (View.Sites.Campaign.Active) TimeToo(placeKind); }
-                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null);
+                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null, Pictured ? sites.Preview(placeKind) : null);
                 if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
                 if (d.Desc.Length > 0) Hint(d.Desc, left, right, gap, ref above);   // the cost already stands in the bar
             }
@@ -1690,23 +1694,25 @@ namespace TerraMir
         bool Offered(string kind) => TabFor(kind) == buildTab && (View.Sites.LockReason(kind).Length == 0 || kind == "teahouse" || kind == "portbank" || IslandCampaign.Venue(kind) != null && IslandCampaign.Venue(kind).Stage <= View.Sites.Campaign.Stage);
 
         // the confirm bar: the cost (red when short), the note (as many lines as it needs), «Отмена» (1) and «Готово» (2)
-        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true, List<Cost> pay = null)
+        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true, List<Cost> pay = null, Texture pic = null)
         {
-            float u = U, gap = 6 * u, yes = W("Готово"), no = W("Отмена"), bw = Mathf.Min(right - left, 520 * u), tw = bw - yes - no - 4 * gap;
-            float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(note), tw)), bx = left, by = above - bh, cy = by + (bh - 40 * u) * .5f;
+            float u = U, gap = 6 * u, edge = Pictured ? 7 * u : 0, lead = pic != null ? 58 * u : 0, yes = W("Готово"), no = W("Отмена"), bw = Mathf.Min(right - left, (520 + (pic != null ? 50 : 0)) * u), tw = bw - yes - no - 4 * gap - 2 * edge - lead;   // step U836: clear of the wooden frame, and with the building's picture
+            float bh = Mathf.Max((Pictured ? 58 : 52) * u, 30 * u + edge + label.CalcHeight(new GUIContent(note), tw)), bx = left, by = above - bh, cy = by + (bh - 40 * u) * .5f;
             var bar = new Rect(bx, by, bw, bh);
             drawn.Add(bar);
             GUI.Box(bar, GUIContent.none, box);
+            if (pic != null) GUI.DrawTexture(new Rect(bx + gap, by + (bh - 52 * u) * .5f, 52 * u, 52 * u), pic, ScaleMode.ScaleToFit, true);
+            bx += edge + lead; by += edge * .5f; bw -= 2 * edge + lead;
             labelBold.normal.textColor = shortOf ? new Color(.72f, .24f, .17f) : IslandUI.Ink;
             if (pay == null || pay.Count == 0 || cost.EndsWith(":")) GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), cost, labelBold);
             if (pay != null && pay.Count > 0) { float word = cost.EndsWith(":") ? W(cost) - 12 * u : 0; Prices(new Rect(bx + gap + 2 * u + word, by + 4 * u, tw - word, 22 * u)); }   // step U731
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(bx + gap, by + 25 * u, tw, bh - 27 * u), note, label);
+            GUI.Label(new Rect(bx + gap, by + 25 * u, tw, bh - 27 * u - edge * .5f), note, label);
             int r = 0;
             if (Button(new Rect(bx + bw - yes - no - 2 * gap, cy, no, 40 * u), "Отмена")) r = 1;
             var go = new Rect(bx + bw - yes - gap, cy, yes, 40 * u); if (ready && placeKind == "house") Nudge(go, u);
             if (Button(go, "Готово", true, ready)) r = 2;
-            above = by - gap;
+            above = bar.y - gap;
             return r;
         }
 
