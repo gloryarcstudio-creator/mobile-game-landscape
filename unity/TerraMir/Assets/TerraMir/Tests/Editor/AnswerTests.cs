@@ -54,6 +54,27 @@ namespace TerraMir.Tests
             Assert.Greater(Enumerable.Range(0, 40).Select(k => Math.Round(First(k, false))).Distinct().Count(), 12); Assert.Greater(Enumerable.Range(0, 40).Average(k => First(k, true)), 1.4 * Enumerable.Range(0, 40).Average(k => First(k, false)));
         }
 
+        // the ring of a touch and the lean of a tree are where the tree is drawn
+        [Test] public void TheRingLiesAroundTheTrunk()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); var land = LandShape.FromWorld(w); int n = 0;
+            foreach (var kv in Flora.Build(land, Lands.FromWorld(w, land))) foreach (var at in kv.Value) { var (x, z) = Flora.Foot(land, at.Cell); n++; Assert.AreEqual(at.X, x, 1e-9); Assert.AreEqual(at.Z, z, 1e-9); }
+            Assert.Greater(n, 100); int free = Array.IndexOf(land.Obj, (byte)0); double cx = free % land.W + .5, cz = free / land.W + .5; Assert.AreEqual(cx + TerraMath.Wdx(cx, cz), Flora.Foot(land, free).X, 1e-9);
+        }
+
+        // on a slope the ring lies on the grass all around; a bird's ring stays flat
+        [Test] public void TheRingLiesOnTheSlope()
+        {
+            var land = LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)); var over = new double[2 * GroundRing.N + 2]; int slopes = 0;
+            for (int c = 0; c < land.N; c += 7)
+            {
+                var (x, z) = Flora.Foot(land, c); if (x < 2 || z < 2 || x > land.W - 2 || z > land.H - 2) continue; double y = Math.Max(land.Underfoot(x, z), LandShape.WATER); Assert.IsTrue(GroundRing.Lay(land, x, y, z, .42, over)); if (over.Max() - over.Min() > .1) slopes++;
+                for (int q = 0; q <= GroundRing.N; q++) { double a = q * 2 * Math.PI / GroundRing.N, r = .42 * GroundRing.OUTER, up = Math.Max(land.Underfoot(x + r * Math.Cos(a), z + r * Math.Sin(a)), LandShape.WATER) - y; if (Math.Abs(up) < GroundRing.BEND) Assert.AreEqual(up + GroundRing.OVER, over[2 * q + 1], 1e-9); }
+                Assert.IsFalse(GroundRing.Lay(land, x, y + 1, z, .42, over)); Assert.IsTrue(over.All(h => h == GroundRing.OVER));
+            }
+            Assert.Greater(slopes, 40);
+        }
+
         [Test] public void LeavesComeDownAndAreGone()
         {
             var s = new Shedding(); Assert.AreEqual(0, s.Shed("sand", 5, 5, 1, 1.4, 9), "a palm keeps its fronds"); Assert.AreEqual(9, s.Shed("birch", 5, 5, 1, 1.4, 9)); for (int k = 0; k < 9; k++) s.Shed("fir", 5, 5, 1, 1.4, 9); Assert.AreEqual(Shedding.MAX, s.List.Count);

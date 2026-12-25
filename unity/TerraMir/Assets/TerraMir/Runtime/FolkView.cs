@@ -278,11 +278,11 @@ namespace TerraMir
         }
 
         // selRing under the resident whose panel is open (step U645)
-        Mesh ring; Material ringMat;
+        Mesh ring; Material ringMat; double[] ringOver; Vector3[] ringAt;
         void DrawPicked()
         {
             var f = View.Picked; var h = f == null ? View.PickedKid : null; int c = View.PickedCell;
-            if (f == null && h == null && c >= 0 && View.Decor.Lifted < 0) { double cx = c % View.Land.W + .5, cz = c / View.Land.W + .5; Ring(cx + TerraMath.Wdx(cx, cz), System.Math.Max(View.Land.CurY[c], LandShape.WATER), cz + TerraMath.Wdz(cx, cz), .42f); return; }   // step U722
+            if (f == null && h == null && c >= 0 && View.Decor.Lifted < 0) { var (cx, cz) = Flora.Foot(View.Land, c); int t = View.Land.Obj[c]; Ring(cx, System.Math.Max(View.Land.Underfoot(cx, cz), LandShape.WATER), cz, View.Land.ArtRevision >= 455 && (t == Flora.T_TREE || t == Flora.T_ORCHARD) ? .3f : .42f); return; }   // step U722
             if (f == null && (h == null || !h.Shown)) return;
             double x, y, z; float size = f != null ? .26f : .2f;
             if (f != null) { Folk.Drawn(f, out x, out _, out z); y = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; }
@@ -292,8 +292,12 @@ namespace TerraMir
 
         public void Ring(double x, double y, double z, float size)
         {
-            if (markMat == null) return; if (ring == null) { ring = DecorView.Ring(1.18f, 1.36f, 40); ringMat = new Material(markMat) { enableInstancing = false }; }
-            Draws.One(ring, Matrix4x4.TRS(LandView.ToWorld(x, y + .04, z), Quaternion.identity, new Vector3(size, 1, size)), ringMat, 0, Camera.main, 0, null, ShadowCastingMode.Off, false);   // not in the photographs of the album
+            if (markMat == null) return;
+            if (ring == null) { ring = DecorView.Ring((float)GroundRing.INNER, (float)GroundRing.OUTER, GroundRing.N); ringMat = new Material(markMat) { enableInstancing = false }; ringOver = new double[2 * GroundRing.N + 2]; ringAt = new Vector3[ringOver.Length]; ring.MarkDynamic(); }
+            GroundRing.Lay(View.Land, x, y, z, size, ringOver);      // step U874: over the slope, not through it. The world's z runs the other way, so the ring is laid from its other side
+            for (int q = 0; q <= GroundRing.N; q++) { float a = q * 2 * Mathf.PI / GroundRing.N, c = Mathf.Cos(a) * size, s = Mathf.Sin(a) * size; for (int k = 0; k < 2; k++) { float r = (float)(k == 0 ? GroundRing.INNER : GroundRing.OUTER); int at = 2 * (GroundRing.N - q) + k; ringAt[at] = new Vector3(r * c, (float)ringOver[2 * q + k], -r * s); } }
+            ring.vertices = ringAt; ring.RecalculateBounds();
+            Draws.One(ring, Matrix4x4.Translate(LandView.ToWorld(x, y, z)), ringMat, 0, Camera.main, 0, null, ShadowCastingMode.Off, false);   // not in the photographs of the album
         }
 
         void DrawMarked(float t)
@@ -302,9 +306,9 @@ namespace TerraMir
             for (int c = 0; c < land.N && n < marks.Length; c++)
             {
                 if (Folk.Mark[c] == 0) continue;
-                double x = c % land.W + .5, z = c / land.W + .5, top = land.Obj[c] == Flora.T_TREE ? 1.55 : .75;
+                double top = land.Obj[c] == Flora.T_TREE ? 1.55 : .75;
                 double y = land.CurY[c] + top + System.Math.Sin(t * 4 + c) * .06;
-                marks[n++] = Matrix4x4.TRS(LandView.ToWorld(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), Quaternion.Euler(0, -t * 2 * Mathf.Rad2Deg, 0), Vector3.one);
+                var (x, z) = Flora.Foot(land, c); marks[n++] = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.Euler(0, -t * 2 * Mathf.Rad2Deg, 0), Vector3.one);
             }
             if (n > 0) Draws.Instanced(mark, 0, markMat, marks, n, null, ShadowCastingMode.Off, false);
         }

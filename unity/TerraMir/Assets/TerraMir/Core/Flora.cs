@@ -50,6 +50,13 @@ namespace TerraMir.Core
             return new Inst { X = x + Wdx(x, z), Y = land.SampleY(x, z) - .012, Z = z + Wdz(x, z), Rot = r3 * 6.28, Scale = (.85 + r3 * .4) * scaleMul, Cell = c };
         }
 
+        // step U874: where that stands, on the drawn map: trees, bushes and stones stand a little beside the middle of their cell, everything else in it. The ring of a touch lies there
+        public static (double X, double Z) Foot(LandShape land, int c)
+        {
+            double x = c % land.W + .5, z = c / land.W + .5; int k = land.Obj[c]; if (land.ArtRevision >= 455 && (k == T_TREE || k == T_ORCHARD || k == T_BOULDER || k == T_BUSH || k == T_BUSH_EMPTY)) { var at = Place(land, c, 1); return (at.X, at.Z); }
+            return (x + Wdx(x, z), z + Wdz(x, z));
+        }
+
         // refreshObjects(): every tree, bush, boulder and orchard tree, in cell order, by mesh name.
         // Trees on the far lands 5..8 stay hidden while their land is closed (version 411).
         // Objects that were just cleared shrink away (dying): a tree keeps the look of its own zone here, where the

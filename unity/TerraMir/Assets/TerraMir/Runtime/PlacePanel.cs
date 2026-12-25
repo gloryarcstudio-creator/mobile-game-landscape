@@ -16,8 +16,8 @@ namespace TerraMir
             int best = -1; float bd = PLACE * U * PLACE * U; var land = View.Land;
             for (int c = 0; c < land.N; c++)
             {
-                int k = land.Obj[c]; if (k == 0 || View.Lands.Hidden(c)) continue; double x = c % land.W + .5, z = c / land.W + .5;
-                var p = cam.WorldToScreenPoint(LandView.ToWorld(x + TerraMath.Wdx(x, z), land.CurY[c] + PlaceCard.Up(k), z + TerraMath.Wdz(x, z))); if (p.z <= 0) continue;
+                int k = land.Obj[c]; if (k == 0 || View.Lands.Hidden(c)) continue; var (x, z) = Flora.Foot(land, c);
+                var p = cam.WorldToScreenPoint(LandView.ToWorld(x, land.CurY[c] + PlaceCard.Up(k), z)); if (p.z <= 0) continue;
                 float q = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (q < bd) { bd = q; best = c; }
             }
             d = bd; return best;

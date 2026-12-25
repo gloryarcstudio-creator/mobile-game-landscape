@@ -17,13 +17,12 @@ namespace TerraMir
         void Awake() => Now = this;
         void OnDestroy() { if (Now == this) Now = null; Draws.Stir(null); }
 
-        static double Ground(LandShape land, double x, double z) => System.Math.Max(land.StandY(x, z), LandShape.WATER);
         static SoundView Heard => SoundView.Now != null && SoundView.Now.On ? SoundView.Now : null;
 
         // what stands on a cell: a tree, a bush, a stone, a decoration
         public void Place(int c)
         {
-            var land = View.Land; if (land.ArtRevision < 455) return; double px = c % land.W + .5, pz = c / land.W + .5, x = px + TerraMath.Wdx(px, pz), z = pz + TerraMath.Wdz(px, pz), y = land.CurY[c]; int t = land.Obj[c]; follows = false;
+            var land = View.Land; if (land.ArtRevision < 455) return; var (x, z) = Flora.Foot(land, c); double y = System.Math.Max(land.Underfoot(x, z), LandShape.WATER); int t = land.Obj[c]; follows = false;
             bool tree = t == Flora.T_TREE || t == Flora.T_ORCHARD, bush = t == Flora.T_BUSH || t == Flora.T_BUSH_EMPTY || t == Flora.T_FRUIT;
             if (t == Flora.T_BOULDER) { Heard?.Voice("Stone"); return; }
             answer.Begin(tree ? Answer.How.Sway : bush ? Answer.How.Shiver : Answer.How.Give, x, y, z, tree ? 1.1 : .9); if (!tree && !bush) return;
@@ -43,7 +42,7 @@ namespace TerraMir
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, .1f); if (answer.On) { answer.Update(dt); if (follows) { var t = View.Touch; if (t == null || t.K < 0) answer.Stop(); else { answer.X = t.X; answer.Y = t.Y - foot; answer.Z = t.Z; } } } Draws.Stir(answer.On ? answer : null);
-            if (leaves.List.Count == 0) return; leaves.Update(dt, View.Land.StandY); if (leaf == null) Make(); int n = 0;
+            if (leaves.List.Count == 0) return; leaves.Update(dt, View.Land.Underfoot); if (leaf == null) Make(); int n = 0;
             foreach (var q in leaves.List)
             {
                 float a = (float)(q.Turn + (q.Down < 0 ? q.T * 1.7 : 0)) * Mathf.Rad2Deg, tilt = q.Down < 0 ? 38 * Mathf.Sin((float)(q.T * 2.6 + q.Phase)) : 5; at[n] = Matrix4x4.TRS(LandView.ToWorld(q.X, q.Y, q.Z), Quaternion.Euler(tilt, a, tilt * .6f), Vector3.one * (float)System.Math.Max(.001, q.Size * q.Scale)); tint[n++] = new Vector4(q.R, q.G, q.B, 1);
