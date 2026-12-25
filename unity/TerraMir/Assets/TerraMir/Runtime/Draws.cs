@@ -159,7 +159,7 @@ namespace TerraMir
 
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            Seen(mesh, at, n);
+            if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n);
             if (stirs && at != stirred && n <= stirred.Length) for (int k = 0; k < n; k++) if (Stirred(at[k])) { System.Array.Copy(at, stirred, n); for (; k < n; k++) if (Stirred(at[k])) stirred[k] = stir * at[k]; at = stirred; }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
@@ -171,10 +171,11 @@ namespace TerraMir
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
                 if (props != null) { while (k < n && !Seen(at[k], mid, round, shadow)) k++; if (k == n) return; }      // its colours go by the places' order: all or none
                 else { for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i]; if (k == 0) return; if (k < n) { at = kept; n = k; } }
+                if (!Forge.Up(mesh)) return;      // step U876: it has never been seen before and is being shaped
                 if (props == null) { Sorted(mesh, part, Near(mesh, Of(mesh, mat), at, n, mid, round), at, n, mid, round, cast, receive); return; }
                 float most = 0; for (int i = 0; i < n; i++) most = Mathf.Max(most, Points(at[i], mid, round)); Graphics.DrawMeshInstanced(Distant.Of(mesh, most), part, Near(mesh, Of(mesh, mat), at, n, mid, round), at, n, props, cast, receive); return;
             }
-            Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at, n), at, n, props, cast, receive);
+            if (Forge.Up(mesh)) Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at, n), at, n, props, cast, receive);
         }
 
         // step U861: the same for the residents' heads, limbs and clothes, each with a colour of its own (id: the shader's). Before, one of them in the picture had all of them drawn, whole: with a hundred
@@ -183,10 +184,10 @@ namespace TerraMir
         static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly MaterialPropertyBlock[] block = new MaterialPropertyBlock[ROOMS.Length];      // the length of a block's array cannot be changed: one for each
         public static void Coloured(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
         {
-            Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
+            if (Forge.Lens) Forge.Wake(mesh); Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { if (Forge.Up(mesh)) Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
             var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude, least = float.MaxValue; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
             for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) { kept[k] = at[i]; keptTint[k] = tint[i]; least = Mathf.Min(least, size[k] = Points(at[i], mid, round)); k++; }
-            if (k == 0) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, mat, kept, keptTint, k, id, cast, receive); return; }
+            if (k == 0 || !Forge.Up(mesh)) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, mat, kept, keptTint, k, id, cast, receive); return; }
             for (int g = 0; g < GROUPS; g++) { held[g] = 0; if (shelf[g] == null) shelf[g] = new Matrix4x4[1023]; if (tints[g] == null) tints[g] = new Vector4[1023]; }
             for (int i = 0; i < k; i++) { int g = c.Real(Coarse.Level(size[i])) + 1; tints[g][held[g]] = keptTint[i]; shelf[g][held[g]++] = kept[i]; }
             int fine = -1; for (int g = 0; g < GROUPS; g++)      // few of a coarser copy are drawn along with the finer one
@@ -202,7 +203,7 @@ namespace TerraMir
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            var l = Watching ? Wanted(mesh) : null;
+            if (Forge.Lens) Forge.Wake(mesh); var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
             if (stirs) for (int k = 0; k < at.Count; k++) if (Stirred(at[k])) { stirredToo.Clear(); stirredToo.AddRange(at); for (; k < at.Count; k++) if (Stirred(at[k])) stirredToo[k] = stir * at[k]; at = stirredToo; }
@@ -214,9 +215,9 @@ namespace TerraMir
             if (!all && mesh != null && props == null && at.Count <= kept.Length)
             {
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0; for (int i = 0; i < at.Count; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i];
-                if (k > 0) Sorted(mesh, part, Near(mesh, Of(mesh, mat), kept, k, mid, round), kept, k, mid, round, cast, receive); return;
+                if (k > 0 && Forge.Up(mesh)) Sorted(mesh, part, Near(mesh, Of(mesh, mat), kept, k, mid, round), kept, k, mid, round, cast, receive); return;
             }
-            Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at), at, props, cast, receive);
+            if (Forge.Up(mesh)) Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at), at, props, cast, receive);
         }
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer) => One(mesh, at, mat, layer, null, 0, null, ShadowCastingMode.On, true);
@@ -225,14 +226,16 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
+            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
-            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; var stone = Of(mesh, mat); if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
+            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; var stone = Of(mesh, mat);
+            if (Forge.Sleeps(mesh)) { var b = mesh.bounds; if (!all && cam == null && !Seen(at, b.center, b.extents.magnitude, cast != ShadowCastingMode.Off) || !Forge.Up(mesh)) return; }
+            if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
             if (close && mesh != null && Winged(mesh)) { var b = mesh.bounds; if (Passes(at, b.center, b.extents.magnitude)) stone = Thin(stone); }
             Graphics.DrawMesh(fit, at, stone, layer, cam, part, props, cast, receive);
         }

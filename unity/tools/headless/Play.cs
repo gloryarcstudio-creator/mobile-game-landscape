@@ -20,15 +20,15 @@ static class Play
         FloraView.Fine = (float)Num(Opt(a, "trees", "0"));                       // trees=METRES: so near the trees are drawn whole, farther ones coarse (step U871)
         CameraRig.Arrives = Opt(a, "arrive", "") != "";                         // arrive=1: the camera comes down to the island as at the start on a phone (step U737)
         PaceView.Works = Opt(a, "pace", "") != ""; if (int.TryParse(Opt(a, "pace", ""), out int eased) && eased > 1) IslandQuality.Keeper = new Smoothness((Easing)eased);                              // pace=1: the frames are as slow as dt says, and the game makes itself cheaper (step U736); pace=N: begins with these Easings
-        SkinWork.Beside = Opt(a, "shot", "") == "" || Opt(a, "beside", "") != "";     // in a picture the animals have their skins at once (step U747); beside=1: made beside the game as on a phone; plain=1: none
-        if (Opt(a, "meshes", "") != "") Mesh.Every = new List<Mesh>(); Slim.Works = Opt(a, "slim", "") != "0";      // slim=0: the models keep all their bytes (step U868)
+        Forge.Beside = Opt(a, "shot", "") == "" || Opt(a, "beside", "") != "";     // in a picture the animals have their skins at once (step U747); beside=1: made beside the game as on a phone; plain=1: none
+        if (Opt(a, "meshes", "") != "" || Opt(a, "used", "") != "") { Mesh.Every = new List<Mesh>(); Mesh.Shown = new HashSet<Mesh>(); } Slim.Works = Opt(a, "slim", "") != "0";      // slim=0: the models keep all their bytes (step U868)
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0"; Gaits.Works = Opt(a, "gait", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Faults).GetMethod("Hear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
         for (int k = 0; k < 5; k++) { long first = Stopwatch.GetTimestamp(); Step(dt); if (Opt(a, "starts", "") != "") Console.WriteLine($"frame {k + 1}: {(Stopwatch.GetTimestamp() - first) * 1000.0 / Stopwatch.Frequency:0} ms"); }
         if (Opt(a, "meshes", "") is string all && all != "")   // step U863: every mesh made at the start with the sum of its numbers, to compare two versions
         {
-            for (int k = 0; k < 900 && SkinWork.Left > 0; k++) { Step(dt); System.Threading.Thread.Sleep(5); }
+            foreach (var m in Mesh.Every.ToArray()) Forge.Wake(m); for (int k = 0; k < 200; k++) Step(dt);
             // the buildings and decorations nobody has asked for yet as well
             void Whole(object o, string shelf, string ask) { var type = o.GetType(); var by = (System.Collections.IDictionary)type.GetField(shelf, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o); var how = type.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).First(q => q.Name == ask && q.GetParameters().Length == 1); foreach (var key in by.Keys.Cast<object>().ToArray()) how.Invoke(o, new[] { key }); }
             Whole(view.GetComponent<SiteView>(), "meshes", "Model"); Whole(view.GetComponent<DecorView>(), "kinds", "Of");
@@ -47,7 +47,7 @@ static class Play
         photos = Opt(a, "photos", ""); most = (int)Num(Opt(a, "most", "12")); after = Num(Opt(a, "after", "0"));
         folkNear = Num(Opt(a, "folk", "0")); hold = Num(Opt(a, "hold", "0")); natural = Opt(a, "natural", "") != ""; seen = Opt(a, "seen", "") != ""; if (Opt(a, "seen", "") == "page") foreach (var q in view.Scenes) q.Shown = null;
         ways = Opt(a, "ways", "") != ""; if (Opt(a, "ways", "") == "page") view.Folk.Ways = null;
-        Draws.Sparing = Opt(a, "sparing", "1") == "1"; Distant.Works = Opt(a, "distant", "1") == "1"; Distant.Beside = SkinWork.Beside; string crowd = Opt(a, "crowd", ""); if (crowd == "page") typeof(FolkView).GetField("still", ALL).SetValue(view.GetComponent<FolkView>() ?? UnityEngine.Object.FindFirstObjectByType<FolkView>(), (Func<int, bool>)(k => true));
+        Draws.Sparing = Opt(a, "sparing", "1") == "1"; Distant.Works = Opt(a, "distant", "1") == "1"; Distant.Beside = Forge.Beside; string crowd = Opt(a, "crowd", ""); if (crowd == "page") typeof(FolkView).GetField("still", ALL).SetValue(view.GetComponent<FolkView>() ?? UnityEngine.Object.FindFirstObjectByType<FolkView>(), (Func<int, bool>)(k => true));
         if (Opt(a, "paint", "") is string pa && pa != "") { var luck = new System.Random(3); var sv = UnityEngine.Object.FindFirstObjectByType<SiteView>(); foreach (var b in view.Sites.List) if (sv.Paint(b) is Paintwork.Plan plan) { if (pa.Contains(',')) { var q = pa.Split(','); b.Wall = int.Parse(q[0]); b.Roof = int.Parse(q[1]); } else Paintwork.Chance(plan, b, luck); } }   // paint=1: every house and workshop in other colours; paint=WALL,ROOF: in these (step U856)
         foreach (var row1 in Opt(a, "path", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) { var q = row1.Split(',').Select(int.Parse).ToArray(); var pen = new PathStroke(view.Land, view.Lands, view.Surface); pen.Kind = q.Length > 4 ? q[4] : 0; pen.Rub = false; pen.Begin(q[0], q[1]); pen.Move(q[2], q[3], 99); Console.WriteLine("path: " + pen.Changed + " cells"); }   // path=I0,J0,I1,J1[,KIND];…: paths laid from cell to cell (KIND: Core/Lanes)
         if (Opt(a, "dress", "") != "") { var luck = new System.Random(3); for (int k = 0; k < view.Folk.People.Count; k++) Wardrobe.Chance(k, false, Figure.Of(k, false), luck); for (int k = 0; k < Kids.KID_N; k++) Wardrobe.Chance(k, true, Figure.Of(k, true), luck); }   // step U854: everyone in other clothes
@@ -176,6 +176,7 @@ static class Play
         if (UnityEngine.Object.FindFirstObjectByType<SoundView>() is SoundView heard && typeof(SoundView).GetField("bustle", ALL).GetValue(heard) is TerraMir.Core.Bustle near) Console.WriteLine($"heard of the work near the view: {near.Strokes} strokes, {near.Saws} of a saw, {near.Crackles} crackles, {near.Ripples} of the brook");
         if (every > 0) Console.WriteLine("moved: " + moved + ", begun: " + begun + ", called off: " + off);
         if (Opt(a, "heap", "") is string hp && hp != "") Heap.Tell((int)Num(hp));      // step U864
+        if (Opt(a, "used", "") != "") Used();      // used=1 (step U876): how many of the models have been drawn at all
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
     }
     // tidings=1: of every message whether the game knew what it is about, found it, and how far that is from the middle of the picture
@@ -466,6 +467,16 @@ static class Play
         }
         if (bd > 1e8) { Console.WriteLine("none: " + word); return; } if (word.Length > 7) { v.PickedCell = which; Console.WriteLine($"the cell of {L.Obj[which]} at {which % L.W},{which / L.W}"); return; } Touch(px, py, .03f); Console.WriteLine($"touched at {(int)px},{(int)py}: " + (v.PickedCell >= 0 ? "the cell of " + L.Obj[v.PickedCell] : v.Touch.K >= 0 ? v.Notebook.List[v.Touch.K].n : v.Picked != null ? "a resident" : typeof(EarthTool).GetField("selB", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>()) is Building b ? "the building " + b.T : "nothing"));
     }
+    static void Used()
+    {
+        var known = Mesh.Shown; foreach (var kind in Mesh.Every.Where(m => m != null && m.V.Length > 0).GroupBy(m => Kind(m.name ?? "")).OrderByDescending(g => g.Sum(m => (long)m.V.Length)).Take(14))
+        {
+            var drawn = kind.Where(m => known.Contains(m)).ToList(); Console.WriteLine($"{kind.Key,-22} {kind.Count(),5} models, {kind.Sum(m => (long)m.V.Length) / 1000,6} thousand corners; drawn: {drawn.Count,5}, {drawn.Sum(m => (long)m.V.Length) / 1000,6} thousand");
+        }
+        Console.WriteLine("asleep: " + Forge.Asleep + ", woken: " + Forge.Woken + "; made and never drawn: " + string.Join(", ", Mesh.Every.Where(m => m != null && m.V.Length > 0 && (m.name ?? "").StartsWith("Building ") && !known.Contains(m)).GroupBy(m => m.name).OrderByDescending(g => g.Sum(m => m.V.Length)).Take(40).Select(g => g.Key.Substring(9) + (g.Count() > 1 ? "×" + g.Count() : "") + " " + g.Sum(m => m.V.Length))));
+        static string Kind(string n) { int at = n.IndexOf(' '); if (at < 0) return n; string rest = n.Substring(at + 1); int u = rest.IndexOf('_'); return n.Substring(0, at) + (rest.StartsWith("dec_") ? " dec" : ""); }
+    }
+
     static void Strolls(LandView v, CameraRig rig, float seconds)
     {
         var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var begin = typeof(EarthTool).GetMethod("BeginStroll", ALL); var all = new List<double>(); const float dt = 1 / 30f; int bad = 0, frames = 0;

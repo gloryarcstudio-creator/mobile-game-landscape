@@ -148,7 +148,7 @@ namespace TerraMir
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var uv = new List<Vector2>(); var on = new List<Vector4>(); var t = new List<int>(); var its = new List<Vector4>();
             foreach (var (m, at) in parts)
             {
-                int from = v.Count; its.Clear(); m.GetUVs(1, its); var flat = m.uv; bool clad = its.Count == m.vertexCount && flat != null && flat.Length == its.Count;      // an animal has the marks of its legs there and no uv (step U865: the picture of the goat's pen)
+                Forge.Wake(m); int from = v.Count; its.Clear(); m.GetUVs(1, its); var flat = m.uv; bool clad = its.Count == m.vertexCount && flat != null && flat.Length == its.Count;      // an animal has the marks of its legs there and no uv (step U865: the picture of the goat's pen)
                 foreach (var p in m.vertices) v.Add(at.MultiplyPoint3x4(p)); foreach (var p in m.normals) n.Add(at.MultiplyVector(p).normalized); foreach (var q in m.colors) c.Add(new Color(q.r, q.g, q.b, clad ? q.a : 0));
                 for (int k = 0; k < m.vertexCount; k++) { on.Add(clad ? its[k] : new Vector4(0, 0, 0, 1)); uv.Add(clad ? flat[k] : Vector2.zero); } foreach (int k in m.triangles) t.Add(k + from);
             }

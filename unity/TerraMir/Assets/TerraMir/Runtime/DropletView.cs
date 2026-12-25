@@ -29,7 +29,7 @@ namespace TerraMir
             if (mesh == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                looks[mesh] = look = new Look { Kind = Droplets.Of(mesh.name), Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (look.Kind == Droplets.NONE) return false;
+                int kind = Droplets.Of(mesh.name); if (kind != Droplets.NONE) Forge.Wake(mesh); looks[mesh] = look = new Look { Kind = kind, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (look.Kind == Droplets.NONE) return false;
                 var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = was != null && was.HasProperty(ColorId);
             }
             if (look.Kind == Droplets.NONE) return false; now = new Vector4(look.Own.r, look.Own.g, look.Own.b, 1); if (look.Tinted) { var t = was.GetVector(ColorId); now = new Vector4(now.x * t.x, now.y * t.y, now.z * t.z, t.w); } return true;

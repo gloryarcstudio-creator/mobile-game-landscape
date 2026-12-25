@@ -92,11 +92,13 @@ namespace TerraMir
             readonly List<double> pos = new List<double>(), nor = new List<double>(), col = new List<double>(); readonly List<int> tri = new List<int>();
             public void Clear(out List<double> p, out List<double> n, out List<double> c, out List<int> t) { pos.Clear(); nor.Clear(); col.Clear(); tri.Clear(); p = pos; n = nor; c = col; t = tri; }      // only until the next Cast
         }
-        // the same model before its skin, when that is made beside the game; else null
-        static float[] Round(double share, double skin, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
+        static void Round(double share, double skin, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
         {
             var of = bench ??= new Bench(); var loose = of.Loose; var joined = of.Joined; var ends = of.Ends; loose.Clear(); foreach (int k in tri) { Three(loose, v[k]); Three(loose, nr[k]); Three(loose, new Vector3(col[k].r, col[k].g, col[k].b)); }
-            var unskinned = skin > 0 && SkinWork.Beside ? loose.ToArray() : null; joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends, -1, unskinned != null ? 0 : skin); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray(); SkinWork.Fill(joined, n, v, nr, col); return unskinned;
+            joined.Clear(); ends.Clear();
+            if (!Curves.Shape(loose, 9, share, -1, joined, ends, -1, skin) && skin > 0) { joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends); }      // nothing grew together: its small parts stay as they are
+            int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray();
+            for (int k = 0, a = 0; k < n; k++, a += 9) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], 1); }
         }
         static void Three(List<float> to, Vector3 p) { to.Add(p.x); to.Add(p.y); to.Add(p.z); }
 
@@ -164,7 +166,8 @@ namespace TerraMir
             dressing = true; try { return Drafted(Part(b, rest, b.Type), gamma).With(Cast(b.Type, pos, nor, col, tri, gamma), b.Type); } finally { dressing = false; }
         }
 
-        public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue) => ((Living && most == double.MaxValue ? Forge.Take(b, gamma) : null) ?? Drafted(b, gamma, most)).Build();
+        // a living one is shaped when it is first seen (step U876)
+        public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue) => Living && most == double.MaxValue ? Forge.Lay(b, gamma) : Drafted(b, gamma, most).Build();
 
         internal static Draft Drafted(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
@@ -188,8 +191,8 @@ namespace TerraMir
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
-            float[] unskinned = null; if (Soft && most == double.MaxValue && !decor) unskinned = Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
-            var d = new Draft { Name = "Building " + b.Type, V = v, N = nr, C = col, T = tri }; if (unskinned != null) { d.Loose = unskinned; d.Share = Rounding.Share(b.Type, Living); d.Skin = Skins.Of(b.Type); }
+            if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
+            var d = new Draft { Name = "Building " + b.Type, V = v, N = nr, C = col, T = tri };
             if (Soft && Living && most == double.MaxValue) d.Learn(b); return d;   // step U800
         }
 
@@ -264,6 +267,6 @@ namespace TerraMir
             }
         }
 
-        void Update() { SkinWork.Take(); Slim.Step(); UpdateVisible(); PlaceBoat(); PlaceFishers(); }
+        void Update() { Forge.Step(); Slim.Step(); UpdateVisible(); PlaceBoat(); PlaceFishers(); }
     }
 }

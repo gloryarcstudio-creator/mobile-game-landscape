@@ -322,7 +322,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
       const name = Buffer.from(b.t, 'utf8');
       parts.push(i32(name.length), name, i32(b.i), i32(b.j), i32(b.ruin ? 1 : 0), i32(b.visible ? 1 : 0), f32(b.m), i32(b.pos.length / 3), f32(b.pos), f32(b.col));
     }
-    fs.writeFileSync(path.join(file === 'buildings.bytes' ? path.dirname(out) : res, file), Buffer.concat(parts));
+    const all = Buffer.concat(parts); fs.writeFileSync(path.join(file === 'buildings.bytes' ? path.dirname(out) : res, file), file === 'critters.bytes' ? require('./pack.js').pack(all) : all);   // step U876: the animals' numbers are packed
     console.log(file, list.map(b => b.t + ':' + b.pos.length / 3 + (b.visible ? '' : '(hidden)')).join(' '));
   };
   writeTMB('buildings.bytes', blds);

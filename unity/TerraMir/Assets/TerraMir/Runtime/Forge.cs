@@ -7,48 +7,63 @@ using UnityEngine;
 
 namespace TerraMir
 {
-    // Step U863: the thousand models of animals and things are shaped by code (Core/Herds and the others), and one after another they kept the first picture waiting: nearly half of the start. Now all
-    // the cores of the phone shape them, in the order in which HenView asks for them, while the rest of the scene is still put together. What is asked for before anybody has begun it is made on the spot.
+    // Step U863: the thousand models of animals and things are shaped by code (Core/Herds and the others), on all the cores of the phone. Step U876: and only those that are seen. In five minutes of play a fifth
+    // of them come into the picture; all the others kept the start waiting and lay in memory. A model is there from the start as a name with bounds; Draws asks for it when one of its places is in the picture,
+    // a thread shapes it, skin and all, and a frame or two later it is drawn. Whoever reads the numbers of such a model wakes it first (Wake).
     public static class Forge
     {
-        public static int Hands = -1;                  // threads; −1: as many as the phone can spare, 0: none
-        const int ROOM = 1200000;                      // so many corners may wait to be fetched, about fifty megabytes
+        public static bool Beside = true;              // false: on the spot, as soon as it is drawn (pictures of the stand)
+        const int A_FRAME = 60000, HANDS = 4;          // so many corners go to the engine in one frame, so many threads at most
 
-        sealed class Job { public BuildingMesh B; public Draft D; public int State; }                   // 0: nobody has it, 1: at work, 2: ready, 3: gone
-        sealed class Shift { public Job[] Jobs; public Dictionary<BuildingMesh, int> At; public int Next, Passed, Waiting; public bool Gamma, Over; }
-        static Shift now; static List<BuildingMesh> animals;
+        sealed class Job { public Mesh M; public BuildingMesh B; public bool Gamma, Asked; public Draft D; public int State; public Exception Fault; }                   // 0: nobody has it, 1: at work, 2: shaped
+        static readonly Dictionary<Mesh, Job> asleep = new Dictionary<Mesh, Job>(); static readonly Queue<Job> todo = new Queue<Job>(), done = new Queue<Job>(); static readonly object gate = new object(); static int busy;
+        public static int Asleep => asleep.Count; public static int Woken { get; private set; }
 
-        // the scene is being put together: the animals are read, and work begins
-        public static void Begin(bool gamma)
+        // a new scene: what was left of the last one goes
+        public static void Begin() { lock (gate) { todo.Clear(); done.Clear(); } asleep.Clear(); Woken = 0; }
+
+        internal static Mesh Lay(BuildingMesh b, bool gamma) { var m = new Mesh { name = "Building " + b.Type, bounds = About(b) }; asleep[m] = new Job { M = m, B = b, Gamma = gamma }; return m; }
+        // it may be shaped a little larger than the page has it
+        static Bounds About(BuildingMesh b)
         {
-            End(); int hands = Hands >= 0 ? Hands : Mathf.Clamp(SystemInfo.processorCount - 1, 1, 6); var bytes = Resources.Load<TextAsset>("TerraMir/critters"); if (hands == 0 || bytes == null) return;
-            animals = BuildingMesh.Read(bytes.bytes); var s = new Shift { Gamma = gamma, Jobs = new Job[animals.Count], At = new Dictionary<BuildingMesh, int>(animals.Count) }; for (int k = 0; k < animals.Count; k++) { s.Jobs[k] = new Job { B = animals[k] }; s.At[animals[k]] = k; }
-            now = s; for (int k = 0; k < hands; k++) Task.Run(() => Work(s));
+            int n = b.N; if (n == 0) return new Bounds(); if (b.Box is float[] q) return Larger(new Vector3(q[0], q[1], -q[5]), new Vector3(q[3], q[4], -q[2])); var least = Vector3.positiveInfinity; var most = Vector3.negativeInfinity;
+            for (int k = 0; k < n; k++) { b.World(k, out double x, out double y, out double z); var at = LandView.ToWorld(x, y, z); least = Vector3.Min(least, at); most = Vector3.Max(most, at); } b.Rest(); return Larger(least, most);
         }
-        // read once: whoever asks takes them away
-        public static List<BuildingMesh> Animals() { var a = animals; animals = null; return a; }
-        public static void End() { var s = now; now = null; animals = null; if (s != null) lock (s) { s.Over = true; Monitor.PulseAll(s); } }
+        static Bounds Larger(Vector3 least, Vector3 most) => new Bounds((least + most) * .5f, (most - least) * 1.5f + Vector3.one * .1f);
 
-        static void Work(Shift s)
+        // whether there is something to draw; if not, it is asked for
+        public static bool Up(Mesh m)
+        {
+            if (m == null || !asleep.TryGetValue(m, out var j)) return true; if (!Beside || Lens) { Wake(j); return true; } if (j.Asked) return false;
+            j.Asked = true; lock (gate) { todo.Enqueue(j); if (busy >= Mathf.Clamp(SystemInfo.processorCount - 1, 1, HANDS)) return false; busy++; } Task.Run(Work); return false;
+        }
+        public static bool Sleeps(Mesh m) => m != null && asleep.ContainsKey(m);
+        public static bool Lens => AlbumView.Now != null && AlbumView.Now.Opens;          // the notebook takes a photograph in this very frame
+        public static void Wake(Mesh m) { if (m != null && asleep.TryGetValue(m, out var j)) Wake(j); }
+        static void Wake(Job j)
+        {
+            bool mine; lock (gate) { while (j.State == 1) Monitor.Wait(gate); mine = j.State == 0; if (mine) j.State = 1; } if (mine) Shape(j); Give(j);
+        }
+
+        static void Work()
         {
             while (true)
             {
-                Job j; lock (s) { while (!s.Over && s.Next < s.Jobs.Length && s.Waiting > ROOM) Monitor.Wait(s); if (s.Over || s.Next >= s.Jobs.Length) return; j = s.Jobs[s.Next++]; if (j.State != 0) continue; j.State = 1; }
-                Draft d = null; BuildingView.Living = true; try { d = BuildingView.Drafted(j.B, s.Gamma); } catch (Exception) { } finally { BuildingView.Living = false; }      // it goes wrong once more where it is asked for, and is told there
-                lock (s) { j.D = d; j.State = 2; if (d != null) s.Waiting += d.V.Length; Monitor.PulseAll(s); }
+                Job j; lock (gate) { do { if (todo.Count == 0) { busy--; return; } j = todo.Dequeue(); } while (j.State != 0); j.State = 1; } Shape(j); lock (gate) done.Enqueue(j);
             }
         }
-
-        // null: make it yourself
-        internal static Draft Take(BuildingMesh b, bool gamma)
+        static void Shape(Job j)
         {
-            var s = now; if (s == null || s.Gamma != gamma || !s.At.TryGetValue(b, out int k)) return null;
-            lock (s)
-            {
-                for (; s.Passed < k; s.Passed++) if (s.Jobs[s.Passed].State != 1) Fetch(s, s.Jobs[s.Passed]);       // nobody asked for these
-                var j = s.Jobs[k]; if (j.State == 0) { j.State = 3; return null; } while (j.State == 1) Monitor.Wait(s); var d = Fetch(s, j); Monitor.PulseAll(s); return d;
-            }
+            bool was = BuildingView.Living; BuildingView.Living = true; try { j.D = BuildingView.Drafted(j.B, j.Gamma); } catch (Exception e) { j.Fault = e; } BuildingView.Living = was; lock (gate) { j.State = 2; Monitor.PulseAll(gate); }
         }
-        static Draft Fetch(Shift s, Job j) { var d = j.D; j.D = null; j.State = 3; if (d != null) s.Waiting -= d.V.Length; return d; }
+        // every frame
+        public static void Step()
+        {
+            for (int left = A_FRAME; left > 0;) { Job j; lock (gate) { if (done.Count == 0) return; j = done.Dequeue(); } if (j.D != null) left -= j.D.V.Length; Give(j); }
+        }
+        static void Give(Job j)
+        {
+            if (!asleep.TryGetValue(j.M, out var own) || own != j) return; asleep.Remove(j.M); Woken++; if (j.Fault != null) Debug.LogError("shape of " + j.B.Type + ": " + j.Fault); else if (j.M != null) j.D.Into(j.M); j.D = null; j.B.Rest();
+        }
     }
 }

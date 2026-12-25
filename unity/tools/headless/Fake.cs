@@ -64,7 +64,7 @@ namespace UnityEngine
     public struct Vector3
     {
         public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } public Vector3(float x, float y) { this.x = x; this.y = y; z = 0; }
-        public static Vector3 zero => default; public static Vector3 one => new Vector3(1, 1, 1); public static Vector3 up => new Vector3(0, 1, 0); public static Vector3 down => new Vector3(0, -1, 0); public static Vector3 left => new Vector3(-1, 0, 0); public static Vector3 right => new Vector3(1, 0, 0); public static Vector3 forward => new Vector3(0, 0, 1); public static Vector3 back => new Vector3(0, 0, -1);
+        public static Vector3 positiveInfinity => new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity); public static Vector3 negativeInfinity => new Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity); public static Vector3 zero => default; public static Vector3 one => new Vector3(1, 1, 1); public static Vector3 up => new Vector3(0, 1, 0); public static Vector3 down => new Vector3(0, -1, 0); public static Vector3 left => new Vector3(-1, 0, 0); public static Vector3 right => new Vector3(1, 0, 0); public static Vector3 forward => new Vector3(0, 0, 1); public static Vector3 back => new Vector3(0, 0, -1);
         public float sqrMagnitude => x * x + y * y + z * z; public float magnitude => (float)Math.Sqrt(sqrMagnitude); public Vector3 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z); public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z); public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
         public static Vector3 operator *(Vector3 a, float k) => new Vector3(a.x * k, a.y * k, a.z * k); public static Vector3 operator *(float k, Vector3 a) => a * k; public static Vector3 operator /(Vector3 a, float k) => new Vector3(a.x / k, a.y / k, a.z / k);
@@ -220,7 +220,7 @@ namespace UnityEngine
         public static readonly List<Draw> Draws = new List<Draw>(); public static Action<Mesh, Matrix4x4[], int> Watch; public static Action<Mesh, Material> Made; public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
         public static void Clear() { Draws.Clear(); Calls = Instances = 0; Tris = 0; By.Clear(); }
         public static void Add(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r)
-        {
+        { Mesh.Shown?.Add(m);
             if (m == null) throw new ArgumentNullException("mesh"); if (a == null) throw new ArgumentNullException("material"); if (n > 1023) throw new ArgumentOutOfRangeException("count " + n + " > 1023 for " + m.name); if (at.Length < n) throw new ArgumentOutOfRangeException("matrices"); if (n <= 0) return;
             Watch?.Invoke(m, at, n); Made?.Invoke(m, a); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
             if (!By.TryGetValue(m.name, out var v)) By[m.name] = v = new int[3]; v[0]++; v[1] += n; v[2] += t; var q = new Matrix4x4[n]; Array.Copy(at, q, n); Draws.Add(new Draw { mesh = m, part = part, n = n, mat = new Material(a), at = q, props = p?.Copy(), cast = c != ShadowCastingMode.Off, receive = r });
@@ -238,7 +238,7 @@ namespace UnityEngine
     }
     public class Mesh : Object
     {
-        public static List<Mesh> Every; public Mesh() { Every?.Add(this); }     // meshes=FILE: all that were made (step U863)
+        public static List<Mesh> Every; public static HashSet<Mesh> Shown; public Mesh() { Every?.Add(this); }     // meshes=FILE: all that were made (step U863)
         public Vector3[] V = Array.Empty<Vector3>(), N; public Color[] C; public Vector2[] UV; public Vector4[][] U4 = new Vector4[8][]; public List<int[]> Sub = new List<int[]> { Array.Empty<int>() }; public MeshTopology Top; public int Version; Bounds b; bool bset;
         public void Clear() { Open("vertices"); Layout = null; V = Array.Empty<Vector3>(); N = null; C = null; UV = null; U4 = new Vector4[8][]; Sub = new List<int[]> { Array.Empty<int>() }; bset = false; Version++; } public bool isReadable { get; private set; } = true; public void MarkDynamic() { } public void UploadMeshData(bool no) { if (no) isReadable = false; } public int vertexCount => V.Length; public int subMeshCount { get => Sub.Count; set { while (Sub.Count < value) Sub.Add(Array.Empty<int>()); } } public IndexFormat indexFormat { get; set; }
         public int Tris(int k) => k < Sub.Count ? Sub[k].Length / 3 : throw new ArgumentOutOfRangeException("submesh " + k + " of " + name);

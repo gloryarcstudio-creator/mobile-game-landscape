@@ -16,9 +16,21 @@ namespace TerraMir.Core
         public bool Ruin;
         public bool VisibleAtStart;  // the prototype's mesh.visible in a new game
         public float[] Matrix;       // 16, column-major (three.js matrixWorld)
-        public float[] Pos, Col;     // 3 per vertex, every three vertices one triangle (three.js winding)
+        // 3 per vertex, every three vertices one triangle (three.js winding). Read when they are first asked for, by any thread (step U876)
+        public float[] Pos { get { if (pos == null && raw != null) Numbers(); return pos; } set => pos = value; }
+        public float[] Col { get { if (col == null && raw != null) Numbers(); return col; } set => col = value; }
+        float[] pos, col; byte[] raw; int from, many, packed;                 // packed: so many bytes hold them, 0: they lie there as they are
+        [ThreadStatic] static Inflate inflate;
+        void Numbers()
+        {
+            var data = raw; int at = from; if (packed > 0) { data = new byte[many * 24]; (inflate ??= new Inflate()).Into(raw, from, packed, data); at = 0; } var p = Floats(data, at, many * 3); col = Floats(data, at + many * 12, many * 3); pos = p;
+        }
+        // where it stands as it was drawn: the lowest corner of its box and the highest, three numbers each; null: nobody has counted (only packed models know)
+        public float[] Box;
 
-        public int N => Pos.Length / 3;
+        public int N => raw != null ? many : Pos.Length / 3;
+        // the numbers are not needed any more; they can be read again
+        public void Rest() { if (raw != null) pos = col = null; }
 
         // the vertex k moved by the world matrix, in prototype coordinates
         public void World(int k, out double x, out double y, out double z)
@@ -38,31 +50,26 @@ namespace TerraMir.Core
             return lk == 0 || lands.LandOpen(lk);
         }
 
-        public static List<BuildingMesh> Read(byte[] data)
+        public static List<BuildingMesh> Read(byte[] data) { var list = Heads(data); foreach (var b in list) { b.pos = b.Pos; b.col = b.Col; b.raw = null; } return list; }
+
+        // step U876: what they are called and where they stand; the numbers stay in the data until somebody asks for them. TMB2 (unity/tools/pack.js): each model's numbers are deflated by themselves
+        public static List<BuildingMesh> Heads(byte[] data)
         {
-            var list = new List<BuildingMesh>();
-            using (var r = new BinaryReader(new MemoryStream(data)))
+            int at = 4; void Room(int n) { if (n < 0 || at + (long)n > data.Length) throw new EndOfStreamException(); } int Int() { Room(4); int x = data[at] | data[at + 1] << 8 | data[at + 2] << 16 | data[at + 3] << 24; at += 4; return x; }
+            string kind = data.Length < 8 ? "" : Encoding.ASCII.GetString(data, 0, 4); if (kind != "TMB1" && kind != "TMB2") throw new InvalidDataException("buildings.bytes: not TMB1");
+            int count = Int(); var list = new List<BuildingMesh>(Math.Max(0, Math.Min(count, 1 << 16)));
+            for (int q = 0; q < count; q++)
             {
-                if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "TMB1") throw new InvalidDataException("buildings.bytes: not TMB1");
-                int count = r.ReadInt32();
-                for (int q = 0; q < count; q++)
-                {
-                    var b = new BuildingMesh();
-                    b.Type = Encoding.UTF8.GetString(r.ReadBytes(r.ReadInt32()));
-                    b.I = r.ReadInt32(); b.J = r.ReadInt32(); b.Ruin = r.ReadInt32() != 0; b.VisibleAtStart = r.ReadInt32() != 0;
-                    b.Matrix = Floats(r, 16);
-                    int n = r.ReadInt32();
-                    b.Pos = Floats(r, n * 3); b.Col = Floats(r, n * 3);
-                    list.Add(b);
-                }
+                var b = new BuildingMesh(); int name = Int(); Room(name); b.Type = Encoding.UTF8.GetString(data, at, name); at += name; b.I = Int(); b.J = Int(); b.Ruin = Int() != 0; b.VisibleAtStart = Int() != 0;
+                Room(64); b.Matrix = Floats(data, at, 16); at += 64; b.many = Int(); b.raw = data;
+                if (kind == "TMB2") { Room(24); b.Box = Floats(data, at, 6); at += 24; b.packed = Int(); } int size = kind == "TMB2" ? b.packed : b.many * 24; b.from = at; Room(size); at += size; list.Add(b);
             }
             return list;
         }
 
-        static float[] Floats(BinaryReader r, int n)
+        static float[] Floats(byte[] data, int at, int n)
         {
-            var a = new float[n]; var raw = r.ReadBytes(n * 4); if (raw.Length != n * 4) throw new EndOfStreamException();
-            if (BitConverter.IsLittleEndian) Buffer.BlockCopy(raw, 0, a, 0, raw.Length); else for (int k = 0; k < n; k++) a[k] = BitConverter.ToSingle(new[] { raw[k * 4 + 3], raw[k * 4 + 2], raw[k * 4 + 1], raw[k * 4] }, 0);
+            var a = new float[n]; if (BitConverter.IsLittleEndian) Buffer.BlockCopy(data, at, a, 0, n * 4); else for (int k = 0; k < n; k++, at += 4) a[k] = BitConverter.ToSingle(new[] { data[at + 3], data[at + 2], data[at + 1], data[at] }, 0);
             return a;
         }
     }

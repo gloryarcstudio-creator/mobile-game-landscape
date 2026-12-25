@@ -31,7 +31,7 @@ namespace TerraMir
             if (mesh == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                looks[mesh] = look = new Look { Water = WaterRings.Is(mesh.name), Kind = kinds++, Own = Color.white }; if (!look.Water) return false; look.Crest = mesh.bounds.extents.x * .92f;
+                bool water = WaterRings.Is(mesh.name); if (water) Forge.Wake(mesh); looks[mesh] = look = new Look { Water = water, Kind = kinds++, Own = Color.white }; if (!look.Water) return false; look.Crest = mesh.bounds.extents.x * .92f;
                 var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = was != null && was.HasProperty(ColorId);
             }
             if (!look.Water) return false; var t = own != null ? own.GetVector(ColorId) : look.Tinted ? was.GetVector(ColorId) : new Vector4(1, 1, 1, .7f);

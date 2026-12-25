@@ -14,7 +14,7 @@ namespace TerraMir
         int born;                                                   // the first frames: what the views were made of is let go (step U863), and the files it was read from, forty megabytes (step U864)
         void Update()
         {
-            if (born < 2) { if (born++ == 0) { Models.Forget(); Forge.End(); } else Resources.UnloadUnusedAssets(); }
+            if (born < 2) { if (born++ == 0) { Models.Forget(); } else Resources.UnloadUnusedAssets(); }
             if (Time.unscaledTime > swept + 60) { swept = Time.unscaledTime; Draws.Sweep(); }
             float dt = Time.unscaledDeltaTime; if (dt < .25f) { sum += dt; n++; } if (sum > 2) { shown = sum / n; if (Time.unscaledTime > 20 && shown > slow) slow = shown; sum = 0; n = 0; }
             if (Works && IslandQuality.Auto && Application.isMobilePlatform && IslandQuality.Keeper.Frame(dt)) IslandQuality.Keep();

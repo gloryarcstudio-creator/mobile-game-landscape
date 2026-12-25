@@ -37,7 +37,7 @@ namespace TerraMir
             if (mesh == null || soft == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                look = new Look { Thick = (float)Hazes.Of(mesh.name), Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (Hazes.CLOUDS.TryGetValue(mesh.name.Substring(mesh.name.LastIndexOf(' ') + 1), out int puffs)) look.Cloud = Hazes.Billows(puffs);
+                float thick = (float)Hazes.Of(mesh.name); if (thick > 0) Forge.Wake(mesh); look = new Look { Thick = thick, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (Hazes.CLOUDS.TryGetValue(mesh.name.Substring(mesh.name.LastIndexOf(' ') + 1), out int puffs)) look.Cloud = Hazes.Billows(puffs);
                 if (look.Thick > 0) { var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = mat != null && mat.HasProperty(ColorId); } looks[mesh] = look;
             }
             if (look.Thick <= 0) return false; lookC = look.Own; lookC.a = look.Thick;

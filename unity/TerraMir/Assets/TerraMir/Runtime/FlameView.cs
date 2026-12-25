@@ -30,7 +30,7 @@ namespace TerraMir
         public void Add(Mesh mesh, in Matrix4x4 m)
         {
             if (n >= MOST) return; Aim(); if (Camera.main == null) return;
-            var b = mesh.bounds; float x = ((Vector3)m.GetColumn(0)).magnitude, y = ((Vector3)m.GetColumn(1)).magnitude, z = ((Vector3)m.GetColumn(2)).magnitude, wide = Mathf.Max(b.size.x * x, b.size.z * z) * WIDER, high = b.size.y * y * HIGHER; if (high < .01f || wide < .005f) return;
+            Forge.Wake(mesh); var b = mesh.bounds; float x = ((Vector3)m.GetColumn(0)).magnitude, y = ((Vector3)m.GetColumn(1)).magnitude, z = ((Vector3)m.GetColumn(2)).magnitude, wide = Mathf.Max(b.size.x * x, b.size.z * z) * WIDER, high = b.size.y * y * HIGHER; if (high < .01f || wide < .005f) return;
             var foot = m.MultiplyPoint3x4(new Vector3(b.center.x, b.min.y, b.center.z)); int own = (int)(Mathf.Abs(foot.x * 7.3f + foot.z * 3.1f) % 19) + n % 3; at[n++] = Matrix4x4.TRS(foot - on * wide * .3f, turn, new Vector3(wide, Mathf.Max(high, wide * .8f), 1 + own));
         }
 
