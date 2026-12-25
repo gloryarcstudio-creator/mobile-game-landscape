@@ -27,7 +27,7 @@ namespace TerraMir
         }
 
         // what can be painted on this building, or null
-        public Paintwork.Plan Paint(Building b) => Paintwork.Can(b) && meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && PlanOf(m) is Paintwork.Plan p && (p.Wall >= 0 || p.Roof >= 0) ? p : null;
+        public Paintwork.Plan Paint(Building b) => Paintwork.Can(b) && Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && PlanOf(m) is Paintwork.Plan p && (p.Wall >= 0 || p.Roof >= 0) ? p : null;
         Paintwork.Plan PlanOf(Mesh mesh)
         {
             if (plans.TryGetValue(mesh, out var plan)) return plan; var c = mesh.colors; if (!mesh.isReadable || c.Length != mesh.vertexCount) return plans[mesh] = null; bool own = painted.Contains(mesh);

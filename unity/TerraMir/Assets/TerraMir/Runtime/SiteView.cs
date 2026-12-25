@@ -85,7 +85,8 @@ namespace TerraMir
                 mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
                 foreach (var m in meshes.Values) if (!painted.Contains(m)) raw.Add(m);
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
-                foreach (var kv in meshes) if (painted.Contains(kv.Value) && Fittings.Own(kv.Key)) raw.Add(kv.Value);
+                foreach (var kv in meshes) if (painted.Contains(kv.Value) && (Fittings.Own(kv.Key) || Backs.Is(kv.Key))) raw.Add(kv.Value);
+                if (art.Meshes.TryGetValue("hall", out var hall)) Reglaze(hall, "bld_hall");      // drawn from the first moment (BuildingView)
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
@@ -98,7 +99,7 @@ namespace TerraMir
         bool Model(string name, out Mesh m)
         {
             if (!meshes.TryGetValue(name, out m)) return false;
-            if (raw.Remove(m)) { if (painted.Contains(m)) Restock(m, name); else Finish(m); }
+            if (raw.Remove(m)) { if (painted.Contains(m)) { Restock(m, name); if (Backs.Is(name)) Reglaze(m, name); } else Finish(m); }
             return true;
         }
         Mesh Model(string name) => Model(name, out var m) ? m : null;
@@ -170,6 +171,31 @@ namespace TerraMir
             float rise = (float)Festivities.Rise(type); if (rise > 0) for (int k = 0; k < at.Count; k++) at[k] += new Vector3(0, rise, 0);      // step U789
             m.Clear(); if (at.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
+        // step U880 (Core/Backs): windows on the walls that have none
+        void Reglaze(Mesh m, string name)
+        {
+            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var uv = new List<Vector2>(m.uv); var tri = new List<int>(m.triangles); int n = tri.Count; if (uv.Count != v.Count) return; var p = Soup(m, out var glass, out var corner);
+            string from = Backs.Lender(name); var its = m; Backs.Window window; var fv = v; var fn = nr; var fc = col; var fu = uv; if (from == null) window = Backs.Of(p, glass); else { if (!Model(from, out its) || !painted.Contains(its)) return; var q = Soup(its, out var g, out corner); window = Backs.Of(q, g); fv = new List<Vector3>(its.vertices); fn = new List<Vector3>(its.normals); fc = new List<Color>(its.colors); fu = new List<Vector2>(its.uv); }
+            foreach (var w in Backs.Find(p, glass, window, from != null))
+            {
+                var at = new Dictionary<int, int>(); int first = tri.Count;
+                foreach (int k in w.Corners)
+                {
+                    int c = corner[k]; if (!at.TryGetValue(c, out int here)) { at[c] = here = v.Count; Vector3 a = fv[c], b = fn[c]; var paint = fc[c]; var tile = fu[c]; var q = Backs.Set(w, a.x, a.y, -a.z); v.Add(LandView.ToWorld(q[0], q[1], q[2])); q = Backs.Set(w, b.x, b.y, -b.z, true); nr.Add(LandView.ToWorld(q[0], q[1], q[2])); col.Add(paint); uv.Add(tile); }
+                    tri.Add(here);
+                }
+                for (int k = first; k < tri.Count; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]);
+            }
+            if (tri.Count == n) return; m.Clear(); if (v.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
+        }
+        // the corners of a model in the page's space, z mirrored and each triangle turned back; which of its vertices each is; which triangles are glass
+        static float[] Soup(Mesh m, out bool[] glass, out int[] corner)
+        {
+            var v = m.vertices; var c = m.colors; var t = m.triangles; var p = new float[t.Length * 3]; glass = new bool[t.Length / 3]; corner = new int[t.Length];
+            for (int k = 0; k < t.Length; k++) { int a = corner[k] = t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]; p[k * 3] = v[a].x; p[k * 3 + 1] = v[a].y; p[k * 3 + 2] = -v[a].z; if (k % 3 == 0) glass[k / 3] = c[a].a < .5f; }
+            return p;
+        }
+
         // step U775 (Core/Joinery): the planks, frames and sills of its doors and windows
         readonly Dictionary<Mesh, List<double[]>> panes = new Dictionary<Mesh, List<double[]>>();   // the windows as they are lit in the evening
         public List<double[]> Panes(Building b) => (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && panes.TryGetValue(m, out var lit) ? lit : null;

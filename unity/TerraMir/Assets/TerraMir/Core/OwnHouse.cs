@@ -60,7 +60,7 @@ namespace TerraMir.Core
         }
 
         // the panes among the triangles of glass: each a thin upright slab, whose broad side is the way out
-        static List<double[]> Glass(float[] t)
+        public static List<double[]> Glass(float[] t)
         {
             var L = new List<double[]>(); int n = t.Length / 9; var of = new int[n]; for (int k = 0; k < n; k++) of[k] = k;
             bool Touch(int a, int b)

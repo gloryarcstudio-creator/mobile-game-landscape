@@ -21,10 +21,15 @@ sealed class Zoo : MonoBehaviour
                 list = Dyes.KINDS.Keys.OrderBy(t => t).Select((t, k) => { int dye = from == 0 ? 0 : one ? from : (from - 1 + k) % Dyes.COLOURS.Length + 1; var o = of.Invoke(d, new object[] { t, dye }); var c = (Mesh)whole.Invoke(d, new object[] { t, o.GetType().GetField("Whole", ALL).GetValue(o), dye }); c.name = "Building dec_" + t; return c; }).ToList();
             }
             else if (char.IsDigit(What[0])) { var q = What.Split(':'); int n = int.Parse(q[0]), p = q.Length > 1 ? int.Parse(q[1]) : 0; list = all.Where(m => m.vertexCount > 300 && big(m) > .0005).Skip(n * p).Take(n).ToList(); }
+            else if (What.StartsWith("site:"))      // step U880: buildings as they stand, bld_house_v0, pass_small …
+            {
+                var sv = UnityEngine.Object.FindFirstObjectByType<SiteView>(); var model = typeof(SiteView).GetMethods(ALL).First(m => m.Name == "Model" && m.ReturnType == typeof(Mesh)); list = What.Substring(5).Split(',').Select(w => (Mesh)model.Invoke(sv, new object[] { w }) ?? UnityEngine.Object.FindFirstObjectByType<HeadlandArt>().Meshes.GetValueOrDefault(w)).Where(m => m != null).ToList();
+                var art = UnityEngine.Object.FindFirstObjectByType<HeadlandArt>(); mat = list.Count > 0 && (art.Meshes.Values.Contains(list[0]) || ((HashSet<Mesh>)typeof(SiteView).GetField("painted", ALL).GetValue(sv)).Contains(list[0])) ? art.Surface : (Material)typeof(SiteView).GetField("mat", ALL).GetValue(sv);
+            }
             else if (What == "hats") list = Enumerable.Range(0, FigureShape.HAIRS).Select(k => { Wardrobe.Wear(k, false, k, Wardrobe.TintsOf(k)[k % 8], Wardrobe.SKINS[k % 6], k < FigureShape.LONG || k == FigureShape.HAT || k == FigureShape.CAP ? k % 4 : 4 + k % 4, Wardrobe.CLOTHS[k]); var m = Figures.Whole(k, false, Wardrobe.CLOTHS[k]); m.name = "Building w" + k; return m; }).ToList();   // step U854
             else if (What.StartsWith("folk") || What.StartsWith("kids")) { bool child = What[0] == 'k'; var q = What.Split(':'); int from = q.Length > 1 ? int.Parse(q[1]) : 0; list = Enumerable.Range(from, child ? 8 : 16).Select(k => { var m = Figures.Whole(k, child, Folk.Cols[k % Folk.Cols.Length]); m.name = "Building " + What[0] + k; return m; }).ToList(); }
             else list = What.Split(',').Select(w => all.Find(m => m.name == "Building " + w)).Where(m => m != null).ToList();
-            Console.WriteLine("zoo: " + string.Join(" ", list.Select(m => m.name.Substring(9))));
+            Console.WriteLine("zoo: " + string.Join(" ", list.Select(m => m.name.Replace("Building ", ""))));
             foreach (var m in list) if (Passing.Meant(m.name)) m.name += " stone";   // nearer than half of the way it would grow see-through (Core/Passing)
         }
         int cols = (int)Math.Ceiling(Math.Sqrt(list.Count * 1.9)), rows = (list.Count + cols - 1) / cols; var t = cam.transform; float far = 9, w = far * 2 * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * .92f, step = Mathf.Min(w / rows, w * 1.9f / cols);
