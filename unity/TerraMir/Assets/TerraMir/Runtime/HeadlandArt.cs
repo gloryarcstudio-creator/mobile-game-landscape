@@ -70,8 +70,8 @@ namespace TerraMir
         }
         readonly Mesh[] wonders = new Mesh[Monuments.KEYS.Length]; bool faded;
 
-        delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
-        static Mesh Shape(string key, bool gamma, Shaping shape)
+        internal delegate bool Shaping(List<double> pos, List<double> nor, List<double> col, List<int> tri);
+        internal static Mesh Shape(string key, bool gamma, Shaping shape)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!shape(pos, nor, col, tri)) return null; int n = pos.Count / 3; var v = new Vector3[n]; var d = new Vector3[n]; var c = new Color[n]; var t = new int[tri.Count];
             for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); d[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); c[k] = Paint(col, k * 3, gamma); }

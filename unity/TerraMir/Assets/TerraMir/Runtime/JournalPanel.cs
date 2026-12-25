@@ -71,12 +71,40 @@ namespace TerraMir
             }
         }
 
+        // step U837: a collection as it lies in the cabinet: four places in a row, what is not found yet only as a shadow
+        FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); }
+        void Collection(Journal jr, int s, ref float y, float wide, float view, float u)
+        {
+            const float PIC = 58; var f = Journal.FINDS[s]; int n = jr.FindCount(s); float words = Mathf.Min(220 * u, wide * .36f), each = (wide - words - 18 * u) / 4;
+            if (findName == null || findU != u) { findU = u; findName = new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }; }
+            string sub = n == 4 ? "Коллекция собрана" : "Их " + f.Who + "\nПодарок: " + Journal.GiftText(f.R, f.RN); float th = rowText.CalcHeight(new GUIContent(f.Name), words), sh = rowSub.CalcHeight(new GUIContent(sub), words), low = 0;
+            for (int i = 0; i < 4; i++) low = Mathf.Max(low, findName.CalcHeight(new GUIContent(f.Items[i]), each - 4 * u));
+            float high = Mathf.Max(th + sh + 18 * u, (PIC + 10) * u + low + 4 * u); var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return;
+            GUI.Box(r, GUIContent.none, hintStyle); float ty = r.y + (high - th - sh) / 2; GUI.Label(new Rect(12 * u, ty, words, th), f.Name, rowText); GUI.Label(new Rect(12 * u, ty + th, words, sh), sub, rowSub); if (finds == null) finds = new FindPictures();
+            for (int i = 0; i < 4; i++)
+            {
+                bool got = (jr.Finds[s] >> i & 1) != 0; float x = r.x + words + 14 * u + each * i; var pic = finds.Of(s, i); var at = new Rect(x + (each - PIC * u) / 2, r.y + 6 * u, PIC * u, PIC * u); var was = GUI.color;
+                if (!got) GUI.color = new Color(.13f, .25f, .26f, .17f * was.a); if (pic != null) GUI.DrawTexture(at, pic); GUI.color = was; GUI.Label(new Rect(x + 2 * u, r.y + (PIC + 8) * u, each - 4 * u, low), got ? f.Items[i] : "?", findName);
+            }
+        }
+
+        // under the message of a find: the thing itself
+        string foundMsg; int foundAt;
+        void FoundPrint(Rect plate, float u)
+        {
+            if (!ReferenceEquals(foundMsg, toastMsg))
+            {
+                foundMsg = toastMsg; foundAt = -1; if (toastMsg.Contains("оллекция «")) for (int k = 0; k < 20; k++) if (toastMsg.Contains(": " + Journal.FINDS[k / 4].Items[k % 4])) foundAt = k;
+            }
+            if (foundAt < 0) return; finds ??= new FindPictures(); var pic = finds.Of(foundAt / 4, foundAt % 4); if (pic == null) return; float side = 92 * u; var r = new Rect(plate.center.x - side / 2, plate.yMax + 8 * u, side, side); drawn.Add(r);
+            GUI.Box(r, GUIContent.none, hintStyle); GUI.DrawTexture(new Rect(r.x + 7 * u, r.y + 7 * u, side - 14 * u, side - 14 * u), pic); if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { OpenJournal(); jFinds = true; }
+        }
+
         void FindCards(Journal jr, float wide, float view, float u, ref float y)
         {
             for (int s = 0; s < Journal.FINDS.Length; s++)
             {
-                var f = Journal.FINDS[s]; int n = jr.FindCount(s); bool ok = n == 4;
-                Card(ref y, wide, view, u, Journal.FIND_PIC[s], f.Name + ": " + jr.FindItems(s), ok ? "" : "Их " + f.Who + " · подарок: " + Journal.GiftText(f.R, f.RN), ok ? -1 : n / 4f, "", ok);
+                Collection(jr, s, ref y, wide, view, u);
             }
             if (View.Sites.List.Exists(b => b.T == "museum")) return; string lr = View.Sites.LockReason("museum");   // step U88
             if (Card(ref y, wide, view, u, "museum", "Кабинет находок", lr != "" ? lr : "Здесь находки можно рассмотреть. Уют +1 за каждую собранную коллекцию", -1, lr != "" ? "" : "Построить", false)) { journalOpen = false; SetEarth(false); clearMode = false; selB = null; GoalPlace("museum"); }

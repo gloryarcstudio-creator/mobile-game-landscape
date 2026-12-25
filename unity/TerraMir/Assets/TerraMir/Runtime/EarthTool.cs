@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U836";
+        public const string Cycle = "U837";
 
         public LandView View;
         public CameraRig Rig;
@@ -901,7 +901,7 @@ namespace TerraMir
 
         void Update()
         {
-            LaterToasts(); SayHeld();
+            LaterToasts(); SayHeld(); finds?.Update();
             FullTillWatch();
             HelloTurn(); StageTurn(); RemindTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
@@ -1744,6 +1744,7 @@ namespace TerraMir
                 if (GUI.Button(plate, GUIContent.none, GUIStyle.none)) { ShowTiding(); return; }
             }
             if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
+            else if (sheet == Sheet.None) FoundPrint(plate, u);                  // step U837
             Out();
         }
 
