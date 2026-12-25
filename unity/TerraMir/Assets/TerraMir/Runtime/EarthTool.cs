@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U858";
+        public const string Cycle = "U859";
 
         public LandView View;
         public CameraRig Rig;
@@ -1533,14 +1533,14 @@ namespace TerraMir
                 if (bridgeMode && brOp != null)
                 {
                     // the confirm bar of op 'bridge': «Дерево N» (red when short) and «Мост соединит берега» or why not
-                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp), brOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(Bridges.Cost(brOp.Br), 0, 0) : null);   // step U703: not to be pressed where it cannot stand
-                    if (a == 1) CancelBridge(); else if (a == 2) ConfirmBridge();
+                    int a = OpBar(ref above, left, right, View.Bridges.CostText(brOp), View.Bridges.Short(brOp), Bridges.Note(brOp), brOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(Bridges.Cost(brOp.Br), 0, 0) : null, null, brOp.Ok ? Buying(Bridges.Cost(brOp.Br), 0, 0) : 0);   // step U703: not to be pressed where it cannot stand
+                    if (a == 3) Bought(Bridges.Cost(brOp.Br), 0, 0); else if (a == 1) CancelBridge(); else if (a == 2) ConfirmBridge();
                 }
                 if (stairMode && stOp != null)
                 {
                     // op 'stair': «Дерево N» and «Жители смогут подняться» or why not
-                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp), stOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(stOp.Cost, 0, 0) : null);
-                    if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
+                    int a = OpBar(ref above, left, right, Stairs.CostText(stOp), View.Stairs.Short(stOp), Stairs.Note(stOp), stOp.Ok || View.Land.ArtRevision < 455, Pictured ? Ask(stOp.Cost, 0, 0) : null, null, stOp.Ok ? Buying(stOp.Cost, 0, 0) : 0);
+                    if (a == 3) Bought(stOp.Cost, 0, 0); else if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
             Out(); if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawPlace(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
@@ -1613,14 +1613,14 @@ namespace TerraMir
                 string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
                 string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(View.Sites.NextTimer(placeKind)) : "");   // step U504: how long it will build
                 if (Pictured) { Ask(placeKind); if (View.Sites.Campaign.Active) TimeToo(placeKind); }
-                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null, Pictured ? sites.Preview(placeKind) : null);
-                if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
+                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null, Pictured ? sites.Preview(placeKind) : null, put && placeWhy.Length == 0 ? Buying(d.Wood, d.Planks, d.Stone) : 0);
+                if (a == 3) Bought(d.Wood, d.Planks, d.Stone); else if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
                 if (d.Desc.Length > 0) Hint(d.Desc, left, right, gap, ref above);   // the cost already stands in the bar
             }
             if (earthMode && Works.Op != null)
             {
-                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, Works.NoteText, !Works.Short, Pictured ? Ask(0, 0, Works.Op.Stone) : null);
-                if (a == 1) Works.Cancel(); else if (a == 2 && Works.Confirm()) View.Discovery.AfterChange();
+                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, Works.NoteText, !Works.Short, Pictured ? Ask(0, 0, Works.Op.Stone) : null, null, Buying(0, 0, Works.Op.Stone));
+                if (a == 3) Bought(0, 0, Works.Op.Stone); else if (a == 1) Works.Cancel(); else if (a == 2 && Works.Confirm()) View.Discovery.AfterChange();
             }
             else if (earthMode && Works.Hint.Length > 0)
             {
@@ -1700,9 +1700,11 @@ namespace TerraMir
         bool Offered(string kind) => TabFor(kind) == buildTab && (View.Sites.LockReason(kind).Length == 0 || kind == "teahouse" || kind == "portbank" || IslandCampaign.Venue(kind) != null && IslandCampaign.Venue(kind).Stage <= View.Sites.Campaign.Stage);
 
         // the confirm bar: the cost (red when short), the note (as many lines as it needs), «Отмена» (1) and «Готово» (2)
-        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true, List<Cost> pay = null, Texture pic = null)
+        float BuyW(int n) { float u = U; Tones(u); return WordW("Докупить") + (COIN + 4) * u + PriceW(Num(n)) + 32 * u; }
+        int Buying(int wood, int planks, int stone) => Pictured ? Purchase.Missing(View.Sites, wood, planks, stone) : 0;
+        int OpBar(ref float above, float left, float right, string cost, bool shortOf, string note, bool ready = true, List<Cost> pay = null, Texture pic = null, int buy = 0)      // buy: step U859, the coins for what is missing: «Докупить» instead of «Готово» (3)
         {
-            float u = U, gap = 6 * u, edge = Pictured ? 7 * u : 0, lead = pic != null ? 58 * u : 0, yes = W("Готово"), no = W("Отмена"), bw = Mathf.Min(right - left, (520 + (pic != null ? 50 : 0)) * u), tw = bw - yes - no - 4 * gap - 2 * edge - lead;   // step U836: clear of the wooden frame, and with the building's picture
+            float u = U, gap = 6 * u, edge = Pictured ? 7 * u : 0, lead = pic != null ? 58 * u : 0, yes = buy > 0 ? BuyW(buy) : W("Готово"), no = W("Отмена"), bw = Mathf.Min(right - left, (520 + (pic != null ? 50 : 0) + (buy > 0 ? 70 : 0)) * u), tw = bw - yes - no - 4 * gap - 2 * edge - lead;   // step U836: clear of the wooden frame, and with the building's picture
             float bh = Mathf.Max((Pictured ? 58 : 52) * u, 30 * u + edge + label.CalcHeight(new GUIContent(note), tw)), bx = left, by = above - bh, cy = by + (bh - 40 * u) * .5f;
             var bar = new Rect(bx, by, bw, bh);
             drawn.Add(bar);
@@ -1717,7 +1719,8 @@ namespace TerraMir
             int r = 0;
             if (Button(new Rect(bx + bw - yes - no - 2 * gap, cy, no, 40 * u), "Отмена")) r = 1;
             var go = new Rect(bx + bw - yes - gap, cy, yes, 40 * u); if (ready && placeKind == "house") Nudge(go, u);
-            if (Button(go, "Готово", true, ready)) r = 2;
+            if (buy > 0) { bool can = View.Stock.Coins >= buy; price.Clear(); price.Add(new Cost { Glyph = "coin", Text = Num(buy), Tone = can ? 0 : 1 }); if (Paid(go, "Докупить", can, can)) r = 3; }
+            else if (Button(go, "Готово", true, ready)) r = 2;
             above = bar.y - gap;
             return r;
         }

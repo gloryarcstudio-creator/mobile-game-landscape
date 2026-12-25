@@ -1,6 +1,6 @@
 // robot=days[,minutes,times] (minutes may have a fraction): a player who starts a new game and does what the card «Следующий шаг» and the campaign's goals ask for, so many
 // times a day for so many minutes (default 4 times 10 minutes), the game closed in between. It writes down when each thing was built, opened or
-// reached, what it waited for and where it could go no further. Coins buy timber when it is short (timber=0: never); skip=1: coins left over end
+// reached, what it waited for and where it could go no further. Coins buy what is short (Core/Purchase; timber=0: never); skip=1: coins left over end
 // the building clocks; ads=1: the daily ads take their half hour off the longest clock. session=n plays only the n-th time of all (from 0) from the
 // save that the one before has left (with save=1 from the second on): robot.sh goes through them one by one, so the game is really closed in between. With shot= the picture is of the moment it stops playing.
 using System; using System.Collections.Generic; using System.Linq; using UnityEngine; using TerraMir; using TerraMir.Core;
@@ -12,13 +12,16 @@ static partial class Robot
     static void Say(string what) => Console.WriteLine($"{At()}  {what}   [wood {K.Wood} stone {K.Stone} food {K.Food} planks {K.Planks} coins {K.Coins} seals {K.Seals} amber {K.Amber}; {v.Folk.People.Count} of {S.PopCap()} residents, {S.HouseN()} houses]");
     static void Once(string what) { if (said.Add(what)) Say(what); }
     static int Count(string t) => S.List.Count(b => b.T == t && !b.Ruin);
+    // step U859: what is missing is bought when the coins are there (timber=0: never)
+    static bool Fill(int wood, int planks, int stone, string what) { int coins = Purchase.Missing(S, wood, planks, stone); if (!buys || coins <= 0 || coins > K.Coins) return false; Say("buys for " + what + ": " + Purchase.BuyMissing(S, wood, planks, stone)); return true; }
+    static bool buys = true;
     // the thing is placed when it is open, there are goods for it and a place; what is short is waited for
     static bool Want(string kind, bool timber)
     {
         if (S.LockReason(kind) is string l && l != "") { wait = kind + ": " + l; return false; }
         if (S.Lack(kind) != "")
         {
-            var d = Construction.Kinds[kind]; if (timber && d.Wood > K.Wood && K.Coins >= 5 && C.BuyTimber()) Say("buys timber for " + kind);
+            var d = Construction.Kinds[kind]; Fill(d.Wood, d.Planks, d.Stone, kind);
             if (d.Stone > K.Stone && kind != "quarry" && Count("quarry") == 0) return Want("quarry", timber); if (d.Planks > K.Planks && kind != "sawmill" && Count("sawmill") == 0) return Want("sawmill", timber);
             if (S.Lack(kind) != "") { wait = kind + ": " + S.Lack(kind); return false; }
         }
@@ -62,7 +65,7 @@ static partial class Robot
     {
         var J = v.Folk.Journal; if (J.GoalsDone() == J.Goals.Length) { if (!finale) Once("THE FINALE"); finale = true; if (deeds) Deeds(timber); return; } v.Onward.Update(play); if (v.Onward.Now != Onward.What.None) Once("the card goes on: " + v.Onward.Label.Split('·')[0].Trim() + ": " + v.Onward.Line); wait = "";
         bool Bridge(Func<int, bool> there) { var reach = S.Reach(); BridgeCheck best = null; for (int c = 0; c < v.Land.N; c++) if (reach[c] != 0) foreach (var r in v.Bridges.From(c % v.Land.W, c / v.Land.W)) if (there(v.Bridges.End(r.Br)) && reach[v.Bridges.End(r.Br)] == 0 && (best == null || r.Br.N < best.Br.N)) best = r; if (best == null) { wait = "NO WAY for a bridge"; return false; } if (v.Bridges.Short(best)) { wait = "a bridge: " + Bridges.Cost(best.Br) + " wood"; return false; } if (!v.Bridges.Build(best)) return false; Say("builds a bridge of " + best.Br.N); v.Discovery.AfterChange(); return true; }
-        bool Better(Func<Building, bool> fits) { var b = S.List.Where(q => q.Done && !q.Ruin && fits(q) && Construction.UpCost(q) != null).OrderBy(q => Construction.UpCost(q).Sum()).FirstOrDefault(); if (b == null) { wait = "nothing to make better"; return false; } var up = Construction.UpCost(b); string lack = S.Lack(up[0], up[1], up[2]); if (lack != "") { wait = "to make " + b.T + " better: " + lack; return false; } return S.Upgrade(b); }
+        bool Better(Func<Building, bool> fits) { var b = S.List.Where(q => q.Done && !q.Ruin && fits(q) && Construction.UpCost(q) != null).OrderBy(q => Construction.UpCost(q).Sum()).FirstOrDefault(); if (b == null) { wait = "nothing to make better"; return false; } var up = Construction.UpCost(b); Fill(up[0], up[1], up[2], "a better " + b.T); string lack = S.Lack(up[0], up[1], up[2]); if (lack != "") { wait = "to make " + b.T + " better: " + lack; return false; } return S.Upgrade(b); }
         bool Mend() { foreach (var b in S.List.Where(q => q.Ruin && !v.Lands.Hidden(v.Land.Idx(q.I, q.J))).ToList()) if (S.Restore(b)) { Say("restores the old " + b.T); return true; } wait = "a ruin, or what it takes"; return false; }
         foreach (int k in J.GoalOrder())
         {
@@ -86,7 +89,7 @@ static partial class Robot
     const long START = 1800000000L / 86400 * 86400 + 6 * 3600;
     public static long Begins(string how, int session) { var q = how.Split(','); int times = q.Length > 2 ? int.Parse(q[2]) : 4; return START + session / times * 86400L + session % times * (15L * 3600 / Math.Max(1, times)); }
     public static void Run(LandView view, string how, bool timber, bool skip, bool ads, int only, float dt, bool all, int on = 0)
-    {
+    { buys = timber;
         var q = how.Split(',').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); int days = (int)q[0], times = q.Length > 2 ? (int)q[2] : 4; double minutes = q.Length > 1 ? q[1] : 10;
         beyond = on > 0; deeds = on > 1; v = view; S = v.Sites; C = S.Campaign; K = S.Stock; began = now = START; double part = 0; S.NowSeconds = () => now; v.Folk.Bay.NowMs = () => (now + part) * 1000.0;
         S.Finished += b => Say("BUILT " + b.T + (b.Style != null ? " (" + b.Style + ")" : "")); S.Toast += (m, bad) => { if (bad) Once("told: " + m); }; int stage = C.Stage, open = 0;

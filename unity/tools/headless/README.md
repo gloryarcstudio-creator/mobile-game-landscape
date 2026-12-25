@@ -21,7 +21,7 @@
 
 `robot=6` (days; `robot=6,10,4`: 10 minutes, 4 times a day) is a player who starts a new game and does what the card «Следующий шаг» and the
 campaign's goals ask for, the game closed in between: it writes down when each thing was built or opened, what was waited for and where it could go
-no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys timber. Six days take a minute.
+no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys goods for coins (step U859: whatever is short is bought). Six days take a minute.
 With `on=1` it plays on after the feast, by the card and the journal's goals, until the finale (step U853).
 `on=2` goes on with the 37 deeds and with what the residents ask for (RobotDeeds.cs, step U858); at the end of each time it says which are left and what they wait for. `KEEP=FOLDER ./robot.sh …` keeps a copy of the save after
 each time, `FROM=N KEEP=FOLDER` goes on after the N-th: the deeds alone can be tried again without the first hour.

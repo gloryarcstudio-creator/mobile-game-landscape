@@ -35,6 +35,19 @@ namespace TerraMir
             return d != "" ? decorView != null ? decorView.Preview(d) : null : sites != null ? sites.Preview(res == "stone" ? "quarry" : res == "planks" ? "sawmill" : res) : null;
         }
 
+        // step U859: four goods for coins; one that is not sold yet, or finds no room, says so
+        float ForCoins(float y, float w, float gap, float u)
+        {
+            float each = (w - gap * (Purchase.LOTS.Length - 1)) / Purchase.LOTS.Length; GlyphStyles(u);
+            for (int k = 0; k < Purchase.LOTS.Length; k++)
+            {
+                var (res, n) = Purchase.LOTS[k]; string why = Purchase.Why(View.Sites, res, n); var r = new Rect(k * (each + gap), y, each, 35 * u); bool was = GUI.enabled; GUI.enabled = was && why == ""; if (GUI.Button(r, GUIContent.none, btn) && Purchase.Buy(View.Sites, res, n)) View.SaveNow(); GUI.enabled = was; if (why != "" && GUI.Button(r, GUIContent.none, GUIStyle.none)) Toast(why, true, 2.4f);
+                price.Clear(); price.Add(new Cost { Glyph = res, Text = "+" + Num(n) }); price.Add(new Cost { Glyph = "coin", Text = Num(Purchase.Price(res, n)), Tone = View.Stock.Coins < Purchase.Price(res, n) ? 1 : 0 }); Prices(new Rect(r.x + 4 * u, r.y, r.width - 8 * u, r.height), true, why == "" ? 1 : .55f);
+            }
+            return y + 42 * u;
+        }
+        void Bought(int wood, int planks, int stone) { string said = Purchase.BuyMissing(View.Sites, wood, planks, stone); if (said == "") return; Toast(said, false, 3f); View.SaveNow(); }
+
         // the sheet's height without a scroll
         float StocksHigh(float u) => (46 + 7 * 55 + 6 + (View.Sites.Campaign.Active ? 160 : 42)) * u;
 
@@ -47,7 +60,7 @@ namespace TerraMir
             if (Purse(0, "Монеты " + st.Coins + (till > 0 ? " · +" + till : ""), till > 0) && active) { stocksOpen = false; OpenCampaign(1); return; }
             if (Purse(1, "Марки " + st.Seals + (seals > 0 ? " · +" + seals : ""), seals > 0)) { var bank = town.List.Find(b => b.T == "portbank" && b.Done); if (bank != null) { stocksOpen = false; selB = bank; Rig.FlyTo(bank.I + 1, bank.J + 1, 18); return; } Toast("Марки даёт портовый банк и памятники", false, 3f); }
             if (active && Purse(2, "Янтарь " + st.Amber, false)) { stocksOpen = false; shopOpen = true; return; }
-            y = 46 * u;
+            y = 46 * u; bool sold = Pictured && active; if (sold) y = ForCoins(y, w, gap, u);
             foreach (var s in Supplies.Of(town))
             {
                 string act = s.Act == Supply.Do.Build ? "Построить" : s.Act == Supply.Do.Worker ? "+ Работник" : s.Act == Supply.Do.Show ? s.At.Done ? "Расширить" : "Показать" : "";
@@ -55,7 +68,11 @@ namespace TerraMir
                 if (s.Act == Supply.Do.Worker) { if (View.Folk.AddWorker(s.At, Construction.MaxW(s.At))) { Toast(Construction.Kinds[s.At.T].Name + ": работников " + View.Folk.WorkersOf(s.At) + " из " + Construction.MaxW(s.At), false, 2.6f); View.SaveNow(); } continue; }
                 stocksOpen = false; if (s.Act == Supply.Do.Show) { selB = s.At; Rig.FlyTo(selB.I + 1, selB.J + 1, 18); } else { SetEarth(false); clearMode = false; selB = null; GoalPlace(s.Kind); } return;
             }
-            y += 6 * u; bool was = GUI.enabled; GUI.enabled = was && st.Coins >= 5 && st.Wood + 5 <= town.StoreCap(); if (GUI.Button(new Rect(0, y, w, 35 * u), "5 брёвен за 5 монет", btn) && town.Campaign.BuyTimber()) View.SaveNow(); GUI.enabled = was; y += 42 * u;
+            y += 6 * u; bool was = GUI.enabled;
+            if (!sold)
+            {
+                GUI.enabled = was && st.Coins >= 5 && st.Wood + 5 <= town.StoreCap(); if (GUI.Button(new Rect(0, y, w, 35 * u), "5 брёвен за 5 монет", btn) && town.Campaign.BuyTimber()) View.SaveNow(); GUI.enabled = was; y += 42 * u;
+            }
             if (!active) return;   // step U501: double output for coins or an ad
             GUI.Label(new Rect(0, y, w, 28 * u), town.OutputBoosted ? "Двойная добыча · осталось " + Construction.LeftText(town.OutputBoostLeft) : "Двойная добыча на 1 ч: дерево, камень, еда, доски", label); y += 30 * u; float half = (w - gap) / 2;
             GUI.enabled = was && town.CanBoostOutput && st.Coins >= Construction.OutputBoostCoins;

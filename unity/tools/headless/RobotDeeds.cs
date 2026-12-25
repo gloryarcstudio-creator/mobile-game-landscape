@@ -20,8 +20,8 @@ static partial class Robot
         switch (way.What)
         {
             case DeedWays.Do.Place: if (way.Land > 0) return Settle(way.Kind, way.Land, timber); if (way.Kind == "house" && Count("house") >= 24) { wait = "enough houses"; return false; } return Want(way.Kind, timber);
-            case DeedWays.Do.Restore: if (S.Restore(way.At)) { Say("restores the old " + way.At.T); return true; } wait = "restoring " + way.At.T + ": " + RestoreLack(way.At); return false;
-            case DeedWays.Do.Improve: { var up = Construction.UpCost(way.At); string lack = S.Lack(up[0], up[1], up[2]); if (lack != "") { wait = "to make " + way.At.T + " better: " + lack; return false; } if (S.Upgrade(way.At)) { Say("makes " + way.At.T + " better"); return true; } wait = "REFUSED to make " + way.At.T + " better"; return false; }
+            case DeedWays.Do.Restore: { var c = Construction.Kinds[way.At.T].Restore; Fill(c[0], c[1], c[2], "the old " + way.At.T); } if (S.Restore(way.At)) { Say("restores the old " + way.At.T); return true; } wait = "restoring " + way.At.T + ": " + RestoreLack(way.At); return false;
+            case DeedWays.Do.Improve: { var up = Construction.UpCost(way.At); Fill(up[0], up[1], up[2], "a better " + way.At.T); string lack = S.Lack(up[0], up[1], up[2]); if (lack != "") { wait = "to make " + way.At.T + " better: " + lack; return false; } if (S.Upgrade(way.At)) { Say("makes " + way.At.T + " better"); return true; } wait = "REFUSED to make " + way.At.T + " better"; return false; }
             case DeedWays.Do.Watch: wait = "its site, " + S.SiteWhy(way.At); return false;
             case DeedWays.Do.Decorate: return Adorn(k == 30 ? (Func<int, bool>)(c => land.Heights[c] >= 3 && land.Heights[c] > v.Lands.BaseH[c]) : c => Decor.ByHouse(c, land, S.List), k == 30);
             case DeedWays.Do.Path: { int n = 0; var st = new PathStroke(land, v.Lands, v.Works.Surface); for (int c = 0; c < land.N && n < 6; c++) if (Decor.ByHouse(c, land, S.List) && PathStroke.CanLay(land, v.Lands, c)) { st.Cell(c); n++; } if (n == 0) wait = "NO PLACE for a path near a house"; return n > 0; }
@@ -41,7 +41,7 @@ static partial class Robot
     static bool Settle(string kind, int region, bool timber)
     {
         if (S.LockReason(kind) is string l && l != "") { wait = kind + ": " + l; return false; } if (S.List.Exists(b => b.T == kind && !b.Done && v.Land.Region[v.Land.Idx(b.I, b.J)] == region)) { wait = "its site"; return false; }
-        if (S.Lack(kind) != "") { if (timber && K.Coins >= 5 && Construction.Kinds[kind].Wood > K.Wood) C.BuyTimber(); wait = kind + " on land " + region + ": " + S.Lack(kind); return false; }
+        { var d = Construction.Kinds[kind]; Fill(d.Wood, d.Planks, d.Stone, kind); } if (S.Lack(kind) != "") { wait = kind + " on land " + region + ": " + S.Lack(kind); return false; }
         var reach = S.Reach(); if (S.SuggestOn(region, kind, out int i, out int j)) { var b = S.Place(i, j, kind); if (b != null) { Say($"places {kind} on land {region} at {b.I},{b.J}"); return true; } wait = kind + ": refused"; return false; }
         if (!Enumerable.Range(0, v.Land.N).Any(c => v.Land.Region[c] == region && reach[c] != 0)) { if (Ways(c => v.Land.Region[c] == region)) return true; wait = "nobody can walk to land " + region + "; " + wait; return false; }
         wait = "NO PLACE for " + kind + " on land " + region; return false;

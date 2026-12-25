@@ -99,6 +99,7 @@ namespace TerraMir
                 case BuildingCard.Do.Paint: StartPainting(b); break;
                 case BuildingCard.Do.Restore: town.Restore(b); break;
                 case BuildingCard.Do.Bridge: BridgeTo(b); break;
+                case BuildingCard.Do.Buy: Bought(bcard.Cost[0], bcard.Cost[1], bcard.Cost[2]); break;
                 case BuildingCard.Do.Upgrade: town.Upgrade(b); break;
                 case BuildingCard.Do.Finds: OpenJournal(); jFinds = true; break;
                 case BuildingCard.Do.Voyage: View.Voyage.Start(View.Voyage.NextLand()); break;
