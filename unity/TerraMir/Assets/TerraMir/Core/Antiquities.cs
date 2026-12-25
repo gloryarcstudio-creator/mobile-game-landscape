@@ -299,6 +299,18 @@ namespace TerraMir.Core
         }
 
         // ---- what is brought along while the residents work: a scaffold with a ladder, boards, a crate, a barrel, a trestle
+        // step U843: what the residents have in their hands, from the hand (hammer, held across the arm) or from the middle of both; +z is before them
+        public static readonly string[] TOOLS = { "hammer", "saw", "board", "stone" };
+        public static bool Tool(string key, List<double> pos, List<double> nor, List<double> col, List<int> tri)
+        {
+            var m = new Sculpt(pos, nor, col, tri);
+            if (key == "hammer") { Pole(m, C(0, 0, -.045), C(0, 0, .135), .0095, PINE, 7); Hewn(m, C(0, -.050, .130), C(0, .050, .130), C(1, 0, 0), .020, .023, .020, .023, C(.12, .13, .14), 5); }
+            else if (key == "saw") { double[] a = C(0, .030, -.02), b = C(0, .018, .36), c = C(0, -.012, .36), d = C(0, -.052, -.02), steel = C(.42, .46, .48); foreach (int s in new[] { -1, 1 }) { var g = C(s, 0, 0); int f = m.Corner(C(s * .002, a[1], a[2]), g, steel); m.Corner(C(s * .002, b[1], b[2]), g, steel); m.Corner(C(s * .002, c[1], c[2]), g, steel, .8); m.Corner(C(s * .002, d[1], d[2]), g, steel, .8); if (s > 0) { m.Face(f, f + 2, f + 1); m.Face(f, f + 3, f + 2); } else { m.Face(f, f + 1, f + 2); m.Face(f, f + 2, f + 3); } } Pole(m, C(0, .042, -.035), C(0, -.058, -.050), .015, OAK, 7); }
+            else if (key == "board") { Board(m, C(-.27, .018, 0), C(.27, .018, 0), C(0, 0, 1), .052, .014, PINE, 3); Board(m, C(-.25, -.014, .006), C(.28, -.014, .006), C(0, 0, 1), .050, .013, C(.66, .44, .20), 8); }
+            else if (key == "stone") Hewn(m, C(-.085, 0, 0), C(.085, .004, 0), C(0, 1, 0), .062, .070, .058, .066, C(.52, .49, .44), 21);
+            else return false; return true;
+        }
+
         public static bool Camp(List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             var m = new Sculpt(pos, nor, col, tri); foreach (double x in new[] { -1.18, -.42 }) foreach (double z in new[] { -1.22, -.92 }) Pole(m, C(x, -.1, z), C(x, 1.42, z), .024, PINE, 6); foreach (double y in new[] { .62, 1.22 }) { foreach (double z in new[] { -1.22, -.92 }) Pole(m, C(-1.26, y - .03, z), C(-.34, y - .03, z), .018, OAK, 6); for (int k = 0; k < 3; k++) Board(m, C(-1.24, y, -1.17 + k * .10), C(-.36, y, -1.17 + k * .10), C(0, 0, 1), .046, .012, PINE, k + y); } Pole(m, C(-1.18, .05, -.90), C(-.42, .60, -.90), .014, OAK, 5); Pole(m, C(-.42, .66, -.90), C(-1.18, 1.20, -.90), .014, OAK, 5);

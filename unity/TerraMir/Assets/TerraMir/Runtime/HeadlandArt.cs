@@ -76,6 +76,7 @@ namespace TerraMir
         {
             int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null || madeAt == Time.frameCount) return relics[at]; madeAt = Time.frameCount; string key = Mysteries.LIST[place].Key; return relics[at] = Shape(key, faded, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
         }
+        readonly Dictionary<string, Mesh> tools = new Dictionary<string, Mesh>(); public Mesh Tool(string key) { if (!tools.TryGetValue(key, out var m)) tools[key] = m = Shape(key, faded, (p, n, c, t) => Monuments.Tool(key, p, n, c, t)); return m; }      // step U843
         public Mesh Camp() { if (camp != null || madeAt == Time.frameCount) return camp; madeAt = Time.frameCount; return camp = Shape("camp", faded, Monuments.Camp); }
         // in one piece for its picture, as it is and as it will be
         public Mesh Sight(int place, bool restored)
@@ -169,7 +170,7 @@ namespace TerraMir
             foreach (var m in Meshes.Values) Destroy(m);
             foreach (var a in Studied.Values) foreach (var m in a) if (m != null) Destroy(m);
             foreach (var m in wonders) if (m != null) Destroy(m);
-            foreach (var m in relics) if (m != null) Destroy(m); foreach (var m in sights) if (m != null) Destroy(m); if (camp != null) Destroy(camp);
+            foreach (var m in relics) if (m != null) Destroy(m); foreach (var m in sights) if (m != null) Destroy(m); if (camp != null) Destroy(camp); foreach (var m in tools.Values) if (m != null) Destroy(m);
             if (Surface != null) Destroy(Surface); if (Carved != null) Destroy(Carved); if (Cloth != null) Destroy(Cloth); if (Banners != null) Destroy(Banners);
             if (Stone != null) { if (Draws.Rock == Stone) { Draws.Rock = null; Outcrops.Painted = false; } Destroy(Stone); }
         }

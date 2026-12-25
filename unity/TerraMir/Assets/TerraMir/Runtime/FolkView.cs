@@ -249,7 +249,22 @@ namespace TerraMir
                 if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
                 figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col);
             }
-            figures.Draw();
+            Restore(dt, t); figures.Draw();
+        }
+
+        // step U843: those who work at the old places, and who came to see them (Core/Restorers), with what they hold
+        Restorers restorers; HeadlandArt art; static readonly Grips.At SAW_R = new Grips.At(.035, .345, .15), SAW_L = new Grips.At(-.045, .345, .13), HEAP_R = new Grips.At(.085, .262, .135), HEAP_L = new Grips.At(-.085, .262, .135);
+        void Restore(float dt, float t)
+        {
+            var old = View.Sites?.Campaign?.Places; if (old == null) return; restorers ??= new Restorers(old); restorers.Update(dt, t); if (restorers.Men.Count == 0) return; if (art == null) art = View.GetComponent<HeadlandArt>(); var land = View.Land;
+            foreach (var m in restorers.Men)
+            {
+                double cx = old.Cell[m.Place] % land.W + .5, cz = old.Cell[m.Place] / land.W + .5, x = cx + TerraMath.Wdx(cx, cz) + m.X, z = cz + TerraMath.Wdz(cx, cz) + m.Z, y = (m.Up > 0 ? land.SampleY(cx, cz) - .012 : land.SampleY(x, z)) + m.Up;
+                var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)m.Turn * Mathf.Rad2Deg, Vector3.up), Vector3.one); bool saw = m.Tool == "saw", heap = m.Tool == "board" || m.Tool == "stone"; float push = saw ? .045f * Mathf.Sin(t * 5.5f) : 0;
+                figures[m.Look].Update(dt, x, z, m.St == Figure.Stance.Sit ? m.Up : 0, m.Beat, m.St, m.Hands); figures.Hold(m.Look, saw ? new Grips.At(SAW_R.X, SAW_R.Y, SAW_R.Z + push) : heap ? HEAP_R : (Grips.At?)null, saw ? new Grips.At(SAW_L.X, SAW_L.Y, SAW_L.Z + push) : heap ? HEAP_L : (Grips.At?)null, dt); figures.Add(m.Look, at, at, m.Col);
+                if (m.Tool == "" || art == null || art.Surface == null) continue; var tool = art.Tool(m.Tool); if (tool == null) continue;
+                Draws.One(tool, m.Tool == "hammer" ? figures.Palm : at * Matrix4x4.Translate(LandView.ToWorld(saw ? .035 : 0, saw ? .355 : .275, saw ? .17 + push : .15)), art.Surface, 0);
+            }
         }
 
         // updateMarks(t): a turning yellow gem over every marked cell, bobbing a little

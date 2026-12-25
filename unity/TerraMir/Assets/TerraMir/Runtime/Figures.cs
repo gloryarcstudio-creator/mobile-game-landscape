@@ -59,6 +59,7 @@ namespace TerraMir
             end = m * Matrix4x4.Translate(new Vector3(0, -LONG * (size - 1), 0)); m.m01 *= size; m.m11 *= size; m.m21 *= size; return m;
         }
 
+        public Matrix4x4 Palm { get; private set; }      // step U843: the right hand of the last one added
         // body, top: where the page draws the body and the head
         public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour)
         {
@@ -69,7 +70,7 @@ namespace TerraMir
             {
                 leg.Add(body * At(q * FigureShape.HIP_X, FigureShape.HIP_Y + f.Hip, q < 0 ? f.LegL : f.LegR, 0), c[2]);
                 var a = At(q * FigureShape.ARM_X, FigureShape.ARM_Y, q < 0 ? f.ArmL : f.ArmR, q * f.Out + (q > 0 ? f.Swing : 0)); var g = grasps.Count > k * 2 + 1 ? grasps[k * 2 + (q < 0 ? 0 : 1)] : null; var end = a;
-                if (g != null && g.K > 0) a = Reach(a, new Vector3(q * (float)FigureShape.ARM_X, (float)FigureShape.ARM_Y, 0), g, out end); arm.Add(body * a, sleeve); hand.Add(body * end, c[0]);
+                if (g != null && g.K > 0) a = Reach(a, new Vector3(q * (float)FigureShape.ARM_X, (float)FigureShape.ARM_Y, 0), g, out end); arm.Add(body * a, sleeve); hand.Add(body * end, c[0]); if (q > 0) Palm = body * end * Matrix4x4.Translate(new Vector3(0, -(float)FigureShape.ARM, 0));
             }
         }
         // a limb hanging from a point of the body, swung forward and out to the side (z is mirrored, see LandView.ToWorld)
