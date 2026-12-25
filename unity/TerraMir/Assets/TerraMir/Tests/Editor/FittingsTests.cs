@@ -10,12 +10,10 @@ namespace TerraMir.Tests
     // Step U776: telescope, ladder, saw, scarecrow, lamp room, oven
     public class FittingsTests
     {
-        [Serializable] public class M { public string name; public int n; public float[] pos, col; }
-        [Serializable] public class S { public M[] meshes; }
         static Dictionary<string, (float[] p, float[] c)> all;
         static (float[] p, float[] c) Of(string type)
         {
-            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) if (m.name.StartsWith("bld_") || m.name.StartsWith("wm_")) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); } return all[type];
+            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes) if (m.name.StartsWith("bld_") || m.name.StartsWith("wm_")) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); } return all[type];
         }
 
         // how many corners give way: a telescope and three legs, a board, a saw, a head and a hat; the lighthouse and the bakery only get more

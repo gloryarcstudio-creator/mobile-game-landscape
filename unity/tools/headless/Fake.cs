@@ -183,7 +183,14 @@ namespace UnityEngine
             var l = new Life { b = b, order = ((DefaultExecutionOrder)Attribute.GetCustomAttribute(b.GetType(), typeof(DefaultExecutionOrder)))?.order ?? 0, start = Do(b, "Start"), update = Do(b, "Update"), late = Do(b, "LateUpdate"), gui = Do(b, "OnGUI") };
             int k = Lives.Count; while (k > 0 && Lives[k - 1].order > l.order) k--; Lives.Insert(k, l);
         }
-        static void Try(MonoBehaviour b, string what, Action a) { if (a == null) return; try { a(); } catch (Exception e) { string s = b.GetType().Name + "." + what + ": " + e.GetType().Name + " " + e.Message + "\n" + string.Join("\n", (e.StackTrace ?? "").Split('\n').Take(6)); if (!Errors.Contains(s)) { Errors.Add(s); Console.WriteLine("EXCEPTION at " + Time.time + " " + s); } } }
+        // starts=1: how long each behaviour takes to wake and to start, without those it adds itself (step U863)
+        public static readonly Dictionary<string, double> Starts = new Dictionary<string, double>(); static double inner;
+        static void Try(MonoBehaviour b, string what, Action a)
+        {
+            if (what != "Awake" && what != "Start" && what != "OnEnable") { Dare(b, what, a); return; }
+            double was = inner; inner = 0; long t = System.Diagnostics.Stopwatch.GetTimestamp(); Dare(b, what, a); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; string n = b.GetType().Name + "." + what; Starts[n] = (Starts.TryGetValue(n, out double had) ? had : 0) + ms - inner; inner = was + ms;
+        }
+        static void Dare(MonoBehaviour b, string what, Action a) { if (a == null) return; try { a(); } catch (Exception e) { string s = b.GetType().Name + "." + what + ": " + e.GetType().Name + " " + e.Message + "\n" + string.Join("\n", (e.StackTrace ?? "").Split('\n').Take(6)); if (!Errors.Contains(s)) { Errors.Add(s); Console.WriteLine("EXCEPTION at " + Time.time + " " + s); } } }
         static bool On(Life l) => !l.b.dead && l.b.enabled && l.b.gameObject.activeInHierarchy;
         static double Run(Life l, string what, Action a) { if (!Clock) { Try(l.b, what, a); return 0; } long m = GC.GetAllocatedBytesForCurrentThread(), t = System.Diagnostics.Stopwatch.GetTimestamp(); Try(l.b, what, a); double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; long made = GC.GetAllocatedBytesForCurrentThread() - m; if (!Rec.Keep) { l.bytes += made; if (made > 16384) l.heavy++; } if (ms > l.max) l.max = ms; return ms; }
         public static double Frame(float dt)
@@ -227,6 +234,7 @@ namespace UnityEngine
     }
     public class Mesh : Object
     {
+        public static List<Mesh> Every; public Mesh() { Every?.Add(this); }     // meshes=FILE: all that were made (step U863)
         public Vector3[] V = Array.Empty<Vector3>(), N; public Color[] C; public Vector2[] UV; public Vector4[][] U4 = new Vector4[8][]; public List<int[]> Sub = new List<int[]> { Array.Empty<int>() }; public MeshTopology Top; public int Version; Bounds b; bool bset;
         public void Clear() { V = Array.Empty<Vector3>(); N = null; C = null; UV = null; U4 = new Vector4[8][]; Sub = new List<int[]> { Array.Empty<int>() }; bset = false; Version++; } public bool isReadable => true; public void MarkDynamic() { } public void UploadMeshData(bool no) { } public int vertexCount => V.Length; public int subMeshCount { get => Sub.Count; set { while (Sub.Count < value) Sub.Add(Array.Empty<int>()); } } public IndexFormat indexFormat { get; set; }
         public int Tris(int k) => k < Sub.Count ? Sub[k].Length / 3 : throw new ArgumentOutOfRangeException("submesh " + k + " of " + name);
@@ -369,6 +377,7 @@ namespace UnityEngine
         {
             var L = new List<string>(); foreach (var para in Plain(s).Split('\n')) { if (!wordWrap || Width(para) <= w) { L.Add(para); continue; } string cur = ""; foreach (var word in para.Split(' ')) { string next = cur == "" ? word : cur + " " + word; if (cur != "" && Width(next) > w) { L.Add(cur); cur = word; } else cur = next; } L.Add(cur); } return L;
         }
+        public void Draw(Rect r, GUIContent c, bool hot, bool pressed, bool on, bool keyboard) { if (Event.current.type == EventType.Repaint) GUI.Box(r, c, this); }
         public Vector2 CalcSize(GUIContent c) { var L = Plain(c.text).Split('\n'); return new Vector2(L.Max(Width) + padding.horizontal, L.Length * Line + padding.vertical); } public float CalcHeight(GUIContent c, float w) => Lines(c.text, w - padding.horizontal).Count * Line + padding.vertical;
     }
     public class GUISettings { public Color cursorColor { get; set; } public Color selectionColor { get; set; } }

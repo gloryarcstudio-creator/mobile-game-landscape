@@ -28,11 +28,7 @@ namespace TerraMir
         }
 
         public static Kept Of(Mesh m) => Works && m != null && known.TryGetValue(m, out var k) ? k : null;
-        public static void Learn(Mesh m, BuildingMesh b)
-        {
-            if (known.ContainsKey(m)) return; var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var g = Gait.Of(b.Type, p); if (g == null) return; known[m] = new Kept { G = g }; Mark(m);
-        }
+        internal static void Learn(Mesh m, Gait g) { known[m] = new Kept { G = g }; Mark(m); }
         // the corners of a model that was made or made anew get to know their legs (z mirrored, as everywhere)
         public static void Mark(Mesh m)
         {

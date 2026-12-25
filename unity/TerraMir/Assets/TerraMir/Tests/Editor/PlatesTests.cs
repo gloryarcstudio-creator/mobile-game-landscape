@@ -6,7 +6,7 @@ namespace TerraMir.Tests
 {
     public class PlatesTests
     {
-        static readonly (string Name, Plates.Look Of)[] ALL = { ("paper", Plates.Paper), ("green", Plates.Green), ("teal", Plates.Teal), ("pressed", Plates.Pressed), ("gold", Plates.Gold), ("card", Plates.Card), ("note", Plates.Note), ("brick", Plates.Brick), ("sheet", Plates.Sheet), ("rim", Plates.Rim), ("groove", Plates.Groove), ("fill", Plates.Fill), ("full", Plates.Full), ("thumb", Plates.Thumb) };
+        static readonly (string Name, Plates.Look Of)[] ALL = { ("paper", Plates.Paper), ("green", Plates.Green), ("teal", Plates.Teal), ("pressed", Plates.Pressed), ("gold", Plates.Gold), ("card", Plates.Card), ("note", Plates.Note), ("brick", Plates.Brick), ("sheet", Plates.Sheet), ("halo", Plates.Halo), ("rim", Plates.Rim), ("groove", Plates.Groove), ("fill", Plates.Fill), ("full", Plates.Full), ("thumb", Plates.Thumb) };
         static int Alpha(Plates.Picture p, int x, int fromTop) => p.Px[((p.H - 1 - fromTop) * p.W + x) * 4 + 3];
         static int Light(Plates.Picture p, int x, int fromTop) { int o = ((p.H - 1 - fromTop) * p.W + x) * 4; return p.Px[o] + p.Px[o + 1] + p.Px[o + 2]; }
 

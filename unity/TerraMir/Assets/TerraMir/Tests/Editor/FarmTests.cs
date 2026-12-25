@@ -89,7 +89,7 @@ namespace TerraMir.Tests
             b.Lvl = 2;
             Assert.AreEqual(2, Construction.MaxW(b), "no third farmer");
             Assert.AreEqual("bld_farm2", Construction.MeshName("farm", 15, 13, 2));
-            var set = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text);
+            var set = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes);
             Assert.AreEqual(546, set.meshes.First(m => m.name == "bld_farm").n);
             Assert.AreEqual(894, set.meshes.First(m => m.name == "bld_farm2").n);
         }

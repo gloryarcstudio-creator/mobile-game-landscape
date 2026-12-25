@@ -1,5 +1,5 @@
 // Checks the swallows' nest of step U651 against the running prototype (v540, the season forced to 1.5; three cottages added to the start, their
-// meshes rounded as meshes.json has them; the page's view and weather as SceneRig says; Math.random a Lehmer generator from 156, drawn by
+// meshes rounded as meshes.bytes has them; the page's view and weather as SceneRig says; Math.random a Lehmer generator from 156, drawn by
 // the scene alone; frames of .05 from t 20 for 80 s, the first look in 1 s): the nest is stuck under the eave of the house at 15, 13 and the
 // two swallows feed the chicks in turn. Every twentieth frame, later every hundredth, the nest and the birds, on every fourth of those the
 // three.js matrices of all the parts. The view is too far for the message.
@@ -16,7 +16,7 @@ namespace TerraMir.Tests
         {
             var rig = new SceneRig(new[] { 15, 13 }, new[] { 9, 15 }, new[] { 4, 19 });
             var s = new SwallowNest(rig.land, rig.lands, rig.sites, rig.folk);
-            rig.Wire(s, 156); var list = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes;
+            rig.Wire(s, 156); var list = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes;
             s.Walls = b => System.Array.Find(list, m => m.name == Construction.MeshName(b.T, b.I, b.J, b.Lvl, b.Style)).pos;
             rig.RunCrew(s, Rows, 1601, 20, 400, 100, () => new double[] { s.On ? 1 : 0, s.Cool, s.X, s.Y, s.Z, s.Nx, s.Nz, s.Beg, s.Feedings, One(s.Birds[0], 0), One(s.Birds[0], 1), One(s.Birds[0], 2), One(s.Birds[0], 3), One(s.Birds[0], 4), One(s.Birds[0], 5), One(s.Birds[0], 6), One(s.Birds[0], 7), One(s.Birds[1], 0), One(s.Birds[1], 1), One(s.Birds[1], 2), One(s.Birds[1], 3), One(s.Birds[1], 4), One(s.Birds[1], 5), One(s.Birds[1], 6), One(s.Birds[1], 7) }, -1, -1, 1, new int[0], new int[0]);
             Assert.AreEqual(0, rig.says, "too far from the view for a message");

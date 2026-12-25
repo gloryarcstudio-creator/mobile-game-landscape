@@ -10,13 +10,10 @@ namespace TerraMir.Tests
     // Step U752: palms with feathered fronds (Core/Palms) and the tongue of lava (Core/LavaBed)
     public class PalmsTests
     {
-        [Serializable] public class M { public string name; public int n; public float[] pos; }
-        [Serializable] public class S { public M[] meshes; }
-
         [Test]
         public void APalmIsAsLargeAsTheExportedOne()
         {
-            var was = JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/groves454").text).meshes.First(q => q.name == "sand");
+            var was = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes.First(q => q.name == "sand");
             foreach (bool far in new[] { false, true })
                 for (int seed = 1; seed <= 3; seed++)
                 {

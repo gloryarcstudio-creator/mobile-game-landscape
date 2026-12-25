@@ -11,6 +11,7 @@ namespace TerraMir.Core
             public int Top, Low, Line, Edge;            // the face from above to below, the line round it, the edge under it
             public float Round = 8, Thick = 2, Blur = 3, Fall = 1, Dark = .26f, Frame, Worn;      // points: corners, the edge's height, the shadow's softness and fall; its strength; the frame's width; how brown the rim of old paper is
             public bool Down, Open;                     // pressed: lower, and no edge; a frame with nothing in it
+            public int Glow;                            // step U863: nothing but a line round the place, and light of this colour about it
         }
         public sealed class Picture { public byte[] Px; public int W, H, Side, Up, Low, OutSide, OutUp, OutLow; }      // four bytes a pixel, the lowest row first; the corners' sizes and how far it goes beyond its place
 
@@ -21,6 +22,7 @@ namespace TerraMir.Core
             Note = new Look { Top = 0x277881, Low = 0x1b6068, Line = 0x15505a, Thick = 0, Dark = .30f }, Brick = new Look { Top = 0xb9503a, Low = 0x9c3a26, Line = 0x7f2b1a, Thick = 0, Dark = .30f },
             Sheet = new Look { Top = 0xf8f0dd, Low = 0xf0e4c9, Line = 0xb8996a, Edge = 0x5c3a1e, Round = 7, Thick = 1.5f, Blur = 7, Fall = 3, Dark = .38f, Frame = 4.5f, Worn = .16f },
             Rim = new Look { Edge = 0x5c3a1e, Round = 7, Thick = 1.5f, Blur = 4, Fall = 2, Dark = .26f, Frame = 4.5f, Open = true },                  // round a map
+            Halo = new Look { Glow = 0xffc433, Line = 0xffd452, Thick = 0, Blur = 8, Fall = 0, Dark = 0, Open = true },      // round what is to be pressed next
             Groove = new Look { Top = 0xcfc3a4, Low = 0xe2d8bd, Line = 0xb7a983, Round = 2, Thick = 0, Dark = 0 }, Fill = new Look { Top = 0x3c979f, Low = 0x1f6b73, Line = 0x185860, Round = 2, Thick = 0, Dark = 0 },     // how far something is: its trough, on its way, full
             Full = new Look { Top = 0xf9cb62, Low = 0xe59c2c, Line = 0xc98420, Round = 2, Thick = 0, Dark = 0 }, Thumb = new Look { Top = 0xb98450, Low = 0x94602f, Line = 0x6d4320, Round = 3.5f, Thick = 0, Dark = 0 };           // of a list
         const int WOOD = 0xa9713f, WOOD_LOW = 0x86532b, LIGHT = 0xd9a769, SHADE = 0x2a1c0c, CORE = 8;
@@ -34,6 +36,11 @@ namespace TerraMir.Core
             {
                 float x = px + .5f, y = py + .5f, a = 0, cr = 0, cg = 0, cb = 0;
                 void Lay(int colour, float on) { if (on <= 0) return; float b = a * (1 - on), sum = on + b; cr = ((colour >> 16 & 255) * on + cr * b) / sum; cg = ((colour >> 8 & 255) * on + cg * b) / sum; cb = ((colour & 255) * on + cb * b) / sum; a = sum; }
+                if (k.Glow != 0)
+                {
+                    float d = Away(x, y, 0, 0, k.Round * u) / u, light = Near(d > 0 ? 1 - d / k.Blur : 1 + d / 2.5f); Lay(k.Glow, .8f * light * light); Lay(k.Line, Near(1.3f * u + .5f - Math.Abs(d - 1.4f) * u));
+                    int to = ((h - 1 - py) * w + px) * 4; o.Px[to] = (byte)(cr + .5f); o.Px[to + 1] = (byte)(cg + .5f); o.Px[to + 2] = (byte)(cb + .5f); o.Px[to + 3] = (byte)(a * 255 + .5f); continue;
+                }
                 float e = Away(x, y, 0, down, k.Round * u), face = Near(.5f - e), hole = k.Open ? 1 - face : 1;
                 if (k.Dark > 0) { float s = Near(1 - (Away(x, y, f, (k.Down ? 0 : k.Thick * u) + k.Fall * u, all * u) + k.Blur * u * .6f) / (k.Blur * u * 1.6f)); Lay(SHADE, k.Dark * s * s * (3 - 2 * s) * hole); }
                 if (k.Thick > 0 && !k.Down) Lay(k.Edge, Near(.5f - Away(x, y, f, k.Thick * u, all * u)) * hole);

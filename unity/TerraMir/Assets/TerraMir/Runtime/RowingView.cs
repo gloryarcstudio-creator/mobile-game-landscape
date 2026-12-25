@@ -1,4 +1,4 @@
-// Draws the boat station's rowing boats (step U99) with Core/Rowing, from meshes.json: each boat's painted hull
+// Draws the boat station's rowing boats (step U99) with Core/Rowing, from meshes.bytes: each boat's painted hull
 // (GEO.rwHull73[k]), its rower (GEO.rwRower73[k]) leaning with the stroke and the two oars (GEO.rwOar73) sweeping and
 // dipping, or shipped inside the boat on the thwarts. The boats bob on the water; near the station they move with it
 // (the building stands where the land under its centre is drawn), further out with the water. The boats' life runs here
@@ -19,11 +19,11 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var smooth = Shader.Find("TerraMir/Smooth");
-            if (json == null || smooth == null) { Debug.LogError("TerraMir: meshes.json or the Smooth shader is missing"); enabled = false; return; }
+            if (models == null || smooth == null) { Debug.LogError("TerraMir: meshes.bytes or the Smooth shader is missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma; Mesh Boat(MeshData d) => (BuildingView.Soft ? BuildingView.Bloom(d.name, gamma) : null) ?? SiteView.Flat(d, gamma);   // step U782 (Core/Skiffs)
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            foreach (var d in models.meshes)
             {
                 if (d.name == "rw_oar") { oar = Boat(d); continue; }
                 for (int k = 0; k < Rowing.N; k++)
@@ -33,7 +33,7 @@ namespace TerraMir
                 }
             }
             for (int k = 0; k < Rowing.N; k++)
-                if (hull[k] == null || rower[k] == null || oar == null) { Debug.LogError("TerraMir: meshes.json has no rowing boats"); enabled = false; return; }
+                if (hull[k] == null || rower[k] == null || oar == null) { Debug.LogError("TerraMir: meshes.bytes has no rowing boats"); enabled = false; return; }
             mat = new Material(smooth);   // matNoSnow
         }
 

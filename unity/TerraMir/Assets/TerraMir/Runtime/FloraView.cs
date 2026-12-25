@@ -1,5 +1,5 @@
 // Draws the trees, bushes, boulders and the old orchard (step U5). The meshes are the prototype's own, exported
-// into Resources/TerraMir/meshes.json; where each one stands comes from TerraMir.Core.Flora (placeInst).
+// into Resources/TerraMir/meshes.bytes; where each one stands comes from TerraMir.Core.Flora (placeInst).
 // Trees use the foliage shader (leafy sprig cards, leaf surface texture, a light breeze like forestMat118),
 // bushes and boulders a plain lit vertex-colour shader (matSmooth). All are drawn with GPU instancing.
 // Step U10: when residents clear a tree, bush or boulder it shrinks away in 0.2 s, then is gone.
@@ -24,9 +24,9 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
-            if (json == null) { Debug.LogError("TerraMir: Resources/TerraMir/meshes.json is missing"); enabled = false; return; }
-            var set = JsonUtility.FromJson<MeshSet>(json.text);
+            var models = Models.All();
+            if (models == null) { Debug.LogError("TerraMir: Resources/TerraMir/meshes.bytes is missing"); enabled = false; return; }
+            var set = models;
             var foliageShader = Shader.Find("TerraMir/Foliage");
             var smoothShader = Shader.Find("TerraMir/Smooth");
             if (foliageShader == null || smoothShader == null) { Debug.LogError("TerraMir: shaders TerraMir/Foliage or TerraMir/Smooth not found"); enabled = false; return; }
@@ -45,7 +45,7 @@ namespace TerraMir
                     kind.LowMesh=ToMesh(d,gamma);
             var groves = Resources.Load<TextAsset>("TerraMir/groves454");
             if (groves != null)
-                foreach (var d in JsonUtility.FromJson<MeshSet>(groves.text).meshes)
+                foreach (var d in MeshSet.Read(groves.bytes).meshes)
                 {
                     bool distant = d.name.EndsWith("__lod");
                     string key = distant ? d.name.Substring(0, d.name.Length - 5) : d.name;
@@ -73,7 +73,7 @@ namespace TerraMir
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), foliage);   // step U774
             }
             if (View.Land.ArtRevision >= 455) View.Land.Canopy = Reach(View.Land);
-            foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.json has no mesh " + k);
+            foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
         }
 
         // step U770: how high the drawn crowns reach (Core/Canopy)

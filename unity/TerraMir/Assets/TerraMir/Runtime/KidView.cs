@@ -1,5 +1,5 @@
 // Draws and runs the children (step U72) with Core/Kids: the residents' own figures (capsule body, round head, shadow
-// disc from meshes.json) at .6 of their size (the head at .76), each child in its own colour (KID_COL), growing in as it
+// disc from meshes.bytes) at .6 of their size (the head at .76), each child in its own colour (KID_COL), growing in as it
 // comes out and shrinking away as it goes in, bobbing as it runs and cheers; up the slide, the tree house and the rest
 // where its game puts it (step U73).
 using TerraMir.Core;
@@ -27,16 +27,16 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var tinted = Shader.Find("TerraMir/Tinted"); var blobShader = Shader.Find("TerraMir/Blob");
-            if (json == null || tinted == null || blobShader == null) { Debug.LogError("TerraMir: meshes.json or the Tinted/Blob shaders are missing"); enabled = false; return; }
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            if (models == null || tinted == null || blobShader == null) { Debug.LogError("TerraMir: meshes.bytes or the Tinted/Blob shaders are missing"); enabled = false; return; }
+            foreach (var d in models.meshes)
             {
                 if (d.name == "folkBody") body = FloraView.ToMesh(d, false);
                 else if (d.name == "folkHead") head = FloraView.ToMesh(d, false);
                 else if (d.name == "folkBlob") blob = FloraView.ToMesh(d, false);
             }
-            if (body == null || head == null || blob == null) { Debug.LogError("TerraMir: meshes.json has no resident meshes"); enabled = false; return; }
+            if (body == null || head == null || blob == null) { Debug.LogError("TerraMir: meshes.bytes has no resident meshes"); enabled = false; return; }
             bodyMat = new Material(tinted) { enableInstancing = true };
             headMat = new Material(tinted) { enableInstancing = true };
             headMat.SetVector(ColorId, Lin(0xf0c9a0));

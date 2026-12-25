@@ -41,15 +41,15 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var smooth = Shader.Find("TerraMir/Smooth");
             var blob = Shader.Find("TerraMir/Blob");
-            if (json == null || smooth == null || blob == null) { Debug.LogError("TerraMir: meshes.json or the Smooth/Blob shaders are missing"); enabled = false; return; }
+            if (models == null || smooth == null || blob == null) { Debug.LogError("TerraMir: meshes.bytes or the Smooth/Blob shaders are missing"); enabled = false; return; }
             gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            foreach (var d in models.meshes)
                 if (d.name.StartsWith("bld_") || d.name.StartsWith("wm_") || d.name.StartsWith("sch_") || d.name == "scaffold") meshes[d.name] = Flat(d, gamma);   // the windmill's cap and sails, the school's birch and bell too
             foreach (var n in new[] { "bld_house_v0", "bld_house_v1", "bld_house_v2", "bld_house2_v0", "bld_house2_v1", "bld_house2_v2", "bld_lumber", "bld_gather", "bld_lumber2", "bld_gather2", "bld_pier", "bld_sawmill", "bld_sawmill2", "bld_quarry", "bld_quarry2", "bld_fisher", "bld_fisher2", "bld_farm", "bld_farm2", "bld_store", "bld_store2", "bld_market", "bld_market2", "bld_bakery", "bld_tools", "bld_carpenter", "bld_weaver", "bld_office", "scaffold" })
-                if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.json has no mesh " + n); enabled = false; return; }
+                if (!meshes.ContainsKey(n)) { Debug.LogError("TerraMir: meshes.bytes has no mesh " + n); enabled = false; return; }
             // the restored places as GEO.mill, GEO.garden ... and the mill's sails (bladesGeo), in their own coordinates
             var restored = Resources.Load<TextAsset>("TerraMir/restored");
             if (restored == null) Debug.LogError("TerraMir: Resources/TerraMir/restored.bytes is missing");
@@ -83,14 +83,31 @@ namespace TerraMir
             if (View.Land.ArtRevision >= 455 && art != null && art.Surface != null && clad != null)   // step U692
             {
                 mat = new Material(clad) { mainTexture = HeadlandArt.Woven };
-                foreach (var m in new HashSet<Mesh>(meshes.Values)) if (!painted.Contains(m)) { Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip); var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma); Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway); int lamp = Quayside.Lamp(m.name.Substring(m.name.LastIndexOf(' ') + 1)); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) lamps[m] = lit; } }   // step U729: their barrels, pots and posts are round too
+                foreach (var m in meshes.Values) if (!painted.Contains(m)) raw.Add(m);
                 if (blades != null) { var made = Take(blades, Fittings.Strip); Clad(blades, gamma); Leaf(blades, made); }   // step U777
-                foreach (var kv in meshes) if (painted.Contains(kv.Value) && Fittings.Own(kv.Key)) Restock(kv.Value, kv.Key);
+                foreach (var kv in meshes) if (painted.Contains(kv.Value) && Fittings.Own(kv.Key)) raw.Add(kv.Value);
                 clads = true;
             }
             haven = View.Land.ArtRevision >= 455;                                                      // step U784
             if (haven) { var d = DockMesh.HavenModel(); meshes["bld_pier"] = TriMesh(d.Pos, d.Col, "bld_pier", gamma); d = DockMesh.HavenPicture(); meshes["pic_pier"] = TriMesh(d.Pos, d.Col, "pic_pier", gamma); }
             ghostMat = new Material(blob);   // MeshBasicMaterial, transparent, opacity .62, no depth writes
+        }
+
+        // step U863: a model gets its boards, bushes, windows and round edges when it is first asked for: a new settlement shows a handful of the hundred
+        readonly HashSet<Mesh> raw = new HashSet<Mesh>();
+        bool Model(string name, out Mesh m)
+        {
+            if (!meshes.TryGetValue(name, out m)) return false;
+            if (raw.Remove(m)) { if (painted.Contains(m)) Restock(m, name); else Finish(m); }
+            return true;
+        }
+        Mesh Model(string name) => Model(name, out var m) ? m : null;
+        void Finish(Mesh m)
+        {
+            Straighten(m); var field = Crops.Is(m.name.Replace("Site ", "")) ? Field(m) : null; var made = Take(m, Fittings.Strip);
+            var bushes = field == null ? Plant(m) : null; var joined = Fit(m); var wall = Turn(m, gamma);
+            Clad(m, gamma, 1, true, wall); BuildingView.Round(m); if (field != null) Sow(m, field, gamma); Leaf(m, bushes); Leaf(m, joined); Leaf(m, made, Fittings.Sway);   // step U729: their barrels, pots and posts are round too
+            int lamp = Quayside.Lamp(m.name.Substring(m.name.LastIndexOf(' ') + 1)); if (lamp != 0) { var lit = new List<Quayside.Light>(); Kindle(m, gamma, lit, lamp); if (lit.Count > 0) lamps[m] = lit; }
         }
 
         // step U741 (Core/Crops): the farm without the bars that stood for its rows, and the plants in their place; before the cladding, while every triangle has corners of its own
@@ -154,13 +171,13 @@ namespace TerraMir
             m.Clear(); if (at.Count > 65535) m.indexFormat = IndexFormat.UInt32; m.SetVertices(at); m.SetNormals(nr); m.SetColors(paint); m.SetUVs(0, uv); m.SetTriangles(tri, 0); m.RecalculateBounds();
         }
         // step U775 (Core/Joinery): the planks, frames and sills of its doors and windows
-        readonly Dictionary<string, List<double[]>> panes = new Dictionary<string, List<double[]>>();   // the windows as they are lit in the evening
-        public List<double[]> Panes(Building b) => panes.TryGetValue(b.T, out var lit) ? lit : null;
+        readonly Dictionary<Mesh, List<double[]>> panes = new Dictionary<Mesh, List<double[]>>();   // the windows as they are lit in the evening
+        public List<double[]> Panes(Building b) => (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && panes.TryGetValue(m, out var lit) ? lit : null;
         Bushes Fit(Mesh m)
         {
             var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
             var b = new Bushes(); string full = m.name.Substring(m.name.LastIndexOf(' ') + 1), type = full.StartsWith("bld_") ? full.Substring(4) : full;
-            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); if (lit.Count > 0) panes[type.TrimEnd('2')] = lit;
+            var lit = new List<double[]>(); foreach (var s in Joinery.Find(p, c, full)) if (!s.Door) lit.Add(Joinery.Glow(s)); if (type == "light") lit.AddRange(Fittings.LampPanes()); if (lit.Count > 0) panes[m] = lit;
             return Joinery.Make(p, c, b.Pos, b.Nor, b.Col, b.Tri, full) ? b : null;
         }
         internal static void Leaf(Mesh m, Bushes b, System.Func<string, double, double, double, double> sway = null)
@@ -194,7 +211,7 @@ namespace TerraMir
         {
             into.AddRange(PierLights); if (lamps.Count == 0) return; foreach (var b in View.Sites.List)
             {
-                if (!b.Done || b.Ruin || Quayside.Lamp(b.T) == 0 || !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out var m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
+                if (!b.Done || b.Ruin || Quayside.Lamp(b.T) == 0 || !Model(MeshName(b.T, b.I, b.J), out var m) || !lamps.TryGetValue(m, out var lit) || View.Lands.Hidden(View.Land.Idx(b.I, b.J))) continue;
                 var at = Matrix4x4.TRS(Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]), Turn(b.T, b.I, b.J, b.Rot), Vector3.one); foreach (var l in lit) { var p = at.MultiplyPoint3x4(LandView.ToWorld(l.X, l.Y, l.Z)); into.Add(new Quayside.Light { Kind = l.Kind, X = p.x, Y = p.y, Z = -p.z, Size = l.Size }); }
             }
         }
@@ -259,19 +276,19 @@ namespace TerraMir
         public float[] Walls(Building b)
         {
             string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (walls.TryGetValue(n, out var w)) return w;
-            if (!meshes.TryGetValue(n, out var m) || !m.isReadable) return null;
+            if (!Model(n, out var m) || !m.isReadable) return null;
             var v = m.vertices; var t = m.triangles; w = new float[t.Length * 3];
             for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
             return walls[n] = w;
         }
         // drawn with the island's own mesh, whose windows light up themselves (step U679); the hall is BuildingView's
         public bool Lamps(Building b) => b.T == "hall" ? art != null && art.Meshes.ContainsKey("hall")
-            : (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
+            : (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
         // a house drawn with the island's own model, as the scenes need to know it (step U680); null: one of the page's houses
         readonly Dictionary<Mesh, OwnHouse> own = new Dictionary<Mesh, OwnHouse>();
         public OwnHouse Own(Building b)
         {
-            if (b.T != "house" || !meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
+            if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
             var w = Walls(b); if (w == null) return null; var c = m.colors; var t = m.triangles; var glass = new List<float>();
             for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .5f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
             return own[m] = new OwnHouse(m.name, w, glass.ToArray());
@@ -282,7 +299,7 @@ namespace TerraMir
         // the point over a building's roof, for the sign it carries (step U711); a building site is as high as it has grown, its scaffold at least
         public bool Above(Building b, out Vector3 top)
         {
-            top = default; if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m)) return false;
+            top = default; if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && !Model(MeshName(b.T, b.I, b.J), out m)) return false;
             top = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); if (Construction.Stilt(b)) top.y = Mathf.Max(top.y, (float)LandShape.WATER);
             float high = m.bounds.max.y; if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
@@ -307,7 +324,7 @@ namespace TerraMir
                 if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (haven && b.T == "pier" && b.Done && b.Pop < 0 && dock != null) continue;          // step U784: the whole pier is made for its place (Core/Haven)
-                if (!meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !meshes.TryGetValue(MeshName(b.T, b.I, b.J), out mesh)) continue;
+                if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 bool onStilts = Construction.Stilt(b);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
                 if (onStilts) at.y = Mathf.Max(at.y, (float)LandShape.WATER);
@@ -326,7 +343,7 @@ namespace TerraMir
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
-                    Draws.One(meshes["scaffold"], Matrix4x4.TRS(at, Quaternion.identity, sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                    Draws.One(Model("scaffold"), Matrix4x4.TRS(at, Quaternion.identity, sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 }
             }
 
@@ -339,7 +356,7 @@ namespace TerraMir
 
             // updateWindmill: the windmill's cap turned to the wind and its sails spinning (step U89)
             var wm = View.Windmill != null ? View.Windmill.Update(dt) : null;
-            if (wm != null && meshes.TryGetValue("wm_cap", out var capM) && meshes.TryGetValue("wm_sails", out var sailM))
+            if (wm != null && Model("wm_cap", out var capM) && Model("wm_sails", out var sailM))
             {
                 var wv = View.Windmill; var o = Evening.Origin(land, wm.I, wm.J);
                 wv.Cap(o, out double cx, out double cy, out double cz);
@@ -352,7 +369,7 @@ namespace TerraMir
             // updateSchool: the birch's crown beside the finished school, summer green (baked into sch_crown), and the bell on
             // its post, which swings when the lessons and the breaks begin (steps U90 and U648)
             var sb = sites.List.Find(x => x.T == "school" && x.Done && !x.Ruin);
-            if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && meshes.TryGetValue("sch_crown", out var crownM) && meshes.TryGetValue("sch_bell", out var bellM))
+            if (sb != null && !View.Lands.Hidden(land.Idx(sb.I, sb.J)) && Model("sch_crown", out var crownM) && Model("sch_bell", out var bellM))
             {
                 var so = Evening.Origin(land, sb.I, sb.J);
                 Draws.One(crownM, Matrix4x4.TRS(LandView.ToWorld(so[0] + 1.62, so[1] + 1.0, so[2] + .45), Quaternion.identity, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
@@ -366,11 +383,11 @@ namespace TerraMir
             DrawBridges();
             DrawStairs();
             if (View.Folk.Bay != null && View.Folk.Bay.OfficePose(out double ox, out double oy, out double oz, out double oa))
-                Draws.One(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Model("bld_office"), Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
             DrawRoom(); if (Chosen != null) Mark(Chosen);
-            if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))
+            if (GhostKind != null && Model(MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
                 int i = GhostI, j = GhostJ;
                 double h = System.Math.Max(System.Math.Max(land.Heights[land.Idx(i, j)], land.Heights[land.Idx(i + 1, j)]),
@@ -610,8 +627,8 @@ namespace TerraMir
             if (kind.StartsWith("@wonder")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Whole(kind[7] - '0') : null, previewPlain); }
             if (kind.StartsWith("@place")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Sight(kind[6] - '0', kind.EndsWith("+")) : null, previewPlain); }
             if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
-            Mesh mesh; if (kind[0] == '@') { if (!meshes.TryGetValue(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
-            else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
+            Mesh mesh; if (kind[0] == '@') { if (!Model(kind.Substring(1), out mesh) && (art == null || !art.Meshes.TryGetValue(kind.Substring(1), out mesh))) return (null, null); }
+            else if (!Model(MeshName(kind, 0, 0, 1, null), out mesh) && !Model(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
             if (previewMat == null) { previewMat = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); previewPaint = Pictures.Paint(surface, false); }
             if (painted.Contains(mesh) || kind == "@hall") return (Coat(mesh, wall, roof), previewPaint); return (Entire(mesh, Coat(mesh, wall, roof)), previewMat);
@@ -621,7 +638,7 @@ namespace TerraMir
         Mesh Entire(Mesh mesh, Mesh coat)      // coat: the same painted (step U856), or itself
         {
             if (entire.TryGetValue(coat, out var done)) return done; var L = new List<(Mesh, Matrix4x4)> { (coat, Matrix4x4.identity) };
-            bool Is(string name) => meshes.TryGetValue(name, out var m) && m == mesh; void Put(Mesh part, double x, double y, double z, Quaternion turn) { if (part != null) L.Add((part, Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, Vector3.one))); } Mesh Part(string name) => meshes.TryGetValue(name, out var m) ? m : null;
+            bool Is(string name) => meshes.TryGetValue(name, out var m) && m == mesh; void Put(Mesh part, double x, double y, double z, Quaternion turn) { if (part != null) L.Add((part, Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, Vector3.one))); } Mesh Part(string name) => Model(name, out var m) ? m : null;
             if (Is("bld_windmill"))
             {
                 const double YAW = .2; var yaw = Quaternion.AngleAxis(-(float)YAW * Mathf.Rad2Deg, Vector3.up); double x = Windmill.CAP_X, y = Windmill.CAP_Y, z = Windmill.CAP_Z;

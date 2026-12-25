@@ -1,6 +1,6 @@
 // Trees, bushes, boulders and the old orchard on the map: which mesh each object cell uses and where exactly it
 // stands, a port of refreshObjects() and placeInst() from the prototype (step U5).
-// The meshes themselves are exported from the prototype into Resources/TerraMir/meshes.json (see MeshSet).
+// The meshes themselves are exported from the prototype into Resources/TerraMir/meshes.bytes (see MeshSet).
 // Objects that are decorations (obj >= 10), the stone arch and fruit trees come later.
 using System;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ namespace TerraMir.Core
         // obj[] values in the prototype
         public const int T_TREE = 1, T_BOULDER = 2, T_ORCHARD = 3, T_ARCH = 4, T_BUSH = 5, T_BUSH_EMPTY = 6, T_FRUIT = 7;
 
-        // Mesh names in meshes.json, in the order the view draws them.
+        // Mesh names in meshes.bytes, in the order the view draws them.
         public static readonly string[] Kinds = { "meadow", "birch", "fir", "snow", "rock", "sand", "jungle", "blossom", "boulder", "bush", "bushEmpty", "winterBush", "snowBoulder" };
 
         public struct Inst
@@ -90,12 +90,29 @@ namespace TerraMir.Core
         public static Inst Sapling(LandShape land, int c, float grown) => Place(land, c, grown * land.Young(c));   // step U832: a tree of this size
     }
 
-    // meshes.json, written by unity/tools/export-world.js from the prototype's own geometry
+    // meshes.bytes, written by unity/tools/export-world.js (tools/models.js) from the prototype's own geometry
     [Serializable]
     public class MeshSet
     {
         public int version;
         public MeshData[] meshes;
+
+        // step U863: numbers as they are; as text they took a second and more to read
+        public static MeshSet Read(byte[] data)
+        {
+            int at = 0; void Need(int n) { if (n < 0 || at + (long)n > data.Length) throw new System.IO.InvalidDataException("models: cut short"); }
+            int Int() { Need(4); int v = data[at] | data[at + 1] << 8 | data[at + 2] << 16 | data[at + 3] << 24; at += 4; return v; }
+            void Into(Array a, int n) { Need(n * 4); if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException(); Buffer.BlockCopy(data, at, a, 0, n * 4); at += n * 4; }
+            float[] Floats() { int n = Int(); Need(n); var a = new float[n]; Into(a, n); return a; }
+            Need(4); if (data[0] != 'T' || data[1] != 'M' || data[2] != 'M' || data[3] != '1') throw new System.IO.InvalidDataException("models: not TMM1"); at = 4;
+            var s = new MeshSet { version = Int() }; int count = Int(); Need(count); s.meshes = new MeshData[count];
+            for (int k = 0; k < count; k++)
+            {
+                int l = Int(); Need(l); var m = s.meshes[k] = new MeshData { name = System.Text.Encoding.UTF8.GetString(data, at, l) }; at += l; m.n = Int(); m.count = Int(); m.pos = Floats(); m.nor = Floats(); m.col = Floats(); m.twig = Floats(); m.own = Floats(); m.first = Floats();
+                l = Int(); Need(l); m.idx = new int[l]; Into(m.idx, l);
+            }
+            return s;
+        }
     }
 
     [Serializable]

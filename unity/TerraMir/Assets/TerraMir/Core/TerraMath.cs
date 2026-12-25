@@ -7,6 +7,10 @@ namespace TerraMir.Core
 {
     public static class TerraMath
     {
+        // step U863: two numbers packed into one long meet in the same place of a dictionary again and again (its two halves are laid over each other there): thousands of edges of a model took a second to
+        // look up. Multiplied so, every number keeps its own value and they lie apart.
+        public static long Apart(long k) => unchecked(k * -7046029254386353131L);
+
         public static double Clamp(double v, double a, double b) => v < a ? a : (v > b ? b : v);
         public static int Clamp(int v, int a, int b) => v < a ? a : (v > b ? b : v);
         public static double Lerp(double a, double b, double t) => a + (b - a) * t;

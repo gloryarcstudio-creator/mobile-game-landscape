@@ -84,7 +84,7 @@ namespace TerraMir.Core
             var mid = new Dictionary<long, int>(); var made = new List<int>(tri.Count * 2); bool any = false; var m = new int[3];
             int Half(int a, int b)
             {
-                if (a > b) (a, b) = (b, a); long key = (long)a << 32 | (uint)b; if (mid.TryGetValue(key, out int o)) return o; o = -1; double dx = c[a * s] - (double)c[b * s], dy = c[a * s + 1] - (double)c[b * s + 1], dz = c[a * s + 2] - (double)c[b * s + 2], x = (c[a * s] + (double)c[b * s]) / 2 - g.O[0], y = (c[a * s + 1] + (double)c[b * s + 1]) / 2 - g.O[1], z = (c[a * s + 2] + (double)c[b * s + 2]) / 2 - g.O[2];
+                if (a > b) (a, b) = (b, a); long key = TerraMath.Apart((long)a << 32 | (uint)b); if (mid.TryGetValue(key, out int o)) return o; o = -1; double dx = c[a * s] - (double)c[b * s], dy = c[a * s + 1] - (double)c[b * s + 1], dz = c[a * s + 2] - (double)c[b * s + 2], x = (c[a * s] + (double)c[b * s]) / 2 - g.O[0], y = (c[a * s + 1] + (double)c[b * s + 1]) / 2 - g.O[1], z = (c[a * s + 2] + (double)c[b * s + 2]) / 2 - g.O[2];
                 if ((g.Z ? dx * dx + dz * dz * ALONG : dx * dx * ALONG + dz * dz) + dy * dy > most * most && Math.Abs(g.Z ? z : x) < 1.2 * g.U && Math.Abs(g.Z ? x : z) < 1.4 * g.V && Math.Abs(y) < 1.6 * g.W)
                 { any = true; o = c.Count / s; for (int i = 0; i < s; i++) c.Add((float)((c[a * s + i] + (double)c[b * s + i]) * .5)); double nx = c[o * s + 3], ny = c[o * s + 4], nz = c[o * s + 5], l = Math.Sqrt(nx * nx + ny * ny + nz * nz); if (l > 1e-6) { c[o * s + 3] = (float)(nx / l); c[o * s + 4] = (float)(ny / l); c[o * s + 5] = (float)(nz / l); } }
                 mid[key] = o; return o;

@@ -22,6 +22,7 @@ namespace TerraMir
         // the trough of a bar, what is filled of it, a wooden frame round a picture
         public static void Bar(GUIStyle s, int what) => All(s, what == 0 ? TerraMir.Core.Plates.Groove : what == 1 ? TerraMir.Core.Plates.Fill : TerraMir.Core.Plates.Full, Ink);
         public static void Rim(GUIStyle s) => All(s, TerraMir.Core.Plates.Rim, Ink);
+        public static void Halo(GUIStyle s) => All(s, TerraMir.Core.Plates.Halo, Ink);
         // the bars beside the lists and the line where a name is written: Unity's own are dark and thin
         public static void Rails(float u)
         {

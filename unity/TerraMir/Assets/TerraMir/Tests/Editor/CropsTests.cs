@@ -10,9 +10,7 @@ namespace TerraMir.Tests
     // Step U741: the plants on the farm's field stand where the page's bars were
     public class CropsTests
     {
-        [Serializable] class One { public string name; public int n; public float[] pos, col; }
-        [Serializable] class Set { public One[] meshes; }
-        static One Farm(string name) => JsonUtility.FromJson<Set>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes.First(m => m.name == name);
+        static MeshData Farm(string name) => MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(m => m.name == name);
 
         [Test]
         public void TheBarsAreFoundInBothFarms()

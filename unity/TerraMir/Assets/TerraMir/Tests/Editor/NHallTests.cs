@@ -144,7 +144,7 @@ namespace TerraMir.Tests
             Assert.AreEqual(5, qi, "the random numbers drawn");
             Assert.IsTrue(folk.ChronKeys.Contains("acc72"));
             // the flag cloth now: points 0, 1, 10, 11, 20, 30, 50 and 59 as exported, and bent as in the prototype
-            var fd = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes.First(m => m.name == "nh_flag");
+            var fd = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(m => m.name == "nh_flag");
             Assert.AreEqual(180, fd.n);
             int[] at = { 0, 1, 10, 11, 20, 30, 50, 59 };
             const string BASE = "0,0.135,0;0,0.045,0;0.112,0.045,0;0.112,0.135,0;0.224,0.135,0;0.28,0.135,0;0.504,0.135,0;0.56,0.135,0";

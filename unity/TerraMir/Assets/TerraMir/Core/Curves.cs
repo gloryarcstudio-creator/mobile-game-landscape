@@ -32,7 +32,7 @@ namespace TerraMir.Core
             if (!any) return false;
             // the triangles on both sides of an edge follow the higher bow of the two, so that no gap opens
             var points = new Dictionary<(int, int, int), int>(n); var id = new int[n]; for (int k = 0; k < n; k++) { var at = Point(c, k * s); if (!points.TryGetValue(at, out id[k])) points[at] = id[k] = points.Count; }
-            var edges = new Dictionary<long, int>(n); long Key(int k) { long a = id[k], b = id[k - k % 3 + (k + 1) % 3]; return a < b ? a << 32 | b : b << 32 | a; }
+            var edges = new Dictionary<long, int>(n); long Key(int k) { long a = id[k], b = id[k - k % 3 + (k + 1) % 3]; return TerraMath.Apart(a < b ? a << 32 | b : b << 32 | a); }
             for (int k = 0; k < n; k++) { long e = Key(k); if (!edges.TryGetValue(e, out int o) || Still(k) || !Still(o) && high[k] > high[o]) edges[e] = k; }
             var made = new List<float>(c.Count * 2); var mid = new float[3 * s]; var cut = new bool[3];
             for (int t = 0; t < n; t += 3)

@@ -14,8 +14,8 @@ namespace TerraMir.Tests
         static MeshSet Meshes()
         {
             var json = Resources.Load<TextAsset>("TerraMir/meshes");
-            Assert.IsNotNull(json, "Resources/TerraMir/meshes.json is missing");
-            return JsonUtility.FromJson<MeshSet>(json.text);
+            Assert.IsNotNull(json, "Resources/TerraMir/meshes.bytes is missing");
+            return MeshSet.Read(json.bytes);
         }
 
         [Test]

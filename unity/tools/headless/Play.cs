@@ -20,10 +20,26 @@ static class Play
         CameraRig.Arrives = Opt(a, "arrive", "") != "";                         // arrive=1: the camera comes down to the island as at the start on a phone (step U737)
         PaceView.Works = Opt(a, "pace", "") != ""; if (int.TryParse(Opt(a, "pace", ""), out int eased) && eased > 1) IslandQuality.Keeper = new Smoothness((Easing)eased);                              // pace=1: the frames are as slow as dt says, and the game makes itself cheaper (step U736); pace=N: begins with these Easings
         SkinWork.Beside = Opt(a, "shot", "") == "" || Opt(a, "beside", "") != "";     // in a picture the animals have their skins at once (step U747); beside=1: made beside the game as on a phone; plain=1: none
+        if (Opt(a, "meshes", "") != "") Mesh.Every = new List<Mesh>();
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0"; Gaits.Works = Opt(a, "gait", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Faults).GetMethod("Hear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));
-        for (int k = 0; k < 5; k++) Step(dt); if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
+        for (int k = 0; k < 5; k++) { long first = Stopwatch.GetTimestamp(); Step(dt); if (Opt(a, "starts", "") != "") Console.WriteLine($"frame {k + 1}: {(Stopwatch.GetTimestamp() - first) * 1000.0 / Stopwatch.Frequency:0} ms"); }
+        if (Opt(a, "meshes", "") is string all && all != "")   // step U863: every mesh made at the start with the sum of its numbers, to compare two versions
+        {
+            for (int k = 0; k < 900 && SkinWork.Left > 0; k++) { Step(dt); System.Threading.Thread.Sleep(5); }
+            // the buildings and decorations nobody has asked for yet as well
+            void Whole(object o, string shelf, string ask) { var type = o.GetType(); var by = (System.Collections.IDictionary)type.GetField(shelf, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o); var how = type.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).First(q => q.Name == ask && q.GetParameters().Length == 1); foreach (var key in by.Keys.Cast<object>().ToArray()) how.Invoke(o, new[] { key }); }
+            Whole(view.GetComponent<SiteView>(), "meshes", "Model"); Whole(view.GetComponent<DecorView>(), "kinds", "Of");
+            string Sum(Mesh m)
+            {
+                ulong h = 14695981039346656037; void F(float x) => I(BitConverter.SingleToInt32Bits(x)); void I(int x) => h = (h ^ (uint)x) * 1099511628211; foreach (var q in m.V) { F(q.x); F(q.y); F(q.z); } I(-1); if (m.N != null) foreach (var q in m.N) { F(q.x); F(q.y); F(q.z); } I(-1); if (m.C != null) foreach (var q in m.C) { F(q.r); F(q.g); F(q.b); F(q.a); }
+                I(-1); if (m.UV != null) foreach (var q in m.UV) { F(q.x); F(q.y); } foreach (var u in m.U4) { I(-1); if (u != null) foreach (var q in u) { F(q.x); F(q.y); F(q.z); F(q.w); } } foreach (var t in m.Sub) foreach (int q in t) I(q); return m.name + "\t" + m.V.Length + "\t" + m.Sub.Sum(t => t.Length) + "\t" + h.ToString("x16");
+            }
+            System.IO.File.WriteAllLines(all, Mesh.Every.Where(m => m != null && m.V.Length > 0).Select(Sum).OrderBy(q => q, StringComparer.Ordinal)); return;
+        }
+        if (Opt(a, "starts", "") != "") { foreach (var q in Engine.Starts.OrderByDescending(q => q.Value).Take(24)) Console.WriteLine($"  {q.Value,6:0} ms {q.Key}"); return; }
+        if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
         if (Opt(a, "put", "") is var put && put.Contains(":")) { foreach (var p in put.Split(':')[1].Split(';')) { var q = p.Split(',').Select(Num).ToArray(); view.Land.Obj[view.Land.Idx((int)q[0], (int)q[1])] = (byte)int.Parse(put.Split(':')[0]); } view.Land.ObjVersion++; }   // put=11:12,14;16,17 decorations of a kind on these cells
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         if (Opt(a, "film", "") is string fl && fl != "") Texture2D.Film = System.IO.File.ReadAllBytes(fl);   // film=FILE: what a photograph of the valley shows, four bytes a point, the lowest row first (step U842)
@@ -447,10 +463,11 @@ static class Play
         t.OnGlass = (Func<double, double, double, double[]>)Delegate.CreateDelegate(typeof(Func<double, double, double, double[]>), tool, typeof(EarthTool).GetMethod("OnGlass", ALL)); var far = t.OnGlass(0, 0, 0);
         for (int n = 0; n < 96 && px < 0; n++)
         {
-            bool hit = false; double u = Screen.height / 540.0; t.Answer = f => hit = f; t.Press((n % 12 + .5) / 12 * .7 * Screen.width / u, (.2 + .6 * (n / 12 + .5) / 8) * Screen.height / u); t.Tap(false); Step(.03f); Step(.03f); if (!hit) continue; string k = v.Notebook.List[t.K].k; there[k] = there.GetValueOrDefault(k) + 1;
+            bool hit = false; double u = (float)typeof(EarthTool).GetProperty("U", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null); t.Answer = f => hit = f; t.Press((n % 12 + .5) / 12 * .7 * Screen.width / u, (.2 + .6 * (n / 12 + .5) / 8) * Screen.height / u); t.Tap(false); Step(.03f); Step(.03f); if (!hit) continue; string k = v.Notebook.List[t.K].k; there[k] = there.GetValueOrDefault(k) + 1;
             if (key != "" && k == key) { var p = Camera.main.WorldToScreenPoint(LandView.ToWorld(t.X, t.Y, t.Z)); px = p.x; py = Screen.height - p.y; }
         }
-        t.Close(); Console.WriteLine("under a finger: " + string.Join(", ", there.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value))); if (px < 0) return;
+        t.Close(); Step(.03f);   // its card, open for a frame, is gone from under the finger
+        Console.WriteLine("under a finger: " + string.Join(", ", there.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value))); if (px < 0) return;
         Touch(px, py, .03f); Console.WriteLine("touched at " + (int)px + "," + (int)py + ": " + (t.K >= 0 ? v.Notebook.List[t.K].n : typeof(EarthTool).GetField("selB", ALL).GetValue(tool) is Building b ? "the building " + b.T : v.Picked != null ? "a resident" : "nothing"));
     }
     // so many of every decoration round the view

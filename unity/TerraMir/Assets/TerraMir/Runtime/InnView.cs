@@ -1,4 +1,4 @@
-// Draws the travellers at the inn (step U93) with Core/Inn, from meshes.json: the body (gstBodyM, a capsule in the
+// Draws the travellers at the inn (step U93) with Core/Inn, from meshes.bytes: the body (gstBodyM, a capsule in the
 // traveller's colour), the head with its hat (GEO.gst70), the soft shadow disc (blob70) and, on the one playing, the
 // fiddle (GEO.fid70); a little bob at each step while walking, the player's sway; they grow in as they come and shrink
 // away at the door (k). The inn's life runs here each frame.
@@ -26,20 +26,20 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var tinted = Shader.Find("TerraMir/Tinted");
             var smooth = Shader.Find("TerraMir/Smooth");
             var blobShader = Shader.Find("TerraMir/Blob");
-            if (json == null || tinted == null || smooth == null || blobShader == null) { Debug.LogError("TerraMir: meshes.json or the Tinted/Smooth/Blob shaders are missing"); enabled = false; return; }
+            if (models == null || tinted == null || smooth == null || blobShader == null) { Debug.LogError("TerraMir: meshes.bytes or the Tinted/Smooth/Blob shaders are missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            foreach (var d in models.meshes)
             {
                 if (d.name == "gst_body") body = FloraView.ToMesh(d, false);
                 else if (d.name == "gst_head") head = SiteView.Flat(d, gamma);
                 else if (d.name == "gst_fid") fid = SiteView.Flat(d, gamma);
                 else if (d.name == "gst_blob") blob = FloraView.ToMesh(d, false);
             }
-            if (body == null || head == null || fid == null || blob == null) { Debug.LogError("TerraMir: meshes.json has no traveller meshes"); enabled = false; return; }
+            if (body == null || head == null || fid == null || blob == null) { Debug.LogError("TerraMir: meshes.bytes has no traveller meshes"); enabled = false; return; }
             bodyMat = new Material(tinted);    // MeshLambertMaterial white, each traveller in its own colour (setColorAt)
             headMat = new Material(smooth);    // matNoSnow: vertex colours, flat
             blobMat = new Material(blobShader);

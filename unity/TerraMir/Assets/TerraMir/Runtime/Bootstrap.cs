@@ -185,6 +185,7 @@ namespace TerraMir
 
             var tool = view.gameObject.AddComponent<EarthTool>();
             tool.View = view; tool.Rig = rig; tool.Look = look;
+            Forge.Begin(QualitySettings.activeColorSpace == ColorSpace.Gamma);      // step U863
         }
     }
 }

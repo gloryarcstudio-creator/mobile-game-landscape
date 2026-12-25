@@ -520,7 +520,7 @@ namespace TerraMir
             mat = new Material(shader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             BuildingView.Living = true;                                  // step U727
-            foreach (var b in BuildingMesh.Read(bytes.bytes))
+            foreach (var b in Forge.Animals() ?? BuildingMesh.Read(bytes.bytes))
             {
                 if (b.Type == "hen") { mesh = BuildingView.ToMesh(b, gamma); if (BuildingView.Soft) for (int k = 0; k < 2; k++) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Herds.HenOf(k + 1, p, n, c, t); kinMesh[k] = BuildingView.Made(k == 0 ? "hen_brown" : "hen_laced", p, n, c, t, gamma); } }   // step U805
                 else if (b.Type == "rooster") roMesh = BuildingView.ToMesh(b, gamma);
@@ -1600,7 +1600,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
-            BuildingView.Living = false;
+            BuildingView.Living = false; Forge.End();
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
             var hc = Lin(Hares.SUMMER);

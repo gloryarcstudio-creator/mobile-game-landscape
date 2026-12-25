@@ -16,7 +16,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        sealed class Kind { public Mesh Mesh, Whole; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }   // placed (bare where there is one), whole
+        sealed class Kind { public Mesh Mesh, Whole; public bool Raw; public readonly List<Matrix4x4> Mats = new List<Matrix4x4>(); }   // placed (bare where there is one), whole
         readonly Dictionary<int, Kind> kinds = new Dictionary<int, Kind>();   // by obj type, and -1 for the fence's rail
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
         Material mat, ringMat; bool clads;
@@ -49,7 +49,22 @@ namespace TerraMir
             var art = View.GetComponent<HeadlandArt>(); var clad = View.Land.ArtRevision >= 455 && art != null && art.Surface != null ? Shader.Find("TerraMir/Cladding") : null;   // step U695: boards, thatch and stone on them too
             if (clad == null) return; clads = true;
             mat = new Material(clad) { mainTexture = HeadlandArt.Woven, enableInstancing = true };
-            foreach (var kv in kinds) { var k = kv.Value; bool roof = kv.Key != SLIDE; Dress(k.Mesh); if (k.Whole != k.Mesh) Dress(k.Whole); void Dress(Mesh m) { SiteView.Straighten(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip); var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m); SiteView.Leaf(m, bushes); SiteView.Leaf(m, made); } }   // step U728: round after that
+            foreach (var k in kinds.Values) k.Raw = true;
+        }
+
+        // step U863: a decoration gets its boards, leaves and round edges when it is first asked for
+        bool Of(int t, out Kind k)
+        {
+            if (!kinds.TryGetValue(t, out k)) return false; if (!k.Raw) return true;
+            k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;
+        }
+        Kind Of(int t) => Of(t, out var k) ? k : null;
+        static void Dress(Mesh m, bool roof)
+        {
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+            SiteView.Straighten(m); var made = SiteView.Take(m, Ornaments.Strip) ?? SiteView.Take(m, Trinkets.Strip) ?? SiteView.Take(m, Skiffs.Strip);
+            var bushes = SiteView.Plant(m); SiteView.Clad(m, gamma, FINE, roof); BuildingView.Round(m);   // step U728: round after that
+            SiteView.Leaf(m, bushes); SiteView.Leaf(m, made);
         }
 
         static Matrix4x4 At(double x, double y, double z, double rot, Vector3 scale) =>
@@ -59,11 +74,11 @@ namespace TerraMir
         {
             foreach (var k in kinds.Values) k.Mats.Clear();
             var land = View.Land; var decor = View.Decor;
-            kinds.TryGetValue(-1, out var rail);
+            Of(-1, out var rail);
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted || !kinds.TryGetValue(t, out var k)) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted || !Of(t, out var k)) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
                 if (t == 14)
                 {
@@ -79,7 +94,7 @@ namespace TerraMir
         public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(key);
         (Mesh, Material) Picture(string key)
         {
-            if (!View.Decor.Kinds.TryGetValue(key, out var d) || !kinds.TryGetValue(d.t, out var k)) return (null, null);
+            if (!View.Decor.Kinds.TryGetValue(key, out var d) || !Of(d.t, out var k)) return (null, null);
             if (paint == null) { var art = View.GetComponent<HeadlandArt>(); paint = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); }
             return (Composed(d.t, k.Whole), paint);
         }
@@ -91,9 +106,9 @@ namespace TerraMir
             var hen = View.GetComponent<HenView>(); var play = View.GetComponent<PlaygroundView>(); var L = new List<(Mesh m, Matrix4x4 at)> { (whole, Matrix4x4.identity) };
             void Put(Mesh m, float x, float y, float z, float turn = 0, float wide = 1, float high = 1, float lean = 0) { if (m != null) L.Add((m, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(lean, turn, 0), new Vector3(wide, high, 1)))); }
             // step U778: the live parts in place of the exported ones, once their views have them
-            bool Bare(bool ready) { if (ready && clads) L[0] = (kinds[t].Mesh, Matrix4x4.identity); return ready && clads; }
+            bool Bare(bool ready) { if (ready && clads) L[0] = (Of(t).Mesh, Matrix4x4.identity); return ready && clads; }
             Mesh Part(string name) => hen != null ? hen.SceneMesh(name) : null;
-            if (t == 14 && kinds.TryGetValue(-1, out var rail)) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
+            if (t == 14 && Of(-1, out var rail)) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
             else if (t == WindDecor.T_VANE) Put(Part("rs_wnd_vane"), 0, .95f, 0, 20);
             else if (t == WindDecor.T_PINWHEEL) Put(Part("rs_wnd_pin"), 0, .64f, -.03f);
             else if (t == WindDecor.T_BELL) { Bare(Part("rs_wnd_bell") != null); Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0); }
@@ -140,7 +155,7 @@ namespace TerraMir
         // updateRockers' matrices: on its cell, raised .6 (1 - cos a) and tipped by a about its own x (rotation order YXZ)
         void Rockers()
         {
-            if (!kinds.TryGetValue(Folk.T_ROCKER, out var k)) return;
+            if (!Of(Folk.T_ROCKER, out var k)) return;
             var folk = View.Folk; int m = 0;
             foreach (int c in folk.RockCells())
             {
@@ -158,7 +173,7 @@ namespace TerraMir
         {
             var decor = View.Decor; var land = View.Land;
             int c = decor.Over;
-            if (decor.Lifted < 0 || c < 0 || !kinds.TryGetValue(decor.LiftedT, out var k)) return;
+            if (decor.Lifted < 0 || c < 0 || !Of(decor.LiftedT, out var k)) return;
             decor.Pose(c, out double x, out _, out double z, out _);
             double y = System.Math.Max(land.CurY[c], LandShape.WATER);
             Draws.One(k.Whole, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);

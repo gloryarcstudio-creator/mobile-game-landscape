@@ -68,7 +68,7 @@ namespace TerraMir.Tests
             Assert.AreEqual("Работает: любая работа идёт на четверть быстрее", sites.Info(b));
             Assert.IsNull(Construction.UpCost(b), "no upgrade");
             Assert.AreEqual("bld_tools", Construction.MeshName("tools", 15, 13, 1));
-            var set = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text);
+            var set = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes);
             Assert.AreEqual(744, set.meshes.First(m => m.name == "bld_tools").n);
         }
 

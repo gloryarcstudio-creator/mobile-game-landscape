@@ -56,7 +56,7 @@ namespace TerraMir.Tests
         public void TheBuildingsAreFaced()
         {
             var uv = new double[6]; int of = 0; var bare = new List<string>();
-            foreach (var d in JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes)
+            foreach (var d in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes)
             {
                 if (!d.name.StartsWith("bld_") || d.name.StartsWith("bld_house")) continue; of++; double all = 0, faced = 0; double S(float c) => c <= .0031308 ? 12.92 * c : 1.055 * Math.Pow(c, 1 / 2.4) - .055;
                 for (int t = 0; t + 8 < d.pos.Length; t += 9)

@@ -107,55 +107,49 @@ namespace TerraMir.Core
             return kind;
         }
 
-        readonly double[] bayW = new double[4];
-
-        // colorBayTerrain(x,z,y,side,path,v) for the meadow biome of the main game
-        void ColorBayTerrain(double x, double z, double y, double side, double path)
+        // What colours the rows of the ground: each thread that helps has a hand of its own (step U863).
+        sealed class Hand
         {
-            double WATER = LandShape.WATER;
-            if (path > .55 || y < WATER + .08) return;
-            BayWeights(x, z, bayW, Land.ArtRevision);
-            double dry = SStep(WATER - .10, WATER + .25, y), clear = 1 - SStep(.18, .55, path);
-            double patch = .5 + .5 * Math.Sin(x * .47 + z * .38 + Math.Sin(z * .61));
-            for (int k = 0; k < 4; k++)
+            readonly LandShape Land; readonly int NX, NZ;
+            readonly float[] PosX, PosZ, Hgt, Nor, Col, Mark, Paving, SelOK, SelBad, Flash;
+            public Hand(LandSurface s) { Land = s.Land; NX = s.NX; NZ = s.NZ; PosX = s.PosX; PosZ = s.PosZ; Hgt = s.Hgt; Nor = s.Nor; Col = s.Col; Mark = s.Mark; Paving = s.Paving; SelOK = s.SelOK; SelBad = s.SelBad; Flash = s.Flash; }
+
+            readonly double[] bayW = new double[4];
+
+            // colorBayTerrain(x,z,y,side,path,v) for the meadow biome of the main game
+            void ColorBayTerrain(double x, double z, double y, double side, double path)
             {
-                double weight = bayW[k] * dry * clear;
-                if (k == 2 && Land.ArtRevision >= 447 && x < 20 && z < 17)
+                double WATER = LandShape.WATER;
+                if (path > .55 || y < WATER + .08) return;
+                BayWeights(x, z, bayW, Land.ArtRevision);
+                double dry = SStep(WATER - .10, WATER + .25, y), clear = 1 - SStep(.18, .55, path);
+                double patch = .5 + .5 * Math.Sin(x * .47 + z * .38 + Math.Sin(z * .61));
+                for (int k = 0; k < 4; k++)
                 {
-                    // The grass-capped home ridge exposes limestone on its face.
-                    double home = (1 - SStep(15, 20, x)) * (1 - SStep(13, 17, z));
-                    weight *= 1 - home * (.75 - .35 * side);
+                    double weight = bayW[k] * dry * clear;
+                    if (k == 2 && Land.ArtRevision >= 447 && x < 20 && z < 17)
+                    {
+                        // The grass-capped home ridge exposes limestone on its face.
+                        double home = (1 - SStep(15, 20, x)) * (1 - SStep(13, 17, z));
+                        weight *= 1 - home * (.75 - .35 * side);
+                    }
+                    if (weight < .001) continue;
+                    // Snow meets mineral soil, never a lime-green strip from the meadow base.
+                    if (k == 3) MixIn(regionColor[2], SStep(.02, .38, weight) * (1 - weight) * .85);
+                    MixIn(regionColor[k], weight * (k == 2 ? .90 : k == 1 ? .88 : 1.0));
+                    MixIn(regionSoil[k], weight * side * (k == 3 ? .64 : .55));
+                    if (k == 1) MixIn(regionSoil[1], weight * (.025 + .045 * patch) * (1 - side));
                 }
-                if (weight < .001) continue;
-                // Snow meets mineral soil, never a lime-green strip from the meadow base.
-                if (k == 3) MixIn(regionColor[2], SStep(.02, .38, weight) * (1 - weight) * .85);
-                MixIn(regionColor[k], weight * (k == 2 ? .90 : k == 1 ? .88 : 1.0));
-                MixIn(regionSoil[k], weight * side * (k == 3 ? .64 : .55));
-                if (k == 1) MixIn(regionSoil[1], weight * (.025 + .045 * patch) * (1 - side));
             }
-        }
 
-        double o0, o1, o2; // the prototype's shared "out" colour
-        void Mix3(double[] a, double[] b, double t) { o0 = a[0] + (b[0] - a[0]) * t; o1 = a[1] + (b[1] - a[1]) * t; o2 = a[2] + (b[2] - a[2]) * t; }
-        void MixIn(double[] b, double t) { o0 += (b[0] - o0) * t; o1 += (b[1] - o1) * t; o2 += (b[2] - o2) * t; }
+            double o0, o1, o2; // the prototype's shared "out" colour
+            void Mix3(double[] a, double[] b, double t) { o0 = a[0] + (b[0] - a[0]) * t; o1 = a[1] + (b[1] - a[1]) * t; o2 = a[2] + (b[2] - a[2]) * t; }
+            void MixIn(double[] b, double t) { o0 += (b[0] - o0) * t; o1 += (b[1] - o1) * t; o2 += (b[2] - o2) * t; }
 
-        public void RebuildAll() => Rebuild(0, Land.W - 1, 0, Land.H - 1);
-
-        // function rebuild(i0,i1,j0,j1): cells i0..i1, j0..j1 changed.
-        public void Rebuild(int i0, int i1, int j0, int j1)
-        {
-            int W = Land.W, H = Land.H;
-            double WATER = LandShape.WATER, STEP = LandShape.STEP;
-            int a0 = Clamp((i0 - 1) * S, 0, NX - 1), a1 = Clamp((i1 + 2) * S, 0, NX - 1), b0 = Clamp((j0 - 1) * S, 0, NZ - 1), b1 = Clamp((j1 + 2) * S, 0, NZ - 1);
-            for (int b = b0; b <= b1; b++)
-                for (int a = a0; a <= a1; a++)
-                {
-                    double y = Land.SampleY((double)a / S, (double)b / S, out double layer);
-                    Layer[b * NX + a] = (float)layer; Hgt[b * NX + a] = (float)y;
-                }
-            int A0 = Math.Max(0, a0 - 3), A1 = Math.Min(NX - 1, a1 + 3), B0 = Math.Max(0, b0 - 3), B1 = Math.Min(NZ - 1, b1 + 3);
-            double deepFloor = LandShape.ShoreLevel119(LandShape.DEEP_Y);
-            for (int b = B0; b <= B1; b++)
+            public void Row(int b, int A0, int A1, double deepFloor)
+            {
+                int W = Land.W, H = Land.H;
+                double WATER = LandShape.WATER, STEP = LandShape.STEP;
                 for (int a = A0; a <= A1; a++)
                 {
                     int v = b * NX + a; double y = Hgt[v];
@@ -220,6 +214,36 @@ namespace TerraMir.Core
                     Mark[v * 3] = (float)mSel; Mark[v * 3 + 1] = (float)mBad; Mark[v * 3 + 2] = (float)mFl;
                     Col[v * 3] = (float)o0; Col[v * 3 + 1] = (float)o1; Col[v * 3 + 2] = (float)o2;
                 }
+            }
+        }
+        Hand hand;
+
+        void Heights(int b, int a0, int a1)
+        {
+            for (int a = a0; a <= a1; a++)
+            {
+                double y = Land.SampleY((double)a / S, (double)b / S, out double layer);
+                Layer[b * NX + a] = (float)layer; Hgt[b * NX + a] = (float)y;
+            }
+        }
+
+        // A few rows are done by the one who asks, the whole land by every core: no row looks at what another one writes.
+        const int MANY = 60000;
+        void HeightsByAll(int a0, int a1, int b0, int b1) => System.Threading.Tasks.Parallel.For(b0, b1 + 1, b => Heights(b, a0, a1));
+        void RowsByAll(int a0, int a1, int b0, int b1, double deepFloor) =>
+            System.Threading.Tasks.Parallel.For(b0, b1 + 1, () => new Hand(this), (b, _, mine) => { mine.Row(b, a0, a1, deepFloor); return mine; }, _ => { });
+
+        public void RebuildAll() => Rebuild(0, Land.W - 1, 0, Land.H - 1);
+
+        // function rebuild(i0,i1,j0,j1): cells i0..i1, j0..j1 changed.
+        public void Rebuild(int i0, int i1, int j0, int j1)
+        {
+            int a0 = Clamp((i0 - 1) * S, 0, NX - 1), a1 = Clamp((i1 + 2) * S, 0, NX - 1), b0 = Clamp((j0 - 1) * S, 0, NZ - 1), b1 = Clamp((j1 + 2) * S, 0, NZ - 1);
+            if ((long)(b1 - b0 + 1) * (a1 - a0 + 1) < MANY) for (int b = b0; b <= b1; b++) Heights(b, a0, a1); else HeightsByAll(a0, a1, b0, b1);
+            int A0 = Math.Max(0, a0 - 3), A1 = Math.Min(NX - 1, a1 + 3), B0 = Math.Max(0, b0 - 3), B1 = Math.Min(NZ - 1, b1 + 3);
+            double deepFloor = LandShape.ShoreLevel119(LandShape.DEEP_Y);
+            if ((long)(B1 - B0 + 1) * (A1 - A0 + 1) < MANY) { hand ??= new Hand(this); for (int b = B0; b <= B1; b++) hand.Row(b, A0, A1, deepFloor); }
+            else RowsByAll(A0, A1, B0, B1, deepFloor);
             ChangedA0 = A0; ChangedA1 = A1; ChangedB0 = B0; ChangedB1 = B1;
         }
 

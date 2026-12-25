@@ -65,3 +65,7 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over it in half a second (an outline under it goes along, otherwise the map), `&DEG` turns two in the middle against the clock and prints how far the ground slipped under them. `#clock:SECONDS` puts the phone's clock on or back (step U860).
 
 `crowds=1` tells how many idle residents share a cell or stand on a decoration at the end, and what the largest groups do; `mesh=all` lists every mesh of the last frame (step U861).
+
+`starts=1` prints how long the game takes to begin: each behaviour's Awake and Start and the first five frames, then ends. The first run of a function is slow in the stand (it is compiled then); nearer to a phone is
+`dotnet publish -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o DIR game.csproj`. `meshes=FILE` writes the name, size and sum of every mesh made at the start, the buildings and
+decorations nobody has asked for yet as well: two versions of a change that must not alter a model give the same file, but for the coarse copies that a picture run makes as it goes (step U863).

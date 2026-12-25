@@ -82,20 +82,29 @@ namespace TerraMir
         }
 
         // steps U727 and U728: the boxes of a model get round edges and its balls more faces (Core/Curves). Living: the models read now are animals, whose edges are rounder
-        internal static bool Living;
-        static readonly List<float> loose = new List<float>(), joined = new List<float>(); static readonly List<int> ends = new List<int>(); static float[] unskinned;
-        static void Round(double share, double skin, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
+        // Step U863: models are made by several threads at once (Forge), and what is made of the numbers alone is a Draft; each thread has its own lists and its own Living
+        [System.ThreadStatic] internal static bool Living;
+        [System.ThreadStatic] static bool dressing;
+        [System.ThreadStatic] static Bench bench;
+        sealed class Bench
         {
-            loose.Clear(); foreach (int k in tri) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); }
-            unskinned = skin > 0 && SkinWork.Beside ? loose.ToArray() : null; joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends, -1, unskinned != null ? 0 : skin); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray(); SkinWork.Fill(joined, n, v, nr, col);
+            public readonly List<float> Loose = new List<float>(), Joined = new List<float>(); public readonly List<int> Ends = new List<int>();
+            readonly List<double> pos = new List<double>(), nor = new List<double>(), col = new List<double>(); readonly List<int> tri = new List<int>();
+            public void Clear(out List<double> p, out List<double> n, out List<double> c, out List<int> t) { pos.Clear(); nor.Clear(); col.Clear(); tri.Clear(); p = pos; n = nor; c = col; t = tri; }      // only until the next Cast
         }
-        static void Three(Vector3 p) { loose.Add(p.x); loose.Add(p.y); loose.Add(p.z); }
+        // the same model before its skin, when that is made beside the game; else null
+        static float[] Round(double share, double skin, ref Vector3[] v, ref Vector3[] nr, ref Color[] col, ref int[] tri)
+        {
+            var of = bench ??= new Bench(); var loose = of.Loose; var joined = of.Joined; var ends = of.Ends; loose.Clear(); foreach (int k in tri) { Three(loose, v[k]); Three(loose, nr[k]); Three(loose, new Vector3(col[k].r, col[k].g, col[k].b)); }
+            var unskinned = skin > 0 && SkinWork.Beside ? loose.ToArray() : null; joined.Clear(); ends.Clear(); Curves.Shape(loose, 9, share, -1, joined, ends, -1, unskinned != null ? 0 : skin); int n = joined.Count / 9; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; tri = ends.ToArray(); SkinWork.Fill(joined, n, v, nr, col); return unskinned;
+        }
+        static void Three(List<float> to, Vector3 p) { to.Add(p.x); to.Add(p.y); to.Add(p.z); }
 
         // the same for a finished model with boards, thatch and stone on it (SiteView.Clad, which wants single triangles and so comes first)
         internal static void Round(Mesh m)
         {
             const int S = 16; var v = m.vertices; var nr = m.normals; var col = m.colors; var uv = m.uv; var on = new List<Vector4>(); m.GetUVs(1, on); if (v.Length == 0 || uv.Length != v.Length || on.Count != v.Length) return;
-            loose.Clear(); foreach (int k in m.triangles) { Three(v[k]); Three(nr[k]); Three(new Vector3(col[k].r, col[k].g, col[k].b)); loose.Add(col[k].a); loose.Add(uv[k].x); loose.Add(uv[k].y); loose.Add(on[k].x); loose.Add(on[k].y); loose.Add(on[k].z); loose.Add(on[k].w); }
+            var of = bench ??= new Bench(); var loose = of.Loose; var joined = of.Joined; var ends = of.Ends; loose.Clear(); foreach (int k in m.triangles) { Three(loose, v[k]); Three(loose, nr[k]); Three(loose, new Vector3(col[k].r, col[k].g, col[k].b)); loose.Add(col[k].a); loose.Add(uv[k].x); loose.Add(uv[k].y); loose.Add(on[k].x); loose.Add(on[k].y); loose.Add(on[k].z); loose.Add(on[k].w); }
             joined.Clear(); ends.Clear(); Curves.Shape(loose, S, Rounding.MADE, 9, joined, ends, 14); int n = joined.Count / S; v = new Vector3[n]; nr = new Vector3[n]; col = new Color[n]; uv = new Vector2[n]; on.Clear();
             for (int k = 0, a = 0; k < n; k++, a += S) { v[k] = new Vector3(joined[a], joined[a + 1], joined[a + 2]); nr[k] = new Vector3(joined[a + 3], joined[a + 4], joined[a + 5]); col[k] = new Color(joined[a + 6], joined[a + 7], joined[a + 8], joined[a + 9]); uv[k] = new Vector2(joined[a + 10], joined[a + 11]); on.Add(new Vector4(joined[a + 12], joined[a + 13], joined[a + 14], joined[a + 15])); }
             m.Clear(); if (n > 65535) m.indexFormat = IndexFormat.UInt32; m.vertices = v; m.normals = nr; m.colors = col; m.uv = uv; m.SetUVs(1, on); m.triangles = ends.ToArray(); m.RecalculateBounds();
@@ -108,31 +117,27 @@ namespace TerraMir
             var q = new BuildingMesh { Type = type, I = b.I, J = b.J, Ruin = b.Ruin, VisibleAtStart = b.VisibleAtStart, Matrix = b.Matrix, Pos = new float[corners.Count * 3], Col = new float[corners.Count * 3] };
             for (int k = 0; k < corners.Count; k++) for (int x = 0; x < 3; x++) { q.Pos[k * 3 + x] = b.Pos[corners[k] * 3 + x]; q.Col[k * 3 + x] = b.Col[corners[k] * 3 + x]; } return q;
         }
-        static Mesh Whole(BuildingMesh b, bool gamma)   // a bird drawn with its wings on
+        static Draft Whole(BuildingMesh b, bool gamma)   // a bird drawn with its wings on
         {
             var wings = new List<int>(); var body = new List<int>(); Plumage.Boards(b.Pos, wings, body); if (wings.Count == 0 || body.Count == 0) return null; var w = Wing(Part(b, wings, b.Type), gamma); if (w == null) return null;
-            return Join(ToMesh(Part(b, body, b.Type + "_body"), gamma), w, b.Type);
+            return Drafted(Part(b, body, b.Type + "_body"), gamma).With(w, b.Type);
         }
-        static Mesh Join(Mesh m, Mesh w, string type)
-        {
-            var v = new List<Vector3>(m.vertices); var nr = new List<Vector3>(m.normals); var col = new List<Color>(m.colors); var tri = new List<int>(m.triangles); int n = v.Count; v.AddRange(w.vertices); nr.AddRange(w.normals); col.AddRange(w.colors); foreach (int k in w.triangles) tri.Add(n + k);
-            m.Clear(); m.name = "Building " + type; m.SetVertices(v); m.SetNormals(nr); m.SetColors(col); m.SetTriangles(tri, 0); m.RecalculateBounds(); SkinWork.Also(m, w); Gaits.Mark(m); Object.Destroy(w); return m;
-        }
-        static Mesh Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
+        static Draft Bladed(BuildingMesh b, bool gamma)  // step U734 (Core/Blades): tails and fins
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); if (!(Herds.Is(b.Type) ? Herds.Shape(b.Type, pos, nor, col, tri) : Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Heaps.Is(b.Type) ? Heaps.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Fittings.Is(b.Type) ? Fittings.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Ornaments.Is(b.Type) ? Ornaments.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Trinkets.Is(b.Type) ? Trinkets.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
-            var w = Made(b.Type, pos, nor, col, tri, gamma); return rest.Count == 0 ? w : Join(ToMesh(Part(b, rest, b.Type + "."), gamma), w, b.Type);
+            var rest = new List<int>(); (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); if (!(Herds.Is(b.Type) ? Herds.Shape(b.Type, pos, nor, col, tri) : Leaflets.Is(b.Type) ? Leaflets.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Crowns.Is(b.Type) ? Crowns.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Dugouts.Is(b.Type) ? Dugouts.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Heaps.Is(b.Type) ? Heaps.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Antlers.Is(b.Type) ? Antlers.Shape(b.Type, p, b.Col, pos, nor, col, tri) : Outcrops.Is(b.Type) ? Outcrops.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri) : Fittings.Is(b.Type) ? Fittings.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Ornaments.Is(b.Type) ? Ornaments.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Trinkets.Is(b.Type) ? Trinkets.Strip(b.Type, p, b.Col, rest, pos, nor, col, tri) : Blades.Shape(b.Type, p, b.Col, rest, pos, nor, col, tri))) return null;   // U751: crowns, burrows, antlers
+            var w = Cast(b.Type, pos, nor, col, tri, gamma); return rest.Count == 0 ? w : Drafted(Part(b, rest, b.Type + "."), gamma).With(w, b.Type);
         }
-        internal static Mesh Bloom(string type, bool gamma)      // steps U740, U746, U759, U782 (Core/Blooms, Corals, Fungi, Skiffs): dandelions, corals, mushrooms, boats
+        internal static Mesh Bloom(string type, bool gamma) => Blossom(type, gamma)?.Build();
+        static Draft Blossom(string type, bool gamma)      // steps U740, U746, U759, U782 (Core/Blooms, Corals, Fungi, Skiffs): dandelions, corals, mushrooms, boats
         {
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Blooms.Shape(type, pos, nor, col, tri) || Corals.Shape(type, pos, nor, col, tri) || Fungi.Shape(type, pos, nor, col, tri) || Skiffs.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null;
+            (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); return Blooms.Shape(type, pos, nor, col, tri) || Corals.Shape(type, pos, nor, col, tri) || Fungi.Shape(type, pos, nor, col, tri) || Skiffs.Shape(type, pos, nor, col, tri) ? Cast(type, pos, nor, col, tri, gamma) : null;
         }
-        static Mesh Wing(BuildingMesh b, bool gamma)
+        static Draft Wing(BuildingMesh b, bool gamma)
         {
-            var spots = new List<int>(); if (Plumage.Is(b.Type) && Plumage.Spots(b.Pos, spots) is List<int> boards) { var w = Wing(Part(b, boards, b.Type), gamma); return w == null ? null : Join(ToMesh(Part(b, spots, b.Type + "."), gamma), w, b.Type); }   // step U764: small balls on a wing stay on it
+            var spots = new List<int>(); if (Plumage.Is(b.Type) && Plumage.Spots(b.Pos, spots) is List<int> boards) { var w = Wing(Part(b, boards, b.Type), gamma); return w == null ? null : Drafted(Part(b, spots, b.Type + "."), gamma).With(w, b.Type); }   // step U764: small balls on a wing stay on it
             var p = new List<double>(b.N * 3); var c = new List<double>(b.N * 3); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }
-            var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return (Flutter.Is(b.Type) ? Flutter.Shape(b.Type, p, c, pos, nor, col, tri) : Plumage.Shape(p, c, pos, nor, col, tri)) ? Made(b.Type, pos, nor, col, tri, gamma) : null;
+            (bench ??= new Bench()).Clear(out var pos, out var nor, out var col, out var tri); return (Flutter.Is(b.Type) ? Flutter.Shape(b.Type, p, c, pos, nor, col, tri) : Plumage.Shape(p, c, pos, nor, col, tri)) ? Cast(b.Type, pos, nor, col, tri, gamma) : null;
         }
         // step U745: both wings of a butterfly, white with grey veins, as large as this triangle on either side
         public static Mesh Fly(double length, double before, double behind, bool gamma)
@@ -142,26 +147,29 @@ namespace TerraMir
         }
         // step U749 (Core/Vessels): the voyages' ship and the merchant's
         internal static Mesh Vessel(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Vessels.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null; }
-        internal static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
+        internal static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma) => Cast(type, pos, nor, col, tri, gamma).Build();
+        static Draft Cast(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {
             int n = pos.Count / 3; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); cs[k] = gamma ? q.gamma : q; }
             for (int t = 0; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]);   // the space is mirrored
-            var m = new Mesh { name = "Building " + type }; m.vertices = v; m.normals = nr; m.colors = cs; m.triangles = tri.ToArray(); m.RecalculateBounds(); return m;
+            return new Draft { Name = "Building " + type, V = v, N = nr, C = cs, T = tri.ToArray() };
         }
 
         // step U766 (Core/Fowl): a hen with eyes, wings and a tail of feathers on her body
-        static bool dressing;
-        static Mesh Dressed(BuildingMesh b, bool gamma)
+        static Draft Dressed(BuildingMesh b, bool gamma)
         {
             var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
-            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); bool coat = Coats.Is(b.Type); if (!coat && !Fowl.Fits(b.Type, p)) { dressing = true; try { return ToMesh(b, gamma); } finally { dressing = false; } }
+            var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); bool coat = Coats.Is(b.Type); if (!coat && !Fowl.Fits(b.Type, p)) { dressing = true; try { return Drafted(b, gamma); } finally { dressing = false; } }
             if (coat) { var tint = new float[b.Col.Length]; Coats.Dress(b.Type, p, b.Col, tint, rest, pos, nor, col, tri); b = new BuildingMesh { Type = b.Type, I = b.I, J = b.J, Ruin = b.Ruin, VisibleAtStart = b.VisibleAtStart, Matrix = b.Matrix, Pos = b.Pos, Col = tint }; } else Fowl.Dress(b.Type, p, rest, pos, nor, col, tri);   // step U768: Coats, the pattern of its fur
-            dressing = true; try { return Join(ToMesh(Part(b, rest, b.Type), gamma), Made(b.Type, pos, nor, col, tri, gamma), b.Type); } finally { dressing = false; }
+            dressing = true; try { return Drafted(Part(b, rest, b.Type), gamma).With(Cast(b.Type, pos, nor, col, tri, gamma), b.Type); } finally { dressing = false; }
         }
 
-        public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue)
+        public static Mesh ToMesh(BuildingMesh b, bool gamma, double most = double.MaxValue) => ((Living && most == double.MaxValue ? Forge.Take(b, gamma) : null) ?? Drafted(b, gamma, most)).Build();
+
+        internal static Draft Drafted(BuildingMesh b, bool gamma, double most = double.MaxValue)
         {
             if (Soft && Living && most == double.MaxValue && !dressing && !Herds.Is(b.Type) && (Fowl.Is(b.Type) || Coats.Is(b.Type))) return Dressed(b, gamma);
+            if (Soft && Living && most == double.MaxValue && (Herds.Is(b.Type) || Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Heaps.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) || Ornaments.Is(b.Type) || Trinkets.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) || Skiffs.Is(b.Type) ? Blossom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Draft wing) { wing.Learn(b); return wing; }   // steps U733, U734, U740, U745, U746 and U764
             int n = b.N;
             var v = new Vector3[n]; var nr = new Vector3[n]; var col = new Color[n]; var tri = new int[n - n % 3];
             for (int k = 0; k < n; k++)
@@ -179,14 +187,10 @@ namespace TerraMir
                 nr[t] = nr[t + 1] = nr[t + 2] = f;
             }
             bool decor = b.Type.StartsWith("dec") || b.Type.StartsWith("bare_");
-            if (Soft && Living && most == double.MaxValue && (Herds.Is(b.Type) || Leaflets.Is(b.Type) ? Bladed(b, gamma) : Plumage.Is(b.Type) ? Wing(b, gamma) : Plumage.Whole(b.Type) ? Whole(b, gamma) : Blades.Is(b.Type) || Crowns.Is(b.Type) || Dugouts.Is(b.Type) || Heaps.Is(b.Type) || Antlers.Is(b.Type) || Outcrops.Is(b.Type) || Fittings.Is(b.Type) || Ornaments.Is(b.Type) || Trinkets.Is(b.Type) ? Bladed(b, gamma) : Blooms.Is(b.Type) || Corals.Is(b.Type) || Fungi.Is(b.Type) || Skiffs.Is(b.Type) ? Bloom(b.Type, gamma) : Flutter.Is(b.Type) ? Wing(b, gamma) : null) is Mesh wing) { Gaits.Learn(wing, b); return wing; }   // steps U733, U734, U740, U745, U746 and U764
             if (Soft) Soften(v, nr, n - n % 3, decor ? Creases.ANGLE : Creases.LIVE, most);
-            unskinned = null; if (Soft && most == double.MaxValue && !decor) Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
-            var m = new Mesh { name = "Building " + b.Type };
-            if (v.Length > 65535) m.indexFormat = IndexFormat.UInt32;
-            m.vertices = v; m.normals = nr; m.colors = col; m.triangles = tri;
-            m.RecalculateBounds();
-            if (unskinned != null) { SkinWork.Add(m, unskinned, Rounding.Share(b.Type, Living), Skins.Of(b.Type)); unskinned = null; } if (Soft && Living && most == double.MaxValue) Gaits.Learn(m, b); return m;   // step U800
+            float[] unskinned = null; if (Soft && most == double.MaxValue && !decor) unskinned = Round(Rounding.Share(b.Type, Living), Living ? Skins.Of(b.Type) : 0, ref v, ref nr, ref col, ref tri);   // a decoration gets its boards first (DecorView)
+            var d = new Draft { Name = "Building " + b.Type, V = v, N = nr, C = col, T = tri }; if (unskinned != null) { d.Loose = unskinned; d.Share = Rounding.Share(b.Type, Living); d.Skin = Skins.Of(b.Type); }
+            if (Soft && Living && most == double.MaxValue) d.Learn(b); return d;   // step U800
         }
 
         // the geometry in its own coordinates (the boat moves, a restored place grows): z mirrored, as ToMesh does with world positions

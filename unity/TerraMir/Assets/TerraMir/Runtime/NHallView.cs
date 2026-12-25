@@ -1,4 +1,4 @@
-// Draws the people's hall's flag and accordion player (step U96) with Core/NHall, from meshes.json: the flag (NH_FLAG:
+// Draws the people's hall's flag and accordion player (step U96) with Core/NHall, from meshes.bytes: the flag (NH_FLAG:
 // three stripes, green, gold and green, each a strip of ten pieces) bent each frame as it hangs and ripples and turned
 // downwind, both faces lit; and the accordion player (GEO.acc72) on the bench by the porch, his bellows (accB72) opening
 // and closing between the two ends (accE72) while he plays, fading in at dusk and out at night's end. The hall's life
@@ -21,19 +21,19 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var smooth = Shader.Find("TerraMir/Smooth");
-            if (json == null || smooth == null) { Debug.LogError("TerraMir: meshes.json or the Smooth shader is missing"); enabled = false; return; }
+            if (models == null || smooth == null) { Debug.LogError("TerraMir: meshes.bytes or the Smooth shader is missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             MeshData fd = null;
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            foreach (var d in models.meshes)
             {
                 if (d.name == "nh_flag") fd = d;
                 else if (d.name == "acc_body") body = SiteView.Flat(d, gamma);
                 else if (d.name == "acc_bel") bel = SiteView.Flat(d, gamma);
                 else if (d.name == "acc_end") end = SiteView.Flat(d, gamma);
             }
-            if (fd == null || body == null || bel == null || end == null) { Debug.LogError("TerraMir: meshes.json has no people's hall meshes"); enabled = false; return; }
+            if (fd == null || body == null || bel == null || end == null) { Debug.LogError("TerraMir: meshes.bytes has no people's hall meshes"); enabled = false; return; }
             mat = new Material(smooth);   // matNoSnow, and the flag's Lambert with vertex colours
             // the flag: its own copy of the cloth for each face, so that both are lit
             n = fd.n - fd.n % 3;

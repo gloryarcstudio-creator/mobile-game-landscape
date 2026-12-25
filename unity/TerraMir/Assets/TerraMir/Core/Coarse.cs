@@ -34,7 +34,7 @@ namespace TerraMir.Core
             x0 -= cell * .37; y0 -= cell * .37; z0 -= cell * .37; var c = new Copy(); var cube = new Dictionary<long, int>(); var kind = new Dictionary<long, int>(); var of = new int[n]; var place = new int[n]; var sum = new List<double>(); var home = new List<int>(); var count = new List<int>();
             for (int k = 0; k < n; k++)
             {
-                long at = ((long)((pos[k * 3] - x0) / cell) << 40) | ((long)((pos[k * 3 + 1] - y0) / cell) << 20) | (long)((pos[k * 3 + 2] - z0) / cell);
+                long at = TerraMath.Apart(((long)((pos[k * 3] - x0) / cell) << 40) | ((long)((pos[k * 3 + 1] - y0) / cell) << 20) | (long)((pos[k * 3 + 2] - z0) / cell));
                 if (!cube.TryGetValue(at, out int q)) { cube[at] = q = sum.Count / 4; for (int i = 0; i < 4; i++) sum.Add(0); } sum[q * 4] += pos[k * 3]; sum[q * 4 + 1] += pos[k * 3 + 1]; sum[q * 4 + 2] += pos[k * 3 + 2]; sum[q * 4 + 3]++; place[k] = q;
                 long own = q; own = own * 6 + (nor != null ? Side(nor, k) : 0); own = own * 125 + (col != null ? Paint(col, k) : 0); own = own * MARKS + (stuff != null ? stuff[k] & (MARKS - 1) : 0);
                 if (!kind.TryGetValue(own, out int g)) { kind[own] = g = c.From.Count; c.From.Add(k); home.Add(q); count.Add(0); for (int i = 0; i < 3; i++) c.Nor.Add(0); for (int i = 0; i < 4; i++) c.Col.Add(0); }

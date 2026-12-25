@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -10,13 +9,10 @@ namespace TerraMir.Tests
     // Step U756: conifers with boughs in layers (Core/Firs)
     public class FirsTests
     {
-        [Serializable] public class M { public string name; public int n; public float[] pos; public int[] idx; }
-        [Serializable] public class S { public M[] meshes; }
-
         [Test]
         public void TheyAreAsLargeAsTheExportedOnesAndNoHeavier()
         {
-            var all = JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/groves454").text).meshes;
+            var all = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes;
             foreach (string kind in new[] { "fir", "rock", "snow" })
                 foreach (bool far in new[] { false, true })
                 {

@@ -1,4 +1,4 @@
-// Draws the stable's paddock horse (step U94) with Core/Stable, from meshes.json: the body and the head of the bay horse
+// Draws the stable's paddock horse (step U94) with Core/Stable, from meshes.bytes: the body and the head of the bay horse
 // (hrsB and hrsH in the colour 0xb07040, stb_hb0 and stb_hh0), its head turning down to graze and up to look about
 // (kid68 at HRS_PV), its soft shadow (blob70), and while it rolls the puffs of dust (hrlPf: an icosahedron, 0xd6c7a6 at
 // 45 %). Step U95: the cart (GEO.crt70, its two wheels turning as it rolls, logs and stone or hay on it) with the dark
@@ -19,12 +19,12 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var smooth = Shader.Find("TerraMir/Smooth");
             var blobShader = Shader.Find("TerraMir/Blob");
-            if (json == null || smooth == null || blobShader == null) { Debug.LogError("TerraMir: meshes.json or the Smooth/Blob shaders are missing"); enabled = false; return; }
+            if (models == null || smooth == null || blobShader == null) { Debug.LogError("TerraMir: meshes.bytes or the Smooth/Blob shaders are missing"); enabled = false; return; }
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-            foreach (var d in JsonUtility.FromJson<MeshSet>(json.text).meshes)
+            foreach (var d in models.meshes)
             {
                 if (d.name == "stb_hb0") body = SiteView.Flat(d, gamma);
                 else if (d.name == "stb_hh0") head = SiteView.Flat(d, gamma);
@@ -38,7 +38,7 @@ namespace TerraMir
                 else if (d.name == "crt_hay") hay = SiteView.Flat(d, gamma);
             }
             if (body == null || head == null || blob == null || puff == null || body1 == null || head1 == null || cart == null || wheel == null || load == null || hay == null)
-            { Debug.LogError("TerraMir: meshes.json has no stable horse or cart meshes"); enabled = false; return; }
+            { Debug.LogError("TerraMir: meshes.bytes has no stable horse or cart meshes"); enabled = false; return; }
             smoothMat = new Material(smooth);   // matNoSnow: vertex colours, flat
             blobMat = new Material(blobShader);
             var b = Lin(0x10201c); b.a = .2f; blobMat.SetVector("_Color", b);

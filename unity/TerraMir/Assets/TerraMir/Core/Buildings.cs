@@ -61,8 +61,8 @@ namespace TerraMir.Core
 
         static float[] Floats(BinaryReader r, int n)
         {
-            var a = new float[n];
-            for (int k = 0; k < n; k++) a[k] = r.ReadSingle();
+            var a = new float[n]; var raw = r.ReadBytes(n * 4); if (raw.Length != n * 4) throw new EndOfStreamException();
+            if (BitConverter.IsLittleEndian) Buffer.BlockCopy(raw, 0, a, 0, raw.Length); else for (int k = 0; k < n; k++) a[k] = BitConverter.ToSingle(new[] { raw[k * 4 + 3], raw[k * 4 + 2], raw[k * 4 + 1], raw[k * 4] }, 0);
             return a;
         }
     }

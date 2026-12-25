@@ -10,8 +10,6 @@ namespace TerraMir.Tests
     // Step U774: lavender, sage, bougainvillea and hibiscus as plants, and the outline of a bird as its shadow
     public class ShrubsTests
     {
-        [Serializable] public class M { public string name; public int n; public float[] pos; }
-
         static (List<double> p, List<double> n, List<double> c, List<int> t) Made(string kind) { var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Shrubs.Make(kind, p, n, c, t), kind); return (p, n, c, t); }
 
         [TestCase("lavender", .39, .57, 1500)]

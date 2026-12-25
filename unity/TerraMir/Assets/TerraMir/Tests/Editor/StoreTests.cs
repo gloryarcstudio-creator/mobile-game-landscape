@@ -91,7 +91,7 @@ namespace TerraMir.Tests
             s.Lvl = 2;
             Assert.AreEqual("Все склады вместе вмещают 100 каждого ресурса", sites.Info(s));
             Assert.AreEqual("bld_store2", Construction.MeshName("store", 15, 13, 2));
-            var set = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text);
+            var set = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes);
             Assert.AreEqual(180, set.meshes.First(m => m.name == "bld_store").n);
             Assert.AreEqual(432, set.meshes.First(m => m.name == "bld_store2").n);
         }

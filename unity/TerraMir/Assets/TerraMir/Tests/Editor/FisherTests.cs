@@ -89,7 +89,7 @@ namespace TerraMir.Tests
             b.Lvl = 2;
             Assert.AreEqual(3, Construction.MaxW(b));
             Assert.AreEqual("bld_fisher2", Construction.MeshName("fisher", 12, 16, 2));
-            var set = JsonUtility.FromJson<MeshSet>(Resources.Load<TextAsset>("TerraMir/meshes").text);
+            var set = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes);
             Assert.AreEqual(360, set.meshes.First(m => m.name == "bld_fisher").n);
             Assert.AreEqual(612, set.meshes.First(m => m.name == "bld_fisher2").n);
         }

@@ -10,12 +10,10 @@ namespace TerraMir.Tests
     // Step U794: the hay, the casks, the fire and the flag of the fort
     public class GarrisonTests
     {
-        [Serializable] public class One { public string name; public float[] pos, col; }
-        [Serializable] public class S { public One[] meshes; }
         static (List<int> rest, Sculpt made, float[] p, float[] c) Fort(string type = "fort")
         {
             var mesh = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes).FirstOrDefault(m => m.Type == type); float[] p, c;
-            if (mesh != null) { p = mesh.Pos; c = mesh.Col; } else { var m = JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes.First(q => q.name == type); p = m.pos; c = m.col; }
+            if (mesh != null) { p = mesh.Pos; c = mesh.Col; } else { var m = MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes.First(q => q.name == type); p = m.pos; c = m.col; }
             var rest = new List<int>(); var made = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>()); Assert.IsTrue(Fittings.Strip(type, p, c, rest, made.Pos, made.Nor, made.Col, made.Tri)); return (rest, made, p, c);
         }
         static IEnumerable<int> Near(Sculpt m, double x, double z, double r) => Enumerable.Range(0, m.Count).Where(k => Math.Abs(m.Pos[k * 3] - x) < r && Math.Abs(m.Pos[k * 3 + 2] - z) < r);

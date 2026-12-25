@@ -3,7 +3,7 @@
 //   the island/east/far-shore masks behind hidden(), the cloud puffs (buildClouds) and land centres, and reference values the Unity tests compare against:
 //   ground heights (the prototype's own sampleY), ground colours (tCol), hidden(c), nearCoast73(c) and the earthCost73 table.
 //   Also the objects (obj: trees, boulders, bushes...), paths (pathM) and buried caches (secret), as cell, value pairs.
-//   Next to it: meshes.json (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
+//   Next to it: meshes.bytes (tree, bush and boulder meshes with their first instance matrices), Textures/twig.png, leaf.png,
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
 //   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings), umbmesh.bytes (the umbrella in its seven colours), barrelmesh.bytes (the watering can), creammesh.bytes (the ice-cream cart's umbrella, cone and scoops), netmesh.bytes (the butterfly net, the jump rope, the hoop and its stick, the spinning top, the paper plane, the ball), shipmesh.bytes (the shipyard's ship, the trade ship and the marker over it).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
@@ -306,8 +306,8 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
     camX: w.cam.tx, camZ: w.cam.tz, camYaw: w.cam.yaw, camPitch: w.cam.pitch, camDist: w.cam.dist };
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(data));
-  // meshes.json: { meshes: [ { name, n, pos, nor, col, twig, idx, count, first } ] }; textures: twig (sprig cards) and leaf (leaf surface)
-  fs.writeFileSync(path.join(path.dirname(out), 'meshes.json'), JSON.stringify({ version: w.version, meshes }));
+  // meshes.bytes (tools/models.js): { meshes: [ { name, n, pos, nor, col, twig, idx, count, first } ] }; textures: twig (sprig cards) and leaf (leaf surface)
+  fs.writeFileSync(path.join(path.dirname(out), 'meshes.bytes'), require('./models.js').pack({ version: w.version, meshes }));
   const texDir = path.join(path.dirname(out), 'Textures');
   fs.mkdirSync(texDir, { recursive: true });
   for (const k of ['twig', 'leaf', 'hop']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));

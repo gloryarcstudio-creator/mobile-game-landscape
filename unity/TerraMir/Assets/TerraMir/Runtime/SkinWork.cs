@@ -24,7 +24,7 @@ namespace TerraMir
             var w = new Work { M = m, C = c, Share = share, Skin = skin }; lock (todo) { open[m] = w; todo.Enqueue(w); if (busy) return; busy = true; } Task.Run(Run);
         }
         // fins or wings that were joined to the model m
-        public static void Also(Mesh m, Mesh part) { lock (todo) if (open.TryGetValue(m, out var w)) w.More.Add((part.vertices, part.normals, part.colors, part.triangles)); }
+        public static void Also(Mesh m, (Vector3[], Vector3[], Color[], int[]) part) { lock (todo) if (open.TryGetValue(m, out var w)) w.More.Add(part); }
 
         static void Run()
         {

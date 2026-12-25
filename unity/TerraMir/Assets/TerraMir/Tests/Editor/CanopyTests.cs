@@ -11,7 +11,6 @@ namespace TerraMir.Tests
     public class CanopyTests
     {
         LandShape land; int tree;
-        [Serializable] class S { public MeshData[] meshes = null; }
 
         [SetUp]
         public void SetUp()
@@ -59,7 +58,7 @@ namespace TerraMir.Tests
         [Test]
         public void GlorysTreesAreHigherThanThePages()
         {
-            land.Canopy = new Canopy(land); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/groves454").text).meshes) if (new[] { "meadow", "birch", "jungle", "blossom" }.Contains(m.name)) land.Canopy.Add(m.name, m.pos, m.idx);
+            land.Canopy = new Canopy(land); foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/groves454").bytes).meshes) if (new[] { "meadow", "birch", "jungle", "blossom" }.Contains(m.name)) land.Canopy.Add(m.name, m.pos, m.idx);
             Assert.IsTrue(land.Canopy.Knows("birch")); foreach (int c in Enumerable.Range(0, land.N).Where(q => land.Obj[q] == Flora.T_TREE).Take(400))
             {
                 string kind = Flora.TreeZone(c, land.W, land.ArtRevision); double sc = Size(land, c), y = (land.Treetop(c, sc) - Flora.Place(land, c, 1).Y) / sc; if (land.Canopy.Knows(kind)) Assert.That(y, Is.InRange(1.45, 2.1), kind); Assert.AreEqual(kind == "fir" || kind == "rock" || kind == "snow", land.Needles(c));

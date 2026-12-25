@@ -1,5 +1,5 @@
 // Draws and moves the residents (step U9). The figures are the prototype's own (a capsule body, a round
-// head, a soft shadow disc, the pack on the back while carrying), exported into meshes.json; the walking and
+// head, a soft shadow disc, the pack on the back while carrying), exported into meshes.bytes; the walking and
 // working rules live in TerraMir.Core.Folk. Step U10 adds the pack and the yellow marks over cells to clear.
 // Step U17 adds the housewarming confetti: 56 small coloured paper quads burst over the new house when the first
 // guest comes, flutter down and lie on the ground until they fade (hwArrive, updateHouse89; cfM, CF_N).
@@ -44,11 +44,11 @@ namespace TerraMir
 
         void Start()
         {
-            var json = Resources.Load<TextAsset>("TerraMir/meshes");
+            var models = Models.All();
             var tinted = Shader.Find("TerraMir/Tinted");
             var blobShader = Shader.Find("TerraMir/Blob");
-            if (json == null || tinted == null || blobShader == null) { Debug.LogError("TerraMir: meshes.json or the Tinted/Blob shaders are missing"); enabled = false; return; }
-            var set = JsonUtility.FromJson<MeshSet>(json.text);
+            if (models == null || tinted == null || blobShader == null) { Debug.LogError("TerraMir: meshes.bytes or the Tinted/Blob shaders are missing"); enabled = false; return; }
+            var set = models;
             foreach (var d in set.meshes)
             {
                 if (d.name == "folkBody") body = FloraView.ToMesh(d, false);
@@ -58,7 +58,7 @@ namespace TerraMir
                 else if (d.name == "mark") mark = FloraView.ToMesh(d, false);
             }
             var unlit = Shader.Find("TerraMir/Unlit");
-            if (body == null || head == null || blob == null || pack == null || mark == null || unlit == null) { Debug.LogError("TerraMir: meshes.json has no resident meshes, or TerraMir/Unlit is missing"); enabled = false; return; }
+            if (body == null || head == null || blob == null || pack == null || mark == null || unlit == null) { Debug.LogError("TerraMir: meshes.bytes has no resident meshes, or TerraMir/Unlit is missing"); enabled = false; return; }
             bodyMat = new Material(tinted) { enableInstancing = true };
             headMat = new Material(tinted) { enableInstancing = true };
             headMat.SetVector(ColorId, Lin(0xf0c9a0));   // SetVector: the value is already linear, SetColor would convert it again

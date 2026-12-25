@@ -216,7 +216,7 @@ namespace TerraMir.Core
             var mid = new Dictionary<long, int>(); var g = new double[3]; int n = tri.Count; var m = new int[3]; var made = new List<int>(n * 2);
             int Half(int a, int b)
             {
-                if (a > b) (a, b) = (b, a); long key = (long)a << 32 | (uint)b; if (mid.TryGetValue(key, out int o)) return o; o = -1; var q = solid[part[a]]; double x = ((double)c[a * s] + c[b * s]) * .5, y = ((double)c[a * s + 1] + c[b * s + 1]) * .5, z = ((double)c[a * s + 2] + c[b * s + 2]) * .5, dx = c[a * s] - c[b * s], dy = c[a * s + 1] - c[b * s + 1], dz = c[a * s + 2] - c[b * s + 2], l = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (a > b) (a, b) = (b, a); long key = TerraMath.Apart((long)a << 32 | (uint)b); if (mid.TryGetValue(key, out int o)) return o; o = -1; var q = solid[part[a]]; double x = ((double)c[a * s] + c[b * s]) * .5, y = ((double)c[a * s + 1] + c[b * s + 1]) * .5, z = ((double)c[a * s + 2] + c[b * s + 2]) * .5, dx = c[a * s] - c[b * s], dy = c[a * s + 1] - c[b * s + 1], dz = c[a * s + 2] - c[b * s + 2], l = Math.Sqrt(dx * dx + dy * dy + dz * dz);
                 foreach (var (w, k) in q.Next) if (l > k && l > least) { double d = w.Far(x, y, z, g); if (d < k && d > -.5 * k - .25 * l) { o = c.Count / s; break; } }
                 if (o >= 0)
                 {

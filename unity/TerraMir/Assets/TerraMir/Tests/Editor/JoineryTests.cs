@@ -10,14 +10,11 @@ namespace TerraMir.Tests
     // Step U775: the doors and windows of the plain buildings
     public class JoineryTests
     {
-        [Serializable] public class M { public string name; public int n; public float[] pos, col; }
-        [Serializable] public class S { public M[] meshes; }
-
         static Dictionary<string, (float[] p, float[] c)> all;
         static Dictionary<string, (float[] p, float[] c)> All()
         {
             if (all != null) return all; all = new Dictionary<string, (float[], float[])>();
-            foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) if (m.name.StartsWith("bld_") && m.col != null && m.col.Length == m.pos.Length) all[m.name] = (m.pos, m.col);
+            foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes) if (m.name.StartsWith("bld_") && m.col != null && m.col.Length == m.pos.Length) all[m.name] = (m.pos, m.col);
             foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); return all;
         }
 

@@ -10,12 +10,10 @@ namespace TerraMir.Tests
     // Step U786: the round walls of towers
     public class MasonryTests
     {
-        [Serializable] public class M { public string name; public float[] pos, col; }
-        [Serializable] public class S { public M[] meshes; }
         static Dictionary<string, (float[] p, float[] c)> all;
         static (float[] p, float[] c) Of(string type)
         {
-            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); }
+            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes) all[m.name] = (m.pos, m.col); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = (b.Pos, b.Col); }
             var (p, c) = all[type]; return (p, c.Select(v => (float)(v <= .0031308 ? v * 12.92 : 1.055 * Math.Pow(v, 1 / 2.4) - .055)).ToArray());
         }
 

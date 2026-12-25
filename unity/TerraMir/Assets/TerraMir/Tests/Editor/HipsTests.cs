@@ -10,12 +10,10 @@ namespace TerraMir.Tests
     // Step U785: hipped roofs whose base was a rhombus
     public class HipsTests
     {
-        [Serializable] public class M { public string name; public float[] pos; }
-        [Serializable] public class S { public M[] meshes; }
         static Dictionary<string, float[]> all;
         static Dictionary<string, float[]> All()
         {
-            if (all != null) return all; all = new Dictionary<string, float[]>(); foreach (var m in JsonUtility.FromJson<S>(Resources.Load<TextAsset>("TerraMir/meshes").text).meshes) all[m.name] = m.pos; foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = b.Pos;
+            if (all != null) return all; all = new Dictionary<string, float[]>(); foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes) all[m.name] = m.pos; foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/restored").bytes)) all[b.Type] = b.Pos;
             foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/decormesh").bytes)) all[b.Type] = b.Pos; return all;
         }
 

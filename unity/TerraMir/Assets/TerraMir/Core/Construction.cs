@@ -1314,7 +1314,7 @@ namespace TerraMir.Core
             return d.Ok;   // the pier: B.pier.ok
         }
 
-        // geoFor(b), as a name in meshes.json: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded
+        // geoFor(b), as a name in meshes.bytes: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded
         // workplace (step U16)
         public static string MeshName(string t, int i, int j, int lvl = 1, string style = null)
         {
@@ -1328,7 +1328,7 @@ namespace TerraMir.Core
             return t == "house" ? HouseMesh(style, lvl, HouseVariant(i, j)) : "bld_" + t + (lvl >= 2 ? "2" : "");
         }
 
-        // the cottage as before (meshes.json), the other styles from housemesh.bytes (step U100)
+        // the cottage as before (meshes.bytes), the other styles from housemesh.bytes (step U100)
         public static string HouseMesh(string style, int lvl, int v) =>
             style == null || style == "cottage" ? "bld_house" + (lvl >= 2 ? "2" : "") + "_v" + v : "bld_house_" + style + (lvl >= 2 ? 2 : 1) + "_v" + v;
 
