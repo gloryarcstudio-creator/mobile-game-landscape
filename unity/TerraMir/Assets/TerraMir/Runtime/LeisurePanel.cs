@@ -19,18 +19,19 @@ namespace TerraMir
                 venueNote = new GUIStyle(venueName) { font = null, fontStyle = FontStyle.Normal }; venueCost = new GUIStyle(btn) { fontSize = Mathf.RoundToInt(13 * u) }; venueCost.padding = new RectOffset(2, 2, venueCost.padding.top, venueCost.padding.bottom);
             }
             var town = View.Sites; var campaign = town.Campaign; long now = town.NowSeconds(); int ready = campaign.Ready(now), coins = campaign.Waiting(now), free = campaign.Slots - campaign.Used;
-            line("Места досуга: " + campaign.Used + " из " + campaign.Slots, true);
-            line("Касса копит три праздника, даже когда игра закрыта.", false);
+            // step U879: before the first house «0 из 0» and an empty sheet said nothing: what will stand here is shown at once
+            bool any = campaign.Slots > 0; line(any ? "Места досуга: " + campaign.Used + " из " + campaign.Slots : "Что здесь появится", true);
+            line(any ? "Касса копит три праздника, даже когда игра закрыта." : "Здесь отдыхают и платят монетами. Начните с первого дома.", false);
             if (ready >= 2 && action("Забрать всё · " + coins + " " + IslandCampaign.CoinWord(coins) + " из " + ready + " касс", true)) { int got = campaign.CollectAll(); View.SaveNow(); Toast("Выручка собрана: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); }   // step U465
             if (coins > 0 && action("Забрать ×2 за рекламу · +" + 2 * coins + " · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.AdsLeft > 0)) { int got = campaign.CollectAllDoubled(); if (got > 0) { View.SaveNow(); Toast("Выручка удвоена: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); } }
             GUILayout.Space(8 * u);
             var built = town.List.FindAll(b => IslandCampaign.Venue(b.T) != null && !b.Ruin); Cards(built.Count, wide, u, (k, r) => VenueCard(built[k], r, u, now));
-            if (free > 0)
+            if (free > 0 || !any)
             {
-                line(built.Count > 0 ? "Можно построить ещё: " + free : "Что построить", true); GUILayout.Space(4 * u);
+                if (any) line(built.Count > 0 ? "Можно построить ещё: " + free : "Что построить", true); GUILayout.Space(4 * u);
                 Cards(IslandCampaign.Venues.Length, wide, u, (k, r) => OfferCard(IslandCampaign.Venues[k], r, u));
             }
-            else if (campaign.Stage < 4) line(campaign.Stage == 0 ? "Первые места досуга откроются, когда будет готов первый дом." : "На следующем этапе откроются ещё два места.", false);
+            else if (campaign.Stage < 4) line("На следующем этапе откроются ещё два места.", false);
         }
 
         // so many cards in rows as wide as the sheet
@@ -47,7 +48,7 @@ namespace TerraMir
         bool CardTop(string kind, string name, Rect r, float u, bool faint)
         {
             GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (faint) GUI.color = Pale(.45f);
-            var pic = sites != null ? sites.Preview(kind) : null; if (pic != null) GUI.DrawTexture(new Rect(r.center.x - 34 * u, r.y + 2 * u, 68 * u, 68 * u), pic);
+            var pic = sites != null ? sites.Preview(kind) : null; if (pic != null) GUI.DrawTexture(new Rect(r.center.x - 41 * u, r.y - 5 * u, 82 * u, 82 * u), pic);       // the picture has air around the model
             GUI.Label(new Rect(r.x, r.y + 68 * u, r.width, 20 * u), name, venueName); GUI.color = was;
             return GUI.Button(new Rect(r.x, r.y, r.width, 88 * u), GUIContent.none, GUIStyle.none);
         }

@@ -40,6 +40,11 @@ namespace TerraMir
             float far=(float)ShadowReach.For(dist, pitch, angle, aspect, most); if(far==reach) return; reach=far; QualitySettings.shadowDistance=far;
         }
 
+        // step U879: how often the picture is drawn: half as often while nobody touches the game (Core/Idle, PaceView), except when the player chose the high quality
+        public static bool Saving => Level==ECONOMY || (Auto && SystemInfo.batteryStatus==BatteryStatus.Discharging && SystemInfo.batteryLevel is >= 0 and < .2f);
+        static bool resting; public static void Rest(bool rests) { resting=rests; Beat(); }
+        static void Beat() => Application.targetFrameRate=Eased(Easing.Calm)||(resting&&!High)?30:60;
+
         public static void Apply()
         {
             bool high=High, low=Eased(Easing.Shadows);
@@ -48,7 +53,7 @@ namespace TerraMir
             QualitySettings.shadows=ShadowQuality.All; most=high?150:low?45:110; reach=0; QualitySettings.shadowDistance=Mathf.Min(most,90);
             QualitySettings.shadowCascades=high?2:0; QualitySettings.shadowCascade2Split=.55f;      // the camera looks down: nothing stands in the nearest third
             QualitySettings.shadowResolution=high?ShadowResolution.High:low?ShadowResolution.Low:ShadowResolution.Medium;
-            Application.targetFrameRate=Eased(Easing.Calm)?30:60;
+            Beat();
             Size(Auto?(float)Keeper.Scale:1);
             Changed?.Invoke(high);
         }

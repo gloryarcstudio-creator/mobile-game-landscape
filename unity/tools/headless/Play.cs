@@ -178,7 +178,7 @@ static class Play
         if (every > 0) Console.WriteLine("moved: " + moved + ", begun: " + begun + ", called off: " + off);
         if (Opt(a, "heap", "") is string hp && hp != "") Heap.Tell((int)Num(hp));      // step U864
         if (Opt(a, "used", "") != "") Used();      // used=1 (step U876): how many of the models have been drawn at all
-        Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
+        Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count); Console.WriteLine($"thirty pictures a second for {slowly:0} s of {Time.unscaledTime:0}");
     }
     // tidings=1: of every message whether the game knew what it is about, found it, and how far that is from the middle of the picture
     static readonly Dictionary<string, (string how, string where)> tidings = new Dictionary<string, (string, string)>();
@@ -370,8 +370,10 @@ static class Play
             f.SitY = 0; if (f.RestC >= 0) v.Folk.EndRest(f); f.Wd = k % 8 == 1; if (k >= 16) { f.X += Math.Sin(f.Rot) * (Time.time * .8 % 1 - .5); f.Z += Math.Cos(f.Rot) * (Time.time * .8 % 1 - .5); }
         }
     }
+    static double slowly;                                                       // seconds nobody touched the game and the view stood (step U879)
     static double Step(float dt)
     {
+        if (Application.targetFrameRate == 30) slowly += dt;
         if (poke && Time.frameCount % 20 == 7) Poke(); if (photos != "" && Time.time > after) Rec.Keep = true; double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint);
         if (photos != "" && AlbumView.Now is { Taking: >= 0 } al && al.Lens.enabled && Time.time > after && most-- > 0) { var b = UnityEngine.Object.FindFirstObjectByType<LandView>().Notebook; Console.WriteLine($"photo {b.List[al.Taking].k} {b.List[al.Taking].n}: {b.ShotS:0.00} large, {al.Lens.fieldOfView:0} degrees, from {(al.Lens.transform.position - LandView.ToWorld(b.ShotX, b.ShotY, b.ShotZ)).magnitude:0.0}"); Shot.Write(System.IO.Path.Combine(photos, b.List[al.Taking].k), al.Lens); }
         return ms;

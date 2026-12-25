@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(879, "@eye", "Бережёт батарею", "Просто смотрите на долину? Через 15 секунд картинка рисуется реже, и телефон меньше греется."),
             New(878, "@paw", "Перья на крыльях", "У чаек, ворон, уток и ещё полусотни птиц крылья теперь из отдельных перьев. Летите рядом и посмотрите.", Go.Beast, "Найти"),
             New(877, "@paw", "Рядом с животными", "Идите за оленем, летите за чайкой, плывите за утятами. Коснитесь зверя и нажмите кнопку на карточке."),
             New(876, "@clock", "Быстрее и легче", "Зверя или вещь игра готовит, когда вы видите их впервые. Поэтому запуск короче, а памяти нужно меньше."),
