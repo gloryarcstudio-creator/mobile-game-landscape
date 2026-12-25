@@ -1383,7 +1383,8 @@ namespace TerraMir
             BrookBear = new BrookBear(Land, Lands, Brook, Trout) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX,
                 CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, ChronOnce = Folk.ChronOnce };   // step U434
             SeaOtters = new SeaOtters(Land, Lands, Sites) { Eve = () => EveningView.Eve, StormK = () => Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
-                CamDist = () => Tables.CamDist, WaterY = () => Waterwheel.WaterY(Time.time), Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce };   // step U435
+                CamDist = () => Tables.CamDist, WaterY = () => Waterwheel.WaterY(Time.time), Project = OnScreen, Ripple = FishJumps.Ripple, ChronOnce = Folk.ChronOnce,
+                Taken = (x, z) => LogTurtles.LogShown && System.Math.Abs(x - LogTurtles.Px) < 3 && System.Math.Abs(z - LogTurtles.Pz) < 3 };   // step U435; U824: not across the turtles' log
             Mouflons = new Mouflons(Land, Lands) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U436
             Peregrines = new Peregrines(Land, Lands, Sites) { Eve = () => EveningView.Eve, WetK = () => Weather.IsRain || Weather.Cur == "storm" ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, CamYaw = () => Tables.CamYaw, CamPitch = () => Tables.CamPitch, WaterY = () => Waterwheel.WaterY(Time.time), ChronOnce = Folk.ChronOnce };   // step U437

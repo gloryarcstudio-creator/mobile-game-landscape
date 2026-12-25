@@ -1,6 +1,7 @@
 // Step U773: the bottom of the sea beyond the map. The drawn ground ended with the map's last cell: where an island lies near it, its shallows stopped at a ragged line, and beyond it there was nothing
 // to be seen through the clear water. Here the ground goes on: from the height it has at the edge it sinks within REACH cells to the floor of the open sea, a bank that would stand out of the water
-// sinks sooner. The rim follows the vertices of the edge exactly (LandSurface.S a cell) and goes over to one vertex a cell. SeaFloor's picture of the depth is made of the same heights.
+// sinks sooner. Step U824: a shelf that lay shallow at the map's edge went on for all of those cells as a wide murky band; it sinks within half of them now. And the made bottom ended eight cells out, where a slanting
+// look through the water still reached it: its end was a straight line in the sea. A flat skirt goes on to END. The rim follows the vertices of the edge exactly (LandSurface.S a cell) and goes over to one vertex a cell. SeaFloor's picture of the depth is made of the same heights.
 using System;
 using System.Collections.Generic;
 
@@ -8,8 +9,8 @@ namespace TerraMir.Core
 {
     public sealed class SeaRim
     {
-        public const double REACH = 8, FLOOR = LandShape.WATER - 4.8; public const int LENGTH = 32;
-        static readonly double[] ROWS = { 0, .5, 1, 2, 3.5, 5, 6.5, REACH };
+        public const double REACH = 8, FLOOR = LandShape.WATER - 4.8; public const double END = 22; public const int LENGTH = 32;
+        static readonly double[] ROWS = { 0, .5, 1, 1.75, 2.5, 3.25, 4.25, 5.5, 6.75, REACH, END };
         // one piece of it: positions and normals in the ground's own axes (three numbers each), three corners a triangle, counter-clockwise from above; Side: 0 left, 1 right, 2 top, 3 bottom, 4 a corner
         public sealed class Piece { public int Side; public readonly List<double> Pos = new List<double>(), Nor = new List<double>(); public readonly List<int> Tri = new List<int>(); internal readonly List<double> At = new List<double>(); }
         public readonly List<Piece> Pieces = new List<Piece>();
@@ -28,7 +29,7 @@ namespace TerraMir.Core
         {
             double ex = Math.Max(0, Math.Min(g.Land.W, x)), ez = Math.Max(0, Math.Min(g.Land.H, z)), u = Math.Min(g.NX - 1.001, ex * LandSurface.S), v = Math.Min(g.NZ - 1.001, ez * LandSurface.S); int a = (int)u, b = (int)v, k = b * g.NX + a; double s = u - a, t = v - b; var y = g.Hgt;
             double edge = (y[k] * (1 - s) + y[k + 1] * s) * (1 - t) + (y[k + g.NX] * (1 - s) + y[k + g.NX + 1] * s) * t, away = Math.Sqrt((x - ex) * (x - ex) + (z - ez) * (z - ez)); if (away <= 0) return edge;
-            return edge + (Math.Min(edge, FLOOR) - edge) * TerraMath.SStep(0, REACH - 5 * TerraMath.SStep(LandShape.WATER - .7, LandShape.WATER + .3, edge), away);
+            return edge + (Math.Min(edge, FLOOR) - edge) * TerraMath.SStep(0, REACH - 3.8 * TerraMath.SStep(LandShape.WATER - 2.6, LandShape.WATER - 1, edge) - 1.2 * TerraMath.SStep(LandShape.WATER - .7, LandShape.WATER + .3, edge), away);
         }
 
         // the ground has changed: the heights anew. True: the piece has another shape than before

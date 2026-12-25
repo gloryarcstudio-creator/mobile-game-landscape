@@ -604,6 +604,14 @@ namespace TerraMir.Tests
 
         // the spots from other views, the shore, a siting and the places in the raft; a siting from inland, on a closed land, from
         // land 6 alone (the Far land's sea under the fog: none), and the rules
+        // step U824: not where something else floats already, the turtles' log
+        [Test]
+        public void TheyDoNotLieAcrossTheTurtlesLog()
+        {
+            camX = 20; camZ = 92; double[] was = ko.Spot(); Assert.IsNotNull(was); int n = 0; ko.Taken = (x, z) => System.Math.Abs(x - was[0]) < 3 && System.Math.Abs(z - was[1]) < 3;
+            for (int k = 0; k < 12; k++) { var p = ko.Spot(); if (p == null) continue; n++; Assert.IsFalse(ko.Taken(p[0], p[1])); } Assert.Greater(n, 5, "there is room elsewhere");
+        }
+
         [Test]
         public void TheSpotTheShoreTheRaftAndTheRules()
         {

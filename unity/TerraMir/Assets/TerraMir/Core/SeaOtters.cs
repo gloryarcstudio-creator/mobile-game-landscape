@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public Func<double> Rand;                   // Math.random
         public Func<double> Eve = () => 0, StormK = () => 0;   // eve; weather.k while it storms, else 0
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
+        public Func<double, double, bool> Taken = (x, z) => false;   // step U824: something else floats at this place already
         public Func<double> WaterY = () => LandShape.WATER;   // water.position.y
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public Action<double, double> Ripple;       // ripple(x, z)
@@ -87,7 +88,7 @@ namespace TerraMir.Core
             {
                 double a = Rand() * 6.283, d = Rand() * 9, x = camX + Math.Sin(a) * d, z = camZ + Math.Cos(a) * d;
                 if (!Orcas.Wet(land, lands, sites, x, z) || !sites.OpenWater(Guide.CellAt(land, x, z))) continue;
-                if (Shore(x, z) == 0) continue;
+                if (Shore(x, z) == 0 || Taken(x, z)) continue;
                 var v = Project(x, WaterY(), z);
                 if (v[2] < 1 && Math.Abs(v[0]) < .6 && Math.Abs(v[1]) < .5) return new[] { x, z };
                 if (fb == null) fb = new[] { x, z };

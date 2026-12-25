@@ -14,6 +14,11 @@ namespace TerraMir.Tests
         [TestCase("or_hand", 400)] [TestCase("or_tel", 1600)] [TestCase("plt_man", 7500)] [TestCase("plt_pole", 900)] [TestCase("plt_raft", 3700)] [TestCase("rgt_rower", 7000)] [TestCase("rs_ri_rider", 10000)] [TestCase("rs_bh_horse", 9000)]
         [TestCase("rs_pg_horse", 5200)] [TestCase("rs_bh_leg", 900)] [TestCase("bzr_pies", 12700)] [TestCase("bzr_toys", 11000)] [TestCase("bzr_honey", 12500)] [TestCase("bl_balloon", 18500)] [TestCase("lv_can", 1800)] [TestCase("grb_stump", 3700)]
         [TestCase("grb_rack", 900)] [TestCase("grb_mush", 500)] [TestCase("rs_kup_head", 3600)] [TestCase("gmk_cloth", 3600)]
+        // step U824 (Core/Haunts): where the animals live and sit, and what grows by the water
+        [TestCase("lily", 1700)] [TestCase("jcn_pad", 600)] [TestCase("jcn_flower", 700)] [TestCase("lotus_pad", 800)] [TestCase("lotus_cup", 1000)] [TestCase("lotus_petal", 300)] [TestCase("lotus_pod", 1550)] [TestCase("reed", 800)] [TestCase("thistle", 700)]
+        [TestCase("thistle_head", 1000)] [TestCase("kingfisher_twig", 500)] [TestCase("lgk_twig", 300)] [TestCase("sov_branch", 400)] [TestCase("slv_branch", 700)] [TestCase("beaver_branch", 700)] [TestCase("turtle_log", 2400)] [TestCase("brd_stump", 1800)] [TestCase("hpy_nest", 1700)]
+        [TestCase("gr_nest", 900)] [TestCase("ftn_nest", 1000)] [TestCase("cmp_nest", 900)] [TestCase("hmk_nest", 2100)] [TestCase("lct_nest", 3200)] [TestCase("wvr_nest", 1700)] [TestCase("beaver_lodge", 2800)] [TestCase("gey_rim", 1000)] [TestCase("rs_thr_straw", 1600)]
+        [TestCase("krl_branch", 700)] [TestCase("shk_tree", 900)] [TestCase("bao_tree", 4600)] [TestCase("bao_flower", 1400)] [TestCase("hedgehog_apple", 500)] [TestCase("kpc_anvil", 900)]
         public void EachIsWholeAndAsLargeAsBefore(string type, int most)
         {
             var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == type); double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 }; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); double[] v = { x, y, z }; for (int i = 0; i < 3; i++) { lo[i] = Math.Min(lo[i], v[i]); hi[i] = Math.Max(hi[i], v[i]); } }

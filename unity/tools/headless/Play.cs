@@ -45,7 +45,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
-            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt)) { n = k + 1; break; }
+            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
@@ -200,6 +200,13 @@ static class Play
         if (first == null && Of("X") == null) first = Someone(o); if (first == null && (Of("Cx") ?? Of("X") ?? Of("Px")) == null) { seenFor = 0; return false; }   // not in its place yet
         rig.tx = (float)((first != null ? null : Of("Cx") ?? Of("X") ?? Of("Px")) ?? first?[0] ?? rig.tx); rig.tz = (float)((first != null ? null : Of("Cz") ?? Of("Z") ?? Of("Pz")) ?? first?[2] ?? rig.tz); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 8; rig.Apply();
         if (seenFor < (q.Length > 2 ? Num(q[2]) : 3) + .5) return false; Console.WriteLine($"{q[0]} at {rig.tx:0.0}, {rig.tz:0.0}"); return true;
+    }
+    // mesh=NAME,dist: the run ends with the camera on the first mesh of this name that is drawn (with `tour`: wherever that is)
+    static float[] drawnAt; static float drawnFor = -1;
+    static bool Drawn(CameraRig rig, string what, float dt)
+    {
+        if (what == "") return false; var q = what.Split(','); if (drawnFor < 0) { drawnFor = 0; Rec.Watch += (m, at, n) => { if (n == 0 || drawnFor > 0 || !m.name.Split(' ').Contains(q[0])) return; var c = at[0].MultiplyPoint3x4(m.bounds.center); if (at[0].MultiplyPoint3x4(m.bounds.max) - at[0].MultiplyPoint3x4(m.bounds.min) is Vector3 e && e.magnitude > .01f) drawnAt = new[] { c.x, c.y, c.z }; }; }
+        if (drawnAt == null) return false; if (drawnFor == 0) Console.WriteLine($"{q[0]} at {drawnAt[0]:0.0}, {drawnAt[1]:0.00}, {-drawnAt[2]:0.0}"); rig.tx = drawnAt[0]; rig.tz = -drawnAt[2]; rig.dist = q.Length > 1 ? (float)Num(q[1]) : 4; rig.Apply(); return (drawnFor += dt) > 1;
     }
     // where the first beast of a scene stands that keeps its beasts in fields or lists of its own: anything with X and Z
     static double[] Someone(object o)

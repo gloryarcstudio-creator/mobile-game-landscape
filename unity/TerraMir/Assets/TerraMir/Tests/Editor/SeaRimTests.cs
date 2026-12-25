@@ -35,8 +35,8 @@ namespace TerraMir.Tests
                 {
                     int a = p.Tri[t] * 3, b = p.Tri[t + 1] * 3, c = p.Tri[t + 2] * 3; double up = (p.Pos[b + 2] - p.Pos[a + 2]) * (p.Pos[c] - p.Pos[a]) - (p.Pos[b] - p.Pos[a]) * (p.Pos[c + 2] - p.Pos[a + 2]); Assert.Greater(up, 0, "counter-clockwise from above"); area += up / 2;
                 }
-            // the whole border, REACH cells wide, once
-            double R = SeaRim.REACH, all = 2 * R * (s.Land.W + s.Land.H) + 4 * R * R; Assert.AreEqual(all, area, all * .03);
+            // the whole border, END cells wide, once
+            double R = SeaRim.END, all = 2 * R * (s.Land.W + s.Land.H) + 4 * R * R; Assert.AreEqual(all, area, all * .03);
         }
 
         [Test]
