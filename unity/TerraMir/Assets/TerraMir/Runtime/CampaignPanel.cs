@@ -35,15 +35,15 @@ namespace TerraMir
             y+=46*u;
             var scroll=new Rect(x,y,iw,panel.yMax-y-12*u);
             if(campaignTab==2) {ChartMap(scroll,u,out float chartW);chartW+=14*u;scroll=new Rect(scroll.x+chartW,scroll.y,scroll.width-chartW,scroll.height);}   // step U704
-            float contentWidth=scroll.width-20*u;
+            float contentWidth=campaignTab<2&&campaignHigh[campaignTab]>0?Inner(scroll,campaignHigh[campaignTab],u):scroll.width-20*u;
             // Layout computes the actual height of wrapped labels, available buttons and narrow-screen content.
             Draw(scroll,ref campaignScroll,0,99999*u);   // step U671; the list clamps itself
             GUILayout.BeginArea(scroll);campaignScroll=GUILayout.BeginScrollView(campaignScroll);
-            void Line(string text,bool bold=false) { GUILayout.Label(text,bold?headStyle:label,GUILayout.Width(contentWidth)); }
+            void Line(string text,bool bold=false) { var s=bold?headStyle:label;GUILayout.Label(text,s,GUILayout.Width(contentWidth-s.margin.horizontal)); }
             bool Action(string text,bool enabled=true)
             {
                 bool was=GUI.enabled;GUI.enabled=was&&enabled;
-                bool hit=GUILayout.Button(text,btn,GUILayout.MinHeight(38*u),GUILayout.Width(contentWidth));GUI.enabled=was;return hit;
+                bool hit=GUILayout.Button(text,btn,GUILayout.MinHeight(38*u),GUILayout.Width(contentWidth-btn.margin.horizontal));GUI.enabled=was;return hit;
             }
             if(campaignTab==0)
             {

@@ -41,7 +41,7 @@ namespace TerraMir
                 for (int k = 0; k < 2; k++) if (GUI.Button(new Rect(x + k * (half + gap), y, half, 38 * u), k == 0 ? "История " + own : "Впервые в долине " + (ch.List.Count - own), histFirsts == (k == 1) ? tabOn : tabStyle) && histFirsts != (k == 1)) { histFirsts = k == 1; jScroll = Vector2.zero; }
                 if (GUI.Button(new Rect(x + w - tw, y, tw, 38 * u), t, btn)) { naming = true; nameIn = ch.Town; }
             }
-            view = new Rect(x, y + 46 * u, w, view.height - 46 * u); float wide = w - 20 * u, words = wide - 134 * u; string key = ch.Version + "/" + ch.List.Count + "/" + histFirsts + "/" + wide + "/" + u;
+            view = new Rect(x, y + 46 * u, w, view.height - 46 * u); float wide = Inner(view, histFirsts ? histHigh : jHigh, u), words = wide - 134 * u; string key = ch.Version + "/" + ch.List.Count + "/" + histFirsts + "/" + wide + "/" + u;
             if (histKey != key)
             {
                 histKey = key; ch.Half(!histFirsts, hist); histH.Clear(); histHigh = 0;

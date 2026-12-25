@@ -26,7 +26,7 @@ namespace TerraMir
         {
             var town = View.Sites; var campaign = town.Campaign; var a = welcome; long now = town.NowSeconds(); int coins = campaign.Waiting(now), seals = town.ReadySeals(now); string trip = View.Voyage.Goal != a.Land ? View.Voyage.TripLine() : ""; a.Going.RemoveAll(b => b.Done || !town.List.Contains(b));
             int shown = Mathf.Min(a.Built.Count, 5), rows = shown + (a.Built.Count > shown ? 1 : 0) + (a.Land > 0 ? 1 : 0) + (seals > 0 ? 1 : 0) + (a.Going.Count > 0 ? 1 : 0) + (trip != "" ? 1 : 0); float step = 56 * u, total = rows * step + (coins > 0 ? 100 * u : 0) + 4 * u;
-            if (!(SheetOf("С возвращением! " + Away.Text(a.Gone), 600 * u, total, left, right, top, bottom, u, ref welcomeOpen) is Rect view)) return; float wide = view.width - 20 * u, y = 0; Draw(view, ref welcomeScroll, 0, total); welcomeScroll = GUI.BeginScrollView(view, welcomeScroll, new Rect(0, 0, wide, total));
+            if (!(SheetOf("С возвращением! " + Away.Text(a.Gone), 600 * u, total, left, right, top, bottom, u, ref welcomeOpen) is Rect view)) return; float wide = Inner(view, total, u), y = 0; Draw(view, ref welcomeScroll, 0, total); welcomeScroll = GUI.BeginScrollView(view, welcomeScroll, new Rect(0, 0, wide, total));
             bool Row(Texture pic, string name, string more, string act, bool tick) { bool hit = SheetRow(new Rect(0, y, wide, 50 * u), pic, name, more, -1, act, true, tick, u); y += step; return hit; }
             void See(Building b) { welcomeOpen = false; selB = b; Rig.FlyTo(b.I + 1, b.J + 1, 18); }
             if (coins > 0)

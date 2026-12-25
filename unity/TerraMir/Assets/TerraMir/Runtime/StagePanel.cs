@@ -18,7 +18,7 @@ namespace TerraMir
         void DrawStage(float u, float left, float right, float top, float bottom)
         {
             bool prize = stageShown < Milestones.FEAST; float step = 56 * u, total = (stageRows.Count + (prize ? 1 : 0)) * step + 4 * u;
-            if (!(SheetOf(Milestones.Title(stageShown), 600 * u, total, left, right, top, bottom, u, ref stageOpen) is Rect view)) return; float wide = view.width - 20 * u, y = 0; Draw(view, ref stageScroll, 0, total); stageScroll = GUI.BeginScrollView(view, stageScroll, new Rect(0, 0, wide, total));
+            if (!(SheetOf(Milestones.Title(stageShown), 600 * u, total, left, right, top, bottom, u, ref stageOpen) is Rect view)) return; float wide = Inner(view, total, u), y = 0; Draw(view, ref stageScroll, 0, total); stageScroll = GUI.BeginScrollView(view, stageScroll, new Rect(0, 0, wide, total));
             if (prize) { SheetRow(new Rect(0, y, wide, 50 * u), IslandUI.Coin(), "Награда", "+" + stageShown * 4 + " " + IslandCampaign.CoinWord(stageShown * 4) + " и +" + AmberShop.StageAmber + " янтаря", -1, "", true, true, u); y += step; }
             foreach (var m in stageRows)
             {

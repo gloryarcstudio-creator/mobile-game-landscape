@@ -26,7 +26,7 @@ namespace TerraMir
         void DrawTradeCards(float u, float left, float right, float top, float bottom)
         {
             var town = View.Sites; var st = View.Stock; var offers = Market.Offers(town.List); var up = selB != null && selB.T == "market" ? Construction.UpCost(selB) : null; float row = 56 * u, total = offers.Count * row + (up != null ? row : 0);
-            if (!(SheetOf(Market.Title, 600 * u, total, left, right, top, bottom, u, ref tradeOpen) is Rect view)) return; float wide = view.width - 20 * u, y = 0; Draw(view, ref tradeScroll, 0, total); tradeScroll = GUI.BeginScrollView(view, tradeScroll, new Rect(0, 0, wide, total));
+            if (!(SheetOf(Market.Title, 600 * u, total, left, right, top, bottom, u, ref tradeOpen) is Rect view)) return; float wide = Inner(view, total, u), y = 0; Draw(view, ref tradeScroll, 0, total); tradeScroll = GUI.BeginScrollView(view, tradeScroll, new Rect(0, 0, wide, total));
             foreach (var t in offers)
             {
                 var r = new Rect(0, y, wide, 50 * u); y += row; GUI.Box(r, GUIContent.none, hintStyle); float part = (wide - 124 * u) / 2; var words = t.Text.Split(new[] { " → " }, StringSplitOptions.None); Good(new Rect(8 * u, r.y, part - 26 * u, r.height), t.Give, words[0], u); GUI.Label(new Rect(part - 22 * u, r.y, 24 * u, r.height), "→", aimTick); Good(new Rect(part + 14 * u, r.y, part - 14 * u, r.height), t.Get, words[words.Length - 1], u);

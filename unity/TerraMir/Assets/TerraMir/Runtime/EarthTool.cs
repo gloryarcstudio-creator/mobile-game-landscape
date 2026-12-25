@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U832";
+        public const string Cycle = "U833";
 
         public LandView View;
         public CameraRig Rig;
@@ -1758,6 +1758,7 @@ namespace TerraMir
         // Step U671: a finger draws a list along; once it has gone a little way, the button under it is let go of. Call before the list.
         // Step U688: after the finger the list goes on a little; a touch stops it and presses nothing.
         float drawnBy; bool drawing; readonly Core.Fling listFling = new Core.Fling(); Vector2 drawnNow; Rect drawnIn;
+        float Inner(Rect view, float high, float u) => high > view.height + .5f ? view.width - 20 * u : view.width;   // step U833: the place of the scrollbar is kept free only where there is one
         void Draw(Rect view, ref Vector2 at, float wide, float high)
         {
             var e = Event.current;

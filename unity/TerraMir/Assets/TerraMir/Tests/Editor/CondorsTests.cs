@@ -360,5 +360,18 @@ namespace TerraMir.Tests
             cn.Update(.05, 90.2);
             foreach (var b in cn.B) Assert.AreEqual("out", b.St, "they leave in the rain");
         }
+
+        // Step U833: in the game the five keep apart on their circle, so that no wing (2.2 across) goes through another bird
+        [Test]
+        public void TheyKeepApart()
+        {
+            cn.Apart = true; double least = 99; int seen = 0;
+            for (int q = 0; q < 1100; q++)
+            {
+                cn.Update(.05, 90 + q * .05); if (cn.B.Count < Condors.N || !cn.B.TrueForAll(b => b.St == "circle")) continue; seen++;
+                for (int a = 0; a < Condors.N; a++) for (int b = 0; b < a; b++) least = System.Math.Min(least, TerraMath.JsHypot(cn.B[a].X - cn.B[b].X, cn.B[a].Z - cn.B[b].Z));
+            }
+            Assert.Greater(seen, 200); Assert.Greater(least, 2.4);
+        }
     }
 }

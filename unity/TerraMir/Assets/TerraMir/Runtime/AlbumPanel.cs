@@ -23,7 +23,7 @@ namespace TerraMir
             if (albumBig >= 0) { BigPhoto(book, view, u); return; }
             if (g >= 0) { Section(book, g, view, u); return; }
 
-            float w = view.width - 20 * u, y = 0; Draw(view, ref bookScroll, 0, high); bookScroll = GUI.BeginScrollView(view, bookScroll, new Rect(0, 0, w, high));
+            float w = Inner(view, high, u), y = 0; Draw(view, ref bookScroll, 0, high); bookScroll = GUI.BeginScrollView(view, bookScroll, new Rect(0, 0, w, high));
             if (book.Offers.Count > 0)
             {
                 GUI.Label(new Rect(0, 0, w, 26 * u), Notebook.GOING, rowText); y = 30 * u;

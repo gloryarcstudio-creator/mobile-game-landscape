@@ -24,6 +24,7 @@ namespace TerraMir.Core
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public Func<double, double, double, double[]> Project;   // a point to the screen (x, y in -1..1; z 1 or more: behind or too far)
         public bool ReducedMotion;
+        public bool Apart;                          // step U833: all at one pace and a fifth of the circle from the next one, so that no wing goes through another
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
 
@@ -101,6 +102,7 @@ namespace TerraMir.Core
                 double a = a0 + (Rand() - .5) * .8;
                 var q = new Bird { K = k, T0 = k * 1.1 };
                 q.R = 1.2 + Rand() * 1.3; q.Ph = Rand() * 6.283; q.W = w * (.35 + Rand() * .15); q.H0 = 1.6 + Rand() * 1.2;
+                if (Apart) { var first = k > 0 ? B[0] : q; q.W = first.W; q.Ph = first.Ph + k * 6.283 / N + (k > 0 ? .3 * (q.R - 1.85) : 0); q.R = 2.6 + .4 * (q.R - 1.85); q.H0 = 1.6 + k * 2 % N * .3; }
                 q.Sx = bx + Math.Sin(a) * 14; q.Sz = bz + Math.Cos(a) * 14; q.Sy = top + 1.2 + 4;
                 B.Add(q);
             }

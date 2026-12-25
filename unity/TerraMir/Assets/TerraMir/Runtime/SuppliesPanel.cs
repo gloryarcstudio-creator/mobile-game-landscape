@@ -21,14 +21,15 @@ namespace TerraMir
         {
             Aim(u);
             GUI.Box(r, GUIContent.none, hintStyle); if (pic != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 2 * u, 46 * u, 46 * u), pic);
-            float x = r.x + 60 * u, right = r.xMax - (act != "" ? 124 : tick ? 60 : 14) * u, h = part >= 0 ? 22 * u : r.height - 8 * u;
+            float x = r.x + 60 * u, right = r.xMax - (act != "" ? 136 : tick ? 60 : 14) * u, h = part >= 0 ? 22 * u : r.height - 8 * u;
             GUI.Label(new Rect(x, r.y + 4 * u, right - x, h), name, aimName); if (more != "") GUI.Label(new Rect(x, r.y + 4 * u, right - x, h), more, aimNote);
             if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, r.height), "✓", aimTick); if (part >= 0) Bar(new Rect(x, r.y + 32 * u, right - x, 7 * u), part);
-            if (act == "") return false; bool was = GUI.enabled; GUI.enabled = was && can; bool hit = GUI.Button(new Rect(r.xMax - 108 * u, r.y + 7 * u, 102 * u, 36 * u), act, btn); GUI.enabled = was; return hit;
+            if (act == "") return false; bool was = GUI.enabled; GUI.enabled = was && can; bool hit = GUI.Button(new Rect(r.xMax - 120 * u, r.y + 7 * u, 114 * u, 36 * u), act, btn); GUI.enabled = was; return hit;
         }
 
         Texture GoodPicture(string res)
         {
+            if (Pictured && res != "store") return IslandUI.Glyph(res, Mathf.RoundToInt(46 * U), false);   // step U833: the same sign as in the row on top
             if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
             string d = res == "wood" ? "woodpile" : res == "food" ? "basket" : res == "furn" ? "rocker" : res == "cloth" ? "laundry" : "";
             return d != "" ? decorView != null ? decorView.Preview(d) : null : sites != null ? sites.Preview(res == "stone" ? "quarry" : res == "planks" ? "sawmill" : res) : null;
