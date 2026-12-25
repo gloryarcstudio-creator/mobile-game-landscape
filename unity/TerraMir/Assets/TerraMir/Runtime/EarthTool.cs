@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U834";
+        public const string Cycle = "U835";
 
         public LandView View;
         public CameraRig Rig;
@@ -628,7 +628,7 @@ namespace TerraMir
             if (View.Sites.SuggestSpot(kind, out int si, out int sj))
             {
                 SetHouse(si + 1, sj + 1);
-                Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 26));
+                Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 26));
             }
             else
             {
@@ -658,7 +658,7 @@ namespace TerraMir
                 if (Guide.EarthDemo(View.Land, View.Lands, Works, out double ax, out double az, out double bx, out double bz))
                 {
                     Works.Demo(Guide.CellAt(View.Land, bx, bz));
-                    Rig.FlyTo((float)ax, (float)az, Mathf.Min(Rig.dist, 24));
+                    Lay((float)ax, (float)az, Mathf.Min(Rig.dist, 24));
                 }
                 else
                 {
@@ -726,19 +726,19 @@ namespace TerraMir
             {
                 SetEarth(true); Works.Mode = EarthMode.Extend;
                 bool demo = Guide.EarthDemo(View.Land, View.Lands, Works, out double ax, out double az, out _, out _);
-                Rig.FlyTo(demo ? (float)ax : Guide.HallI + 1, demo ? (float)az : Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
+                Lay(demo ? (float)ax : Guide.HallI + 1, demo ? (float)az : Guide.HallJ + 1, Mathf.Min(Rig.dist, 24));
             }
             else if (k >= 1 && k <= 3) GoalPlace(k == 1 ? "house" : k == 2 ? "lumber" : "gather");
             else if (k == 4)
             {
                 SetBuild(true); SetBridge(true);
-                Strait(23.5f, 10.5f, 20);
+                Lay(23.5f, 10.5f, 20, .2f);
                 Toast("Ведите мост от берега к берегу через пролив. Можно и засыпать мелководье в режиме «Земля»", false, 5.2f);
             }
             else if (k == 5)
             {
                 SetBuild(true); SetPath(true);
-                Rig.FlyTo(Guide.HallI + 1, Guide.HallJ + 2, Mathf.Min(Rig.dist, 18));
+                Lay(Guide.HallI + 1, Guide.HallJ + 2, Mathf.Min(Rig.dist, 18));
                 Toast("Проведите пальцем по земле, например от ратуши к лесорубам", false, 4.2f);
             }
             else if (k == 6) GoalPlace("sawmill");
@@ -761,7 +761,7 @@ namespace TerraMir
             else if (k == 11)
             {
                 SetBuild(true); SetBridge(true);
-                Strait(35.5f, 10.5f, 22);
+                Lay(35.5f, 10.5f, 22, .2f);
                 Toast("Проложите мост через восточный пролив: исследователи сами дойдут и откроют землю", false, 5.2f);
             }
             else if (k == 12)
@@ -795,10 +795,10 @@ namespace TerraMir
             return 3.2f;
         }
 
-        // step U703: a strait to be bridged stands above the build menu, not under it
-        void Strait(float x, float z, float dist)
+        // step U703: a strait to be bridged stands above the build menu, not under it; step U835: so do a building's place and the shore
+        void Lay(float x, float z, float dist, float share = .14f)
         {
-            if (View.Land.ArtRevision >= 455) { float down = dist * .2f; x -= down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
+            if (View.Land.ArtRevision >= 455) { float down = dist * share; x -= down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
             Rig.FlyTo(x, z, dist);
         }
 
@@ -844,7 +844,7 @@ namespace TerraMir
             buildTab = TabFor(kind);
             placeKind = kind;
             bool sp = View.Sites.SuggestSpot(kind, out int si, out int sj);
-            if (sp) { SetHouse(si + 1, sj + 1); Rig.FlyTo(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
+            if (sp) { SetHouse(si + 1, sj + 1); Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
             else if (sites != null) sites.GhostKind = null;
             Toast(sp ? "Выбрано: " + d.Name + ". Нажмите на свободное ровное место"
                      : "Выбрано: " + d.Name + ". Ровного свободного места "+Side(kind)+" сейчас нет: выровняйте землю или расчистите место", false, sp ? 4.2f : 6f);

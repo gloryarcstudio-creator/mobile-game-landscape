@@ -120,7 +120,7 @@ namespace TerraMir
                     if (campaign.FindPlot(k, out int hx, out int hz))
                     {
                         campaignOpen = false; SetEarth(false); clearMode = false; SetBuild(true); buildTab = BuildTab.Homes;
-                        placeKind = "house"; SetHouse(hx + 1, hz + 1); Rig.FlyTo(hx + 1, hz + 1, 19);
+                        placeKind = "house"; SetHouse(hx + 1, hz + 1); Lay(hx + 1, hz + 1, 19);
                     }
                     else Toast("Свободной площадки сейчас нет. Подготовьте ровный участок 2×2.", true, 4f); break;
             }

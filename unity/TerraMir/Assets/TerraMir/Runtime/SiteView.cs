@@ -410,7 +410,8 @@ namespace TerraMir
             var c = Lin(ok ? 0xd8ff9a : 0xff5a3c); float beat = .5f + .5f * Mathf.Sin(Time.time * 3.4f); c.a = .75f + .2f * beat; frameMat.SetVector(ColorId, c); c.a = ok ? .2f : .34f; floorMat.SetVector(ColorId, c);
             Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), frameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             Draws.One(floors[half], Matrix4x4.TRS(at + new Vector3(0, .055f, 0), Quaternion.identity, Vector3.one), floorMat, 0, null, 0, null, ShadowCastingMode.Off, false);
-            Fit(m, Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one), ok);
+            Through(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), ok, true);
+            if (!painted.Contains(m)) m = Entire(m); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
         }
 
         // the thing in its own colours, with a breath of green or a coat of red
@@ -420,6 +421,20 @@ namespace TerraMir
             var c = Lin(ok ? 0xd8ff9a : 0xff3a24); c.a = ok ? .12f : .5f; ghostMat.SetVector(ColorId, c);
             if (eye == null) eye = Camera.main; var near = eye != null ? -eye.transform.forward * .03f : new Vector3(0, .03f, 0);   // a little nearer to the eye than the thing itself
             Draws.One(m, Matrix4x4.Translate(near) * at, ghostMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
+        // step U835: the player looks at the island from one side, and a place behind trees or houses was not to be made out: what stands behind something shows through it
+        static readonly int WashId = Shader.PropertyToID("_Wash"), FloorId = Shader.PropertyToID("_Floor"); readonly Material[] hiddenMats = new Material[3]; bool hiddenSought;   // clad, painted, the frame
+        void Through(Mesh m, Matrix4x4 at, bool ok, bool frame = false)
+        {
+            if (!hiddenSought)
+            {
+                hiddenSought = true; var s = Shader.Find("TerraMir/Hidden"); if (s == null) return; for (int k = 0; k < 3; k++) hiddenMats[k] = new Material(s);
+                hiddenMats[0].mainTexture = HeadlandArt.Woven; hiddenMats[0].SetFloat("_Clad", 1); if (art != null && art.Surface != null) hiddenMats[1].mainTexture = art.Surface.mainTexture; hiddenMats[2].renderQueue = 3001;
+            }
+            var mine = hiddenMats[frame ? 2 : painted.Contains(m) ? 1 : 0]; if (mine == null) return;
+            var c = Lin(ok ? 0xd8ff9a : 0xff3a24); c.a = frame ? .6f : .8f; mine.SetVector(ColorId, c); mine.SetFloat(WashId, frame ? 1 : ok ? .07f : .5f); mine.SetFloat(FloorId, at.m13 - .12f);
+            Draws.One(m, at, mine, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
         // a flat square with round corners facing up: a band so wide along its edge, or all of it when the band is as wide as the half
