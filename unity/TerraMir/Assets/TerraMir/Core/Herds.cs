@@ -138,6 +138,8 @@ namespace TerraMir.Core
             ["kingfisher_twig"] = FisherTwig, ["lgk_twig"] = DucksTwig, ["sov_branch"] = OwlBough, ["slv_branch"] = SlothBough, ["beaver_branch"] = BeaverBranch, ["turtle_log"] = TurtleLog, ["brd_stump"] = FeedingStump, ["hpy_nest"] = EagleNest, ["gr_nest"] = RookNest,
             ["ftn_nest"] = RayNest, ["cmp_nest"] = LeafNest, ["hmk_nest"] = DomeNest, ["lct_nest"] = AntCity, ["wvr_nest"] = WeaverNest, ["beaver_lodge"] = BeaverLodge, ["gey_rim"] = GeyserBasin, ["rs_thr_straw"] = StrawHeap, ["krl_branch"] = StagCoral,
             ["shk_tree"] = DeadThorn, ["bao_tree"] = BottleTree, ["bao_flower"] = BaobabFlower, ["hedgehog_apple"] = SnackApple, ["kpc_anvil"] = NutAnvil,
+            // step U882 (Core/ShipCompany)
+            ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_goods"] = ShipGoods,
         };
         public static bool Is(string type) => MADE.ContainsKey(type);
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }

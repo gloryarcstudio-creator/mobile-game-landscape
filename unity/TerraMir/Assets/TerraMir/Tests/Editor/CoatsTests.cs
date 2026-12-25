@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         sealed class Made { public string Type; public int N; public float[] P, C, Tint; public List<int> Rest = new List<int>(), Tri = new List<int>(); public List<double> Pos = new List<double>(), Nor = new List<double>(), Col = new List<double>(); }
         static List<Made> All()
         {
-            var r = new List<Made>(); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Coats.Is(b.Type)))
+            var r = new List<Made>(); foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Coats.Is(b.Type)))
             {
                 var m = new Made { Type = b.Type, N = b.N, P = new float[b.N * 3], C = b.Col, Tint = new float[b.Col.Length] }; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); m.P[k * 3] = (float)x; m.P[k * 3 + 1] = (float)y; m.P[k * 3 + 2] = (float)z; }
                 Assert.IsTrue(Coats.Dress(b.Type, m.P, m.C, m.Tint, m.Rest, m.Pos, m.Nor, m.Col, m.Tri)); r.Add(m);

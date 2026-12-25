@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         [Test]
         public void ADandelionIsAsLargeAsThePages()
         {
-            var all = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes);
+            var all = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes);
             foreach (var type in new[] { Blooms.CLOCK, Blooms.STEM, Blooms.YELLOW, Blooms.SEED })
             {
                 Assert.IsTrue(Blooms.Is(type)); var m = all.First(b => b.Type == type); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Shape(type, pos, nor, col, tri));
@@ -28,7 +28,7 @@ namespace TerraMir.Tests
         [Test]
         public void ARowOfHayIsAsLongAsThePages()
         {
-            var m = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == Blooms.HAY); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Shape(Blooms.HAY, pos, nor, col, tri));
+            var m = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == Blooms.HAY); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Shape(Blooms.HAY, pos, nor, col, tri));
             Assert.Less(tri.Count / 3, 330, "ninety of them lie on the meadow"); Assert.IsTrue(tri.All(k => k >= 0 && k < pos.Count / 3)); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.IsTrue(col.All(c => c > .3 && c <= 1));
             for (int i = 0; i < 3; i++)
             {

@@ -15,7 +15,7 @@ namespace TerraMir.Tests
         {
             if (all == null)
             {
-                all = new Dictionary<string, float[]>(); foreach (string file in new[] { "decormesh", "critters" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) if (Skiffs.Is(b.Type)) all[b.Type] = b.Pos;
+                all = new Dictionary<string, float[]>(); foreach (string file in new[] { "decormesh", "critters" }) foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) if (Skiffs.Is(b.Type)) all[b.Type] = b.Pos;
                 foreach (var m in MeshSet.Read(Resources.Load<TextAsset>("TerraMir/meshes").bytes).meshes) if (Skiffs.Is(m.name)) all[m.name] = m.pos;
             }
             return all[type];

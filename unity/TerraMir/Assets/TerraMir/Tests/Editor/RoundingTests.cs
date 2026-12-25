@@ -57,7 +57,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheLegsOfTheBisonReachItsBody()
         {
-            var m = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == "rs_bis_body"); var all = new List<double[][]>(); for (int k = 0; k < m.N; k += Rounding.CORNERS) { var q = new[] { new double[3], new double[3], new double[3], new double[3] }; Assert.IsTrue(Rounding.Box(m.Pos, k, q[0], q[1], q[2], q[3])); all.Add(q); }
+            var m = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == "rs_bis_body"); var all = new List<double[][]>(); for (int k = 0; k < m.N; k += Rounding.CORNERS) { var q = new[] { new double[3], new double[3], new double[3], new double[3] }; Assert.IsTrue(Rounding.Box(m.Pos, k, q[0], q[1], q[2], q[3])); all.Add(q); }
             double High(double[][] q) => Math.Abs(q[1][1]) + Math.Abs(q[2][1]) + Math.Abs(q[3][1]); double Top(double[][] q) => q[0][1] + High(q); double Foot(double[][] q) => q[0][1] - High(q);
             var was = all.Select(q => (Top(q), Foot(q))).ToList(); Assert.AreEqual(.22, was[4].Item1, 1e-3); Rounding.Stand(all, Rounding.LIVING);
             for (int k = 0; k < all.Count; k++) { Assert.AreEqual(was[k].Item2, Foot(all[k]), 1e-6, "it stands where it stood"); if (k >= 4 && k < 8) Assert.Greater(Top(all[k]), .25); else Assert.AreEqual(was[k].Item1, Top(all[k]), 1e-6, "box " + k); }
@@ -73,7 +73,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheCowIsMadeOfBoxes()
         {
-            var cow = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(m => m.Type == "cow"); double[] o = new double[3], a = new double[3], b = new double[3], c = new double[3]; int n = 0;
+            var cow = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(m => m.Type == "cow"); double[] o = new double[3], a = new double[3], b = new double[3], c = new double[3]; int n = 0;
             for (int k = 0; k < cow.N;) if (Rounding.Box(cow.Pos, k, o, a, b, c)) { n++; k += Rounding.CORNERS; } else k += 3; Assert.AreEqual(19, n);
         }
     }

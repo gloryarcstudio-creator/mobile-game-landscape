@@ -17,7 +17,7 @@ namespace TerraMir.Tests
             {
                 all = new Dictionary<string, (float[], float[])>();
                 foreach (string file in new[] { "decormesh", "raremesh", "pastimemesh", "ridemesh", "penmesh", "ringmesh", "stridemesh", "creammesh" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) all[b.Type == "horse" ? "rockhorse" : b.Type] = (b.Pos, b.Col);
-                foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes)) if (b.Type == "rs_wnd_bell") all[b.Type] = (b.Pos, b.Col);
+                foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes)) if (b.Type == "rs_wnd_bell") all[b.Type] = (b.Pos, b.Col);
             }
             return all[type];
         }

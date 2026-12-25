@@ -131,7 +131,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheLook()
         {
-            var list = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes);
+            var list = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes);
             Assert.AreEqual("hen", list[0].Type);
             Assert.AreEqual(660, list[0].N, "henMesh: two icosahedrons and five boxes");
         }

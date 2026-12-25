@@ -249,6 +249,13 @@ namespace TerraMir.Core
             }
         }
 
+        // step U882: in the ship's own measure where the merchant stands on deck and where the rarity he brought is shown, how large that may be
+        public static readonly double[] STANDS = { -.115, .065 }, SHOWS = { .070, -.125 }; public const double TALL = .36, BROAD = .25;
+        // the middle of the pier the ship lies at
+        public bool PierSpot(out double x, out double z) { var b = Pier(); x = b == null ? 0 : b.I + 1; z = b == null ? 0 : b.J + 1; return b != null; }
+        // how high he lifts his arm to greet, 0..1: every nine seconds, for two and a half of them
+        public static double Hail(double t) { double w = t % 9; return w > 2.5 ? 0 : Math.Min(1, Math.Min(w, 2.5 - w) / .35); }
+
         // shipMesh.visible: not under the clouds
         public bool Seen() => St != "away" && !lands.Hidden(land.Idx((int)Math.Floor(X), (int)Math.Floor(Z)));
 

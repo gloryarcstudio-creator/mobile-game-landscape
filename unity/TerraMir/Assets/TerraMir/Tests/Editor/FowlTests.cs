@@ -10,7 +10,7 @@ namespace TerraMir.Tests
 {
     public class FowlTests
     {
-        static List<BuildingMesh> Birds() { var r = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Fowl.Is(b.Type)).ToList(); Assert.GreaterOrEqual(r.Count, 50); return r; }
+        static List<BuildingMesh> Birds() { var r = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Fowl.Is(b.Type)).ToList(); Assert.GreaterOrEqual(r.Count, 50); return r; }
         static readonly string[] ALONG_X = { "jcn_chick", "qla_body", "kms_body", "ftn_body", "shk_bird", "trk_body", "lvb_body", "lrk_body", "klo_body", "wvr_bird", "srp_tail", "msb_tail", "rks_tail", "srp_body", "msb_body", "rks_body" };
         static float[] World(BuildingMesh b) { var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; } return p; }
 
@@ -62,7 +62,7 @@ namespace TerraMir.Tests
         [Test]
         public void ATurkeysFanIsNineFeathers()
         {
-            var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(q => q.Type == "turkey_fan"); var p = World(b); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>();
+            var b = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(q => q.Type == "turkey_fan"); var p = World(b); var rest = new List<int>(); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>();
             Assert.IsTrue(Leaflets.Shape("turkey_fan", p, b.Col, rest, pos, nor, col, tri)); Assert.AreEqual(0, rest.Count); Assert.AreEqual(9 * 2 * 8 * 5, pos.Count / 3); for (int g = 0; g < 2; g++) { double lo = Enumerable.Range(0, b.N).Min(k => p[k * 3 + g]), a = Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + g]); Assert.AreEqual(lo, a, .03); }
         }
 

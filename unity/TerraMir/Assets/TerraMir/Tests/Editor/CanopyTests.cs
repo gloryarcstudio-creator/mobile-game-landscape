@@ -68,7 +68,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheGoldenTreesBunchIsAsWideAsThePages()
         {
-            var m = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == Blooms.IPE); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Is(Blooms.IPE)); Assert.IsTrue(Blooms.Shape(Blooms.IPE, pos, nor, col, tri));
+            var m = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(b => b.Type == Blooms.IPE); var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Blooms.Is(Blooms.IPE)); Assert.IsTrue(Blooms.Shape(Blooms.IPE, pos, nor, col, tri));
             Assert.Less(tri.Count / 3, 260, "two hundred and fifty of them are in bloom at once"); Assert.IsTrue(tri.All(k => k >= 0 && k < pos.Count / 3)); Assert.AreEqual(pos.Count, nor.Count); Assert.AreEqual(pos.Count, col.Count); Assert.IsTrue(col.All(c => c >= 0 && c <= 1)); Assert.IsFalse(pos.Concat(nor).Any(double.IsNaN));
             for (int i = 0; i < 3; i++) { double wide = Enumerable.Range(0, pos.Count / 3).Max(k => pos[k * 3 + i]) - Enumerable.Range(0, pos.Count / 3).Min(k => pos[k * 3 + i]), was = Enumerable.Range(0, m.N).Max(k => m.Pos[k * 3 + i]) - Enumerable.Range(0, m.N).Min(k => m.Pos[k * 3 + i]); Assert.That(wide / was, Is.InRange(.8, 1.6), "axis " + i); }
         }

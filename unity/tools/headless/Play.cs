@@ -130,8 +130,8 @@ static class Play
         if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
         if (Opt(a, "rehearse", "") != "")   // rehearse=1: the steps with which the real game tries itself out (Runtime/RehearsalPanel)
         {
-            int steps = 0; foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) Step(.1f); int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); }
-            Console.WriteLine("rehearsed: " + steps + " steps");
+            int steps = 0; var names = new List<string>(); foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; names.Add(t.Name); try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) Step(.1f); int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); }
+            Console.WriteLine("rehearsed: " + steps + " steps"); if (Opt(a, "rehearse", "") == "2") Console.WriteLine("steps: " + string.Join(" ", names));
         }
         if (Opt(a, "sheet", "") is string sh && sh != "")   // a sheet opened as its building does: trade (the market), ship (with a cargo)
         {
@@ -414,7 +414,7 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
-        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #decor:14: the card of the nearest one of that kind, whatever stands before it; #away: the game goes to the background; #view: says where the camera is
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship, #voyage: the camera on the building wished for, on the trade ship, on the ship of the voyages; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #decor:14: the card of the nearest one of that kind, whatever stands before it; #away: the game goes to the background; #view: says where the camera is
         {
             if (word.StartsWith("#build:"))   // a building of a kind stands at once on the place the game suggests
             {
@@ -448,6 +448,7 @@ static class Play
                 bool site = word.EndsWith("?"), old = word.EndsWith("!"); string kind = word.Substring(3).TrimEnd('?', '!'); var b = v.Sites.List.Find(q => q.T == kind && (old ? q.Ruin : !q.Ruin && q.Done == !site)); if (b == null) { Console.WriteLine("no such building: " + word); return; }
                 r.tx = b.I + 1; r.tz = b.J + 1; typeof(EarthTool).GetField("selB", ALL).SetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), b);
             }
+            else if (word == "#voyage") { var y = v.Voyage; y.St = "land"; y.Wait = 9999; y.X = 4.5; y.Z = 46; y.Rot = 1.2; r.tx = 4.5f; r.tz = 46; }      // step U882: the ship of the voyages at sea, as it looks
             else if (word == "#ship") { for (float t = 0; t < 600 && v.Ship.St != "dock"; t += .1f) { if (v.Ship.St == "away") v.Ship.T = 0; v.Ship.Update(.1); } if (v.Ship.St != "dock") { Console.WriteLine("no ship: " + v.Ship.MarketLine()); return; } r.tx = (float)v.Ship.X; r.tz = (float)v.Ship.Z; }
             else { var f = v.Folk.People[int.Parse(word.Substring(1))]; r.tx = (float)f.X; r.tz = (float)f.Z; v.Picked = f; }
             for (float t = 0; t < .5f; t += dt) Step(dt); return;

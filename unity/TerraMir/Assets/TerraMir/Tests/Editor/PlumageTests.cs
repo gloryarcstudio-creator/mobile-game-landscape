@@ -71,7 +71,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheModelsOfTheGameAreAllRead()
         {
-            int shaped = 0; foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            int shaped = 0; foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes))
             {
                 if (Plumage.Whole(b.Type)) { var w = new List<int>(); var body = new List<int>(); Plumage.Boards(b.Pos, w, body); Assert.GreaterOrEqual(w.Count, 72, b.Type); Assert.GreaterOrEqual(body.Count, 36, b.Type); Assert.AreEqual(b.N, w.Count + body.Count, b.Type); continue; }
                 if (!Plumage.Is(b.Type)) continue; Clean(); for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(b.Col[k * 3 + q]); }

@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         [Test]
         public void AWingIsWhereThePagesIs()
         {
-            var all = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Flutter.Is(b.Type)).ToList(); Assert.AreEqual(17, all.Count);
+            var all = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Flutter.Is(b.Type)).ToList(); Assert.AreEqual(17, all.Count);
             foreach (var m in all)
             {
                 var p = new List<double>(); var c = new List<double>(); for (int k = 0; k < m.N; k++) { m.World(k, out double x, out double y, out double z); p.Add(x); p.Add(y); p.Add(z); for (int q = 0; q < 3; q++) c.Add(m.Col[k * 3 + q]); }

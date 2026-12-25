@@ -69,7 +69,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheModelsStayLight()
         {
-            int all = 0, plain = 0, n = 0; foreach (var m in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            int all = 0, plain = 0, n = 0; foreach (var m in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes))
             {
                 if (Skins.Of(m.Type) == 0 || m.N > 9000) continue; var c = new List<float>(); for (int t = 0; t + 2 < m.N; t += 3) { double ux = m.Pos[t * 3 + 3] - m.Pos[t * 3], uy = m.Pos[t * 3 + 4] - m.Pos[t * 3 + 1], uz = m.Pos[t * 3 + 5] - m.Pos[t * 3 + 2], vx = m.Pos[t * 3 + 6] - m.Pos[t * 3], vy = m.Pos[t * 3 + 7] - m.Pos[t * 3 + 1], vz = m.Pos[t * 3 + 8] - m.Pos[t * 3 + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.Max(1e-12, Math.Sqrt(x * x + y * y + z * z)); for (int k = t; k < t + 3; k++) { for (int i = 0; i < 3; i++) c.Add(m.Pos[k * 3 + i]); c.Add((float)(x / l)); c.Add((float)(y / l)); c.Add((float)(z / l)); for (int i = 0; i < 3; i++) c.Add(m.Col[k * 3 + i]); } }
                 var p = new float[m.N * 3]; var q = new float[m.N * 3]; for (int k = 0; k < m.N; k++) for (int i = 0; i < 3; i++) { p[k * 3 + i] = c[k * S + i]; q[k * 3 + i] = c[k * S + 3 + i]; } Creases.Soften(p, q, Creases.LIVE); for (int k = 0; k < m.N; k++) for (int i = 0; i < 3; i++) c[k * S + 3 + i] = q[k * 3 + i];
@@ -93,7 +93,7 @@ namespace TerraMir.Tests
         [Test]
         public void SpotsLieFlatOnTheSkin()
         {
-            var with = new List<string>(); foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            var with = new List<string>(); foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes))
             {
                 double soft = Skins.Of(b.Type); if (soft <= 0) continue; var c = Model(b); var into = new List<float>(); var tri = new List<int>(); Curves.Shape(c, S, Rounding.Share(b.Type, true), -1, into, tri, -1, soft); int spots = 0;
                 for (int t = 0; t + 2 < tri.Count; t++)          // a spot begins with a fan about its middle

@@ -32,7 +32,7 @@ namespace TerraMir.Tests
             seed = 300; says = 0;
             land.Obj[land.Idx(17, 10)] = Flora.T_BOULDER;
             float[] rock = null;
-            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes)) if (b.Type == "kry_rock") rock = b.Pos;
+            foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes)) if (b.Type == "kry_rock") rock = b.Pos;
             kf = new CrowFox(land, lands, sites)
             {
                 Rand = Lehmer, Eve = () => .3, WetK = () => 0, CamX = () => 17.45, CamZ = () => 13.95, CamDist = () => 35.0,

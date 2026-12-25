@@ -89,7 +89,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheStonesRoundTheFireStayWhereTheyAre()
         {
-            var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == "rs_dec_fire"); var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
+            var b = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == "rs_dec_fire"); var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; }
             Assert.IsTrue(Fittings.Is("rs_dec_fire")); var rest = new List<int>(); var pos = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Fittings.Strip("rs_dec_fire", p, b.Col, rest, pos, new List<double>(), new List<double>(), tri)); Assert.AreEqual((96 + 32) * 3, rest.Count, "the logs and the ashes stay");
             for (int k = 0; k < pos.Count; k += 3) { double r = Math.Sqrt(pos[k] * pos[k] + pos[k + 2] * pos[k + 2]); Assert.IsTrue(r > .17 && r < .33); Assert.IsTrue(pos[k + 1] > -.04 && pos[k + 1] < .11); }
         }

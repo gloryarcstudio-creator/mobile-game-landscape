@@ -14,7 +14,7 @@ namespace TerraMir.Tests
         public void TheirMeshesAreFlatHoops()
         {
             var all = new HashSet<string>();
-            foreach (var file in new[] { "critters", "netmesh", "fishmesh" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
+            foreach (var file in new[] { "critters", "netmesh", "fishmesh" }) foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
             {
                 all.Add(b.Type); if (!WaterRings.Is("Building " + b.Type)) continue; double least = 1e9, most = 0, high = 0;
                 for (int k = 0; k < b.N; k++) { double r = Math.Sqrt(b.Pos[k * 3] * (double)b.Pos[k * 3] + b.Pos[k * 3 + 2] * (double)b.Pos[k * 3 + 2]); least = Math.Min(least, r); most = Math.Max(most, r); high = Math.Max(high, Math.Abs(b.Pos[k * 3 + 1])); }

@@ -82,6 +82,12 @@ namespace TerraMir.Core
             y.Spar(new[] { 0, y.Keel(0) + .02, y.Stern - .015 }, new[] { 0, y.Sheer(0) - .02, y.Stern - .015 }, .016, .016, DARK, 5); y.Box(0, .0, y.Stern - .045, .010, .10, .03, DARK); y.Ball(0, y.Sheer(1) + .02, y.Z(1) + .10, .022, .03, .03, GOLD);
         }
 
+        // the lines of both ships
+        static Yard Lines(bool trade) => trade ? new Yard { Stern = -.64, Bow = 1.0, Wide = .265, Side = .225, Rise = .11 } : new Yard { Stern = -.80, Bow = 1.24, Wide = .32, Side = .315, Rise = .15 };
+        const double FRONT = -.29, HIGH = .19, FRONT_V = -.40, HIGH_V = .24;      // of the cabins: where they end, how high
+        // step U882: the middle of the cabin's roof, where the helmsman stands, and the deck before the mast
+        public static double[] Roof(string type) { bool trade = type == "trade"; var y = Lines(trade); return new[] { 0, y.Floor(.1) - .02 + (trade ? HIGH : HIGH_V) + .026, (y.Stern + .02 + (trade ? FRONT : FRONT_V)) / 2 }; }
+        public static double Deck(string type) => Lines(type == "trade").Floor(.4);
         // the cabin at the stern, h high, its front at z
         static void Cabin(Yard y, double z, double h, double[] roof)
         {
@@ -107,17 +113,17 @@ namespace TerraMir.Core
         // type: "ship" the voyages', "trade" the merchant's
         public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
-            bool trade = type == "trade"; if (!trade && type != "ship") return false; var y = new Yard { Pos = pos, Nor = nor, Col = col, Tri = tri };
+            bool trade = type == "trade"; if (!trade && type != "ship") return false; var y = Lines(trade); y.Pos = pos; y.Nor = nor; y.Col = col; y.Tri = tri;
             if (trade)
             {
-                y.Stern = -.64; y.Bow = 1.0; y.Wide = .265; y.Side = .225; y.Rise = .11; Hull(y, RED); Cabin(y, -.29, .19, RED); double deck = y.Floor(.4); Mast(y, .12, deck, 1.36, .028); Square(y, .12, 1.24, .62, .33, .11, 6, (k, r) => k % 2 == 0 ? RED : SAIL); Stays(y, .12, 1.27, .46); y.Rope(new[] { 0, 1.30, .12 }, new[] { 0, y.Sheer(0) + .30, -.60 });
+                Hull(y, RED); Cabin(y, FRONT, HIGH, RED); double deck = y.Floor(.4); Mast(y, .12, deck, 1.36, .028); Square(y, .12, 1.24, .62, .33, .11, 6, (k, r) => k % 2 == 0 ? RED : SAIL); Stays(y, .12, 1.27, .46); foreach (int b in new[] { -1, 1 }) y.Rope(new[] { 0, 1.30, .12 }, new[] { .19 * b, Roof("trade")[1] + .08, -.60 });      // on both sides of the helmsman
                 y.Spar(new[] { 0, y.Sheer(1) - .02, .92 }, new[] { 0, y.Sheer(1) + .13, 1.30 }, .018, .010, DARK, 6); Jib(y, new[] { 0, 1.10, .16 }, new[] { 0, y.Sheer(1) + .12, 1.27 }, new[] { 0, y.Sheer(.6) + .09, .42 }); Flag(y, 1.35, .12, RED);
-                Barrel(y, -.13, deck, -.10); Barrel(y, -.05, deck, -.19); Barrel(y, -.15, deck, -.215); y.Box(.12, deck + .055, -.14, .07, .055, .07, RAIL, .2); y.Box(.12, deck + .055, -.14, .074, .010, .074, WOOD, .2); y.Box(.115, deck + .15, -.14, .05, .04, .05, BLUE, -.3); y.Ball(.10, deck + .045, .32, .065, .05, .055, SACK); y.Ball(-.03, deck + .045, .38, .06, .05, .055, SACK); y.Ball(.04, deck + .105, .35, .055, .045, .05, SACK); y.Box(-.14, deck + .045, .28, .05, .045, .06, GOLD, .4);
+                Barrel(y, -.165, deck, -.10); Barrel(y, -.105, deck, -.185); Barrel(y, -.195, deck, -.21);      // the other goods, the merchant and the helmsman: Core/ShipCompany
             }
             else
             {
-                y.Stern = -.80; y.Bow = 1.24; y.Wide = .32; y.Side = .315; y.Rise = .15; Hull(y, BLUE); Cabin(y, -.40, .24, BLUE); double deck = y.Floor(.4); Mast(y, .02, deck, 1.84, .032); Mast(y, .60, y.Floor(.68), 1.34, .025);
-                double[] Cloth(int k, int r) => r == 1 ? BLUE : SAIL; Square(y, .02, 1.50, .74, .43, .14, 5, Cloth); Square(y, .60, 1.18, .50, .28, .10, 4, (k, r) => SAIL); Stays(y, .02, 1.56, .4); Stays(y, .60, 1.22, .68); y.Rope(new[] { 0, 1.76, .02 }, new[] { 0, 1.32, .60 }); y.Rope(new[] { 0, 1.70, .02 }, new[] { 0, y.Sheer(0) + .36, -.74 });
+                Hull(y, BLUE); Cabin(y, FRONT_V, HIGH_V, BLUE); double deck = y.Floor(.4); Mast(y, .02, deck, 1.84, .032); Mast(y, .60, y.Floor(.68), 1.34, .025);
+                double[] Cloth(int k, int r) => r == 1 ? BLUE : SAIL; Square(y, .02, 1.50, .74, .43, .14, 5, Cloth); Square(y, .60, 1.18, .50, .28, .10, 4, (k, r) => SAIL); Stays(y, .02, 1.56, .4); Stays(y, .60, 1.22, .68); y.Rope(new[] { 0, 1.76, .02 }, new[] { 0, 1.32, .60 }); foreach (int b in new[] { -1, 1 }) y.Rope(new[] { 0, 1.70, .02 }, new[] { .23 * b, Roof("ship")[1] + .08, -.77 });
                 y.Spar(new[] { 0, 1.60, .02 }, new[] { 0, 1.68, .02 }, .055, .075, RAIL, 9, false); y.Spar(new[] { 0, 1.585, .02 }, new[] { 0, 1.605, .02 }, .062, .062, DARK, 9); y.Spar(new[] { 0, y.Sheer(1) - .03, 1.12 }, new[] { 0, y.Sheer(1) + .20, 1.68 }, .022, .011, DARK, 6); Jib(y, new[] { 0, 1.20, .64 }, new[] { 0, y.Sheer(1) + .19, 1.64 }, new[] { 0, y.Sheer(.8) + .08, .90 }); Flag(y, 1.83, .02, BLUE);
                 Barrel(y, -.17, deck, -.24); Barrel(y, .18, deck, -.26); y.Box(.16, deck + .05, .28, .07, .05, .05, RAIL, .1); y.Box(-.02, deck + .012, .32, .09, .014, .07, DARK);
             }

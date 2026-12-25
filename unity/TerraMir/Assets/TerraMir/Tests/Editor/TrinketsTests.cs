@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         static Dictionary<string, (float[] p, float[] c)> all;
         static (float[] p, float[] c) Of(string type)
         {
-            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (string file in new[] { "decormesh", "raremesh", "playmesh", "critters" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) if (Trinkets.Is(b.Type) || b.Type == "dec_12") all[b.Type] = (b.Pos, b.Col); }
+            if (all == null) { all = new Dictionary<string, (float[], float[])>(); foreach (string file in new[] { "decormesh", "raremesh", "playmesh", "critters" }) foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/" + file).bytes)) if (Trinkets.Is(b.Type) || b.Type == "dec_12") all[b.Type] = (b.Pos, b.Col); }
             return all[type];
         }
 

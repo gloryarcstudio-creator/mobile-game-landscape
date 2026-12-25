@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         sealed class Made { public float[] Was; public readonly List<int> Rest = new List<int>(), Tri = new List<int>(); public readonly List<double> P = new List<double>(), N = new List<double>(), C = new List<double>(); public int Count => P.Count / 3; public double Far(int k) => Math.Sqrt(P[k * 3] * P[k * 3] + P[k * 3 + 2] * P[k * 3 + 2]); }
         static Made Of(string type)
         {
-            var b = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == type); var m = new Made { Was = new float[b.N * 3] };
+            var b = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(x => x.Type == type); var m = new Made { Was = new float[b.N * 3] };
             for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); m.Was[k * 3] = (float)x; m.Was[k * 3 + 1] = (float)y; m.Was[k * 3 + 2] = (float)z; }
             Assert.IsTrue(Heaps.Is(type)); Assert.IsTrue(Heaps.Shape(type, m.Was, b.Col, m.Rest, m.P, m.N, m.C, m.Tri), type); return m;
         }

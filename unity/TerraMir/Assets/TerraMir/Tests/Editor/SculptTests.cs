@@ -14,7 +14,7 @@ namespace TerraMir.Tests
         public void TheyAreAsLargeAsTheExportedOnesAndWhole()
         {
             int crowns = 0, holes = 0, antlers = 0;
-            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes))
             {
                 bool crown = Crowns.Is(b.Type), hole = Dugouts.Is(b.Type), antler = Antlers.Is(b.Type); if (!crown && !hole && !antler) continue;
                 var w = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); w[k * 3] = (float)x; w[k * 3 + 1] = (float)y; w[k * 3 + 2] = (float)z; }
@@ -62,7 +62,7 @@ namespace TerraMir.Tests
         public void RocksAndMoundsKeepTheirPlaceAndTop()
         {
             int all = 0; bool was = Outcrops.Painted; try { Outcrops.Painted = false;
-            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes))
+            foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes))
             {
                 if (!Outcrops.Is(b.Type)) continue; all++; var w = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); w[k * 3] = (float)x; w[k * 3 + 1] = (float)y; w[k * 3 + 2] = (float)z; }
                 var rest = new List<int>(); var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Outcrops.Shape(b.Type, w, b.Col, rest, p, n, c, t)); Assert.LessOrEqual(t.Count / 3, 4200, b.Type); Assert.Greater(t.Count, 0); foreach (double v in p) Assert.IsFalse(double.IsNaN(v), b.Type); foreach (double v in n) Assert.IsFalse(double.IsNaN(v), b.Type);

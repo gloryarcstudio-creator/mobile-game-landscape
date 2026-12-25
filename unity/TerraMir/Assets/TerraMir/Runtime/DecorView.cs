@@ -63,6 +63,8 @@ namespace TerraMir
             k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;
         }
         Kind Of(int t) => Of(t, out var k) ? k : null;
+        // step U882: a decoration to be shown somewhere else, on the deck of the trade ship: its whole model and what it is drawn with (false: not there yet)
+        public bool Show(int t, out Mesh mesh, out Material with) { mesh = Of(t)?.Whole; with = mat; return mesh != null && mat != null; }
         readonly Dictionary<int, double> tall = new Dictionary<int, double>();
         public double Tall(int t) => tall.TryGetValue(t, out double h) ? h : tall[t] = Of(t) is Kind k && k.Mesh != null ? k.Mesh.bounds.max.y : .55;      // how high a decoration stands (step U875)
 

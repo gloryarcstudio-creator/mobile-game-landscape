@@ -11,7 +11,7 @@ namespace TerraMir.Tests
     public class GaitTests
     {
         static float[] World(BuildingMesh b) { var w = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); w[k * 3] = (float)x; w[k * 3 + 1] = (float)y; w[k * 3 + 2] = (float)z; } return w; }
-        static List<BuildingMesh> Read(string file) => BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes);
+        static List<BuildingMesh> Read(string file) => BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/" + file).bytes);
 
         [Test]
         public void WhatHasFourLegsWalksAndNothingElse()

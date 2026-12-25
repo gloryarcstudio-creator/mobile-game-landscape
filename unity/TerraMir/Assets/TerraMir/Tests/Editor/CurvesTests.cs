@@ -87,7 +87,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheSheepAndItsBoxes()
         {
-            var sheep = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(m => m.Type == "sheep"); var L = new List<double[]>(); for (int k = 0; k < sheep.N; k++) L.Add(new double[] { sheep.Pos[k * 3], sheep.Pos[k * 3 + 1], sheep.Pos[k * 3 + 2] });
+            var sheep = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).First(m => m.Type == "sheep"); var L = new List<double[]>(); for (int k = 0; k < sheep.N; k++) L.Add(new double[] { sheep.Pos[k * 3], sheep.Pos[k * 3 + 1], sheep.Pos[k * 3 + 2] });
             var c = Lit(L, Creases.LIVE); for (int k = 0; k < c.Count / S; k++) c[k * S + 6] = 0; var into = new List<float>(); var tri = new List<int>(); Curves.Shape(c, S, Rounding.LIVING, -1, into, tri); Assert.Greater(tri.Count, sheep.N); Assert.Less(into.Count / S, tri.Count / 2); Assert.IsTrue(tri.All(k => k >= 0 && k < into.Count / S));
             var kept = new List<float>(); var ends = new List<int>(); for (int k = 0; k < c.Count / S; k++) c[k * S + 6] = 1; Curves.Shape(c, S, Rounding.LIVING, 6, kept, ends); Assert.Less(ends.Count, tri.Count, "a box with boards on it keeps its edges");
         }

@@ -20,7 +20,7 @@ namespace TerraMir.Tests
         public void EveryDropIsSmallAndRound()
         {
             var all = new HashSet<string>(); int drops = 0;
-            foreach (var file in new[] { "critters", "netmesh", "wheelmesh" }) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
+            foreach (var file in new[] { "critters", "netmesh", "wheelmesh" }) foreach (var b in BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/" + file).bytes))
             {
                 all.Add(b.Type); if (Droplets.Of(b.Type) != Droplets.DROP) continue; drops++; double[] size = Enumerable.Range(0, 3).Select(i => { var l = Enumerable.Range(0, b.N).Select(k => (double)b.Pos[k * 3 + i]).ToList(); return l.Max() - l.Min(); }).ToArray();
                 Assert.Less(size.Max(), .1, b.Type + " is too large for a drop"); Assert.Greater(size.Min(), size.Max() * .5, b.Type + " is no ball");

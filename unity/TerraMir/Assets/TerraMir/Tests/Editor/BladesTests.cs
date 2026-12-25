@@ -11,7 +11,7 @@ namespace TerraMir.Tests
     public sealed class BladesTests
     {
         readonly List<int> rest = new List<int>(), tri = new List<int>(); readonly List<double> pos = new List<double>(), nor = new List<double>(), col = new List<double>();
-        static List<BuildingMesh> all; static IEnumerable<BuildingMesh> All => all ??= BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Blades.Is(b.Type)).ToList();
+        static List<BuildingMesh> all; static IEnumerable<BuildingMesh> All => all ??= BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).Where(b => Blades.Is(b.Type)).ToList();
         static float[] Points(BuildingMesh b) { var p = new float[b.N * 3]; for (int k = 0; k < b.N; k++) { b.World(k, out double x, out double y, out double z); p[k * 3] = (float)x; p[k * 3 + 1] = (float)y; p[k * 3 + 2] = (float)z; } return p; }
         bool Shape(string type, float[] p, float[] c) { rest.Clear(); tri.Clear(); pos.Clear(); nor.Clear(); col.Clear(); return Blades.Shape(type, p, c, rest, pos, nor, col, tri); }
         static BuildingMesh One(string type) => All.First(b => b.Type == type);

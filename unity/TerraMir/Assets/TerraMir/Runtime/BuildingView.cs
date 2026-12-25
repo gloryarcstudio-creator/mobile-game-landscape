@@ -149,6 +149,8 @@ namespace TerraMir
         }
         // step U749 (Core/Vessels): the voyages' ship and the merchant's
         internal static Mesh Vessel(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Vessels.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null; }
+        // step U882: one of the models of Core/Herds that no exported one stands for
+        internal static Mesh Figure(string type, bool gamma) { var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); return Soft && Herds.Is(type) && Herds.Shape(type, pos, nor, col, tri) ? Made(type, pos, nor, col, tri, gamma) : null; }
         internal static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma) => Cast(type, pos, nor, col, tri, gamma).Build();
         static Draft Cast(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {

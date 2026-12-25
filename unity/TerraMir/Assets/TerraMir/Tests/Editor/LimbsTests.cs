@@ -12,7 +12,7 @@ namespace TerraMir.Tests
     {
         static List<double[][]> Boxes(string type, out List<float> rest, out double low)
         {
-            var m = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes).FirstOrDefault(b => b.Type == type);
+            var m = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes).FirstOrDefault(b => b.Type == type);
             Assert.IsNotNull(m, type); var all = new List<double[][]>(); rest = new List<float>(); low = double.MaxValue; for (int k = 0; k < m.N; k++) low = Math.Min(low, m.Pos[k * 3 + 1]);
             for (int k = 0; k < m.N;) { var q = new[] { new double[3], new double[3], new double[3], new double[3] }; if (Rounding.Box(m.Pos, k, q[0], q[1], q[2], q[3])) { all.Add(q); k += Rounding.CORNERS; } else { for (int i = k * 3; i < k * 3 + 9; i += 3) { rest.Add(m.Pos[i]); rest.Add(m.Pos[i + 1]); rest.Add(m.Pos[i + 2]); rest.Add(m.Pos[i]); rest.Add(m.Pos[i + 1] - .3f); rest.Add(m.Pos[i + 2]); } k += 3; } }
             return all;

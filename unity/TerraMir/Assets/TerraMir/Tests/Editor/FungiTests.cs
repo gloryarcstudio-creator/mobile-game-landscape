@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         [Test]
         public void TheyStandWhereTheExportedOnesDid()
         {
-            var all = BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/critters").bytes); int seen = 0; double rim = 0, top = 0;
+            var all = BuildingMesh.Heads(Resources.Load<TextAsset>("TerraMir/critters").bytes); int seen = 0; double rim = 0, top = 0;
             foreach (var b in all)
             {
                 if (!Fungi.Is(b.Type)) continue; seen++; var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var t = new List<int>(); Assert.IsTrue(Fungi.Shape(b.Type, p, n, c, t)); Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count);
