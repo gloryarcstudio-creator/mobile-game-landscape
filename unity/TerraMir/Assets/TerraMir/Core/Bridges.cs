@@ -77,7 +77,7 @@ namespace TerraMir.Core
             for (int d = 0; d < 4; d++)
             {
                 int di = d == 0 ? 1 : d == 1 ? -1 : 0, dj = d == 2 ? 1 : d == 3 ? -1 : 0, n = MAX + 1; while (n > 1 && !land.Inb(i + di * n, j + dj * n)) n--; if (n < 2 || !land.Inb(i + di * n, j + dj * n) || land.Heights[land.Idx(i + di, j + dj)] >= 2) continue;
-                var r = Check(i, j, i + di * n, j + dj * n); if (r.Ok && !lands.Hidden(End(r.Br))) a.Add(r);
+                var r = Check(i, j, i + di * n, j + dj * n); if (r.Ok) a.Add(r);      // step U853: the other shore may lie behind the clouds: the bridge is what opens the island there (Discovery)
             }
             a.Sort((p, q) => p.Br.N.CompareTo(q.Br.N)); return a;
         }

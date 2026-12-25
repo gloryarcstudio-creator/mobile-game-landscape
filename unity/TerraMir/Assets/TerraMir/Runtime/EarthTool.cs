@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U852";
+        public const string Cycle = "U853";
 
         public LandView View;
         public CameraRig Rig;
@@ -720,7 +720,7 @@ namespace TerraMir
                 return;
             }
             if (k == "office") { View.Folk.Bay.StartOffice(); return; }
-            if (k == "journal") { OpenJournal(); return; }
+            if (k == "journal") { if (Onward.Over(View.Sites) && View.Onward.Now != Onward.What.None) DoOnward(); else OpenJournal(); return; }
             if (k == "campaign") { OpenCampaign(View.Voyage.Exploring ? 2 : 0); return; }   // step U478
             Toast(info[0] + ": эта часть появится в следующих циклах переноса", false, 3.5f);
         }
@@ -1263,7 +1263,7 @@ namespace TerraMir
         }
 
         // step U675: the till's button and the next-step card, kept for a quarter of a second
-        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked, tillFull; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
+        float tillNext, cardNext, cardU, cardWide; int tillCoins; string tillText = ""; bool cardAsked, whileOn, tillFull; GUIContent cardText, whileText; Vector2 cardSize, whileSize; float cardRight, cardLow;   // where the card and the line under it end
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
@@ -1412,17 +1412,18 @@ namespace TerraMir
                     string aim = Guide.Card(Works, View.Sites, out string tl, out string tt)[3];
                     cardAsked = View.Wishes.Now != null && aim == "journal";   // step U644: nothing else to do: the residents' wish
                     if (cardAsked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
+                    bool more = aim == "journal" && Onward.Over(View.Sites); if (more) { View.Onward.Update(Time.unscaledTime); more = View.Onward.Now != Onward.What.None; } bool on = more && !cardAsked; if (on) { tl = View.Onward.Label; tt = View.Onward.Line; }   // step U853
                     cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + tl + "  ›</size>\n" + tt);
-                    cardShows = Pictured ? CardShows(aim) : ""; if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
+                    cardShows = !Pictured ? "" : on ? View.Onward.Picture : CardShows(aim); if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
                     float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent(tt)).x + 24 * u));
                     cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
-                    whileText = null;
-                    if (!cardAsked)   // step U702: something to do while it only waits
+                    whileText = null; whileOn = cardAsked && more;
+                    if (!cardAsked || more)   // step U702: something to do while it only waits; step U853: or besides the residents' wish
                     {
-                        View.Meanwhile.Update(Time.unscaledTime, aim);
-                        if (View.Meanwhile.Now != Meanwhile.What.None)
+                        if (!whileOn) View.Meanwhile.Update(Time.unscaledTime, aim);
+                        if (whileOn || View.Meanwhile.Now != Meanwhile.What.None)
                         {
-                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">ПОКА ЖДЁТЕ  ›</size>\n" + View.Meanwhile.Line);
+                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + (whileOn ? View.Onward.Label : "ПОКА ЖДЁТЕ") + "  ›</size>\n" + (whileOn ? View.Onward.Line : View.Meanwhile.Line));
                             whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), taskStyle.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max(44 * u, taskStyle.CalcHeight(whileText, whileSize.x));
                         }
                     }
@@ -1436,7 +1437,7 @@ namespace TerraMir
                 if (whileText != null)
                 {
                     var wr = new Rect(left, tr.yMax + gap, whileSize.x, whileSize.y); drawn.Add(wr); cardRight = Mathf.Max(cardRight, wr.xMax); cardLow = wr.yMax;
-                    if (GUI.Button(wr, whileText, taskStyle)) { cardNext = 0; DoMeanwhile(); return; }
+                    if (GUI.Button(wr, whileText, taskStyle)) { cardNext = 0; if (whileOn) DoOnward(); else DoMeanwhile(); return; }
                 }
             }
 

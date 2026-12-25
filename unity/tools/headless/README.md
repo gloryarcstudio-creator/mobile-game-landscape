@@ -22,6 +22,7 @@
 `robot=6` (days; `robot=6,10,4`: 10 minutes, 4 times a day) is a player who starts a new game and does what the card «Следующий шаг» and the
 campaign's goals ask for, the game closed in between: it writes down when each thing was built or opened, what was waited for and where it could go
 no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys timber. Six days take a minute.
+With `on=1` it plays on after the feast, by the card and the journal's goals, until the finale (step U853).
 In one run the game stays in memory between the times; `./robot.sh 6 skip=1` closes it for real and opens it again from its save each time (that is
 `robot=6 session=n save=1` for one time after another).
 With `shot=` the picture is of the moment the robot stops playing: what a player sees after so many minutes. A tap `=x0,y0,x1,y1` puts a finger on the

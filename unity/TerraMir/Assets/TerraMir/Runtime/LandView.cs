@@ -73,6 +73,7 @@ namespace TerraMir
         public int PickedCell = -1;                               // or the cell of a touched tree or decoration (step U722)
         public Openings Openings { get; private set; }             // step U839: the buildings that have become possible
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
+        public Onward Onward { get; private set; }                 // step U853: what to do after the campaign's feast
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
         public Meetings Meets { get; private set; }                // step U694: they come up to each other to talk
@@ -1438,6 +1439,7 @@ namespace TerraMir
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
+            Onward = new Onward(Sites, Lands, Land) { Book = Notebook, Journal = Folk.Journal, Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Meanwhile = new Meanwhile(Sites) { Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91

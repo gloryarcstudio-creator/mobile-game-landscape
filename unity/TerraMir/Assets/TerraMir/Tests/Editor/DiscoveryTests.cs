@@ -3,6 +3,7 @@
 // clouds and gives 10 wood and 10 stone, once; four more cells (874..877) reach the land on the east, whose clouds
 // stay: a toast asks for the house of explorers, once.
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TerraMir.Core;
 using UnityEngine;
@@ -77,6 +78,17 @@ namespace TerraMir.Tests
         }
 
         // in Glory's world too the islet lies near enough for a bridge
+        // step U853: the journal's fifth and twelfth goals, with nothing but taps on the light cells: from the home island to the one behind the clouds, and from there to the land in the east
+        [Test]
+        public void TheLightCellsLeadThroughTheClouds()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); land = LandShape.FromWorld(w); lands = Lands.FromWorld(w, land); var works = new Earthworks(land, lands, new LandSurface(land)); works.Stock.Wood = 999; var town = new Construction(land, lands, works); town.Campaign.Stage = 4;
+            foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/buildings448").bytes)) if (b.I >= 0) town.AddStart(b.Type, b.I, b.J, b.Ruin); town.IndexBuildings(); var bridges = new Bridges(land, lands, works.Stock); var disc = new Discovery(land, lands, town, works.Stock);
+            int Ways(System.Func<int, bool> there, bool build) { var reach = town.Reach(); int n = 0; for (int c = 0; c < land.N; c++) if (reach[c] != 0) foreach (var r in bridges.From(c % land.W, c / land.W)) if (there(bridges.End(r.Br)) && reach[bridges.End(r.Br)] == 0) { n++; if (build) { Assert.IsTrue(bridges.Build(r)); return n; } } return n; }
+            Assert.IsFalse(lands.Found); Assert.Greater(Ways(c => lands.RegionB[c] != 0, false), 5); Ways(c => lands.RegionB[c] != 0, true); disc.AfterChange(); Assert.IsTrue(lands.Found, "the clouds part");
+            Assert.Greater(Ways(c => lands.RegionC[c] != 0, true), 0, "and on to the east"); var on = town.Reach(); Assert.IsTrue(System.Linq.Enumerable.Range(0, land.N).Any(c => lands.RegionC[c] != 0 && land.Heights[c] >= 2 && on[c] != 0));
+        }
+
         [Test]
         public void ABridgeReachesTheIslet()
         {

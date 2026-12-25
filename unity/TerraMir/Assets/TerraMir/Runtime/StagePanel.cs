@@ -24,7 +24,7 @@ namespace TerraMir
             {
                 string act = m.To == Milestone.Go.Build ? "Построить" : m.To == Milestone.Go.Leisure ? "Выбрать" : m.To == Milestone.Go.Map ? "На карту" : m.To == Milestone.Go.Ground ? "Попробовать" : m.To == Milestone.Go.Aims ? "Цели" : m.To == Milestone.Go.Notebook ? "Открыть" : "";
                 bool hit = SheetRow(new Rect(0, y, wide, 50 * u), AnyPicture(m.Picture), m.Name, m.Note, -1, act, true, false, u); y += step; if (!hit) continue; stageOpen = false; SetEarth(false); clearMode = false; selB = null;
-                if (m.To == Milestone.Go.Build) GoalPlace(m.Kind); else if (m.To == Milestone.Go.Ground) SetEarth(true); else if (m.To == Milestone.Go.Notebook) { OpenJournal(); if (View.Notebook != null) { bookOpen = true; View.Notebook.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; } }
+                if (m.To == Milestone.Go.Build) GoalPlace(m.Kind); else if (m.To == Milestone.Go.Ground) SetEarth(true); else if (m.To == Milestone.Go.Notebook) OpenBook();
                 else OpenCampaign(m.To == Milestone.Go.Leisure ? 1 : m.To == Milestone.Go.Map ? 2 : 0); break;
             }
             GUI.EndScrollView(); Confetti(Time.unscaledTime - stageFrom, u);

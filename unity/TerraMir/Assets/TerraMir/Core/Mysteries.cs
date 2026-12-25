@@ -54,6 +54,8 @@ namespace TerraMir.Core
         public int At(int c) { if (!mine.Contains(c)) return -1; int x = c % land.W, z = c / land.W; for (int k = 0; k < Cell.Length; k++) if (Placed(k) && Math.Abs(Cell[k] % land.W - x) <= 1 && Math.Abs(Cell[k] / land.W - z) <= 1) return k; return -1; }
         public int On(int land) => Array.FindIndex(LIST, p => p.Land == land);                                          // the place of a land, −1: none
         public int Count { get { int n = 0; for (int k = 0; k < Cell.Length; k++) if (Placed(k)) n++; return n; } }
+        // step U853: the one to go to next: a present that waits, one not looked at, one that can be paid for, any other that is not done; −1: none
+        public int Next() { int best = -1, rank = 9; for (int k = 0; k < Cell.Length; k++) { if (!Open(k) || Stage[k] == DONE) continue; int r = Stage[k] == READY ? 0 : Stage[k] == UNSEEN ? 1 : CanWork(k) ? 2 : 3; if (r < rank) { rank = r; best = k; } } return best; }
         public int Restored { get { int n = 0; for (int k = 0; k < Cell.Length; k++) if (Placed(k) && Stage[k] == DONE) n++; return n; } }
 
         // level ground of three cells by three with nothing on it but berries (wild: trees and boulders too, they are cleared; where nothing is free near the spot, anywhere on the land); its own cells of the last game count as free

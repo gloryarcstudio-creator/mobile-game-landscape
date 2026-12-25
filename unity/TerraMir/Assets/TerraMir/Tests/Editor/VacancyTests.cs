@@ -54,7 +54,7 @@ namespace TerraMir.Tests
             for (int c = 0; c < land.N; c++)
             {
                 int i = c % land.W, j = c / land.W; var all = bridges.From(i, j); found += all.Count; for (int k = 1; k < all.Count; k++) Assert.LessOrEqual(all[k - 1].Br.N, all[k].Br.N);
-                foreach (var r in all) { int e = bridges.End(r.Br); Assert.IsTrue(r.Ok); Assert.AreEqual((i, j), (r.Br.Ai, r.Br.Aj)); Assert.GreaterOrEqual(land.Heights[e], 2); var drawn = bridges.Check(i, j, e % land.W, e / land.W); Assert.IsTrue(drawn.Ok, "drawn with the finger it is the same"); Assert.AreEqual(r.Br.N, drawn.Br.N); Assert.IsTrue(bridges.From(e % land.W, e / land.W).Exists(q => bridges.End(q.Br) == c), "and it can begin on the other shore"); }
+                foreach (var r in all) { int e = bridges.End(r.Br); Assert.IsTrue(r.Ok); Assert.AreEqual((i, j), (r.Br.Ai, r.Br.Aj)); Assert.GreaterOrEqual(land.Heights[e], 2); var drawn = bridges.Check(i, j, e % land.W, e / land.W); Assert.IsTrue(drawn.Ok, "drawn with the finger it is the same"); Assert.AreEqual(r.Br.N, drawn.Br.N); Assert.AreEqual(!town.Lands.Hidden(e), bridges.From(e % land.W, e / land.W).Exists(q => bridges.End(q.Br) == c), "and it can begin on the other shore, unless that lies behind the clouds"); }
             }
             Assert.Greater(found, 9, "on the home island alone"); int from = System.Linq.Enumerable.First(System.Linq.Enumerable.Range(0, land.N), c => bridges.From(c % land.W, c / land.W).Count > 0); var first = bridges.From(from % land.W, from / land.W)[0]; int to = bridges.End(first.Br); Assert.IsTrue(bridges.Build(first)); Assert.IsFalse(bridges.From(from % land.W, from / land.W).Exists(q => bridges.End(q.Br) == to), "not twice");
         }

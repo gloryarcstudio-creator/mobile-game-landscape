@@ -36,6 +36,13 @@ namespace TerraMir.Core
             L.Add(Plain("food", "Еда для праздника", town.Stock.Food, 12)); L.Add(Plain("seals", "Портовые марки", town.Stock.Seals, 2)); return L;
         }
 
+        // step U853: after the feast: what is still to be done in the archipelago, up to the finale and beyond
+        public static List<CampaignAim> After(Construction town, Journal journal, Notebook book)
+        {
+            var L = new List<CampaignAim>(); if (!Onward.Over(town) || journal == null) return L; var p = town.Campaign.Places; L.Add(Plain("goals", "Цели поселения", journal.GoalsDone(), journal.Goals.Length)); if (p != null && p.Count > 0) L.Add(Plain("places", "Тайны архипелага", p.Restored, p.Count));
+            L.Add(Plain("deeds", "Дела поселения", journal.DeedsDone(), journal.Deeds.Length)); L.Add(Plain("finds", "Находки", journal.FindsN(), 20)); if (book != null) L.Add(Plain("book", "Блокнот наблюдений", book.Count, book.List.Length)); return L;
+        }
+
         static int Lands(Construction town) { int n = 0; for (int k = 1; k < town.Lands.Open.Length; k++) if (town.Lands.Open[k]) n++; return n; }
 
         static CampaignAim Plain(string kind, string name, int have, int need) => new CampaignAim { Kind = kind, Name = name, Have = have, Need = need, Part = Math.Min(1, have / (double)need) };

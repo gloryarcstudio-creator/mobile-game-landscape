@@ -1,0 +1,47 @@
+// Step U853: what the next-step card tells once the great festival has been held. The card stood at «Гавань открыта» from then on, although half of the journal's goals, the old places and most deeds
+// were still to be done. Now it goes on with them: a present that waits, then the goals that can be worked at, the old places, the deeds nearest to their end, the notebook. One stays on the card
+// until it is done; whoever leaves it alone for some minutes is offered the next. EarthTool draws the card, and a touch leads there.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Onward
+    {
+        public enum What { None, Goal, Place, Deed, Book }
+        public What Now; public int K = -1; public string Label = "", Line = "", Picture = ""; public DeedWays.Way Way;      // Way: where a deed's touch leads
+
+        public const double STAY = 300, AGAIN = 2; public const int DEEDS = 4;      // how long one stays on the card, how often it is looked at anew (seconds), how many deeds are offered by turns
+        public Journal Journal; public Notebook Book; public Func<bool> Wish = () => false, Docked = () => false;
+        readonly Construction town; readonly Lands lands; readonly LandShape land; readonly List<(What what, int k, DeedWays.Way way)> can = new List<(What, int, DeedWays.Way)>(); double next = double.NegativeInfinity, till; long seen = -1;
+        public Onward(Construction town, Lands lands, LandShape land) { this.town = town; this.lands = lands; this.land = land; }
+
+        public static bool Over(Construction town) => town.Campaign.Active && town.Campaign.FestivalHeld;
+
+        // t: seconds of any clock that only goes forward
+        public void Update(double t)
+        {
+            if (!Over(town) || Journal == null) { Now = What.None; return; } long now = town.Version * 100003L + Journal.Version; if (t < next && now == seen) return; next = t + AGAIN; seen = now; Collect();
+            if (can.Count == 0) { Now = What.None; K = -1; return; }
+            int at = can.FindIndex(c => c.what == Now && c.k == K); bool present = can[0].what == What.Place && town.Campaign.Places.Stage[can[0].k] == Mysteries.READY;
+            if (at < 0 || present) at = 0; else if (t >= till) { at = (at + 1) % can.Count; till = t + STAY; } if (can[at].what != Now || can[at].k != K) till = t + STAY; Show(can[at]);
+        }
+
+        void Collect()
+        {
+            can.Clear(); var p = town.Campaign.Places; void Places(int stage) { if (p != null) for (int k = 0; k < Mysteries.LIST.Length; k++) if (p.Open(k) && p.Stage[k] == stage && (stage != Mysteries.KNOWN || p.CanWork(k))) can.Add((What.Place, k, default)); }
+            Places(Mysteries.READY); foreach (int k in Journal.GoalOrder()) if (!Journal.GoalDone(k) && Journal.Why(k) == "") can.Add((What.Goal, k, default)); Places(Mysteries.UNSEEN); Places(Mysteries.KNOWN);
+            int deeds = 0; foreach (int k in Journal.DeedOrder()) { if (Journal.DDone[k]) continue; if (deeds >= DEEDS) break; var way = DeedWays.Of(k, town, lands, land, Wish(), Docked()); if (way.What == DeedWays.Do.None || way.What == DeedWays.Do.Finds) continue; can.Add((What.Deed, k, way)); deeds++; }
+            if (Book != null && Book.Count < Book.List.Length) can.Add((What.Book, 0, default));
+        }
+
+        void Show((What what, int k, DeedWays.Way way) c)
+        {
+            Now = c.what; K = c.k; Way = c.way;
+            if (Now == What.Goal) { string s = Journal.Goals[K].T; int cut = s.IndexOf(':'); Label = "ЦЕЛЬ · СДЕЛАНО " + Journal.GoalsDone() + " ИЗ " + Journal.Goals.Length; Line = cut > 0 ? s.Substring(0, cut) : s; Picture = Journal.GOAL_PIC[K]; }
+            else if (Now == What.Place) { int stage = town.Campaign.Places.Stage[K]; Label = "ТАЙНЫ АРХИПЕЛАГА"; Line = (stage == Mysteries.READY ? "Забрать подарок: " : stage == Mysteries.UNSEEN ? "Осмотреть: " : "Восстановить: ") + Mysteries.LIST[K].Name; Picture = "&" + K; }
+            else if (Now == What.Deed) { Label = "ДЕЛО ПОСЕЛЕНИЯ · " + Math.Min(Journal.DeedVals[K], Journal.Deeds[K].N) + " ИЗ " + Journal.Deeds[K].N; Line = Journal.Deeds[K].T; Picture = Journal.DEED_PIC[K]; }
+            else { Label = "БЛОКНОТ НАБЛЮДЕНИЙ"; Line = Book.Summary(); Picture = "@paw"; }
+        }
+    }
+}

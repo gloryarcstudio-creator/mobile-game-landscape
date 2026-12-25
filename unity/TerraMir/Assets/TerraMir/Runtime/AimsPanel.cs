@@ -12,7 +12,7 @@ namespace TerraMir
 
         void AimsTab(float wide, float u, Action<string, bool> line, Func<string, bool, bool> action)
         {
-            var town = View.Sites; var campaign = town.Campaign; int full = campaign.FullVenues(town.NowSeconds()); var aims = CampaignAims.Of(town);
+            var town = View.Sites; var campaign = town.Campaign; int full = campaign.FullVenues(town.NowSeconds()); var aims = campaign.FestivalHeld ? CampaignAims.After(town, View.Folk.Journal, View.Notebook) : CampaignAims.Of(town);
             if (campaign.FestivalHeld) line(campaign.NextGoal, false);
             else line(campaign.Stage < 4 ? "До этапа «" + IslandCampaign.Chapters[campaign.Stage + 1] + "»" : "Праздник архипелага", true);
             GUILayout.Space(4 * u);
@@ -31,6 +31,7 @@ namespace TerraMir
             if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
             switch (kind)
             {
+                case "goals": return AnyPicture("house"); case "deeds": return AnyPicture("barrow"); case "finds": return AnyPicture("%13"); case "places": return AnyPicture("&0"); case "book": return AnyPicture("telescope");      // step U853
                 case "lands": return decorView != null ? decorView.Preview("boat") : null;
                 case "wonders": return decorView != null ? decorView.Preview("statue") : null;
                 case "time": return decorView != null ? decorView.Preview("sundial") : null;
@@ -41,11 +42,22 @@ namespace TerraMir
             }
         }
 
+        void OpenBook() { OpenJournal(); if (View.Notebook == null) return; bookOpen = true; View.Notebook.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; }
+
+        // step U853: the next-step card after the feast leads to a goal, an old place, a deed or the notebook
+        void DoOnward()
+        {
+            var o = View.Onward; if (o.Now == Onward.What.Goal) ShowGoal(o.K); else if (o.Now == Onward.What.Place) ToPlace(o.K); else if (o.Now == Onward.What.Deed) ShowDeed(o.Way); else if (o.Now == Onward.What.Book) OpenBook(); else OpenJournal();
+        }
+
         void AimRow(CampaignAim a, Rect r, float u)
         {
-            string act = a.Done ? "" : a.Site != null && a.Underway ? "Показать" : a.Kind == "venue" ? "Выбрать" : a.Kind == "lands" || a.Kind == "wonders" ? "На карту" : a.Kind == "time" || a.Kind == "food" || a.Kind == "seals" ? "" : "Построить";
+            string act = a.Done ? "" : a.Kind == "goals" || a.Kind == "deeds" || a.Kind == "finds" || a.Kind == "book" ? "Открыть" : a.Kind == "places" ? "Показать" : a.Site != null && a.Underway ? "Показать" : a.Kind == "venue" ? "Выбрать" : a.Kind == "lands" || a.Kind == "wonders" ? "На карту" : a.Kind == "time" || a.Kind == "food" || a.Kind == "seals" ? "" : "Построить";
             if (!SheetRow(r, AimPicture(a.Kind), a.Name, a.Done ? "" : a.Count + (a.Note != "" ? (a.Count != "" ? " · " : "") + a.Note : ""), (float)a.Part, act, true, a.Done, u)) return;
             if (a.Site != null && a.Underway) { campaignOpen = false; selB = a.Site; Rig.FlyTo(selB.I + 1, selB.J + 1, 18); }
+            else if (a.Kind == "goals" || a.Kind == "deeds" || a.Kind == "finds") { campaignOpen = false; OpenJournal(); jTab = a.Kind == "goals" ? 0 : a.Kind == "deeds" ? 1 : 2; }      // step U853
+            else if (a.Kind == "book") { campaignOpen = false; OpenBook(); }
+            else if (a.Kind == "places") { int k = View.Sites.Campaign.Places.Next(); if (k >= 0) ToPlace(k); else OpenCampaign(2); }
             else if (a.Kind == "venue") OpenCampaign(1);
             else if (a.Kind == "lands") OpenCampaign(2);
             else if (a.Kind == "wonders") { int k = 0; while (k < 2 && (View.Sites.Campaign.Known(k) || !View.Lands.LandOpen(IslandCampaign.Wonders[k].Region))) k++; OpenCampaign(2); selectedWonder = k; }
