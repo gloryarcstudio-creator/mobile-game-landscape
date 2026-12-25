@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U847";
+        public const string Cycle = "U848";
 
         public LandView View;
         public CameraRig Rig;
@@ -504,7 +504,14 @@ namespace TerraMir
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
-        static float U => Mathf.Clamp(Mathf.Min(IslandQuality.Safe.width / 960f, IslandQuality.Safe.height / 540f), .65f, 2.4f);
+        // step U848: with «Крупный вид» the interface takes the room that a wide phone has beside it. Until the player has chosen, the size of the letters in the hand decides
+        const string LARGE = "TerraMir.Large"; static int large = -1;
+        static bool Large
+        {
+            get { if (large < 0) large = PlayerPrefs.GetInt(LARGE, Sizes.Small(Sizes.Unit(IslandQuality.Safe.width, IslandQuality.Safe.height, false) / IslandQuality.Sharpness, Screen.dpi) ? 1 : 0); return large == 1; }
+            set { large = value ? 1 : 0; PlayerPrefs.SetInt(LARGE, large); PlayerPrefs.Save(); }
+        }
+        static float U => Sizes.Unit(IslandQuality.Safe.width, IslandQuality.Safe.height, Large);
 
         void SetEarth(bool on)
         {

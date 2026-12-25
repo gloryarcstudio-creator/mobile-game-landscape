@@ -15,7 +15,7 @@ namespace TerraMir
         Rect? SheetOf(string title, float wide, float high, float left, float right, float top, float bottom, float u, ref bool open)
         {
             Aim(u); var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all); Shade(all, .14f, .22f, .23f, .65f);
-            float w = Mathf.Min(right - left, wide), h = Mathf.Min(bottom - top - 34 * u, high + 66 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box); labelBold.normal.textColor = IslandUI.Ink;
+            float w = Mathf.Min(right - left, wide), h = Mathf.Min(bottom - top - 34 * u, high + 66 * u + 1); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box); labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(panel.x + 15 * u, panel.y + 10 * u, w - 128 * u, 34 * u), title, titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, panel.y + 10 * u, 87 * u, 36 * u), "Закрыть", btn)) { open = false; return null; }
             return new Rect(panel.x + 15 * u, panel.y + 54 * u, w - 30 * u, h - 66 * u);
         }

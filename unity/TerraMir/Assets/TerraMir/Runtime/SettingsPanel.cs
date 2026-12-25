@@ -24,7 +24,7 @@ namespace TerraMir
                 settingsHead.normal.textColor = new Color(.42f, .33f, .22f); settingsSmall = new GUIStyle(settingsHead) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.MiddleRight };
             }
             var sound = SoundView.Now; bool campaign = View.Sites.Campaign.Active, phone = Phone.Tells && campaign, light = Look != null && Look.Available; float row = 44 * u, high = 38 * u, head = 24 * u;
-            int switches = (sound != null ? 2 : 0) + 1 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
+            int switches = (sound != null ? 2 : 0) + 2 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
             float wide = Mathf.Min(440 * u, right - left), tall = Mathf.Min(inside + 104 * u, bottom - top - 58 * u); var panel = new Rect(right - wide, top + 50 * u, wide, tall); GUI.Box(panel, GUIContent.none, box);   // step U671: under its own button
             GUI.Label(new Rect(panel.x + 18 * u, panel.y + 13 * u, wide - 36 * u, 28 * u), "Синий пролив", titleStyle); GUI.Label(new Rect(panel.xMax - 218 * u, panel.y + 9 * u, 200 * u, 34 * u), Pacing, settingsSmall);
             var view = new Rect(panel.x + 15 * u, panel.y + 47 * u, wide - 30 * u, tall - 100 * u); float w = Inner(view, inside, u), half = (w - 8 * u) / 2, y = 0; int put = 0; Draw(view, ref settingsScroll, 0, inside);
@@ -42,6 +42,7 @@ namespace TerraMir
             if (campaign && Switch(Next(), "pin", "Значки", BadgesOn)) BadgesOn = !BadgesOn;                    // step U711
             if (phone && Switch(Next(), "bell", "Напоминания", Remind == 1)) RemindSwitch();                    // step U720
             if (sound != null && Phone.Feels && Switch(Next(), "feel", "Отклик", sound.Feels)) { sound.Feels = !sound.Feels; sound.Sounds.Tap(); }      // step U844
+            if (Switch(Next(), "large", "Крупный вид", Large)) Large = !Large;      // step U848
             Head("");
             GUI.Box(new Rect(0, y, w, high), GUIContent.none, hintStyle); if (Pictured && Event.current.type == EventType.Repaint) Glyph(new Rect(9 * u, y + 7 * u, 24 * u, 24 * u), "screen");
             GUI.Label(new Rect(39 * u, y, 76 * u, high), "Графика", settingsName); int now = IslandQuality.High ? 2 : IslandQuality.Auto ? 1 : 0, many = Application.isMobilePlatform ? 3 : 2; float from = 112 * u, each = (w - from) / many;

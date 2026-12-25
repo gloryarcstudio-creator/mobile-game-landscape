@@ -13,6 +13,7 @@ static class Play
     {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         if (System.IO.Directory.Exists(Application.persistentDataPath) && Opt(a, "save", "") == "") System.IO.Directory.Delete(Application.persistentDataPath, true); System.IO.Directory.CreateDirectory(Application.persistentDataPath);
+        if (Opt(a, "large", "") is string lg && lg != "") PlayerPrefs.SetInt("TerraMir.Large", (int)Num(lg));      // large=1|0: with or without «Крупный вид» (step U848); otherwise the size of the screen decides
         if (Opt(a, "size", "") is string sz && sz != "") { var v = sz.Split('x').Select(Num).ToArray(); Screen.width = (int)v[0]; Screen.height = (int)v[1]; Screen.notch = v[0] / v[1] > 1.9 ? 90 : 0; }
         Phone.Pushed = f => pushes.Add(f.ToString()); Phone.Shares = Phone.Tells = Phone.Feels = Opt(a, "phone", "") != "";   // phone=1: the phone's reminders are there, and the tap #away tells what is planned (step U720)
         if (Opt(a, "robot", "") is string how && how != "") { long at = Robot.Begins(how, Math.Max(0, (int)Num(Opt(a, "session", "0")))); Construction.Clock = () => at; } else { EarthTool.Greets = Opt(a, "news", "") != ""; } PlayerPrefs.SetInt(EarthTool.SEEN, (int)Num(Opt(a, "news", "9999")));   // the save is read by the robot's clock
