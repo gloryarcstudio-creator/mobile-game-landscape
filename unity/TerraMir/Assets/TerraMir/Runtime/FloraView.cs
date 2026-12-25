@@ -14,6 +14,7 @@ namespace TerraMir
     {
         public LandView View;
 
+        public static float Fine;      // so near the trees are drawn whole; 0: as the quality has it (the stand's «trees=»)
         sealed class Kind { public Mesh Mesh, LowMesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
@@ -191,7 +192,7 @@ namespace TerraMir
             var camera = Camera.main;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
             var planes = camera != null ? edges : null; if (camera != null) GeometryUtility.CalculateFrustumPlanes(camera, edges);
-            float limit = IslandQuality.High ? 42f : 30f;
+            float limit = Fine > 0 ? Fine : IslandQuality.High ? 42f : 30f;
             foreach (var k in kinds.Values)
                 for(int pass=0;pass<(k.LowMesh!=null?2:1);pass++)
                 {

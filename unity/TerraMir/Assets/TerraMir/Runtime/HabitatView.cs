@@ -69,15 +69,16 @@ namespace TerraMir
                 }
             }
             var cam=Camera.main; if(cam==null) return;
-            float limit=IslandQuality.High?40:27;
+            float limit=IslandQuality.High?40:IslandQuality.Shades?34:27; Vector3 eye=cam.transform.position;
             for(int kind=0;kind<patches.Length;kind++)
             {
                 int n=0;
                 foreach(var matrix in patches[kind])
                 {
                     Vector3 at=matrix.GetColumn(3);
-                    if((at-cam.transform.position).sqrMagnitude>limit*limit) continue;
-                    batch[n++]=matrix;
+                    float away=(at-eye).sqrMagnitude; if(away>limit*limit) continue;
+                    // step U871: near the limit they are still low: they grow as the camera comes nearer, and do not leap out of the ground
+                    float grown=Mathf.Clamp01((limit-Mathf.Sqrt(away))/(limit*.22f)); batch[n]=matrix; if(grown<1) batch[n].SetColumn(1,matrix.GetColumn(1)*Mathf.Max(.02f,grown)); n++;
                     if(n==batch.Length) { Draw(kind,n); n=0; }
                 }
                 if(n>0) Draw(kind,n);

@@ -9,7 +9,7 @@ namespace TerraMir.Core
     {
         public static bool Is(string kind) => kind == "fir" || kind == "rock" || kind == "snow";
 
-        // far: the same tree with fewer boughs and simpler ones, for a distance
+        // far: the same boughs, but simpler ones, for a distance. Until step U871 it had fewer and larger ones, and on a phone the wood changed its shape as the camera came nearer
         public static void Make(string kind, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             var m = new Sculpt(pos, nor, col, tri); bool snow = kind == "snow"; double top = kind == "fir" ? 2.03 : kind == "rock" ? 1.83 : 1.92, wide = kind == "fir" ? .63 : kind == "rock" ? .69 : .67; int seed = kind[0];
@@ -18,10 +18,10 @@ namespace TerraMir.Core
             m.Stick(new[] { new double[] { 0, -.05, 0 }, new double[] { 0, .45, 0 } }, new[] { .11, .075 }, bark, t => .9 - .35 * t, far ? 4 : 6);
             // what is seen between the boughs: a dark cone
             { int n = far ? 5 : 8, from = m.Count; double rise = snow ? .06 : .2; double[] y = { .30, .46, 1.1, top - .16 }, r = { .16, wide * .5, wide * .23, .012 }; for (int k = 0; k < 4; k++) for (int s = 0; s < n; s++) { double w = 2 * Math.PI * (s + k * .5) / n; m.Corner(new[] { Math.Cos(w) * r[k], y[k], Math.Sin(w) * r[k] }, new[] { Math.Cos(w), .3, Math.Sin(w) }, new[] { deep[0] + (low[0] - deep[0]) * k * rise, deep[1] + (low[1] - deep[1]) * k * rise, deep[2] + (low[2] - deep[2]) * k * rise }, .8); } for (int k = 0; k < 3; k++) for (int s = 0; s < n; s++) { int a = from + k * n + s, b = from + k * n + (s + 1) % n; m.Face(a, b, a + n); m.Face(b, b + n, a + n); } }
-            int layers = far ? 5 : 8; double turn = 0;
+            int layers = 8; double turn = 0;
             for (int q = 0; q < layers; q++)
             {
-                double t = (double)q / (layers - 1), root = .50 + (top - .20 - .50) * Math.Pow(t, .93), reach = wide * (1 - .80 * Math.Pow(t, 1.2)) * (q == 0 ? .93 : 1), fall = .27 * (1 - t) + .05, up = .55 + .45 * t; int n = far ? (q < 2 ? 7 : q < 4 ? 6 : 4) : q < 3 ? 11 : q < 5 ? 9 : q < 7 ? 7 : 5; turn += 2.4 + .3 * Sculpt.Dice(q, seed);
+                double t = (double)q / (layers - 1), root = .50 + (top - .20 - .50) * Math.Pow(t, .93), reach = wide * (1 - .80 * Math.Pow(t, 1.2)) * (q == 0 ? .93 : 1), fall = .27 * (1 - t) + .05, up = .55 + .45 * t; int n = q < 3 ? 11 : q < 5 ? 9 : q < 7 ? 7 : 5; turn += 2.4 + .3 * Sculpt.Dice(q, seed);
                 for (int k = 0; k < n; k++)
                 {
                     double w = turn + 2 * Math.PI * (k + .34 * (Sculpt.Dice(k + q * 17, seed) - .5)) / n, much = .88 + .2 * Sculpt.Dice(k + q * 13, seed + 3), light = (.86 + .26 * Sculpt.Dice(k + q * 11, seed + 7)) * (.80 + .26 * t); Bough(w, root + .05 * (Sculpt.Dice(k + q * 19, seed + 5) - .5), reach * much, fall * (.85 + .3 * Sculpt.Dice(k + q * 23, seed + 9)), 2 * Math.PI * reach / n * .66, light, t);
@@ -39,7 +39,7 @@ namespace TerraMir.Core
                     return m.Corner(new[] { x, y, z }, new[] { c * .55 - s * side * .5, .75, s * .55 + c * side * .5 }, tone, light);
                 }
                 int o = At(.06, 0, 0, .1, 0), tip = At(1, 0, 0, 1, .6), mid = At(.62, 0, -.1, .62, 1);
-                if (far) { for (int k = -1; k < 2; k += 2) { int b = At(.60, k, .34, .7, .35); m.Face(o, b, mid); m.Face(b, tip, mid); } return; }
+                if (far) { bool small = t > .8; for (int k = -1; k < 2; k += 2) { int b = At(.60, k, .34, .7, .35); if (small) { m.Face(o, b, tip); continue; } m.Face(o, b, mid); m.Face(b, tip, mid); } return; }
                 int near = At(.32, 0, -.06, .34, .9);
                 for (int k = -1; k < 2; k += 2)
                 {
