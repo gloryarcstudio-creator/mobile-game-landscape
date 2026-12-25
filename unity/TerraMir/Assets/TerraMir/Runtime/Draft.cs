@@ -31,7 +31,7 @@ namespace TerraMir
         {
             var m = new Mesh { name = Name }; if (V.Length > 65535) m.indexFormat = IndexFormat.UInt32; m.vertices = V; m.normals = N; m.colors = C; m.triangles = T; m.RecalculateBounds();
             if (Loose != null) { SkinWork.Add(m, Loose, Share, Skin); if (more != null) foreach (var part in more) SkinWork.Also(m, part); }
-            if (gait != null) Gaits.Learn(m, gait); return m;
+            if (gait != null) Gaits.Learn(m, gait); if (Loose == null) Slim.Later(m); return m;
         }
     }
 }

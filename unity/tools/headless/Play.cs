@@ -20,7 +20,7 @@ static class Play
         CameraRig.Arrives = Opt(a, "arrive", "") != "";                         // arrive=1: the camera comes down to the island as at the start on a phone (step U737)
         PaceView.Works = Opt(a, "pace", "") != ""; if (int.TryParse(Opt(a, "pace", ""), out int eased) && eased > 1) IslandQuality.Keeper = new Smoothness((Easing)eased);                              // pace=1: the frames are as slow as dt says, and the game makes itself cheaper (step U736); pace=N: begins with these Easings
         SkinWork.Beside = Opt(a, "shot", "") == "" || Opt(a, "beside", "") != "";     // in a picture the animals have their skins at once (step U747); beside=1: made beside the game as on a phone; plain=1: none
-        if (Opt(a, "meshes", "") != "") Mesh.Every = new List<Mesh>();
+        if (Opt(a, "meshes", "") != "") Mesh.Every = new List<Mesh>(); Slim.Works = Opt(a, "slim", "") != "0";      // slim=0: the models keep all their bytes (step U868)
         Skins.Works = Opt(a, "plain", "") == ""; Torsos.Works = Opt(a, "trunks", "") != "0"; Gaits.Works = Opt(a, "gait", "") != "0";
         var sw = Stopwatch.StartNew(); typeof(Faults).GetMethod("Hear", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); typeof(Bootstrap).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null); Console.WriteLine("boot " + sw.ElapsedMilliseconds + " ms, " + Engine.Lives.Count + " behaviours");
         var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); float dt = (float)Num(Opt(a, "dt", ".0333"));

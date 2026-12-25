@@ -57,7 +57,7 @@ namespace TerraMir
             for (int k = 0; k < p.Now.Length; k++) if (all) p.Drawn[k] = p.Now[k]; else if (p.Drawn[k] != p.Now[k]) p.Drawn[k] = -1;
             Drop(p); if (pos.Count == 0) return;
             p.Mesh = new Mesh { name = "Meadow grass" };
-            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); p.Mesh.UploadMeshData(true); if (grows) p.Grown = 0;
+            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); Slim.Down(p.Mesh); p.Mesh.UploadMeshData(true); if (grows) p.Grown = 0;
         }
 
         // step U864: a mesh only the graphics chip keeps is not written again but made anew. The old one may have been given to be drawn in this frame, and would be missing in it if it went at once

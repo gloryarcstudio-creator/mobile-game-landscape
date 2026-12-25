@@ -264,6 +264,6 @@ namespace TerraMir
             }
         }
 
-        void Update() { SkinWork.Take(); UpdateVisible(); PlaceBoat(); PlaceFishers(); }
+        void Update() { SkinWork.Take(); Slim.Step(); UpdateVisible(); PlaceBoat(); PlaceFishers(); }
     }
 }

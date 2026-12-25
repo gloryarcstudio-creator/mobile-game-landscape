@@ -32,8 +32,8 @@ namespace TerraMir
         // the copies of a mesh, or null: it has none (yet); wanted: one of its places is small enough for the copy k
         public static Copies Find(Mesh mesh, int k)
         {
-            if (!Works || mesh == null) return null; if (!known.TryGetValue(mesh, out var c)) { known[mesh] = c = new Copies { M = mesh, Corners = mesh.vertexCount }; c.Never = !Fit(c); } if (c.Never || k < 0) return null;
-            if (c.Corners != mesh.vertexCount) { Drop(c); c.Corners = mesh.vertexCount; c.Asked = c.Ready = false; if (!Fit(c)) { c.Never = true; return null; } }     // it was made anew (its skin came later)
+            if (!Works || mesh == null) return null; if (!known.TryGetValue(mesh, out var c)) { known[mesh] = c = new Copies { M = mesh, Corners = mesh.vertexCount }; c.Never = !Fit(c); Slim.Later(mesh); } if (c.Never || k < 0) return null;
+            if (c.Corners != mesh.vertexCount) { Drop(c); c.Corners = mesh.vertexCount; c.Asked = c.Ready = false; Slim.Later(mesh); if (!Fit(c)) { c.Never = true; return null; } }     // it was made anew (its skin came later)
             if (Time.frameCount != frame) { frame = Time.frameCount; begun = 0; Take(); }
             if (!c.Asked) { if (Beside && begun >= A_FRAME) return null; begun++; Ask(c); if (!Beside) Take(); } return c.Ready ? c : null;
         }
@@ -77,7 +77,7 @@ namespace TerraMir
             if (w.N.Length == all) { var d = new Vector3[n]; for (int k = 0; k < n; k++) d[k] = new Vector3(o.Nor[k * 3], o.Nor[k * 3 + 1], o.Nor[k * 3 + 2]); m.normals = d; }
             if (w.C.Length == all) { var c = new Color[n]; for (int k = 0; k < n; k++) c[k] = new Color(o.Col[k * 4], o.Col[k * 4 + 1], o.Col[k * 4 + 2], o.Col[k * 4 + 3]); m.colors = c; }
             for (int s = 0; s < 2; s++) { var u = s == 0 ? w.U0 : w.U1; if (u.Count != all) continue; var l = new List<Vector4>(n); for (int k = 0; k < n; k++) l.Add(u[o.From[k]]); m.SetUVs(s, l); }
-            m.subMeshCount = o.Tri.Count; for (int s = 0; s < o.Tri.Count; s++) m.SetTriangles(o.Tri[s], s); m.bounds = of.bounds; m.UploadMeshData(true); return m;
+            m.subMeshCount = o.Tri.Count; for (int s = 0; s < o.Tri.Count; s++) m.SetTriangles(o.Tri[s], s); m.bounds = of.bounds; Slim.Down(m); m.UploadMeshData(true); return m;
         }
     }
 }
