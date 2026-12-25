@@ -71,6 +71,7 @@ namespace TerraMir
         public SightTouch Touch;                                  // or the animal (step U721), from ArtRevision 455
         public Tidings Tidings;                                   // what the messages tell of (step U829), as well
         public int PickedCell = -1;                               // or the cell of a touched tree or decoration (step U722)
+        public Openings Openings { get; private set; }             // step U839: the buildings that have become possible
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
         public Notebook Notebook { get; private set; }             // step U642: the notebook of sightings
@@ -1412,6 +1413,7 @@ namespace TerraMir
             Picked = null; PickedKid = null; Touch = null; PickedCell = -1;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes;
+            Openings = Land.ArtRevision >= 455 ? new Openings(Sites) { Say = m => Folk.Journal.Note(m, Openings.SHOWN, Openings.DELAY, true) } : null;   // step U839
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
             if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");
             else Notebook = new Notebook(JsonUtility.FromJson<SightSet>(sights.text))   // step U642: NotebookView looks for it
@@ -1662,6 +1664,7 @@ namespace TerraMir
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
+            if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime);

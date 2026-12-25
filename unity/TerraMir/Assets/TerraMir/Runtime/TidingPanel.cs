@@ -35,6 +35,7 @@ namespace TerraMir
             if (msg.EndsWith("в журнале", StringComparison.Ordinal) || msg.StartsWith("Коллекция «", StringComparison.Ordinal)) return () => { OpenJournal(); jFinds = true; };
             if (msg.StartsWith("Склад полон: ", StringComparison.Ordinal)) { Building store = null; foreach (var b in View.Sites.List) if (b.T == "store" && b.Done && (store == null || b.Lvl < store.Lvl)) store = b; if (store != null) return () => ToBuilding(store); }
             string old = msg == Discovery.IsleText ? "obs" : msg == Discovery.FoundText ? "garden" : null; if (old != null) { var ruin = View.Sites.List.Find(b => b.T == old); if (ruin != null) return () => ToBuilding(ruin); }   // step U838
+            if (View.Openings != null && msg == View.Openings.Message) return () => OpenMenu(View.Openings.Told[0]);
             if (msg == "Пришёл новый житель" && View.Folk.People.Count > 0) { var f = View.Folk.People[View.Folk.People.Count - 1]; return () => { selB = null; View.Picked = f; Rig.FlyTo((float)f.X, (float)f.Z, Mathf.Min(Rig.dist, 14), true); }; }
             return null;
         }

@@ -334,6 +334,7 @@ static class Play
     static void Tap(string word, float dt)
     {
         if (word[0] == 'v' && float.TryParse(word.Substring(1), out float down)) { GUI.Nudge = down; for (int n = 0; n < 3; n++) Step(dt); return; }   // v600: the open list goes down by so many points
+        if (word.StartsWith("until:")) { for (int n = 0; n < 60 / dt && !GUI.Out.Any(q => q.text != null && q.text.Contains(word.Substring(6))); n++) Step(dt); for (int n = 0; n < 5; n++) Step(dt); return; }   // until the interface says the words, a minute at most
         if (word == "wait") { System.Threading.Thread.Sleep(1500); for (float t = 0; t < .5f; t += dt) Step(dt); return; }   // real time, for what is made beside the game
         if (word.StartsWith("~"))   // ~x0,y0,x1,y1: a list drawn along by the finger in a fifth of a second; where the lists stand as it is lifted and a second later
         {
@@ -348,6 +349,11 @@ static class Play
         }
         if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #away: the game goes to the background
         {
+            if (word.StartsWith("#build:"))   // a building of a kind stands at once on the place the game suggests
+            {
+                var w = UnityEngine.Object.FindFirstObjectByType<LandView>(); string kind = word.Substring(7); w.Stock.Wood = w.Stock.Planks = w.Stock.Stone = 300; if (w.Sites.SuggestSpot(kind, out int i, out int j) && w.Sites.Place(i, j, kind) is Building b) { b.Prog = 1; w.Sites.Finish(b); } else Console.WriteLine("no place for " + kind + ": " + w.Sites.LockReason(kind));
+                for (int k = 0; k < 4; k++) Step(dt); return;
+            }
             if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }

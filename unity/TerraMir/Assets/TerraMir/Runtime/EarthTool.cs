@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U838";
+        public const string Cycle = "U839";
 
         public LandView View;
         public CameraRig Rig;
@@ -99,347 +99,347 @@ namespace TerraMir
             View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
             View.Stairs.Toast += (msg, bad) => Toast(msg, bad);
             View.Decor.Toast += (msg, bad) => Toast(msg, bad, msg == "Убрано, ресурсы вернулись" ? 1.4f : bad ? 2.6f : 2.3f);
-            View.Roosters.Toast += msg => Toast(msg, false, 3f);   // step U46: the first crow
-            View.Turkeys.Toast += msg => Toast(msg, false, 3f);    // step U47: the first display
-            View.FirePits.Toast += msg => Toast(msg, false, 4.2f); // step U50: the first accordion at a fire pit
-            View.Tables.Toast += (msg, secs) => Toast(msg, false, secs);   // step U52: tea at the samovar, a game of checkers
-            View.FishRacks.Toast += (msg, secs) => Toast(msg, false, secs);   // step U53: fish on the rack
-            View.Crafts.Toast += (msg, secs) => Toast(msg, false, secs);      // step U54: a jug, a skein
-            View.Smithy.Toast += (msg, secs) => Toast(msg, false, secs);      // step U55: a horseshoe, a sharp axe
-            View.Workbench.Toast += (msg, secs) => Toast(msg, false, secs);   // step U56: shavings off the plane
-            View.Weaving.Toast += (msg, secs) => Toast(msg, false, secs);     // step U57: a runner, a basket
-            View.Sweep.Toast += (msg, secs) => Toast(msg, false, secs);       // step U58: water from the well
-            View.Archery.Toast += (msg, secs) => Toast(msg, false, secs);     // step U59: a bullseye
-            View.Easel.Toast += (msg, secs) => Toast(msg, false, secs);       // step U61: a painting done
-            View.Stage.Toast += (msg, secs) => Toast(msg, false, secs);       // step U62: a dance to the balalaika
-            View.Gorodki.Toast += (msg, secs) => Toast(msg, false, secs);     // step U63: all skittles out
-            View.Puppets.Toast += (msg, secs) => Toast(msg, false, secs);     // step U64: a puppet show
-            View.IceCream.Toast += (msg, secs) => Toast(msg, false, secs);    // step U104: ice cream at the cart
-            View.Oven.Toast += (msg, secs) => Toast(msg, false, secs);        // step U65: bread from the oven
-            View.Kids.Toast += (msg, secs) => Toast(msg, false, secs);        // step U72: the first child
-            View.Hops.Toast += (msg, secs) => Toast(msg, false, secs);        // step U103: the chalked hopscotch
-            View.Nets.Toast += (msg, secs) => Toast(msg, false, secs);        // step U106: a butterfly in the net
-            View.Tops.Toast += (msg, secs) => Toast(msg, false, secs);        // step U110: the third top thrown
-            View.RingToss.Toast += (msg, secs) => Toast(msg, false, secs);    // step U78: a ring on a peg
-            View.RainBarrel.Toast += (msg, secs) => Toast(msg, false, secs);  // step U81: watering from the rain barrel
-            View.Rainbow.Toast += (msg, secs) => Toast(msg, false, secs);     // step U82: the rainbow
+            View.Roosters.Toast += msg => Scene(msg, 3f);   // step U46: the first crow
+            View.Turkeys.Toast += msg => Scene(msg, 3f);    // step U47: the first display
+            View.FirePits.Toast += msg => Scene(msg, 4.2f); // step U50: the first accordion at a fire pit
+            View.Tables.Toast += (msg, secs) => Scene(msg, secs);   // step U52: tea at the samovar, a game of checkers
+            View.FishRacks.Toast += (msg, secs) => Scene(msg, secs);   // step U53: fish on the rack
+            View.Crafts.Toast += (msg, secs) => Scene(msg, secs);      // step U54: a jug, a skein
+            View.Smithy.Toast += (msg, secs) => Scene(msg, secs);      // step U55: a horseshoe, a sharp axe
+            View.Workbench.Toast += (msg, secs) => Scene(msg, secs);   // step U56: shavings off the plane
+            View.Weaving.Toast += (msg, secs) => Scene(msg, secs);     // step U57: a runner, a basket
+            View.Sweep.Toast += (msg, secs) => Scene(msg, secs);       // step U58: water from the well
+            View.Archery.Toast += (msg, secs) => Scene(msg, secs);     // step U59: a bullseye
+            View.Easel.Toast += (msg, secs) => Scene(msg, secs);       // step U61: a painting done
+            View.Stage.Toast += (msg, secs) => Scene(msg, secs);       // step U62: a dance to the balalaika
+            View.Gorodki.Toast += (msg, secs) => Scene(msg, secs);     // step U63: all skittles out
+            View.Puppets.Toast += (msg, secs) => Scene(msg, secs);     // step U64: a puppet show
+            View.IceCream.Toast += (msg, secs) => Scene(msg, secs);    // step U104: ice cream at the cart
+            View.Oven.Toast += (msg, secs) => Scene(msg, secs);        // step U65: bread from the oven
+            View.Kids.Toast += (msg, secs) => Scene(msg, secs);        // step U72: the first child
+            View.Hops.Toast += (msg, secs) => Scene(msg, secs);        // step U103: the chalked hopscotch
+            View.Nets.Toast += (msg, secs) => Scene(msg, secs);        // step U106: a butterfly in the net
+            View.Tops.Toast += (msg, secs) => Scene(msg, secs);        // step U110: the third top thrown
+            View.RingToss.Toast += (msg, secs) => Scene(msg, secs);    // step U78: a ring on a peg
+            View.RainBarrel.Toast += (msg, secs) => Scene(msg, secs);  // step U81: watering from the rain barrel
+            View.Rainbow.Toast += (msg, secs) => Scene(msg, secs);     // step U82: the rainbow
             View.Voyage.Toast += (msg, bad, secs) => Toast(msg, bad, secs);   // step U87: the shipyard's voyages
             View.Ship.Toast += (msg, bad) => Toast(msg, bad, 5.6f);           // step U91: the trade ship at the pier
-            View.Stable.Toast += (msg, secs) => Toast(msg, false, secs);      // step U94: the horse rolls
-            View.Storks.Toast += (msg, secs) => Toast(msg, false, secs);      // step U158: the storks come to the nest
-            View.Fox.Toast += (msg, secs) => Toast(msg, false, secs);         // step U163: the fox mousing and catching a mouse
-            View.Dogs.Toast += (msg, secs) => Toast(msg, false, secs);        // step U164: the first dog settles in
-            View.Dolphins.Toast += (msg, secs) => Toast(msg, false, secs);    // step U173: the first dolphins
-            View.Whale.Toast += (msg, secs) => Toast(msg, false, secs);       // step U520: the whale's first spout
-            View.Beaver.Toast += (msg, secs) => Toast(msg, false, secs);      // step U174: the beaver's first trip
-            View.Swans.Toast += (msg, secs) => Toast(msg, false, secs);       // step U176: the swans, their cygnets, the heart
-            View.Crows.Toast += (msg, secs) => Toast(msg, false, secs);       // step U177: the crows, the scarecrow
-            View.Bear.Toast += (msg, secs) => Toast(msg, false, secs);        // step U178: the bear first seen
-            View.Boar.Toast += (msg, secs) => Toast(msg, false, secs);        // step U179: the boars seen, startled
-            View.Cows.Toast += (msg, secs) => Toast(msg, false, secs);        // step U180: the first moo heard
-            View.Cuckoo.Toast += (msg, secs) => Toast(msg, false, secs);      // step U181: how many times the cuckoo called
-            View.Lark.Toast += (msg, secs) => Toast(msg, false, secs);        // step U182: the lark sang
-            View.Magpie.Toast += (msg, secs) => Toast(msg, false, secs);      // step U183: the magpie took the coin
-            View.Nightingale.Toast += (msg, secs) => Toast(msg, false, secs); // step U184: the nightingale sings
-            View.Otter.Toast += (msg, secs) => Toast(msg, false, secs);       // step U185: the otter eats a fish
-            View.Kestrel.Toast += (msg, secs) => Toast(msg, false, secs);     // step U186: the kestrel hovers
-            View.Blackbird.Toast += (msg, secs) => Toast(msg, false, secs);   // step U187: the blackbird's worm
-            View.Kingfisher.Toast += (msg, secs) => Toast(msg, false, secs);  // step U188: the kingfisher sits, catches a fish
-            View.Wagtail.Toast += (msg, secs) => Toast(msg, false, secs);     // step U189: the wagtail snaps midges
-            View.Oriole.Toast += (msg, secs) => Toast(msg, false, secs);      // step U190: the oriole sings
-            View.Hoopoe.Toast += (msg, secs) => Toast(msg, false, secs);      // step U191: the hoopoe fans its crest
-            View.Crabs.Toast += (msg, secs) => Toast(msg, false, secs);       // step U192: crabs on the bank
-            View.Cormorant.Toast += (msg, secs) => Toast(msg, false, secs);   // step U193: the cormorant dries its wings
-            View.Sparrows.Toast += (msg, secs) => Toast(msg, false, secs);    // step U194: sparrows bathe in the dust
-            View.Lapwing.Toast += (msg, secs) => Toast(msg, false, secs);     // step U195: the lapwing's display
-            View.Pheasant.Toast += (msg, secs) => Toast(msg, false, secs);    // step U196: the pheasant at the wood's edge
-            View.Striders.Toast += (msg, secs) => Toast(msg, false, secs);    // step U197: the water striders
-            View.Terns.Toast += (msg, secs) => Toast(msg, false, secs);       // step U198: the terns' catch
-            View.Osprey.Toast += (msg, secs) => Toast(msg, false, secs);      // step U199: the osprey's catch
-            View.Puddling.Toast += (msg, secs) => Toast(msg, false, secs);    // step U200: butterflies at the water
-            View.Raccoon.Toast += (msg, secs) => Toast(msg, false, secs);     // step U201: the raccoon at the water
-            View.Mobbing.Toast += (msg, secs) => Toast(msg, false, secs);     // step U202: crows mob a kite
-            View.Sousliks.Toast += (msg, secs) => Toast(msg, false, secs);    // step U203: ground squirrels
-            View.CatHunt.Toast += (msg, secs) => Toast(msg, false, secs);     // step U204: the cat and the sparrows
-            View.Grebes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U205: great crested grebes
-            View.MooseSwim.Toast += (msg, secs) => Toast(msg, false, secs);   // step U206: a moose swims across
-            View.DogSwim.Toast += (msg, secs) => Toast(msg, false, secs);     // step U207: the dog has a swim
-            View.CatKittens.Toast += (msg, secs) => Toast(msg, false, secs);  // step U208: a cat carries her kittens
-            View.MagpieTease.Toast += (msg, secs) => Toast(msg, false, secs); // step U209: magpies tease a dog
-            View.Roe.Toast += (msg, secs) => Toast(msg, false, secs);         // step U210: the roe doe and her fawn
-            View.Pelicans.Toast += (msg, secs) => Toast(msg, false, secs);    // step U211: the pelicans fish in a horseshoe
-            View.DuckDabble.Toast += (msg, secs) => Toast(msg, false, secs);  // step U212: a duck up-ends to feed
-            View.Loon.Toast += (msg, secs) => Toast(msg, false, secs);        // step U213: the loon calls on the evening water
-            View.Midges.Toast += (msg, secs) => Toast(msg, false, secs);      // step U214: midge columns over the grass
-            View.SquirrelTag.Toast += (msg, secs) => Toast(msg, false, secs); // step U215: squirrels play tag round a tree
-            View.Coots.Toast += (msg, secs) => Toast(msg, false, secs);       // step U216: coots fight by a bank
-            View.LogTurtles.Toast += (msg, secs) => Toast(msg, false, secs);  // step U217: turtles bask on a log
-            View.Peacock.Toast += (msg, secs) => Toast(msg, false, secs);     // step U218: a peacock courts a peahen
-            View.CatUpTree.Toast += (msg, secs) => Toast(msg, false, secs);   // step U219: a dog chases a cat up a tree
-            View.FrogTraveller.Toast += (msg, secs) => Toast(msg, false, secs);   // step U220: the frog traveller
-            View.PassingShower.Toast += (msg, secs) => Toast(msg, false, secs);   // step U221: a passing shower
-            View.Whitecaps.Toast += (msg, secs) => Toast(msg, false, secs);   // step U222: whitecaps
-            View.PinePollen.Toast += (msg, secs) => Toast(msg, false, secs);   // step U223: pine pollen
-            View.Wisps.Toast += (msg, secs) => Toast(msg, false, secs);   // step U224: will-o'-the-wisps
-            View.DogHedgehog.Toast += (msg, secs) => Toast(msg, false, secs);   // step U225: the dog and the hedgehog
-            View.SquirrelMushrooms.Toast += (msg, secs) => Toast(msg, false, secs);   // step U226: the squirrel's mushrooms
-            View.Waterspout.Toast += (msg, secs) => Toast(msg, false, secs);   // step U227: the waterspout
-            View.Jellyfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U228: the jellyfish
-            View.PoplarFluff.Toast += (msg, secs) => Toast(msg, false, secs);   // step U229: the poplar fluff
-            View.Nuthatch.Toast += (msg, secs) => Toast(msg, false, secs);   // step U230: the nuthatch
-            View.Nightjar.Toast += (msg, secs) => Toast(msg, false, secs);   // step U231: the nightjar
-            View.Chipmunk.Toast += (msg, secs) => Toast(msg, false, secs);   // step U232: the chipmunk
-            View.Owlets.Toast += (msg, secs) => Toast(msg, false, secs);   // step U233: the owlets
-            View.Martins.Toast += (msg, secs) => Toast(msg, false, secs);   // step U234: the sand martins
-            View.Sandpipers.Toast += (msg, secs) => Toast(msg, false, secs);   // step U235: the sandpipers
-            View.Goldeneye.Toast += (msg, secs) => Toast(msg, false, secs);   // step U236: the goldeneye
-            View.Puffins.Toast += (msg, secs) => Toast(msg, false, secs);   // step U237: the puffins
-            View.Glider.Toast += (msg, secs) => Toast(msg, false, secs);    // step U238: the flying squirrel
-            View.Swifts.Toast += (msg, secs) => Toast(msg, false, secs);    // step U239: the swifts
-            View.Woodcock.Toast += (msg, secs) => Toast(msg, false, secs);  // step U240: the woodcock
-            View.Chafers.Toast += (msg, secs) => Toast(msg, false, secs);   // step U241: the cockchafers
-            View.Snake.Toast += (msg, secs) => Toast(msg, false, secs);     // step U242: the grass snake
-            View.Bittern.Toast += (msg, secs) => Toast(msg, false, secs);   // step U243: the bittern
-            View.Badger.Toast += (msg, secs) => Toast(msg, false, secs);    // step U244: the badger
-            View.Lynx.Toast += (msg, secs) => Toast(msg, false, secs);      // step U245: the lynx
-            View.Goldfinch.Toast += (msg, secs) => Toast(msg, false, secs); // step U246: the goldfinches
-            View.Dew.Toast += (msg, secs) => Toast(msg, false, secs);       // step U247: the morning dew
-            View.SunShower.Toast += (msg, secs) => Toast(msg, false, secs); // step U248: the sun shower
-            View.CloudShadows.Toast += (msg, secs) => Toast(msg, false, secs);   // step U249: the cloud shadows
-            View.Monarchs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U250: the monarch butterflies
-            View.Albatross.Toast += (msg, secs) => Toast(msg, false, secs);   // step U251: the albatross
-            View.Surf.Toast += (msg, secs) => Toast(msg, false, secs);   // step U252: the surf
-            View.Mantas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U253: the manta rays
-            View.FlyingFish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U254: the flying fish
-            View.Starfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U255: the starfish
-            View.Lotuses.Toast += (msg, secs) => Toast(msg, false, secs);   // step U256: the lotuses
-            View.Capybaras.Toast += (msg, secs) => Toast(msg, false, secs);   // step U257: the capybaras
-            View.Bustards.Toast += (msg, secs) => Toast(msg, false, secs);   // step U258: the bustards
-            View.Rheas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U259: the rheas
-            View.Octopus.Toast += (msg, secs) => Toast(msg, false, secs);   // step U260: the octopus
-            View.Geyser.Toast += (msg, secs) => Toast(msg, false, secs);   // step U262: the geyser
-            View.FeatherGrass.Toast += (msg, secs) => Toast(msg, false, secs);   // step U263: the feather grass
-            View.Tortoise.Toast += (msg, secs) => Toast(msg, false, secs);   // step U264: the tortoise
-            View.Iguanas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U265: the marine iguanas
-            View.Penguins.Toast += (msg, secs) => Toast(msg, false, secs);   // step U266: the penguins
-            View.Cicada.Toast += (msg, secs) => Toast(msg, false, secs);     // step U267: the cicada
-            View.Orcas.Toast += (msg, secs) => Toast(msg, false, secs);      // step U268: the orcas
-            View.WhaleShark.Toast += (msg, secs) => Toast(msg, false, secs); // step U269: the whale shark
-            View.Frigatebirds.Toast += (msg, secs) => Toast(msg, false, secs); // step U270: the frigatebirds
-            View.Condors.Toast += (msg, secs) => Toast(msg, false, secs); // step U271: the condors
-            View.Hummingbirds.Toast += (msg, secs) => Toast(msg, false, secs); // step U272: the hummingbirds
-            View.Armadillos.Toast += (msg, secs) => Toast(msg, false, secs); // step U273: the armadillos
-            View.Anteaters.Toast += (msg, secs) => Toast(msg, false, secs); // step U274: the anteater
-            View.Ibises.Toast += (msg, secs) => Toast(msg, false, secs); // step U275: the ibises
-            View.Toucans.Toast += (msg, secs) => Toast(msg, false, secs); // step U276: the toucans
-            View.Capuchins.Toast += (msg, secs) => Toast(msg, false, secs); // step U277: the capuchins
-            View.Tapirs.Toast += (msg, secs) => Toast(msg, false, secs); // step U278: the tapirs
-            View.Coatis.Toast += (msg, secs) => Toast(msg, false, secs); // step U279: the coatis
-            View.GoldenTrees.Toast += (msg, secs) => Toast(msg, false, secs); // step U280: the golden trees
-            View.Jaguar.Toast += (msg, secs) => Toast(msg, false, secs); // step U281: the jaguar
-            View.LeafcutterAnts.Toast += (msg, secs) => Toast(msg, false, secs); // step U282: the leafcutter ants
-            View.Macaws.Toast += (msg, secs) => Toast(msg, false, secs); // step U283: the macaws
-            View.Howlers.Toast += (msg, secs) => Toast(msg, false, secs); // step U284: the howler monkeys
-            View.RiverDolphins.Toast += (msg, secs) => Toast(msg, false, secs); // step U285: the pink river dolphins
-            View.Sloth.Toast += (msg, secs) => Toast(msg, false, secs); // step U286: the sloth
-            View.BurrowingOwls.Toast += (msg, secs) => Toast(msg, false, secs); // step U287: the burrowing owls
-            View.Harpy.Toast += (msg, secs) => Toast(msg, false, secs); // step U288: the harpy eagle
-            View.SmokingHill.Toast += (msg, secs) => Toast(msg, false, secs); // step U289: the smoking hill
-            View.CoralReef.Toast += (msg, secs) => Toast(msg, false, secs); // step U290: the reef fish
-            View.WarmSpring.Toast += (msg, secs) => Toast(msg, false, secs); // step U291: the warm spring
-            View.HermitCrabs.Toast += (msg, secs) => Toast(msg, false, secs); // step U292: the hermit crabs
-            View.FieryBrook.Toast += (msg, secs) => Toast(msg, false, secs); // step U293: the fiery brook
-            View.Chameleon.Toast += (msg, secs) => Toast(msg, false, secs); // step U294: the chameleon
-            View.ReefShark.Toast += (msg, secs) => Toast(msg, false, secs); // step U295: the reef shark
-            View.HillLightning.Toast += (msg, secs) => Toast(msg, false, secs); // step U296: the lightning in the smoke
-            View.GlowMushrooms.Toast += (msg, secs) => Toast(msg, false, secs); // step U297: the glowing mushrooms
-            View.Pufferfish.Toast += (msg, secs) => Toast(msg, false, secs); // step U298: the pufferfish
-            View.Hippo.Toast += (msg, secs) => Toast(msg, false, secs); // step U299: the hippo
-            View.MorayEel.Toast += (msg, secs) => Toast(msg, false, secs); // step U300: the moray eel
-            View.Elephants.Toast += (msg, secs) => Toast(msg, false, secs); // step U301: the elephants
-            View.Zebras.Toast += (msg, secs) => Toast(msg, false, secs); // step U302: the zebras
-            View.Giraffes.Toast += (msg, secs) => Toast(msg, false, secs); // step U303: the giraffes
-            View.ClownFish.Toast += (msg, secs) => Toast(msg, false, secs); // step U304: the clownfish
-            View.Meerkats.Toast += (msg, secs) => Toast(msg, false, secs); // step U305: the meerkats
-            View.Cuttlefish.Toast += (msg, secs) => Toast(msg, false, secs); // step U306: the cuttlefish
-            View.Rhino.Toast += (msg, secs) => Toast(msg, false, secs); // step U307: the rhino
-            View.Dugong.Toast += (msg, secs) => Toast(msg, false, secs); // step U308: the dugong
-            View.Warthogs.Toast += (msg, secs) => Toast(msg, false, secs); // step U309: the warthogs
-            View.Weavers.Toast += (msg, secs) => Toast(msg, false, secs);  // step U310: the weaver birds
-            View.Parrotfish.Toast += (msg, secs) => Toast(msg, false, secs); // step U311: the parrotfish
-            View.Scarab.Toast += (msg, secs) => Toast(msg, false, secs);   // step U312: the dung beetle
-            View.CoconutCrab.Toast += (msg, secs) => Toast(msg, false, secs);   // step U313: the coconut crab
-            View.Lioness.Toast += (msg, secs) => Toast(msg, false, secs);   // step U314: the lioness and her cubs
-            View.GardenEels.Toast += (msg, secs) => Toast(msg, false, secs);   // step U315: the garden eels
-            View.Impalas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U316: the impalas
-            View.GobyShrimp.Toast += (msg, secs) => Toast(msg, false, secs);   // step U317: the goby and the pistol shrimp
-            View.Hornbill.Toast += (msg, secs) => Toast(msg, false, secs);   // step U318: the hornbill
-            View.Stingrays.Toast += (msg, secs) => Toast(msg, false, secs);   // step U319: the stingrays
-            View.SecretaryBird.Toast += (msg, secs) => Toast(msg, false, secs);   // step U320: the secretary bird
-            View.Lionfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U321: the lionfish
-            View.BeeEaters.Toast += (msg, secs) => Toast(msg, false, secs);   // step U322: the bee-eaters
-            View.MantisShrimp.Toast += (msg, secs) => Toast(msg, false, secs);   // step U323: the mantis shrimp
-            View.Baboons.Toast += (msg, secs) => Toast(msg, false, secs);   // step U324: the baboons
-            View.FlyingFoxes.Toast += (msg, secs) => Toast(msg, false, secs);   // step U325: the flying foxes
-            View.FishEagle.Toast += (msg, secs) => Toast(msg, false, secs);   // step U326: the fish eagle
-            View.FiddlerCrabs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U327: the fiddler crabs
-            View.Jacanas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U328: the jacanas
-            View.Triggerfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U329: the triggerfish
-            View.Agamas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U330: the agamas
-            View.Tropicbirds.Toast += (msg, secs) => Toast(msg, false, secs);   // step U331: the tropicbirds
-            View.Sunbirds.Toast += (msg, secs) => Toast(msg, false, secs);   // step U332: the sunbirds
-            View.CleanerStation.Toast += (msg, secs) => Toast(msg, false, secs);   // step U333: the cleaner station
-            View.Porcupine.Toast += (msg, secs) => Toast(msg, false, secs);   // step U334: the porcupine
-            View.Seahorses.Toast += (msg, secs) => Toast(msg, false, secs);   // step U335: the seahorses
-            View.Pangolin.Toast += (msg, secs) => Toast(msg, false, secs);   // step U336: the pangolin
-            View.GiantClam.Toast += (msg, secs) => Toast(msg, false, secs);   // step U337: the giant clam
-            View.Leopard.Toast += (msg, secs) => Toast(msg, false, secs);   // step U338: the leopard
-            View.Barracudas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U339: the barracudas
-            View.BlackHeron.Toast += (msg, secs) => Toast(msg, false, secs);   // step U340: the black heron
-            View.SeaKrait.Toast += (msg, secs) => Toast(msg, false, secs);   // step U341: the sea krait
-            View.Galago.Toast += (msg, secs) => Toast(msg, false, secs);   // step U342: the galago
-            View.Squid.Toast += (msg, secs) => Toast(msg, false, secs);   // step U343: the reef squid
-            View.Hyraxes.Toast += (msg, secs) => Toast(msg, false, secs);   // step U344: the rock hyraxes
-            View.SpinnerDolphins.Toast += (msg, secs) => Toast(msg, false, secs);   // step U345: the spinner dolphins
-            View.Okapi.Toast += (msg, secs) => Toast(msg, false, secs);   // step U346: the okapi
-            View.Hatchlings.Toast += (msg, secs) => Toast(msg, false, secs);   // step U347: the turtle hatchlings
-            View.Turacos.Toast += (msg, secs) => Toast(msg, false, secs);   // step U348: the turacos
-            View.Sunfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U349: the sunfish
-            View.Colobus.Toast += (msg, secs) => Toast(msg, false, secs);   // step U350: the colobus
-            View.Tuna.Toast += (msg, secs) => Toast(msg, false, secs);   // step U351: the tuna boil
-            View.Klipspringers.Toast += (msg, secs) => Toast(msg, false, secs);   // step U352: the klipspringers
-            View.Shearwaters.Toast += (msg, secs) => Toast(msg, false, secs);   // step U353: the shearwaters
-            View.Vultures.Toast += (msg, secs) => Toast(msg, false, secs);   // step U354: the vultures
-            View.Sailfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U355: the sailfish
-            View.Mongooses.Toast += (msg, secs) => Toast(msg, false, secs);   // step U356: the mongooses
-            View.GhostCrabs.Toast += (msg, secs) => Toast(msg, false, secs);  // step U357: the ghost crabs
-            View.Aardvark.Toast += (msg, secs) => Toast(msg, false, secs);    // step U358: the aardvark
-            View.GlowingSurf.Toast += (msg, secs) => Toast(msg, false, secs); // step U359: the glowing surf
-            View.Serval.Toast += (msg, secs) => Toast(msg, false, secs);      // step U360: the serval
-            View.YellowTangs.Toast += (msg, secs) => Toast(msg, false, secs); // step U361: the yellow tangs
-            View.Cheetahs.Toast += (msg, secs) => Toast(msg, false, secs);    // step U362: the cheetahs
-            View.CoralSpawning.Toast += (msg, secs) => Toast(msg, false, secs);   // step U363: the coral spawning
-            View.Gazelles.Toast += (msg, secs) => Toast(msg, false, secs);    // step U364: the gazelles
-            View.ManOWars.Toast += (msg, secs) => Toast(msg, false, secs);    // step U365: the man o' war
-            View.Lovebirds.Toast += (msg, secs) => Toast(msg, false, secs);   // step U366: the lovebirds
-            View.HumpheadWrasse.Toast += (msg, secs) => Toast(msg, false, secs);   // step U367: the humphead wrasse
-            View.Guineafowl.Toast += (msg, secs) => Toast(msg, false, secs);   // step U368: the guineafowl
-            View.HammerheadSharks.Toast += (msg, secs) => Toast(msg, false, secs);   // step U369: the hammerheads
-            View.Chimpanzees.Toast += (msg, secs) => Toast(msg, false, secs);   // step U370: the chimpanzees
-            View.Mudskippers.Toast += (msg, secs) => Toast(msg, false, secs);   // step U371: the mudskippers
-            View.Turnstones.Toast += (msg, secs) => Toast(msg, false, secs);   // step U372: the turnstones
-            View.Caracal.Toast += (msg, secs) => Toast(msg, false, secs);   // step U373: the caracal
-            View.Geckos.Toast += (msg, secs) => Toast(msg, false, secs);   // step U374: the geckos
-            View.LeopardTortoise.Toast += (msg, secs) => Toast(msg, false, secs);   // step U375: the leopard tortoise
-            View.WhiteTerns.Toast += (msg, secs) => Toast(msg, false, secs);   // step U376: the white terns
-            View.CattleEgrets.Toast += (msg, secs) => Toast(msg, false, secs);   // step U377: the cattle egrets
-            View.Drongo.Toast += (msg, secs) => Toast(msg, false, secs);   // step U378: the drongo
-            View.CrabPlover.Toast += (msg, secs) => Toast(msg, false, secs);   // step U379: the crab plover
-            View.Oxpeckers.Toast += (msg, secs) => Toast(msg, false, secs);   // step U380: the oxpeckers
-            View.ReefHeron.Toast += (msg, secs) => Toast(msg, false, secs);   // step U381: the reef heron
-            View.BatEaredFoxes.Toast += (msg, secs) => Toast(msg, false, secs);   // step U382: the bat-eared foxes
-            View.BrownNoddies.Toast += (msg, secs) => Toast(msg, false, secs);   // step U383: the brown noddies
-            View.PiedKingfisher.Toast += (msg, secs) => Toast(msg, false, secs);   // step U384: the pied kingfisher
-            View.Remoras.Toast += (msg, secs) => Toast(msg, false, secs);   // step U385: the remoras
-            View.NileMonitor.Toast += (msg, secs) => Toast(msg, false, secs);   // step U386: the Nile monitor
-            View.Sanderlings.Toast += (msg, secs) => Toast(msg, false, secs);   // step U387: the sanderlings
-            View.Ostriches.Toast += (msg, secs) => Toast(msg, false, secs);   // step U388: the ostriches
-            View.PilotWhales.Toast += (msg, secs) => Toast(msg, false, secs);   // step U389: the pilot whales
-            View.Hyenas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U390: the hyenas
-            View.Lorikeets.Toast += (msg, secs) => Toast(msg, false, secs);   // step U391: the lorikeets
-            View.DikDiks.Toast += (msg, secs) => Toast(msg, false, secs);   // step U392: the dik-diks
-            View.FrigateRobber.Toast += (msg, secs) => Toast(msg, false, secs);   // step U393: the frigate
-            View.Termites.Toast += (msg, secs) => Toast(msg, false, secs);   // step U394: the termites
-            View.NicobarPigeons.Toast += (msg, secs) => Toast(msg, false, secs);   // step U395: the pigeons
-            View.FiscalShrike.Toast += (msg, secs) => Toast(msg, false, secs);   // step U396: the shrike
-            View.SeaTurtle.Toast += (msg, secs) => Toast(msg, false, secs);   // step U397: the turtle
-            View.Baobab.Toast += (msg, secs) => Toast(msg, false, secs);   // step U398: the baobab's bats
-            View.Cassiopea.Toast += (msg, secs) => Toast(msg, false, secs);   // step U399: the jellies
-            View.Mousebirds.Toast += (msg, secs) => Toast(msg, false, secs);   // step U400: the mousebirds
-            View.Boxfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U401: the boxfish
-            View.Sandgrouse.Toast += (msg, secs) => Toast(msg, false, secs);   // step U402: the sandgrouse
-            View.MonkSeal.Toast += (msg, secs) => Toast(msg, false, secs);   // step U403: the monk seal
-            View.Roller.Toast += (msg, secs) => Toast(msg, false, secs);   // step U404: the roller
-            View.SpinyLobsters.Toast += (msg, secs) => Toast(msg, false, secs);   // step U405: the spiny lobsters
-            View.GroundSquirrels.Toast += (msg, secs) => Toast(msg, false, secs);   // step U406: the ground squirrels
-            View.EagleRay.Toast += (msg, secs) => Toast(msg, false, secs);   // step U407: the eagle ray
-            View.Hamerkop.Toast += (msg, secs) => Toast(msg, false, secs);   // step U408: the hamerkop
-            View.Trumpetfish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U409: the trumpetfish
-            View.Sengis.Toast += (msg, secs) => Toast(msg, false, secs);   // step U410: the sengis
-            View.SeaCucumber.Toast += (msg, secs) => Toast(msg, false, secs);   // step U411: the sea cucumber
-            View.Queleas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U412: the queleas
-            View.Needlefish.Toast += (msg, secs) => Toast(msg, false, secs);   // step U413: the needlefish
-            View.Kudu.Toast += (msg, secs) => Toast(msg, false, secs);   // step U414: the kudu
-            View.SeaHare.Toast += (msg, secs) => Toast(msg, false, secs);   // step U415: the sea hare
-            View.WildDogs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U416: the wild dogs
-            View.Calf.Toast += (msg, secs) => Toast(msg, false, secs);   // step U417: the calf
-            View.Trout.Toast += (msg, secs) => Toast(msg, false, secs);   // step U423: the trout
-            View.DeerDrink.Toast += (msg, secs) => Toast(msg, false, secs);   // step U424: the deer at the brook
-            View.BrookSpring.Toast += (msg, secs) => Toast(msg, false, secs);   // step U425: the spring
-            View.GreySeals.Toast += (msg, secs) => Toast(msg, false, secs);   // step U426: the grey seals
-            View.Skua.Toast += (msg, secs) => Toast(msg, false, secs);   // step U427: the skua
-            View.Gannets.Toast += (msg, secs) => Toast(msg, false, secs);   // step U428: the gannets
-            View.Eiders.Toast += (msg, secs) => Toast(msg, false, secs);   // step U429: the eiders
-            View.GuillemotChick.Toast += (msg, secs) => Toast(msg, false, secs);   // step U430: the guillemot chick
-            View.SprayRainbow.Toast += (msg, secs) => Toast(msg, false, secs);   // step U431: the rainbow in the spray
-            View.EagleOwl.Toast += (msg, secs) => Toast(msg, false, secs);   // step U432: the eagle owl
-            View.FawnPlay.Toast += (msg, secs) => Toast(msg, false, secs);   // step U433: the fawn at play
-            View.BrookBear.Toast += (msg, secs) => Toast(msg, false, secs);   // step U434: the bear at the fall
-            View.SeaOtters.Toast += (msg, secs) => Toast(msg, false, secs);   // step U435: the sea otters
-            View.Mouflons.Toast += (msg, secs) => Toast(msg, false, secs);   // step U436: the mouflons
-            View.Peregrines.Toast += (msg, secs) => Toast(msg, false, secs);   // step U437: the peregrines
-            View.Pikas.Toast += (msg, secs) => Toast(msg, false, secs);   // step U438: the pikas
-            View.Dipper.Toast += (msg, secs) => Toast(msg, false, secs);   // step U439: the dipper
-            View.Lambs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U440: the lambs
-            View.FarmPigs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U522: the sow with piglets
-            View.Hawk.Toast += (msg, secs) => Toast(msg, false, secs);   // step U521: the hawk over the farm
-            View.Catfly.Toast += (msg, secs) => Toast(msg, false, secs);   // step U523: the cat and the butterfly
-            View.RoosterFight.Toast += (msg, secs) => Toast(msg, false, secs);   // step U524: the rooster fight
-            View.FoxCubs.Toast += (msg, secs) => Toast(msg, false, secs);   // step U525: the fox cubs
-            View.CrowFox.Toast += (msg, secs) => Toast(msg, false, secs);   // step U526: the crow and the fox
-            View.GoatKids.Toast += (msg, secs) => Toast(msg, false, secs);   // step U527: the goat kids
-            View.CuckooChick.Toast += (msg, secs) => Toast(msg, false, secs);   // step U528: the cuckoo chick
-            View.Capercaillie.Toast += (msg, secs) => Toast(msg, false, secs);   // step U529: the capercaillie lek
-            View.HareBox.Toast += (msg, secs) => Toast(msg, false, secs);   // step U530: the boxing hares
-            View.Grouse.Toast += (msg, secs) => Toast(msg, false, secs);   // step U531: the black grouse lek
-            View.JayCache.Toast += (msg, secs) => Toast(msg, false, secs);   // step U532: the jay caching acorns
-            View.Fieldfares.Toast += (msg, secs) => Toast(msg, false, secs);   // step U533: the fieldfares
-            View.Rooks.Toast += (msg, secs) => Toast(msg, false, secs);   // step U534: the rooks
-            View.HillWolf.Toast += (msg, secs) => Toast(msg, false, secs);   // step U535: the wolf on a hill
-            View.DeerRut.Toast += (msg, secs) => Toast(msg, false, secs);   // step U536: the red deer rut
-            View.MapleSeeds.Toast += (msg, secs) => Toast(msg, false, secs);   // step U537: maple seeds
-            View.Whirlwind.Toast += (msg, secs) => Toast(msg, false, secs);   // step U538: the whirlwind
-            View.Jackdaws.Toast += (msg, secs) => Toast(msg, false, secs);   // step U539: jackdaws on a chimney
-            View.GlowSea.Toast += (msg, secs) => Toast(msg, false, secs);   // step U540: the glowing sea
-            View.Thunderstorm.Toast += (msg, secs) => Toast(msg, false, secs);   // step U542: the summer thunderstorm
-            View.Balloon.Toast += (msg, secs) => Toast(msg, false, secs);   // step U543: the hot-air balloon
-            View.Salute.Toast += (msg, secs) => Toast(msg, false, secs);   // step U636: the salute over the hall
-            View.Sailboat.Toast += (msg, secs) => Toast(msg, false, secs);   // step U544: the sailing boat
-            View.MoonPath.Toast += (msg, secs) => Toast(msg, false, secs);   // step U545: the moon path
-            View.LogRaft.Toast += (msg, secs) => Toast(msg, false, secs);   // step U546: the log raft
-            View.BoatRace.Toast += (msg, secs) => Toast(msg, false, secs);   // step U547: the rowing race
-            View.MarketDay.Toast += (msg, secs) => Toast(msg, false, secs);   // step U548: market day
-            View.LunarEclipse.Toast += (msg, secs) => Toast(msg, false, secs);   // step U549: the lunar eclipse
-            View.Hail.Toast += (msg, secs) => Toast(msg, false, secs);   // step U550: hail
-            View.Comet.Toast += (msg, secs) => Toast(msg, false, secs);   // step U551: the comet
-            View.MushroomString.Toast += (msg, secs) => Toast(msg, false, secs);   // step U552: drying mushrooms
-            View.TreeHammock.Toast += (msg, secs) => Toast(msg, false, secs);   // step U553: the hammock between two trees
-            View.BedWatering.Toast += (msg, secs) => Toast(msg, false, secs);   // step U554: watering a flower bed
-            View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
-            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { SceneSays(scene, msg); Toast(msg, false, secs); }; }   // step U556 and on: the resident scenes
-            View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
+            View.Stable.Toast += (msg, secs) => Scene(msg, secs);      // step U94: the horse rolls
+            View.Storks.Toast += (msg, secs) => Scene(msg, secs);      // step U158: the storks come to the nest
+            View.Fox.Toast += (msg, secs) => Scene(msg, secs);         // step U163: the fox mousing and catching a mouse
+            View.Dogs.Toast += (msg, secs) => Scene(msg, secs);        // step U164: the first dog settles in
+            View.Dolphins.Toast += (msg, secs) => Scene(msg, secs);    // step U173: the first dolphins
+            View.Whale.Toast += (msg, secs) => Scene(msg, secs);       // step U520: the whale's first spout
+            View.Beaver.Toast += (msg, secs) => Scene(msg, secs);      // step U174: the beaver's first trip
+            View.Swans.Toast += (msg, secs) => Scene(msg, secs);       // step U176: the swans, their cygnets, the heart
+            View.Crows.Toast += (msg, secs) => Scene(msg, secs);       // step U177: the crows, the scarecrow
+            View.Bear.Toast += (msg, secs) => Scene(msg, secs);        // step U178: the bear first seen
+            View.Boar.Toast += (msg, secs) => Scene(msg, secs);        // step U179: the boars seen, startled
+            View.Cows.Toast += (msg, secs) => Scene(msg, secs);        // step U180: the first moo heard
+            View.Cuckoo.Toast += (msg, secs) => Scene(msg, secs);      // step U181: how many times the cuckoo called
+            View.Lark.Toast += (msg, secs) => Scene(msg, secs);        // step U182: the lark sang
+            View.Magpie.Toast += (msg, secs) => Scene(msg, secs);      // step U183: the magpie took the coin
+            View.Nightingale.Toast += (msg, secs) => Scene(msg, secs); // step U184: the nightingale sings
+            View.Otter.Toast += (msg, secs) => Scene(msg, secs);       // step U185: the otter eats a fish
+            View.Kestrel.Toast += (msg, secs) => Scene(msg, secs);     // step U186: the kestrel hovers
+            View.Blackbird.Toast += (msg, secs) => Scene(msg, secs);   // step U187: the blackbird's worm
+            View.Kingfisher.Toast += (msg, secs) => Scene(msg, secs);  // step U188: the kingfisher sits, catches a fish
+            View.Wagtail.Toast += (msg, secs) => Scene(msg, secs);     // step U189: the wagtail snaps midges
+            View.Oriole.Toast += (msg, secs) => Scene(msg, secs);      // step U190: the oriole sings
+            View.Hoopoe.Toast += (msg, secs) => Scene(msg, secs);      // step U191: the hoopoe fans its crest
+            View.Crabs.Toast += (msg, secs) => Scene(msg, secs);       // step U192: crabs on the bank
+            View.Cormorant.Toast += (msg, secs) => Scene(msg, secs);   // step U193: the cormorant dries its wings
+            View.Sparrows.Toast += (msg, secs) => Scene(msg, secs);    // step U194: sparrows bathe in the dust
+            View.Lapwing.Toast += (msg, secs) => Scene(msg, secs);     // step U195: the lapwing's display
+            View.Pheasant.Toast += (msg, secs) => Scene(msg, secs);    // step U196: the pheasant at the wood's edge
+            View.Striders.Toast += (msg, secs) => Scene(msg, secs);    // step U197: the water striders
+            View.Terns.Toast += (msg, secs) => Scene(msg, secs);       // step U198: the terns' catch
+            View.Osprey.Toast += (msg, secs) => Scene(msg, secs);      // step U199: the osprey's catch
+            View.Puddling.Toast += (msg, secs) => Scene(msg, secs);    // step U200: butterflies at the water
+            View.Raccoon.Toast += (msg, secs) => Scene(msg, secs);     // step U201: the raccoon at the water
+            View.Mobbing.Toast += (msg, secs) => Scene(msg, secs);     // step U202: crows mob a kite
+            View.Sousliks.Toast += (msg, secs) => Scene(msg, secs);    // step U203: ground squirrels
+            View.CatHunt.Toast += (msg, secs) => Scene(msg, secs);     // step U204: the cat and the sparrows
+            View.Grebes.Toast += (msg, secs) => Scene(msg, secs);      // step U205: great crested grebes
+            View.MooseSwim.Toast += (msg, secs) => Scene(msg, secs);   // step U206: a moose swims across
+            View.DogSwim.Toast += (msg, secs) => Scene(msg, secs);     // step U207: the dog has a swim
+            View.CatKittens.Toast += (msg, secs) => Scene(msg, secs);  // step U208: a cat carries her kittens
+            View.MagpieTease.Toast += (msg, secs) => Scene(msg, secs); // step U209: magpies tease a dog
+            View.Roe.Toast += (msg, secs) => Scene(msg, secs);         // step U210: the roe doe and her fawn
+            View.Pelicans.Toast += (msg, secs) => Scene(msg, secs);    // step U211: the pelicans fish in a horseshoe
+            View.DuckDabble.Toast += (msg, secs) => Scene(msg, secs);  // step U212: a duck up-ends to feed
+            View.Loon.Toast += (msg, secs) => Scene(msg, secs);        // step U213: the loon calls on the evening water
+            View.Midges.Toast += (msg, secs) => Scene(msg, secs);      // step U214: midge columns over the grass
+            View.SquirrelTag.Toast += (msg, secs) => Scene(msg, secs); // step U215: squirrels play tag round a tree
+            View.Coots.Toast += (msg, secs) => Scene(msg, secs);       // step U216: coots fight by a bank
+            View.LogTurtles.Toast += (msg, secs) => Scene(msg, secs);  // step U217: turtles bask on a log
+            View.Peacock.Toast += (msg, secs) => Scene(msg, secs);     // step U218: a peacock courts a peahen
+            View.CatUpTree.Toast += (msg, secs) => Scene(msg, secs);   // step U219: a dog chases a cat up a tree
+            View.FrogTraveller.Toast += (msg, secs) => Scene(msg, secs);   // step U220: the frog traveller
+            View.PassingShower.Toast += (msg, secs) => Scene(msg, secs);   // step U221: a passing shower
+            View.Whitecaps.Toast += (msg, secs) => Scene(msg, secs);   // step U222: whitecaps
+            View.PinePollen.Toast += (msg, secs) => Scene(msg, secs);   // step U223: pine pollen
+            View.Wisps.Toast += (msg, secs) => Scene(msg, secs);   // step U224: will-o'-the-wisps
+            View.DogHedgehog.Toast += (msg, secs) => Scene(msg, secs);   // step U225: the dog and the hedgehog
+            View.SquirrelMushrooms.Toast += (msg, secs) => Scene(msg, secs);   // step U226: the squirrel's mushrooms
+            View.Waterspout.Toast += (msg, secs) => Scene(msg, secs);   // step U227: the waterspout
+            View.Jellyfish.Toast += (msg, secs) => Scene(msg, secs);   // step U228: the jellyfish
+            View.PoplarFluff.Toast += (msg, secs) => Scene(msg, secs);   // step U229: the poplar fluff
+            View.Nuthatch.Toast += (msg, secs) => Scene(msg, secs);   // step U230: the nuthatch
+            View.Nightjar.Toast += (msg, secs) => Scene(msg, secs);   // step U231: the nightjar
+            View.Chipmunk.Toast += (msg, secs) => Scene(msg, secs);   // step U232: the chipmunk
+            View.Owlets.Toast += (msg, secs) => Scene(msg, secs);   // step U233: the owlets
+            View.Martins.Toast += (msg, secs) => Scene(msg, secs);   // step U234: the sand martins
+            View.Sandpipers.Toast += (msg, secs) => Scene(msg, secs);   // step U235: the sandpipers
+            View.Goldeneye.Toast += (msg, secs) => Scene(msg, secs);   // step U236: the goldeneye
+            View.Puffins.Toast += (msg, secs) => Scene(msg, secs);   // step U237: the puffins
+            View.Glider.Toast += (msg, secs) => Scene(msg, secs);    // step U238: the flying squirrel
+            View.Swifts.Toast += (msg, secs) => Scene(msg, secs);    // step U239: the swifts
+            View.Woodcock.Toast += (msg, secs) => Scene(msg, secs);  // step U240: the woodcock
+            View.Chafers.Toast += (msg, secs) => Scene(msg, secs);   // step U241: the cockchafers
+            View.Snake.Toast += (msg, secs) => Scene(msg, secs);     // step U242: the grass snake
+            View.Bittern.Toast += (msg, secs) => Scene(msg, secs);   // step U243: the bittern
+            View.Badger.Toast += (msg, secs) => Scene(msg, secs);    // step U244: the badger
+            View.Lynx.Toast += (msg, secs) => Scene(msg, secs);      // step U245: the lynx
+            View.Goldfinch.Toast += (msg, secs) => Scene(msg, secs); // step U246: the goldfinches
+            View.Dew.Toast += (msg, secs) => Scene(msg, secs);       // step U247: the morning dew
+            View.SunShower.Toast += (msg, secs) => Scene(msg, secs); // step U248: the sun shower
+            View.CloudShadows.Toast += (msg, secs) => Scene(msg, secs);   // step U249: the cloud shadows
+            View.Monarchs.Toast += (msg, secs) => Scene(msg, secs);   // step U250: the monarch butterflies
+            View.Albatross.Toast += (msg, secs) => Scene(msg, secs);   // step U251: the albatross
+            View.Surf.Toast += (msg, secs) => Scene(msg, secs);   // step U252: the surf
+            View.Mantas.Toast += (msg, secs) => Scene(msg, secs);   // step U253: the manta rays
+            View.FlyingFish.Toast += (msg, secs) => Scene(msg, secs);   // step U254: the flying fish
+            View.Starfish.Toast += (msg, secs) => Scene(msg, secs);   // step U255: the starfish
+            View.Lotuses.Toast += (msg, secs) => Scene(msg, secs);   // step U256: the lotuses
+            View.Capybaras.Toast += (msg, secs) => Scene(msg, secs);   // step U257: the capybaras
+            View.Bustards.Toast += (msg, secs) => Scene(msg, secs);   // step U258: the bustards
+            View.Rheas.Toast += (msg, secs) => Scene(msg, secs);   // step U259: the rheas
+            View.Octopus.Toast += (msg, secs) => Scene(msg, secs);   // step U260: the octopus
+            View.Geyser.Toast += (msg, secs) => Scene(msg, secs);   // step U262: the geyser
+            View.FeatherGrass.Toast += (msg, secs) => Scene(msg, secs);   // step U263: the feather grass
+            View.Tortoise.Toast += (msg, secs) => Scene(msg, secs);   // step U264: the tortoise
+            View.Iguanas.Toast += (msg, secs) => Scene(msg, secs);   // step U265: the marine iguanas
+            View.Penguins.Toast += (msg, secs) => Scene(msg, secs);   // step U266: the penguins
+            View.Cicada.Toast += (msg, secs) => Scene(msg, secs);     // step U267: the cicada
+            View.Orcas.Toast += (msg, secs) => Scene(msg, secs);      // step U268: the orcas
+            View.WhaleShark.Toast += (msg, secs) => Scene(msg, secs); // step U269: the whale shark
+            View.Frigatebirds.Toast += (msg, secs) => Scene(msg, secs); // step U270: the frigatebirds
+            View.Condors.Toast += (msg, secs) => Scene(msg, secs); // step U271: the condors
+            View.Hummingbirds.Toast += (msg, secs) => Scene(msg, secs); // step U272: the hummingbirds
+            View.Armadillos.Toast += (msg, secs) => Scene(msg, secs); // step U273: the armadillos
+            View.Anteaters.Toast += (msg, secs) => Scene(msg, secs); // step U274: the anteater
+            View.Ibises.Toast += (msg, secs) => Scene(msg, secs); // step U275: the ibises
+            View.Toucans.Toast += (msg, secs) => Scene(msg, secs); // step U276: the toucans
+            View.Capuchins.Toast += (msg, secs) => Scene(msg, secs); // step U277: the capuchins
+            View.Tapirs.Toast += (msg, secs) => Scene(msg, secs); // step U278: the tapirs
+            View.Coatis.Toast += (msg, secs) => Scene(msg, secs); // step U279: the coatis
+            View.GoldenTrees.Toast += (msg, secs) => Scene(msg, secs); // step U280: the golden trees
+            View.Jaguar.Toast += (msg, secs) => Scene(msg, secs); // step U281: the jaguar
+            View.LeafcutterAnts.Toast += (msg, secs) => Scene(msg, secs); // step U282: the leafcutter ants
+            View.Macaws.Toast += (msg, secs) => Scene(msg, secs); // step U283: the macaws
+            View.Howlers.Toast += (msg, secs) => Scene(msg, secs); // step U284: the howler monkeys
+            View.RiverDolphins.Toast += (msg, secs) => Scene(msg, secs); // step U285: the pink river dolphins
+            View.Sloth.Toast += (msg, secs) => Scene(msg, secs); // step U286: the sloth
+            View.BurrowingOwls.Toast += (msg, secs) => Scene(msg, secs); // step U287: the burrowing owls
+            View.Harpy.Toast += (msg, secs) => Scene(msg, secs); // step U288: the harpy eagle
+            View.SmokingHill.Toast += (msg, secs) => Scene(msg, secs); // step U289: the smoking hill
+            View.CoralReef.Toast += (msg, secs) => Scene(msg, secs); // step U290: the reef fish
+            View.WarmSpring.Toast += (msg, secs) => Scene(msg, secs); // step U291: the warm spring
+            View.HermitCrabs.Toast += (msg, secs) => Scene(msg, secs); // step U292: the hermit crabs
+            View.FieryBrook.Toast += (msg, secs) => Scene(msg, secs); // step U293: the fiery brook
+            View.Chameleon.Toast += (msg, secs) => Scene(msg, secs); // step U294: the chameleon
+            View.ReefShark.Toast += (msg, secs) => Scene(msg, secs); // step U295: the reef shark
+            View.HillLightning.Toast += (msg, secs) => Scene(msg, secs); // step U296: the lightning in the smoke
+            View.GlowMushrooms.Toast += (msg, secs) => Scene(msg, secs); // step U297: the glowing mushrooms
+            View.Pufferfish.Toast += (msg, secs) => Scene(msg, secs); // step U298: the pufferfish
+            View.Hippo.Toast += (msg, secs) => Scene(msg, secs); // step U299: the hippo
+            View.MorayEel.Toast += (msg, secs) => Scene(msg, secs); // step U300: the moray eel
+            View.Elephants.Toast += (msg, secs) => Scene(msg, secs); // step U301: the elephants
+            View.Zebras.Toast += (msg, secs) => Scene(msg, secs); // step U302: the zebras
+            View.Giraffes.Toast += (msg, secs) => Scene(msg, secs); // step U303: the giraffes
+            View.ClownFish.Toast += (msg, secs) => Scene(msg, secs); // step U304: the clownfish
+            View.Meerkats.Toast += (msg, secs) => Scene(msg, secs); // step U305: the meerkats
+            View.Cuttlefish.Toast += (msg, secs) => Scene(msg, secs); // step U306: the cuttlefish
+            View.Rhino.Toast += (msg, secs) => Scene(msg, secs); // step U307: the rhino
+            View.Dugong.Toast += (msg, secs) => Scene(msg, secs); // step U308: the dugong
+            View.Warthogs.Toast += (msg, secs) => Scene(msg, secs); // step U309: the warthogs
+            View.Weavers.Toast += (msg, secs) => Scene(msg, secs);  // step U310: the weaver birds
+            View.Parrotfish.Toast += (msg, secs) => Scene(msg, secs); // step U311: the parrotfish
+            View.Scarab.Toast += (msg, secs) => Scene(msg, secs);   // step U312: the dung beetle
+            View.CoconutCrab.Toast += (msg, secs) => Scene(msg, secs);   // step U313: the coconut crab
+            View.Lioness.Toast += (msg, secs) => Scene(msg, secs);   // step U314: the lioness and her cubs
+            View.GardenEels.Toast += (msg, secs) => Scene(msg, secs);   // step U315: the garden eels
+            View.Impalas.Toast += (msg, secs) => Scene(msg, secs);   // step U316: the impalas
+            View.GobyShrimp.Toast += (msg, secs) => Scene(msg, secs);   // step U317: the goby and the pistol shrimp
+            View.Hornbill.Toast += (msg, secs) => Scene(msg, secs);   // step U318: the hornbill
+            View.Stingrays.Toast += (msg, secs) => Scene(msg, secs);   // step U319: the stingrays
+            View.SecretaryBird.Toast += (msg, secs) => Scene(msg, secs);   // step U320: the secretary bird
+            View.Lionfish.Toast += (msg, secs) => Scene(msg, secs);   // step U321: the lionfish
+            View.BeeEaters.Toast += (msg, secs) => Scene(msg, secs);   // step U322: the bee-eaters
+            View.MantisShrimp.Toast += (msg, secs) => Scene(msg, secs);   // step U323: the mantis shrimp
+            View.Baboons.Toast += (msg, secs) => Scene(msg, secs);   // step U324: the baboons
+            View.FlyingFoxes.Toast += (msg, secs) => Scene(msg, secs);   // step U325: the flying foxes
+            View.FishEagle.Toast += (msg, secs) => Scene(msg, secs);   // step U326: the fish eagle
+            View.FiddlerCrabs.Toast += (msg, secs) => Scene(msg, secs);   // step U327: the fiddler crabs
+            View.Jacanas.Toast += (msg, secs) => Scene(msg, secs);   // step U328: the jacanas
+            View.Triggerfish.Toast += (msg, secs) => Scene(msg, secs);   // step U329: the triggerfish
+            View.Agamas.Toast += (msg, secs) => Scene(msg, secs);   // step U330: the agamas
+            View.Tropicbirds.Toast += (msg, secs) => Scene(msg, secs);   // step U331: the tropicbirds
+            View.Sunbirds.Toast += (msg, secs) => Scene(msg, secs);   // step U332: the sunbirds
+            View.CleanerStation.Toast += (msg, secs) => Scene(msg, secs);   // step U333: the cleaner station
+            View.Porcupine.Toast += (msg, secs) => Scene(msg, secs);   // step U334: the porcupine
+            View.Seahorses.Toast += (msg, secs) => Scene(msg, secs);   // step U335: the seahorses
+            View.Pangolin.Toast += (msg, secs) => Scene(msg, secs);   // step U336: the pangolin
+            View.GiantClam.Toast += (msg, secs) => Scene(msg, secs);   // step U337: the giant clam
+            View.Leopard.Toast += (msg, secs) => Scene(msg, secs);   // step U338: the leopard
+            View.Barracudas.Toast += (msg, secs) => Scene(msg, secs);   // step U339: the barracudas
+            View.BlackHeron.Toast += (msg, secs) => Scene(msg, secs);   // step U340: the black heron
+            View.SeaKrait.Toast += (msg, secs) => Scene(msg, secs);   // step U341: the sea krait
+            View.Galago.Toast += (msg, secs) => Scene(msg, secs);   // step U342: the galago
+            View.Squid.Toast += (msg, secs) => Scene(msg, secs);   // step U343: the reef squid
+            View.Hyraxes.Toast += (msg, secs) => Scene(msg, secs);   // step U344: the rock hyraxes
+            View.SpinnerDolphins.Toast += (msg, secs) => Scene(msg, secs);   // step U345: the spinner dolphins
+            View.Okapi.Toast += (msg, secs) => Scene(msg, secs);   // step U346: the okapi
+            View.Hatchlings.Toast += (msg, secs) => Scene(msg, secs);   // step U347: the turtle hatchlings
+            View.Turacos.Toast += (msg, secs) => Scene(msg, secs);   // step U348: the turacos
+            View.Sunfish.Toast += (msg, secs) => Scene(msg, secs);   // step U349: the sunfish
+            View.Colobus.Toast += (msg, secs) => Scene(msg, secs);   // step U350: the colobus
+            View.Tuna.Toast += (msg, secs) => Scene(msg, secs);   // step U351: the tuna boil
+            View.Klipspringers.Toast += (msg, secs) => Scene(msg, secs);   // step U352: the klipspringers
+            View.Shearwaters.Toast += (msg, secs) => Scene(msg, secs);   // step U353: the shearwaters
+            View.Vultures.Toast += (msg, secs) => Scene(msg, secs);   // step U354: the vultures
+            View.Sailfish.Toast += (msg, secs) => Scene(msg, secs);   // step U355: the sailfish
+            View.Mongooses.Toast += (msg, secs) => Scene(msg, secs);   // step U356: the mongooses
+            View.GhostCrabs.Toast += (msg, secs) => Scene(msg, secs);  // step U357: the ghost crabs
+            View.Aardvark.Toast += (msg, secs) => Scene(msg, secs);    // step U358: the aardvark
+            View.GlowingSurf.Toast += (msg, secs) => Scene(msg, secs); // step U359: the glowing surf
+            View.Serval.Toast += (msg, secs) => Scene(msg, secs);      // step U360: the serval
+            View.YellowTangs.Toast += (msg, secs) => Scene(msg, secs); // step U361: the yellow tangs
+            View.Cheetahs.Toast += (msg, secs) => Scene(msg, secs);    // step U362: the cheetahs
+            View.CoralSpawning.Toast += (msg, secs) => Scene(msg, secs);   // step U363: the coral spawning
+            View.Gazelles.Toast += (msg, secs) => Scene(msg, secs);    // step U364: the gazelles
+            View.ManOWars.Toast += (msg, secs) => Scene(msg, secs);    // step U365: the man o' war
+            View.Lovebirds.Toast += (msg, secs) => Scene(msg, secs);   // step U366: the lovebirds
+            View.HumpheadWrasse.Toast += (msg, secs) => Scene(msg, secs);   // step U367: the humphead wrasse
+            View.Guineafowl.Toast += (msg, secs) => Scene(msg, secs);   // step U368: the guineafowl
+            View.HammerheadSharks.Toast += (msg, secs) => Scene(msg, secs);   // step U369: the hammerheads
+            View.Chimpanzees.Toast += (msg, secs) => Scene(msg, secs);   // step U370: the chimpanzees
+            View.Mudskippers.Toast += (msg, secs) => Scene(msg, secs);   // step U371: the mudskippers
+            View.Turnstones.Toast += (msg, secs) => Scene(msg, secs);   // step U372: the turnstones
+            View.Caracal.Toast += (msg, secs) => Scene(msg, secs);   // step U373: the caracal
+            View.Geckos.Toast += (msg, secs) => Scene(msg, secs);   // step U374: the geckos
+            View.LeopardTortoise.Toast += (msg, secs) => Scene(msg, secs);   // step U375: the leopard tortoise
+            View.WhiteTerns.Toast += (msg, secs) => Scene(msg, secs);   // step U376: the white terns
+            View.CattleEgrets.Toast += (msg, secs) => Scene(msg, secs);   // step U377: the cattle egrets
+            View.Drongo.Toast += (msg, secs) => Scene(msg, secs);   // step U378: the drongo
+            View.CrabPlover.Toast += (msg, secs) => Scene(msg, secs);   // step U379: the crab plover
+            View.Oxpeckers.Toast += (msg, secs) => Scene(msg, secs);   // step U380: the oxpeckers
+            View.ReefHeron.Toast += (msg, secs) => Scene(msg, secs);   // step U381: the reef heron
+            View.BatEaredFoxes.Toast += (msg, secs) => Scene(msg, secs);   // step U382: the bat-eared foxes
+            View.BrownNoddies.Toast += (msg, secs) => Scene(msg, secs);   // step U383: the brown noddies
+            View.PiedKingfisher.Toast += (msg, secs) => Scene(msg, secs);   // step U384: the pied kingfisher
+            View.Remoras.Toast += (msg, secs) => Scene(msg, secs);   // step U385: the remoras
+            View.NileMonitor.Toast += (msg, secs) => Scene(msg, secs);   // step U386: the Nile monitor
+            View.Sanderlings.Toast += (msg, secs) => Scene(msg, secs);   // step U387: the sanderlings
+            View.Ostriches.Toast += (msg, secs) => Scene(msg, secs);   // step U388: the ostriches
+            View.PilotWhales.Toast += (msg, secs) => Scene(msg, secs);   // step U389: the pilot whales
+            View.Hyenas.Toast += (msg, secs) => Scene(msg, secs);   // step U390: the hyenas
+            View.Lorikeets.Toast += (msg, secs) => Scene(msg, secs);   // step U391: the lorikeets
+            View.DikDiks.Toast += (msg, secs) => Scene(msg, secs);   // step U392: the dik-diks
+            View.FrigateRobber.Toast += (msg, secs) => Scene(msg, secs);   // step U393: the frigate
+            View.Termites.Toast += (msg, secs) => Scene(msg, secs);   // step U394: the termites
+            View.NicobarPigeons.Toast += (msg, secs) => Scene(msg, secs);   // step U395: the pigeons
+            View.FiscalShrike.Toast += (msg, secs) => Scene(msg, secs);   // step U396: the shrike
+            View.SeaTurtle.Toast += (msg, secs) => Scene(msg, secs);   // step U397: the turtle
+            View.Baobab.Toast += (msg, secs) => Scene(msg, secs);   // step U398: the baobab's bats
+            View.Cassiopea.Toast += (msg, secs) => Scene(msg, secs);   // step U399: the jellies
+            View.Mousebirds.Toast += (msg, secs) => Scene(msg, secs);   // step U400: the mousebirds
+            View.Boxfish.Toast += (msg, secs) => Scene(msg, secs);   // step U401: the boxfish
+            View.Sandgrouse.Toast += (msg, secs) => Scene(msg, secs);   // step U402: the sandgrouse
+            View.MonkSeal.Toast += (msg, secs) => Scene(msg, secs);   // step U403: the monk seal
+            View.Roller.Toast += (msg, secs) => Scene(msg, secs);   // step U404: the roller
+            View.SpinyLobsters.Toast += (msg, secs) => Scene(msg, secs);   // step U405: the spiny lobsters
+            View.GroundSquirrels.Toast += (msg, secs) => Scene(msg, secs);   // step U406: the ground squirrels
+            View.EagleRay.Toast += (msg, secs) => Scene(msg, secs);   // step U407: the eagle ray
+            View.Hamerkop.Toast += (msg, secs) => Scene(msg, secs);   // step U408: the hamerkop
+            View.Trumpetfish.Toast += (msg, secs) => Scene(msg, secs);   // step U409: the trumpetfish
+            View.Sengis.Toast += (msg, secs) => Scene(msg, secs);   // step U410: the sengis
+            View.SeaCucumber.Toast += (msg, secs) => Scene(msg, secs);   // step U411: the sea cucumber
+            View.Queleas.Toast += (msg, secs) => Scene(msg, secs);   // step U412: the queleas
+            View.Needlefish.Toast += (msg, secs) => Scene(msg, secs);   // step U413: the needlefish
+            View.Kudu.Toast += (msg, secs) => Scene(msg, secs);   // step U414: the kudu
+            View.SeaHare.Toast += (msg, secs) => Scene(msg, secs);   // step U415: the sea hare
+            View.WildDogs.Toast += (msg, secs) => Scene(msg, secs);   // step U416: the wild dogs
+            View.Calf.Toast += (msg, secs) => Scene(msg, secs);   // step U417: the calf
+            View.Trout.Toast += (msg, secs) => Scene(msg, secs);   // step U423: the trout
+            View.DeerDrink.Toast += (msg, secs) => Scene(msg, secs);   // step U424: the deer at the brook
+            View.BrookSpring.Toast += (msg, secs) => Scene(msg, secs);   // step U425: the spring
+            View.GreySeals.Toast += (msg, secs) => Scene(msg, secs);   // step U426: the grey seals
+            View.Skua.Toast += (msg, secs) => Scene(msg, secs);   // step U427: the skua
+            View.Gannets.Toast += (msg, secs) => Scene(msg, secs);   // step U428: the gannets
+            View.Eiders.Toast += (msg, secs) => Scene(msg, secs);   // step U429: the eiders
+            View.GuillemotChick.Toast += (msg, secs) => Scene(msg, secs);   // step U430: the guillemot chick
+            View.SprayRainbow.Toast += (msg, secs) => Scene(msg, secs);   // step U431: the rainbow in the spray
+            View.EagleOwl.Toast += (msg, secs) => Scene(msg, secs);   // step U432: the eagle owl
+            View.FawnPlay.Toast += (msg, secs) => Scene(msg, secs);   // step U433: the fawn at play
+            View.BrookBear.Toast += (msg, secs) => Scene(msg, secs);   // step U434: the bear at the fall
+            View.SeaOtters.Toast += (msg, secs) => Scene(msg, secs);   // step U435: the sea otters
+            View.Mouflons.Toast += (msg, secs) => Scene(msg, secs);   // step U436: the mouflons
+            View.Peregrines.Toast += (msg, secs) => Scene(msg, secs);   // step U437: the peregrines
+            View.Pikas.Toast += (msg, secs) => Scene(msg, secs);   // step U438: the pikas
+            View.Dipper.Toast += (msg, secs) => Scene(msg, secs);   // step U439: the dipper
+            View.Lambs.Toast += (msg, secs) => Scene(msg, secs);   // step U440: the lambs
+            View.FarmPigs.Toast += (msg, secs) => Scene(msg, secs);   // step U522: the sow with piglets
+            View.Hawk.Toast += (msg, secs) => Scene(msg, secs);   // step U521: the hawk over the farm
+            View.Catfly.Toast += (msg, secs) => Scene(msg, secs);   // step U523: the cat and the butterfly
+            View.RoosterFight.Toast += (msg, secs) => Scene(msg, secs);   // step U524: the rooster fight
+            View.FoxCubs.Toast += (msg, secs) => Scene(msg, secs);   // step U525: the fox cubs
+            View.CrowFox.Toast += (msg, secs) => Scene(msg, secs);   // step U526: the crow and the fox
+            View.GoatKids.Toast += (msg, secs) => Scene(msg, secs);   // step U527: the goat kids
+            View.CuckooChick.Toast += (msg, secs) => Scene(msg, secs);   // step U528: the cuckoo chick
+            View.Capercaillie.Toast += (msg, secs) => Scene(msg, secs);   // step U529: the capercaillie lek
+            View.HareBox.Toast += (msg, secs) => Scene(msg, secs);   // step U530: the boxing hares
+            View.Grouse.Toast += (msg, secs) => Scene(msg, secs);   // step U531: the black grouse lek
+            View.JayCache.Toast += (msg, secs) => Scene(msg, secs);   // step U532: the jay caching acorns
+            View.Fieldfares.Toast += (msg, secs) => Scene(msg, secs);   // step U533: the fieldfares
+            View.Rooks.Toast += (msg, secs) => Scene(msg, secs);   // step U534: the rooks
+            View.HillWolf.Toast += (msg, secs) => Scene(msg, secs);   // step U535: the wolf on a hill
+            View.DeerRut.Toast += (msg, secs) => Scene(msg, secs);   // step U536: the red deer rut
+            View.MapleSeeds.Toast += (msg, secs) => Scene(msg, secs);   // step U537: maple seeds
+            View.Whirlwind.Toast += (msg, secs) => Scene(msg, secs);   // step U538: the whirlwind
+            View.Jackdaws.Toast += (msg, secs) => Scene(msg, secs);   // step U539: jackdaws on a chimney
+            View.GlowSea.Toast += (msg, secs) => Scene(msg, secs);   // step U540: the glowing sea
+            View.Thunderstorm.Toast += (msg, secs) => Scene(msg, secs);   // step U542: the summer thunderstorm
+            View.Balloon.Toast += (msg, secs) => Scene(msg, secs);   // step U543: the hot-air balloon
+            View.Salute.Toast += (msg, secs) => Scene(msg, secs);   // step U636: the salute over the hall
+            View.Sailboat.Toast += (msg, secs) => Scene(msg, secs);   // step U544: the sailing boat
+            View.MoonPath.Toast += (msg, secs) => Scene(msg, secs);   // step U545: the moon path
+            View.LogRaft.Toast += (msg, secs) => Scene(msg, secs);   // step U546: the log raft
+            View.BoatRace.Toast += (msg, secs) => Scene(msg, secs);   // step U547: the rowing race
+            View.MarketDay.Toast += (msg, secs) => Scene(msg, secs);   // step U548: market day
+            View.LunarEclipse.Toast += (msg, secs) => Scene(msg, secs);   // step U549: the lunar eclipse
+            View.Hail.Toast += (msg, secs) => Scene(msg, secs);   // step U550: hail
+            View.Comet.Toast += (msg, secs) => Scene(msg, secs);   // step U551: the comet
+            View.MushroomString.Toast += (msg, secs) => Scene(msg, secs);   // step U552: drying mushrooms
+            View.TreeHammock.Toast += (msg, secs) => Scene(msg, secs);   // step U553: the hammock between two trees
+            View.BedWatering.Toast += (msg, secs) => Scene(msg, secs);   // step U554: watering a flower bed
+            View.TightRope.Toast += (msg, secs) => Scene(msg, secs);   // step U555: the tightrope walker
+            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { SceneSays(scene, msg); Scene(msg, secs); }; }   // step U556 and on: the resident scenes
+            View.Brood.Toast += (msg, secs) => Scene(msg, secs);   // step U441: the brood hen
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
             View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
-                View.Notebook.Toast += (msg, secs) => { Toast(msg, false, secs); albumMsg = msg; };
+                View.Notebook.Toast += (msg, secs) => { Scene(msg, secs); albumMsg = msg; };
                 View.Notebook.Quiet = () => Time.unscaledTime >= toastUntil && later.Count == 0;
             }
-            View.Anthills.Toast += (msg, secs) => Toast(msg, false, secs);   // step U442: the anthills
+            View.Anthills.Toast += (msg, secs) => Scene(msg, secs);   // step U442: the anthills
             View.Voyage.FlyTo = (x, z) => { if (!earthMode && !clearMode && !buildMode && !pathMode && !bridgeMode && !stairMode) Rig.FlyTo((float)x, (float)z, Mathf.Max(Rig.dist, 38)); };
-            View.Folk.Journal.GoalReached += msg => { if (Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
+            View.Folk.Journal.GoalReached += msg => { if (View.Land.ArtRevision >= 455 || Time.unscaledTime >= toastUntil) Toast(msg, false, 3.4f); };
             View.Folk.Journal.Later += (msg, secs, delay, queued) =>
                 later.Add(new LaterToast { At = Time.unscaledTime + (float)delay, Secs = (float)secs, Msg = msg, Queued = queued });
             Rig.OverUI = OverUI;   // a press on a button does not move the camera
@@ -492,10 +492,15 @@ namespace TerraMir
 
         public void Toast(string msg, bool bad, float seconds = 2.3f)
         {
-            if (stageOpen || helloOpen || remindOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
-            if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
-            if (!pressing && Later) { while (heldToasts.Count >= HELD) heldToasts.Dequeue(); heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U718
-            toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + seconds; toastTells = pressing; Hear(msg, bad);
+            var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Seconds = seconds, At = Time.unscaledTime };
+            if (stageOpen || helloOpen || remindOpen) { news.Add(item); return; }   // step U713
+            if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
+            if (!pressing && (Later || scene && news.OwnWaits)) { news.Add(item); return; }   // step U718
+            Say(item);
+        }
+        void Say(News.Item item)
+        {
+            string msg = item.Text; bool bad = item.Bad; toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + item.Seconds; toastTells = pressing || !item.Scene; Hear(msg, bad);
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
@@ -514,7 +519,7 @@ namespace TerraMir
 
         void SetBuild(bool on)
         {
-            buildMode = on;
+            buildMode = on; if (!on) SeenNew();
             if (!on) { CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false); }
         }
 
@@ -1458,7 +1463,7 @@ namespace TerraMir
                         clearMode = clear; SetBuild(build);
                     }
                 }
-                x += w + gap;
+                if (k == 3 && !buildMode) NewCount(new Rect(x, y, w, hr), NewIn(null), u); x += w + gap;
             }
             if (earthMode)
             {
@@ -1497,6 +1502,7 @@ namespace TerraMir
                         buildMode = true;
                         buildTab = (BuildTab)k;
                     }
+                    if ((int)buildTab != k) NewCount(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), NewIn((BuildTab)k), u);
                 }
                 if (!alone) by -= h + gap;
                 if (!Placing) BuildCards(u, left, right, gap, h, ref by);   // while a place is being chosen, the map stays clear
@@ -1663,7 +1669,7 @@ namespace TerraMir
             cardsRight = 0; if (n == 0) return;
             float cw = WIDE * u, ch = HIGH * u, all = n * (cw + gap) - gap, wide = Mathf.Min(right - left, all), top = by + h - ch, x = 0;
             var view = new Rect(left, top, wide, ch); drawn.Add(view); cardsTop = top; cardsRight = view.xMax;
-            Draw(view, ref cardScroll, all, 0);
+            AimMenu(all, wide, cw, gap); Draw(view, ref cardScroll, all, 0);
             cardScroll = GUI.BeginScrollView(view, cardScroll, new Rect(0, 0, all, ch), GUIStyle.none, GUIStyle.none);
             foreach (var kind in Construction.Menu)
             {
@@ -1680,7 +1686,7 @@ namespace TerraMir
                 if (Pictured)
                 {
                     if (timed) { float tx = r.x + (12 + PIC) * u, tw = r.xMax - tx - 4 * u; if (Event.current.type == EventType.Repaint) Glyph(new Rect(tx + (tw - 18 * u) * .5f, 12 * u, 18 * u, 18 * u), "clock"); GUI.Label(new Rect(tx, 32 * u, tw, 34 * u), Construction.LeftText(View.Sites.NextTimer(kind)), cardTime); }
-                    if (why.Length > 0) { int dot = why.IndexOf(". "); Named(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), Construction.Kinds[kind].Name, dot > 0 ? why.Substring(0, dot) : why); continue; }
+                    NewTag(kind, r, u); if (why.Length > 0) { int dot = why.IndexOf(". "); Named(new Rect(r.x + 3 * u, (PIC + 4) * u, cw - 6 * u, ch - (PIC + 7) * u), Construction.Kinds[kind].Name, dot > 0 ? why.Substring(0, dot) : why); continue; }
                     Named(new Rect(r.x + 3 * u, (PIC + 3) * u, cw - 6 * u, 38 * u), Construction.Kinds[kind].Name, ""); Ask(kind); Prices(new Rect(r.x + 4 * u, ch - 27 * u, cw - 8 * u, 22 * u), true); continue;
                 }
                 string text = "<b>" + Construction.Kinds[kind].Name + "</b>\n<size=" + Mathf.RoundToInt(13 * u) + ">" + (why.Length > 0 ? "<color=#5f7a70>" + why + "</color>" : lack.Length > 0 ? "<color=#b43c2a>" + lack + "</color>" : Construction.CostText(kind).Replace(' ', '\u00a0').Replace("·\u00a0", "· ")) + "</size>";
@@ -1744,7 +1750,7 @@ namespace TerraMir
                 if (GUI.Button(plate, GUIContent.none, GUIStyle.none)) { ShowTiding(); return; }
             }
             if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
-            else if (sheet == Sheet.None) FoundPrint(plate, u);                  // step U837
+            else if (sheet == Sheet.None) { FoundPrint(plate, u); OpenedPrint(plate, u); }                  // steps U837, U839
             Out();
         }
 
