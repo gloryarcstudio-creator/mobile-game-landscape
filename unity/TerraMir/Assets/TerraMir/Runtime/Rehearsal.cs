@@ -64,6 +64,26 @@ namespace TerraMir
             if (!same) Debug.LogError("Slim: the trial model came back changed: " + string.Join(" ", v2) + " | " + string.Join(" ", n2) + " | " + string.Join(" ", c2) + " | " + string.Join(" ", u2) + " | " + string.Join(" ", on2) + " | " + string.Join(" ", t2)); else Say("a corner of the trial model takes " + m.GetVertexBufferStride(0) + " bytes instead of " + was); Destroy(m);
         }
 
+        // step U869: is there a shadow under what stands in the sun? Asked with a slab over a plain of Unity's own material and of the game's, and in the valley itself: how much of the picture changes when shadows are put out.
+        // A card that owns up to less than 512 MB (Mesa may) gives the sun at most 2048 × 2048 points, so on these pictures shadows are softer than on a phone
+        IEnumerator Shadowed(Camera cam)
+        {
+            var sun = Draws.Sun != null ? Draws.Sun.GetComponent<Light>() : null; Say("shadows: the card has " + SystemInfo.graphicsMemorySize + " MB and can " + SystemInfo.supportsShadows + ", settings " + QualitySettings.shadows + ", up to " + QualitySettings.shadowDistance + ", " + QualitySettings.shadowCascades + " cascades, " + QualitySettings.shadowResolution + ", " + QualitySettings.shadowProjection + "; the sun " + (sun == null ? "is not there" : sun.shadows + " " + sun.shadowStrength + ", bias " + sun.shadowBias + ", " + sun.renderMode + ", " + sun.intensity) + "; the camera " + cam.actualRenderingPath + ", " + cam.depthTextureMode + "; lights: " + string.Join(", ", FindObjectsByType<Light>(FindObjectsSortMode.None).Select(q => q.name + " " + q.type + " " + q.shadows + " " + q.intensity)));
+            float flow = Time.timeScale; Time.timeScale = 0; Color32[] one = null; IEnumerator Take() { yield return null; yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); one = t.GetPixels32(); Destroy(t); Moves(); }
+            IEnumerator Compare(string what, float least) { yield return Take(); var with = one; QualitySettings.shadows = ShadowQuality.Disable; yield return Take(); QualitySettings.shadows = ShadowQuality.All; int n = 0; for (int k = 0; k < with.Length; k++) if (one[k].g - with[k].g > 8) n++; float part = 100f * n / with.Length; Say("shadows " + what + ": " + part.ToString("0.00") + " % of the picture"); if (part < least) Debug.LogError("No shadows " + what); }
+            yield return Compare("in the valley", .3f);
+            var rig = cam.GetComponent<CameraRig>(); if (rig != null) rig.enabled = false; var from = cam.transform.position; var turn = cam.transform.rotation; cam.transform.position = new Vector3(500, 14, 486); cam.transform.LookAt(new Vector3(500, 0, 500));
+            Mesh Slab(float half, float y) { var m = new Mesh { name = "Slab" }; m.vertices = new[] { new Vector3(-half, y, -half), new Vector3(-half, y, half), new Vector3(half, y, half), new Vector3(half, y, -half) }; m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }; m.colors = new[] { Color.white, Color.white, Color.white, Color.white }; m.uv = new Vector2[4]; m.triangles = new[] { 0, 1, 2, 0, 2, 3 }; m.RecalculateBounds(); return m; }
+            foreach (var name in new[] { "Legacy Shaders/Diffuse", "TerraMir/Smooth", "TerraMir/Land" })
+            {
+                var shader = Shader.Find(name); if (shader == null) { Say("shadows: no " + name + " in the build"); continue; } var mat = new Material(shader); var things = new List<GameObject>();
+                foreach (var (half, y) in new[] { (12f, 0f), (2f, 3f) }) { var go = new GameObject("Slab"); go.transform.position = new Vector3(500, 0, 500); go.AddComponent<MeshFilter>().sharedMesh = Slab(half, y); go.AddComponent<MeshRenderer>().sharedMaterial = mat; things.Add(go); }
+                yield return Compare("of a slab, " + name, 1);
+                foreach (var go in things) { Destroy(go.GetComponent<MeshFilter>().sharedMesh); Destroy(go); } Destroy(mat); yield return null;
+            }
+            cam.transform.SetPositionAndRotation(from, turn); if (rig != null) rig.enabled = true; Time.timeScale = flow;
+        }
+
         IEnumerator Start()
         {
             double awake = Since(moved) - Since(loaded); long first = System.Diagnostics.Stopwatch.GetTimestamp(); yield return null; double update = Since(first); yield return new WaitForEndOfFrame(); double drawn = Since(first) - update; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
@@ -82,6 +102,7 @@ namespace TerraMir
                 double did = Took(); int blind = t.Blind || !t.Shot ? t.Frames : t.Frames - 1; cam.enabled = false; for (int k = 0; k < blind; k++) { yield return null; if (k % 50 == 0) Moves(); } double each = Took() / Math.Max(1, blind); cam.enabled = true;       // only the last frame is drawn
                 if (t.Shot && !t.Blind) { yield return null; yield return new WaitForEndOfFrame(); var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(folder, (shots++).ToString("00") + "-" + t.Name + ".jpg"), shot.EncodeToJPG(82)); Destroy(shot); }
                 Say(t.Name + ": begun in " + did.ToString("0") + " ms, " + blind + " frames of " + each.ToString("0.0") + " ms" + (t.Shot && !t.Blind ? ", picture " + Took().ToString("0") + " ms" : ""));
+                if (t.Name == "valley") { step = "shadows"; yield return Shadowed(cam); }
             }
             if (late.Count > 0) Say("no time left for " + late.Count + ": " + string.Join(", ", late));
             Memory("at the end"); foreach (var kv in said.OrderByDescending(q => q.Value)) Say("said " + kv.Value + " times: " + kv.Key);

@@ -212,8 +212,9 @@ namespace TerraMir
         }
         void Draw(Kind k,int pass,int count)
         {
+            // step U869: the coarse trees too stand in the sun; from where the camera usually looks, on a phone nearly every tree is a coarse one
             Draws.Instanced(pass==1?k.LowMesh:k.Mesh,0,k.Mat,batch,count,null,
-                pass==1?ShadowCastingMode.Off:ShadowCastingMode.On,true);
+                pass==1&&!IslandQuality.Shades?ShadowCastingMode.Off:ShadowCastingMode.On,true);
         }
 
     }

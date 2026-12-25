@@ -33,13 +33,20 @@ namespace TerraMir
             get { var a = Screen.safeArea; if (Sharpness < 1 && (a.xMax > Screen.width*1.02f || a.yMax > Screen.height*1.02f)) { float k = (float)Screen.width/whole.x; a = new Rect(a.x*k, a.y*k, a.width*k, a.height*k); } return a; }
         }
 
+        // step U869: shadows as far as the camera sees the ground and no farther (Core/ShadowReach): before, on a phone they ended 45 units away, in the middle of the usual picture, and from higher up there were none
+        static float most=90, reach; public static bool Shades => !Eased(Easing.Shadows);
+        public static void Reach(float dist, float pitch, float angle, float aspect)
+        {
+            float far=(float)ShadowReach.For(dist, pitch, angle, aspect, most); if(far==reach) return; reach=far; QualitySettings.shadowDistance=far;
+        }
+
         public static void Apply()
         {
             bool high=High, low=Eased(Easing.Shadows);
             QualitySettings.antiAliasing=high?4:2;
             QualitySettings.anisotropicFiltering=AnisotropicFiltering.Enable;
-            QualitySettings.shadowDistance=high?90:low?28:45;
-            QualitySettings.shadowCascades=high?2:0;
+            QualitySettings.shadows=ShadowQuality.All; most=high?150:low?45:110; reach=0; QualitySettings.shadowDistance=Mathf.Min(most,90);
+            QualitySettings.shadowCascades=high?2:0; QualitySettings.shadowCascade2Split=.55f;      // the camera looks down: nothing stands in the nearest third
             QualitySettings.shadowResolution=high?ShadowResolution.High:low?ShadowResolution.Low:ShadowResolution.Medium;
             Application.targetFrameRate=Eased(Easing.Calm)?30:60;
             Size(Auto?(float)Keeper.Scale:1);

@@ -60,7 +60,6 @@ namespace TerraMir
             RenderSettings.ambientGroundColor = new Color(.45f, .52f, .42f);
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = sky; RenderSettings.fogStartDistance = 75; RenderSettings.fogEndDistance = 170;
-            QualitySettings.shadowDistance = 90;
             IslandQuality.Apply();
 
             var flora = view.gameObject.AddComponent<FloraView>();

@@ -72,7 +72,7 @@ namespace TerraMir
             float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
             transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), 1.2 + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
             transform.LookAt(LandView.ToWorld(tx, 1.2, tz));
-            cam.fieldOfView = Screen.width < Screen.height ? 44 : 32;
+            cam.fieldOfView = Screen.width < Screen.height ? 44 : 32; IslandQuality.Reach(dist, pitch, cam.fieldOfView * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height));
         }
 
         // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2, in prototype coordinates
