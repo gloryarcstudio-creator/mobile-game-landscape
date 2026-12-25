@@ -25,7 +25,7 @@ namespace TerraMir
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); Distant.Forget(); Gaits.Forget(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); }
 
         // the entries the mesh is drawn for that are not noted yet, or null
         static List<int> Wanted(Mesh mesh)
@@ -80,7 +80,7 @@ namespace TerraMir
         static readonly InSight eye = new InSight(); static int looked = -1; static bool all; static readonly Matrix4x4[] kept = new Matrix4x4[1023];
         static void Aim()
         {
-            looked = Time.frameCount; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; if (all) return; var t = cam.transform; Vector3 p = t.position, f = t.forward, r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
+            looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
             eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z);
         }
         static bool Seen(in Matrix4x4 m, in Vector3 mid, float round, bool shadow)
@@ -88,6 +88,37 @@ namespace TerraMir
             float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20, b = m.m01 * m.m01 + m.m11 * m.m11 + m.m21 * m.m21, c = m.m02 * m.m02 + m.m12 * m.m12 + m.m22 * m.m22, big = Mathf.Max(a, Mathf.Max(b, c)); if (big < 1e-8f) return false;
             return eye.Sees(m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03, m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13, m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23, round * Mathf.Sqrt(big), shadow);
         }
+        // step U825 (Core/Passing): a flier between the camera and the place it looks at is drawn with a material that is see-through near the camera
+        public static System.Func<double, double, double> Ground;      // how high the land is at a place of the page, or null
+        static readonly Dictionary<Mesh, bool> winged = new Dictionary<Mesh, bool>(); static readonly Dictionary<Material, Material> thin = new Dictionary<Material, Material>(); static readonly int PassingId = Shader.PropertyToID("_Passing");
+        static bool close; static Vector3 from, along; static float near;
+        static void Between(Vector3 p, Vector3 f)
+        {
+            double way = Ground == null ? 0 : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
+            var q = Passing.Plane(p.x, p.y, p.z, f.x, f.y, f.z, way); Shader.SetGlobalVector(PassingId, new Vector4((float)q[0], (float)q[1], (float)q[2], (float)q[3]));
+        }
+        static bool Passes(in Matrix4x4 m, in Vector3 mid, float round)
+        {
+            float x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03 - from.x, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13 - from.y, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23 - from.z;
+            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (deep - round > near || deep + round < 0) return false; return Passing.Flies(m.m13, Ground(m.m03, -m.m23));
+        }
+        static bool Winged(Mesh mesh) { if (!winged.TryGetValue(mesh, out bool one)) { string n = mesh.name; winged[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Passing.Meant(n.Substring(FROM[0].Length)); } return one; }
+        const int LAST = 3050;                                  // after the water, the smoke and the light
+        static Material Thin(Material mat)
+        {
+            if (thin.TryGetValue(mat, out var t) && (t == null || t.shader != null)) { if (t != null) { t.CopyPropertiesFromMaterial(mat); t.renderQueue = LAST; } return t != null ? t : mat; }
+            string n = mat.shader.name; var s = n == "TerraMir/Smooth" || n == "TerraMir/SmoothTint" ? Shader.Find(n + "Passing") : null; thin[mat] = t = s == null ? null : new Material(mat) { shader = s, name = mat.name + " passing", hideFlags = HideFlags.HideAndDontSave, renderQueue = LAST }; return t != null ? t : mat;
+        }
+        static Material Near(Mesh mesh, Material mat, Matrix4x4[] at, int n, in Vector3 mid, float round)
+        {
+            if (!close || mat == null || !Winged(mesh)) return mat; for (int k = 0; k < n; k++) if (Passes(at[k], mid, round)) return Thin(mat); return mat;
+        }
+        static Material Near(Mesh mesh, Material mat, Matrix4x4[] at, int n) { if (!close || mesh == null) return mat; var b = mesh.bounds; return Near(mesh, mat, at, n, b.center, b.extents.magnitude); }
+        static Material Near(Mesh mesh, Material mat, List<Matrix4x4> at)
+        {
+            if (!close || mesh == null || mat == null || !Winged(mesh)) return mat; var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; for (int k = 0; k < at.Count; k++) if (Passes(at[k], mid, round)) return Thin(mat); return mat;
+        }
+
         // step U796: how many points long it is in the picture
         static float Points(in Matrix4x4 m, in Vector3 mid, float round)
         {
@@ -121,10 +152,10 @@ namespace TerraMir
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
                 if (props != null) { while (k < n && !Seen(at[k], mid, round, shadow)) k++; if (k == n) return; }      // its colours go by the places' order: all or none
                 else { for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i]; if (k == 0) return; if (k < n) { at = kept; n = k; } }
-                if (props == null) { Sorted(mesh, part, Of(mesh, mat), at, n, mid, round, cast, receive); return; }
-                float most = 0; for (int i = 0; i < n; i++) most = Mathf.Max(most, Points(at[i], mid, round)); Graphics.DrawMeshInstanced(Distant.Of(mesh, most), part, Of(mesh, mat), at, n, props, cast, receive); return;
+                if (props == null) { Sorted(mesh, part, Near(mesh, Of(mesh, mat), at, n, mid, round), at, n, mid, round, cast, receive); return; }
+                float most = 0; for (int i = 0; i < n; i++) most = Mathf.Max(most, Points(at[i], mid, round)); Graphics.DrawMeshInstanced(Distant.Of(mesh, most), part, Near(mesh, Of(mesh, mat), at, n, mid, round), at, n, props, cast, receive); return;
             }
-            Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, n, props, cast, receive);
+            Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at, n), at, n, props, cast, receive);
         }
 
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
@@ -140,9 +171,9 @@ namespace TerraMir
             if (!all && mesh != null && props == null && at.Count <= kept.Length)
             {
                 var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude; bool shadow = cast != ShadowCastingMode.Off; int k = 0; for (int i = 0; i < at.Count; i++) if (Seen(at[i], mid, round, shadow)) kept[k++] = at[i];
-                if (k > 0) Sorted(mesh, part, Of(mesh, mat), kept, k, mid, round, cast, receive); return;
+                if (k > 0) Sorted(mesh, part, Near(mesh, Of(mesh, mat), kept, k, mid, round), kept, k, mid, round, cast, receive); return;
             }
-            Graphics.DrawMeshInstanced(mesh, part, Of(mesh, mat), at, props, cast, receive);
+            Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at), at, props, cast, receive);
         }
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer) => One(mesh, at, mat, layer, null, 0, null, ShadowCastingMode.On, true);
@@ -157,8 +188,9 @@ namespace TerraMir
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
-            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
-            Graphics.DrawMesh(fit, at, Of(mesh, mat), layer, cam, part, props, cast, receive);
+            if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; var stone = Of(mesh, mat); if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
+            if (close && mesh != null && Winged(mesh)) { var b = mesh.bounds; if (Passes(at, b.center, b.extents.magnitude)) stone = Thin(stone); }
+            Graphics.DrawMesh(fit, at, stone, layer, cam, part, props, cast, receive);
         }
     }
 }

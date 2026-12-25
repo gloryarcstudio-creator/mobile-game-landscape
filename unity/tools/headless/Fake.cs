@@ -205,12 +205,12 @@ namespace UnityEngine
     public static class Rec
     {
         public struct Draw { public Mesh mesh; public int part, n, layer; public Material mat; public Matrix4x4[] at; public MaterialPropertyBlock props; public bool cast, receive; }
-        public static readonly List<Draw> Draws = new List<Draw>(); public static Action<Mesh, Matrix4x4[], int> Watch; public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
+        public static readonly List<Draw> Draws = new List<Draw>(); public static Action<Mesh, Matrix4x4[], int> Watch; public static Action<Mesh, Material> Made; public static bool Keep; public static int Calls, Instances; public static long Tris; public static readonly Dictionary<string, int[]> By = new Dictionary<string, int[]>();
         public static void Clear() { Draws.Clear(); Calls = Instances = 0; Tris = 0; By.Clear(); }
         public static void Add(Mesh m, int part, Material a, Matrix4x4[] at, int n, MaterialPropertyBlock p, ShadowCastingMode c, bool r)
         {
             if (m == null) throw new ArgumentNullException("mesh"); if (a == null) throw new ArgumentNullException("material"); if (n > 1023) throw new ArgumentOutOfRangeException("count " + n + " > 1023 for " + m.name); if (at.Length < n) throw new ArgumentOutOfRangeException("matrices"); if (n <= 0) return;
-            Watch?.Invoke(m, at, n); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
+            Watch?.Invoke(m, at, n); Made?.Invoke(m, a); Calls++; Instances += n; int t = m.Tris(part) * n; Tris += t; if (!Keep) return;
             if (!By.TryGetValue(m.name, out var v)) By[m.name] = v = new int[3]; v[0]++; v[1] += n; v[2] += t; var q = new Matrix4x4[n]; Array.Copy(at, q, n); Draws.Add(new Draw { mesh = m, part = part, n = n, mat = new Material(a), at = q, props = p?.Copy(), cast = c != ShadowCastingMode.Off, receive = r });
         }
     }
@@ -253,6 +253,7 @@ namespace UnityEngine
     {
         public Shader shader; public readonly Dictionary<int, Vector4> P = new Dictionary<int, Vector4>(); public readonly Dictionary<string, Texture> Tx = new Dictionary<string, Texture>(); public bool enableInstancing { get; set; } public int renderQueue { get; set; } = -1; public Texture mainTexture { get => Tx.TryGetValue("_MainTex", out var t) ? t : null; set => Tx["_MainTex"] = value; } public Vector2 mainTextureOffset { get; set; } public Color color { get => GetVector(Shader.PropertyToID("_Color")); set => SetColor(Shader.PropertyToID("_Color"), value); }
         public Material(Shader s) { if (s == null) throw new ArgumentNullException("shader"); shader = s; } public Material(Material m) { shader = m.shader; name = m.name; enableInstancing = m.enableInstancing; renderQueue = m.renderQueue; mainTextureOffset = m.mainTextureOffset; foreach (var p in m.P) P[p.Key] = p.Value; foreach (var p in m.Tx) Tx[p.Key] = p.Value; }
+        public void CopyPropertiesFromMaterial(Material m) { foreach (var p in m.P) P[p.Key] = p.Value; foreach (var p in m.Tx) Tx[p.Key] = p.Value; }
         public bool HasProperty(int k) => P.ContainsKey(k); public Vector4 GetVector(int k) => P.TryGetValue(k, out var v) ? v : default; public void SetColor(int k, Color c) => P[k] = c.linear; public void SetColor(string k, Color c) => SetColor(Shader.PropertyToID(k), c); public void SetFloat(int k, float v) => P[k] = new Vector4(v, 0, 0, 0); public void SetFloat(string k, float v) => SetFloat(Shader.PropertyToID(k), v); public void SetTexture(string k, Texture t) => Tx[k] = t; public void SetVector(int k, Vector4 v) => P[k] = v; public void SetVector(string k, Vector4 v) => SetVector(Shader.PropertyToID(k), v); public void SetInt(string k, int v) => SetFloat(k, v);
     }
     public class MaterialPropertyBlock

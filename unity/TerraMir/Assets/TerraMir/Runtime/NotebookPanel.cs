@@ -88,7 +88,7 @@ namespace TerraMir
         {
             book.Place(k, out double x, out double y, out double z);
             float up = ((float)y - 1.2f) / Mathf.Tan(Rig.pitch);
-            Rig.FlyTo((float)x - up * Mathf.Sin(Rig.yaw), (float)z - up * Mathf.Cos(Rig.yaw), book.List[k].f != 0 ? 20 : 14, true);
+            Rig.FlyTo((float)x - up * Mathf.Sin(Rig.yaw), (float)z - up * Mathf.Cos(Rig.yaw), Mathf.Max(book.List[k].f != 0 ? 20 : 14, Passing.Flies(y, View.Land.StandY(x, z)) ? (float)Passing.Room(y, Rig.pitch) : 0), true);   // step U825: far enough to see a flier whole
         }
 
         static string BookText(Notebook book, int k) => "<b>" + book.List[k].n + "</b>\n" + book.Line(k);

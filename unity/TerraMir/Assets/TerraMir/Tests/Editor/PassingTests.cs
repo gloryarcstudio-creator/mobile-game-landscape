@@ -1,0 +1,38 @@
+// What flies between the camera and the place it looks at (step U825): how much of it is there, and which things are meant.
+using System;
+using NUnit.Framework;
+using TerraMir.Core;
+
+namespace TerraMir.Tests
+{
+    public class PassingTests
+    {
+        [Test]
+        public void ItThinsOutOnItsWayToTheCamera()
+        {
+            Assert.AreEqual(1, Passing.Kept(1)); Assert.AreEqual(1, Passing.Kept(Passing.WHOLE)); Assert.AreEqual(0, Passing.Kept(Passing.GONE)); Assert.AreEqual(0, Passing.Kept(-.2)); double last = 1;
+            for (double t = 1; t > 0; t -= .01) { double k = Passing.Kept(t); Assert.LessOrEqual(k, last); Assert.Less(last - k, .16, "evenly"); last = k; }
+        }
+
+        [Test]
+        public void ThePlaneOfTheShaderSaysTheSame()
+        {
+            var dice = new Random(5); foreach (var (dist, pitch, yaw) in new[] { (9.0, .95, .3), (14.0, 1.2, 2.1), (26.0, .7, 5.0) })
+            {
+                double cp = Math.Cos(pitch), sp = Math.Sin(pitch), fx = -cp * Math.Sin(yaw), fz = -cp * Math.Cos(yaw), fy = -sp, px = 20 - fx * dist, py = Passing.AIM - fy * dist, pz = 30 - fz * dist, way = Passing.Way(py, fy); Assert.AreEqual(dist, way, 1e-9, "to the place the camera looks at");
+                var q = Passing.Plane(px, py, pz, fx, fy, fz, way); for (int k = 0; k < 50; k++) { double x = 20 + dice.NextDouble() * 10 - 5, y = dice.NextDouble() * 12, z = 30 + dice.NextDouble() * 10 - 5, part = ((x - px) * fx + (y - py) * fy + (z - pz) * fz) / dist; Assert.AreEqual(Passing.Kept(part), Passing.Kept(q, x, y, z), 1e-9); }
+                // the ground in the lower edge of the picture is far beyond the fliers' band
+                double low = pitch + 16 * Math.PI / 180, far = low < Math.PI / 2 ? dist * sp / Math.Sin(low) * Math.Cos(16 * Math.PI / 180) : dist; Assert.Greater(far / dist, Passing.WHOLE);
+            }
+            Assert.AreEqual(0, Passing.Way(9, 0), "level"); Assert.AreEqual(0, Passing.Way(1, -.5), "below the plane");
+        }
+
+        [Test]
+        public void OnlyWhatIsHighOverTheGroundIsMeantAndTheNotebookShowsItWhole()
+        {
+            Assert.IsFalse(Passing.Flies(4.3, 3.2), "a cow on a hill"); Assert.IsTrue(Passing.Flies(6, 1.2)); Assert.IsFalse(Passing.Flies(1, -4), "a boat over the deep sea");
+            Assert.IsFalse(Passing.Meant("hpy_nest")); Assert.IsFalse(Passing.Meant("hpy_chick_head")); foreach (var n in new[] { "cnd_body", "swallow", "mob_crow_wing", "rs_egl_wing_l", "gyp_wing", "kestrel" }) Assert.IsTrue(Passing.Meant(n), n);
+            foreach (double pitch in new[] { .6, .95, 1.4 }) for (double y = 3; y < 9; y += .5) { double d = Passing.Room(y, pitch), part = 1 - (y - Passing.AIM) / (d * Math.Sin(pitch)); Assert.AreEqual(1, Passing.Kept(part), y + " seen from " + d); }
+        }
+    }
+}

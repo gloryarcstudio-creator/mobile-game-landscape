@@ -39,7 +39,9 @@ def convert(path):
             n, t, v = m.groups()
             if t.strip() == '2D': o['tex'][n] = re.search(r'"(\w*)"', v).group(1)
             else: q = [float(x) for x in re.findall(r'-?[\d.]+(?:e-?\d+)?', v)]; o['props'][n] = {'v': (q + [0, 0, 0, 0])[:4], 'color': t.strip() == 'Color'}
-    sub = block(s, s.index('SubShader')); code = re.search(r'CGPROGRAM(.*?)ENDCG', sub, re.S).group(1); state = sub.replace(code, '')
+    sub = block(s, s.index('SubShader')); pre = re.search(r'Pass\s*\{(?=[^{}]*ColorMask 0)', sub); o['before'] = bool(pre)   # a pass for the depth alone first: draw.js draws the thing twice
+    if pre: sub = sub.replace(sub[pre.start():pre.end()] + block(sub, pre.start()) + '}', '')
+    code = re.search(r'CGPROGRAM(.*?)ENDCG', sub, re.S).group(1); state = sub.replace(code, '')
     q = re.search(r'"Queue"\s*=\s*"(\w+)(?:\+(\d+))?"', state); base = {'Geometry': 2000, 'AlphaTest': 2450, 'Transparent': 3000}
     o['queue'] = base[q.group(1)] + int(q.group(2) or 0) if q else 2000
     st = lambda k, d: (re.search(r'\b' + k + r'\s+(\[?\w+\]?(?:[ ,]+-?\w+)?)', state) or [0, d])[1]

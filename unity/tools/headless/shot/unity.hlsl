@@ -27,7 +27,7 @@
 float4 _VP[4];          // rows of view-projection
 float4 _View[4];        // rows of the view, z towards the eye
 float4 _Time, unity_FogColor, _Fog, _Clip;   // _Fog: start, end; _Clip: near, far
-float3 _WorldSpaceCameraPos;
+float3 _WorldSpaceCameraPos; float4 _ProjectionParams;
 static float4x4 unity_ObjectToWorld;
 
 float4 WorldToClip(float3 p) { float4 q = float4(p, 1); return float4(dot(_VP[0], q), dot(_VP[1], q), dot(_VP[2], q), dot(_VP[3], q)); }

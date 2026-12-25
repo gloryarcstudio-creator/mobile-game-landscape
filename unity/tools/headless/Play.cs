@@ -40,6 +40,7 @@ static class Play
         if (Opt(a, "guimem", "") != "") GUI.Mem = new Dictionary<string, long>();
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
+        if (Opt(a, "close", "") != "") Close();
         for (int k = 0; k < n; k++)
         {
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
@@ -60,6 +61,8 @@ static class Play
         if (crowd != "") Console.WriteLine($"groups: one who stands about is in a group of {gSum / Math.Max(1, gN):0.0} on average, {gMost} at most; {view.Meets.Met} talks");
         if (crowd != "") Console.WriteLine($"crowd: {cPairs / (double)cFrames:0.000} pairs closer than .15 a frame, {cClose / (double)cFrames:0.000} closer than .08; aside {cSum / cFrames / Math.Max(1, view.Folk.People.Count):0.0000} on average, {cMost:0.000} at most, the longest step {cStep:0.000}; {string.Join(", ", cWho.OrderByDescending(q => q.Value).Take(8).Select(q => q.Key + " " + q.Value))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine("children: " + string.Join(" ", view.Kids.List.Select(h => $"{h.St}/{h.Next} ok={h.Ok} home={(h.B == null ? "-" : h.B.I + "," + h.B.J)} at {h.X:0.0},{h.Z:0.0} wait {h.Wait:0.0} pk {h.Pk};")) + $" eve {view.Kids.Eve?.Invoke():0.00} fest {view.Folk.FestT:0.0} rain {view.Weather.RainNow()}");
+        if (thinned.Count > 0) Console.WriteLine("thinned: " + string.Join(", ", thinned.OrderByDescending(q => q.Value).Select(q => q.Key.Replace("Building ", "") + " " + q.Value)));
+        foreach (var q in close.OrderByDescending(q => q.Value.n).Take(60)) Console.WriteLine($"close: {q.Key} {q.Value.n} draws, {q.Value.big:0.00} of the picture's height, at {q.Value.near:0.00} of the way");
         if (rings.Count > 0) Console.WriteLine("rings: " + string.Join(", ", rings.OrderByDescending(q => q.Value).Select(q => q.Key + " " + q.Value)));
         if (Opt(a, "zones", "") != "") Zones(view);
         if (Opt(a, "pics", "") != "")   // pics=1: the decorations of the catalogue with their meshes: name, triangles, size
@@ -200,6 +203,18 @@ static class Play
         if (first == null && Of("X") == null) first = Someone(o); if (first == null && (Of("Cx") ?? Of("X") ?? Of("Px")) == null) { seenFor = 0; return false; }   // not in its place yet
         rig.tx = (float)((first != null ? null : Of("Cx") ?? Of("X") ?? Of("Px")) ?? first?[0] ?? rig.tx); rig.tz = (float)((first != null ? null : Of("Cz") ?? Of("Z") ?? Of("Pz")) ?? first?[2] ?? rig.tz); rig.dist = q.Length > 1 ? (float)Num(q[1]) : 8; rig.Apply();
         if (seenFor < (q.Length > 2 ? Num(q[2]) : 3) + .5) return false; Console.WriteLine($"{q[0]} at {rig.tx:0.0}, {rig.tz:0.0}"); return true;
+    }
+    // close=1: what comes between the camera and the place it looks at: nearer than half of the way and larger than a tenth of the picture
+    static readonly Dictionary<string, (int n, double big, double near)> close = new Dictionary<string, (int, double, double)>();
+    static readonly Dictionary<string, int> thinned = new Dictionary<string, int>();   // and what Draws thins out there (Core/Passing)
+    static void Close() { Rec.Made += (m, a) => { if (a.shader.name.EndsWith("Passing")) thinned[m.name] = thinned.GetValueOrDefault(m.name) + 1; }; Rec.Watch += Closer; }
+    static void Closer(Mesh m, Matrix4x4[] at, int n)
+    {
+        var cam = Camera.main; if (cam == null) return; var r = cam.GetComponent<CameraRig>(); double tan = Math.Tan(cam.fieldOfView * Math.PI / 360); var b = m.bounds; for (int k = 0; k < n; k++)
+        {
+            var c = at[k].MultiplyPoint3x4(b.center); float size = (at[k].MultiplyPoint3x4(b.max) - at[k].MultiplyPoint3x4(b.min)).magnitude; if (size > 30) continue; var s = cam.WorldToScreenPoint(c); if (s.z < .3f || s.z > r.dist * .5f || s.x < 0 || s.x > Screen.width || s.y < 0 || s.y > Screen.height) continue; double big = size / (2 * tan * s.z); if (big < .1) continue;
+            var was = close.TryGetValue(m.name, out var w) ? w : (0, 0, 1); close[m.name] = (was.Item1 + 1, Math.Max(was.Item2, big), Math.Min(was.Item3, s.z / r.dist));
+        }
     }
     // mesh=NAME,dist: the run ends with the camera on the first mesh of this name that is drawn (with `tour`: wherever that is)
     static float[] drawnAt; static float drawnFor = -1;
