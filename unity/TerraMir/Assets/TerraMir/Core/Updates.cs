@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(857, "@path", "Новые дорожки", "Кирпич, доски, булыжник и гравий. Проведите по готовой дорожке, чтобы сменить её вид.", Go.Build, "К стройке"),
             New(856, "@brush", "Краска для домов", "В карточке дома или мастерской нажмите «Покрасить»: у стен и крыши свои цвета. Это бесплатно."),
             New(855, "@people", "Все жители в списке", "Во вкладке «Жители» видно, кто чем занят. Коснитесь человека, чтобы найти его, или дайте ему работу."),
             New(854, "@look", "Имя и наряд", "Коснитесь жителя: ему можно дать имя, причёску, шляпу, одежду и цвета. Детям тоже."),

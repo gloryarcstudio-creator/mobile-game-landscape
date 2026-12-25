@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U856";
+        public const string Cycle = "U857";
 
         public LandView View;
         public CameraRig Rig;
@@ -533,7 +533,7 @@ namespace TerraMir
         void SetPath(bool on)
         {
             if (!on && paths != null) paths.End();
-            pathMode = on;
+            pathMode = on; if (on && paths != null) { laneRub = false; laneFrom = paths.Changed; }
             if (on) { buildTab = BuildTab.Paths; CancelPlace(); SetBridge(false); SetStair(false); decorKind = null; SetMove(false); }
         }
 
@@ -977,7 +977,7 @@ namespace TerraMir
             if (OverUI(pos)) return;
             fingerDown = true; downAt = pos; moved = Rig.Rolling ? 99 : 0;   // step U689: a touch that stops the map is no tap on what is under it
             if (Placing && !locked) { PlaceHold(pos); return; }      // step U849
-            if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
+            if (pathMode && !locked) { LanePen(); if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (bridgeMode && !locked) { BridgeDown(pos); return; }
             if (stairMode && !locked) { StairDown(pos); return; }
             if (moveMode && !locked && DragStart(pos)) return;   // step U43
@@ -1489,7 +1489,7 @@ namespace TerraMir
                 // first lodge is finished); the buttons wrap upwards on a narrow screen
                 float bx = left, by = above - h; In(Slot.Bar, "build", Placing ? 1 : 0, 0, RISE * u);
                 float tabWidth = Mathf.Min((Pictured ? 168 : 154) * u, (right - left - 3 * gap) / 4);
-                bool laid = Pictured && (bridgeMode && brOp != null || stairMode && stOp != null), alone = laid || Pictured && Placing;   // step U836: while a place is being chosen there is nothing to open: the tabs leave the map to the building
+                bool laid = Pictured && (bridgeMode && brOp != null || stairMode && stOp != null), alone = laid || Pictured && (Placing || pathMode);   // step U836: while a place is being chosen there is nothing to open: the tabs leave the map to the building; step U857: the kinds of path stand in their place
                 for (int k = 0; k < BuildTabNames.Length && !alone; k++)
                 {
                     if (Key(new Rect(left + k * (tabWidth + gap), by, tabWidth, h), TAB_GLYPHS[k], BuildTabNames[k], (int)buildTab == k) && (int)buildTab != k)
@@ -1523,7 +1523,8 @@ namespace TerraMir
                     if (beside) by = free; else by -= h + gap;
                 }
                 above = by + h;
-                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
+                if (pathMode && Pictured) DrawLanes(left, right, gap, ref above);      // step U857
+                string toolHint = pathMode ? Pictured ? paths.Changed != laneFrom ? null : laneRub ? PathStroke.HintRub : PathStroke.HintKinds : PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
                 if (Pictured && toolHint != null && !pathMode && sites != null && sites.RoomNone) toolHint = "Рядом нет подходящего места. Передвиньте карту" + (bridgeMode || stairMode ? " двумя пальцами" : "");      // step U851
                 if (toolHint != null && !laid)
                 {

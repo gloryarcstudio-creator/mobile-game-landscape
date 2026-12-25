@@ -94,6 +94,7 @@ namespace TerraMir.Core
         public int starN;          // wishes made on falling stars (step U626), set by LandView
         public string nm; public int[] chT; public string[] chK;   // the settlement's name and its chronicle (step U643), set by LandView
         public Wish[] wi; public int wn;   // the residents' wish, if there is one, and how many were fulfilled (step U644), set by LandView
+        public int[] pk;           // of what the paths of pa are (step U857, Core/Lanes), none when all are flagstones
         public Suit[] wd;          // the names and clothes given to residents and children (step U854), set by LandView
         public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
@@ -106,14 +107,14 @@ namespace TerraMir.Core
         public static SaveData Capture(LandShape land, Lands lands, Earthworks works, Construction sites, Folk folk)
         {
             int n = land.N;
-            var o = new List<int>(); var mk = new List<int>(); var pa = new List<int>(); var sec = new List<int>(); var rg = new List<int>();
+            var o = new List<int>(); var mk = new List<int>(); var pa = new List<int>(); var pk = new List<int>(); var sec = new List<int>(); var rg = new List<int>();
             var r = new int[n];
             for (int c = 0; c < n; c++)
             {
                 r[c] = land.Rock[c];
                 if (land.Obj[c] != 0) { o.Add(c); o.Add(land.Obj[c]); }
                 if (folk.Mark[c] != 0) mk.Add(c);
-                if (land.Path[c] != 0) pa.Add(c);
+                if (land.Path[c] != 0) { pa.Add(c); pk.Add(land.Lane[c]); }
                 if (land.Secret[c] != 0) sec.Add(c);
                 if (folk.RegrowT[c] > 0) rg.Add(c);
             }
@@ -130,7 +131,7 @@ namespace TerraMir.Core
             var s = works.Stock;
             var data = new SaveData
             {
-                v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), sec = sec.ToArray(), b = b,
+                v = 2, h = (int[])land.Heights.Clone(), r = r, o = o.ToArray(), mk = mk.ToArray(), pa = pa.ToArray(), pk = pk.TrueForAll(q => q == 0) ? null : pk.ToArray(), sec = sec.ToArray(), b = b,
                 festivalHeld=sites.Campaign.FestivalHeld, campaignRevision=land.ArtRevision, coins=s.Coins, chapter=sites.Campaign.Stage, wonders=sites.Campaign.Discoveries,
                 seals = s.Seals, bankSince = sites.BankSince, adsDay = sites.AdsDay, adsUsed = sites.AdsUsed, boostUntil = sites.OutputBoostUntil, amber = s.Amber, amberSet = true, starter = s.StarterBought, giftDay = s.GiftDay,
                 wood = s.Wood, stone = s.Stone, food = s.Food, planks = s.Planks, fu = s.Furn, cl = s.Cloth,
@@ -217,7 +218,7 @@ namespace TerraMir.Core
             if (s.o != null) for (int k = 0; k + 1 < s.o.Length; k += 2) if (s.o[k] >= 0 && s.o[k] < n && s.o[k + 1] > 0 && s.o[k + 1] < 256) land.Obj[s.o[k]] = (byte)s.o[k + 1];
             Array.Clear(folk.Mark, 0, n);
             if (s.mk != null) foreach (int c in s.mk) if (c >= 0 && c < n && land.Obj[c] != 0) folk.Mark[c] = 1;
-            Cells(s.pa, land.Path); Cells(s.sec, land.Secret);
+            Cells(s.pa, land.Path); Array.Clear(land.Lane, 0, n); if (s.pk != null && s.pa != null && s.pk.Length == s.pa.Length) for (int k = 0; k < s.pa.Length; k++) if (s.pa[k] >= 0 && s.pa[k] < n) land.Lane[s.pa[k]] = (byte)Lanes.Known(s.pk[k]); land.LaneVersion++; Cells(s.sec, land.Secret);
             // bridges = s.br || []; indexBridges() (a bridge that would leave the map is dropped)
             land.Bridges.Clear();
             if (s.br != null)

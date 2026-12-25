@@ -470,12 +470,24 @@ namespace TerraMir
             }
         }
 
+        // step U857 (Core/Lanes): what the paths are of, for Land.shader: the kind of every cell, and which way its planks lie
+        Texture2D laneMap; Color32[] lanePx; byte[] laneKind, laneAcross; int laneVer = -1;
+        void DrawLanes()
+        {
+            if (laneVer == Land.LaneVersion || landMat == null) return; laneVer = Land.LaneVersion;
+            if (laneMap == null)
+            {
+                laneMap = new Texture2D(Land.W, Land.H, TextureFormat.RGBA32, false, true) { name = "Дорожки", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point }; lanePx = new Color32[Land.N]; laneKind = new byte[Land.N]; laneAcross = new byte[Land.N]; landMat.SetTexture("_LaneMap", laneMap);
+            }
+            Lanes.Fill(Land, laneKind, laneAcross); for (int c = 0; c < Land.N; c++) lanePx[c] = new Color32((byte)(laneKind[c] * 50), (byte)(laneAcross[c] * 255), 0, 255); laneMap.SetPixels32(lanePx); laneMap.Apply(false, false);
+        }
+
         // step U750: the climate of the lands for one more material (the boulders'); false: not known yet
         public bool Climate(Material m) { if (biomeMap == null) return false; m.SetTexture("_Biomes", biomeMap); m.SetVector("_MapScale", new Vector4(1f / Land.W, 1f / Land.H, 0, 0)); return true; }
 
         void OnDestroy()
         {
-            if (biomeMap != null) Destroy(biomeMap);
+            if (biomeMap != null) Destroy(biomeMap); if (laneMap != null) Destroy(laneMap);
             if (seaMap != null) Destroy(seaMap);
             if (waterMat != null) Destroy(waterMat);
             if (landMat != null) Destroy(landMat);
@@ -1510,7 +1522,7 @@ namespace TerraMir
             landMat.SetTexture("_Grass", Resources.Load<Texture2D>("TerraMir/Textures/LivingGrass"));
             landMat.SetTexture("_Rock", Resources.Load<Texture2D>("TerraMir/Textures/LivingRock"));
             landMat.SetTexture("_Seabed",Resources.Load<Texture2D>("TerraMir/Textures/LivingSand"));
-            landMat.SetTexture("_Paving", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandPaving"));
+            landMat.SetTexture("_Paving", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandPaving")); landMat.SetTexture("_Lanes", Resources.Load<Texture2D>("TerraMir/Textures/Lanes")); DrawLanes();
             chunksX = (Land.W + ChunkCells - 1) / ChunkCells; chunksZ = (Land.H + ChunkCells - 1) / ChunkCells;
             for (int cz = 0; cz < chunksZ; cz++)
                 for (int cx = 0; cx < chunksX; cx++)
@@ -1664,7 +1676,7 @@ namespace TerraMir
                 if (garden == null) garden = GetComponent<HeadlandGarden>();
                 if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
             }
-            Thin(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
+            Thin(); DrawLanes(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);

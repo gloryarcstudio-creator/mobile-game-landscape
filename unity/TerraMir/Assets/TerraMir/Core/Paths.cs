@@ -12,8 +12,12 @@ namespace TerraMir.Core
     {
         public const string Hint = "Ведите пальцем по земле: по дорожке жители ходят в полтора раза быстрее. Начните на дорожке, чтобы стереть её.";
 
+        public const string HintKinds = "Ведите пальцем по земле: по дорожке жители ходят в полтора раза быстрее. Проведите по готовой, чтобы сменить её вид.", HintRub = "Ведите пальцем по дорожке, чтобы стереть её.";
+
         readonly LandShape land; readonly Lands lands; readonly LandSurface surface;
         public bool Active, Erase;
+        public int Kind;             // step U857: what is laid (Core/Lanes); a path of another kind that is crossed becomes one of this
+        public bool? Rub;            // step U857: the finger takes paths away, or lays them wherever it starts; null: as in the prototype
         int li, lj, first = -1;
         public int Changed;   // cells laid or taken away (for tests and the save)
 
@@ -24,7 +28,7 @@ namespace TerraMir.Core
         {
             if (!land.Inb(i, j)) return;
             int c = land.Idx(i, j);
-            Active = true; Erase = land.Path[c] == 1; li = i; lj = j; first = c;
+            Active = true; Erase = Rub ?? land.Path[c] == 1; li = i; lj = j; first = c;
         }
 
         // toolMove: the first cell once the finger has moved 6 dp, then every cell on the grid line to the finger
@@ -51,8 +55,9 @@ namespace TerraMir.Core
                 if (land.Path[c] != 0) { land.Path[c] = 0; Changed++; surface?.Activate(c); }
                 return;
             }
+            if (Rub != null && land.Path[c] != 0 && land.Lane[c] != Kind && !lands.Hidden(c)) { land.Lane[c] = (byte)Kind; land.LaneVersion++; Changed++; return; }
             if (!CanLay(land, lands, c)) return;
-            land.Path[c] = 1; Changed++; surface?.Activate(c);
+            land.Path[c] = 1; land.Lane[c] = (byte)Kind; land.LaneVersion++; Changed++; surface?.Activate(c);
         }
 
         public static bool CanLay(LandShape land, Lands lands, int c) =>

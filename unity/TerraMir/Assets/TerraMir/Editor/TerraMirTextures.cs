@@ -37,7 +37,7 @@ namespace TerraMir.Setup
                 living.textureCompression = TextureImporterCompression.CompressedHQ;
                 return;
             }
-            if (name.StartsWith("Headland") || name == "VillageSurfaces" || name == "VillageCladding" || name == "VillageCanopy")
+            if (name.StartsWith("Headland") || name == "VillageSurfaces" || name == "VillageCladding" || name == "VillageCanopy" || name == "Lanes")   // Lanes: step U857, the kinds of path
             {
                 bool leaves = name == "HeadlandBough";
                 var painted = (TextureImporter)assetImporter;
@@ -46,12 +46,12 @@ namespace TerraMir.Setup
                 painted.mipmapEnabled = true;
                 painted.anisoLevel = leaves ? 2 : 8;
                 painted.filterMode = FilterMode.Trilinear;
-                painted.wrapMode = leaves || name == "VillageSurfaces" || name == "VillageCladding" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                painted.wrapMode = leaves || name == "VillageSurfaces" || name == "VillageCladding" || name == "Lanes" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 painted.alphaSource = leaves ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
                 painted.alphaIsTransparency = leaves;
                 painted.mipMapsPreserveCoverage = leaves;
                 if (leaves) painted.alphaTestReferenceValue = .4f;
-                painted.maxTextureSize = name == "VillageSurfaces" ? 4096 : name == "VillageCladding" ? 2048 : 512;
+                painted.maxTextureSize = name == "VillageSurfaces" ? 4096 : name == "VillageCladding" ? 2048 : name == "Lanes" ? 1024 : 512;
                 return;
             }
             if (name != "twig" && name != "leaf") return;

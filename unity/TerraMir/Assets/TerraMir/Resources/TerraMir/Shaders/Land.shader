@@ -9,7 +9,9 @@ Shader "TerraMir/Land"
   _Rock ("Soft limestone", 2D) = "white" {}
   _Snow ("Powder snow", 2D) = "white" {}
   _Seabed ("Coastal sand", 2D) = "white" {}
-  _Paving ("Lanes", 2D) = "white" {}
+  _Paving ("Flagstones", 2D) = "white" {}
+  [NoScaleOffset] _Lanes ("Bricks, planks; cobbles, gravel", 2D) = "white" {}
+  [NoScaleOffset] _LaneMap ("Of what the paths are", 2D) = "black" {}
   _Ink ("Terrace definition", Range(0,1)) = .25
   _Reef ("Clear water over the reef: centre, half size", Vector) = (0,0,0,0)
   _ReefClear ("How clear it is", Range(0,1)) = 0
@@ -23,7 +25,7 @@ Shader "TerraMir/Land"
   #pragma target 3.0
   #include "ThreeLambert.cginc"
   #include "Meadow.cginc"
-  sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving;
+  sampler2D _Biomes, _Grass, _Rock, _Snow, _Seabed, _Paving, _Lanes, _LaneMap;
   float4 _MapScale;
   float _Ink, _ReefClear;
   float4 _Reef;
@@ -31,6 +33,13 @@ Shader "TerraMir/Land"
   void vert(inout appdata_full v, out Input o)
   {
    UNITY_INITIALIZE_OUTPUT(Input,o); o.layer=v.texcoord.x; o.paving=v.texcoord.y;
+  }
+  // Step U857: one of the four tiles of Lanes.png (unity/tools/textures/lanes.py), each in a margin of its own pattern; kind: from 1
+  float3 Lane(float2 uv,float kind)
+  {
+   float2 tile=float2(fmod(kind-1.,2.),1.-floor((kind-1.)*.5)), at=(tile+.0625+frac(uv)*.875)*.5, dx=ddx(uv)*.4375, dy=ddy(uv)*.4375;
+   float keep=min(1.,.03/max(max(length(dx),length(dy)),1e-5));
+   return tex2Dgrad(_Lanes,at,dx*keep,dy*keep).rgb;
   }
   void surf(Input IN,inout SurfaceOutput o)
   {
@@ -83,8 +92,11 @@ Shader "TerraMir/Land"
    float reef=_ReefClear*wet*(1.-smoothstep(2.6,6.5,length(max(abs(p.xz-_Reef.xy)-_Reef.zw,0.))));
    float3 coralSand=dot(sand,float3(.34,.46,.20))*float3(.46,1.34,1.42);
    ground=lerp(ground,coralSand*exp(-depth*float3(.55,.12,.07)),reef*.86);
-   float lane=smoothstep(.57,.88,IN.paving)*(1.-face)*(1.-shore);
-   ground=lerp(ground,tex2D(_Paving,uv*.80).rgb,lane*.93);
+   // Step U857: what the path of this cell is of; planks lie across the way and end in a line, stones lose themselves in the grass. On sand it is seen as well: before, only from the third terrace on.
+   float4 way=tex2D(_LaneMap,float2(p.x,-p.z)*_MapScale.xy); float kind=floor(way.r*5.1+.5), wood=step(1.5,kind)*step(kind,2.5);
+   float lane=smoothstep(lerp(.57,.66,wood),lerp(.88,.74,wood),IN.paving)*(1.-face)*smoothstep(.98,1.12,p.y);
+   float3 pave=lerp(tex2D(_Paving,uv*.80).rgb,Lane((way.g>.5?uv.yx:uv)*.80,max(kind,1.)),step(.5,kind));
+   ground=lerp(ground,pave,lane*lerp(.93,1.,step(.5,kind)));
    float phase=frac(IN.layer), aa=clamp(fwidth(IN.layer),.015,.15);
    float lower=(1.-smoothstep(.035,.035+aa,abs(phase-.37)))*face;
    float distanceFade=1.-smoothstep(.18,.50,fwidth(IN.layer));
