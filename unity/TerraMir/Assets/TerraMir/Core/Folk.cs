@@ -456,6 +456,7 @@ namespace TerraMir.Core
                 else hs.Add(nb);
             }
             int c0 = CellOf(f);
+            if (Many) foreach (var h in hs) { var way = FestSpot(f, c0, h); if (way != null) { f.FN = h == nb; Go(f, way, "fest"); return true; } }
             foreach (var h in hs)
             {
                 var p = BfsPath(c0, x => FestNear(land, h, x, true), Steps(26));
@@ -463,6 +464,21 @@ namespace TerraMir.Core
                 if (p != null && p.Count <= 26) { f.FN = h == nb; Go(f, p, "fest"); return true; }
             }
             return false;
+        }
+
+        // step U883: a large settlement stands round the building in rows, one to a cell and none in the flower beds; on the page thirty of them stood on the same two cells. The way to such a cell
+        // (an empty one: the resident stands well already), null: there is none so near
+        public const int FEST_FAR = 4; readonly HashSet<int> festFull = new HashSet<int>();
+        List<int> FestSpot(Person f, int c0, Building h)
+        {
+            festFull.Clear(); foreach (var q in People) if (q != f) festFull.Add(q.Path != null && q.Path.Count > 0 ? q.Path[q.Path.Count - 1] : CellOf(q));
+            bool Good(int x, int far) => !festFull.Contains(x) && land.Obj[x] == 0 && land.Rock[x] == 0 && land.StairCell[x] == 0 && land.BridgeAt[x] == 0 && land.Heights[x] >= 2 && FestAway(land, h, x) is int a && a > 0 && a <= far;
+            if (Good(c0, FEST_FAR)) return new List<int>(); foreach (int far in new[] { 2, FEST_FAR }) { var p = BfsPath(c0, x => Good(x, far), Steps(26)); if (p != null && p.Count <= 26) return p; } return null;
+        }
+        // how many cells from the walls of a building; 0: in it, or in another
+        public static int FestAway(LandShape land, Building h, int x)
+        {
+            if (land.Bld[x] != 0) return 0; int i = x % land.W, j = x / land.W, g = Construction.Big(h.T) ? 1 : 0; return Math.Max(Math.Max(Math.Max(h.I - g - i, 0), i - h.I - 1 - g), Math.Max(Math.Max(h.J - g - j, 0), j - h.J - 1 - g));
         }
 
         // ---------- the housewarming (step U17) ----------
@@ -1632,6 +1648,27 @@ namespace TerraMir.Core
                 f.Y = land.StandY(f.X, f.Z) + hop + f.SitY;
             }
             UpdateRockers(dt, t);   // after the residents, as the prototype's frame does
+            if (Many) Elbows(dt);
+        }
+
+        // step U883: those who stand about in one cell give each other room, a small step to the side, and stay in the cell. A place of their own inside it (OX, OZ) is a matter of chance, so two could stand
+        // in each other. In a very large settlement not everybody is looked at in every frame
+        public const double ELBOW = .30, SIDE = .22; int elbowTurn;
+        bool Stands(Person f) => f.State == "idle" && !f.Rest && !f.Ham && !(SceneHolds != null && SceneHolds(f));
+        void Elbows(double dt)
+        {
+            int n = People.Count, slices = (n + 79) / 80; if (slices == 0) return; elbowTurn = (elbowTurn + 1) % slices; double most = SIDE * dt * slices;
+            for (int k = elbowTurn; k < n; k += slices)
+            {
+                var f = People[k]; if (f.State != "idle") continue; double px = 0, pz = 0;
+                for (int q = 0; q < n; q++)
+                {
+                    if (q == k) continue; var o = People[q]; double dx = f.X - o.X, dz = f.Z - o.Z; if (dx >= ELBOW || dx <= -ELBOW || dz >= ELBOW || dz <= -ELBOW || o.State != "idle") continue;
+                    double d = Math.Sqrt(dx * dx + dz * dz); if (d >= ELBOW || Math.Abs(f.Y - o.Y) > .5) continue; if (d < .01) { double w = 2.4 * k; dx = Math.Cos(w); dz = Math.Sin(w); d = 1; px += dx * ELBOW; pz += dz * ELBOW; } else { px += dx / d * (ELBOW - d); pz += dz / d * (ELBOW - d); }
+                }
+                double l = Math.Sqrt(px * px + pz * pz); if (l < .004 || !Stands(f)) continue; double go = Math.Min(most, l * .5) / l; int c = CellOf(f), i = c % land.W, j = c / land.W;
+                f.X = Math.Max(i + .06, Math.Min(i + .94, f.X + px * go)); f.Z = Math.Max(j + .06, Math.Min(j + .94, f.Z + pz * go));
+            }
         }
 
         // tickWorld: a new resident every GROW_EVERY seconds while there is room and food

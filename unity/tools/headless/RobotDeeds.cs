@@ -12,7 +12,7 @@ static partial class Robot
         wait = "";
     }
     static string RestoreLack(Building b) { var c = Construction.Kinds[b.T].Restore; string lack = S.Lack(c[0], c[1], c[2]); if (lack != "") return lack; int r = v.Land.Region[v.Land.Idx(b.I, b.J)]; return Ways(q => v.Land.Region[q] == r) ? "a bridge to it first" : "nobody can walk there; " + wait; }
-    static void Left() { var J = v.Folk.Journal; foreach (var q in stuck.OrderBy(q => q.Key)) Say($"left: {q.Key} «{J.Deeds[q.Key].T}» {J.DeedVals[q.Key]} of {J.Deeds[q.Key].N}: {q.Value}"); stuck.Clear(); }
+    static void Left() { var J = v.Folk.Journal; foreach (var q in stuck.OrderBy(q => q.Key)) Say($"left: {q.Key} «{J.Deeds[q.Key].T}» {J.DeedVals[q.Key]} of {J.Deeds[q.Key].N}: {q.Value}{(q.Key == 16 || q.Key == 17 ? "finds " + string.Join(" ", J.Finds) : "")}"); stuck.Clear(); }
 
     static bool Work(int k, DeedWays.Way way, bool timber)
     {
