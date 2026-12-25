@@ -23,7 +23,7 @@ Shader "TerraMir/Lawn"
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             float3 root = v.texcoord.xyz; float far = distance(root, _WorldSpaceCameraPos), up = v.color.a;
-            float tall = lerp(1, _Grow, step(1.5, v.texcoord.w)) * (1 - smoothstep(_Near.x, _Near.y, far + 5 * frac(root.x * 7.3 + root.z * 3.1)));
+            float tall = lerp(1, _Grow, step(1.5, v.texcoord.w)) * (1 - smoothstep(_Near.x, _Near.y, far + 5 * frac(root.x * 7.3 + root.z * 3.1))) * smoothstep(.6, 1.6, far);   // nor right before the camera of a walk (step U875)
             v.vertex.xyz = lerp(root - float3(0, .02, 0), v.vertex.xyz, tall);
             float wave = sin(_Breeze * 1.9 - dot(root.xz, float2(.62, -.41))), gust = .55 + .45 * sin(_Breeze * .37 + dot(root.xz, float2(.09, .13)));
             float bend = (wave * .5 + .5) * gust + .16 * sin(_Breeze * 5.1 + root.x * 5 + root.z * 9);

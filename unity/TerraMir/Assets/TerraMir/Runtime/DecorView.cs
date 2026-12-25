@@ -63,6 +63,8 @@ namespace TerraMir
             k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;
         }
         Kind Of(int t) => Of(t, out var k) ? k : null;
+        readonly Dictionary<int, double> tall = new Dictionary<int, double>();
+        public double Tall(int t) => tall.TryGetValue(t, out double h) ? h : tall[t] = Of(t) is Kind k && k.Mesh != null ? k.Mesh.bounds.max.y : .55;      // how high a decoration stands (step U875)
 
         // step U867: painted by the player (Core/Dyes): a copy of the model with the part that gives it its colour in the new one. Those nobody has any more go once there are many
         readonly Dictionary<(int t, int dye), Kind> dyed = new Dictionary<(int, int), Kind>(); const int DYED = 40;

@@ -15,7 +15,8 @@ namespace TerraMir.Core
         // how much of it is there at this part of the way
         public static double Kept(double part) => Soft((part - GONE) / (WHOLE - GONE)); static double Soft(double k) { k = Math.Max(0, Math.Min(1, k)); return k * k * (3 - 2 * k); }
         public const double SEA = .9;                     // over the water the measure is its surface, not the sea floor
-        public static bool Flies(double y, double ground) => y - Math.Max(ground, SEA) > ABOVE;
+        public const double LOW = .7;                     // on a walk (Core/Stroll) the camera is so low itself
+        public static bool Flies(double y, double ground, double above = ABOVE) => y - Math.Max(ground, SEA) > above;
         // what belongs to the tree or the roof it is on stays with it: nests and the young in them, twigs, houses on poles
         static readonly string[] STAY = { "nest", "chick", "twig", "branch", "stone", "tel", "straw" };
         public static bool Meant(string model) { foreach (var s in STAY) if (model.Contains(s)) return false; return true; }

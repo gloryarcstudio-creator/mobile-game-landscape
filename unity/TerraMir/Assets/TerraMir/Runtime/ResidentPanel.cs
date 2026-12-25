@@ -52,6 +52,7 @@ namespace TerraMir
             switch (a.What)
             {
                 case ResidentCard.Do.Follow: if (Rig.Follow != null) Rig.FollowOn(null); else if (f != null) Rig.FollowOn(f); else Rig.FollowOn(h, () => new Vector2((float)h.X, (float)h.Z)); break;
+                case ResidentCard.Do.Stroll: BeginStroll(f, h); break;      // step U875
                 case ResidentCard.Do.Home: case ResidentCard.Do.Work: View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); selB = a.At; Rig.FlyTo(a.At.I + 1, a.At.J + 1, Mathf.Min(Rig.dist, 22)); break;
                 case ResidentCard.Do.Wish: ShowWish(); break;
                 case ResidentCard.Do.Employ: Employ(k, a.At); break;

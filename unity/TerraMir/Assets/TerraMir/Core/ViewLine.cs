@@ -58,6 +58,30 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U875: how far a camera can go from a point as drawn in a direction (a unit vector) before the ground, the water, a building, a plant or what stands on the land is nearer to it than side;
+        // high: how high over the ground a cell is taken up, 0 where it is free. The building or the decoration the way begins in does not count
+        public double Open(double x, double y, double z, double ux, double uy, double uz, double far, double side, Func<int, double> high)
+        {
+            int first = Cell(x, z, out _, out _), own = first >= 0 ? land.Bld[first] : 0; const double step = .12;
+            for (double s = step; s <= far; s += step)
+            {
+                double px = x + ux * s, py = y + uy * s, pz = z + uz * s; int c = Cell(px, pz, out double gx, out double gz); double floor = LandShape.WATER; if (c >= 0) floor = Math.Max(floor, land.SampleY(gx, gz));
+                if (py < floor + side) return s - step; if (py > top + 3) return far; if (c < 0) continue;
+                if (c != first && (land.Bld[c] == 0 || land.Bld[c] != own)) { double h = high(c); if (h > 0 && py < land.CurY[c] + h + side * .5) return s - step; }
+                for (int j = (int)Math.Floor(pz - side); j <= (int)Math.Floor(pz + side); j++) for (int i = (int)Math.Floor(px - side); i <= (int)Math.Floor(px + side); i++)
+                {
+                    var l = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (l == null) continue;
+                    foreach (var t in l)
+                    {
+                        double gap = side * .4; if (y > t.Lo - gap && y < t.Hi + gap && (x - t.X) * (x - t.X) + (z - t.Z) * (z - t.Z) < (t.R + gap) * (t.R + gap)) { if (s < .5) continue; gap = 0; }      // they stand under it or in it: out from under the leaves, but not to stop among them
+                        if (py > t.Lo - gap && py < t.Hi + gap && (px - t.X) * (px - t.X) + (pz - t.Z) * (pz - t.Z) < (t.R + gap) * (t.R + gap)) return s - step;
+                    }
+                }
+            }
+            return far;
+        }
+        int Cell(double x, double z, out double gx, out double gz) { TerraMath.Unwarp(x, z, out gx, out gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); return land.Inb(i, j) ? land.Idx(i, j) : -1; }
+
         bool Ray(double x0, double z0, double x, double y, double z, double ux, double uy, double uz, double far = FAR, double house = 0, double own = FAR, double edge = 0)   // edge: how much wider the crowns are taken; house, own: so far on the ray the house and the tree it begins at do not count
         {
             for (double s = STEP; s <= far; s += STEP)

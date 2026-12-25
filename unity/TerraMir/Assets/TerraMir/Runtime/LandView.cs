@@ -66,6 +66,7 @@ namespace TerraMir
         public Doings Doings { get; private set; }                 // step U645: what a resident, a child or a dog is doing, in words
         public bool Signs;                                        // the signs of the map stand in for the page's yellow pins (step U717)
         public bool Photo;                                        // photo: the buttons and the markers are hidden (step U646)
+        public bool Quiet;                                        // a walk beside a resident: no ring and no markers either (step U875)
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)
         public SightTouch Touch;                                  // or the animal (step U721), from ArtRevision 455
@@ -536,6 +537,16 @@ namespace TerraMir
 
         // step U683: what hides a place from the camera, put together again when something was asked after the land's things had changed
         ViewLine sight; int sightAs = -1; FloraView floraView; HeadlandGarden garden;
+        // step U875: how far a camera can go from a point as drawn in a direction before it meets something
+        SiteView siteView; DecorView decorView; double[] tallOf = new double[0]; float tallNext; System.Func<int, double> tall;
+        public double Open(double x, double y, double z, double ux, double uy, double uz, double far)
+        {
+            var s = SightNow(); if (s == null) return far; if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();
+            if (Time.time >= tallNext || tallOf.Length != Sites.List.Count) { tallNext = Time.time + 2; if (tallOf.Length != Sites.List.Count) tallOf = new double[Sites.List.Count]; for (int k = 0; k < tallOf.Length; k++) tallOf[k] = siteView != null ? siteView.Tall(Sites.List[k]) : 1.5; }
+            tall ??= c => Land.Bld[c] > 0 ? Land.Bld[c] <= tallOf.Length ? tallOf[Land.Bld[c] - 1] : 1.5 : Land.Obj[c] >= 10 ? decorView != null ? decorView.Tall(Land.Obj[c]) : .55 : 0;
+            return s.Open(x, y, z, ux, uy, uz, far, .2, tall);
+        }
+
         ViewLine SightNow()
         {
             if (Land.ArtRevision < 455) return null;

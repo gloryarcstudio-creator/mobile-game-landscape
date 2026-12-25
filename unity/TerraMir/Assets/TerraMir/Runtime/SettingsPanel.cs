@@ -32,7 +32,8 @@ namespace TerraMir
             Rect Next() { var r = new Rect(put % 2 * (half + 8 * u), y, half, high); if (put++ % 2 == 1) y += row; return r; }
             void Head(string words) { if (put % 2 == 1) y += row; put = 0; if (words == "") return; GUI.Label(new Rect(3 * u, y - 4 * u, w, head), words, settingsHead); y += head; }
 
-            bool home = Key(Next(), "home", "К поселению"), photo = Key(Next(), "camera", "Снимок долины"); Head("Настройки");
+            float third = (w - 16 * u) / 3; Rect Third(int k) => new Rect(k * (third + 8 * u), y, third, high);      // step U875: three in the first row
+            bool home = Key(Third(0), "home", "Домой"), photo = Key(Third(1), "camera", "Снимок"), stroll = Key(Third(2), "people", "Прогулка"); y += row; Head("Настройки");
             if (sound != null)   // step U628
             {
                 if (Switch(Next(), "sound", "Звук", sound.On)) { sound.On = !sound.On; sound.Sounds.Tap(); }
@@ -59,7 +60,7 @@ namespace TerraMir
             GUI.EndScrollView(); if (Key(new Rect(panel.x + 15 * u, panel.yMax - 47 * u, 160 * u, 36 * u), "news", "Что нового")) OpenUpdates(0, 99);
             if (GUI.Button(new Rect(panel.xMax - 106 * u, panel.yMax - 47 * u, 91 * u, 36 * u), "Закрыть", btn)) { settingsOpen = false; resetArm = -1; }
 
-            if (home) { Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28, false, true); settingsOpen = false; } if (photo) OpenSnap();   // step U646, step U842
+            if (home) { Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28, false, true); settingsOpen = false; } if (photo) OpenSnap(); if (stroll) { settingsOpen = false; StrollNear(); }   // step U646, step U842
             if (again && !armed) resetArm = Time.unscaledTime + 3.5f; else if (again) { resetArm = -1; settingsOpen = false; SetEarth(false); SetBuild(false); View.NewWorld(); }
         }
 

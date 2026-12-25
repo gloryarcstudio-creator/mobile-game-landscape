@@ -7,10 +7,11 @@ namespace TerraMir.Core
 {
     public sealed class ResidentCard
     {
-        public enum Do { Follow, Home, Work, Wish, Employ, Dismiss, Dress }
+        public enum Do { Follow, Home, Work, Wish, Employ, Dismiss, Dress, Stroll }
         public struct Act { public Do What; public string Text; public bool First; public Building At; }
         public const int JOBS = 2;                     // so many workplaces are offered
         public const string DRESS = "Имя и наряд";     // step U854: Core/Wardrobe
+        public const string STROLL = "Пройтись";       // step U875: Core/Stroll
 
         static readonly Dictionary<string, string> WORK = new Dictionary<string, string>
         {
@@ -27,7 +28,7 @@ namespace TerraMir.Core
         {
             var c = new ResidentCard { Name = Folk.Name(k), Line = Upper(now), Home = home }; bool asks = wish != null && wish.who == c.Name;
             c.Note = asks ? wish.t : (f.Role != null ? "Работает: " + Low(Construction.DisplayName(f.Role)) : "Без постоянной работы, помогает на стройках") + ". " + (home != null ? "Живёт: " + Low(Construction.DisplayName(home)) : "Живёт у ратуши") + ".";
-            if (asks) c.Add(Do.Wish, "Показать просьбу", true); c.Add(Do.Follow, with ? "Не следить" : "Следить", !with && !asks);   // the wish first of all, and nothing of work beside it
+            if (asks) c.Add(Do.Wish, "Показать просьбу", true); c.Add(Do.Follow, with ? "Не следить" : "Следить", !with && !asks); if (!with) c.Add(Do.Stroll, STROLL);   // the wish first of all, and nothing of work beside it
             if (f.Role != null) { c.Add(Do.Work, "Где работает", false, f.Role); if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (!asks) { c.Add(Do.Dismiss, "Освободить", false, f.Role); c.Add(Do.Dress, DRESS); } return c; }
             if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (asks) return c; foreach (var b in Wanted(town, f)) c.Add(Do.Employ, Job(b), false, b); c.Add(Do.Dress, DRESS); return c;
         }
@@ -39,7 +40,7 @@ namespace TerraMir.Core
         {
             bool inside = Inside(h);
             var c = new ResidentCard { Name = Doings.NameOf(h), Line = inside ? "Дома" : Upper(now), Home = h.B, Note = h.B != null ? "Живёт: " + Low(Construction.DisplayName(h.B)) + "." : "" };
-            if (with || !inside) c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (h.B != null) c.Add(Do.Home, "Где живёт", false, h.B); if (!inside) c.Add(Do.Dress, DRESS); return c;
+            if (with || !inside) c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (!with && !inside) c.Add(Do.Stroll, STROLL); if (h.B != null) c.Add(Do.Home, "Где живёт", false, h.B); if (!inside) c.Add(Do.Dress, DRESS); return c;
         }
 
         // the workplaces with a place free whose good there is least of; of several of a kind the nearest

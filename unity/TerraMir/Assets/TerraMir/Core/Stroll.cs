@@ -1,0 +1,81 @@
+using System;
+
+namespace TerraMir.Core
+{
+    // Step U875: a walk through the valley beside a resident. The camera goes low behind them, turns after them unhurriedly, comes round to their face when they stop, stays out of houses, crowns and
+    // slopes, and the finger looks round. In the world's coordinates as drawn, y up; the camera stands at the head of the one it goes with + Dist · (sin Yaw · cos Pitch, sin Pitch, cos Yaw · cos Pitch).
+    public sealed class Stroll
+    {
+        public const double HEAD = .40, OVER = .16, DIST = 3.3, NEAREST = 1.5, FARTHEST = 7, PITCH = .20, LOWEST = .04, HIGHEST = 1.25, ROOM = .22;
+        const double FREE = 4, STANDS = 2.5, ASIDE = .75, EACH = .2, FASTEST = .8, LEASH = 1.1, WAIST = .14, GRASS = .2;            // so long after the finger it does not turn by itself; after so long at one place it comes round, so far from the face; how often it looks for a better place
+        static readonly double[] SIDE = { 0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4 }, UP = { 0, -.13, .12, .26, .45, .7, 1.05 };
+        public double X, Y, Z, Yaw, Pitch, Dist;                     // where the head is taken to be, how the camera stands now
+        double wantPitch = PITCH, wantDist = DIST, hand, px, pz, stood, next, goalYaw, goalPitch, aim, turns, lifts; bool begun;
+        // how far the camera may go from a point in a direction (a unit vector), at most so far
+        public Func<double, double, double, double, double, double, double, double> Open = (x, y, z, ux, uy, uz, far) => far;
+
+        // feet at x, y, z; rot: which way they face
+        public void Begin(double x, double y, double z, double rot)
+        {
+            X = x; Y = y + HEAD; Z = z; Leash(x, z, rot); hand = stood = turns = lifts = 0; begun = true; Yaw = aim = goalYaw = Wrap(rot + Math.PI); goalPitch = Pitch = wantPitch; Look(Yaw, true); Yaw = goalYaw; Pitch = goalPitch; Dist = Math.Max(.7, Math.Min(wantDist, Way(Yaw, Pitch)));
+        }
+        // someone else: the camera goes over to them
+        public void Over(double x, double z, double rot) { Leash(x, z, rot); aim = Wrap(rot + Math.PI); hand = stood = next = 0; }
+        void Leash(double x, double z, double rot) { px = x - Math.Sin(rot) * LEASH; pz = z - Math.Cos(rot) * LEASH; }
+
+        public void Turn(double yaw, double pitch) { Yaw = aim = goalYaw = Wrap(Yaw + yaw); wantPitch = Math.Max(LOWEST, Math.Min(HIGHEST, wantPitch + pitch)); hand = FREE; }
+        public void Zoom(double k) { wantDist = Math.Max(NEAREST, Math.Min(FARTHEST, wantDist * k)); next = 0; }
+
+        public void Update(double dt, double x, double y, double z, double rot)
+        {
+            if (!begun || dt <= 0) return; double k = 1 - Math.Exp(-7 * dt); X += (x - X) * k; Y += (y + HEAD - Y) * k * .7; Z += (z - Z) * k;
+            double lx = px - x, lz = pz - z, l = Math.Sqrt(lx * lx + lz * lz); bool goes = l > LEASH + 1e-6, stops = stood <= STANDS; if (goes) { px = x + lx / l * LEASH; pz = z + lz / l * LEASH; }      // as on a leash: steps to and fro at one place turn nothing
+            stood = goes ? 0 : stood + dt; if (hand > 0) hand -= dt;
+            if (hand <= 0) { if (goes) aim = Math.Atan2(lx, lz); else if (stops && stood > STANDS) { double face = Wrap(rot + ASIDE), other = Wrap(rot - ASIDE); if (Math.Abs(Wrap(other - Yaw)) < Math.Abs(Wrap(face - Yaw))) face = other; aim = Round(face) ? face : Yaw; } }
+            if ((next -= dt) <= 0) { next = EACH; Look(hand > 0 ? Yaw : aim, hand <= 0); goalPitch = Rise(Yaw); }
+            double soft = 1 - Math.Exp(-5 * dt), most = Dist < 1.3 ? FASTEST * 1.6 : FASTEST; turns += ((hand > 0 ? 0 : Math.Max(-most, Math.Min(most, 1.2 * Wrap(goalYaw - Yaw)))) - turns) * (hand > 0 ? 1 : soft); Yaw = Wrap(Yaw + turns * dt);      // it starts and stops softly
+            if (hand > 0) { lifts = 0; Pitch += (goalPitch - Pitch) * (1 - Math.Exp(-9 * dt)); } else { lifts += (Math.Max(-FASTEST, Math.Min(FASTEST, 1.6 * (goalPitch - Pitch))) - lifts) * (1 - Math.Exp(-6.4 * dt)); Pitch += lifts * dt; }
+            double to = Math.Max(.7, Math.Min(wantDist, Way(Yaw, Pitch))); Dist += (to - Dist) * (1 - Math.Exp((to < Dist ? -6 : -1.6) * dt));
+        }
+
+        // whether it can go round to there without coming close
+        bool Round(double yaw) { double off = Wrap(yaw - Yaw); for (int k = 1; k <= 4; k++) if (Cost(Yaw + off * k / 4, wantPitch) > .9 && Cost(Yaw + off * k / 4, wantPitch + .26) > .9) return false; return true; }
+
+        double Way(double yaw, double pitch) { double c = Math.Cos(pitch), far = wantDist + ROOM; return Open(X, Y, Z, Math.Sin(yaw) * c, Math.Sin(pitch), Math.Cos(yaw) * c, far) - ROOM; }
+
+        // the lowest height with room enough where the camera is just now, also while it goes round
+        double Rise(double yaw)
+        {
+            double least = 1e9, best = wantPitch; foreach (double up in UP) { double p = wantPitch + up; if (up != 0 && (p > HIGHEST || p < LOWEST)) continue; double cost = 1.4 * Math.Abs(up) - (Math.Abs(p - goalPitch) < .07 ? .15 : 0); if (cost > least) continue; cost += Cost(yaw, p); if (cost < least) cost += Veiled(yaw, p); if (cost < least) { least = cost; best = p; } }
+            return best;
+        }
+        double Cost(double yaw, double pitch) { double miss = Math.Max(0, wantDist - Way(yaw, pitch)) / wantDist; return 2 * miss + (miss > .6 ? 1 : 0); }
+
+        // more than the head should be seen, not only over a ridge or a flower bed; and the eye itself is not among the grass
+        double Veiled(double yaw, double pitch)
+        {
+            double c = Math.Cos(pitch), d = Math.Max(.7, Math.Min(wantDist, Way(yaw, pitch))), ex = d * c * Math.Sin(yaw), ey = d * Math.Sin(pitch), ez = d * c * Math.Cos(yaw), up = ey + WAIST, l = Math.Sqrt(ex * ex + up * up + ez * ez), far = Math.Max(.1, l - ROOM);
+            return (Open(X, Y - WAIST, Z, ex / l, up / l, ez / l, far) < far - .15 ? .4 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0);
+        }
+
+        // where to go: as near to the wanted side and as low as there is room for; where it stands already is a little better than anywhere else, so that it does not waver
+        void Look(double yaw, bool around)
+        {
+            double least = 1e9, wasYaw = goalYaw;
+            for (int q = 0; q < (around ? SIDE.Length : 1); q++) for (int h = 0; h < UP.Length; h++)
+            {
+                double a = Wrap(yaw + SIDE[q]), p = wantPitch + UP[h], cost = .5 * Math.Abs(SIDE[q]) + 1.4 * Math.Abs(UP[h]); if (h > 0 && (p > HIGHEST || p < LOWEST) || cost > least) continue;
+                cost += Cost(a, p) - (Math.Abs(Wrap(a - wasYaw)) < .16 ? .3 : 0); if (cost < least) cost += Veiled(a, p);
+                if (cost < least) { least = cost; goalYaw = a; goalPitch = p; }
+            }
+        }
+
+        // where the eye is and what it looks at: a little over the head, so that the way ahead is seen and not only a back; from high up at the head itself
+        public void Pose(double[] eye, double[] at)
+        {
+            double c = Math.Cos(Pitch); eye[0] = X + Dist * c * Math.Sin(Yaw); eye[1] = Y + Dist * Math.Sin(Pitch); eye[2] = Z + Dist * c * Math.Cos(Yaw);
+            at[0] = X; at[1] = Y + OVER * Math.Max(0, 1 - Pitch / .9) * Math.Min(1, Dist / DIST); at[2] = Z;
+        }
+        public static double Wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+    }
+}

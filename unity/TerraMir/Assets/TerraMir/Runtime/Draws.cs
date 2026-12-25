@@ -100,16 +100,16 @@ namespace TerraMir
         // step U825 (Core/Passing): a flier between the camera and the place it looks at is drawn with a material that is see-through near the camera
         public static System.Func<double, double, double> Ground;      // how high the land is at a place of the page, or null
         static readonly Dictionary<Mesh, bool> winged = new Dictionary<Mesh, bool>(); static readonly Dictionary<Material, Material> thin = new Dictionary<Material, Material>(); static readonly int PassingId = Shader.PropertyToID("_Passing");
-        static bool close; static Vector3 from, along; static float near;
+        static bool close; static Vector3 from, along; static float near; public static float Beside;      // step U875: how far the companion of a walk is, 0: no walk
         static void Between(Vector3 p, Vector3 f)
         {
-            double way = Ground == null ? 0 : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
+            double way = Ground == null ? 0 : Beside > 0 ? Beside : Passing.Way(p.y, f.y); close = way > 0 && way < Passing.FAR; if (!close) return; from = p; along = f; near = (float)(way * Passing.WHOLE);
             var q = Passing.Plane(p.x, p.y, p.z, f.x, f.y, f.z, way); Shader.SetGlobalVector(PassingId, new Vector4((float)q[0], (float)q[1], (float)q[2], (float)q[3]));
         }
         static bool Passes(in Matrix4x4 m, in Vector3 mid, float round)
         {
             float x = m.m00 * mid.x + m.m01 * mid.y + m.m02 * mid.z + m.m03 - from.x, y = m.m10 * mid.x + m.m11 * mid.y + m.m12 * mid.z + m.m13 - from.y, z = m.m20 * mid.x + m.m21 * mid.y + m.m22 * mid.z + m.m23 - from.z;
-            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (deep - round > near || deep + round < 0) return false; return Passing.Flies(m.m13, Ground(m.m03, -m.m23));
+            float a = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; float deep = x * along.x + y * along.y + z * along.z; round *= Mathf.Sqrt(a); if (deep - round > near || deep + round < 0) return false; return Passing.Flies(m.m13, Ground(m.m03, -m.m23), Beside > 0 ? Passing.LOW : Passing.ABOVE);
         }
         static bool Winged(Mesh mesh) { if (!winged.TryGetValue(mesh, out bool one)) { string n = mesh.name; winged[mesh] = one = n.StartsWith(FROM[0], System.StringComparison.Ordinal) && Passing.Meant(n.Substring(FROM[0].Length)); } return one; }
         const int LAST = 3050;                                  // after the water, the smoke and the light

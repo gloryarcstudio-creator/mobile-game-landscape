@@ -30,7 +30,7 @@ namespace TerraMir.Tests
         [Test]
         public void OnlyWhatIsHighOverTheGroundIsMeantAndTheNotebookShowsItWhole()
         {
-            Assert.IsFalse(Passing.Flies(4.3, 3.2), "a cow on a hill"); Assert.IsTrue(Passing.Flies(6, 1.2)); Assert.IsFalse(Passing.Flies(1, -4), "a boat over the deep sea");
+            Assert.IsFalse(Passing.Flies(4.3, 3.2), "a cow on a hill"); Assert.IsTrue(Passing.Flies(6, 1.2)); Assert.IsFalse(Passing.Flies(1, -4), "a boat over the deep sea"); Assert.IsFalse(Passing.Flies(4.6, 3.2)); Assert.IsTrue(Passing.Flies(4.6, 3.2, Passing.LOW), "right before a camera that is low itself (step U875)");
             Assert.IsFalse(Passing.Meant("hpy_nest")); Assert.IsFalse(Passing.Meant("hpy_chick_head")); foreach (var n in new[] { "cnd_body", "swallow", "mob_crow_wing", "rs_egl_wing_l", "gyp_wing", "kestrel" }) Assert.IsTrue(Passing.Meant(n), n);
             foreach (double pitch in new[] { .6, .95, 1.4 }) for (double y = 3; y < 9; y += .5) { double d = Passing.Room(y, pitch), part = 1 - (y - Passing.AIM) / (d * Math.Sin(pitch)); Assert.AreEqual(1, Passing.Kept(part), y + " seen from " + d); }
         }

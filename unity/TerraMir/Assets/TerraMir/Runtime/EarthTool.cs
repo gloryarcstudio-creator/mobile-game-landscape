@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U874";
+        public const string Cycle = "U875";
 
         public LandView View;
         public CameraRig Rig;
@@ -1025,6 +1025,7 @@ namespace TerraMir
             if (clearMode) { if (normal && moved < 9) ClearAt(pos); return; }   // a tap, not a drag of the camera
             if (buildMode && decorKind != null) { if (normal && moved < 9) DecorAt(pos); return; }   // step U42
             if (View.Photo) { if (normal && moved < 9) { if (snapHid) SnapBar(true); else if (!snapBar) SetPhoto(false); } return; }   // step U646
+            if (Rig.Walk != null) return;      // step U875
             if (!earthMode && !buildMode) { if (normal && moved < 9) SelectAt(pos); return; }
             if (!earthMode) return;
             if (normal) Works.EndStroke(); else Works.Rollback();
@@ -1282,6 +1283,7 @@ namespace TerraMir
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
             if (View.Photo) { if (snapBar) DrawSnap(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }   // step U646; step U842
+            if (Rig.Walk != null) { DrawStroll(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U875
             if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
             // top left: build name and the store

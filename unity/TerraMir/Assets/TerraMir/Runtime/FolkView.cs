@@ -281,7 +281,7 @@ namespace TerraMir
         Mesh ring; Material ringMat; double[] ringOver; Vector3[] ringAt;
         void DrawPicked()
         {
-            var f = View.Picked; var h = f == null ? View.PickedKid : null; int c = View.PickedCell;
+            var f = View.Picked; var h = f == null ? View.PickedKid : null; int c = View.PickedCell; if (View.Quiet) return;
             if (f == null && h == null && c >= 0 && View.Decor.Lifted < 0) { var (cx, cz) = Flora.Foot(View.Land, c); int t = View.Land.Obj[c]; Ring(cx, System.Math.Max(View.Land.Underfoot(cx, cz), LandShape.WATER), cz, View.Land.ArtRevision >= 455 && (t == Flora.T_TREE || t == Flora.T_ORCHARD) ? .3f : .42f); return; }   // step U722
             if (f == null && (h == null || !h.Shown)) return;
             double x, y, z; float size = f != null ? .26f : .2f;

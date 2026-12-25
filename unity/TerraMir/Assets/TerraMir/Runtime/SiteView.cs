@@ -304,6 +304,9 @@ namespace TerraMir
             float high = m.bounds.max.y; if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
 
+        // how high it stands over the ground of its corner cell (step U875: a camera beside it)
+        public double Tall(Building b) => Above(b, out var top) ? top.y - .12 - View.Land.CurY[View.Land.Idx(b.I, b.J)] : 1.5;
+
         // bldWorld(i, j, h)
         static Vector3 Corner(int i, int j, double level)
         {
