@@ -80,7 +80,7 @@ namespace TerraMir
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, sh);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), ch.Title(), labelBold);
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), ch.Title(), titleStyle);
             float y0 = card.y + pad + 32 * u, x = card.x + pad, iwAll = cw - 2 * pad;
             if (naming)
             {

@@ -11,8 +11,8 @@ namespace TerraMir
         void Aim(float u)
         {
             if (aimName != null && aimU == u) return;
-            aimU = u; aimName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
-            aimNote = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleRight }; aimTick = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(20 * u), alignment = TextAnchor.MiddleCenter }; aimTick.normal.textColor = new Color(.12f, .40f, .43f);
+            aimU = u; aimName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            aimNote = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(13 * u), font = null, fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleRight }; aimTick = new GUIStyle(aimName) { fontSize = Mathf.RoundToInt(20 * u), alignment = TextAnchor.MiddleCenter }; aimTick.normal.textColor = new Color(.12f, .40f, .43f);
         }
         GUIStyle AimTick(float u) { Aim(u); return aimTick; }
 

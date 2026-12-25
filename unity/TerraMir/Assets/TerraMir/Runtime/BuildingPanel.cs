@@ -24,7 +24,7 @@ namespace TerraMir
             float inner = bw - 2 * pad, x = 0; int rows = c.Acts.Count > 0 ? 1 : 0; foreach (var a in c.Acts) { float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
             float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
             if (tex != null) GUI.DrawTexture(new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic), tex);
-            float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, labelBold); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
+            float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, titleStyle); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
             if (nh > 0) { GUI.Label(new Rect(tx, y, tw, nh), c.Note, bcardNote); y += nh; } if (c.Part >= 0) Bar(new Rect(tx + 3 * u, y + 4 * u, tw - 6 * u, 6 * u), (float)c.Part);
             if (crew > 0)
             {
@@ -55,7 +55,7 @@ namespace TerraMir
         GUIStyle crewCount, crewWord;
         GUIStyle CrewCount(float u)
         {
-            if (crewCount == null || crewCount.fontSize != Mathf.RoundToInt(15 * u)) { crewCount = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; crewCount.padding = new RectOffset(0, 0, 0, 0); crewWord = new GUIStyle(crewCount) { fontSize = Mathf.RoundToInt(11 * u), fontStyle = FontStyle.Normal }; }
+            if (crewCount == null || crewCount.fontSize != Mathf.RoundToInt(15 * u)) { crewCount = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false }; crewCount.padding = new RectOffset(0, 0, 0, 0); crewWord = new GUIStyle(crewCount) { fontSize = Mathf.RoundToInt(11 * u), font = null, fontStyle = FontStyle.Normal }; }
             return crewCount;
         }
 

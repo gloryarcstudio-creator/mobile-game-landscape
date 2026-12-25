@@ -22,7 +22,7 @@ namespace TerraMir
             if (Time.unscaledTime >= badgeNext) { badgeNext = Time.unscaledTime + .25f; Badges.Fill(View.Sites, badges, View.Wishes?.Now, View.Folk, View.Ship); }
             if (badgeText == null || badgeU != u)
             {
-                badgeU = u; badgeText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; badgeText.padding = new RectOffset(0, 0, 0, 0);
+                badgeU = u; badgeText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false }; badgeText.padding = new RectOffset(0, 0, 0, 0);
                 badgeCoin = new GUIStyle(btnOn) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.MiddleCenter }; badgeCoin.padding = new RectOffset(Mathf.RoundToInt(20 * u), 0, 0, 0); IslandUI.Gold(badgeCoin);
                 badgeSeal = new GUIStyle(badgeCoin); badgeSeal.padding = new RectOffset(0, 0, 0, 0);
             }

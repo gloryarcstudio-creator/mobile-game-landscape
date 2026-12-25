@@ -8306,7 +8306,7 @@ namespace TerraMir
             GUI.color = card;
             GUI.DrawTexture(new Rect(x0 + w * 22 / 512f + lw, y0 + lw, w * 484 / 512f - 2 * lw, bh - 2 * lw), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(s0.x - lw, y0 + bh - lw * 2, lw * 2, (h - bh) * .7f + lw), Texture2D.whiteTexture);
-            if (bubStyle == null) bubStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+            Lettering.Dress(); if (bubStyle == null) bubStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = Lettering.Strong, fontStyle = Lettering.Fat, wordWrap = false, clipping = TextClipping.Overflow };
             bubStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(h * 40 / 150f));
             bubStyle.normal.textColor = new Color(.141f, .212f, .114f, al);
             GUI.color = Color.white;

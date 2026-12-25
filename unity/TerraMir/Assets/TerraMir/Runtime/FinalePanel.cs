@@ -49,7 +49,7 @@ namespace TerraMir
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             float x = card.x + pad, y = card.y + pad;
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(x, y, iw, 26 * u), (town != "" ? "«" + town + "»" : "Поселение") + " расцвело", labelBold); y += 30 * u;
+            GUI.Label(new Rect(x, y, iw, 26 * u), (town != "" ? "«" + town + "»" : "Поселение") + " расцвело", titleStyle); y += 30 * u;
             GUI.Label(new Rect(x, y, iw, ah), a, label); y += ah + 8 * u;
             foreach (var r in rows) { GUI.Label(new Rect(x, y, iw, rh), "·  " + r, label); y += rh; }
             y += 8 * u; GUI.Label(new Rect(x, y, iw, bh), b, label); y += bh + 12 * u;

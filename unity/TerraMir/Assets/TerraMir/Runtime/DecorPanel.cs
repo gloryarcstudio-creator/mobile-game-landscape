@@ -14,7 +14,7 @@ namespace TerraMir
         void DecorStyles(float u)
         {
             if (decorName != null && decorU == u) return; decorU = u;
-            GUIStyle Of(float size, FontStyle face, TextAnchor at, bool wrap = false) => new GUIStyle(label) { fontSize = Mathf.RoundToInt(size * u), fontStyle = face, alignment = at, wordWrap = wrap };
+            GUIStyle Of(float size, FontStyle face, TextAnchor at, bool wrap = false) => new GUIStyle(label) { fontSize = Mathf.RoundToInt(size * u), font = face == FontStyle.Bold ? Lettering.Strong : null, fontStyle = face == FontStyle.Bold ? Lettering.Fat : face, alignment = at, wordWrap = wrap };
             decorName = Of(14, FontStyle.Bold, TextAnchor.MiddleCenter); decorSays = Of(12, FontStyle.Normal, TextAnchor.UpperCenter, true);
             cozyName = Of(14, FontStyle.Bold, TextAnchor.MiddleLeft); cozySays = Of(12.5f, FontStyle.Normal, TextAnchor.MiddleLeft);
             decorNew = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Gold(decorNew); decorHave = Of(12, FontStyle.Bold, TextAnchor.MiddleCenter); IslandUI.Style(decorHave, true); decorNew.padding = decorHave.padding = new RectOffset(0, 0, 0, 0);
@@ -34,7 +34,7 @@ namespace TerraMir
             var things = shelves.Count > 0 ? shelves[open].Things : NOTHING; int rows = (things.Count + across - 1) / across; float cw = (gw - gap * (across - 1)) / across, total = rows == 0 ? 0 : -gap; for (int row = 0; row < rows; row++) total += RowHigh(things, row, across, cw, u) + gap;
             float h = Mathf.Min(Mathf.Min(bottom - top - 34 * u, 640 * u), Mathf.Max(400 * u, total + 113 * u)); var panel = new Rect((left + right - w) * .5f, top + 30 * u, w, h);
             GUI.Box(panel, GUIContent.none, box); float x = panel.x + 15 * u, y = panel.y + 10 * u;
-            GUI.Label(new Rect(x, y, 130 * u, 36 * u), "Украшения", labelBold);
+            GUI.Label(new Rect(x, y, 130 * u, 36 * u), "Украшения", titleStyle);
             if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { SoundView.Now?.Sounds.Tap(); decorOpen = false; }
             // the comfort: how much of it there is, and what it is good for
             int has = View.Sites.Comfort(), need = View.Sites.ComfortNeed(); float bx = x + 128 * u, bw = panel.xMax - 112 * u - bx;

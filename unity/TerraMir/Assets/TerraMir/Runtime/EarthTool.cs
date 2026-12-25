@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U825";
+        public const string Cycle = "U826";
 
         public LandView View;
         public CameraRig Rig;
@@ -69,7 +69,7 @@ namespace TerraMir
         const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
-        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
+        GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime;
         bool journalOpen, jGoals, jFinds; Vector2 jScroll;   // the journal sheet; jGoals unfolds the goals once all are done; jFinds scrolls to the finds
         bool tradeOpen;                               // the market's sheet (#trade, step U38)
         bool shipOpen;                                // the trade ship's sheet (#ship, step U91)
@@ -1160,7 +1160,7 @@ namespace TerraMir
             float bh = Mathf.Max(52 * u, 30 * u + label.CalcHeight(new GUIContent(pickInfo), tw)), by = above - bh, cy = by + (bh - 40 * u) * .5f;
             var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(left + gap, by + 4 * u, tw, 22 * u), Folk.Name(k), labelBold);
+            GUI.Label(new Rect(left + gap, by + 4 * u, tw, 22 * u), Folk.Name(k), titleStyle);
             GUI.Label(new Rect(left + gap, by + 24 * u, tw, bh - 26 * u), pickInfo, label);
             if (Button(new Rect(left + bw - ub - cb - 2 * gap, cy, ub, 40 * u), act, true)) Rig.FollowOn(Rig.Follow == f ? null : f);
             if (Button(new Rect(left + bw - cb - gap, cy, cb, 40 * u), "×", false)) { View.Picked = null; Rig.FollowOn(null); }
@@ -1191,23 +1191,25 @@ namespace TerraMir
             if (btn != null && styleUnit == u) return;
             styleUnit = u;
             int fs = Mathf.RoundToInt(15 * u);
-            btn = new GUIStyle(GUI.skin.button) { fontSize = fs, wordWrap = false };
+            Lettering.Dress(); btn = new GUIStyle(GUI.skin.button) { fontSize = fs, wordWrap = false };
             btn.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
-            btnOn = new GUIStyle(btn) { fontStyle = FontStyle.Bold };
+            btnOn = new GUIStyle(btn) { font = Lettering.Strong, fontStyle = Lettering.Fat };
             btnOn.normal.textColor = btnOn.hover.textColor = new Color(1f, .85f, .4f);
             box = new GUIStyle(GUI.skin.box);
             label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true };
             label.normal.textColor = IslandUI.Ink;
-            labelBold = new GUIStyle(label) { fontSize = fs, fontStyle = FontStyle.Bold, wordWrap = false };
+            labelBold = new GUIStyle(label) { fontSize = fs, font = Lettering.Strong, fontStyle = Lettering.Fat, wordWrap = false };
             hintStyle = new GUIStyle(label);                                   // step U671: on a plate of its own
             hintStyle.padding = new RectOffset((int)(10 * u), (int)(10 * u), (int)(6 * u), (int)(6 * u));
             toastStyle = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(15 * u), wordWrap = true, alignment = TextAnchor.MiddleCenter };
             toastStyle.padding = new RectOffset((int)(12 * u), (int)(12 * u), (int)(8 * u), (int)(8 * u));
             taskStyle = new GUIStyle(btn) { wordWrap = true, alignment = TextAnchor.MiddleLeft, richText = true };   // #taskBtn
-            headStyle = new GUIStyle(label) { fontStyle = FontStyle.Bold };    // .lh
+            headStyle = Lettering.Head(label, Mathf.RoundToInt(16 * u));    // .lh
+            titleStyle = Lettering.Head(labelBold, Mathf.RoundToInt(17.5f * u));   // step U826: the names of panels
+            titleBeside = new GUIStyle(titleStyle) { alignment = TextAnchor.MiddleLeft };    // beside a button
             rowDone = new GUIStyle(label);                                      // .goal.done
             rowDone.normal.textColor = new Color(.38f, .48f, .43f);
-            rowCur = new GUIStyle(label) { fontStyle = FontStyle.Bold };       // .goal.cur
+            rowCur = new GUIStyle(label) { font = Lettering.Strong, fontStyle = Lettering.Fat };       // .goal.cur
             rowCur.normal.textColor = new Color(.12f, .40f, .38f);
             IslandUI.Style(btn); IslandUI.Style(btnOn, true); IslandUI.Sheet(box);
             IslandUI.Style(hintStyle); IslandUI.Style(toastStyle, true); IslandUI.Style(taskStyle);
@@ -1297,7 +1299,7 @@ namespace TerraMir
                 float sw = Mathf.Min(460*u,right-left), sh = Mathf.Min(470*u,bottom-top-58*u);
                 var sp = new Rect(right-sw,top+50*u,sw,sh); GUI.Box(sp,"",box);
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
-                GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,labelBold); sy0+=32*u;
+                GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,titleStyle); sy0+=32*u;
                 var town = View.Sites; float rowH = 72*u, inner = siw-20*u;
                 float RowOf(string words) => Mathf.Max(rowH, 30*u + label.CalcHeight(new GUIContent(words), inner*.62f)); string Words(AmberGood g) { string why = AmberShop.Why(town,g); return why.Length>0 && !why.StartsWith("не хватает") ? why : g.Desc; }   // step U731: a row is as high as its words
                 float shopAll = 4*rowH; foreach (var g in AmberShop.Goods) shopAll += RowOf(Words(g)); if (!st.StarterBought) shopAll += RowOf(AmberShop.StarterText) - rowH;
@@ -1314,7 +1316,8 @@ namespace TerraMir
                 {
                     GUI.Label(new Rect(0,shopY,inner,24*u),"Набор новосёла",labelBold);
                     GUI.Label(new Rect(0,shopY+22*u,inner*.62f,RowOf(AmberShop.StarterText)-26*u),AmberShop.StarterText,label);
-                    if (GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),"Тестовая покупка",btn) && AmberShop.BuyStarter(town))
+                    int size = Lettering.Fit(btn, "Тестовая покупка", inner*.36f); bool bought = GUI.Button(new Rect(inner*.64f,shopY+6*u,inner*.36f,40*u),"Тестовая покупка",btn); btn.fontSize = size;
+                    if (bought && AmberShop.BuyStarter(town))
                     { Toast("Набор новосёла: янтарь +30, монеты +50, материалы. Оплата появится с магазином приложений",false,3.5f); View.SaveNow(); }
                     shopY += RowOf(AmberShop.StarterText);
                 }
@@ -1350,7 +1353,7 @@ namespace TerraMir
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 if(stocksOpen)
                 {
-                    GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",labelBold); py+=29*u;
+                    GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",titleStyle); py+=29*u;
                     var clip = new Rect(px,py,iw,panel.yMax-52*u-py); var content = new Rect(0,0,iw-20*u,StocksHigh(u));   // step U707: Runtime/SuppliesPanel.cs
                     Draw(clip, ref stockScroll, 0, content.height);
                     stockScroll = GUI.BeginScrollView(clip,stockScroll,content); StocksSheet(content.width,u);
@@ -1358,7 +1361,7 @@ namespace TerraMir
                 }
                 else
                 {
-                    GUI.Label(new Rect(px,py,iw,28*u),"Синий пролив",labelBold); py+=36*u;
+                    GUI.Label(new Rect(px,py,iw,28*u),"Синий пролив",titleStyle); py+=36*u;
                     if(Key(new Rect(px,py,(iw-8*u)*.5f,38*u),"home","К поселению",false,true,true))
                     { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; }
                     if(Key(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"eye","Спрятать кнопки",false,true,true)) { SetPhoto(true); Finish(); return; }   // step U646
@@ -1561,7 +1564,7 @@ namespace TerraMir
                 drawn.Add(bar);
                 GUI.Box(bar, GUIContent.none, box);
                 labelBold.normal.textColor = IslandUI.Ink;
-                GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), Construction.DisplayName(selB), labelBold);
+                GUI.Label(new Rect(bx + gap, by + 4 * u, tw, 22 * u), Construction.DisplayName(selB), titleStyle);
                 GUI.Label(new Rect(bx + gap, by + 24 * u, tw, bh - 26 * u), info, label);
                 if (!selB.Done && !selB.Ruin && View.Sites.Campaign.Active)   // step U499: speed a site up with coins or a rewarded ad
                 {
@@ -1779,7 +1782,7 @@ namespace TerraMir
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), labelBold);
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), jr.Title(), titleStyle);
             float rowH2 = JournalButtons(card.x + pad, card.y + pad + 32 * u, cw - 2 * pad, u);
             var view = new Rect(card.x + pad, card.y + pad + 32 * u + rowH2, cw - 2 * pad, ch - 2 * pad - 32 * u - rowH2 - closeH - 8 * u);
             var rows = jr.Rows(jGoals);
@@ -1847,7 +1850,7 @@ namespace TerraMir
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), Market.Title, labelBold);
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), Market.Title, titleStyle);
             float x = card.x + pad, y = card.y + pad + 32 * u, iw = cw - 2 * pad, cWide = W("Обменять");
             var st = View.Stock;
             foreach (var t in offers)
@@ -1899,7 +1902,7 @@ namespace TerraMir
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, iw, 26 * u), "Торговый корабль", labelBold);
+            GUI.Label(new Rect(card.x + pad, card.y + pad, iw, 26 * u), "Торговый корабль", titleStyle);
             float x = card.x + pad, y = card.y + pad + 32 * u;
             GUI.Label(new Rect(x, y, iw, th), text, label); y += th + gapR;
             GUI.Label(new Rect(x, y, iw, ah), ask, label); y += ah;

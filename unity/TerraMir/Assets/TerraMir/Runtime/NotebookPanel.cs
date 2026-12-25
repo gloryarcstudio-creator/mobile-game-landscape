@@ -27,7 +27,7 @@ namespace TerraMir
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
             labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), "Блокнот наблюдений. " + book.Summary(), labelBold);
+            GUI.Label(new Rect(card.x + pad, card.y + pad, cw - 2 * pad, 26 * u), "Блокнот наблюдений. " + book.Summary(), titleStyle);
             float helpH = label.CalcHeight(new GUIContent(Notebook.HELP), cw - 2 * pad);
             GUI.Label(new Rect(card.x + pad, card.y + pad + 28 * u, cw - 2 * pad, helpH), Notebook.HELP, label);
             float from = pad + 36 * u + helpH;

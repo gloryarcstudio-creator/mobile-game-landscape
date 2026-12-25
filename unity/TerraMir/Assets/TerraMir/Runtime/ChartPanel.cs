@@ -31,7 +31,7 @@ namespace TerraMir
                 if (chart == null) chart = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Archipelago", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
                 chart.SetPixels32(px); chart.Apply(false, false);
             }
-            if (chartName == null || chartU != u) { chartU = u; chartNote = null; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white; chartName.padding = new RectOffset(0, 0, 0, 0); }
+            if (chartName == null || chartU != u) { chartU = u; chartNote = null; chartName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false }; chartName.normal.textColor = Color.white; chartName.padding = new RectOffset(0, 0, 0, 0); }
             Vector2 On(double x, double z) => new Vector2(r.x + (float)(x / land.W) * r.width, r.y + (float)(z / land.H) * r.height);
             GUI.DrawTexture(r, chart); int chosen = ChartLand(), next = View.Voyage.NextLand();
             var voyage = View.Voyage;

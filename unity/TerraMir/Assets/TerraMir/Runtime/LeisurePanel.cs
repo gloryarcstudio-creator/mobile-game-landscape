@@ -15,8 +15,8 @@ namespace TerraMir
         {
             if (venueName == null || venueU != u)
             {
-                venueU = u; venueName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-                venueNote = new GUIStyle(venueName) { fontStyle = FontStyle.Normal }; venueCost = new GUIStyle(btn) { fontSize = Mathf.RoundToInt(13 * u) }; venueCost.padding = new RectOffset(2, 2, venueCost.padding.top, venueCost.padding.bottom);
+                venueU = u; venueName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+                venueNote = new GUIStyle(venueName) { font = null, fontStyle = FontStyle.Normal }; venueCost = new GUIStyle(btn) { fontSize = Mathf.RoundToInt(13 * u) }; venueCost.padding = new RectOffset(2, 2, venueCost.padding.top, venueCost.padding.bottom);
             }
             var town = View.Sites; var campaign = town.Campaign; long now = town.NowSeconds(); int ready = campaign.Ready(now), coins = campaign.Waiting(now), free = campaign.Slots - campaign.Used;
             line("Места досуга: " + campaign.Used + " из " + campaign.Slots, true);
@@ -79,7 +79,7 @@ namespace TerraMir
             var town = View.Sites; bool open = town.Campaign.VenueLock(v).Length == 0; string lack = open ? town.ShortText(v.Key) : "";
             bool hit = CardTop(v.Key, v.Name, r, u, !open); GUI.Label(new Rect(r.x, r.y + 86 * u, r.width, 18 * u), open ? v.Coins + " " + IslandCampaign.CoinWord(v.Coins) + (v.Goods == "" ? " за " : " и " + v.GoodsName + ", ") + v.Minutes + " мин" : "Откроется на этапе", venueNote);
             var low = new Rect(r.x + 6 * u, r.yMax - 42 * u, r.width - 12 * u, 36 * u);
-            if (!open) { GUI.Label(low, "«" + IslandCampaign.Chapters[v.Stage] + "»", venueNote); return; }
+            if (!open) { string stage = "«" + IslandCampaign.Chapters[v.Stage] + "»"; int size = Lettering.Fit(venueNote, stage, low.width); GUI.Label(low, stage, venueNote); venueNote.fontSize = size; return; }
             bool was = GUI.enabled; GUI.enabled = was && lack.Length == 0; hit = (Pictured ? GUI.Button(low, new GUIContent("", v.Name), venueCost) : GUI.Button(low, Construction.CostText(v.Key), venueCost)) || hit && lack.Length == 0; GUI.enabled = was; if (Pictured) { Ask(v.Key); Prices(low, true, lack.Length == 0 ? 1 : .6f); }
             if (hit) { campaignOpen = false; SetEarth(false); clearMode = false; SetBuild(true); buildTab = BuildTab.Town; ChooseKind(v.Key); }
         }

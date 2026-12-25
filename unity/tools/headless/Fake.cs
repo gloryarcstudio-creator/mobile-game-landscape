@@ -304,6 +304,21 @@ namespace UnityEngine
     public static class Application { public static bool isMobilePlatform => true; public static string persistentDataPath = Environment.GetEnvironmentVariable("UNITY_SAVE") ?? "/tmp/terramir-save"; public static string dataPath => Resources.Root; public static RuntimePlatform platform => RuntimePlatform.Android; public static bool Quitted; public static void Quit() => Quitted = true; public static int targetFrameRate { get; set; } public static bool isPlaying => true; public static string version => "0"; }
     public static class PlayerPrefs { static readonly Dictionary<string, object> D = new Dictionary<string, object>(); public static int GetInt(string k, int d = 0) => D.TryGetValue(k, out var v) ? (int)v : d; public static void SetInt(string k, int v) => D[k] = v; public static string GetString(string k, string d = "") => D.TryGetValue(k, out var v) ? (string)v : d; public static void SetString(string k, string v) => D[k] = v; public static float GetFloat(string k, float d = 0) => D.TryGetValue(k, out var v) ? (float)v : d; public static void SetFloat(string k, float v) => D[k] = v; public static bool HasKey(string k) => D.ContainsKey(k); public static void DeleteKey(string k) => D.Remove(k); public static void Save() { } }
     public class TextAsset : Object { public byte[] bytes { get; set; } public string text => new System.Text.UTF8Encoding(false).GetString(bytes).TrimStart('\uFEFF'); }
+    // a font of the game: how wide its letters are, as parts of the size (cmap 4 or 12, hmtx)
+    public class Font : Object
+    {
+        public string File; readonly Dictionary<int, float> wide = new Dictionary<int, float>(); public float Wide(char c) => wide.TryGetValue(c, out float w) ? w : .56f; public bool HasCharacter(char c) => wide.ContainsKey(c);
+        public Font(string file)
+        {
+            File = file; name = Path.GetFileNameWithoutExtension(file); var b = System.IO.File.ReadAllBytes(file); int U(int at) => b[at] << 8 | b[at + 1]; int L(int at) => U(at) << 16 | U(at + 2); var t = new Dictionary<string, int>(); for (int k = 0; k < U(4); k++) t[System.Text.Encoding.ASCII.GetString(b, 12 + k * 16, 4)] = L(12 + k * 16 + 8);
+            float em = U(t["head"] + 18); int many = U(t["hhea"] + 34), hm = t["hmtx"], cm = t["cmap"]; float Of(int g) => U(hm + 4 * Math.Min(g, many - 1)) / em;
+            for (int k = 0; k < U(cm + 2); k++)
+            {
+                int s = cm + L(cm + 4 + k * 8 + 4), kind = U(s); if (kind == 12) { for (int q = 0; q < L(s + 12); q++) { int a = L(s + 16 + q * 12), z = L(s + 20 + q * 12), g = L(s + 24 + q * 12); for (int c = a; c <= z; c++) wide[c] = Of(g + c - a); } }
+                if (kind == 4) { int n = U(s + 6) / 2; for (int q = 0; q < n; q++) { int z = U(s + 14 + q * 2), a = U(s + 16 + n * 2 + q * 2), d = U(s + 16 + n * 4 + q * 2), at = s + 16 + n * 6 + q * 2, o = U(at); for (int c = a; c <= z && c != 0xffff; c++) { int g = o == 0 ? c + d & 0xffff : U(at + o + (c - a) * 2); if (o != 0 && g != 0) g = g + d & 0xffff; if (g != 0) wide[c] = Of(g); } } }
+            }
+        }
+    }
     public static class Resources
     {
         public static string Root = Environment.GetEnvironmentVariable("UNITY_RES"); static readonly Dictionary<string, Object> kept = new Dictionary<string, Object>();
@@ -312,7 +327,7 @@ namespace UnityEngine
             if (kept.TryGetValue(typeof(T).Name + path, out var had)) return (T)had; string p = Path.Combine(Root, path), dir = Path.GetDirectoryName(p); if (!Directory.Exists(dir)) return null;
             var f = Directory.GetFiles(dir, Path.GetFileName(p) + ".*").Where(x => !x.EndsWith(".meta") && Path.GetFileNameWithoutExtension(x) == Path.GetFileName(p) && (typeof(T) == typeof(TextAsset)) == (x.EndsWith(".json") || x.EndsWith(".bytes") || x.EndsWith(".txt"))).ToArray(); if (f.Length == 0) return null;
             if (typeof(T) == typeof(TextAsset)) return (T)(Object)new TextAsset { name = Path.GetFileName(p), bytes = File.ReadAllBytes(f[0]) };
-            if (typeof(T) != typeof(Texture2D)) return null; var b = File.ReadAllBytes(f[0]); return (T)(kept[typeof(T).Name + path] = new Texture2D(b[18] << 8 | b[19], b[22] << 8 | b[23]) { name = Path.GetFileName(p), File = f[0] });
+            if (typeof(T) == typeof(Font)) return (T)(kept[typeof(T).Name + path] = (Object)new Font(f[0])); if (typeof(T) != typeof(Texture2D)) return null; var b = File.ReadAllBytes(f[0]); return (T)(kept[typeof(T).Name + path] = new Texture2D(b[18] << 8 | b[19], b[22] << 8 | b[23]) { name = Path.GetFileName(p), File = f[0] });
         }
     }
     public static class JsonUtility
@@ -339,11 +354,11 @@ namespace UnityEngine
     public class GUIStyle
     {
         public string name = ""; public GUIStyleState normal { get; set; } = new GUIStyleState(); public GUIStyleState hover { get; set; } = new GUIStyleState(); public GUIStyleState active { get; set; } = new GUIStyleState(); public GUIStyleState focused { get; set; } = new GUIStyleState(); public GUIStyleState onNormal { get; set; } = new GUIStyleState();
-        public RectOffset padding { get; set; } = new RectOffset(); public RectOffset border { get; set; } = new RectOffset(); public RectOffset margin { get; set; } = new RectOffset(); public int fontSize { get; set; } public FontStyle fontStyle { get; set; } public TextAnchor alignment { get; set; } public bool wordWrap { get; set; } public bool richText { get; set; } = true; public TextClipping clipping { get; set; }
-        public static readonly GUIStyle none = new GUIStyle(); public GUIStyle() { } public GUIStyle(GUIStyle s) { name = s.name; normal = s.normal.Copy(); hover = s.hover.Copy(); active = s.active.Copy(); focused = s.focused.Copy(); onNormal = s.onNormal.Copy(); padding = C(s.padding); border = C(s.border); margin = C(s.margin); fontSize = s.fontSize; fontStyle = s.fontStyle; alignment = s.alignment; wordWrap = s.wordWrap; richText = s.richText; clipping = s.clipping; }
+        public RectOffset padding { get; set; } = new RectOffset(); public RectOffset border { get; set; } = new RectOffset(); public RectOffset margin { get; set; } = new RectOffset(); public int fontSize { get; set; } public FontStyle fontStyle { get; set; } public TextAnchor alignment { get; set; } public bool wordWrap { get; set; } public bool richText { get; set; } = true; public TextClipping clipping { get; set; } public Font font { get; set; } public Font Face => font ?? GUI.skin.font;
+        public static readonly GUIStyle none = new GUIStyle(); public GUIStyle() { } public GUIStyle(GUIStyle s) { name = s.name; normal = s.normal.Copy(); hover = s.hover.Copy(); active = s.active.Copy(); focused = s.focused.Copy(); onNormal = s.onNormal.Copy(); padding = C(s.padding); border = C(s.border); margin = C(s.margin); fontSize = s.fontSize; fontStyle = s.fontStyle; alignment = s.alignment; wordWrap = s.wordWrap; richText = s.richText; clipping = s.clipping; font = s.font; }
         static RectOffset C(RectOffset o) => new RectOffset(o.left, o.right, o.top, o.bottom); public static float[] Wide, WideB; public int Size => fontSize > 0 ? fontSize : 13; public float Line => Size * 1.15f;
         public string Plain(string s) => richText && s != null && s.IndexOf('<') >= 0 ? System.Text.RegularExpressions.Regex.Replace(s, "</?(b|i|size|color)[^>]*>", "") : s ?? "";
-        float Width(char c) => ((fontStyle & FontStyle.Bold) != 0 ? WideB : Wide) is float[] w && c < w.Length ? w[c] * Size : Size * (c > 0x2e80 ? 1f : .56f);
+        float Width(char c) => Face is Font f ? f.Wide(c) * Size : ((fontStyle & FontStyle.Bold) != 0 ? WideB : Wide) is float[] w && c < w.Length ? w[c] * Size : Size * (c > 0x2e80 ? 1f : .56f);
         public float Width(string s) { float w = 0; foreach (char c in s) w += Width(c); return w; }
         public List<string> Lines(string s, float w)
         {
@@ -351,7 +366,7 @@ namespace UnityEngine
         }
         public Vector2 CalcSize(GUIContent c) { var L = Plain(c.text).Split('\n'); return new Vector2(L.Max(Width) + padding.horizontal, L.Length * Line + padding.vertical); } public float CalcHeight(GUIContent c, float w) => Lines(c.text, w - padding.horizontal).Count * Line + padding.vertical;
     }
-    public class GUISkin : Object { public GUIStyle box { get; } = new GUIStyle { name = "box", alignment = TextAnchor.UpperCenter, padding = new RectOffset(4, 4, 4, 4) }; public GUIStyle button { get; } = new GUIStyle { name = "button", alignment = TextAnchor.MiddleCenter, padding = new RectOffset(6, 6, 3, 3), margin = new RectOffset(4, 4, 4, 4) }; public GUIStyle label { get; } = new GUIStyle { name = "label", wordWrap = true, margin = new RectOffset(4, 4, 4, 4) }; public GUIStyle textField { get; } = new GUIStyle { name = "textfield", padding = new RectOffset(3, 3, 3, 3) }; }
+    public class GUISkin : Object { public Font font { get; set; } public GUIStyle box { get; } = new GUIStyle { name = "box", alignment = TextAnchor.UpperCenter, padding = new RectOffset(4, 4, 4, 4) }; public GUIStyle button { get; } = new GUIStyle { name = "button", alignment = TextAnchor.MiddleCenter, padding = new RectOffset(6, 6, 3, 3), margin = new RectOffset(4, 4, 4, 4) }; public GUIStyle label { get; } = new GUIStyle { name = "label", wordWrap = true, margin = new RectOffset(4, 4, 4, 4) }; public GUIStyle textField { get; } = new GUIStyle { name = "textfield", padding = new RectOffset(3, 3, 3, 3) }; }
     public static class GUIUtility { public static int hotControl; }
     public static class GUI
     {

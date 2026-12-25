@@ -13,7 +13,7 @@ namespace TerraMir
         void JournalStyles(float u)
         {
             if (rowText != null && rowU == u) return;
-            rowU = u; rowText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, wordWrap = true }; rowSub = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(13 * u), fontStyle = FontStyle.Normal };
+            rowU = u; rowText = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), font = Lettering.Strong, fontStyle = Lettering.Fat, alignment = TextAnchor.UpperLeft, wordWrap = true }; rowSub = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(13 * u), font = null, fontStyle = FontStyle.Normal };
             GUIStyle Tab(GUIStyle s) { var t = new GUIStyle(s) { fontSize = Mathf.RoundToInt(14 * u) }; t.padding = new RectOffset(2, 2, t.padding.top, t.padding.bottom); return t; } tabStyle = Tab(btn); tabOn = Tab(btnOn);
         }
 
@@ -24,7 +24,7 @@ namespace TerraMir
             var was = GUI.color; GUI.color = new Color(.14f, .22f, .23f, .65f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = was;
             float w = Mathf.Min(right - left, 650 * u), h = Mathf.Min(bottom - top - 34 * u, 560 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box);
             float x = panel.x + 15 * u, y = panel.y + 10 * u, iw = w - 30 * u; labelBold.normal.textColor = IslandUI.Ink;
-            GUI.Label(new Rect(x, y, iw - 98 * u, 34 * u), "Журнал поселения", labelBold); if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { journalOpen = false; return; } y += 46 * u;
+            GUI.Label(new Rect(x, y, iw - 98 * u, 34 * u), "Журнал поселения", titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { journalOpen = false; return; } y += 46 * u;
             if (jFinds) { jTab = 2; jFinds = false; jScroll = Vector2.zero; }
             bool b = book != null && book.Open, c = ch != null && ch.List.Count > 0; int tabs = 3 + (c ? 1 : 0) + (b ? 1 : 0); float gap = 6 * u, tw = (iw - gap * (tabs - 1)) / tabs; int at = 0;
             bool Tabs(string text, bool on) { var r = new Rect(x + at++ * (tw + gap), y, tw, 38 * u); return GUI.Button(r, text, on ? tabOn : tabStyle); }

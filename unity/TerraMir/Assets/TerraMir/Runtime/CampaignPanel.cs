@@ -24,7 +24,7 @@ namespace TerraMir
             var panel=new Rect((left+right-w)/2,top+30*u,w,h);GUI.Box(panel,GUIContent.none,box);
             var town=View.Sites;var campaign=town.Campaign;
             float x=panel.x+15*u,y=panel.y+10*u,iw=w-30*u;
-            GUI.Label(new Rect(x,y,iw-190*u,34*u),IslandCampaign.Chapters[campaign.Stage]+(campaign.Stage>0?" · этап "+campaign.Stage+" из 4":""),labelBold);   // step U473
+            GUI.Label(new Rect(x,y,iw-190*u,34*u),IslandCampaign.Chapters[campaign.Stage]+(campaign.Stage>0?" · этап "+campaign.Stage+" из 4":""),titleBeside);   // step U473
             if(GUI.Button(new Rect(panel.xMax-102*u,y,87*u,36*u),"Закрыть",btn)) campaignOpen=false;
             if(GUI.Button(new Rect(panel.xMax-195*u,y,87*u,36*u),"Журнал",btn)) { campaignOpen=false;OpenJournal(); }   // step U708: on every tab, not at the end of one
             y+=46*u;int fullTills=campaign.FullVenues(town.NowSeconds());string[] tabs={"Поселение",fullTills>0?"Досуг · "+fullTills+" полн.":"Досуг","Острова"};float tabW=(iw-12*u)/3;
