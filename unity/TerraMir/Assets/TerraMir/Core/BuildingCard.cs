@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -68,7 +68,7 @@ namespace TerraMir.Core
             {
                 if (ship) c.Add(Do.Ship, "Торговый корабль", true, true); if (bay == "home") c.Add(Do.Fishers, "Плыть к рыбакам", true, !ship); else if (bay == "visit") c.Add(Do.Fishers, "Починить настил", true, !ship);
             }
-            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (c.Line == "") c.Line = d.Desc; return c;      // step U847
+            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Paintwork.Can(b)) c.Add(Do.Paint, "Покрасить", true); if (c.Line == "") c.Line = d.Desc; return c;      // steps U847, U856
         }
 
         static void Workplace(BuildingCard c, Building b, Construction town)

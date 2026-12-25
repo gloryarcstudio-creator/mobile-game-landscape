@@ -73,6 +73,7 @@ namespace TerraMir.Core
             ["stair"] = "poly plank .8 3 20.6 3 16.2 7.6 16.2 7.6 12 12.2 12 12.2 7.8 16.8 7.8 16.8 3.6 21 3.6 21 20.6 | line wood 1.4 3 16 7.4 16 | line wood 1.4 7.8 11.8 12 11.8 | line wood 1.4 12.4 7.6 16.6 7.6 | line wood 1.4 17 3.4 21 3.4",
             ["decor"] = "line green 1.8 12 9 12 15 | disc pink 12 4.4 2.9 | disc pink 8 7.4 2.9 | disc pink 9.6 11.8 2.9 | disc pink 14.4 11.8 2.9 | disc pink 16 7.4 2.9 | disc gold 12 8.2 2.7 | poly red .8 6.4 15.4 17.6 15.4 16 21.4 8 21.4",
             ["move"] = "line ink 2.4 12 6 12 18 | line ink 2.4 6 12 18 12 | poly ink .3 12 1.6 7.8 6.6 16.2 6.6 | poly ink .3 12 22.4 7.8 17.4 16.2 17.4 | poly ink .3 1.6 12 6.6 7.8 6.6 16.2 | poly ink .3 22.4 12 17.4 7.8 17.4 16.2",
+            ["brush"] = "line wood 3.2 20.6 3.4 14 10 | line steel 5.4 14 10 12 12 | poly teal .8 8.4 11 13 15.6 10.6 18.8 7.2 20.8 2.6 21.4 3.2 16.8 5.2 13.4",
             ["again"] = "ring ink 2.4 12 12.4 7 -10 280 | poly ink .3 20.6 5.4 20.8 13.4 14 9.6",
             // step U793: a boat, and the banners of the lands with the signs that Core/Jubilee hangs before the hall (0: the home bay)
             ["boat"] = "poly white .6 12.8 2.6 12.8 14 21 14 | poly cream .6 10.8 5 10.8 14 4.6 14 | line wood 1.4 11.8 1.8 11.8 16 | poly red .8 2.4 15.6 21.6 15.6 18 21.2 6 21.2 | line cream 1.1 4.2 17.4 19.8 17.4",

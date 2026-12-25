@@ -30,6 +30,7 @@ namespace TerraMir.Core
         public bool newTier;          // b.newTier (step U100)
         public long venueSince;       // after the prototype's fields, so the JSON starts as the prototype's does
         public bool localCrew;
+        public int wall, roof;        // step U856: its paint
         public long buildSince;       // step U499
     }
 
@@ -120,7 +121,7 @@ namespace TerraMir.Core
             for (int k = 0; k < b.Length; k++)
             {
                 var x = sites.List[k];
-                b[k] = new SavedBuilding { buildSince=x.BuildSince, venueSince=x.VenueSince, localCrew=x.LocalCrew, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
+                b[k] = new SavedBuilding { buildSince=x.BuildSince, venueSince=x.VenueSince, localCrew=x.LocalCrew, wall = x.Wall, roof = x.Roof, t = x.T, i = x.I, j = x.J, style = x.Style, done = x.Done, prog = x.Prog, lvl = Math.Max(1, x.Lvl), ruin = x.Ruin, workers = folk.WorkersOf(x), newTier = x.NewTier };
             }
             int fx = 0;
             for (int k = 1; k < lands.Open.Length; k++) if (lands.Open[k]) fx |= 1 << k;
@@ -240,7 +241,7 @@ namespace TerraMir.Core
             foreach (var x in s.b)
                 sites.List.Add(new Building
                 {
-                    BuildSince=x.buildSince, VenueSince=x.venueSince, LocalCrew=x.localCrew, T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
+                    BuildSince=x.buildSince, VenueSince=x.venueSince, LocalCrew=x.localCrew, Wall = Math.Max(0, x.wall), Roof = Math.Max(0, x.roof), T = x.t, I = x.i, J = x.j, Style = string.IsNullOrEmpty(x.style) ? null : x.style, Lvl = Math.Max(1, x.lvl),
                     Done = x.done, Ruin = x.ruin, Prog = x.done ? 1 : Math.Min(Math.Max(x.prog, 0), 1), NewTier = x.newTier && !x.done,
                 });
             sites.IndexBuildings();

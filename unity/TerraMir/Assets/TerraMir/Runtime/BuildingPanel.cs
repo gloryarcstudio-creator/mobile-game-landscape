@@ -96,6 +96,7 @@ namespace TerraMir
                 case BuildingCard.Do.Terrace: if (town.OpenTeaTerrace(b)) { Toast("Летняя терраса открыта · уют +5", false); View.SaveNow(); } break;
                 case BuildingCard.Do.Move: StartMoving(b); break;
                 case BuildingCard.Do.Cancel: CancelSite(b); break;
+                case BuildingCard.Do.Paint: StartPainting(b); break;
                 case BuildingCard.Do.Restore: town.Restore(b); break;
                 case BuildingCard.Do.Upgrade: town.Upgrade(b); break;
                 case BuildingCard.Do.Finds: OpenJournal(); jFinds = true; break;

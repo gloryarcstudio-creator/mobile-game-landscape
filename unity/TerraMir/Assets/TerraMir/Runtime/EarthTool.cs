@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U855";
+        public const string Cycle = "U856";
 
         public LandView View;
         public CameraRig Rig;
@@ -818,10 +818,10 @@ namespace TerraMir
             return 3.2f;
         }
 
-        // step U703: a strait to be bridged stands above the build menu, not under it; step U835: so do a building's place and the shore
+        // step U703: a strait to be bridged stands above the build menu, not under it; step U835: so do a building's place and the shore; step U856: also where the map is turned
         void Lay(float x, float z, float dist, float share = .1f)
         {
-            if (View.Land.ArtRevision >= 455) { float down = dist * share; x -= down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
+            if (View.Land.ArtRevision >= 455) { float down = dist * share; x += down * Mathf.Sin(Rig.yaw); z += down * Mathf.Cos(Rig.yaw); }
             Rig.FlyTo(x, z, dist);
         }
 
@@ -1543,7 +1543,7 @@ namespace TerraMir
                 }
             }
             Out(); if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawPlace(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
-            if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) { In(Slot.Card, selB, 0, 0, LIFT * u); DrawBuildingCard(u, left, right, gap, ref above); Out(); }   // step U712
+            if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) { bool paint = Painting(); In(Slot.Card, paint ? paintSlot : selB, 0, 0, LIFT * u); if (paint) DrawPainting(u, left, right, gap, ref above); else DrawBuildingCard(u, left, right, gap, ref above); Out(); }   // steps U712, U856
             else if (selB != null && !earthMode && !clearMode && !buildMode)
             {
                 // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace
@@ -1725,7 +1725,7 @@ namespace TerraMir
         {
             Out();
             if (sites != null) Rooms();      // steps U847, U851
-            if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
+            if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen && !painting ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }
 

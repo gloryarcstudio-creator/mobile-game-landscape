@@ -49,7 +49,7 @@ namespace TerraMir
         void DrawMoving(float u, float left, float right, float gap, ref float above)
         {
             bool put = sites.GhostKind != null, fits = put && placeWhy.Length == 0; string name = Construction.DisplayName(placeMove);
-            int a = OpBar(ref above, left, right, "Перенос бесплатный", false, !put ? name + ": нажмите на новое место, нужна площадка\u00A0" + Side(placeKind) : fits ? name + ": место подходит" : placeWhy, fits, null, Pictured ? sites.Preview(placeKind) : null);
+            int a = OpBar(ref above, left, right, "Перенос бесплатный", false, !put ? name + ": нажмите на новое место, нужна площадка\u00A0" + Side(placeKind) : fits ? name + ": место подходит" : placeWhy, fits, null, Pictured ? sites.Portrait(placeMove) : null);
             if (a == 1) StopMoving(); else if (a == 2) ConfirmPlace(); if (placeMove != null) Hint(placeMove.Done ? "Здание встанет сразу. Уровень, жильцы и работники останутся с ним" : "Стройка не прервётся, время пойдёт дальше", left, right, gap, ref above);
         }
     }

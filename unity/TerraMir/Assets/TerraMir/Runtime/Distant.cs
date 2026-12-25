@@ -25,6 +25,7 @@ namespace TerraMir
         static readonly string[] NOT = { "Meadow ", "Land ", "Sea ", "Lap", "Drop", "Decoration picture" };
 
         public static void Forget() { foreach (var c in known.Values) Drop(c); known.Clear(); lock (gate) done.Clear(); }
+        public static void Forget(Mesh m) { if (known.TryGetValue(m, out var c)) { Drop(c); known.Remove(m); } }      // step U856: it is about to be destroyed
         static void Drop(Copies c) { for (int k = 0; k < c.Level.Length; k++) if (c.Level[k] != null) { UnityEngine.Object.Destroy(c.Level[k]); c.Level[k] = null; } }
 
         // the copies of a mesh, or null: it has none (yet); wanted: one of its places is small enough for the copy k

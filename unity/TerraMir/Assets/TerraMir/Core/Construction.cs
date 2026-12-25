@@ -30,6 +30,7 @@ namespace TerraMir.Core
         public int Nb;               // b.nb: residents on their way to build it or building it
         public int KeepW;            // b.keepW: workers to take back after an upgrade (upgrades come later)
         public double Pop = -1;      // seconds left of the little jump when it is finished (pops, .55 s), -1 when none
+        public int Wall, Roof;       // step U856: the colours it was painted with (Core/Paintwork), 0: its own
         public double Rot = double.NaN;   // b.rot: where the shipyard's slipway looks (yardRot, step U85); NaN works it out
     }
 
@@ -1062,7 +1063,7 @@ namespace TerraMir.Core
         {
             string why = MoveRefusal(b); if (why == "") why = MoveCheck(b, i, j); if (why != "") { Toast?.Invoke(why, true); return null; }
             var crew = new List<Folk.Person>(); if (Folk != null) foreach (var f in Folk.People) if (f.Role == b) crew.Add(f); string from = b.I + "," + b.J, to = i + "," + j, kind = KindOf(b); int k = List.IndexOf(b); Folk?.Forget(b);
-            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = b.Done, NewTier = b.NewTier, BuildSince = b.BuildSince, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Pop = b.Done ? .55 : -1 }; List.RemoveAt(k); IndexBuildings(); if (!b.Done && Campaign.Regional(kind, i, j)) { var access = Reach(); n.LocalCrew = !Ring(kind, i, j, c => access[c] != 0); } if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
+            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = b.Done, NewTier = b.NewTier, BuildSince = b.BuildSince, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Wall = b.Wall, Roof = b.Roof, Pop = b.Done ? .55 : -1 }; List.RemoveAt(k); IndexBuildings(); if (!b.Done && Campaign.Regional(kind, i, j)) { var access = Reach(); n.LocalCrew = !Ring(kind, i, j, c => access[c] != 0); } if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
             List.Insert(k, n); ClearFor(kind, i, j); Founded(kind, i, j, false); IndexBuildings(); foreach (int c in Cells(kind, i, j)) Land.Path[c] = 0;
             if (Folk != null) { foreach (var f in crew) Folk.Employ(f, n, Math.Max(crew.Count, MaxW(n))); foreach (int f in new List<int>(Folk.Homes.Keys)) if (Folk.Homes[f] == from) Folk.Homes[f] = to; Folk.Wake(); }
             Moved?.Invoke(b, n); Toast?.Invoke(DisplayName(n) + (n.Done ? ": теперь на новом месте" : ": стройка теперь на новом месте"), false); return n;

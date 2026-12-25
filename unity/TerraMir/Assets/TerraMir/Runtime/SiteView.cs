@@ -322,7 +322,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Draws.One(mesh, Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Coat(b, mesh), Matrix4x4.TRS(at, onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot), scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -411,7 +411,7 @@ namespace TerraMir
             Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), frameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             Draws.One(floors[half], Matrix4x4.TRS(at + new Vector3(0, .055f, 0), Quaternion.identity, Vector3.one), floorMat, 0, null, 0, null, ShadowCastingMode.Off, false);
             Through(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), ok, true);
-            if (!painted.Contains(m)) m = Entire(m); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
+            var coat = Chosen != null ? Coat(Chosen, m) : m; m = painted.Contains(m) ? coat : Entire(m, coat); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
         }
 
         // the thing in its own colours, with a breath of green or a coat of red
@@ -600,12 +600,13 @@ namespace TerraMir
         public Texture Portrait(Building b)
         {
             string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
-            return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(name[0] == '@' || meshes.ContainsKey(name) ? portraitKey : b.T);
+            bool drawn = name[0] == '@' || meshes.ContainsKey(name); return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(!drawn ? b.T : Paintwork.Painted(b) ? portraitKey + CoatKey(b) : portraitKey);
         }
         string portraitOf, portraitKey;
         void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         (Mesh, Material) Picture(string kind)
         {
+            int wall = 0, roof = 0; if (kind.IndexOf('#') is int cut && cut > 0) { var c = kind.Substring(cut + 1).Split('.'); wall = int.Parse(c[0]); roof = int.Parse(c[1]); kind = kind.Substring(0, cut); }      // step U856: painted
             if (kind.StartsWith("@wonder")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Whole(kind[7] - '0') : null, previewPlain); }
             if (kind.StartsWith("@place")) { if (previewPlain == null) previewPlain = Pictures.Paint(null, false); return (art != null ? art.Sight(kind[6] - '0', kind.EndsWith("+")) : null, previewPlain); }
             if (haven && (kind == "pier" || kind == "@bld_pier")) kind = "@pic_pier";
@@ -613,13 +614,13 @@ namespace TerraMir
             else if (!meshes.TryGetValue(MeshName(kind, 0, 0, 1, null), out mesh) && !meshes.TryGetValue(MeshName(kind, 0, 0), out mesh)) return (null, null);
             var surface = art != null && art.Surface != null ? art.Surface.mainTexture : null;
             if (previewMat == null) { previewMat = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); previewPaint = Pictures.Paint(surface, false); }
-            if (painted.Contains(mesh) || kind == "@hall") return (mesh, previewPaint); return (Entire(mesh), previewMat);
+            if (painted.Contains(mesh) || kind == "@hall") return (Coat(mesh, wall, roof), previewPaint); return (Entire(mesh, Coat(mesh, wall, roof)), previewMat);
         }
         // step U834: with what turns or swings on it in the valley and is drawn apart: the windmill's cap and sails, the old mill's sails, the school's birch and bell
         readonly Dictionary<Mesh, Mesh> entire = new Dictionary<Mesh, Mesh>();
-        Mesh Entire(Mesh mesh)
+        Mesh Entire(Mesh mesh, Mesh coat)      // coat: the same painted (step U856), or itself
         {
-            if (entire.TryGetValue(mesh, out var done)) return done; var L = new List<(Mesh, Matrix4x4)> { (mesh, Matrix4x4.identity) };
+            if (entire.TryGetValue(coat, out var done)) return done; var L = new List<(Mesh, Matrix4x4)> { (coat, Matrix4x4.identity) };
             bool Is(string name) => meshes.TryGetValue(name, out var m) && m == mesh; void Put(Mesh part, double x, double y, double z, Quaternion turn) { if (part != null) L.Add((part, Matrix4x4.TRS(LandView.ToWorld(x, y, z), turn, Vector3.one))); } Mesh Part(string name) => meshes.TryGetValue(name, out var m) ? m : null;
             if (Is("bld_windmill"))
             {
@@ -628,13 +629,13 @@ namespace TerraMir
             }
             else if (Is("bld_mill")) Put(blades, 0, 1.12, .62, Quaternion.AngleAxis(20, Vector3.forward));
             else if (Is("bld_school")) { Put(Part("sch_crown"), 1.62, 1, .45, Quaternion.identity); Put(Part("sch_bell"), .66, .955, .55, Quaternion.identity); }
-            return entire[mesh] = L.Count > 1 ? DecorView.Join(L) : mesh;
+            return entire[coat] = L.Count > 1 ? DecorView.Join(L) : coat;
         }
 
         void OnDestroy()
         {
             if (dock != null) Destroy(dock);
-            pictures?.Destroy();
+            pictures?.Destroy(); Strip();
             foreach (var e in entire) if (e.Value != null && e.Value != e.Key) Destroy(e.Value);
             if (previewMat != null) Destroy(previewMat);
             if (previewPaint != null) Destroy(previewPaint);
