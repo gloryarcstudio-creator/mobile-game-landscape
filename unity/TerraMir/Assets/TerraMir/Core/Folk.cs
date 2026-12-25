@@ -1666,9 +1666,18 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return;
             int nc = land.Idx(i, j);
             if (land.NeighbourAt(nc) || land.Heights[nc] < 2 || land.Obj[nc] != 0 || land.Bld[nc] != 0 || land.Rock[nc] != 0 || lands.Hidden(nc)) return;
-            if (EarthBusy != null && EarthBusy(nc)) return;
+            if (EarthBusy != null && EarthBusy(nc) || land.ArtRevision >= 455 && Kept(nc)) return;
             if (Sites != null) foreach (var b in Sites.List) if (Math.Max(Math.Abs(i - b.I - .5), Math.Abs(j - b.J - .5)) < 3.6) return;
             land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;
+        }
+
+        // step U867: where no tree of the wood comes up: on a path, at a bridge or a stair, on a monument or an old place of the archipelago
+        public bool Kept(int c) => land.Path[c] != 0 || land.BridgeEnd[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || IslandCampaign.WonderAt(c % land.W, c / land.W) >= 0 || Sites?.Campaign?.Places != null && Sites.Campaign.Places.At(c) >= 0;
+        // those that had grown on a monument before are gone; returns how many
+        public int ClearMonuments()
+        {
+            int n = 0; if (land.ArtRevision < 455) return 0; foreach (var w in IslandCampaign.Wonders) for (int j = w.Z - 1; j <= w.Z + 1; j++) for (int i = w.X - 1; i <= w.X + 1; i++) if (land.Inb(i, j) && land.Obj[land.Idx(i, j)] == Flora.T_TREE) { land.Obj[land.Idx(i, j)] = 0; n++; }
+            if (n > 0) land.ObjVersion++; return n;
         }
 
         bool Works(string t) => Sites != null && Sites.WorksAs(t);

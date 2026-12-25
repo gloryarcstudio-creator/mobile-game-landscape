@@ -1493,10 +1493,10 @@ namespace TerraMir
             {
                 var spare = SaveStore.Spare(); if (spare != null && SaveGame.Refusal(spare, Land, Sites).Length == 0) { SaveStore.PutAside(); save = spare; readable = spared = true; Debug.LogWarning("TerraMir: the save could not be used, the one of the last start is taken"); }
             }
-            Wardrobe.Clear(); Folk.Many = Land.ArtRevision >= 455;   // steps U854, U858
+            Wardrobe.Clear(); PetNames.Clear(); Folk.Many = Land.ArtRevision >= 455;   // steps U854, U858
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
-                Wardrobe.Load(save.wd); PetNames.Load(save.pn);
+                Wardrobe.Load(save.wd); PetNames.Load(save.pn); Folk.ClearMonuments();
                 if (!spared) SaveStore.KeepSpare();
                 Loaded = true; Voyage.Charter=save.charter; Voyage.Due = save.vy > 0 ? System.Math.Max(0, save.vyDue) : 0;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
