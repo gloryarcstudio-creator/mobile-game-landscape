@@ -26,7 +26,7 @@ namespace TerraMir
             Shade(all, 0, 0, 0, .45f);
             DecorStyles(u);
             if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
-            if (shelves == null || shelvesAt != Time.frameCount) { var bay = View.Folk.Bay; shelves = Shelves.Of(View.Decor, bay != null ? bay.Deliveries : 0, bay != null && bay.Stones); shelvesAt = Time.frameCount; }
+            if (shelves == null || shelvesAt != Time.frameCount) { var bay = View.Folk.Bay; shelves = Shelves.Of(View.Decor, bay != null ? bay.Deliveries : 0, bay != null && bay.Stones, View.Notebook != null && View.Notebook.Open); shelvesAt = Time.frameCount; }
             if (standing == null || Time.unscaledTime - standingAt > 1 || Time.unscaledTime < standingAt) { standing = Shelves.Standing(View.Land); standingAt = Time.unscaledTime; }
 
             // the open shelf and how high its cards are: the sheet is no higher than they ask
@@ -58,7 +58,7 @@ namespace TerraMir
                 float high = RowHigh(things, row, across, cw, u);
                 if (ry + high > dScroll.y && ry < dScroll.y + view.height)
                     for (int k = row * across; k < things.Count && k < (row + 1) * across; k++)
-                        if (DecorCard(things[k], new Rect(k % across * (cw + gap), ry, cw, high), u)) { GUI.EndScrollView(); ChooseDecor(things[k].k); return; }
+                        if (DecorCard(things[k], new Rect(k % across * (cw + gap), ry, cw, high), u)) { GUI.EndScrollView(); if (Statues.Is(things[k].t) && View.Decor.Rare(things[k].k) == 0) AskStatue(things[k].t); else ChooseDecor(things[k].k); return; }
                 ry += high + gap;
             }
             GUI.EndScrollView();
@@ -83,14 +83,22 @@ namespace TerraMir
         {
             const float PIC = 92; var bg = GUI.backgroundColor; if (d.k == decorKind) GUI.backgroundColor = new Color(1f, .85f, .4f);   // the one being put down
             bool hit = GUI.Button(r, new GUIContent("", d.name), btn); GUI.backgroundColor = bg;
-            if (decorView != null && decorView.Preview(d.k) is Texture pic) GUI.DrawTexture(new Rect(r.center.x - PIC * .5f * u, r.y + 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true);
+            bool statue = Statues.Is(d.t), mine = !statue || View.Decor.Rare(d.k) > 0 || standing.ContainsKey(d.t); var tint = GUI.color; if (!mine) GUI.color = new Color(tint.r, tint.g, tint.b, tint.a * .5f);
+            if (decorView != null && decorView.Preview(d.k) is Texture pic) GUI.DrawTexture(new Rect(r.center.x - PIC * .5f * u, r.y + 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true); GUI.color = tint;
             GUI.Label(new Rect(r.x + 3 * u, r.y + 96 * u, r.width - 6 * u, 20 * u), d.name, decorName);
             GUI.Label(new Rect(r.x + 7 * u, r.y + 115 * u, r.width - 14 * u, r.height - 144 * u), d.desc, decorSays);
-            if (d.rare) GUI.Label(new Rect(r.x, r.yMax - 25 * u, r.width, 20 * u), "в запасе: " + View.Decor.Rare(d.k), decorName);
+            if (d.rare) GUI.Label(new Rect(r.x, r.yMax - 25 * u, r.width, 20 * u), statue && View.Decor.Rare(d.k) == 0 ? (mine ? "стоит в долине" : Statues.Left(d.t - Statues.FIRST, View.Notebook.Count, View.Notebook.List.Length)) : "в запасе: " + View.Decor.Rare(d.k), decorName);
             else { Ask(d.wood, d.planks, d.stone); Prices(new Rect(r.x + 4 * u, r.yMax - 26 * u, r.width - 8 * u, 22 * u), true); }
             if (View.Decor.IsNew(d.k)) GUI.Box(new Rect(r.xMax - 56 * u, r.y + 6 * u, 50 * u, 20 * u), "новое", decorNew);
             if (standing.TryGetValue(d.t, out int n)) GUI.Box(new Rect(r.x + 6 * u, r.y + 6 * u, 30 * u, 20 * u), Num(n), decorHave);
             return hit;
+        }
+
+        // step U865: a statue that cannot be put down just now: it is shown where it stands, or it is said what it takes
+        void AskStatue(int t)
+        {
+            var land = View.Land; for (int c = 0; c < land.N; c++) if (land.Obj[c] == t) { SoundView.Now?.Sounds.Tap(); decorOpen = false; SetBuild(false); Rig.FlyTo(c % land.W + .5f, c / land.W + .5f, 16); View.PickedCell = c; return; }
+            Toast("Блокнот наблюдений: " + Statues.Left(t - Statues.FIRST, View.Notebook.Count, View.Notebook.List.Length) + ", и статуя ваша", true);
         }
 
         // choose it: tool.build = 'decor' in the build mode

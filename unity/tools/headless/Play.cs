@@ -39,7 +39,7 @@ static class Play
             System.IO.File.WriteAllLines(all, Mesh.Every.Where(m => m != null && m.V.Length > 0).Select(Sum).OrderBy(q => q, StringComparer.Ordinal)); return;
         }
         if (Opt(a, "starts", "") != "") { foreach (var q in Engine.Starts.OrderByDescending(q => q.Value).Take(24)) Console.WriteLine($"  {q.Value,6:0} ms {q.Key}"); return; }
-        if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); Prof.On = false;
+        if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); if (Opt(a, "statues", "") != "") Pedestals(view, rig); Prof.On = false;
         if (Opt(a, "put", "") is var put && put.Contains(":")) { foreach (var p in put.Split(':')[1].Split(';')) { var q = p.Split(',').Select(Num).ToArray(); view.Land.Obj[view.Land.Idx((int)q[0], (int)q[1])] = (byte)int.Parse(put.Split(':')[0]); } view.Land.ObjVersion++; }   // put=11:12,14;16,17 decorations of a kind on these cells
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         if (Opt(a, "film", "") is string fl && fl != "") Texture2D.Film = System.IO.File.ReadAllBytes(fl);   // film=FILE: what a photograph of the valley shows, four bytes a point, the lowest row first (step U842)
@@ -473,6 +473,16 @@ static class Play
         Touch(px, py, .03f); Console.WriteLine("touched at " + (int)px + "," + (int)py + ": " + (t.K >= 0 ? v.Notebook.List[t.K].n : typeof(EarthTool).GetField("selB", ALL).GetValue(tool) is Building b ? "the building " + b.T : v.Picked != null ? "a resident" : "nothing"));
     }
     // so many of every decoration round the view
+    // statues=1: all ten statues stand round the place the camera looks at, two cells apart
+    static void Pedestals(LandView v, CameraRig rig)
+    {
+        var L = v.Land; var at = new List<int>(); foreach (var s in Statues.LIST)
+        {
+            int best = -1; double near = 1e9; for (int c = 0; c < L.N; c++) { int i = c % L.W, j = c / L.W; double d = Math.Abs(i + .5 - rig.tx) + 1.3 * Math.Abs(j + .5 - rig.tz); if (d >= near || at.Any(q => Math.Abs(q % L.W - i) + Math.Abs(q / L.W - j) < 2)) continue; v.Decor.RareN[s.Key] = 1; if (v.Decor.Why(c, s.Key) != "") continue; near = d; best = c; }
+            if (best >= 0 && v.Decor.Place(best, s.Key)) at.Add(best); else Console.WriteLine("no place for " + s.Key);
+        }
+        Console.WriteLine("statues: " + string.Join(" ", at.Select(c => c % L.W + "," + c / L.W)));
+    }
     static void Decorate(LandView v, CameraRig rig, int each)
     {
         var R = new System.Random(3); int n = 0; string miss = ""; var L = v.Land; int ci = (int)rig.tx, cj = (int)rig.tz;

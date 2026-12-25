@@ -18,6 +18,7 @@ namespace TerraMir.Core
     {
         public const string SHORE_WHY = "Мостки, лодку, водяное колесо и тарзанку ставят на низком берегу у самой воды";
         public const string HINT_TAIL = ". Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, ресурсы вернутся.";
+        public const string HINT_RARE = "Нажмите на свободную клетку. Переставить можно бесплатно, а если убрать, вернётся в запас.";      // step U865: it has no price
         // step U43: the move tool's hint (HINTS.move), its tap without a drag, and the tip after the first decoration
         public const string MOVE_HINT = "Нажмите на украшение и ведите палец на новое место. Переставлять можно сколько угодно, это бесплатно.";
         public const string MOVE_TAP = "Нажмите на украшение и ведите палец на новое место";
@@ -29,7 +30,7 @@ namespace TerraMir.Core
         public readonly Dictionary<string, DecorKind> Kinds = new Dictionary<string, DecorKind>();
         public readonly Dictionary<string, int> RareN = new Dictionary<string, int>();   // rareN: rare decorations bought from the ship and not placed yet
         public int Rare(string k) => RareN.TryGetValue(k, out int n) ? n : 0;
-        public const string RARE_BACK = "Убрано в запас: поставить снова можно из списка «Здания»";
+        public const string RARE_BACK = "Убрано в запас: поставить снова можно из списка «Здания»", RARE_KEPT = "Убрано в запас: поставить снова можно в «Украшениях»";
         public readonly Dictionary<int, DecorKind> ByT = new Dictionary<int, DecorKind>();   // DECOR_BY_T
         readonly LandShape land; readonly Lands lands; readonly Construction sites;
         Stock Stock => sites.Stock;
@@ -44,6 +45,7 @@ namespace TerraMir.Core
         {
             Set = set; this.land = land; this.lands = lands; this.sites = sites;
             foreach (var d in set.kinds) { Kinds[d.k] = d; ByT[d.t] = d; }
+            if (land.ArtRevision >= 455) Statues.Join(this);   // step U865
         }
 
         // the four that stand on the low shore and face the water: jetty, boat, water wheel, rope swing
@@ -93,7 +95,7 @@ namespace TerraMir.Core
         public string Lack(string key)
         {
             var d = Kinds[key];
-            if (d.rare) return Rare(key) > 0 ? "" : "В запасе этого нет: диковины привозит торговый корабль";
+            if (d.rare) return Rare(key) > 0 ? "" : Statues.Is(d.t) ? "Такая статуя одна: её дарит блокнот наблюдений" : "В запасе этого нет: диковины привозит торговый корабль";
             return sites.Lack(d.wood, d.planks, d.stone);
         }
 
@@ -157,7 +159,7 @@ namespace TerraMir.Core
         }
 
         // dragShow's turn: the shore ones face the water, the rest a quarter turn by the cell's hash
-        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : QuarterTurns(c % land.W, c / land.W)) * Math.PI / 2;
+        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : Statues.Is(LiftedT) ? 0 : QuarterTurns(c % land.W, c / land.W)) * Math.PI / 2;
 
         // Step U862: a decoration stands turned as its cell has it, by chance; here the player turns it, a quarter at a time. It stays so when it is moved, and the next one put down after «Поставить ещё»
         // stands the same way. What lies on the shore looks at the water, a fence goes to its neighbours.
@@ -204,7 +206,7 @@ namespace TerraMir.Core
             land.Obj[c] = 0; land.Turned[c] = 0; land.ObjVersion++;
             Stock.Wood += d.wood; Stock.Stone += d.stone; if (land.ArtRevision >= 455) Stock.Planks += d.planks;   // step U722: the page forgets the planks
             if (d.rare) RareN[d.k] = Rare(d.k) + 1;   // a rare one goes back to the store
-            Toast?.Invoke(d.rare ? RARE_BACK : "Убрано, ресурсы вернулись", false);
+            Toast?.Invoke(d.rare ? land.ArtRevision >= 455 ? RARE_KEPT : RARE_BACK : "Убрано, ресурсы вернулись", false);
             return true;
         }
 

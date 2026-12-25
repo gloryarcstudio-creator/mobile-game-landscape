@@ -14,7 +14,8 @@ namespace TerraMir.Core
     {
         public const string RARE = "Диковины";
 
-        public static List<Shelf> Of(Decor decor, int deliveries, bool stones)
+        // statues: the notebook is open, and what it gives stands on the last shelf (step U865)
+        public static List<Shelf> Of(Decor decor, int deliveries, bool stones, bool statues = false)
         {
             var all = new List<Shelf>(); var rare = new Shelf { Name = RARE };
             foreach (var key in TradeShip.RARE) if (decor.Rare(key) > 0 && decor.Kinds.TryGetValue(key, out var d)) rare.Things.Add(d);
@@ -29,6 +30,7 @@ namespace TerraMir.Core
                 }
                 if (shelf.Things.Count > 0) all.Add(shelf);
             }
+            if (statues) { var shelf = new Shelf { Name = Statues.SHELF }; foreach (var s in Statues.LIST) if (decor.Kinds.TryGetValue(s.Key, out var d)) { shelf.Things.Add(d); shelf.Fresh |= decor.Rare(s.Key) > 0; } if (shelf.Things.Count > 0) all.Add(shelf); }
             return all;
         }
 

@@ -25,7 +25,7 @@ namespace TerraMir.Tests
             foreach (var r in Updates.Rows)
             {
                 Assert.IsTrue(names.Add(r.Name), r.Name); Assert.LessOrEqual(r.Since, last, "the newest first"); last = r.Since; Assert.Less(r.Words.Length, 115, r.Name); StringAssert.EndsWith(".", r.Words); Assert.AreEqual(r.To == Updates.Go.None, r.Act == "", r.Name); Assert.LessOrEqual(r.Act.Length, 9, r.Name);
-                string p = r.Pic; Assert.IsTrue(p[0] == '@' ? signs.Contains(p.Substring(1)) : p[0] == '%' ? p.Length == 3 : p[0] == '&' ? p[1] - '0' < Mysteries.LIST.Length : Construction.Kinds.ContainsKey(p) || decor.Contains("\"k\":\"" + p + "\""), p);
+                string p = r.Pic; Assert.IsTrue(p[0] == '@' ? signs.Contains(p.Substring(1)) : p[0] == '%' ? p.Length == 3 : p[0] == '&' ? p[1] - '0' < Mysteries.LIST.Length : Construction.Kinds.ContainsKey(p) || Statues.Of(p) >= 0 || decor.Contains("\"k\":\"" + p + "\""), p);
             }
         }
     }

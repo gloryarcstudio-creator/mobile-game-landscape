@@ -32,6 +32,7 @@ namespace TerraMir
                 case Updates.Go.How: howOpen = true; howNew = false; jScroll = Vector2.zero; break;
                 case Updates.Go.Build: SetBuild(true); break;
                 case Updates.Go.Journal: OpenJournal(); break;
+                case Updates.Go.Book: OpenBook(); break;
                 case Updates.Go.Finds: OpenJournal(); jFinds = true; break;
             }
         }

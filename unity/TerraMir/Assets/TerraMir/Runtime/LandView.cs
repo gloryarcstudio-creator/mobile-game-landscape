@@ -1699,6 +1699,7 @@ namespace TerraMir
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
             if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
+            if (!artPreview && Notebook != null && Notebook.Count != statuesAt && Folk.Journal.Heard && Notebook.Open) { statuesAt = Notebook.Count; if (Statues.Give(Decor, Land, Notebook.Count, Notebook.List.Length) is List<int> came) { Folk.Journal.Note(Statues.Said(came), Openings.SHOWN, Openings.DELAY, true); SaveSoon(); } }      // step U865
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime); Sites.Campaign.Places?.Update();
@@ -1710,10 +1711,12 @@ namespace TerraMir
         }
 
         // ra and so: the rare decorations in the store and the ship's offer while it sails in or waits (step U91)
+        int statuesAt = -1;      // the entries of the notebook the last time statues were given out
         void SaveShip(SaveData data)
         {
             var ks = new List<string>(); var ns = new List<int>();
             foreach (var k in TradeShip.RARE) if (Decor.Rare(k) > 0) { ks.Add(k); ns.Add(Decor.Rare(k)); }
+            foreach (var s in Statues.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U865
             data.raK = ks.ToArray(); data.raN = ns.ToArray();
             var o = Ship != null && (Ship.St == "in" || Ship.St == "dock") ? Ship.Off : null;
             data.soK = o != null ? o.K : null; data.soR = o != null ? o.R : null; data.soN = o != null ? o.N : null;
@@ -1725,7 +1728,7 @@ namespace TerraMir
             Decor.RareN.Clear();
             if (save.raK != null && save.raN != null)
                 for (int q = 0; q < save.raK.Length && q < save.raN.Length; q++)
-                    if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
+                    if (save.raN[q] > 0 && Statues.Of(save.raK[q]) >= 0) Decor.RareN[save.raK[q]] = 1; else if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
             var o = new TradeShip.Offer { K = save.soK, R = save.soR, N = save.soN };
             Ship.Off = TradeShip.OfferOk(o) ? o : null;
             Ship.St = "away"; Ship.Path = null; Ship.T = Ship.Off != null ? 5 : 90;

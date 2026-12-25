@@ -18,7 +18,7 @@ namespace TerraMir
             if (albumName == null || albumName.fontSize != Mathf.RoundToInt(12 * u)) { albumName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Clip }; albumMark = new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter }; }
             JournalStyles(u); book.Offer(false);
             string title = g < 0 ? "Блокнот наблюдений: " + book.Count + " из " + book.List.Length : book.Groups[g] + ": " + book.SeenIn(g) + " из " + book.SizeOf(g);
-            float high = g < 0 ? (book.Offers.Count > 0 ? 30 * u + book.Offers.Count * step : 0) + book.Groups.Length * step + 60 * u : 480 * u;
+            float high = g < 0 ? (book.Offers.Count > 0 ? 30 * u + book.Offers.Count * step : 0) + (StatueRow(book, out _, out _) ? step : 0) + book.Groups.Length * step + 60 * u : 480 * u;
             if (!(SheetOf(title, wide, high, left, right, top, bottom, u, ref stay) is Rect view)) { CloseAlbum(); return; }
             if (albumBig >= 0) { BigPhoto(book, view, u); return; }
             if (g >= 0) { Section(book, g, view, u); return; }
@@ -29,6 +29,11 @@ namespace TerraMir
                 GUI.Label(new Rect(0, 0, w, 26 * u), Notebook.GOING, rowText); y = 30 * u;
                 foreach (int k in book.Offers) { bool hit = SheetRow(new Rect(0, y, w, 50 * u), null, k < 0 ? Notebook.OVER : book.List[k].n, "", -1, k < 0 ? "" : "Показать", true, false, u); if (k >= 0) Sign(book.List[k].g, y, 50 * u, false, u); y += step; if (!hit) continue; GUI.EndScrollView(); CloseAlbum(); journalOpen = false; GoSee(book, k); return; }
             }
+            if (StatueRow(book, out int st, out bool waits))      // step U865: the statue that waits in the store, or the one that comes next
+            {
+                var s = Statues.LIST[st]; int all = book.List.Length; bool hit = SheetRow(new Rect(0, y, w, 50 * u), decorView != null ? decorView.Preview(s.Key) : null, waits ? "Готова статуя: " + s.Name : "Дальше: " + s.Name, waits ? "" : Statues.Left(st, book.Count, all), waits ? -1 : book.Count / (float)Statues.Asks(st, all), waits ? "Поставить" : "Статуи", true, false, u); y += step;
+                if (hit) { GUI.EndScrollView(); CloseAlbum(); journalOpen = false; SetEarth(false); clearMode = false; if (!buildMode) SetBuild(true); buildTab = BuildTab.Paths; if (waits) ChooseDecor(s.Key); else { dScroll = Vector2.zero; decorShelf = Statues.SHELF; decorOpen = true; } return; }
+            }
             for (int n = 0; n < book.Groups.Length; n++, y += step)
             {
                 int seen = book.SeenIn(n), size = book.SizeOf(n); var cover = Cover(book, n);
@@ -36,6 +41,12 @@ namespace TerraMir
                 if (cover == null) Sign(n, y, 50 * u, true, u);
             }
             GUI.Label(new Rect(0, y + 4 * u, w, 56 * u), Notebook.HELP, rowSub); GUI.EndScrollView();
+        }
+
+        bool StatueRow(Notebook book, out int k, out bool waits)
+        {
+            waits = false; k = -1; if (!View.Decor.Kinds.ContainsKey(Statues.LIST[0].Key)) return false; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
+            k = Statues.Waits(View.Decor); waits = k >= 0; if (!waits) k = Statues.Next(book.Count, book.List.Length); return k >= 0;
         }
 
         // step U845: the sign of a section where there is no photograph; paler for what has not been seen yet

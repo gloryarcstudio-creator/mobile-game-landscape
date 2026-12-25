@@ -43,7 +43,7 @@ namespace TerraMir.Core
         public readonly byte[] Lane;     // step U857: what a laid path is of (Core/Lanes), 0: flagstones; only where Path is not 0
         public int LaneVersion;          // goes up when that changes
         public readonly byte[] Turned;   // step U862: how the player has turned the decoration of a cell, 1 to 4 quarter turns; 0: as the cell has it (Decor.QuarterTurns), and wherever there is none
-        public double DecorTurn(int c) => Turned[c] > 0 && Obj[c] >= 10 ? Turned[c] - 1 : Decor.QuarterTurns(c % W, c / W);
+        public double DecorTurn(int c) => Turned[c] > 0 && Obj[c] >= 10 ? Turned[c] - 1 : Statues.Is(Obj[c]) ? 0 : Decor.QuarterTurns(c % W, c / W);      // a statue shows its face
         public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free

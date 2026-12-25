@@ -48,6 +48,7 @@ namespace TerraMir.Core
         public readonly int[] FindP = new int[5];   // findP: tries since the last find of each collection (not saved)
         public Func<double> Rand;                   // Math.random() for rollFind; tests may set it
         // a toast that comes later (setTimeout) or waits for the one before it (noteFind's queue): message, seconds, delay, queued
+        public bool Heard => Later != null;                    // somebody shows what is said later (step U865)
         public event Action<string, double, double, bool> Later;
         public int WishN;                           // wishes fulfilled (wishN): Core/Wishes (step U644)
         public Wishes Wishes;                       // step U644: what a resident asks for (null: not in the sheet)

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U864";
+        public const string Cycle = "U865";
 
         public LandView View;
         public CameraRig Rig;
@@ -1526,7 +1526,7 @@ namespace TerraMir
                 }
                 above = by + h;
                 if (pathMode && Pictured) DrawLanes(left, right, gap, ref above);      // step U857
-                string toolHint = pathMode ? Pictured ? paths.Changed != laneFrom ? null : laneRub ? PathStroke.HintRub : PathStroke.HintKinds : PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
+                string toolHint = pathMode ? Pictured ? paths.Changed != laneFrom ? null : laneRub ? PathStroke.HintRub : PathStroke.HintKinds : PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? (decK.rare && Pictured ? Decor.HINT_RARE : Decor.CostText(decK) + Decor.HINT_TAIL) : moveMode ? Decor.MOVE_HINT : null;
                 if (Pictured && toolHint != null && !pathMode && sites != null && sites.RoomNone) toolHint = "Рядом нет подходящего места. Передвиньте карту" + (bridgeMode || stairMode ? " двумя пальцами" : "");      // step U851
                 int lacks = decK != null && !decK.rare ? Buying(decK.wood, decK.planks, decK.stone) : 0; if (lacks > 0)      // step U860: a decoration that cannot be paid for: what is missing is bought right here
                 {

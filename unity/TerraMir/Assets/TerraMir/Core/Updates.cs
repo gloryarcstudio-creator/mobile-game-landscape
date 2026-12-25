@@ -6,13 +6,14 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book }
         public struct Row { public int Since; public string Pic, Name, Words, Act; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(865, "st_fox", "Статуи зверей", "Записывайте зверей и птиц в блокнот: за записи дарят статуи, от деревянного ежа до золотой жар-птицы.", Go.Book, "Блокнот"),
             New(864, "@look", "Легче для телефона", "Игра занимает меньше памяти, и телефон реже закрывает её, пока вы отвлеклись. Копать и насыпать землю стало легче."),
             New(863, "@sun", "Быстрый запуск", "Долина при запуске готовится быстрее. А новичку мягкий золотой свет показывает, какую кнопку нажать."),
             New(862, "swing", "Повернуть украшение", "Скамья смотрит не туда? Коснитесь её и нажмите «Повернуть». Так можно с любым украшением, и это бесплатно."),
