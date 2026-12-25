@@ -57,6 +57,7 @@ namespace TerraMir
             if (buildMode) { SetBuild(false); return true; }
             if (painting && Painting()) { StopPainting(); return true; }      // step U856: back to the card
             if (selB != null || View.Picked != null || View.PickedKid != null) { selB = null; View.Picked = null; View.PickedKid = null; return true; }
+            if (dyeing >= 0 && Dyeing(View.PickedCell)) { StopDyeing(); return true; }      // step U867
             return CloseSight();
         }
     }

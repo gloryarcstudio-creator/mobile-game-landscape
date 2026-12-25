@@ -16,8 +16,14 @@ namespace TerraMir
         {
             if (wall == 0 && roof == 0) return mesh; if (coats.TryGetValue((mesh, wall, roof), out var made)) return made; var plan = PlanOf(mesh); if (plan == null) return mesh;
             if (coats.Count >= COATS) Thin(); var c = mesh.colors; for (int k = 0; k < c.Length; k++) if (Paintwork.New(plan, k, wall, roof, out float r, out float g, out float b)) { var q = new Color(r, g, b, c[k].a); c[k] = gamma ? q : q.linear; }
-            made = new Mesh { name = mesh.name, indexFormat = mesh.indexFormat }; made.vertices = mesh.vertices; made.normals = mesh.normals; made.colors = c; var uv = mesh.uv; if (uv.Length == c.Length) made.uv = uv;
-            var on = new List<Vector4>(); mesh.GetUVs(1, on); if (on.Count == c.Length) made.SetUVs(1, on); made.triangles = mesh.triangles; made.bounds = mesh.bounds; return coats[(mesh, wall, roof)] = made;
+            return coats[(mesh, wall, roof)] = Copy(mesh, c);
+        }
+
+        // the same model in other colours
+        internal static Mesh Copy(Mesh mesh, Color[] c)
+        {
+            var made = new Mesh { name = mesh.name, indexFormat = mesh.indexFormat }; made.vertices = mesh.vertices; made.normals = mesh.normals; made.colors = c; var uv = mesh.uv; if (uv.Length == c.Length) made.uv = uv;
+            var on = new List<Vector4>(); mesh.GetUVs(1, on); if (on.Count == c.Length) made.SetUVs(1, on); made.triangles = mesh.triangles; made.bounds = mesh.bounds; return made;
         }
 
         // what can be painted on this building, or null

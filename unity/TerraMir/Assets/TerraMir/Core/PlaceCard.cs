@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public sealed class PlaceCard
     {
-        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn }
+        public enum Do { Mark, Unmark, Move, More, Remove, Study, Work, Skip, Watch, Take, List, Buy, Turn, Dye }
         public struct Act { public Do What; public string Text; public bool First; }
 
         public string Name = "", Line = "", Note = "", Pic = "";   // Pic: the decoration's key, "" for what grows there; "&3" an old place of the archipelago
@@ -22,7 +22,7 @@ namespace TerraMir.Core
                 if (decor == null || !decor.ByT.TryGetValue(k, out var d)) return null;
                 p.Name = d.name; p.Line = d.desc; p.Pic = d.k; string back = d.rare ? "Если убрать, вернётся в запас." : "Если убрать, вернётся: " + Low(Decor.CostText(d)) + ".";
                 p.Note = (Decor.ByHouse(c, land, town.List) ? "Уют +1: рядом стоит дом. " : "Уюта не добавляет: рядом нет дома. ") + back;
-                p.Add(Do.Move, "Переставить", true); if (land.ArtRevision >= 455 && Decor.CanTurn(k)) p.Add(Do.Turn, "Повернуть"); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
+                p.Add(Do.Move, "Переставить", true); if (land.ArtRevision >= 455 && Decor.CanTurn(k)) p.Add(Do.Turn, "Повернуть"); if (land.ArtRevision >= 455 && Dyes.Can(k)) p.Add(Do.Dye, "Цвет"); if (decor.Lack(d.k) == "") p.Add(Do.More, "Поставить ещё"); p.Add(Do.Remove, "Убрать"); return p;
             }
             int place = town.Campaign.Places != null ? town.Campaign.Places.At(c) : -1; if (place >= 0) return Place(place, town.Campaign.Places, town);
             if (k == Flora.T_ORCHARD || k == Flora.T_FRUIT) { p.Name = "Старая яблоня"; p.Line = k == Flora.T_FRUIT ? "Яблоки созрели: собиратели придут за ними." : "Яблоки поспеют позже."; p.Note = "Старый сад не рубят."; return p; }

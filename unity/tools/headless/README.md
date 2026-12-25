@@ -72,5 +72,7 @@ decorations nobody has asked for yet as well: two versions of a change that must
 
 `rehearse=1`: the steps with which the real game tries itself out (unity/tools/rehearsal), every sheet and building, without Unity.
 `statues=1`: the ten statues of the notebook (Core/Statues, step U865) stand round the place the camera looks at. Their models in rows: `zoo=decor:dec_95,dec_96,…,dec_104@0`.
+
+`dyes=K`: one of each decoration that can be painted (Core/Dyes, step U867) round that place, the first in the colour K, the next in the one after it; 0: all as they came.
 `heap=N` says at the end what the game keeps in memory: the N largest fields that lead to it, and the meshes by name (`*`: given over to the graphics chip, no copy for the scripts). A mesh given over so
 answers a reading or a writing with Unity's error here too. The tap `#short` is a phone that runs short of memory (step U864).

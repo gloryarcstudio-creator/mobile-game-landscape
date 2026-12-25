@@ -63,6 +63,22 @@ namespace TerraMir
             k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;
         }
         Kind Of(int t) => Of(t, out var k) ? k : null;
+
+        // step U867: painted by the player (Core/Dyes): a copy of the model with the part that gives it its colour in the new one. Those nobody has any more go once there are many
+        readonly Dictionary<(int t, int dye), Kind> dyed = new Dictionary<(int, int), Kind>(); const int DYED = 40;
+        Kind Of(int t, int dye)
+        {
+            var k = Of(t); if (k == null || dye <= 0 || Dyes.Colour(dye) < 0) return k; if (dyed.TryGetValue((t, dye), out var had)) return had;
+            if (dyed.Count >= DYED) { var idle = new List<(int, int)>(); foreach (var kv in dyed) if (kv.Value.Mats.Count == 0) idle.Add(kv.Key); foreach (var key in idle) { Drop(dyed[key]); dyed.Remove(key); } }
+            int like = t == -1 ? Dyes.FENCE : t; var m = Dye(k.Mesh, like, dye); return dyed[(t, dye)] = new Kind { Mesh = m, Whole = k.Whole == k.Mesh ? m : Dye(k.Whole, like, dye) };
+        }
+        static Mesh Dye(Mesh from, int t, int dye)
+        {
+            bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma; var c = from.colors;
+            for (int q = 0; q < c.Length; q++) { var o = gamma ? c[q] : c[q].gamma; float r = o.r, g = o.g, b = o.b; if (Dyes.New(t, dye, ref r, ref g, ref b)) { var n = new Color(r, g, b, c[q].a); c[q] = gamma ? n : n.linear; } }
+            return SiteView.Copy(from, c);
+        }
+        void Drop(Kind k) { Distant.Forget(k.Mesh); if (k.Whole != k.Mesh) { Distant.Forget(k.Whole); Destroy(k.Whole); } Destroy(k.Mesh); }
         static void Dress(Mesh m, bool roof)
         {
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
@@ -76,18 +92,17 @@ namespace TerraMir
 
         void Place()
         {
-            foreach (var k in kinds.Values) k.Mats.Clear();
+            foreach (var k in kinds.Values) k.Mats.Clear(); foreach (var k in dyed.Values) k.Mats.Clear();
             var land = View.Land; var decor = View.Decor;
-            Of(-1, out var rail);
             for (int c = 0; c < land.N; c++)
             {
                 int t = land.Obj[c];
-                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted || !Of(t, out var k)) continue;
+                if (t < 10 || t == Folk.T_ROCKER || c == decor.Lifted) continue; int dye = land.Dye[c]; var k = Of(t, dye); if (k == null) continue;
                 decor.Pose(c, out double x, out double y, out double z, out double rot);
                 if (t == 14)
                 {
                     k.Mats.Add(At(x, y, z, 0, Vector3.one));
-                    if (rail != null) foreach (var r in decor.Rails(c)) rail.Mats.Add(At(x, y, z, r[0], new Vector3((float)r[1], 1, 1)));
+                    if (Of(-1, dye) is Kind rail) foreach (var r in decor.Rails(c)) rail.Mats.Add(At(x, y, z, r[0], new Vector3((float)r[1], 1, 1)));
                 }
                 else k.Mats.Add(At(x, y, z, rot, Vector3.one));
             }
@@ -98,21 +113,21 @@ namespace TerraMir
         public Texture Preview(string key) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(key);
         (Mesh, Material) Picture(string key)
         {
-            if (!View.Decor.Kinds.TryGetValue(key, out var d) || !Of(d.t, out var k)) return (null, null);
+            int at = key.IndexOf('#'), dye = at > 0 ? int.Parse(key.Substring(at + 1)) : 0; if (at > 0) key = key.Substring(0, at); if (!View.Decor.Kinds.TryGetValue(key, out var d) || !(Of(d.t, dye) is Kind k)) return (null, null);
             if (paint == null) { var art = View.GetComponent<HeadlandArt>(); paint = Pictures.Paint(clads ? HeadlandArt.Woven : null, true); }
-            return (Composed(d.t, k.Whole), paint);
+            return (Composed(d.t, k.Whole, dye), paint);
         }
         // what their own views draw on some of them, at rest: a fence is two posts and the rail, a pinwheel has its wheel, a carousel its roof …
         readonly Dictionary<int, Mesh> composed = new Dictionary<int, Mesh>();
-        Mesh Composed(int t, Mesh whole)
+        Mesh Composed(int t, Mesh whole, int dye)
         {
-            if (composed.TryGetValue(t, out var done)) return done;
+            int id = t + dye * 1000; if (composed.TryGetValue(id, out var done)) return done;
             var hen = View.GetComponent<HenView>(); var play = View.GetComponent<PlaygroundView>(); var L = new List<(Mesh m, Matrix4x4 at)> { (whole, Matrix4x4.identity) };
             void Put(Mesh m, float x, float y, float z, float turn = 0, float wide = 1, float high = 1, float lean = 0) { if (m != null) L.Add((m, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(lean, turn, 0), new Vector3(wide, high, 1)))); }
             // step U778: the live parts in place of the exported ones, once their views have them
-            bool Bare(bool ready) { if (ready && clads) L[0] = (Of(t).Mesh, Matrix4x4.identity); return ready && clads; }
+            bool Bare(bool ready) { if (ready && clads) L[0] = (Of(t, dye).Mesh, Matrix4x4.identity); return ready && clads; }
             Mesh Part(string name) => hen != null ? hen.SceneMesh(name) : null;
-            if (t == 14 && Of(-1, out var rail)) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
+            if (t == 14 && Of(-1, dye) is Kind rail) { Put(whole, .9f, 0, 0); Put(rail.Mesh, 0, 0, 0, 0, 1.8f); }
             else if (t == WindDecor.T_VANE) Put(Part("rs_wnd_vane"), 0, .95f, 0, 20);
             else if (t == WindDecor.T_PINWHEEL) Put(Part("rs_wnd_pin"), 0, .64f, -.03f);
             else if (t == WindDecor.T_BELL) { Bare(Part("rs_wnd_bell") != null); Put(Part("rs_wnd_bell"), 0, WindDecor.BELL_UP, 0); }
@@ -122,7 +137,7 @@ namespace TerraMir
             else if (t == WindDecor.T_SUNFLOWERS) foreach (var b in WindDecor.BED) { Put(Part("rs_wnd_stem"), (float)b[0], .06f, -(float)b[1], 0, 1, .85f); Put(Part("rs_wnd_head"), (float)b[0], .91f, -(float)b[1], -30); }
             else if (t == Kids.T_CAROUSEL && play != null) Put(play.Top, 0, 0, 0);
             else if (t == Kids.T_SEESAW && play != null) Put(play.Beam, 0, .22f, 0);
-            var o = L.Count > 1 ? Join(L) : whole; composed[t] = o; return o;
+            var o = L.Count > 1 ? Join(L) : whole; if (o != whole || dye == 0) composed[id] = o; return o;
         }
 
         // one mesh of several; those Core/Cladding has not seen are marked plain (the colour's alpha 0)
@@ -144,31 +159,37 @@ namespace TerraMir
             pictures?.Update();
             if (View.Land.ObjVersion != objSeen || View.GroundVersion != groundSeen)
             { objSeen = View.Land.ObjVersion; groundSeen = View.GroundVersion; Place(); }
-            foreach (var k in kinds.Values)
-                for (int a = 0; a < k.Mats.Count; a += batch.Length)
-                {
-                    int m = Mathf.Min(batch.Length, k.Mats.Count - a);
-                    k.Mats.CopyTo(a, batch, 0, m);
-                    Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
-                }
+            foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
             Rockers();
             Ghost();
+        }
+        void Draw(Kind k)
+        {
+            for (int a = 0; a < k.Mats.Count; a += batch.Length)
+            {
+                int m = Mathf.Min(batch.Length, k.Mats.Count - a);
+                k.Mats.CopyTo(a, batch, 0, m);
+                Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
+            }
         }
 
         // updateRockers' matrices: on its cell, raised .6 (1 - cos a) and tipped by a about its own x (rotation order YXZ)
         void Rockers()
         {
-            if (!Of(Folk.T_ROCKER, out var k)) return;
-            var folk = View.Folk; int m = 0;
-            foreach (int c in folk.RockCells())
+            var folk = View.Folk; int left = 1;      // the colours they have been given (step U867), one bit each
+            for (int dye = 0; left >> dye != 0; dye++)
             {
-                if (m >= batch.Length) break;
-                View.Decor.Pose(c, out double x, out double y, out double z, out double rot);
-                double a = folk.RockA.TryGetValue(c, out double v) ? v : 0;
-                var q = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);
-                batch[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .6 * (1 - System.Math.Cos(a)), z), q, Vector3.one);
+                int m = 0; if ((left >> dye & 1) == 0) continue;
+                foreach (int c in folk.RockCells())
+                {
+                    int own = Dyes.Colour(View.Land.Dye[c]) < 0 ? 0 : View.Land.Dye[c]; left |= 1 << own; if (own != dye || m >= batch.Length) continue;
+                    View.Decor.Pose(c, out double x, out double y, out double z, out double rot);
+                    double a = folk.RockA.TryGetValue(c, out double v) ? v : 0;
+                    var q = Quaternion.AngleAxis(-(float)(rot * Mathf.Rad2Deg), Vector3.up) * Quaternion.AngleAxis(-(float)(a * Mathf.Rad2Deg), Vector3.right);
+                    batch[m++] = Matrix4x4.TRS(LandView.ToWorld(x, y + .6 * (1 - System.Math.Cos(a)), z), q, Vector3.one);
+                }
+                if (m > 0 && Of(Folk.T_ROCKER, dye) is Kind k) Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
             }
-            if (m > 0) Draws.Instanced(k.Mesh, 0, mat, batch, m, null, ShadowCastingMode.On, true);
         }
 
         // dragShow: the decoration over the cell under the finger, .32 above the ground (or the water), and the ring
@@ -176,7 +197,7 @@ namespace TerraMir
         {
             var decor = View.Decor; var land = View.Land;
             int c = decor.Over;
-            if (decor.Lifted < 0 || c < 0 || !Of(decor.LiftedT, out var k)) return;
+            if (decor.Lifted < 0 || c < 0 || !(Of(decor.LiftedT, land.Dye[decor.Lifted]) is Kind k)) return;
             decor.Pose(c, out double x, out _, out double z, out _);
             double y = System.Math.Max(land.CurY[c], LandShape.WATER);
             Draws.One(k.Whole, At(x, y + .32, z, decor.HoverRot(c), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);

@@ -39,7 +39,7 @@ static class Play
             System.IO.File.WriteAllLines(all, Mesh.Every.Where(m => m != null && m.V.Length > 0).Select(Sum).OrderBy(q => q, StringComparer.Ordinal)); return;
         }
         if (Opt(a, "starts", "") != "") { foreach (var q in Engine.Starts.OrderByDescending(q => q.Value).Take(24)) Console.WriteLine($"  {q.Value,6:0} ms {q.Key}"); return; }
-        if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); if (Opt(a, "statues", "") != "") Pedestals(view, rig); Prof.On = false;
+        if (Opt(a, "late", "") != "") Late(view); if (Opt(a, "mid", "") != "") Mid(view); if (Opt(a, "fest", "") != "") view.Sites.Campaign.FestivalHeld = true; if (Opt(a, "known", "") != "") view.Sites.Campaign.Discoveries = (int)Num(Opt(a, "known", "7")); if (Opt(a, "as", "") is var other && other.Contains(":")) foreach (var home in view.Sites.List) if (home.T == other.Split(':')[0]) { home.T = other.Split(':')[1]; break; } if (Opt(a, "lvl", "") == "2") foreach (var home in view.Sites.List) if (home.Lvl == 1 && Opt(a, "who", "") == "bld" + home.T) home.Lvl = 2; if (Opt(a, "pier", "") is string quay && quay != "") Pier(view, quay); if (Opt(a, "decor", "") is string dn && dn != "") Decorate(view, rig, (int)Num(dn)); if (Opt(a, "statues", "") != "") Pedestals(view, rig); if (Opt(a, "dyes", "") is string dy && dy != "") Dyed(view, rig, (int)Num(dy)); Prof.On = false;
         if (Opt(a, "put", "") is var put && put.Contains(":")) { foreach (var p in put.Split(':')[1].Split(';')) { var q = p.Split(',').Select(Num).ToArray(); view.Land.Obj[view.Land.Idx((int)q[0], (int)q[1])] = (byte)int.Parse(put.Split(':')[0]); } view.Land.ObjVersion++; }   // put=11:12,14;16,17 decorations of a kind on these cells
         var cam = Opt(a, "cam", ""); if (cam != "") { var v = cam.Split(',').Select(Num).ToArray(); rig.tx = (float)v[0]; rig.tz = (float)v[1]; if (v.Length > 2) rig.dist = (float)v[2]; }
         if (Opt(a, "film", "") is string fl && fl != "") Texture2D.Film = System.IO.File.ReadAllBytes(fl);   // film=FILE: what a photograph of the valley shows, four bytes a point, the lowest row first (step U842)
@@ -408,7 +408,7 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
-        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #away: the game goes to the background
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #decor:14: the card of the nearest one of that kind, whatever stands before it; #away: the game goes to the background
         {
             if (word.StartsWith("#build:"))   // a building of a kind stands at once on the place the game suggests
             {
@@ -421,7 +421,7 @@ static class Play
             if (word.StartsWith("#old:")) { typeof(EarthTool).GetMethod("ToPlace", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), new object[] { int.Parse(word.Substring(5)) }); for (float t = 0; t < 2; t += dt) Step(dt); return; }   // the card of an old place
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
-            if (word is "#tree" or "#rock" or "#bush" or "#decor") { On(word, dt); return; }
+            if (word is "#tree" or "#rock" or "#bush" or "#decor" || word.StartsWith("#decor:")) { On(word, dt); return; }
             var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var r = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); r.dist = 14;
             if (word[1] == 'c') { var h = v.Kids.List.Where(q => q.B != null && q.Ok).Skip(int.Parse(word.Substring(2))).FirstOrDefault(); if (h == null) { Console.WriteLine("no such child: " + word); return; } r.tx = (float)h.X; r.tz = (float)h.Z; v.PickedKid = h; }
             else if (word == "#away")
@@ -454,14 +454,14 @@ static class Play
     static float soon;   // soon=.05: the picture so long after the press, while a sheet still comes in (step U830)
     static void On(string word, float dt)
     {
-        var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var L = v.Land; double bd = 1e9; float px = 0, py = 0;
+        var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var L = v.Land; double bd = 1e9; float px = 0, py = 0; int which = -1;
         for (int c = 0; c < L.N; c++)
         {
-            int k = L.Obj[c]; if (k == 0 || v.Lands.Hidden(c) || !(word == "#tree" ? k == Flora.T_TREE : word == "#rock" ? k == Flora.T_BOULDER : word == "#bush" ? k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY : k >= 10)) continue;
+            int k = L.Obj[c]; if (k == 0 || v.Lands.Hidden(c) || !(word == "#tree" ? k == Flora.T_TREE : word == "#rock" ? k == Flora.T_BOULDER : word == "#bush" ? k == Flora.T_BUSH || k == Flora.T_BUSH_EMPTY : word.Length > 7 ? k == int.Parse(word.Substring(7)) : k >= 10)) continue;
             double x = c % L.W + .5, z = c / L.W + .5; var p = Camera.main.WorldToScreenPoint(LandView.ToWorld(x + TerraMath.Wdx(x, z), L.CurY[c] + PlaceCard.Up(k), z + TerraMath.Wdz(x, z))); if (p.z <= 0) continue;
-            double d = Math.Pow(p.x - Screen.width / 2, 2) + Math.Pow(p.y - Screen.height / 2, 2); if (d < bd) { bd = d; px = p.x; py = Screen.height - p.y; }
+            double d = Math.Pow(p.x - Screen.width / 2, 2) + Math.Pow(p.y - Screen.height / 2, 2); if (d < bd) { bd = d; px = p.x; py = Screen.height - p.y; which = c; }
         }
-        if (bd > 1e8) { Console.WriteLine("none: " + word); return; } Touch(px, py, .03f); Console.WriteLine($"touched at {(int)px},{(int)py}: " + (v.PickedCell >= 0 ? "the cell of " + L.Obj[v.PickedCell] : v.Touch.K >= 0 ? v.Notebook.List[v.Touch.K].n : v.Picked != null ? "a resident" : typeof(EarthTool).GetField("selB", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>()) is Building b ? "the building " + b.T : "nothing"));
+        if (bd > 1e8) { Console.WriteLine("none: " + word); return; } if (word.Length > 7) { v.PickedCell = which; Console.WriteLine($"the cell of {L.Obj[which]} at {which % L.W},{which / L.W}"); return; } Touch(px, py, .03f); Console.WriteLine($"touched at {(int)px},{(int)py}: " + (v.PickedCell >= 0 ? "the cell of " + L.Obj[v.PickedCell] : v.Touch.K >= 0 ? v.Notebook.List[v.Touch.K].n : v.Picked != null ? "a resident" : typeof(EarthTool).GetField("selB", ALL).GetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>()) is Building b ? "the building " + b.T : "nothing"));
     }
     // step U721: points all over the picture are asked for what is under them, then what was wanted is touched as a finger would
     static void See(string key, float dt)
@@ -479,6 +479,19 @@ static class Play
     }
     // so many of every decoration round the view
     // statues=1: all ten statues stand round the place the camera looks at, two cells apart
+    // dyes=K: one of each decoration that can be painted round the place the camera looks at, the first in the colour K, the next in the one after it (0: all as they came); two pieces of a fence
+    static void Dyed(LandView view, CameraRig rig, int first)
+    {
+        var land = view.Land; var list = new List<int>(TerraMir.Core.Dyes.KINDS.Keys); list.Sort(); int n = TerraMir.Core.Dyes.COLOURS.Length, at = 0; var used = new List<int>();
+        foreach (int c in Enumerable.Range(0, land.N).OrderBy(c => Math.Pow(c % land.W + .5 - rig.tx, 2) + Math.Pow(c / land.W + .5 - rig.tz, 2)))
+        {
+            if (at >= list.Count) break; int i = c % land.W, j = c / land.W, t = list[at]; if ((i + j) % 2 != 0 || view.Decor.Spot(c, t) != "") continue; land.Obj[c] = (byte)t; land.Dye[c] = (byte)(first == 0 ? 0 : (first - 1 + at) % n + 1); used.Add(c);
+            if (t == TerraMir.Core.Dyes.FENCE && land.Inb(i + 1, j) && view.Decor.Spot(c + 1, t) == "") { land.Obj[c + 1] = (byte)t; land.Dye[c + 1] = land.Dye[c]; }
+            Console.WriteLine($"dyed {t} {view.Decor.ByT[t].name}: colour {land.Dye[c]} at {i},{j}"); at++;
+        }
+        land.ObjVersion++;
+    }
+
     static void Pedestals(LandView v, CameraRig rig)
     {
         var L = v.Land; var at = new List<int>(); foreach (var s in Statues.LIST)

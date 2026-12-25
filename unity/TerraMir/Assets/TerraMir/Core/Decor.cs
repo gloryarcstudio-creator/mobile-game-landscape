@@ -165,7 +165,7 @@ namespace TerraMir.Core
         // stands the same way. What lies on the shore looks at the water, a fence goes to its neighbours.
         public static bool CanTurn(int t) => t >= 10 && t != FENCE && !Shore(t);
         const int FENCE = 14;
-        public byte Way; public string WayOf = "";         // the next one of that kind put down stands so; 0: as the cell has it
+        public byte Way, Dye; public string WayOf = "";    // the next one of that kind put down stands so and has that colour; 0: as the cell has it, its own
         public bool Turn(int c)
         {
             if (c < 0 || c >= land.N || !CanTurn(land.Obj[c]) || lands.Hidden(c)) return false; Unseat?.Invoke(c);
@@ -181,7 +181,7 @@ namespace TerraMir.Core
             land.ObjVersion++;
             if (!commit || to == from || to < 0) return false;
             if (why.Length > 0) { Toast?.Invoke(why + MOVE_BACK, true); return false; }
-            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT; land.Turned[to] = land.Turned[from]; land.Turned[from] = 0;
+            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT; land.Turned[to] = land.Turned[from]; land.Turned[from] = 0; byte dye = land.Dye[from]; land.Dye[from] = 0; land.Dye[to] = dye;
             return true;
         }
 
@@ -193,7 +193,7 @@ namespace TerraMir.Core
             var d = Kinds[key];
             if (d.rare) { int n = Rare(key) - 1; if (n <= 0) RareN.Remove(key); else RareN[key] = n; }   // decorPay: one less in the store
             else { Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone; }
-            land.Obj[c] = (byte)d.t; land.Turned[c] = CanTurn(d.t) && WayOf == key ? Way : (byte)0; land.ObjVersion++;
+            land.Obj[c] = (byte)d.t; land.Turned[c] = CanTurn(d.t) && WayOf == key ? Way : (byte)0; land.Dye[c] = !Dyes.Can(d.t) ? (byte)0 : d.t == FENCE ? Dyes.Beside(land, c) : WayOf == key ? Dye : (byte)0; land.ObjVersion++;
             return true;
         }
 
@@ -203,7 +203,7 @@ namespace TerraMir.Core
             int k = land.Obj[c];
             if (k < 10 || !ByT.TryGetValue(k, out var d)) return false;
             Unseat?.Invoke(c);
-            land.Obj[c] = 0; land.Turned[c] = 0; land.ObjVersion++;
+            land.Obj[c] = 0; land.Turned[c] = 0; land.Dye[c] = 0; land.ObjVersion++;
             Stock.Wood += d.wood; Stock.Stone += d.stone; if (land.ArtRevision >= 455) Stock.Planks += d.planks;   // step U722: the page forgets the planks
             if (d.rare) RareN[d.k] = Rare(d.k) + 1;   // a rare one goes back to the store
             Toast?.Invoke(d.rare ? land.ArtRevision >= 455 ? RARE_KEPT : RARE_BACK : "Убрано, ресурсы вернулись", false);
