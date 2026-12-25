@@ -174,7 +174,7 @@ namespace TerraMir.Core
         // ---------- the dogs (dogAct) ----------
 
         public string Of(Dog d) => NameOf(d) + " " + Now(d);
-        public static string NameOf(Dog d) => "Пёс " + DOG_NM[d.K % DOG_NM.Length];
+        public static string NameOf(Dog d) => "Пёс " + PetNames.Name(PetNames.DOG, d.K);      // step U866: the player may have given another
         public string Now(Dog d) => d.St == "sleep" ? "спит у своей будки" : d.St == "play" ? "играет с детьми" : TerraMath.JsHypot(d.Tx - d.X, d.Tz - d.Z) > .05 ? "бегает по округе" : "сидит у будки и виляет хвостом";
     }
 }

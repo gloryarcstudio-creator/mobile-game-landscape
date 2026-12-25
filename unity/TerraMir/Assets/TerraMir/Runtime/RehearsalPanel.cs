@@ -1,0 +1,44 @@
+// Step U866: what the game does when it tries itself out (Runtime/Rehearsal): every sheet opened, every building and many residents looked at, a flight over the valley, an evening and a night.
+// The stand goes through the same steps with rehearse=1.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TerraMir.Core;
+using UnityEngine;
+
+namespace TerraMir
+{
+    public sealed partial class EarthTool
+    {
+        public struct Trial { public string Name; public Action Do; public int Frames; public bool Shot, Blind; }      // Frames: how long it is looked at; Shot: a picture is taken; Blind: only time passes, nothing is drawn
+
+        // each step begins with everything closed
+        public IEnumerable<Trial> Rehearsal()
+        {
+            Trial T(string name, Action act, int frames = 3, bool shot = true) => new Trial { Name = name, Frames = frames, Shot = shot, Do = () => { Shut(); act(); } };
+            yield return new Trial { Name = "start", Do = () => { }, Frames = 25, Shot = true };
+            yield return T("valley", () => { }, 5);
+            yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
+            yield return T("shop", () => shopOpen = true);
+            for (int k = 0; k < 4; k++) { int tab = k; yield return T("settlement-" + k, () => OpenCampaign(tab)); }
+            for (int k = 0; k < 3; k++) { int tab = k; yield return T("journal-" + k, () => { OpenJournal(); jTab = tab; }); }
+            if (View.Chronicle != null) yield return T("chronicle", () => { OpenJournal(); chronOpen = true; });
+            if (View.Notebook != null && View.Notebook.Open) { yield return T("notebook", OpenBook); for (int g = 0; g < View.Notebook.Groups.Length; g++) { int group = g; yield return T("notebook-" + g, () => { OpenBook(); bookGroup = group; }, 3, g == 0); } }
+            for (int k = 0; k < 4; k++) { int tab = k; yield return T("build-" + k, () => { SetBuild(true); buildTab = (BuildTab)tab; }); }
+            var shelf = Shelves.Of(View.Decor, 99, true, true);
+            foreach (var s in shelf) for (int page = 0; page * 10 < s.Things.Count; page++) { var name = s.Name; int down = page, at = shelf.IndexOf(s); yield return T("decorations-" + at + "-" + page, () => { SetBuild(true); buildTab = BuildTab.Paths; decorOpen = true; decorShelf = name; dScroll = new Vector2(0, down * 420 * U); }, 14, page == 0); }
+            yield return T("earth", () => SetEarth(true)); yield return T("clear", () => clearMode = true, 3, false); yield return T("path", () => { SetBuild(true); buildTab = BuildTab.Paths; SetPath(true); }); yield return T("bridge", () => { SetBuild(true); SetBridge(true); }, 3, false); yield return T("stair", () => { SetBuild(true); SetStair(true); }, 3, false); yield return T("rearrange", () => { SetBuild(true); SetMove(true); }, 3, false);
+            var seen = new HashSet<string>(); foreach (var b in View.Sites.List.ToArray()) if (seen.Add(b.T + (b.Done ? "" : "?"))) { var one = b; yield return T("building-" + b.T + (b.Done ? "" : "-site"), () => { selB = one; Rig.FlyTo(one.I + 1, one.J + 1, 14); }, seen.Count <= 6 ? 14 : 3, seen.Count <= 6); }
+            var house = sites != null ? View.Sites.List.Find(b => b.Done && sites.Paint(b) != null) : null; if (house != null) yield return T("paint", () => { selB = house; StartPainting(house); }, 8);
+            for (int k = 0; k < Math.Min(12, View.Folk.People.Count); k++) { int who = k; yield return T("resident-" + k, () => View.Picked = View.Folk.People[who], 3, k == 0); }
+            if (View.Folk.People.Count > 0) yield return T("wardrobe", () => OpenWardrobe(0, null), 6); yield return T("pet", () => OpenPet(PetNames.CAT, 0));
+            var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
+            yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
+            foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
+            yield return new Trial { Name = "day", Do = Shut, Frames = 1500, Blind = true }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5);
+            yield return new Trial { Name = "night", Do = Shut, Frames = 1500, Blind = true }; yield return T("later", () => { }, 5);
+        }
+
+        void Shut() { for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }
+    }
+}

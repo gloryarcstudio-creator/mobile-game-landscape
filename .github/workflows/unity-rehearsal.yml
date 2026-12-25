@@ -1,0 +1,90 @@
+# Проверка игры в настоящем Unity: сборка для Linux сама открывает все окна, облетает долину и делает снимки
+# (Runtime/Rehearsal.cs, unity/tools/rehearsal). Ошибки видны в пометках, снимки лежат в артефакте и в журнале.
+# Нужны те же секреты, что и у сборки APK. Место лицензии Unity одно, поэтому не запускайте одновременно со сборкой APK.
+name: Проверка игры
+
+on:
+  push:
+    branches: ['claude/project-thread-9zuhcv']
+    paths:
+      - '.github/workflows/unity-rehearsal.yml'
+      - 'unity/tools/rehearsal/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_PATH: unity/TerraMir
+
+jobs:
+  rehearsal:
+    name: Проверка игры
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-tests-${{ hashFiles('unity/TerraMir/Assets/**', 'unity/TerraMir/Packages/**', 'unity/TerraMir/ProjectSettings/**') }}
+          restore-keys: Library-tests-
+
+      - name: Ошибки компиляции как пометки в GitHub
+        run: echo "::add-matcher::.github/unity-matcher.json"
+
+      - name: Скачать game-ci CLI
+        env:
+          GAMECI_CLI: v0.1.77
+        run: |
+          d="$RUNNER_TEMP/game-ci-cli"; mkdir -p "$d"
+          curl -fsSL "https://github.com/game-ci/cli/releases/download/$GAMECI_CLI/game-ci-linux-x64.tar.gz" | tar xz -C "$d"
+          echo "$d" >> "$GITHUB_PATH"
+
+      - name: Сборка для Linux
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set +e
+          game-ci build --engine=unity "$PROJECT_PATH" \
+            --targetPlatform=StandaloneLinux64 \
+            --buildName=TerraMir \
+            --buildMethod=TerraMir.Setup.CiBuild.Linux \
+            --versioningStrategy=Custom \
+            --version=0.2.${{ github.run_number }} \
+            --dockerIsolationMode=default \
+            --containerRegistryRepository=unityci/editor \
+            --containerRegistryImageVersion=3 2>&1 | tee "$RUNNER_TEMP/build.log"
+          set -e
+          grep -q 'TerraMir build: Succeeded' "$RUNNER_TEMP/build.log" || { echo "::error title=Проверка игры::Сборка для Linux не удалась."; exit 1; }
+          so=$(find . -name 'GameAssembly.so' -not -path '*/Library/*' | head -1); dir=$(dirname "$so"); ls -la "$dir"
+          exe=$(find "$dir" -maxdepth 1 -type f \( -name 'TerraMir' -o -name 'TerraMir.x86_64' -o -name 'StandaloneLinux64' \) | head -1); [ -n "$exe" ]
+          echo "GAME=$exe" >> "$GITHUB_ENV"
+
+      - name: Игра проверяет себя
+        run: |
+          command -v xvfb-run > /dev/null || { sudo apt-get update -q; sudo apt-get install -yq xvfb; }
+          sudo chown -R "$USER" "$(dirname "$GAME")"
+          bash unity/tools/rehearsal/run.sh "$GAME" rehearsal
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rehearsal-${{ github.run_number }}
+          path: rehearsal
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Снимки и в журнале: их можно достать и оттуда, где файлы артефактов недоступны.
+      - name: Снимки в журнал
+        if: always()
+        run: |
+          for f in rehearsal/*/*.jpg; do [ -f "$f" ] || continue; echo "PICTURE ${f#rehearsal/}"; base64 -w 3000 "$f"; echo "PICTURE END"; done

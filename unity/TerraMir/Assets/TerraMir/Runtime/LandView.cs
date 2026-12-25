@@ -1496,7 +1496,7 @@ namespace TerraMir
             Wardrobe.Clear(); Folk.Many = Land.ArtRevision >= 455;   // steps U854, U858
             if (save != null && SaveGame.Apply(save, Land, Lands, Works, Sites, Folk))
             {
-                Wardrobe.Load(save.wd);
+                Wardrobe.Load(save.wd); PetNames.Load(save.pn);
                 if (!spared) SaveStore.KeepSpare();
                 Loaded = true; Voyage.Charter=save.charter; Voyage.Due = save.vy > 0 ? System.Math.Max(0, save.vyDue) : 0;
                 Voyage.Pend = Mathf.Clamp(save.vy, 0, 8);   // voyLoad: the voyage under way sets out again (the prototype clamps to 4)
@@ -1699,7 +1699,7 @@ namespace TerraMir
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
             Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
             if (!artPreview) Openings?.Update(Mathf.Min(Time.deltaTime, .1f));
-            if (!artPreview && Notebook != null && Notebook.Count != statuesAt && Folk.Journal.Heard && Notebook.Open) { statuesAt = Notebook.Count; if (Statues.Give(Decor, Land, Notebook.Count, Notebook.List.Length) is List<int> came) { Folk.Journal.Note(Statues.Said(came), Openings.SHOWN, Openings.DELAY, true); SaveSoon(); } }      // step U865
+            if (!artPreview && Notebook != null && Notebook.Count != statuesAt && Folk.Journal.Heard && Notebook.Open) { statuesAt = Notebook.Count; if (Statues.Give(Decor, Land, Notebook.Count, Notebook.List.Length) is List<int> came) { StatuesNew = came; StatuesSaid = Statues.Said(came); Folk.Journal.Note(StatuesSaid, Openings.SHOWN, Openings.DELAY, true); SaveSoon(); } }      // step U865
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime); Sites.Campaign.Places?.Update();
@@ -1711,6 +1711,7 @@ namespace TerraMir
         }
 
         // ra and so: the rare decorations in the store and the ship's offer while it sails in or waits (step U91)
+        public List<int> StatuesNew { get; private set; } public string StatuesSaid { get; private set; }      // those given last, and what is said of them
         int statuesAt = -1;      // the entries of the notebook the last time statues were given out
         void SaveShip(SaveData data)
         {
@@ -1772,7 +1773,7 @@ namespace TerraMir
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642
-            data.wd = Wardrobe.Save();                                     // step U854
+            data.wd = Wardrobe.Save(); data.pn = PetNames.Save();                                     // step U854
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
             return data;

@@ -17,6 +17,7 @@ namespace TerraMir
         const float YAW = .19f; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
+        public void Stay() { flying = false; fling.Stop(); }
         public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { flyStraight = straight; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen

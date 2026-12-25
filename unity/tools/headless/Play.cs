@@ -127,6 +127,11 @@ static class Play
         }
         if (Opt(a, "walks", "") != "") Console.WriteLine($"walks: {view.Walks.Walks}; walking {view.Folk.People.Count(f => f.State == "walk" && f.Next == HomeWalks.NEXT)}; within 12 of the view {view.Folk.People.Count(f => Math.Abs(f.X - rig.tx) < 12 && Math.Abs(f.Z - rig.tz) < 12)}; at home (4) {view.Folk.People.Count(f => view.Walks.Home(f) is Building h && Math.Abs(h.I + 1 - f.X) < 4 && Math.Abs(h.J + 1 - f.Z) < 4)}; homes: {string.Join(" ", view.Folk.People.Select(view.Walks.Home).GroupBy(h => h == null ? "-" : h.I + "," + h.J).Select(g => g.Key + "x" + g.Count()))}; houses {string.Join(" ", view.Sites.List.Where(b => b.T == "house").Select(b => b.I + "," + b.J + (b.Done ? "" : "!") + "L" + b.Lvl))}");
         if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
+        if (Opt(a, "rehearse", "") != "")   // rehearse=1: the steps with which the real game tries itself out (Runtime/RehearsalPanel)
+        {
+            int steps = 0; foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) Step(.1f); int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); }
+            Console.WriteLine("rehearsed: " + steps + " steps");
+        }
         if (Opt(a, "sheet", "") is string sh && sh != "")   // a sheet opened as its building does: trade (the market), ship (with a cargo)
         {
             var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); if (sh == "ship") { view.Ship.St = "dock"; view.Ship.Off ??= view.Ship.MakeOffer(); }

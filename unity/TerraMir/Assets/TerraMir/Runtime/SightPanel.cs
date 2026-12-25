@@ -1,5 +1,5 @@
 // Step U721: a touch on an animal, or on anything else the notebook of sightings knows, opens a card (Core/SightTouch finds what is there): its photograph, what is
-// written about it, «Следить» and its page in the notebook. A thing that is touched is noted as seen. A dog goes by its name.
+// written about it, «Следить» and its page in the notebook. A thing that is touched is noted as seen. Dogs, cats, cows and sheep go by their names (Core/PetNames).
 using TerraMir.Core;
 using UnityEngine;
 
@@ -38,9 +38,10 @@ namespace TerraMir
             if (faceMark == null || faceMark.fontSize != Mathf.RoundToInt(26 * u)) faceMark = new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter };
             var book = View.Notebook; var s = book.List[t.K]; bool with = Rig.Follow == t; if (with && t.Lost) { Rig.FollowOn(null); with = false; }
             string name = s.n, line = SightTouch.Brief(s.h), note = t.Lost ? "Сейчас не видно." : !book.Open ? "" : touchNew ? "Новая запись в блокноте: " + book.Count + " из " + book.List.Length + "." : "";
-            if (s.k == "dog") foreach (var d in View.Dogs.List) if (d.C >= 0 && d.Ok && (d.X + TerraMath.Wdx(d.X, d.Z) - t.X) * (d.X + TerraMath.Wdx(d.X, d.Z) - t.X) + (d.Z + TerraMath.Wdz(d.X, d.Z) - t.Z) * (d.Z + TerraMath.Wdz(d.X, d.Z) - t.Z) < .6) { name = Doings.NameOf(d); line = ResidentCard.Upper(View.Doings.Now(d)); break; }
-            faceActs.Clear(); bool can = !t.Lost; if (can) faceActs.Add((with ? "Не следить" : "Следить", !with)); if (book.Open) faceActs.Add(("В блокнот", false)); In(Slot.Card, "sight", t.K, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, AlbumView.Now != null ? AlbumView.Now.Photo(t.K) : null, "✓", name, line, note); Out();
-            if (hit == SHUT) CloseSight(); else if (hit == 0 && can) { if (with) Rig.FollowOn(null); else Rig.FollowOn(t, () => new Vector2((float)t.X, (float)t.Z)); } else if (hit >= 0) OpenEntry(t.K);
+            int kind = -1, pet = t.Lost ? -1 : PetNames.At(s.k, t.X, t.Z, View.Dogs, View.Cats, View.Cows, View.Flock, out kind); if (pet < 0) kind = -1;
+            if (pet >= 0) { name = kind == PetNames.DOG ? Doings.NameOf(View.Dogs.List[pet]) : PetNames.Name(kind, pet); line = kind == PetNames.DOG ? ResidentCard.Upper(View.Doings.Now(View.Dogs.List[pet])) : kind == PetNames.CAT ? PetNames.Now(View.Cats.List[pet]) : kind == PetNames.COW ? PetNames.Now(View.Cows.List[pet]) : PetNames.Now(View.Flock.List[pet]); }
+            faceActs.Clear(); bool can = !t.Lost; if (can) faceActs.Add((with ? "Не следить" : "Следить", !with)); if (book.Open) faceActs.Add(("В блокнот", false)); int naming = -1; if (pet >= 0 && View.Land.ArtRevision >= 455) { naming = faceActs.Count; faceActs.Add(("Дать имя", false)); } In(Slot.Card, "sight", t.K, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, AlbumView.Now != null ? AlbumView.Now.Photo(t.K) : null, "✓", name, line, note); Out();
+            if (hit == SHUT) CloseSight(); else if (hit >= 0 && hit == naming) OpenPet(kind, pet); else if (hit == 0 && can) { if (with) Rig.FollowOn(null); else Rig.FollowOn(t, () => new Vector2((float)t.X, (float)t.Z)); } else if (hit >= 0) OpenEntry(t.K);
         }
 
         bool CloseSight()

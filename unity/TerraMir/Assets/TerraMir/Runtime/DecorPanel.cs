@@ -94,6 +94,17 @@ namespace TerraMir
             return hit;
         }
 
+        // step U866: the statues themselves under the message that they have come; a touch takes one to be put down
+        void StatuePrint(Rect plate, float u)
+        {
+            var all = View.StatuesNew; if (all == null || toastMsg != View.StatuesSaid || buildMode) return; if (decorView == null) decorView = View.GetComponent<DecorView>(); if (decorView == null) return; int n = Mathf.Min(3, all.Count); float side = 84 * u, gap = 8 * u, x = plate.center.x - (n * side + (n - 1) * gap) / 2;
+            for (int k = 0; k < n; k++, x += side + gap)
+            {
+                string key = Statues.LIST[all[all.Count - n + k]].Key; var r = new Rect(x, plate.yMax + 8 * u, side, side); drawn.Add(r); GUI.Box(r, GUIContent.none, hintStyle); var pic = decorView.Preview(key); if (pic != null) GUI.DrawTexture(new Rect(r.x + 5 * u, r.y + 5 * u, side - 10 * u, side - 10 * u), pic, ScaleMode.ScaleToFit, true);
+                if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) continue; toastUntil = 0; ClosePlace(); View.Picked = null; View.PickedKid = null; if (View.Decor.Rare(key) > 0) { SetBuild(true); buildTab = BuildTab.Paths; ChooseDecor(key); } return;
+            }
+        }
+
         // step U865: a statue that cannot be put down just now: it is shown where it stands, or it is said what it takes
         void AskStatue(int t)
         {

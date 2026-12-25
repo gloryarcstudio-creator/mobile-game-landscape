@@ -20,7 +20,7 @@ namespace TerraMir
         bool pressing, toastTells; float toastFrom;
         void Scene(string msg, float seconds) { scene = true; try { Toast(msg, false, seconds); } finally { scene = false; } }
         bool Later => View.Land.ArtRevision >= 455 && (Reading || Time.unscaledTime < toastUntil && (toastTells || Time.unscaledTime < toastFrom + News.LEAST));
-        bool Reading => View.Land.ArtRevision >= 455 && (campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen || howOpen || moveOpen || dressOpen);
+        bool Reading => View.Land.ArtRevision >= 455 && (campaignOpen || journalOpen || tradeOpen || shipOpen || decorOpen || finaleOpen || howOpen || moveOpen || dressOpen || petOpen);
         void SayHeld()
         {
             if (!news.Any || welcomeOpen || stageOpen || helloOpen || remindOpen || Reading) return; if (Time.unscaledTime < toastUntil && (toastTells || !news.OwnWaits || Time.unscaledTime < toastFrom + News.LEAST)) return;

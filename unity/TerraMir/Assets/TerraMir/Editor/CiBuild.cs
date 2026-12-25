@@ -32,15 +32,30 @@ namespace TerraMir.Setup
 
             Sign();
 
+            Build(BuildTarget.Android, BuildTargetGroup.Android, "Builds/Android/TerraMir.apk");
+        }
+
+        // Step U866: the same game for Linux, on which the workflow «Проверка игры» opens it (Runtime/Rehearsal): with IL2CPP and as much taken out as for the phone, so that what fails there fails here too.
+        public static void Linux()
+        {
+            TerraMirSetup.Prepare();
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.Android));
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 576; PlayerSettings.runInBackground = true;
+            Build(BuildTarget.StandaloneLinux64, BuildTargetGroup.Standalone, "Builds/Linux/TerraMir");
+        }
+
+        static void Build(BuildTarget target, BuildTargetGroup group, string usual)
+        {
             var path = Arg("-customBuildPath");
-            if (string.IsNullOrEmpty(path)) path = "Builds/Android/TerraMir.apk";
+            if (string.IsNullOrEmpty(path)) path = usual;
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { TerraMirSetup.ScenePath },
                 locationPathName = path,
-                target = BuildTarget.Android,
-                targetGroup = BuildTargetGroup.Android,
+                target = target,
+                targetGroup = group,
                 options = BuildOptions.None,
             });
 
