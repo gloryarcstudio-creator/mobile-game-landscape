@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(870, "@sun", "Солнце идёт по небу", "Утром и вечером тени длинные, в полдень короткие. На закате свет ложится низко и золотит крыши."),
             New(869, "@look", "Тени по всей долине", "Деревья и дома отбрасывают тень при любом приближении. Раньше вдали тени пропадали."),
             New(867, "birdhouse", "Цвет украшений", "Скамью, ограду, скворечник, горку и ещё 16 украшений можно покрасить: коснитесь и нажмите «Цвет». Бесплатно."),
             New(866, "doghouse", "Имена питомцев", "У кошек, коров, овец и собак есть имена. Коснитесь питомца и нажмите «Дать имя», чтобы назвать его по-своему."),

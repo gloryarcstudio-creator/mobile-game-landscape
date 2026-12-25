@@ -18,6 +18,7 @@ namespace TerraMir
         public Light Sun;
         public Camera Cam;
         public CameraRig Rig;   // cam.dist: how near the fog closes in
+        public static bool Moves = true;      // step U870: the sun goes over the sky; false: it stands still
         public static double Hold = -1;       // step U842: the light a photograph is taken in, 0 the day … 1 the evening; −1: as the hour has it
         double held;
         public static double Eve;   // eve: how far the evening has come, 0..1
@@ -333,6 +334,7 @@ namespace TerraMir
             {
                 Color Of(double[] v) => new Color((float)v[0], (float)v[1], (float)v[2], 1);
                 if (Sun != null) { Sun.color = Of(Dusk.Sun(e)); Sun.intensity *= (float)(Dusk.SunK(e) / (1 - .2 * e)); }   // the page's own fifth taken back
+                if (Sun != null && Moves) { var way = SunPath.At(t); Sun.transform.rotation = Quaternion.LookRotation(new Vector3(-(float)way[0], -(float)way[1], -(float)way[2])); Sun.intensity *= (float)SunPath.Makes(t); }   // step U870
                 hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear;
                 Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
                 Shader.SetGlobalFloat(LampsId, (float)e);   // the windows of the island's own buildings (step U679)

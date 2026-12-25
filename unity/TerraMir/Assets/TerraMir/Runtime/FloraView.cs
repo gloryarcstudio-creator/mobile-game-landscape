@@ -199,7 +199,7 @@ namespace TerraMir
                     for(int a=0;a<k.Mats.Length;a++)
                     {
                         Vector3 at=k.Mats[a].GetColumn(3);
-                        if(planes != null && !GeometryUtility.TestPlanesAABB(planes,new Bounds(at+Vector3.up,Vector3.one*4f))) continue;
+                        if(planes != null && !GeometryUtility.TestPlanesAABB(planes,new Bounds(at+Vector3.up,Vector3.one*6f))) continue;
                         bool far=k.LowMesh!=null && (at-eye).sqrMagnitude>limit*limit;
                         if((pass==1)!=far) continue;
                         batch[n++]=k.Mats[a];
