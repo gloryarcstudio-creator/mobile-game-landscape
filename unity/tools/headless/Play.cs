@@ -375,7 +375,7 @@ static class Play
     }
     static string photos = ""; static int most; static double after;   // photos=DIR [most=12] [after=SECONDS]: what the album photographs, each written down for shot.js
     // a finger put on the scene for a moment, at a point of the picture (y down)
-    static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < .5f; t += dt) Step(dt); }
+    static void Touch(float x, float y, float dt) { float q = Screen.height - y; Input.Put((x, q, TouchPhase.Began)); Step(dt); Input.Put((x, q, TouchPhase.Ended)); Step(dt); Input.Put(); for (float t = 0; t < (soon > 0 ? soon : .5f); t += dt) Step(dt); }
     // a tap on the button with these words (or, for «@x,y», on the scene), then half a second
     static void Lists(string when)
     {
@@ -409,13 +409,14 @@ static class Play
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); for (int k = 0; k <= 8; k++) { Input.Put(((float)(q[0] + (q[2] - q[0]) * k / 8), Screen.height - (float)(q[1] + (q[3] - q[1]) * k / 8), k == 0 ? TouchPhase.Began : TouchPhase.Moved)); Step(dt); }
             return;
         }
-        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #decor:14: the card of the nearest one of that kind, whatever stands before it; #away: the game goes to the background
+        if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #decor:14: the card of the nearest one of that kind, whatever stands before it; #away: the game goes to the background; #view: says where the camera is
         {
             if (word.StartsWith("#build:"))   // a building of a kind stands at once on the place the game suggests
             {
                 var w = UnityEngine.Object.FindFirstObjectByType<LandView>(); string kind = word.Substring(7); w.Stock.Wood = w.Stock.Planks = w.Stock.Stone = 300; if (w.Sites.SuggestSpot(kind, out int i, out int j) && w.Sites.Place(i, j, kind) is Building b) { b.Prog = 1; w.Sites.Finish(b); } else Console.WriteLine("no place for " + kind + ": " + w.Sites.LockReason(kind));
                 for (int k = 0; k < 4; k++) Step(dt); return;
             }
+            if (word == "#view") { var eye = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); Console.WriteLine($"the view: {eye.tx:0.00},{eye.tz:0.00} from {eye.dist:0.0}, yaw {eye.yaw:0.00}, moved {eye.Moves} times" + (eye.Flying ? ", on its way" : "")); return; }      // where the camera is (step U874)
             if (word == "#short") { Application.Short(); return; }      // the phone runs short of memory (step U864)
             if (word.StartsWith("#clock:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var was = town.NowSeconds; var ms = town.Folk.Bay.NowMs; long by = long.Parse(word.Substring(7)); town.NowSeconds = () => was() + by; town.Folk.Bay.NowMs = () => ms() + by * 1000.0; for (int k = 0; k < 8; k++) Step(dt); return; }   // step U860: the phone's clock is put on or back by so many seconds
             if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now

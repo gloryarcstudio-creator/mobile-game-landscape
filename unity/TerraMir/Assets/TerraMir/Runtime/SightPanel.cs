@@ -27,8 +27,8 @@ namespace TerraMir
         void Touched(bool found)
         {
             if (earthMode || clearMode || buildMode || View.Picked != null || View.PickedKid != null) { View.Touch.Close(); return; }   // something else was begun in the meantime
-            ClosePlace(); if (!found) { View.Touch.Close(); selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); } return; }
-            SoundView.Now?.Sounds.Tap(); selB = null; if (Rig.Follow != null) Rig.FollowOn(null); int k = View.Touch.K; touchNew = View.Notebook.When[k] < 0; View.Notebook.Mark(k, false);
+            ClosePlace(); if (!found) { View.Touch.Close(); selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Place(touchedC); } else if (touchedB != null) AnswerView.Now?.House(touchedB); return; }
+            SoundView.Now?.Sounds.Tap(); selB = null; if (Rig.Follow != null) Rig.FollowOn(null); int k = View.Touch.K; touchNew = View.Notebook.When[k] < 0; View.Notebook.Mark(k, false); AnswerView.Now?.Sight();
         }
 
         void DrawSight(float u, float left, float right, float gap, ref float above)

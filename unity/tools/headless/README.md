@@ -75,4 +75,4 @@ decorations nobody has asked for yet as well: two versions of a change that must
 
 `dyes=K`: one of each decoration that can be painted (Core/Dyes, step U867) round that place, the first in the colour K, the next in the one after it; 0: all as they came.
 `heap=N` says at the end what the game keeps in memory: the N largest fields that lead to it, and the meshes by name (`*`: given over to the graphics chip, no copy for the scripts). A mesh given over so
-answers a reading or a writing with Unity's error here too. The tap `#short` is a phone that runs short of memory (step U864).
+answers a reading or a writing with Unity's error here too. The tap `#short` is a phone that runs short of memory (step U864). `soon=SECONDS` takes the picture so long after the last tap (a button's, or since step U874 a touch on the land too) instead of half a second: the way to see a movement; the tap `#view` says where the camera is.

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U873";
+        public const string Cycle = "U874";
 
         public LandView View;
         public CameraRig Rig;
@@ -1163,10 +1163,10 @@ namespace TerraMir
                 foreach (var q in View.Dogs.List) if (q.C >= 0 && q.Ok && q.Grow > .5 && !View.Lands.Hidden(q.C)) { float d = On(q.X, q.Y + .15, q.Z); if (d < dd) { dd = d; dog = q; } }
                 if (dog != null && (kb < 0 || dd < bb) && View.Touch == null) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(dog), false, 3.6f); return; }
                 foreach (var q in View.Kids.List) if (q.B != null && q.Ok && q.Grow > .5) { float d = On(q.X, q.Y + .15, q.Z); if (d < cd) { cd = d; kid = q; } }
-                if (kid != null && (kb < 0 || cd < bb) && View.Land.ArtRevision >= 455) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = null; View.PickedKid = kid; rcardNext = 0; return; }   // step U716
+                if (kid != null && (kb < 0 || cd < bb) && View.Land.ArtRevision >= 455) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = null; View.PickedKid = kid; rcardNext = 0; AnswerView.Now?.Greet(kid.K, true); return; }   // step U716
                 if (kid != null && (kb < 0 || cd < bb)) { SoundView.Now?.Sounds.Tap(); selB = null; Toast(View.Doings.Of(kid), false, 4.2f); return; }
             }
-            if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; return; }
+            if (who != null && (kb < 0 || fd <= 14 * U * 14 * U && fd <= bb)) { SoundView.Now?.Sounds.Tap(); selB = null; View.Picked = who; pickT = 0; AnswerView.Now?.Greet(View.Folk.People.IndexOf(who), false); return; }
             View.Picked = null; View.PickedKid = null; Rig.FollowOn(null);
             if (View.Touch != null && (kb < 0 || bb > 12 * U * 12 * U)) { int pc = PlaceNear(screen, out float pd); if (pd > bb) pc = -1; TapSight(kb >= 0 && pc < 0 ? View.Sites.List[kb] : null, pc); return; }   // steps U721, U722: SightPanel, PlacePanel
             selB = kb >= 0 ? View.Sites.List[kb] : null;

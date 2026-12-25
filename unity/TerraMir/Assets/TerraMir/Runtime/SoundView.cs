@@ -49,6 +49,11 @@ namespace TerraMir
 
         void OnDestroy() { if (Now == this) Now = null; }
 
+        // step U874 (Core/Calls): the voice of what has been touched
+        public void Call(string key) => Calls.Say(key, Play, Hiss);
+        public void Voice(string voice, double high = 1) => Calls.Voice(voice, high, Play, Hiss);
+        public void Greet(int who, bool child) => Calls.Greet(who, child, Play);
+
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
         void Hiss(double f, double to, double dur, double vol, double q) { if (on) synth?.Hiss(f, to, dur, vol, q); }
 

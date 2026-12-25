@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(874, "@land", "Долина отвечает на касание", "Дерево качнётся и уронит листья, зверь подпрыгнет и подаст голос, житель поздоровается."),
             New(873, "house", "Дом рядом с карточкой", "Карточка закрыла дом или жителя? Вид сам подвинется, а потом вернётся. И карточки домов стали ниже."),
             New(870, "@sun", "Солнце идёт по небу", "Утром и вечером тени длинные, в полдень короткие. На закате свет ложится низко и золотит крыши."),
             New(869, "@look", "Тени по всей долине", "Деревья и дома отбрасывают тень при любом приближении. Раньше вдали тени пропадали."),

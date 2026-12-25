@@ -148,9 +148,19 @@ namespace TerraMir
             for (int k = 0; k < GROUPS; k++) if (held[k] > 0) Graphics.DrawMeshInstanced(c.At(k - 1), part, mat, shelf[k], held[k], null, cast, receive);
         }
 
+        // step U874 (Core/Answer, Runtime/AnswerView): whatever stands at the touched place moves for a second. The places given are left as they are
+        static bool stirs; static Vector3 stirAt; static float stirR; static Matrix4x4 stir; static readonly Matrix4x4[] stirred = new Matrix4x4[1023]; static readonly List<Matrix4x4> stirredToo = new List<Matrix4x4>();
+        public static void Stir(Answer a)
+        {
+            stirs = a != null; if (!stirs) return; stirAt = LandView.ToWorld(a.X, a.Y, a.Z); stirR = Mathf.Clamp((float)a.Size * .5f, .12f, .6f); var cam = Camera.main; var over = cam != null ? cam.transform.forward : Vector3.forward; over.y = 0;
+            stir = Matrix4x4.Translate(stirAt + new Vector3(0, (float)a.Lift, 0)) * Matrix4x4.TRS(Vector3.zero, Quaternion.AngleAxis((float)a.Lean * Mathf.Rad2Deg, over.sqrMagnitude > 1e-6f ? over : Vector3.forward), new Vector3((float)a.Wide, (float)a.Tall, (float)a.Wide)) * Matrix4x4.Translate(-stirAt);
+        }
+        static bool Stirred(in Matrix4x4 m) { float x = m.m03 - stirAt.x, z = m.m23 - stirAt.z; return x * x + z * z < stirR * stirR; }
+
         public static void Instanced(Mesh mesh, int part, Material mat, Matrix4x4[] at, int n, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             Seen(mesh, at, n);
+            if (stirs && at != stirred && n <= stirred.Length) for (int k = 0; k < n; k++) if (Stirred(at[k])) { System.Array.Copy(at, stirred, n); for (; k < n; k++) if (Stirred(at[k])) stirred[k] = stir * at[k]; at = stirred; }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < n; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < n; k++) Drops.Add(at[k]); return; }
@@ -195,6 +205,7 @@ namespace TerraMir
             var l = Watching ? Wanted(mesh) : null;
             if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
+            if (stirs) for (int k = 0; k < at.Count; k++) if (Stirred(at[k])) { stirredToo.Clear(); stirredToo.AddRange(at); for (; k < at.Count; k++) if (Stirred(at[k])) stirredToo[k] = stir * at[k]; at = stirredToo; }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < at.Count; k++) Flames.Add(mesh, at[k]); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Puffs.Add(at[k]); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { for (int k = 0; k < at.Count; k++) Drops.Add(at[k]); return; }
@@ -216,6 +227,7 @@ namespace TerraMir
         {
             if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
+            if (stirs && cam == null && Stirred(at)) at = stir * at;
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }
             if (Puffs != null && props == null && Puffs.Takes(mesh, mat)) { Puffs.Add(at); return; }
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
