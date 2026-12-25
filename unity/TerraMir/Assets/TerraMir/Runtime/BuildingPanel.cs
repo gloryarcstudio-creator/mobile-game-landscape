@@ -16,19 +16,20 @@ namespace TerraMir
 
         void DrawBuildingCard(float u, float left, float right, float gap, ref float above)
         {
-            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock"); }
+            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock", View.Kids.List); }
             CardStyles(u);
-            var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew;
+            var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, shut = 40 * u + gap, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew - shut;      // step U845: shut: the cross, as on the other cards
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
             // the buttons, in as many rows as they need
-            float inner = bw - 2 * pad, x = 0; int rows = c.Acts.Count > 0 ? 1 : 0; foreach (var a in c.Acts) { float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
+            float inner = bw - 2 * pad, x = 0; int faces = c.Who.Count + c.Children.Count, rows = c.Acts.Count + faces > 0 ? 1 : 0; void Wide(float w) { if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
+            foreach (var a in c.Acts) Wide(Mathf.Min(inner, ActW(a))); foreach (int k in c.Who) Wide(ChipW(Folk.Name(k))); foreach (var h in c.Children) Wide(ChipW(Doings.NameOf(h)));
             float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh - 4 * u; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
             if (tex != null) GUI.DrawTexture(new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic), tex);
             float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, titleStyle); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
             if (nh > 0) { GUI.Label(new Rect(tx, y, tw, nh), c.Note, bcardNote); y += nh; } if (c.Part >= 0) Bar(new Rect(tx + 3 * u, y + 4 * u, tw - 6 * u, 6 * u), (float)c.Part);
             if (crew > 0)
             {
-                float cx = left + bw - pad - crew, cy = by + pad + (body - 44 * u) * .5f; if (Button(new Rect(cx, cy, 46 * u, 44 * u), "−", false, c.Workers > 0)) { View.Folk.RemoveWorker(selB); bcardNext = 0; }
+                float cx = left + bw - pad - crew - shut, cy = by + pad + (body - 44 * u) * .5f; if (Button(new Rect(cx, cy, 46 * u, 44 * u), "−", false, c.Workers > 0)) { View.Folk.RemoveWorker(selB); bcardNext = 0; }
                 GUI.Label(new Rect(cx + 46 * u, cy - 1 * u, 60 * u, 26 * u), c.Workers + " из " + c.Places, CrewCount(u)); GUI.Label(new Rect(cx + 46 * u, cy + 20 * u, 60 * u, 20 * u), "работают", crewWord);
                 if (Button(new Rect(cx + 106 * u, cy, 46 * u, 44 * u), "+", c.Workers == 0 && c.Free > 0, c.Workers < c.Places && c.Free > 0)) { View.Folk.AddWorker(selB, c.Places); bcardNext = 0; }
             }
@@ -38,7 +39,28 @@ namespace TerraMir
                 float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
                 if (a.Price == null || !Pictured ? Button(new Rect(left + pad + x, y, w, 40 * u), a.Text, a.First, a.Can) : Priced(new Rect(left + pad + x, y, w, 40 * u), a)) { bcardNext = 0; Do(a.What); break; } x += w + gap;
             }
+            for (int n = 0; n < faces; n++)      // step U845: who lives or works here; a touch goes to them
+            {
+                int k = n < c.Who.Count ? c.Who[n] : -1; var h = k < 0 ? c.Children[n - c.Who.Count] : null; if (k >= View.Folk.People.Count) continue; string name = k >= 0 ? Folk.Name(k) : Doings.NameOf(h); float w = ChipW(name); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
+                if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (Chip(new Rect(left + pad + x, y, w, 40 * u), folkView == null ? null : k >= 0 ? folkView.Face(k) : folkView.Face(h), name)) { Visit(k, h); break; } x += w + gap;
+            }
+            if (selB != null && Button(new Rect(left + bw - pad - 40 * u, by + pad, 40 * u, 40 * u), "×", false)) selB = null;
             above = by - gap;
+        }
+
+        // a button with a face and a name
+        GUIStyle chip; float chipU;
+        float ChipW(string name) { float u = U; if (chip == null || chipU != u) { GlyphStyles(u); chipU = u; chip = new GUIStyle(sideBtn); chip.padding = new RectOffset((int)(41 * u), (int)(12 * u), sideBtn.padding.top, sideBtn.padding.bottom); chip.wordWrap = false; } return Mathf.Ceil(chip.CalcSize(new GUIContent(name)).x + 2 * u); }
+        bool Chip(Rect r, Texture face, string name)
+        {
+            float u = U; drawn.Add(r); bool hit = GUI.Button(r, name, chip); if (face != null) { float s = 32 * u; GUI.BeginGroup(new Rect(r.x + 6 * u, r.y + 3 * u, s, s)); GUI.DrawTexture(new Rect(-s * .36f, -s * .06f, s * 1.72f, s * 1.72f), face); GUI.EndGroup(); }      // the head and the shoulders
+            if (hit) SoundView.Now?.Sounds.Tap(); return hit;
+        }
+        // the view goes to a resident or a child, and their card opens; who is at home is looked for there
+        void Visit(int k, Kids.Kid h)
+        {
+            var home = selB; selB = null; View.Picked = k >= 0 ? View.Folk.People[k] : null; View.PickedKid = h; rcardNext = 0; bool inside = h != null && h.St == "in" && h.Grow < .5;
+            float x = k >= 0 ? (float)View.Picked.X : inside ? home.I + 1 : (float)h.X, z = k >= 0 ? (float)View.Picked.Z : inside ? home.J + 1 : (float)h.Z; Rig.FlyTo(x, z, Mathf.Min(Rig.dist, 14));
         }
 
         // step U732: the price of an upgrade, of a site finished at once, what a till holds: pictures with numbers after the words

@@ -27,16 +27,19 @@ namespace TerraMir
             if (book.Offers.Count > 0)
             {
                 GUI.Label(new Rect(0, 0, w, 26 * u), Notebook.GOING, rowText); y = 30 * u;
-                foreach (int k in book.Offers) { bool hit = SheetRow(new Rect(0, y, w, 50 * u), null, k < 0 ? Notebook.OVER : book.List[k].n, "", -1, k < 0 ? "" : "Показать", true, false, u); GUI.Label(new Rect(6 * u, y + 2 * u, 46 * u, 46 * u), k < 0 ? "" : "?", albumMark); y += step; if (!hit) continue; GUI.EndScrollView(); CloseAlbum(); journalOpen = false; GoSee(book, k); return; }
+                foreach (int k in book.Offers) { bool hit = SheetRow(new Rect(0, y, w, 50 * u), null, k < 0 ? Notebook.OVER : book.List[k].n, "", -1, k < 0 ? "" : "Показать", true, false, u); if (k >= 0) Sign(book.List[k].g, y, 50 * u, false, u); y += step; if (!hit) continue; GUI.EndScrollView(); CloseAlbum(); journalOpen = false; GoSee(book, k); return; }
             }
             for (int n = 0; n < book.Groups.Length; n++, y += step)
             {
                 int seen = book.SeenIn(n), size = book.SizeOf(n); var cover = Cover(book, n);
                 if (SheetRow(new Rect(0, y, w, 50 * u), cover, book.Groups[n], seen + " из " + size, seen / (float)size, "Открыть", true, false, u)) { bookGroup = n; groupScroll = Vector2.zero; albumKey = null; }
-                if (cover == null) GUI.Label(new Rect(6 * u, y + 2 * u, 46 * u, 46 * u), seen > 0 ? "✓" : "?", albumMark);
+                if (cover == null) Sign(n, y, 50 * u, true, u);
             }
             GUI.Label(new Rect(0, y + 4 * u, w, 56 * u), Notebook.HELP, rowSub); GUI.EndScrollView();
         }
+
+        // step U845: the sign of a section where there is no photograph; paler for what has not been seen yet
+        void Sign(int group, float y, float high, bool bright, float u) { if (Event.current.type == EventType.Repaint) Glyph(new Rect(13 * u, y + (high - 32 * u) / 2, 32 * u, 32 * u), Notebook.Sign(group), false, bright ? 1 : .42f); }
 
         void CloseAlbum() { bookOpen = false; bookGroup = albumBig = -1; if (AlbumView.Now != null) AlbumView.Now.Forget(); }
 
@@ -95,7 +98,7 @@ namespace TerraMir
             {
                 float h = albumH[n]; if (y + h >= from && y <= to)
                 {
-                    var s = book.List[albumNot[n]]; float th = rowText.CalcHeight(new GUIContent(s.n), w - x - 14 * u); GUI.Box(new Rect(0, y, w, h), GUIContent.none, hintStyle); GUI.Label(new Rect(6 * u, y, 46 * u, h), "?", albumMark);
+                    var s = book.List[albumNot[n]]; float th = rowText.CalcHeight(new GUIContent(s.n), w - x - 14 * u); GUI.Box(new Rect(0, y, w, h), GUIContent.none, hintStyle); Sign(s.g, y, h, false, u);
                     GUI.Label(new Rect(x, y + 5 * u, w - x - 14 * u, th), s.n, rowText); GUI.Label(new Rect(x, y + 6 * u + th, w - x - 14 * u, h - th - 8 * u), s.h, rowSub);
                 }
                 y += h + 6 * u;

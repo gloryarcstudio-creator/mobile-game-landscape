@@ -1113,11 +1113,13 @@ namespace TerraMir.Core
         // homePeople(b): the names of the residents who live in this house
         public List<string> HomePeople(Building b)
         {
-            var names = new List<string>();
-            if (Folk == null) return names;
-            string key = b.I + "," + b.J;
-            for (int i = 0; i < Folk.People.Count; i++) if (Folk.Homes.TryGetValue(i, out string id) && id == key) names.Add(Folk.Name(i));
-            return names;
+            var names = new List<string>(); foreach (int i in HomeFolk(b)) names.Add(Folk.Name(i)); return names;
+        }
+        // who lives there, by their place among the residents
+        public List<int> HomeFolk(Building b)
+        {
+            var who = new List<int>(); if (Folk == null) return who; string key = b.I + "," + b.J;
+            for (int i = 0; i < Folk.People.Count; i++) if (Folk.Homes.TryGetValue(i, out string id) && id == key) who.Add(i); return who;
         }
 
         // costText(d): "Дерево 6 · Доски 10"

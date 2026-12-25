@@ -51,6 +51,15 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void WhoLivesAndWorksHere()   // step U845
+        {
+            var b = Add("house"); var c = Card(b); Assert.AreEqual("Пока никто не живёт", c.Line, "the first five live by the hall"); folk.Spawn(9); c = Card(b); CollectionAssert.AreEqual(new[] { 5, 6 }, c.Who); Assert.AreEqual("Все места заняты: 2", c.Line); Assert.AreEqual("", c.Note); Assert.AreEqual(0, c.Children.Count);
+            var here = new Kids.Kid { B = b, Ok = true }; c = BuildingCard.Of(b, town, false, "", false, new[] { new Kids.Kid { Ok = true }, here, new Kids.Kid { B = b } }); CollectionAssert.AreEqual(new[] { here }, c.Children, "only those who live here and are there");
+            b.Lvl = 2; CollectionAssert.AreEqual(new[] { 5, 6, 7, 8 }, Card(b).Who); folk.People.RemoveAt(8); c = Card(b); Assert.AreEqual("Занято мест: 3 из 4", c.Line); StringAssert.StartsWith("Новосёл стоит ", c.Note);
+            var q = Add("quarry"); Assert.AreEqual(0, Card(q).Who.Count); folk.People[2].Role = q; c = Card(q); CollectionAssert.AreEqual(new[] { 2 }, c.Who); Assert.AreEqual(1, c.Workers); q.Done = false; Assert.AreEqual(0, Card(q).Who.Count, "nobody works at a building site for good");
+        }
+
+        [Test]
         public void AWorkplaceNamesItsGoodAndItsTrouble()
         {
             var b = Add("quarry"); var c = Card(b); Assert.AreEqual("Камень: 0 из " + town.StoreCap(), c.Line); Assert.AreEqual(0, c.Workers); Assert.AreEqual(2, c.Places); StringAssert.Contains("«+»", c.Note);

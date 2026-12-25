@@ -12,6 +12,7 @@ namespace TerraMir.Core
         static readonly Dictionary<string, string> ART = new Dictionary<string, string>
         {
             ["camera"] = "poly dark 1.6 2.6 7.6 7.4 7.6 9 4.4 15 4.4 16.6 7.6 21.4 7.6 21.4 19.6 2.6 19.6 | disc white 12 13.4 5.2 | disc glass 12 13.4 4 | disc dark 12 13.4 1.9 | disc white 13.4 12 1 | disc gold 18.8 10.2 1.1",
+            ["paw"] = "poly wood 2.4 12 12.2 16.6 16 15.8 19.4 12 18.4 8.2 19.4 7.4 16 | disc wood 5 11.6 2.3 | disc wood 9.4 6.6 2.5 | disc wood 14.6 6.6 2.5 | disc wood 19 11.6 2.3",
             ["feel"] = "poly dark 1.6 7.4 3.4 16.6 3.4 16.6 20.6 7.4 20.6 | poly glass .4 9 5.8 15 5.8 15 17 9 17 | disc white 12 19 .9 | line ink 1.9 4.2 8.4 3 10.2 4.2 12 3 13.8 4.2 15.6 | line ink 1.9 19.8 8.4 21 10.2 19.8 12 21 13.8 19.8 15.6",
             ["news"] = "poly gold 1.2 12.0 3.2 14.5 9.1 20.9 9.7 16.1 13.9 17.5 20.2 12.0 16.9 6.5 20.2 7.9 13.9 3.1 9.7 9.5 9.1 | disc light 9.8 11 1.2",
             ["shutter"] = "disc dark 12 12 10.4 | disc white 12 12 9.4 | disc teal 12 12 7.6 | disc glass 12 12 6 | disc white 9.8 9.6 1.7",

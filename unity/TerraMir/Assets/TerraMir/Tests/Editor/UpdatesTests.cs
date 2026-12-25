@@ -13,7 +13,7 @@ namespace TerraMir.Tests
         public void OnlyWhatIsNewToThePlayer()
         {
             Assert.AreEqual(844, Updates.Number("U844")); Assert.AreEqual(0, Updates.Number("")); Assert.AreEqual(0, Updates.Number(null)); Assert.AreEqual(1012, Updates.Number("U1012"));
-            CollectionAssert.AreEqual(new[] { 844, 843, 842 }, Updates.After(841, true).Select(r => r.Since)); CollectionAssert.AreEqual(new[] { 843, 842 }, Updates.After(841, false).Select(r => r.Since), "a computer has nothing that pushes");
+            CollectionAssert.AreEqual(new[] { 844, 843, 842 }, Updates.After(841, true).Where(r => r.Since < 845).Select(r => r.Since)); CollectionAssert.AreEqual(new[] { 843, 842 }, Updates.After(841, false).Where(r => r.Since < 845).Select(r => r.Since), "a computer has nothing that pushes");
             Assert.AreEqual(0, Updates.After(Updates.Rows[0].Since, true).Count); Assert.AreEqual(Updates.Rows.Length, Updates.After(0, true).Count);
             var first = Updates.After(0, true, Updates.MOST); Assert.AreEqual(Updates.MOST, first.Count); Assert.AreEqual(Updates.Rows[0].Name, first[0].Name);
         }

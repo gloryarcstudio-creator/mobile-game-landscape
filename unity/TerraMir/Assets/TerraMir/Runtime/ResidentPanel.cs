@@ -24,6 +24,9 @@ namespace TerraMir
             if (hit == SHUT) { View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); } else if (hit >= 0) { rcardNext = 0; Do(c.Acts[hit], f, k, h); }
         }
 
+        // the face of a resident by name, null where there is none (step U845)
+        Texture FaceOf(string name) { if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); for (int k = 0; folkView != null && k < View.Folk.People.Count; k++) if (Folk.Name(k) == name) return folkView.Face(k); return null; }
+
         // a card with a picture on the left (or a mark where there is none; null: no place for one), a name, two texts and faceActs for buttons: which one was pressed, −1: none
         const int SHUT = -2; readonly List<(string text, bool first)> faceActs = new List<(string, bool)>();
         int FaceCard(float u, float left, float right, float gap, ref float above, Texture tex, string mark, string name, string line, string note)

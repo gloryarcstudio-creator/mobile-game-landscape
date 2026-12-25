@@ -39,11 +39,11 @@ namespace TerraMir
         float jHigh = 1;   // the height of the list as it was drawn last
 
         // one card as high as its words need: true when its button is pressed
-        bool Card(ref float y, float wide, float view, float u, string pic, string text, string sub, float part, string act, bool tick, float least = 50)
+        bool Card(ref float y, float wide, float view, float u, string pic, string text, string sub, float part, string act, bool tick, float least = 50, Texture face = null)      // face: a picture instead of pic
         {
             float x = 60 * u, tw = wide - x - (act != "" ? 124 : tick ? 60 : 14) * u, th = rowText.CalcHeight(new GUIContent(text), tw), sh = sub != "" ? rowSub.CalcHeight(new GUIContent(sub), tw) + 2 * u : 0, high = Mathf.Max(least * u, th + sh + (part >= 0 ? 26 : 14) * u);
             var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
-            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
+            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (face != null) GUI.DrawTexture(at, face); else if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
             float ty = r.y + (part >= 0 ? 7 * u : (high - th - sh) / 2); GUI.Label(new Rect(x, ty, tw, th), text, rowText); if (sub != "") GUI.Label(new Rect(x, ty + th, tw, sh), sub, rowSub); GUI.color = was;
             if (part >= 0) Bar(new Rect(x, r.yMax - 14 * u, tw, 7 * u), part); if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, high), "✓", AimTick(u));
             return act != "" && Act(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act);
@@ -57,7 +57,7 @@ namespace TerraMir
             var wish = View.Wishes.Now;
             if (wish != null)   // step U644
             {
-                float from = y; if (Card(ref y, wide, view, u, wish.dk != "" ? wish.dk : "mailbox", wish.t, "Просьба жителей · подарок: " + Journal.GiftText(wish.gr, wish.gn), -1, "Показать", false, 92)) { ShowWish(); return; }
+                float from = y; if (Card(ref y, wide, view, u, wish.dk != "" ? wish.dk : "mailbox", wish.t, "Просьба жителей · подарок: " + Journal.GiftText(wish.gr, wish.gn), -1, "Показать", false, 92, FaceOf(wish.who))) { ShowWish(); return; }
                 if (GUI.Button(new Rect(wide - 108 * u, from + 49 * u, 102 * u, 36 * u), "Не сейчас", btn)) { journalOpen = false; View.Wishes.Skip(); return; }
             }
             foreach (int k in jr.GoalOrder()) { bool ok = jr.GoalDone(k); string why = ok ? "" : jr.Why(k); if (Card(ref y, wide, view, u, Journal.GOAL_PIC[k], jr.Goals[k].T, why, -1, ok || why != "" ? "" : "Показать", ok)) { ShowGoal(k); return; } }

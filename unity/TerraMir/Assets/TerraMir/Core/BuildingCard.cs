@@ -16,9 +16,11 @@ namespace TerraMir.Core
         public double Part = -1;                       // how far or how full, 0..1; below 0 there is no bar
         public int Workers, Places, Free;              // Places 0: nobody works here
         public readonly List<Act> Acts = new List<Act>();
+        public readonly List<int> Who = new List<int>();                    // step U845: the residents who live or work here, by their place among all of them; the panel shows their faces
+        public readonly List<Kids.Kid> Children = new List<Kids.Kid>();
 
         // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
-        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false)
+        public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null)      // kids: all the children of the valley
         {
             var c = new BuildingCard { Name = Construction.DisplayName(b) }; if (!Construction.Kinds.TryGetValue(b.T, out var d)) return c; long now = town.NowSeconds(); var st = town.Stock;
             if (b.Ruin) { c.Line = "Руины"; if (d.Restore != null) { c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); } return c; }
@@ -41,8 +43,9 @@ namespace TerraMir.Core
             var up = b.T == "market" ? null : Construction.UpCost(b);
             if (b.T == "house")
             {
-                town.Settle(); var who = town.HomePeople(b); int all = 2 * b.Lvl, left = Math.Max(0, all - who.Count); c.Line = who.Count > 0 ? "Живут: " + string.Join(", ", who) : "Пока никто не живёт";
-                c.Note = left == 0 ? "Все места заняты: " + all : "Свободных мест: " + left + " из " + all + ". Новосёл стоит " + town.FolkPrice() + " еды";
+                town.Settle(); c.Who.AddRange(town.HomeFolk(b)); if (kids != null) foreach (var h in kids) if (h.B == b && h.Ok) c.Children.Add(h); int all = 2 * b.Lvl, left = Math.Max(0, all - c.Who.Count);
+                c.Line = c.Who.Count == 0 ? "Пока никто не живёт" : left == 0 ? "Все места заняты: " + all : "Занято мест: " + c.Who.Count + " из " + all;
+                c.Note = left == 0 ? "" : "Новосёл стоит " + town.FolkPrice() + " еды";
             }
             else if (b.T == "hall")
             {
@@ -67,7 +70,7 @@ namespace TerraMir.Core
 
         static void Workplace(BuildingCard c, Building b, Construction town)
         {
-            c.Places = Construction.MaxW(b); c.Workers = town.Folk != null ? town.Folk.WorkersOf(b) : 0; c.Free = town.Folk != null ? town.Folk.FreeFolk() : 0; string res = Supplies.From(b.T); if (res == "") return;
+            c.Places = Construction.MaxW(b); c.Workers = town.Folk != null ? town.Folk.WorkersOf(b) : 0; if (town.Folk != null) for (int k = 0; k < town.Folk.People.Count; k++) if (town.Folk.People[k].Role == b) c.Who.Add(k); c.Free = town.Folk != null ? town.Folk.FreeFolk() : 0; string res = Supplies.From(b.T); if (res == "") return;
             bool goods = res == "furn" || res == "cloth"; int have = town.Stock.Get(res), cap = goods ? town.GoodsCap() : town.StoreCap(); bool full = have >= cap, rest = res == "planks" && have >= Supplies.PLANKS_REST;
             c.Line = Supplies.NameOf(res) + ": " + have + (have > cap ? ", места на " : " из ") + cap + (town.OutputBoosted && Array.IndexOf(Construction.BoostedWork, b.T) >= 0 ? " · добыча двойная" : ""); c.Part = Math.Min(1, have / (double)Math.Max(1, cap));
             c.Note = cap <= 0 ? "Нужен хотя бы один готовый дом" : full ? "Запас полон, работники отдыхают" : rest ? "Досок достаточно, работники отдыхают" : c.Workers == 0 ? c.Free > 0 ? "Никто не работает: нажмите «+»" : "Никто не работает: нет свободных жителей, нужен ещё дом"

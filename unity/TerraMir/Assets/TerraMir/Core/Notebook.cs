@@ -23,6 +23,9 @@ namespace TerraMir.Core
         public const string OPEN = "obsOpen", TEN = "obs10", ALL = "obsAll", KUPALA = "Иван Купала";
 
         public readonly string[] Groups;
+        // step U845: the sign of each section (Core/Glyphs), for what has no photograph yet: the last ones are the flags of the lands on the chart
+        static readonly string[] SIGNS = { "paw", "people", "moon", "boat", "land5", "land6", "land7", "land8" };
+        public static string Sign(int group) => SIGNS[Math.Max(0, Math.Min(SIGNS.Length - 1, group))];
         public readonly Sight[] List;
         public readonly int[] When;                            // obsSeen: seconds in the valley when each was noted, −1: not yet
         public int Count { get; private set; }

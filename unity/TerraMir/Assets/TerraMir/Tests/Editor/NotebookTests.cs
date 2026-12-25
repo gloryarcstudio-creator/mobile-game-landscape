@@ -26,6 +26,12 @@ namespace TerraMir.Tests
             }
         };
 
+        [Test]
+        public void EverySectionHasItsSign()      // step U845
+        {
+            var seen = new HashSet<string>(); int n = List().groups.Length; for (int g = 0; g < n; g++) { Assert.IsTrue(seen.Add(Notebook.Sign(g))); CollectionAssert.Contains(Glyphs.Names, Notebook.Sign(g)); } Assert.AreEqual(Notebook.Sign(n - 1), Notebook.Sign(n), "a section too many takes the last one");
+        }
+
         // the camera at 10, 5, 10; the screen shows x and y as they are, ten to a half
         static Notebook Book(SightSet set, out SceneRig rig, List<string> said)
         {
