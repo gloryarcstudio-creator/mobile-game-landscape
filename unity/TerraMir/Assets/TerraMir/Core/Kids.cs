@@ -1344,6 +1344,9 @@ namespace TerraMir.Core
             hop = Math.Abs(Math.Sin(t * 12 + h.Ph)) * .05;
         }
 
+        // its house has gone to another place, and the child with it (step U847)
+        public void Moved(Building was, Building now) { foreach (var h in List) if (h.B == was) { h.B = now; h.Ok = false; } }
+
         // homeOut(list, cap, kids): a child keeps its house while the house stands and has room; the others take one with room
         void HomeOut(List<Building> list, Func<Building, int> cap)
         {

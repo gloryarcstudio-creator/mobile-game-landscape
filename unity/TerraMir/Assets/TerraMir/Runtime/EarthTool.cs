@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U846";
+        public const string Cycle = "U847";
 
         public LandView View;
         public CameraRig Rig;
@@ -55,7 +55,7 @@ namespace TerraMir
 
         SiteView sites; DecorView decorView;
         Building demolishB;               // op = {type:'demolish', k, back}: the building asked about in the «Убрать» mode
-        string placeKind; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
+        string placeKind; Building placeMove; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
         Building selB;                    // the building whose panel is open
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
@@ -618,7 +618,7 @@ namespace TerraMir
 
         void CancelPlace()
         {
-            placeKind = null;
+            placeKind = null; placeMove = null;
             if (sites != null) sites.GhostKind = null;
         }
 
@@ -870,7 +870,7 @@ namespace TerraMir
             var land = View.Land;
             placeI = Mathf.Clamp((int)System.Math.Round(x - 1, System.MidpointRounding.AwayFromZero), 1, land.W - 3);
             placeJ = Mathf.Clamp((int)System.Math.Round(z - 1, System.MidpointRounding.AwayFromZero), 1, land.H - 3);
-            placeWhy = View.Sites.PlaceCheck(placeI, placeJ, placeKind);
+            placeWhy = placeMove != null ? View.Sites.MoveCheck(placeMove, placeI, placeJ) : View.Sites.PlaceCheck(placeI, placeJ, placeKind);
             if (sites != null) { sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0; }
         }
 
@@ -884,6 +884,7 @@ namespace TerraMir
         void ConfirmPlace()
         {
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
+            if (placeMove != null) { MoveThere(); return; }      // step U847
             if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
         }
 
@@ -1583,7 +1584,8 @@ namespace TerraMir
                 }
                 above = by - gap;
             }
-            if (Placing && sites != null)
+            if (Placing && placeMove != null && sites != null) DrawMoving(u, left, right, gap, ref above);      // step U847
+            else if (Placing && sites != null)
             {
                 var d = Construction.Kinds[placeKind];
                 string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
@@ -1701,7 +1703,8 @@ namespace TerraMir
         void Finish()
         {
             Out();
-            if (sites != null) sites.Chosen = View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
+            if (sites != null) sites.Room(Placing ? placeKind : null, placeMove, Rig);      // step U847
+            if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }
 

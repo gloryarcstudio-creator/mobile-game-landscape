@@ -16,7 +16,7 @@ using UnityEngine.Rendering;
 
 namespace TerraMir
 {
-    public sealed class SiteView : MonoBehaviour
+    public sealed partial class SiteView : MonoBehaviour
     {
         public LandView View;
         readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
@@ -369,7 +369,7 @@ namespace TerraMir
                 Draws.One(meshes["bld_office"], Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
-            if (Chosen != null) Mark(Chosen);
+            DrawRoom(); if (Chosen != null) Mark(Chosen);
             if (GhostKind != null && meshes.TryGetValue(MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
                 int i = GhostI, j = GhostJ;

@@ -49,8 +49,14 @@ static class Play
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
         if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
+        // moves=N: every N seconds of the game some building goes to another place near it (step U847)
+        int every = (int)(Num(Opt(a, "moves", "0")) / dt), moved = 0; var dice = new System.Random(7);
         for (int k = 0; k < n; k++)
         {
+            if (every > 0 && k % every == every - 1)
+            {
+                var may = view.Sites.List.FindAll(b => Construction.MoveRefusal(b) == ""); if (may.Count > 0) { var b = may[dice.Next(may.Count)]; for (int q = 0; q < 200; q++) { int i = b.I + dice.Next(-9, 10), j = b.J + dice.Next(-9, 10); if (view.Land.Inb(i, j) && view.Land.Inb(i + 1, j + 1) && view.Sites.MoveCheck(b, i, j) == "") { if (view.Sites.Move(b, i, j) != null) moved++; break; } } }
+            }
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
@@ -133,6 +139,7 @@ static class Play
         if (Opt(a, "deep", "") is var dq && dq != "") { var q = dq.Split(',').Select(int.Parse).ToArray(); for (double z = q[1] + .25; z < q[3] + 1; z += .5) Console.WriteLine($"{z,6:0.0} " + string.Join("", Enumerable.Range(0, (q[2] - q[0] + 1) * 2).Select(k => $"{(LandShape.WATER - view.Land.SampleY(q[0] + .25 + k * .5, z)) * 100,5:0}"))); }
         foreach (var nm in Opt(a, "state", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var pr = typeof(LandView).GetProperty(nm); var ob = pr?.GetValue(view); if (ob == null) { Console.WriteLine(nm + ": none"); continue; } Console.WriteLine(nm + ": " + string.Join(" ", ob.GetType().GetFields(ALL).Where(f => f.FieldType == typeof(bool) || f.FieldType == typeof(int) || f.FieldType == typeof(double) || f.FieldType == typeof(string) || f.FieldType == typeof(int[])).Where(f => !f.IsLiteral && !f.IsStatic).Select(f => f.Name + "=" + (f.GetValue(ob) is double dv ? dv.ToString("0.##") : f.GetValue(ob) is int[] ia ? string.Join(";", ia) : f.GetValue(ob)))) + string.Concat(ob.GetType().GetFields(ALL).Where(f => f.FieldType.IsClass && f.GetValue(ob) is object at && at.GetType().GetField("X", ALL)?.GetValue(at) is double && at.GetType().GetField("Z", ALL)?.GetValue(at) is double).Select(f => { var at = f.GetValue(ob); return $" {f.Name}@{at.GetType().GetField("X", ALL).GetValue(at):0.0},{at.GetType().GetField("Z", ALL).GetValue(at):0.0}"; }))); }
         if (UnityEngine.Object.FindFirstObjectByType<SoundView>() is SoundView heard && typeof(SoundView).GetField("bustle", ALL).GetValue(heard) is TerraMir.Core.Bustle near) Console.WriteLine($"heard of the work near the view: {near.Strokes} strokes, {near.Saws} of a saw, {near.Crackles} crackles, {near.Ripples} of the brook");
+        if (every > 0) Console.WriteLine("moved: " + moved);
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
     }
     // tidings=1: of every message whether the game knew what it is about, found it, and how far that is from the middle of the picture

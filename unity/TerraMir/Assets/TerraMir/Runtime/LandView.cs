@@ -1413,6 +1413,7 @@ namespace TerraMir
             Picked = null; PickedKid = null; Touch = null; PickedCell = -1;
             Wishes = new Wishes(Land, Lands, Sites, Folk) { Kids = Kids, Decor = Decor, Eve = () => EveningView.Eve, Opens = () => Folk.Journal.Settled, AllDone = () => Folk.Journal.GoalIdx() >= Folk.Journal.Goals.Length };   // step U644
             Folk.Journal.Wishes = Wishes;
+            Sites.Moved = (was, now) => { Kids.Moved(was, now); Wishes.Moved(was, now); };      // step U847
             Openings = Land.ArtRevision >= 455 ? new Openings(Sites) { Say = m => Folk.Journal.Note(m, Openings.SHOWN, Openings.DELAY, true) } : null;   // step U839
             var sights = Resources.Load<TextAsset>("TerraMir/sights");
             if (sights == null) Debug.LogError("TerraMir: Resources/TerraMir/sights.json is missing");

@@ -175,6 +175,9 @@ namespace TerraMir.Core
             Toast?.Invoke("Просьба выполнена. " + w.who + " благодарит и дарит: " + Journal.GiftText(w.gr, w.gn), 4.8f);
         }
 
+        // a building has gone to another place: what is asked for beside it is asked for there (step U847)
+        public void Moved(Building was, Building now) { if (Now != null && Now.bt != "" && Now.bt == was.T && Now.i == was.I && Now.j == was.J) { Now.i = now.I; Now.j = now.J; } }
+
         public void Skip() { if (Now == null) return; Now = null; Till = 60; Toast?.Invoke(LATER, 3.6f); }
 
         public void Update(double dt) { if ((clock += dt) < 1) return; clock = 0; Second(); }

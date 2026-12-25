@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -37,7 +37,7 @@ namespace TerraMir.Core
                 int next = town.Campaign.NextIn(b, now); c.Note = n >= 3 ? "Касса полна, доход стоит" : "В кассе праздников: " + n + " из 3" + (next > 0 ? ", следующий через " + next + " мин" : "");
                 if (coins > 0) { c.Add(Do.Collect, "Забрать +" + coins, true, true); c.Said("Забрать", "coin", "+" + coins, false); }
                 if (b.Lvl == 1) { c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade); c.Said("Двойной доход", "coin", IslandCampaign.FestivalUpgrade.ToString(), st.Coins < IslandCampaign.FestivalUpgrade); }
-                c.Add(Do.Leisure, "Весь досуг", true); return c;
+                c.Add(Do.Leisure, "Весь досуг", true); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); return c;
             }
             string info = town.Info(b); int dot = info.IndexOf(". ", StringComparison.Ordinal); c.Line = dot > 0 ? info.Substring(0, dot) : info; c.Note = dot > 0 ? info.Substring(dot + 2) : "";
             var up = b.T == "market" ? null : Construction.UpCost(b);
@@ -65,7 +65,7 @@ namespace TerraMir.Core
             {
                 if (ship) c.Add(Do.Ship, "Торговый корабль", true, true); if (bay == "home") c.Add(Do.Fishers, "Плыть к рыбакам", true, !ship); else if (bay == "visit") c.Add(Do.Fishers, "Починить настил", true, !ship);
             }
-            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (c.Line == "") c.Line = d.Desc; return c;
+            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (c.Line == "") c.Line = d.Desc; return c;      // step U847
         }
 
         static void Workplace(BuildingCard c, Building b, Construction town)

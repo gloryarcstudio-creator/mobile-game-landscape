@@ -42,7 +42,7 @@ namespace TerraMir
             if (decorOpen) { decorOpen = false; return true; }
             if (demolishB != null) { demolishB = null; return true; }
             if (Works.Op != null) { fingerDown = false; Works.Rollback(); Works.Cancel(); return true; }
-            if (Placing) { CancelPlace(); return true; }
+            if (Placing) { if (placeMove != null) StopMoving(); else CancelPlace(); return true; }
             if (brOp != null) { CancelBridge(); return true; }
             if (stOp != null) { CancelStair(); return true; }
             if (pathMode) { SetPath(false); return true; }

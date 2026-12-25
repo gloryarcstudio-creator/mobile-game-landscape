@@ -726,6 +726,19 @@ namespace TerraMir.Core
             if (kind == "shipyard" || kind == "boats") b.Rot = YardRot(i, j);   // addBuildingMesh: b.rot = yardRot(b.i, b.j); the boat station too (step U98)
             if (Stilt(b)) b.Rot = StiltRot(i, j, Reach());   // and stiltShore117(b).angle for a stilt house (step U101)
             List.Add(b);
+            ClearFor(kind, i, j);
+            byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
+            Founded(kind, i, j);
+            foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
+            Version++;
+            bool free = Folk != null && Folk.FreeFolk() > 0;
+            Toast?.Invoke(b.LocalCrew ? "Местные мастера взялись за стройку" : free ? "Стройка начата: жители уже идут" : "Стройка начата, но свободных жителей нет", false);
+            Folk?.Wake();
+            return b;
+        }
+
+        void ClearFor(string kind, int i, int j)
+        {
             if (Big(kind))
             {
                 // a big place is cleared of its trees, bushes and boulders, the trees' wood going to the store
@@ -748,7 +761,10 @@ namespace TerraMir.Core
                     if (wd > 0) Toast?.Invoke("Площадку под стройку расчистили: дерево +" + wd, false);
                 }
             }
-            byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
+        }
+
+        void Founded(string kind, int i, int j, bool dug = true)      // dug: a new foundation, where the builders may find something
+        {
             // a buried cache under the foundation, and now and then a piece of the second collection (step U29)
             string cache = "";
             foreach (int c in Cells(kind, i, j)) { string got = Works.OpenCache(c); if (got.Length > 0) cache = got; }
@@ -756,15 +772,9 @@ namespace TerraMir.Core
             if (jr != null)
             {
                 if (cache.Length > 0) jr.Note("Строители нашли под фундаментом старый тайник: " + cache, 4.4, 1.1, false);
-                int fi = jr.RollFind(1, .18, 7);
+                int fi = dug ? jr.RollFind(1, .18, 7) : -1;
                 if (fi >= 0) jr.GainFind(1, fi, "Строители нашли в земле", cache.Length > 0 ? 5.8 : 1.4);
             }
-            foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
-            Version++;
-            bool free = Folk != null && Folk.FreeFolk() > 0;
-            Toast?.Invoke(b.LocalCrew ? "Местные мастера взялись за стройку" : free ? "Стройка начата: жители уже идут" : "Стройка начата, но свободных жителей нет", false);
-            Folk?.Wake();
-            return b;
         }
 
         // the building part of the residents' work step; true at 100 %, then the builder lets go and calls Finish
@@ -1006,6 +1016,55 @@ namespace TerraMir.Core
             IndexBuildings();
             Toast?.Invoke("Здание разобрано" + (till > 0 ? " · выручка +" + till + " " + IslandCampaign.CoinWord(till) : "") + (seals > 0 ? " · марок +" + seals : ""), false);
             return true;
+        }
+
+        // ---------- a building goes to another place (step U847) ----------
+
+        public Action<Building, Building> Moved;             // the one that stood there, the one that stands now
+        // the hall, the old places and what belongs to the water's edge stay; "" when the building may go
+        public static string MoveRefusal(Building b) =>
+            b.T == "hall" ? "Дом управления остаётся на своём месте" : Kinds.TryGetValue(b.T, out var d) && d.Restore != null ? "Старые места остаются там, где стоят"
+            : b.T == "pier" || b.T == "shipyard" || b.T == "boats" ? "Постройки у воды остаются у своего берега" : !b.Done || b.Ruin ? "Сначала закончите стройку" : "";
+
+        // what is chosen in the menu for such a building: a house has a design of its style and level
+        public static string KindOf(Building b)
+        {
+            if (b.T != "house") return b.T; string kind = "house"; foreach (var p in Designs) if (p.Value.Style == (b.Style ?? "cottage") && p.Value.Level <= b.Lvl) kind = p.Key; return kind;
+        }
+
+        // whether it fits there: its own place counts as free
+        public string MoveCheck(Building b, int i, int j) =>
+            !List.Contains(b) ? "Этого здания уже нет" : i == b.I && j == b.J ? "Здание уже стоит здесь" : Without(b, () => PlaceCheck(i, j, KindOf(b)));
+        // the same for a building of any kind; gone: the one that is being moved or null; reach: ReachWithout(gone)
+        public bool Fits(string kind, Building gone, int i, int j, byte[] reach) => !(gone != null && i == gone.I && j == gone.J) && Without(gone, () => PlaceCheck(i, j, kind, reach)) == "";
+        public byte[] ReachWithout(Building gone) => Without(gone, Reach);
+
+        T Without<T>(Building b, Func<T> ask)
+        {
+            int k = b == null ? -1 : List.IndexOf(b); if (k < 0) return ask(); var own = Cells(b.T, b.I, b.J); List.RemoveAt(k); foreach (int c in own) Land.Bld[c] = 0;
+            try { return ask(); } finally { List.Insert(k, b); foreach (int c in own) Land.Bld[c] = (byte)Math.Min(254, k + 1); }
+        }
+
+        // the nearest place where it could go, not across its own; false when there is none within 30 cells
+        public bool SuggestMove(Building b, out int si, out int sj)
+        {
+            int apart = Big(b.T) ? 4 : 2; string kind = KindOf(b); var reach = ReachWithout(b); si = sj = -1; double best = 1e9;
+            for (int r = apart; r <= 30 && r < best; r++) for (int j = b.J - r; j <= b.J + r; j++) for (int i = b.I - r; i <= b.I + r; i += Math.Abs(j - b.J) == r ? 1 : 2 * r)
+            {
+                double d = Math.Sqrt((double)(i - b.I) * (i - b.I) + (double)(j - b.J) * (j - b.J)); if (d >= best || !Land.Inb(i, j) || !Land.Inb(i + 1, j + 1) || !Fits(kind, b, i, j, reach)) continue; best = d; si = i; sj = j;
+            }
+            return si >= 0;
+        }
+
+        // it stands there at once, with its level, its till, those who live and those who work in it. For everything else in the valley it is as if one building had gone and another had come
+        public Building Move(Building b, int i, int j)
+        {
+            string why = MoveRefusal(b); if (why == "") why = MoveCheck(b, i, j); if (why != "") { Toast?.Invoke(why, true); return null; }
+            var crew = new List<Folk.Person>(); if (Folk != null) foreach (var f in Folk.People) if (f.Role == b) crew.Add(f); string from = b.I + "," + b.J, to = i + "," + j, kind = KindOf(b); int k = List.IndexOf(b); Folk?.Forget(b);
+            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = true, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Pop = .55 }; List.RemoveAt(k); IndexBuildings(); if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
+            List.Insert(k, n); ClearFor(kind, i, j); Founded(kind, i, j, false); IndexBuildings(); foreach (int c in Cells(kind, i, j)) Land.Path[c] = 0;
+            if (Folk != null) { foreach (var f in crew) Folk.Employ(f, n, Math.Max(crew.Count, MaxW(n))); foreach (int f in new List<int>(Folk.Homes.Keys)) if (Folk.Homes[f] == from) Folk.Homes[f] = to; Folk.Wake(); }
+            Moved?.Invoke(b, n); Toast?.Invoke(DisplayName(n) + ": теперь на новом месте", false); return n;
         }
 
         // ---------- residents and comfort (step U13) ----------
