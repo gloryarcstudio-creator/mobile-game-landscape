@@ -85,8 +85,8 @@ namespace TerraMir.Core
         {
             int k = land.Obj[c];
             if (Shore(k)) return WaterRot(c);
-            if (k == 57) return .45;
-            return QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+            if (k == 57) return .45 + (land.Turned[c] > 0 ? (land.Turned[c] - 1) * Math.PI / 2 : 0);
+            return land.DecorTurn(c) * Math.PI / 2;
         }
 
         // decorLack(k): a rare one waits for the ship; the others need their wood, planks and stone
@@ -157,7 +157,18 @@ namespace TerraMir.Core
         }
 
         // dragShow's turn: the shore ones face the water, the rest a quarter turn by the cell's hash
-        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+        public double HoverRot(int c) => Shore(LiftedT) ? WaterRot(c) : (Lifted >= 0 && land.Turned[Lifted] > 0 ? land.Turned[Lifted] - 1 : QuarterTurns(c % land.W, c / land.W)) * Math.PI / 2;
+
+        // Step U862: a decoration stands turned as its cell has it, by chance; here the player turns it, a quarter at a time. It stays so when it is moved, and the next one put down after «Поставить ещё»
+        // stands the same way. What lies on the shore looks at the water, a fence goes to its neighbours.
+        public static bool CanTurn(int t) => t >= 10 && t != FENCE && !Shore(t);
+        const int FENCE = 14;
+        public byte Way; public string WayOf = "";         // the next one of that kind put down stands so; 0: as the cell has it
+        public bool Turn(int c)
+        {
+            if (c < 0 || c >= land.N || !CanTurn(land.Obj[c]) || lands.Hidden(c)) return false; Unseat?.Invoke(c);
+            int now = land.Obj[c] == 57 ? Math.Max(0, land.Turned[c] - 1) : (int)land.DecorTurn(c); land.Turned[c] = (byte)((now + 1) % 4 + 1); land.ObjVersion++; return true;
+        }
 
         // dragEnd(commit): on a new cell it may stand on, the decoration moves there; otherwise it goes back
         public bool Drop(bool commit)
@@ -168,7 +179,7 @@ namespace TerraMir.Core
             land.ObjVersion++;
             if (!commit || to == from || to < 0) return false;
             if (why.Length > 0) { Toast?.Invoke(why + MOVE_BACK, true); return false; }
-            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT;
+            land.Obj[from] = 0; land.Obj[to] = (byte)LiftedT; land.Turned[to] = land.Turned[from]; land.Turned[from] = 0;
             return true;
         }
 
@@ -180,7 +191,7 @@ namespace TerraMir.Core
             var d = Kinds[key];
             if (d.rare) { int n = Rare(key) - 1; if (n <= 0) RareN.Remove(key); else RareN[key] = n; }   // decorPay: one less in the store
             else { Stock.Wood -= d.wood; Stock.Planks -= d.planks; Stock.Stone -= d.stone; }
-            land.Obj[c] = (byte)d.t; land.ObjVersion++;
+            land.Obj[c] = (byte)d.t; land.Turned[c] = CanTurn(d.t) && WayOf == key ? Way : (byte)0; land.ObjVersion++;
             return true;
         }
 
@@ -190,7 +201,7 @@ namespace TerraMir.Core
             int k = land.Obj[c];
             if (k < 10 || !ByT.TryGetValue(k, out var d)) return false;
             Unseat?.Invoke(c);
-            land.Obj[c] = 0; land.ObjVersion++;
+            land.Obj[c] = 0; land.Turned[c] = 0; land.ObjVersion++;
             Stock.Wood += d.wood; Stock.Stone += d.stone; if (land.ArtRevision >= 455) Stock.Planks += d.planks;   // step U722: the page forgets the planks
             if (d.rare) RareN[d.k] = Rare(d.k) + 1;   // a rare one goes back to the store
             Toast?.Invoke(d.rare ? RARE_BACK : "Убрано, ресурсы вернулись", false);

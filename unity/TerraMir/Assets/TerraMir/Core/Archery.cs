@@ -67,7 +67,7 @@ namespace TerraMir.Core
         public void ArcFolk(Folk.Person f, double dt, double t)
         {
             int c = f.RestC; var S = Get(c); S.On = true; S.Hand = f; f.AT += dt;
-            double r = Decor.QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+            double r = land.DecorTurn(c) * Math.PI / 2;
             double v = f.AT % ARC_CYC, bob = Math.Abs(Math.Sin(t * 10 + f.Ph)) * .02; int cyc = (int)Math.Floor(f.AT / ARC_CYC);
             f.SitY = 0; f.RotX = 0; f.Ad = 0; f.AN = false; f.Aw = false;
             if (f.Ac != cyc) { f.Ac = cyc; f.AP = 0; }

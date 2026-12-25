@@ -42,6 +42,8 @@ namespace TerraMir.Core
         public readonly byte[] Path;     // 1 on a laid path or shore deck (pathM); empty in a new game
         public readonly byte[] Lane;     // step U857: what a laid path is of (Core/Lanes), 0: flagstones; only where Path is not 0
         public int LaneVersion;          // goes up when that changes
+        public readonly byte[] Turned;   // step U862: how the player has turned the decoration of a cell, 1 to 4 quarter turns; 0: as the cell has it (Decor.QuarterTurns), and wherever there is none
+        public double DecorTurn(int c) => Turned[c] > 0 && Obj[c] >= 10 ? Turned[c] - 1 : Decor.QuarterTurns(c % W, c / W);
         public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
@@ -62,7 +64,7 @@ namespace TerraMir.Core
         public LandShape(int w, int h)
         {
             W = w; H = h; N = w * h; Protected = new byte[N];
-            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Lane = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
+            Heights = new int[N]; CurY = new float[N]; TgtY = new float[N]; Rock = new byte[N]; Region = new byte[N]; Path = new byte[N]; Lane = new byte[N]; Turned = new byte[N]; Secret = new byte[N]; Obj = new byte[N]; Bld = new byte[N];
             BridgeAt = new byte[N]; BridgeEnd = new byte[N]; BridgeLvl = new double[N];
             StairCell = new byte[N];
         }

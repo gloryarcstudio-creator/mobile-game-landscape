@@ -1128,8 +1128,8 @@ namespace TerraMir.Core
         }
         // decRot(c) for the places residents use, as Decor.Rot: the shore ones face the water, the easel stands at .45, the
         // rest a quarter turn by the cell's hash
-        public double DecRot(int c) => land.Obj[c] == T_EASEL ? .45 : Decor.Shore(land.Obj[c]) && ShoreRot != null ? ShoreRot(c)
-                                     : Decor.QuarterTurns(c % land.W, c / land.W) * Math.PI / 2;
+        public double DecRot(int c) => land.Obj[c] == T_EASEL ? .45 + (land.Turned[c] > 0 ? (land.Turned[c] - 1) * Math.PI / 2 : 0) : Decor.Shore(land.Obj[c]) && ShoreRot != null ? ShoreRot(c)
+                                     : land.DecorTurn(c) * Math.PI / 2;
         double EveNow() => Eve != null ? Eve() : 0;
 
         // hamOk(), gorOk(), arcOk(): not in the evening nor in the rain (k > .3); pupOk(): not late in the evening nor in
@@ -1550,7 +1550,7 @@ namespace TerraMir.Core
         public void RockFolk(Person f)
         {
             int c = f.RestC, i = c % land.W, j = c / land.W;
-            double r = Decor.QuarterTurns(i, j) * Math.PI / 2, a = RockA.TryGetValue(c, out double v) ? v : 0, zz = .25 * Math.Sin(a) - .03 * Math.Cos(a);
+            double r = land.DecorTurn(c) * Math.PI / 2, a = RockA.TryGetValue(c, out double v) ? v : 0, zz = .25 * Math.Sin(a) - .03 * Math.Cos(a);
             f.X = i + .5 + Math.Sin(r) * zz; f.Z = j + .5 + Math.Cos(r) * zz; f.RotX = a; f.SitY = .23 + .35 * (1 - Math.Cos(a));
         }
 

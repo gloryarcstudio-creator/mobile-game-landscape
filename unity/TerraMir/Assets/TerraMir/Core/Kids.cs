@@ -1235,7 +1235,7 @@ namespace TerraMir.Core
                 hop = Math.Abs(Math.Sin(t * 5 + h.Ph)) * .14; return;
             }
             if (h.Pk == 89 && RopeSwings != null) { RopeSwings.Pose(h, t, out lift, out hop); return; }
-            double r = Decor.QuarterTurns(i, j) * Math.PI / 2, cs = Math.Cos(r), sn = Math.Sin(r);
+            double r = land.DecorTurn(land.Idx(i, j)) * Math.PI / 2, cs = Math.Cos(r), sn = Math.Sin(r);
             void P(double lx, double lz) { h.X = cx + lx * cs + lz * sn; h.Z = cz - lx * sn + lz * cs; }
             void F(double a) { h.Rot = a + r; }
             if (h.Pk == 88)

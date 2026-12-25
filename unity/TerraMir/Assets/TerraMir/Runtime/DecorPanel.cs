@@ -98,7 +98,7 @@ namespace TerraMir
         {
             SetEarth(false); clearMode = false; selB = null; if (!buildMode) SetBuild(true);
             CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false);
-            decorKind = key; decorOpen = false; SoundView.Now?.Sounds.Tap();
+            decorKind = key; View.Decor.WayOf = ""; decorOpen = false; SoundView.Now?.Sounds.Tap();
         }
     }
 }
