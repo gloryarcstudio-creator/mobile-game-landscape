@@ -24,6 +24,7 @@ namespace TerraMir
             quad.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) }; quad.triangles = new[] { 0, 2, 1, 2, 3, 1 }; quad.RecalculateBounds(); Draws.Flames = this;
         }
 
+        internal void Sweep() => Draws.Sweep(burns);
         public bool Takes(Mesh mesh) { if (mesh == null) return false; if (!burns.TryGetValue(mesh, out bool yes)) burns[mesh] = yes = mesh.name.Contains("flame"); return yes; }
 
         public void Add(Mesh mesh, in Matrix4x4 m)

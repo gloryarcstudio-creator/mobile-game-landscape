@@ -15,7 +15,6 @@ namespace TerraMir
         }
         public Texture Of(int set, int item) => pictures.Get(keys[set * 4 + item]);
         public void Update() { pictures.Update(); if (last != null) { Object.Destroy(last); last = null; } }
-        public void Again() => pictures.Again();
         public void Destroy() { pictures.Destroy(); if (last != null) Object.Destroy(last); if (plain != null) Object.Destroy(plain); }
 
         static Mesh Model(int set, int item) => HeadlandArt.Shape("find", QualitySettings.activeColorSpace == ColorSpace.Gamma, (p, n, c, t) => { Herds.Keepsake(set, item, p, n, c, t); return true; });

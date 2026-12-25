@@ -495,11 +495,29 @@ namespace TerraMir
         readonly List<Chunk> chunks = new List<Chunk>();
         int chunksX, chunksZ;
 
+        // step U864: what the pieces of the ground are written with; pieces of one size share it, for each has a copy of its own in its mesh
+        sealed class Net { public Vector3[] V, Nrm; public Color32[] Col; public Vector2[] Uv; public int[] All; }      // All: every triangle
+        readonly Dictionary<(int, int), Net> nets = new Dictionary<(int, int), Net>();
+        Net NetOf(int na, int nb)
+        {
+            if (nets.TryGetValue((na, nb), out var net)) return net;
+            var tris = new int[(na - 1) * (nb - 1) * 6]; int t = 0;
+            for (int b = 0; b < nb - 1; b++)
+                for (int a = 0; a < na - 1; a++)
+                {
+                    int v = b * na + a;
+                    // prototype order (v, v+NX, v+1), reversed because z is mirrored
+                    tris[t++] = v; tris[t++] = v + 1; tris[t++] = v + na;
+                    tris[t++] = v + 1; tris[t++] = v + na + 1; tris[t++] = v + na;
+                }
+            return nets[(na, nb)] = new Net { V = new Vector3[na * nb], Nrm = new Vector3[na * nb], Col = new Color32[na * nb], Uv = new Vector2[na * nb], All = tris };
+        }
+
         sealed class Chunk
         {
             public int I0, J0, I1, J1;          // cells (I1, J1 exclusive)
             public Mesh Mesh;
-            public Vector3[] V; public Vector3[] Nrm; public Color[] Col; public Vector2[] Uv; public int[] All;      // All: every triangle of the net
+            public Net Net;
         }
 
         public static Vector3 ToWorld(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
@@ -535,7 +553,7 @@ namespace TerraMir
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
             if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; }   // step U682: the beach is not a meadow
-            Surface = new LandSurface(Land);
+            Surface = new LandSurface(Land, false);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land);
             // A new game starts with wood 10, stone 0, food 6 (as in the prototype); stone for the earthworks comes
@@ -1535,24 +1553,12 @@ namespace TerraMir
         {
             var ch = new Chunk { I0 = i0, J0 = j0, I1 = Mathf.Min(Land.W, i0 + ChunkCells), J1 = Mathf.Min(Land.H, j0 + ChunkCells) };
             int S = LandSurface.S, na = (ch.I1 - ch.I0) * S + 1, nb = (ch.J1 - ch.J0) * S + 1;
-            ch.V = new Vector3[na * nb]; ch.Nrm = new Vector3[na * nb]; ch.Col = new Color[na * nb]; ch.Uv = new Vector2[na * nb];
-            var tris = new int[(na - 1) * (nb - 1) * 6];
-            int t = 0;
-            for (int b = 0; b < nb - 1; b++)
-                for (int a = 0; a < na - 1; a++)
-                {
-                    int v = b * na + a;
-                    // prototype order (v, v+NX, v+1), reversed because z is mirrored
-                    tris[t++] = v; tris[t++] = v + 1; tris[t++] = v + na;
-                    tris[t++] = v + 1; tris[t++] = v + na + 1; tris[t++] = v + na;
-                }
-            ch.All = tris;
+            ch.Net = NetOf(na, nb);
             ch.Mesh = new Mesh { name = $"Land {i0},{j0}" };
             ch.Mesh.indexFormat = IndexFormat.UInt16;
             ch.Mesh.MarkDynamic();
             Fill(ch);
-            ch.Mesh.vertices = ch.V; ch.Mesh.normals = ch.Nrm; ch.Mesh.colors = ch.Col; ch.Mesh.uv = ch.Uv;
-            ch.Mesh.triangles = tris;
+            ch.Mesh.triangles = ch.Net.All;
             ch.Mesh.RecalculateBounds();
             var go = new GameObject(ch.Mesh.name);
             go.transform.SetParent(transform, false);
@@ -1564,17 +1570,18 @@ namespace TerraMir
 
         void Fill(Chunk ch)
         {
-            int S = LandSurface.S, NX = Surface.NX, na = (ch.I1 - ch.I0) * S + 1, nb = (ch.J1 - ch.J0) * S + 1;
+            int S = LandSurface.S, NX = Surface.NX, na = (ch.I1 - ch.I0) * S + 1, nb = (ch.J1 - ch.J0) * S + 1; var net = ch.Net;
             for (int b = 0; b < nb; b++)
                 for (int a = 0; a < na; a++)
                 {
                     int v = b * na + a, g = (ch.J0 * S + b) * NX + ch.I0 * S + a;
-                    ch.V[v] = new Vector3(Surface.PosX[g], Surface.Hgt[g], -Surface.PosZ[g]);
-                    ch.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
+                    net.V[v] = new Vector3(Surface.PosX[g], Surface.Hgt[g], -Surface.PosZ[g]);
+                    net.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
                     // The textured land shader reads the vertex colour as the brush marks: r = preview, g = bad cells, b = refusal flash.
-                    ch.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], 1);
-                    ch.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
+                    net.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], 1);
+                    net.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
                 }
+            ch.Mesh.vertices = net.V; ch.Mesh.normals = net.Nrm; ch.Mesh.colors32 = net.Col; ch.Mesh.uv = net.Uv;
         }
 
         // step U796 (Core/GroundNet): seen from high above, the flat parts of the ground are drawn with larger squares
@@ -1587,7 +1594,7 @@ namespace TerraMir
             foreach (var ch in chunks)
             {
                 if (!all && (ch.I1 * S + BY < oldA0 || ch.I0 * S - BY > oldA1 || ch.J1 * S + BY < oldB0 || ch.J0 * S - BY > oldB1)) continue;
-                var b = ch.Mesh.bounds; ch.Mesh.triangles = now ? net.Piece(ch.I0 * S, ch.J0 * S, (ch.I1 - ch.I0) * S + 1, (ch.J1 - ch.J0) * S + 1) : ch.All; ch.Mesh.bounds = b;
+                var b = ch.Mesh.bounds; ch.Mesh.triangles = now ? net.Piece(ch.I0 * S, ch.J0 * S, (ch.I1 - ch.I0) * S + 1, (ch.J1 - ch.J0) * S + 1) : ch.Net.All; ch.Mesh.bounds = b;
             }
             if (now) { oldA0 = oldB0 = int.MaxValue / 2; oldA1 = oldB1 = -1; }
         }
@@ -1638,7 +1645,6 @@ namespace TerraMir
             {
                 if (ch.I1 * S < Surface.ChangedA0 || ch.I0 * S > Surface.ChangedA1 || ch.J1 * S < Surface.ChangedB0 || ch.J0 * S > Surface.ChangedB1) continue;
                 Fill(ch);
-                ch.Mesh.vertices = ch.V; ch.Mesh.normals = ch.Nrm; ch.Mesh.colors = ch.Col; ch.Mesh.uv = ch.Uv;
                 ch.Mesh.RecalculateBounds();
             }
         }

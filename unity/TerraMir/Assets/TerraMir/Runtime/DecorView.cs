@@ -133,7 +133,6 @@ namespace TerraMir
             }
             var o = new Mesh { name = "Decoration picture" }; o.SetVertices(v); o.SetNormals(n); o.SetColors(c); o.SetUVs(0, uv); o.SetUVs(1, on); o.triangles = t.ToArray(); o.RecalculateBounds(); return o;
         }
-        void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         void OnDestroy() { pictures?.Destroy(); if (paint != null) Destroy(paint); foreach (var kv in composed) if (kv.Value != null && kv.Value.name == "Decoration picture") Destroy(kv.Value); }
 
         void LateUpdate()

@@ -26,6 +26,7 @@ namespace TerraMir
 
         public static void Forget() { foreach (var c in known.Values) Drop(c); known.Clear(); lock (gate) done.Clear(); }
         public static void Forget(Mesh m) { if (known.TryGetValue(m, out var c)) { Drop(c); known.Remove(m); } }      // step U856: it is about to be destroyed
+        public static void Sweep() { foreach (var kv in known) if (kv.Key == null) Drop(kv.Value); Draws.Sweep(known); }      // step U864
         static void Drop(Copies c) { for (int k = 0; k < c.Level.Length; k++) if (c.Level[k] != null) { UnityEngine.Object.Destroy(c.Level[k]); c.Level[k] = null; } }
 
         // the copies of a mesh, or null: it has none (yet); wanted: one of its places is small enough for the copy k

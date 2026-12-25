@@ -21,20 +21,20 @@ namespace TerraMir.Core
         public readonly float[] Paving;
         public readonly float[] Layer;        // height in levels (layerCoord121)
         public readonly float[] Nor;          // normal, 3 per vertex
-        public readonly float[] Col;          // colour, 3 per vertex, linear RGB
+        public readonly float[] Col;          // colour, 3 per vertex, linear RGB; null: nobody wants it (step U864: the land shader has its own pictures of grass, sand and stone)
         public readonly float[] SelOK, SelBad, Flash; // per cell: brush preview and the red flash
         public readonly float[] Mark;         // per vertex: how much of cSel, cBad, cFlash to mix in (3 per vertex), for the land shader
 
         // Vertex rectangle changed by the last Rebuild (inclusive), for the view to refresh its chunks.
         public int ChangedA0, ChangedA1, ChangedB0, ChangedB1;
 
-        public LandSurface(LandShape land)
+        public LandSurface(LandShape land, bool coloured = true)
         {
             Land = land;
             heightVelocity = new float[land.N];
             NX = land.W * S + 1; NZ = land.H * S + 1; NV = NX * NZ;
             PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV]; Paving = new float[NV];
-            Nor = new float[NV * 3]; Col = new float[NV * 3]; Mark = new float[NV * 3];
+            Nor = new float[NV * 3]; Col = coloured ? new float[NV * 3] : null; Mark = new float[NV * 3];
             SelOK = new float[land.N]; SelBad = new float[land.N]; Flash = new float[land.N];
             for (int b = 0; b < NZ; b++)
                 for (int a = 0; a < NX; a++)
@@ -168,12 +168,15 @@ namespace TerraMir.Core
                     int ci1 = Clamp(ci + 1, 0, W - 1), cj1 = Clamp(cj + 1, 0, H - 1); ci = Clamp(ci, 0, W - 1); cj = Clamp(cj, 0, H - 1);
                     double w00 = (1 - tx) * (1 - tz), w10 = tx * (1 - tz), w01 = (1 - tx) * tz, w11 = tx * tz;
                     int c00 = cj * W + ci, c10 = cj * W + ci1, c01 = cj1 * W + ci, c11 = cj1 * W + ci1;
-                    double rk = Land.Rock[c00] * w00 + Land.Rock[c10] * w10 + Land.Rock[c01] * w01 + Land.Rock[c11] * w11;
                     double so = SelOK[c00] * w00 + SelOK[c10] * w10 + SelOK[c01] * w01 + SelOK[c11] * w11;
                     double sb = SelBad[c00] * w00 + SelBad[c10] * w10 + SelBad[c01] * w01 + SelBad[c11] * w11;
                     double fl = Flash[c00] * w00 + Flash[c10] * w10 + Flash[c01] * w01 + Flash[c11] * w11;
                     double pth = Land.Path[c00] * w00 + Land.Path[c10] * w10 + Land.Path[c01] * w01 + Land.Path[c11] * w11;
                     Paving[v] = (float)pth;
+                    double mSel = so > .01 ? SStep(.3, .62, so) * .14 : 0, mBad = sb > .01 ? SStep(.3, .62, sb) * .20 : 0, mFl = fl > .01 ? Math.Min(1, fl) * .22 : 0;
+                    Mark[v * 3] = (float)mSel; Mark[v * 3 + 1] = (float)mBad; Mark[v * 3 + 2] = (float)mFl;
+                    if (Col == null) continue;
+                    double rk = Land.Rock[c00] * w00 + Land.Rock[c10] * w10 + Land.Rock[c01] * w01 + Land.Rock[c11] * w11;
                     double scr = Land.Secret[c00] * w00 + Land.Secret[c10] * w10 + Land.Secret[c01] * w01 + Land.Secret[c11] * w11;
                     double patch = (VNoise(x * .65 + 3, z * .65 + 8) - .5) * .14;
                     double meadowVar = .09 + .27 * VNoise(x * .24 + 9, z * .24 - 4) + .21 * (VNoise(x * .81, z * .81) - .5);
@@ -207,11 +210,9 @@ namespace TerraMir.Core
                     int a3L = Math.Max(a - 3, 0), a3R = Math.Min(a + 3, NX - 1), b3U = Math.Max(b - 3, 0), b3D = Math.Min(b + 3, NZ - 1);
                     double ao = Clamp(((Hgt[b * NX + a3L] + Hgt[b * NX + a3R] + Hgt[b3U * NX + a] + Hgt[b3D * NX + a]) * .25 - y) * .825, 0, .42);
                     if (y > deepFloor) { o0 *= 1 - ao; o1 *= 1 - ao; o2 *= 1 - ao * .85; }
-                    double mSel = so > .01 ? SStep(.3, .62, so) * .14 : 0, mBad = sb > .01 ? SStep(.3, .62, sb) * .20 : 0, mFl = fl > .01 ? Math.Min(1, fl) * .22 : 0;
                     if (so > .01) MixIn(cSel, mSel);
                     if (sb > .01) MixIn(cBad, mBad);
                     if (fl > .01) MixIn(cFlash, mFl);
-                    Mark[v * 3] = (float)mSel; Mark[v * 3 + 1] = (float)mBad; Mark[v * 3 + 2] = (float)mFl;
                     Col[v * 3] = (float)o0; Col[v * 3 + 1] = (float)o1; Col[v * 3 + 2] = (float)o2;
                 }
             }

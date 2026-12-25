@@ -27,6 +27,15 @@ namespace TerraMir
 
         public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); }
 
+        // step U864: what is remembered of meshes that are gone (grass made anew, painted walls, pictures) is let go once a minute, and their coarse copies with it (PaceView)
+        static readonly List<Mesh> gone = new List<Mesh>();
+        internal static void Sweep<T>(Dictionary<Mesh, T> of) { gone.Clear(); foreach (var m in of.Keys) if (m == null) gone.Add(m); foreach (var m in gone) of.Remove(m); gone.Clear(); }
+        public static void Sweep()
+        {
+            Sweep(wanted); Sweep(hewn); Sweep(winged); Distant.Sweep(); Gaits.Forget();
+            if (Flames != null) Flames.Sweep(); if (Puffs != null) Puffs.Sweep(); if (Drops != null) Drops.Sweep(); if (Ripples != null) Ripples.Sweep();
+        }
+
         // the entries the mesh is drawn for that are not noted yet, or null
         static List<int> Wanted(Mesh mesh)
         {

@@ -69,3 +69,6 @@ Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over i
 `starts=1` prints how long the game takes to begin: each behaviour's Awake and Start and the first five frames, then ends. The first run of a function is slow in the stand (it is compiled then); nearer to a phone is
 `dotnet publish -c Release -r linux-x64 --self-contained false -p:PublishReadyToRun=true -o DIR game.csproj`. `meshes=FILE` writes the name, size and sum of every mesh made at the start, the buildings and
 decorations nobody has asked for yet as well: two versions of a change that must not alter a model give the same file, but for the coarse copies that a picture run makes as it goes (step U863).
+
+`heap=N` says at the end what the game keeps in memory: the N largest fields that lead to it, and the meshes by name (`*`: given over to the graphics chip, no copy for the scripts). A mesh given over so
+answers a reading or a writing with Unity's error here too. The tap `#short` is a phone that runs short of memory (step U864).

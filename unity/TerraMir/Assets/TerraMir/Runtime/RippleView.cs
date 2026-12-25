@@ -13,6 +13,8 @@ namespace TerraMir
         const float SPARE = 2.6f;                              // how many widths of a wave the quad reaches beyond the crest
         sealed class Look { public bool Water, Tinted; public int Kind; public float Crest; public Color Own; }
         readonly Dictionary<Mesh, Look> looks = new Dictionary<Mesh, Look>(); static readonly int ColorId = Shader.PropertyToID("_Color");
+        int kinds;
+        internal void Sweep() => Draws.Sweep(looks);
         readonly WaterRings.Pond pond = new WaterRings.Pond(); readonly Matrix4x4[] at = new Matrix4x4[WaterRings.MOST]; readonly Vector4[] paint = new Vector4[WaterRings.MOST];
         Mesh quad; Material mat; MaterialPropertyBlock props; Look look; Vector4 now;
         public int Drawn { get; private set; }
@@ -29,7 +31,7 @@ namespace TerraMir
             if (mesh == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                looks[mesh] = look = new Look { Water = WaterRings.Is(mesh.name), Kind = looks.Count, Own = Color.white }; if (!look.Water) return false; look.Crest = mesh.bounds.extents.x * .92f;
+                looks[mesh] = look = new Look { Water = WaterRings.Is(mesh.name), Kind = kinds++, Own = Color.white }; if (!look.Water) return false; look.Crest = mesh.bounds.extents.x * .92f;
                 var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = was != null && was.HasProperty(ColorId);
             }
             if (!look.Water) return false; var t = own != null ? own.GetVector(ColorId) : look.Tinted ? was.GetVector(ColorId) : new Vector4(1, 1, 1, .7f);

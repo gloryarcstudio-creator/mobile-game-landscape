@@ -43,6 +43,17 @@ namespace TerraMir.Tests
             CollectionAssert.AreEqual(strip.Col, all.Col); CollectionAssert.AreEqual(strip.Paving, all.Paving); CollectionAssert.AreEqual(strip.Mark, all.Mark);
         }
 
+        // step U864: the game has pictures of grass, sand and stone for its ground and asks for no colours
+        [Test]
+        public void AGroundWithoutColoursIsTheSameGround()
+        {
+            LandSurface Of(bool coloured) => new LandSurface(LandShape.FromWorld(JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text)), coloured);
+            LandSurface with = Of(true), without = Of(false); Assert.IsNull(without.Col);
+            foreach (var g in new[] { with, without }) { g.SelOK[g.Land.Idx(20, 20)] = 1; g.SelBad[g.Land.Idx(24, 20)] = 1; g.Flash[g.Land.Idx(28, 20)] = 1; g.RebuildAll(); }
+            CollectionAssert.AreEqual(with.Hgt, without.Hgt); CollectionAssert.AreEqual(with.Nor, without.Nor); CollectionAssert.AreEqual(with.Paving, without.Paving); CollectionAssert.AreEqual(with.Mark, without.Mark);
+            Assert.Greater(with.Mark[(20 * LandSurface.S + 3) * with.NX * 3 + (20 * LandSurface.S + 3) * 3], .1f);
+        }
+
         [Test]
         public void PackedNumbersFallApart()
         {

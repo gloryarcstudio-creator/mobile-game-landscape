@@ -620,7 +620,6 @@ namespace TerraMir
             bool drawn = name[0] == '@' || meshes.ContainsKey(name); return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(!drawn ? b.T : Paintwork.Painted(b) ? portraitKey + CoatKey(b) : portraitKey);
         }
         string portraitOf, portraitKey;
-        void OnApplicationPause(bool paused) { if (!paused) pictures?.Again(); }
         (Mesh, Material) Picture(string kind)
         {
             int wall = 0, roof = 0; if (kind.IndexOf('#') is int cut && cut > 0) { var c = kind.Substring(cut + 1).Split('.'); wall = int.Parse(c[0]); roof = int.Parse(c[1]); kind = kind.Substring(0, cut); }      // step U856: painted

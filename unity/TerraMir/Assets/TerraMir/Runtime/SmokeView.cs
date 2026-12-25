@@ -30,6 +30,7 @@ namespace TerraMir
         // a mesh of Core/Hazes.cs comes here from Draws in place of being drawn (step U725): its look, then each of its places
         sealed class Look { public float Thick, Most; public bool Tinted; public Color Own; public Vector3 Half, Mid; public Hazes.Billow[] Cloud; }
         readonly System.Collections.Generic.Dictionary<Mesh, Look> looks = new System.Collections.Generic.Dictionary<Mesh, Look>(); Look look; Color lookC; int heaps; static readonly int ColorId = Shader.PropertyToID("_Color");
+        internal void Sweep() => Draws.Sweep(looks);
 
         public bool Takes(Mesh mesh, Material mat)
         {

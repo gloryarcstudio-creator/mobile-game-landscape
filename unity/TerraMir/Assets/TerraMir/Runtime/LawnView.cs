@@ -31,12 +31,13 @@ namespace TerraMir
 
         void LateUpdate()
         {
+            foreach (var m in gone) Destroy(m); gone.Clear();
             var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; mat.SetVector(NearId, new Vector4(far * .62f, far, 0, 0)); Patch first = null; int which = -1;
             for (int k = 0; k < patches.Length; k++)
             {
                 var p = patches[k]; float d = p.Box.SqrDistance(eye); p.Near = d < far * far; if (!p.Near) continue;
                 if (d < nearest && (!p.Made || p.Calm > 0 && now >= p.Calm)) { nearest = d; first = p; which = k; }
-                if (p.Mesh == null || p.Mesh.vertexCount == 0) continue;
+                if (p.Mesh == null) continue;
                 if (p.Grown < GROWS) { p.Grown += dt; float g = Mathf.Clamp01(p.Grown / GROWS); growing.SetFloat(GrowId, g * (2 - g)); }
                 Draws.One(p.Mesh, Matrix4x4.identity, mat, 0, null, 0, p.Grown < GROWS ? growing : null, ShadowCastingMode.Off, true);
             }
@@ -54,10 +55,14 @@ namespace TerraMir
             p.Made = true; lawn.Fill(which, sprigs); pos.Clear(); nor.Clear(); col.Clear(); root.Clear(); tri.Clear(); bool grows = false;
             foreach (var s in sprigs) { bool same = fresh || p.Now[s.Cell] == p.Drawn[s.Cell]; if (!same && !all) continue; grows |= !same; Plant(s, same ? 0 : 2); }
             for (int k = 0; k < p.Now.Length; k++) if (all) p.Drawn[k] = p.Now[k]; else if (p.Drawn[k] != p.Now[k]) p.Drawn[k] = -1;
-            if (pos.Count == 0) { if (p.Mesh != null) p.Mesh.Clear(); return; }
-            if (p.Mesh == null) p.Mesh = new Mesh { name = "Meadow grass" }; else p.Mesh.Clear();
-            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); if (grows) p.Grown = 0;
+            Drop(p); if (pos.Count == 0) return;
+            p.Mesh = new Mesh { name = "Meadow grass" };
+            p.Mesh.SetVertices(pos); p.Mesh.SetNormals(nor); p.Mesh.SetColors(col); p.Mesh.SetUVs(0, root); p.Mesh.SetTriangles(tri, 0); p.Mesh.RecalculateBounds(); p.Mesh.UploadMeshData(true); if (grows) p.Grown = 0;
         }
+
+        // step U864: a mesh only the graphics chip keeps is not written again but made anew. The old one may have been given to be drawn in this frame, and would be missing in it if it went at once
+        readonly List<Mesh> gone = new List<Mesh>();
+        void Drop(Patch p) { if (p.Mesh != null) gone.Add(p.Mesh); p.Mesh = null; }
 
         void Plant(Lawn.Sprig s, float young)
         {

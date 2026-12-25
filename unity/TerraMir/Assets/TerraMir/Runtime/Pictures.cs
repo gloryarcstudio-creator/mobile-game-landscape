@@ -17,7 +17,7 @@ namespace TerraMir
         // step U854: a thing that is turned round: from which side it is seen just now (the key must tell the sides apart), and as large from every side
         public float Turn { set => turn = value; } public bool Steady;
         public bool Boxed;     // only what is in the box round the mesh need be seen: a face, not all of the person (step U854, so it was before U834)
-        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE, bool stands = true) { this.stands = stands; this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; stands: it throws a shadow on the ground; side: how many points
+        public Pictures(Func<string, (Mesh mesh, Material mat)> what, float turn = 150, float down = 24, int side = SIZE, bool stands = true) { all.Add(this); this.stands = stands; this.side = side; this.what = what; this.turn = turn; this.down = down; }   // turn: from which side; down: how much from above, degrees; stands: it throws a shadow on the ground; side: how many points
 
         public Texture Get(string key)
         {
@@ -33,8 +33,15 @@ namespace TerraMir
         // step U854: gives up all the pictures but this one
         public void Only(string key) { if (done.Count < 2) return; var gone = new List<string>(); foreach (var p in done) if (p.Key != key) { gone.Add(p.Key); if (p.Value != null) { p.Value.Release(); UnityEngine.Object.Destroy(p.Value); } } foreach (var k in gone) done.Remove(k); }
 
-        // step U498: a phone can drop render textures' contents while the game sits in the background, so the pictures are drawn again when it comes back
-        public void Again() { foreach (var p in done) if (p.Value != null && !asked.Contains(p.Key)) asked.Add(p.Key); }
+        // step U498: a phone can drop render textures' contents while the game sits in the background. Step U864: so all the pictures are given up when it goes there, which also makes it lighter and
+        // less likely to be closed, and when the phone runs short of memory (PaceView); a sheet that is open asks for its own again
+        static readonly List<Pictures> all = new List<Pictures>();
+        public static void Lighten() { foreach (var p in all) p.Empty(); }
+        void Empty()
+        {
+            foreach (var p in done.Values) if (p != null) { p.Release(); UnityEngine.Object.Destroy(p); }
+            done.Clear(); asked.Clear(); if (sheet != null) { sheet.Release(); UnityEngine.Object.Destroy(sheet); sheet = null; }
+        }
 
         public void Update()
         {
@@ -106,8 +113,7 @@ namespace TerraMir
 
         public void Destroy()
         {
-            foreach (var p in done.Values) if (p != null) { p.Release(); UnityEngine.Object.Destroy(p); }
-            done.Clear(); asked.Clear(); if (dark != null) UnityEngine.Object.Destroy(dark); dark = null; if (sheet != null) { sheet.Release(); UnityEngine.Object.Destroy(sheet); sheet = null; }
+            Empty(); all.Remove(this); if (dark != null) UnityEngine.Object.Destroy(dark); dark = null;
         }
     }
 }

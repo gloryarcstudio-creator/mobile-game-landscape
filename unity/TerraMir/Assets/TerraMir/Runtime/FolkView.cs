@@ -230,7 +230,6 @@ namespace TerraMir
         // the colour of the clothes and, for whom the wardrobe has dressed, the whole look: it tells their pictures apart (step U854)
         static string Worn(int k, bool kid, int col) { if (!Wardrobe.Dressed(k, kid)) return col.ToString(); var o = Figure.Of(k, kid); return Wardrobe.Cloth(k, kid, col) + "/" + o.Hair + "/" + o.HairCol + "/" + o.Skin + "/" + o.Garb; }
         Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'), more = key.IndexOf('/', comma + 1); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(more < 0 ? key.Substring(comma + 1) : key.Substring(comma + 1, more - comma - 1))), faceMat); }, 24, 6, stands: false) { Boxed = true }).Get(key0);
-        void OnApplicationPause(bool paused) { if (!paused) faces?.Again(); }
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
         Figures figures; readonly List<string> scenes = new List<string>(); readonly List<ResidentScene> inScene = new List<ResidentScene>(); int asked; Elbows elbows; System.Func<int, bool> still, idle; readonly Manners manners = new Manners();

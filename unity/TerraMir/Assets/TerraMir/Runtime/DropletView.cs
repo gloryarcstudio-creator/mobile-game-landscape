@@ -13,6 +13,7 @@ namespace TerraMir
         const int MOST = 1000; const float ROUND = 2.3f, RAYS = 3.2f;   // the quad for a ball's radius: a drop with its soft rim, a star with its thin rays
         sealed class Look { public int Kind; public bool Tinted; public Color Own; public Vector3 Half, Mid; }
         readonly Dictionary<Mesh, Look> looks = new Dictionary<Mesh, Look>(); static readonly int ColorId = Shader.PropertyToID("_Color");
+        internal void Sweep() => Draws.Sweep(looks);
         readonly Matrix4x4[] at = new Matrix4x4[MOST]; readonly Vector4[] paint = new Vector4[MOST]; int n, frame = -1; Mesh quad; Material mat; MaterialPropertyBlock props; Look look; Vector4 now; Quaternion turn; Vector3 right, up, on;
         public int Drawn { get; private set; }
 
