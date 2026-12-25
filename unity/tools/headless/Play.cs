@@ -316,6 +316,7 @@ static class Play
     }
     static void Tap(string word, float dt)
     {
+        if (word == "wait") { System.Threading.Thread.Sleep(1500); for (float t = 0; t < .5f; t += dt) Step(dt); return; }   // real time, for what is made beside the game
         if (word.StartsWith("~"))   // ~x0,y0,x1,y1: a list drawn along by the finger in a fifth of a second; where the lists stand as it is lifted and a second later
         {
             var q = word.Substring(1).Split(',').Select(Num).ToArray(); Vector2 from = new Vector2((float)q[0], (float)q[1]), to = new Vector2((float)q[2], (float)q[3]), at = from; int m = Math.Max(2, (int)(.2 / dt)); Engine.Gui(EventType.MouseDown, from);

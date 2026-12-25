@@ -43,10 +43,33 @@ namespace TerraMir.Tests
             Assert.AreEqual(Voyage.LANDS.Length, ArchipelagoMap.ABOUT.Length); Assert.AreEqual("дерево 12, еда 12", ArchipelagoMap.Gift(1)); for (int k = 1; k < 9; k++) Assert.IsNotEmpty(ArchipelagoMap.Gift(k));
         }
 
+        // step U827: the illustration
+        [Test]
+        public void TheCoastHasASandyRimAndTheSeaGrowsDeeper()
+        {
+            var img = ArchipelagoMap.Paint(land, lands); int c = -1; for (int j = 8; j < 18 && c < 0; j++) for (int i = 14; i < 24; i++) { int k = land.Idx(i, j); if (land.Heights[k] == 2 && land.Heights[k + 1] < 2 && land.Heights[k + 2] < 2 && land.Bld[k] == 0 && land.Obj[k] == 0 && land.Path[k] == 0) { c = k; break; } }
+            Assert.GreaterOrEqual(c, 0); var sand = At(img, c % land.W + .5, c / land.W + .5); Assert.Greater(sand.R, sand.B + 40, "sand"); Assert.Greater(sand.R, 200);
+            var shoal = At(img, c % land.W + 2.5, c / land.W + .5); var open = At(img, 35, 76.5); Assert.Greater(shoal.G, open.G + 15, "lighter by the shore");
+        }
+
+        [Test]
+        public void ARoofAndABridgeAreSeen()
+        {
+            var bare = ArchipelagoMap.Paint(land, lands); int c = land.Idx(12, 13); for (int q = 0; q < 2; q++) for (int t = 0; t < 2; t++) { land.Bld[c + q * land.W + t] = 200; land.Obj[c + q * land.W + t] = 0; } land.BridgeAt[land.Idx(35, 76)] = 1; var img = ArchipelagoMap.Paint(land, lands);
+            Assert.AreNotEqual(At(bare, 13, 13.5), At(img, 13, 13.5), "a roof"); var north = At(img, 13, 13.5); var south = At(img, 13, 14.5); Assert.Greater(north.R + north.G + north.B, south.R + south.G + south.B + 40, "its slope to the light is lighter"); var deck = At(img, 35.5, 76.5); Assert.Greater(deck.R, deck.B + 40, "a bridge is of wood");
+        }
+
+        // it is painted beside the game, so what the game does meanwhile must not show
+        [Test]
+        public void WhatWasTakenIsWhatIsPainted()
+        {
+            var now = ArchipelagoMap.Paint(land, lands); var art = new ChartArt().Take(land, lands); for (int c = 0; c < land.N; c++) { land.Obj[c] = 0; land.Bld[c] = 0; land.Heights[c] = 3; } Assert.IsTrue(System.Linq.Enumerable.SequenceEqual(now, art.Paint()));
+        }
+
         [Test]
         public void ItIsPaintedInAMoment()
         {
-            ArchipelagoMap.Paint(land, lands); var t = System.Diagnostics.Stopwatch.StartNew(); ArchipelagoMap.Paint(land, lands); t.Stop(); TestContext.WriteLine("painted in " + t.ElapsedMilliseconds + " ms"); Assert.Less(t.ElapsedMilliseconds, 400);
+            ArchipelagoMap.Paint(land, lands); var t = System.Diagnostics.Stopwatch.StartNew(); new ChartArt().Take(land, lands); long take = t.ElapsedMilliseconds; ArchipelagoMap.Paint(land, lands); t.Stop(); TestContext.WriteLine("taken in " + take + " ms, painted in " + t.ElapsedMilliseconds + " ms"); Assert.Less(take, 100, "this part holds the game up"); Assert.Less(t.ElapsedMilliseconds, 4000);
         }
     }
 }
