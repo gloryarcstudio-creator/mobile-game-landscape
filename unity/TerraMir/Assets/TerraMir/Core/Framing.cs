@@ -1,0 +1,26 @@
+using System;
+
+namespace TerraMir.Core
+{
+    // Step U872: what the player has touched stands beside its card and not behind it. A card takes the left two thirds of a phone's screen from the middle down, so the house whose card it is
+    // was wholly hidden, and a resident who is followed walked behind the card as well.
+    public static class Framing
+    {
+        // Where the ground under a point of the picture is, counted from the middle of the picture: so far to the right and so far towards the camera. x, y: from −1 to 1, to the right and up;
+        // dist, pitch: the camera's; tan: of half its angle; aspect: the picture's width by its height.
+        public static void Ground(double x, double y, double dist, double pitch, double tan, double aspect, out double right, out double near)
+        {
+            double s = Math.Sin(pitch), c = Math.Cos(pitch), far = dist * s / Math.Max(.05, s - y * tan * c);
+            right = far * x * tan * aspect; near = dist * c - far * (c + y * tan * s);
+        }
+
+        // The middle of the larger free part of the screen, as Ground has it: above the card or to the right of it. In points from the left upper corner: the edges left and right, the upper
+        // row's lower edge, that of the cards under it, and the card's own upper and right edges.
+        public static void Free(double w, double h, double left, double right, double top, double low, double cardTop, double cardRight, out double x, out double y)
+        {
+            double above = Math.Min(right - left, cardTop - Math.Max(top, low)), beside = Math.Min(right - cardRight, h - top), px, py;
+            if (above > beside) { px = (left + right) * .5; py = (Math.Max(top, low) + cardTop) * .5; } else { px = (cardRight + right) * .5; py = (top + h) * .5; }
+            x = px / w * 2 - 1; y = 1 - py / h * 2;
+        }
+    }
+}

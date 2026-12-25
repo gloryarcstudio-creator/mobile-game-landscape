@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U871";
+        public const string Cycle = "U872";
 
         public LandView View;
         public CameraRig Rig;
@@ -1276,7 +1276,7 @@ namespace TerraMir
         void DrawAll()
         {
             Styles();
-            drawn.Clear(); badgeN = 0;
+            drawn.Clear(); badgeN = 0; cardBox = default;
             float u = U, pad = 8 * u, gap = 6 * u, h = 40 * u;
             var sa = IslandQuality.Safe;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
@@ -1737,6 +1737,7 @@ namespace TerraMir
         {
             Out();
             if (sites != null) Rooms();      // steps U847, U851
+            Beside();
             if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen && !painting ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }

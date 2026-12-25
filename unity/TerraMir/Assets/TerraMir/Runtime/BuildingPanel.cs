@@ -23,7 +23,7 @@ namespace TerraMir
             // the buttons, in as many rows as they need
             float inner = bw - 2 * pad, x = 0; int faces = c.Who.Count + c.Children.Count, rows = c.Acts.Count + faces > 0 ? 1 : 0; void Wide(float w) { if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
             foreach (var a in c.Acts) Wide(Mathf.Min(inner, ActW(a))); foreach (int k in c.Who) Wide(ChipW(Folk.Name(k))); foreach (var h in c.Children) Wide(ChipW(Doings.NameOf(h)));
-            float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh - 4 * u; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
+            float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh - 4 * u; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); cardBox = bar; GUI.Box(bar, GUIContent.none, box);
             if (tex != null) GUI.DrawTexture(new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic), tex);
             float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, titleStyle); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
             if (nh > 0) { GUI.Label(new Rect(tx, y, tw, nh), c.Note, bcardNote); y += nh; } if (c.Part >= 0) Bar(new Rect(tx + 3 * u, y + 4 * u, tw - 6 * u, 6 * u), (float)c.Part);

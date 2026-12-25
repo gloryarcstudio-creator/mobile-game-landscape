@@ -18,17 +18,25 @@ namespace TerraMir
 
         // flyTo(x, z, dist)
         public void Stay() { flying = false; fling.Stop(); }
-        public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { flyStraight = straight; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
+        public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { flyStraight = straight; Moves++; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen
         const float PLANE = 1.2f; float flyUp;
         float High(float x, float z) => View == null || View.Land.ArtRevision < 455 ? 0 : (float)System.Math.Max(View.Land.StandY(x, z), TerraMir.Core.LandShape.WATER) - PLANE;
-        Vector2 Behind(float x, float z, float up) { float back = up / Mathf.Tan(pitch); return up == 0 ? new Vector2(x, z) : new Vector2(Mathf.Clamp(x - back * Mathf.Sin(yaw), 1, View.Land.W - 1), Mathf.Clamp(z - back * Mathf.Cos(yaw), 1, View.Land.H - 1)); }
+        public Vector2 Spot; public bool Flying => flying;                 // step U872: where on the screen that place is to be seen, from −1 to 1; zero is the middle
+        public int Moves { get; private set; }                             // how many times the view was sent somewhere, by the player or by the game
+        const float OVER = 14; float Slack => Spot == Vector2.zero ? 0 : OVER; float slack;      // so far over the map's edge it may look then, for a house on the shore; afterwards it stays there until it is moved
+        Vector2 Behind(float x, float z, float up, float d)
+        {
+            if (up == 0 && Spot == Vector2.zero) return new Vector2(x, z);
+            TerraMir.Core.Framing.Ground(Spot.x, Spot.y, d, pitch, Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), (float)Screen.width / Mathf.Max(1, Screen.height), out double side, out double near);
+            float back = up / Mathf.Tan(pitch) + (float)near, r = (float)side, s = Mathf.Sin(yaw), c = Mathf.Cos(yaw); return new Vector2(Mathf.Clamp(x - back * s - r * c, 1 - Slack, View.Land.W - 1 + Slack), Mathf.Clamp(z - back * c + r * s, 1 - Slack, View.Land.H - 1 + Slack));
+        }
         // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
         public object Follow { get; private set; } System.Func<Vector2> followAt;   // step U716: or a child
         float followD; Vector2 grabAt;
         public void FollowOn(TerraMir.Core.Folk.Person f) => FollowOn(f, f == null ? null : () => new Vector2((float)f.X, (float)f.Z));
-        public void FollowOn(object who, System.Func<Vector2> at) { Follow = who; followAt = at; followD = who == null ? 0 : Mathf.Min(dist, 15); if (who != null) { flying = false; fling.Stop(); } }
+        public void FollowOn(object who, System.Func<Vector2> at) { Follow = who; followAt = at; followD = who == null ? 0 : Mathf.Min(dist, 15); if (who != null) { Moves++; flying = false; fling.Stop(); } }
         // step U688: the map goes on after the finger; TAP: a finger that has moved less has only tapped
         readonly TerraMir.Core.Fling fling = new TerraMir.Core.Fling();
         static float Tap => 10 * Mathf.Max(1, Screen.dpi / 160f);
@@ -67,7 +75,9 @@ namespace TerraMir
         public void Apply()
         {
             int W = View != null ? View.Land.W : 70, H = View != null ? View.Land.H : 130;
-            dist = Mathf.Clamp(dist, 9, 108); tx = Mathf.Clamp(tx, 1, W - 1); tz = Mathf.Clamp(tz, 1, H - 1);
+            dist = Mathf.Clamp(dist, 9, 108);
+            if (Slack <= 0) slack = Mathf.Min(slack, Mathf.Max(0, Mathf.Max(Mathf.Max(1 - tx, tx - W + 1), Mathf.Max(1 - tz, tz - H + 1)))); else slack = OVER;
+            tx = Mathf.Clamp(tx, 1 - slack, W - 1 + slack); tz = Mathf.Clamp(tz, 1 - slack, H - 1 + slack);
             pitch = Mathf.Clamp(pitch, .25f, 1.45f);
             float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
             transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), 1.2 + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
@@ -95,14 +105,14 @@ namespace TerraMir
         {
             if (!GroundAt(screen, out var now)) return;
             if (Follow != null && grab && (screen - grabAt).magnitude > 8 * Mathf.Max(1, Screen.dpi / 160f)) Follow = null;
-            tx += g.x - now.x; tz += g.y - now.y; Apply();
+            if (two || (screen - grabAt).magnitude > Tap) Moves++; tx += g.x - now.x; tz += g.y - now.y; Apply();
         }
 
         // Change the distance and keep the ground under the screen point where it was.
         void ZoomAt(float factor, Vector2 screen)
         {
             bool had = GroundAt(screen, out var g0);
-            dist *= factor; Apply();
+            dist *= factor; Moves++; Apply();
             if (had) Hold(g0, screen);
         }
 
@@ -155,7 +165,7 @@ namespace TerraMir
                     if (Input.GetMouseButtonDown(1)) { rightDown = true; lastMouse = mp; }
                     if (Input.GetMouseButtonUp(1)) rightDown = false;
                     if (mouseDown && grab && PanEnabled && mp != lastMouse) Hold(grabG, mp);
-                    if (rightDown) { yaw -= (mp.x - lastMouse.x) * .008f; pitch -= (mp.y - lastMouse.y) * .004f; }
+                    if (rightDown && mp != lastMouse) { Moves++; yaw -= (mp.x - lastMouse.x) * .008f; pitch -= (mp.y - lastMouse.y) * .004f; }
                     lastMouse = mp;
                     float wheel = Input.mouseScrollDelta.y;   // one notch is about deltaY 100 in the browser
                     if (wheel != 0 && (OverUI == null || !OverUI(mp))) ZoomAt(Mathf.Exp(-wheel * .12f), mp);
@@ -168,11 +178,11 @@ namespace TerraMir
             if (Follow != null)
             {
                 float k = Mathf.Min(1, Mathf.Min(Time.deltaTime, .05f) * 3.2f);
-                var to = followAt(); to = Behind(to.x, to.y, High(to.x, to.y)); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
+                var to = followAt(); to = Behind(to.x, to.y, High(to.x, to.y), dist); tx += (to.x - tx) * k; tz += (to.y - tz) * k;
                 if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
             Descend();
-            if (Spin != 0) yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f;
+            if (Spin != 0) { Moves++; yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f; }
             if (flying)
             {
                 bool touched = Input.GetMouseButtonDown(0) || Input.GetMouseButton(1) || Input.mouseScrollDelta.y != 0;
@@ -182,7 +192,7 @@ namespace TerraMir
                 {
                     float e = 1f - Mathf.Exp(-4f * Time.deltaTime);
                     if (flyStraight) yaw += Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, YAW * Mathf.Rad2Deg) * Mathf.Deg2Rad * e;      // step U849: «К поселению» also turns the map back
-                    var to = Behind(flyX, flyZ, flyUp); tx += (to.x - tx) * e; tz += (to.y - tz) * e; dist += (flyDist - dist) * e;
+                    var to = Behind(flyX, flyZ, flyUp, flyDist); tx += (to.x - tx) * e; tz += (to.y - tz) * e; dist += (flyDist - dist) * e;
                     if (Mathf.Abs(tx - to.x) + Mathf.Abs(tz - to.y) < .05f && Mathf.Abs(dist - flyDist) < .1f && (!flyStraight || Mathf.Abs(Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, YAW * Mathf.Rad2Deg)) < .5f)) flying = false;
                 }
             }

@@ -30,7 +30,7 @@ namespace TerraMir
             if (pcardOf != c || Event.current.type == EventType.Layout && Time.unscaledTime >= pcardNext) { pcardOf = c; pcardNext = Time.unscaledTime + .4f; var now = View.Decor.Lifted == c ? pcard : PlaceCard.Of(c, View.Land, View.Folk, View.Decor, View.Sites); if (now == null) { ClosePlace(); return; } pcard = now; }
             if (pcard == null) return; if (Dyeing(c)) { In(Slot.Card, "dye", c, 0, LIFT * u); DrawDyeing(c, u, left, right, gap, ref above); Out(); return; }
             var p = pcard; bool moving = carry == c; faceActs.Clear(); if (moving) faceActs.Add(("Не переставлять", false)); else foreach (var a in p.Acts) faceActs.Add((a.Text, a.First));
-            In(Slot.Card, "place", c, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(DyedKey(p.Pic, c)) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note); Out(); pcardTop = above + gap; pcardRight = left + Mathf.Min(right - left, 620 * u);
+            In(Slot.Card, "place", c, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(DyedKey(p.Pic, c)) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note); Out();
             if (hit == SHUT) ClosePlace(); else if (moving && hit >= 0) carry = -1; else if (hit >= 0) Do(p.Acts[hit].What, c);
         }
 
@@ -45,17 +45,16 @@ namespace TerraMir
                 case PlaceCard.Do.Remove: if (View.Decor.Remove(c)) { ClosePlace(); View.SaveNow(); } break;
                 case PlaceCard.Do.More:
                     string k = pcard.Pic; ClosePlace(); SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); SetMove(false); buildTab = BuildTab.Paths; decorKind = k; View.Decor.Way = View.Land.Turned[c]; View.Decor.Dye = View.Land.Dye[c]; View.Decor.WayOf = k; break;
-                case PlaceCard.Do.Dye: dyeing = c; Lay(c % View.Land.W + .5f, c / View.Land.W + .5f, Mathf.Clamp(Rig.dist, 8, 13), .04f); break;      // step U867: from near, as with a house
+                case PlaceCard.Do.Dye: dyeing = c; Rig.FlyTo(c % View.Land.W + .5f, c / View.Land.W + .5f, Mathf.Clamp(Rig.dist, 8, 13)); break;      // step U867: from near, as with a house
             }
         }
 
         // step U862: what is being turned must be seen: from under its own card, or from the edge of the screen, the view brings it up
-        float pcardTop, pcardRight;
         void Uncover(int c)
         {
             float x = c % View.Land.W + .5f, z = c / View.Land.W + .5f; var p = cam.WorldToScreenPoint(LandView.ToWorld(x, View.Land.CurY[c], z));
             float y = Screen.height - p.y, edge = 60 * U;
-            if (y > pcardTop - 12 * U && p.x < pcardRight + 24 * U || y < 90 * U || y > Screen.height - edge || p.x < edge || p.x > Screen.width - edge) Lay(x, z, Mathf.Clamp(Rig.dist, 14, 24), .04f);
+            if (y > cardBox.y - 12 * U && p.x < cardBox.xMax + 24 * U || y < 90 * U || y > Screen.height - edge || p.x < edge || p.x > Screen.width - edge) Rig.FlyTo(x, z, Mathf.Clamp(Rig.dist, 14, 24));
         }
 
         // the finger is put down while a decoration waits to be moved: it is lifted to the finger, wherever it stood
