@@ -54,7 +54,37 @@ namespace TerraMir
             }
             catch (Exception e) { UnityEngine.Debug.LogWarning("TerraMir: " + e.Message); return false; }      // then the text is copied instead
         }
+
+        // step U842: a photograph for the phone's gallery. From Android 10 on a game may put a picture of its own there without asking; on an older phone the player makes the picture of the screen
+        public static bool Keeps => Gallery; static int sdk;
+        public static bool Gallery { get { if (sdk == 0) using (var v = new UnityEngine.AndroidJavaClass("android.os.Build$VERSION")) sdk = v.GetStatic<int>("SDK_INT"); return sdk >= 29; } }
+        // where it lies now (a content address), or an exception
+        public static string Keep(byte[] jpg, string name)
+        {
+            using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) using (var files = game.Call<UnityEngine.AndroidJavaObject>("getContentResolver"))
+            using (var media = new UnityEngine.AndroidJavaClass("android.provider.MediaStore$Images$Media")) using (var shelf = media.GetStatic<UnityEngine.AndroidJavaObject>("EXTERNAL_CONTENT_URI")) using (var about = new UnityEngine.AndroidJavaObject("android.content.ContentValues"))
+            {
+                about.Call("put", "_display_name", name); about.Call("put", "mime_type", "image/jpeg"); about.Call("put", "relative_path", "Pictures/Синий пролив");
+                using (var at = files.Call<UnityEngine.AndroidJavaObject>("insert", shelf, about)) using (var to = files.Call<UnityEngine.AndroidJavaObject>("openOutputStream", at)) { to.Call("write", (sbyte[])(Array)jpg); to.Call("close"); return at.Call<string>("toString"); }
+            }
+        }
+        public static bool Send(string place, string title)
+        {
+            try
+            {
+                using (var intent = new UnityEngine.AndroidJavaObject("android.content.Intent", "android.intent.action.SEND")) using (var kinds = new UnityEngine.AndroidJavaClass("android.content.Intent")) using (var uris = new UnityEngine.AndroidJavaClass("android.net.Uri")) using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var at = uris.CallStatic<UnityEngine.AndroidJavaObject>("parse", place))
+                {
+                    intent.Call<UnityEngine.AndroidJavaObject>("setType", "image/jpeg"); intent.Call<UnityEngine.AndroidJavaObject>("putExtra", "android.intent.extra.STREAM", at); intent.Call<UnityEngine.AndroidJavaObject>("addFlags", 1);      // 1: who gets it may read it
+                    using (var choose = kinds.CallStatic<UnityEngine.AndroidJavaObject>("createChooser", intent, title)) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) game.Call("startActivity", choose);
+                }
+                return true;
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("TerraMir: " + e.Message); return false; }
+        }
 #else
+        public static bool Keeps, Gallery = true; public static bool Send(string place, string title) => true;
+        public static string Keep(byte[] jpg, string name) { string folder = System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, "photos"); System.IO.Directory.CreateDirectory(folder); string to = System.IO.Path.Combine(folder, name); System.IO.File.WriteAllBytes(to, jpg); return to; }
         public static bool Shares; public static bool Share(string title, string text) => false;
         public static bool Tells;                              // the headless stand sets it to see the sheet and what would be planned
         public static List<Reminder> Planned = new List<Reminder>();

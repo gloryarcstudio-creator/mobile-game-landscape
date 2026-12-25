@@ -18,6 +18,8 @@ namespace TerraMir
         public Light Sun;
         public Camera Cam;
         public CameraRig Rig;   // cam.dist: how near the fog closes in
+        public static double Hold = -1;       // step U842: the light a photograph is taken in, 0 the day … 1 the evening; −1: as the hour has it
+        double held;
         public static double Eve;   // eve: how far the evening has come, 0..1
 
         Mesh soft; Material softMat; MaterialPropertyBlock softProps; readonly Matrix4x4[] shineM = new Matrix4x4[Evening.LAMP_MAX], coreM = new Matrix4x4[Evening.LAMP_MAX];
@@ -306,7 +308,7 @@ namespace TerraMir
         void Update()
         {
             if (View == null || View.Sites == null) return;
-            double t = Time.time, e = Evening.At(t);
+            double t = Time.time, e = Evening.At(t); held += System.Math.Max(-Time.unscaledDeltaTime / 1.1, System.Math.Min(Time.unscaledDeltaTime / 1.1, (Hold < 0 ? 0 : Hold - e) - held)); e = System.Math.Max(0, System.Math.Min(1, e + held));
             Eve = e;
 
             // updateWeather: sky and fog, sun and sky light (colours blend in linear light, the camera takes sRGB)

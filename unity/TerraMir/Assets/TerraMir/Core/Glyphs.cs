@@ -11,6 +11,14 @@ namespace TerraMir.Core
         // disc colour x y r | ring colour width x y r [from to: degrees, clockwise from the right] | line colour width x y x y … | poly colour round x y x y …
         static readonly Dictionary<string, string> ART = new Dictionary<string, string>
         {
+            ["camera"] = "poly dark 1.6 2.6 7.6 7.4 7.6 9 4.4 15 4.4 16.6 7.6 21.4 7.6 21.4 19.6 2.6 19.6 | disc white 12 13.4 5.2 | disc glass 12 13.4 4 | disc dark 12 13.4 1.9 | disc white 13.4 12 1 | disc gold 18.8 10.2 1.1",
+            ["shutter"] = "disc dark 12 12 10.4 | disc white 12 12 9.4 | disc teal 12 12 7.6 | disc glass 12 12 6 | disc white 9.8 9.6 1.7",
+            ["keep"] = "line ink 2.5 12 3 12 11 | poly ink .3 12 16.4 6.8 10.4 17.2 10.4 | line ink 2.5 4 15 4 20.4 20 20.4 20 15",
+            ["moon"] = "poly gold 1 15.4 3 10.2 3.6 6 6.8 4 12 6 17.2 10.2 20.4 15.4 21 19 19.4 15.4 18.4 12.6 15.6 11.6 12 12.6 8.4 15.4 5.6 19 4.6 | disc light 18.6 11 1.3 | disc light 15.6 9 .9",
+            ["wide"] = "poly dark 1.2 1.8 6.4 22.2 6.4 22.2 17.6 1.8 17.6 | poly glass .4 3.6 8.2 20.4 8.2 20.4 15.8 3.6 15.8 | poly green .3 3.8 15.6 9.2 10.8 13.4 14.2 16 11.4 20.2 15.6",
+            ["card"] = "poly cream 1.2 1.8 4.4 22.2 4.4 22.2 19.6 1.8 19.6 | poly teal .4 3.8 6.4 20.2 6.4 20.2 14 3.8 14 | poly green .3 4 13.8 9 9.6 12.8 13.8 | line wood 1.3 4.4 16.9 12.4 16.9 | poly red .3 16.4 12.4 20.4 12.4 20.4 17.6 16.4 17.6",
+            ["square"] = "poly dark 1.2 4.2 4.2 19.8 4.2 19.8 19.8 4.2 19.8 | poly glass .4 6 6 18 6 18 18 6 18 | poly green .3 6.2 17.8 10.6 11.8 13.6 15.6 15.6 13.6 17.8 17.8 | disc gold 15 9 1.7",
+            ["tall"] = "poly dark 1.2 6.6 1.8 17.4 1.8 17.4 22.2 6.6 22.2 | poly glass .4 8.2 4 15.8 4 15.8 20 8.2 20 | poly green .3 8.4 19.8 11.4 13.6 15.6 19.8 | disc gold 13.4 8 1.5",
             ["gift"] = "poly red .8 3.6 11.4 20.4 11.4 20.4 21 3.6 21 | poly red .8 2.4 7.4 21.6 7.4 21.6 11.4 2.4 11.4 | line gold 3 12 7.4 12 21 | ring gold 2 8.8 5 2.4 | ring gold 2 15.2 5 2.4",
             ["coin"] = "disc rim 12 12 9.6 | disc gold 12 12 8.2 | ring rim 1.2 12 12 5.4 | line pale 1.5 9.2 9.4 11.4 7.8",
             ["people"] = "poly teal 2 9.4 20 10.4 14.6 13 12.6 18.4 12.6 21 14.6 21.6 20 | disc skin 15.7 8 3.5 | poly red 2 2.4 20.6 3.2 15.6 5.4 13.8 10.6 13.8 12.8 15.6 13.6 20.6 | disc skin 8 9.4 3.7",

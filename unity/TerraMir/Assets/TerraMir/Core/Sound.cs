@@ -30,6 +30,7 @@ namespace TerraMir.Core
 
         // SFX
         public void Tap() => T(620, .05, .05, "triangle");
+        public void Shutter() { T(2300, .02, .05, "square"); T(1250, .03, .06, "square", 0, .075); }      // step U842
         public void Pop() => T(420, .09, .09, "sine", 640);
         public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; T(170 + Rand() * 50, .08, .1, "sine", 110); }
         public void Ok() { T(120, .2, .28, "sine", 52); T(240, .1, .06, "triangle", 160, .02); }

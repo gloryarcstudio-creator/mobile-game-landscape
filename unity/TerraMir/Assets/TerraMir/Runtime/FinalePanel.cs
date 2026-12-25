@@ -11,8 +11,8 @@ namespace TerraMir
 
         void SetPhoto(bool on)
         {
-            View.Photo = on; photoIdle = 0;
-            if (!on) { Toast("Кнопки вернулись", false, 1.2f); return; }
+            View.Photo = on; photoIdle = 0; snapBar = false;
+            if (!on) { EveningView.Hold = -1; LeaveSnap(); Toast("Кнопки вернулись", false, 1.2f); return; }
             journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = finaleOpen = false;
             SetEarth(false); clearMode = false; SetBuild(false); selB = null; View.Picked = null; View.PickedKid = null; CloseSight();
             Toast("Кнопки спрятаны. Двигайте карту как обычно, а короткое нажатие вернёт кнопки", false, 4.2f);
@@ -22,7 +22,7 @@ namespace TerraMir
         void PhotoTurn()
         {
             if (finaleAt > 0 && Time.unscaledTime >= finaleAt && !Placing && Works.Op == null) { finaleAt = -1; OpenFinale(); }
-            if (!View.Photo) return;
+            if (!View.Photo || snapBar) return;
             if (Input.touchCount > 0 || Input.GetMouseButton(0) || Input.GetMouseButton(1) || Input.mouseScrollDelta.y != 0) photoIdle = 0;
             else if ((photoIdle += Mathf.Min(Time.unscaledDeltaTime, .1f)) > 2.5f) Rig.yaw += Mathf.Min(Time.deltaTime, .1f) * .035f;
         }
