@@ -181,11 +181,15 @@ namespace TerraMir.Core
             if (q >= 0) GainFind(0, q, loot.Length > 0 ? "В тайнике лежала" : "В земле нашлась", loot.Length > 0 ? 2.4 : .7);
         }
 
+        // the deeds are counted twice a second: the same two lists serve each time (step U832)
+        bool[] marks; readonly List<int> sea = new List<int>();
+        bool[] Marked() { if (marks == null || marks.Length != land.N) marks = new bool[land.N]; else Array.Clear(marks, 0, marks.Length); return marks; }
+
         // neighbourhood284(): path cells round the finished houses (two cells out, three on the far side)
         int Neighbourhood()
         {
             int W = land.W, H = land.H;
-            var near = new bool[land.N];
+            var near = Marked();
             foreach (var b in sites.List)
                 if (b.T == "house" && b.Done)
                     for (int z = Math.Max(0, b.J - 2); z <= Math.Min(H - 1, b.J + 3); z++)
@@ -208,17 +212,16 @@ namespace TerraMir.Core
         int SeaCanal()
         {
             int W = land.W, N = land.N, n = 0;
-            var seen = new bool[N]; var q = new List<int>();
+            var seen = Marked(); var q = sea; q.Clear();
             for (int c = 0; c < N; c++)
                 if ((c % W == 0 || c % W == W - 1 || c < W || c >= N - W) && land.Heights[c] < 2) { seen[c] = true; q.Add(c); }
-            int[] dx = { 1, -1, 0, 0 }, dz = { 0, 0, 1, -1 };
             for (int k = 0; k < q.Count; k++)
             {
                 int c = q[k], x = c % W, z = c / W;
                 if (lands.BaseH[c] >= 2 && !lands.Hidden(c)) n++;
                 for (int e = 0; e < 4; e++)
                 {
-                    int xx = x + dx[e], zz = z + dz[e];
+                    int xx = x + (e == 0 ? 1 : e == 1 ? -1 : 0), zz = z + (e == 2 ? 1 : e == 3 ? -1 : 0);
                     if (!land.Inb(xx, zz)) continue;
                     int p = land.Idx(xx, zz);
                     if (!seen[p] && land.Heights[p] < 2) { seen[p] = true; q.Add(p); }

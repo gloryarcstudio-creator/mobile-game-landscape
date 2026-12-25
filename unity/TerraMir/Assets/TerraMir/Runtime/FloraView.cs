@@ -17,7 +17,8 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh, LowMesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        int groundSeen = -1, openSeen = -1, objSeen = -1;
+        int groundSeen = -1, openSeen = -1, objSeen = -1, growSeen = -1;
+        readonly List<(Kind of, int at, int c)> saplings = new List<(Kind, int, int)>(); readonly Matrix4x4[] one = new Matrix4x4[1]; readonly Plane[] edges = new Plane[6];
         Material stone750; bool climate;
         static readonly int BreezeId = Shader.PropertyToID("_Breeze");
 
@@ -161,12 +162,21 @@ namespace TerraMir
         void Place()
         {
             Placed++;
-            var all = Flora.Build(View.Land, View.Lands, View.Folk.DyingList, View.Folk.GrowS);
+            var all = Flora.Build(View.Land, View.Lands, null, View.Folk.GrowS); saplings.Clear();
             foreach (var kv in all)
             {
                 if (!kinds.TryGetValue(kv.Key, out var k)) continue;
                 if (k.Mats.Length != kv.Value.Count) k.Mats = new Matrix4x4[kv.Value.Count];
-                for (int q = 0; q < kv.Value.Count; q++) k.Mats[q] = ToMatrix(kv.Value[q]);
+                for (int q = 0; q < kv.Value.Count; q++) { int c = kv.Value[q].Cell; k.Mats[q] = ToMatrix(kv.Value[q]); if (View.Land.Obj[c] == Flora.T_TREE && View.Folk.GrowS[c] < 1) saplings.Add((k, q, c)); }
+            }
+        }
+
+        // step U832: only the young trees have changed
+        void Grow()
+        {
+            for (int n = saplings.Count - 1; n >= 0; n--)
+            {
+                var (k, at, c) = saplings[n]; float grown = View.Folk.GrowS[c]; k.Mats[at] = ToMatrix(Flora.Sapling(View.Land, c, grown)); if (grown >= 1) { saplings.RemoveAt(n); Placed++; }
             }
         }
 
@@ -174,13 +184,13 @@ namespace TerraMir
         {
             if (stone750 != null && !climate) { climate = View.Climate(stone750); var carved = View.GetComponent<HeadlandArt>()?.Carved; if (climate && carved != null) View.Climate(carved); }
             int open = View.Lands.VisibilityMask();
-            bool shrinking = View.Folk.DyingList.Count > 0;
-            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen || shrinking)
-            { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; Place(); }
+            if (View.GroundVersion != groundSeen || open != openSeen || View.Land.ObjVersion != objSeen)
+            { groundSeen = View.GroundVersion; openSeen = open; objSeen = View.Land.ObjVersion; growSeen = View.Land.GrowVersion; Place(); }
+            else if (View.Land.GrowVersion != growSeen) { growSeen = View.Land.GrowVersion; Grow(); }
             Shader.SetGlobalFloat(BreezeId, Time.time * .9f);   // breeze118 = waterTime * .9
             var camera = Camera.main;
             Vector3 eye = camera != null ? camera.transform.position : Vector3.zero;
-            var planes = camera != null ? GeometryUtility.CalculateFrustumPlanes(camera) : null;
+            var planes = camera != null ? edges : null; if (camera != null) GeometryUtility.CalculateFrustumPlanes(camera, edges);
             float limit = IslandQuality.High ? 42f : 30f;
             foreach (var k in kinds.Values)
                 for(int pass=0;pass<(k.LowMesh!=null?2:1);pass++)
@@ -197,6 +207,8 @@ namespace TerraMir
                     }
                     if(n>0) Draw(k,pass,n);
                 }
+            foreach (var d in View.Folk.DyingList)   // shrinking away
+                if (kinds.TryGetValue(Flora.Falling(View.Land, d, out var at), out var k)) { one[0] = ToMatrix(at); Draws.Instanced(k.Mesh, 0, k.Mat, one, 1, null, ShadowCastingMode.On, true); }
         }
         void Draw(Kind k,int pass,int count)
         {

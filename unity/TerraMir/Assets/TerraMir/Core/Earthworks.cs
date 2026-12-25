@@ -89,6 +89,7 @@ namespace TerraMir.Core
             n % 10 == 1 && n % 100 != 11 ? "клетка" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "клетки" : "клеток";
 
         // function earthReason(c,base,nh), the rules that apply to what Unity already has
+        readonly List<int> asked = new List<int>();
         public string EarthReason(int c, int nh)
         {
             int W = Land.W, H = Land.H, i = c % W, j = (c - i) / W;
@@ -103,7 +104,7 @@ namespace TerraMir.Core
             if (Land.StairCell[c] != 0) return "Здесь стоит лестница";   // step U33
             if (GateLast != null)   // step U92: gateLast70([c, ...op.cells.keys()])
             {
-                var gc = new List<int> { c };
+                var gc = asked; gc.Clear(); gc.Add(c);
                 if (Op != null) gc.AddRange(Op.Cells.Keys);
                 string gw = GateLast(gc);
                 if (gw.Length > 0) return gw;

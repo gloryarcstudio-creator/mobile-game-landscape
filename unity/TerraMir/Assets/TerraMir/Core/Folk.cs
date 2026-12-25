@@ -1544,7 +1544,7 @@ namespace TerraMir.Core
         public void Update(double dt, double t)
         {
             clock += dt;
-            for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.ObjVersion++; } }
+            for (int k = DyingList.Count - 1; k >= 0; k--) { DyingList[k].T += dt * 5; if (DyingList[k].T >= 1) { DyingList.RemoveAt(k); land.GrowVersion++; } }
             if (FestT > 0) FestT -= dt;
             if (HwT > 0) { HwT -= dt; if (HwT <= 0) { HwB = null; HwArr = false; } }   // updateHouse89
             Arrivals(dt);
@@ -1667,7 +1667,7 @@ namespace TerraMir.Core
         void Grow(double dt)
         {
             if ((slowT += dt) <= .5) return;
-            float st = (float)slowT; bool ch = false, gardenOn = Works("garden");
+            float st = (float)slowT; bool ch = false, grown = false, gardenOn = Works("garden");
             for (int c = 0; c < land.N; c++)
             {
                 if (RegrowT[c] > 0)
@@ -1677,10 +1677,10 @@ namespace TerraMir.Core
                 }
                 if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }
                 else if (gardenOn && land.Obj[c] == Flora.T_ORCHARD) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_FRUIT; ch = true; } }
-                else if (land.Obj[c] == Flora.T_TREE && GrowS[c] < 1) { GrowS[c] = Math.Min(1, GrowS[c] + st / 18); ch = true; }
+                else if (land.Obj[c] == Flora.T_TREE && GrowS[c] < 1) { GrowS[c] = Math.Min(1, GrowS[c] + st / 18); grown = true; }
             }
             slowT = 0;
-            if (ch) land.ObjVersion++;
+            if (ch) land.ObjVersion++; if (grown) land.GrowVersion++;   // step U832: a sapling grows all the time somewhere; whatever stands on the land need not be laid out anew for it
         }
 
         // where the figure stands on the drawn ground (the ground mesh is warped like this)

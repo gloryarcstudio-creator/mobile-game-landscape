@@ -5,7 +5,7 @@ public static class Prof
     public static void Go(string n, Action a)
     {
         if (!On) { a(); return; } if (!D.TryGetValue(n, out var r)) D[n] = r = new R(); int c0 = UnityEngine.Rec.Calls; long m = GC.GetAllocatedBytesForCurrentThread(), t = System.Diagnostics.Stopwatch.GetTimestamp(); a();
-        double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; r.b += GC.GetAllocatedBytesForCurrentThread() - m; r.ms += ms; if (ms > r.max) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = r.m2; r.m2 = r.max; r.max = ms; } else if (ms > r.m2) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = r.m2; r.m2 = ms; } else if (ms > r.m3) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = ms; } else if (ms > r.m4) { r.m5 = r.m4; r.m4 = ms; } else if (ms > r.m5) r.m5 = ms; r.n++; if (ms > (n == "ResidentScenes" ? 4 : 1.2)) Big.Add((ms, n, UnityEngine.Time.time, (GC.GetAllocatedBytesForCurrentThread() - m) / 1024.0)); r.calls += UnityEngine.Rec.Calls - c0;
+        double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; long made = GC.GetAllocatedBytesForCurrentThread() - m; if (!UnityEngine.Rec.Keep) r.b += made; r.ms += ms; if (ms > r.max) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = r.m2; r.m2 = r.max; r.max = ms; } else if (ms > r.m2) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = r.m2; r.m2 = ms; } else if (ms > r.m3) { r.m5 = r.m4; r.m4 = r.m3; r.m3 = ms; } else if (ms > r.m4) { r.m5 = r.m4; r.m4 = ms; } else if (ms > r.m5) r.m5 = ms; r.n++; if (ms > (n == "ResidentScenes" ? 4 : 1.2)) Big.Add((ms, n, UnityEngine.Time.time, (GC.GetAllocatedBytesForCurrentThread() - m) / 1024.0)); r.calls += UnityEngine.Rec.Calls - c0;
     }
     public static void Show(int frames)
     {

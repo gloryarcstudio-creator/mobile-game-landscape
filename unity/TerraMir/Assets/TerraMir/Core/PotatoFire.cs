@@ -51,13 +51,12 @@ namespace TerraMir.Core
         public override void Update(double dt, double t)
         {
             Hide(); double m = Reduced ? .4 : 1, wx = Math.Sin(WindA()) * Wind * .1, wz = Math.Cos(WindA()) * Wind * .1; bool live = false;
-            var steam = new double[PUFFS][];
-            for (int k = 0; k < PUFFS; k++)
+            foreach (var p in puffs) live |= p.A < p.L;
+            for (int k = 0; live && k < PUFFS; k++)   // step U832: nothing is worked out while no puff is in the air
             {
-                var p = puffs[k]; double sc = 0; if (p.A < p.L) { live = true; p.A += dt; double u = p.A / p.L; p.X += dt * wx; p.Z += dt * wz; p.Y += dt * .13; sc = .55 * (.45 + 1.3 * u) * Math.Min(1, Math.Min((1 - u) * 2.2, p.A * 12)); }
-                steam[k] = M4.Mul(M4.T(p.X, p.Y, p.Z), Sc(Math.Max(sc, .0001)));
+                var p = puffs[k]; double sc = 0; if (p.A < p.L) { p.A += dt; double u = p.A / p.L; p.X += dt * wx; p.Z += dt * wz; p.Y += dt * .13; sc = .55 * (.45 + 1.3 * u) * Math.Min(1, Math.Min((1 - u) * 2.2, p.A * 12)); }
+                Steam.Add(M4.Mul(M4.T(p.X, p.Y, p.Z), Sc(Math.Max(sc, .0001))));
             }
-            if (live) foreach (var s in steam) Steam.Add(s);
             int c = C;
             if (c >= 0 && !kids.List.Exists(h => Here(h, c))) { if (T0 < 0) Over(); else if (End < 0) End = t; }
             Warmth.On = false; if (C < 0 || T0 < 0) { if (C < 0) Rest = Math.Max(0, Rest - dt); return; }

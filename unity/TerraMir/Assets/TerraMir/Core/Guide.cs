@@ -27,7 +27,7 @@ namespace TerraMir.Core
                 return new[] { "Первое место досуга", "Двор сказителей приносит 4 монеты каждые две минуты. Накопленные монеты можно забрать, нажав на здание.", "Выбрать площадку", underway?.T ?? "songcourt" };
             }
             if (!Complete(sites, "pier")) return new[] { "Гавань в проливе", "Поставьте причал на берегу открытого моря. На лесорубах и домах можно назначать работу и улучшения.", "Выбрать место · 8 брёвен", "pier" };
-            if (sites.Campaign.Active && !works.DidEarth && EarthDemo(sites.Land, sites.Lands, works, out _, out _, out _, out _))
+            if (sites.Campaign.Active && !works.DidEarth && EarthDemo(sites.Land, sites.Lands, works, out _, out _, out _, out _, true))
                 return new[] { "Расширить берег", "Посмотрите, как меняется берег, и подтвердите новую линию суши.", "Попробовать", "earth" };
             var bay = sites.Folk?.Bay;
             if (bay == null || bay.Phase == "home") return new[] { "Плыть к рыбакам", "С причала видны три рыбацких дома. Ваша лодка готова к первому переходу.", "Пересечь пролив", "sail" };
@@ -79,7 +79,7 @@ namespace TerraMir.Core
         }
 
         // the card: its small label and its line
-        public static void Card(Earthworks works, Construction sites, out string label, out string line)
+        public static string[] Card(Earthworks works, Construction sites, out string label, out string line)   // step U832: returns the Phase it told of
         {
             var info = Phase(works, sites);
             var wait = Waiting(sites, info[3]);
@@ -97,10 +97,11 @@ namespace TerraMir.Core
             }
             else if ((info[3] == "archipelago" || info[3] == "campaign") && sites.TripInfo?.Invoke() is string trip && trip != "") { label = "ИДЁТ ЭКСПЕДИЦИЯ"; line = trip; }   // step U700
             else { label = "СЛЕДУЮЩИЙ ШАГ"; line = Task(info[0]); }
+            return info;
         }
 
-        // earthDemo(): a shore cell near the hall (a) and the shallow water to drag it to (b)
-        public static bool EarthDemo(LandShape land, Lands lands, Earthworks works, out double ax, out double az, out double bx, out double bz)
+        // earthDemo(): a shore cell near the hall (a) and the shallow water to drag it to (b); any: whether there is one at all, the first will do (step U832)
+        public static bool EarthDemo(LandShape land, Lands lands, Earthworks works, out double ax, out double az, out double bx, out double bz, bool any = false)
         {
             ax = az = bx = bz = 0;
             int W = land.W, H = land.H; double bd = 1e9; bool found = false;
@@ -119,7 +120,7 @@ namespace TerraMir.Core
                         bool two = land.Inb(i2, j2) && land.Heights[land.Idx(i2, j2)] == 1 && works.EarthReason(land.Idx(i2, j2), 2).Length == 0;
                         double s = two ? 2 : 1.2;
                         ax = i + .5; az = j + .5; bx = i + .5 + qi * s; bz = j + .5 + qj * s;
-                        bd = d; found = true;
+                        bd = d; found = true; if (any) return true;
                         break;
                     }
                 }

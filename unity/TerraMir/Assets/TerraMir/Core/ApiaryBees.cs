@@ -73,15 +73,17 @@ namespace TerraMir.Core
             Set(e, (1 - (yy + 0)) * sc, 0, (0 - wy) * sc, 0, (1 - (0 + 0)) * sc, 0, (0 + wy) * sc, 0, (1 - (0 + yy)) * sc, x, y, z);
         }
 
+        readonly double[] now = new double[3], soon = new double[3], hive = new double[3]; int hiveK = -1;   // step U832: the key is written only when the hives have moved
         // the bee q at time tt: from its hive's board (hx, hy, hz) out to its flower and back, once every 2π / sp s
-        double[] Pos(int q, double tt, double hx, double hy, double hz, double ph, double sp)
+        double[] Pos(int q, double tt, double hx, double hy, double hz, double ph, double sp, double[] o)
         {
             double a = tt * sp + ph; int cyc = (int)Math.Floor(a / 6.2832);
             var f = Fl[(q * 7 + cyc * 3) % Fl.Count];
             double u = .5 - .5 * Math.Cos(a), hov = TerraMath.SStep(.85, 1, u);
-            return new[] { hx + (f[0] - hx) * u + Math.Sin(tt * 5.3 + ph) * (.04 + .05 * u) + Math.Cos(tt * 9 + q) * .06 * hov,
-                hy + (f[1] - hy) * u + Math.Sin(u * Math.PI) * .45 + Math.Sin(tt * 7 + ph) * .03,
-                hz + (f[2] - hz) * u + Math.Cos(tt * 4.7 + ph) * (.04 + .05 * u) + Math.Sin(tt * 9 + q) * .06 * hov };
+            o[0] = hx + (f[0] - hx) * u + Math.Sin(tt * 5.3 + ph) * (.04 + .05 * u) + Math.Cos(tt * 9 + q) * .06 * hov;
+            o[1] = hy + (f[1] - hy) * u + Math.Sin(u * Math.PI) * .45 + Math.Sin(tt * 7 + ph) * .03;
+            o[2] = hz + (f[2] - hz) * u + Math.Cos(tt * 4.7 + ph) * (.04 + .05 * u) + Math.Sin(tt * 9 + q) * .06 * hov;
+            return o;
         }
 
         static string F2(double v) => v.ToString("F2", CultureInfo.InvariantCulture);
@@ -95,13 +97,17 @@ namespace TerraMir.Core
             bool on = b != null && !lands.Hidden(land.Idx(b.I, b.J)) && Eve() < .55 && !(RainK() > .4) && CamDist() < 34
                 && TerraMath.JsHypot(P[0] - CamX(), P[2] - CamZ()) < 16;
             if (!on) { Shown = false; NB = 0; return; }
-            string key = k + "," + F2(P[0]) + "," + F2(P[1]) + "," + F2(P[2]);
-            if (key != Key) { Key = key; Targets(P); }
+            if (Key == null || k != hiveK || P[0] != hive[0] || P[1] != hive[1] || P[2] != hive[2])
+            {
+                hiveK = k; for (int q = 0; q < 3; q++) hive[q] = P[q];
+                string key = k + "," + F2(P[0]) + "," + F2(P[1]) + "," + F2(P[2]);
+                if (key != Key) { Key = key; Targets(P); }
+            }
             int n = 0;
             for (int q = 0; q < N; q++)
             {
                 var h = HV[q % 6]; double hx = P[0] + h[0], hy = P[1] + .2, hz = P[2] + h[1] + .22, ph = q * 1.37, sp = .36 + (q % 5) * .07;
-                double[] p = Pos(q, t, hx, hy, hz, ph, sp), p2 = Pos(q, t + .05, hx, hy, hz, ph, sp);
+                double[] p = Pos(q, t, hx, hy, hz, ph, sp, now), p2 = Pos(q, t + .05, hx, hy, hz, ph, sp, soon);
                 PutY(BeeM[n++], p[0], p[1], p[2], Math.Atan2(p2[0] - p[0], p2[2] - p[2]), .8);
             }
             NB = n; Shown = n > 0;

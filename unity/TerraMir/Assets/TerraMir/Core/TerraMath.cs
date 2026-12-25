@@ -33,7 +33,9 @@ namespace TerraMir.Core
             if (double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z)) return double.NaN;
             if (max == 0) return 0;
             double sum = 0, comp = 0;
-            foreach (double v in new[] { x, y, z }) { double n = v / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p; }
+            double n = x / max, s = n * n - comp, p = sum + s; comp = (p - sum) - s; sum = p;   // step U832: one after another, without a list
+            n = y / max; s = n * n - comp; p = sum + s; comp = (p - sum) - s; sum = p;
+            n = z / max; s = n * n - comp; p = sum + s; sum = p;
             return Math.Sqrt(sum) * max;
         }
 

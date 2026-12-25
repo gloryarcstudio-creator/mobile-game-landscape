@@ -44,6 +44,7 @@ namespace TerraMir.Core
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
         public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
+        public int GrowVersion;          // step U832: goes up when saplings have only grown: nothing but their size has changed
         // bridges (step U32, indexBridges): the cells over the water (bridgeAt) with the deck's level (bridgeLvl),
         // and the shore cells at both ends (bridgeEnd)
         public readonly List<Bridge> Bridges = new List<Bridge>();

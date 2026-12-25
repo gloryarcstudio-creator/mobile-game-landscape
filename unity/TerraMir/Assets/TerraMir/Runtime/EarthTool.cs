@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U831";
+        public const string Cycle = "U832";
 
         public LandView View;
         public CameraRig Rig;
@@ -1410,17 +1410,17 @@ namespace TerraMir
                 if (Time.unscaledTime >= cardNext || cardU != u || cardWide != right - left)   // step U675: written anew four times a second, not in every frame
                 {
                     cardNext = Time.unscaledTime + .25f; cardU = u; cardWide = right - left;
-                    Guide.Card(Works, View.Sites, out string tl, out string tt);
-                    cardAsked = View.Wishes.Now != null && Guide.Phase(Works, View.Sites)[3] == "journal";   // step U644: nothing else to do: the residents' wish
+                    string aim = Guide.Card(Works, View.Sites, out string tl, out string tt)[3];
+                    cardAsked = View.Wishes.Now != null && aim == "journal";   // step U644: nothing else to do: the residents' wish
                     if (cardAsked) { tl = "ПРОСЬБА ЖИТЕЛЯ"; tt = View.Wishes.Now.t; }
                     cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + tl + "  ›</size>\n" + tt);
-                    cardShows = Pictured ? CardShows(Guide.Phase(Works, View.Sites)[3]) : ""; if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
+                    cardShows = Pictured ? CardShows(aim) : ""; if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
                     float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent(tt)).x + 24 * u));
                     cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
                     whileText = null;
                     if (!cardAsked)   // step U702: something to do while it only waits
                     {
-                        View.Meanwhile.Update(Time.unscaledTime, Guide.Phase(Works, View.Sites)[3]);
+                        View.Meanwhile.Update(Time.unscaledTime, aim);
                         if (View.Meanwhile.Now != Meanwhile.What.None)
                         {
                             whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">ПОКА ЖДЁТЕ  ›</size>\n" + View.Meanwhile.Line);

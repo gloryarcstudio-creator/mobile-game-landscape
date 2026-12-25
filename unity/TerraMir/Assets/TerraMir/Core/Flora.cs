@@ -75,15 +75,19 @@ namespace TerraMir.Core
                 else if (k == T_BUSH_EMPTY) o["bushEmpty"].Add(Place(land, c, 1.15));
             }
             if (dying != null)
-                foreach (var d in dying)
-                {
-                    double sc = Math.Max(.001, 1 - d.T);
-                    if (d.Type == T_TREE) o[TreeZone(d.C, land.W, land.ArtRevision)].Add(Place(land, d.C, sc * land.Young(d.C)));
-                    else if (d.Type == T_BOULDER) o[land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"].Add(Place(land, d.C, sc));
-                    else o["bushEmpty"].Add(Place(land, d.C, sc * 1.15));
-                }
+                foreach (var d in dying) o[Falling(land, d, out var at)].Add(at);
             return o;
         }
+
+        // what was just cleared, shrinking away: its mesh and where it stands
+        public static string Falling(LandShape land, Folk.Dying d, out Inst at)
+        {
+            double sc = Math.Max(.001, 1 - d.T);
+            if (d.Type == T_TREE) { at = Place(land, d.C, sc * land.Young(d.C)); return TreeZone(d.C, land.W, land.ArtRevision); }
+            if (d.Type == T_BOULDER) { at = Place(land, d.C, sc); return land.ArtRevision>=449 ? StoneKind(land,d.C) : "boulder"; }
+            at = Place(land, d.C, sc * 1.15); return "bushEmpty";
+        }
+        public static Inst Sapling(LandShape land, int c, float grown) => Place(land, c, grown * land.Young(c));   // step U832: a tree of this size
     }
 
     // meshes.json, written by unity/tools/export-world.js from the prototype's own geometry
