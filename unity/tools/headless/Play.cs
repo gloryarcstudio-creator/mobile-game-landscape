@@ -351,6 +351,18 @@ static class Play
     {
         if (word[0] == 'v' && float.TryParse(word.Substring(1), out float down)) { GUI.Nudge = down; for (int n = 0; n < 3; n++) Step(dt); return; }   // v600: the open list goes down by so many points
         if (word.StartsWith("until:")) { for (int n = 0; n < 60 / dt && !GUI.Out.Any(q => q.text != null && q.text.Contains(word.Substring(6))); n++) Step(dt); for (int n = 0; n < 5; n++) Step(dt); return; }   // until the interface says the words, a minute at most
+        if (word.StartsWith("&"))   // &x0,y0,x1,y1: a finger drawn over the scene in half a second; &DEG: two fingers in the middle turned by so many degrees, against the clock (step U849)
+        {
+            var q = word.Substring(1).Split(',').Select(Num).ToArray(); var rg = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); int m = Math.Max(4, (int)(.5f / dt)); float yaw0 = rg.yaw, d0 = rg.dist, x0 = rg.tx, z0 = rg.tz; var under = new Vector2[2];
+            for (int k = 0; k <= m; k++)
+            {
+                float f = k / (float)m; var ph = k == 0 ? TouchPhase.Began : k == m ? TouchPhase.Ended : TouchPhase.Moved;
+                if (q.Length > 1) { Input.Put(((float)(q[0] + (q[2] - q[0]) * f), Screen.height - (float)(q[1] + (q[3] - q[1]) * f), ph)); Step(dt); continue; }
+                double an = q[0] * f * Math.PI / 180; float cx = Screen.width / 2f, cy = Screen.height / 2f, ex = 300 * (float)Math.Cos(an), ey = 300 * (float)Math.Sin(an); Input.Put((cx - ex, cy - ey, ph), (cx + ex, cy + ey, ph)); Step(dt);
+                if (k == m / 2) { rg.GroundAt(new Vector2(cx - ex, cy - ey), out under[0]); rg.GroundAt(new Vector2(cx + ex, cy + ey), out under[1]); } if (k == m) { rg.GroundAt(new Vector2(cx - ex, cy - ey), out var g0); rg.GroundAt(new Vector2(cx + ex, cy + ey), out var g1); Console.WriteLine($"the ground under the fingers has slipped by {(g0 - under[0]).magnitude:0.00} and {(g1 - under[1]).magnitude:0.00} cells of {(g1 - g0).magnitude:0.0}"); }
+            }
+            Input.Put(); Step(dt); Console.WriteLine($"{word}: turned by {(rg.yaw - yaw0) * 180 / Math.PI:0.0} degrees, distance {d0:0.0} to {rg.dist:0.0}, middle {x0:0.0}, {z0:0.0} to {rg.tx:0.0}, {rg.tz:0.0}"); for (float t = 0; t < .5f; t += dt) Step(dt); return;
+        }
         if (word == "wait") { System.Threading.Thread.Sleep(1500); for (float t = 0; t < .5f; t += dt) Step(dt); return; }   // real time, for what is made beside the game
         if (word.StartsWith("~"))   // ~x0,y0,x1,y1: a list drawn along by the finger in a fifth of a second; where the lists stand as it is lifted and a second later
         {

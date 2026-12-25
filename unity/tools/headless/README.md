@@ -58,3 +58,5 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 `moves=N` takes some building to another place near it every N seconds of the game (step U847), to find scenes that do not get over it: `late tour stay=8 moves=5 dt=.1 seconds=1500 prof=0`.
 
 `large=0` or `large=1`: the interface without or with «Крупный вид» (step U848); without the option the size of the screen decides, and the stand's usual screen is a phone with small letters, so it is large.
+
+Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over it in half a second (an outline under it goes along, otherwise the map), `&DEG` turns two in the middle against the clock and prints how far the ground slipped under them.

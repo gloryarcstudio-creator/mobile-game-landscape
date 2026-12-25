@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U848";
+        public const string Cycle = "U849";
 
         public LandView View;
         public CameraRig Rig;
@@ -924,12 +924,12 @@ namespace TerraMir
 
         void Fingers()
         {
-            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
+            Rig.PanEnabled = !earthMode && !(Placing && placeHeld) && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             int tc = Input.touchCount;
             Vector2 held = default; bool holding = false;
             if (tc >= 2)
             {
-                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = stStroke = false; View.Decor.Drop(false); fingerDown = false; }
+                if (fingerDown) { Works.Rollback(); paths.End(); brStroke = stStroke = false; View.Decor.Drop(false); fingerDown = placeHeld = false; }
                 locked = true;
             }
             else if (tc == 1)
@@ -955,8 +955,8 @@ namespace TerraMir
                 if (Input.GetMouseButtonUp(0)) Up(true, mp);
                 held = mp; holding = Input.GetMouseButton(0);
             }
-            if (View.Decor.Lifted >= 0 && fingerDown && !locked) DragEdge(Time.unscaledDeltaTime);
-            Rig.PanEnabled = !earthMode && !Placing && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
+            if ((View.Decor.Lifted >= 0 || Placing && placeHeld) && fingerDown && !locked) DragEdge(Time.unscaledDeltaTime);
+            Rig.PanEnabled = !earthMode && !(Placing && placeHeld) && !pathMode && !bridgeMode && !stairMode && View.Decor.Lifted < 0;
             // the arrow buttons turn the camera while they are held
             Vector2 g = new Vector2(held.x, Screen.height - held.y);
             Rig.Spin = holding && rotL.Contains(g) ? 1 : holding && rotR.Contains(g) ? -1 : 0;
@@ -966,7 +966,7 @@ namespace TerraMir
         {
             if (OverUI(pos)) return;
             fingerDown = true; downAt = pos; moved = Rig.Rolling ? 99 : 0;   // step U689: a touch that stops the map is no tap on what is under it
-            if (Placing && !locked) { PlaceAt(pos); return; }
+            if (Placing && !locked) { PlaceHold(pos); return; }      // step U849
             if (pathMode && !locked) { if (PickCell(pos, out int pi, out int pj)) paths.Begin(pi, pj); return; }
             if (bridgeMode && !locked) { BridgeDown(pos); return; }
             if (stairMode && !locked) { StairDown(pos); return; }
@@ -983,7 +983,7 @@ namespace TerraMir
             if (!fingerDown || locked) return;
             moved = Mathf.Max(moved, (pos - downAt).magnitude / U);
             if (View.Decor.Lifted >= 0) { DragMove(pos); return; }
-            if (Placing) { PlaceAt(pos); return; }
+            if (Placing) { if (placeHeld) PlaceDrag(pos); return; }
             if (pathMode) { if (PickCell(pos, out int pi, out int pj)) paths.Move(pi, pj, moved); return; }
             if (bridgeMode) { BridgeMove(pos); return; }
             if (stairMode) { StairMove(pos); return; }
@@ -996,6 +996,7 @@ namespace TerraMir
             if (!fingerDown) return;
             fingerDown = false;
             if (locked) return;
+            if (Placing) { if (!placeHeld && normal && moved < 9) PlaceAt(pos); placeHeld = false; return; }
             if (pathMode) { paths.End(); return; }
             if (bridgeMode)
             {
@@ -1099,7 +1100,7 @@ namespace TerraMir
             if (!Rig.GroundAt(mid, out var g0) || !Rig.GroundAt(mid + new Vector2(dx * 60 * U, -dy * 60 * U), out var g1)) return;
             Rig.tx += (g1.x - g0.x) * dt * 2.2f; Rig.tz += (g1.y - g0.y) * dt * 2.2f;
             Rig.Apply();
-            DragMove(dragAt);
+            if (placeHeld) PlaceDrag(dragAt); else DragMove(dragAt);
         }
 
         // demolishAsk(k): the hall and the old places stay; any other building gets the confirm bar (step U27)

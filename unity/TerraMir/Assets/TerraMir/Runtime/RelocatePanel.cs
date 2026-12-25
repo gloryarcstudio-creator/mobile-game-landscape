@@ -14,6 +14,22 @@ namespace TerraMir
             if (sites != null) sites.GhostKind = null; Lay(b.I + 1, b.J + 1, Mathf.Min(Rig.dist, 24)); Toast("Рядом нет свободного места " + Side(kind) + ": расчистите деревья или выровняйте землю", false, 5.5f);
         }
 
+        // step U849: a finger on the outline takes it along; anywhere else it moves the map, and a touch puts the outline there
+        bool placeHeld; double placeX, placeZ;
+        void PlaceHold(Vector2 pos)
+        {
+            placeHeld = false; dragAt = pos; if (sites == null || sites.GhostKind == null || !View.Pick(cam.ScreenPointToRay(pos), out double gx, out double gz)) return;
+            float half = Construction.Big(placeKind) ? 2 : 1, y = Mathf.Max(View.Land.Heights[View.Land.Idx(placeI, placeJ)], 1.6f) * (float)LandShape.STEP; double cx = placeI + 1, cz = placeJ + 1; cx += TerraMath.Wdx(placeI + 1, placeJ + 1); cz += TerraMath.Wdz(placeI + 1, placeJ + 1);
+            Vector2 foot = cam.WorldToScreenPoint(LandView.ToWorld(cx, y, cz)), top = cam.WorldToScreenPoint(LandView.ToWorld(cx, y + half * 1.3f, cz)), side = cam.WorldToScreenPoint(LandView.ToWorld(cx, y, cz) + cam.transform.right * half);
+            float up = Mathf.Clamp01(Vector2.Dot(pos - foot, top - foot) / Mathf.Max(1, (top - foot).sqrMagnitude)); if ((pos - Vector2.Lerp(foot, top, up)).magnitude > Mathf.Max(34 * U, (side - foot).magnitude * 1.15f)) return;
+            placeHeld = true; placeX = placeI + 1 - gx; placeZ = placeJ + 1 - gz; SoundView.Now?.Sounds.Cell();
+        }
+
+        void PlaceDrag(Vector2 pos)
+        {
+            dragAt = pos; if (!View.Pick(cam.ScreenPointToRay(pos), out double gx, out double gz)) { if (!Rig.GroundAt(pos, out var sea)) return; gx = sea.x; gz = sea.y; } int i = placeI, j = placeJ; SetHouse(gx + placeX, gz + placeZ); if (i != placeI || j != placeJ) SoundView.Now?.Sounds.Cell();
+        }
+
         // back to the building where it stands
         void StopMoving() { var b = placeMove; CancelPlace(); SetBuild(false); selB = b; }
 

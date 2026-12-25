@@ -59,7 +59,7 @@ namespace TerraMir
             GUI.EndScrollView(); if (Key(new Rect(panel.x + 15 * u, panel.yMax - 47 * u, 160 * u, 36 * u), "news", "Что нового")) OpenUpdates(0, 99);
             if (GUI.Button(new Rect(panel.xMax - 106 * u, panel.yMax - 47 * u, 91 * u, 36 * u), "Закрыть", btn)) { settingsOpen = false; resetArm = -1; }
 
-            if (home) { Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28); settingsOpen = false; } if (photo) OpenSnap();   // step U646, step U842
+            if (home) { Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28, false, true); settingsOpen = false; } if (photo) OpenSnap();   // step U646, step U842
             if (again && !armed) resetArm = Time.unscaledTime + 3.5f; else if (again) { resetArm = -1; settingsOpen = false; SetEarth(false); SetBuild(false); View.NewWorld(); }
         }
 

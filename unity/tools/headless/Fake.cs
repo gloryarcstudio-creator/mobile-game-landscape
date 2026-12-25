@@ -43,7 +43,7 @@ namespace UnityEngine
 
     public static class Mathf
     { public static float Round(float v) => (float)Math.Round(v); public static float Ceil(float v) => (float)Math.Ceiling(v); 
-        public const float PI = (float)Math.PI, Rad2Deg = 180f / (float)Math.PI, Deg2Rad = (float)Math.PI / 180f, Infinity = float.PositiveInfinity, Epsilon = 1.401298E-45f;
+        public static float DeltaAngle(float a, float b) { float d = (b - a) % 360; if (d < 0) d += 360; return d > 180 ? d - 360 : d; } public const float PI = (float)Math.PI, Rad2Deg = 180f / (float)Math.PI, Deg2Rad = (float)Math.PI / 180f, Infinity = float.PositiveInfinity, Epsilon = 1.401298E-45f;
         public static int Abs(int a) => Math.Abs(a); public static float Abs(float a) => Math.Abs(a); public static int CeilToInt(float a) => (int)Math.Ceiling(a); public static int FloorToInt(float a) => (int)Math.Floor(a); public static int RoundToInt(float a) => (int)Math.Round(a);
         public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Cos(float a) => (float)Math.Cos(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Tan(float a) => (float)Math.Tan(a); public static float Exp(float a) => (float)Math.Exp(a); public static float Sqrt(float a) => (float)Math.Sqrt(a); public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Atan2(float a, float b) => (float)Math.Atan2(a, b);
@@ -53,7 +53,7 @@ namespace UnityEngine
     }
     public struct Vector2
     {
-        public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1); public float magnitude => (float)Math.Sqrt(x * x + y * y);
+        public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1); public float sqrMagnitude => x * x + y * y; public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y; public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = Mathf.Clamp01(t); return new Vector2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); } public float magnitude => (float)Math.Sqrt(x * x + y * y);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y); public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y); public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k); public static Vector2 operator /(Vector2 a, float k) => new Vector2(a.x / k, a.y / k);
         public static bool operator ==(Vector2 a, Vector2 b) => a.x == b.x && a.y == b.y; public static bool operator !=(Vector2 a, Vector2 b) => !(a == b); public override bool Equals(object o) => o is Vector2 b && this == b; public override int GetHashCode() => HashCode.Combine(x, y);
         public static implicit operator Vector3(Vector2 a) => new Vector3(a.x, a.y, 0); public static implicit operator Vector2(Vector3 a) => new Vector2(a.x, a.y); public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;

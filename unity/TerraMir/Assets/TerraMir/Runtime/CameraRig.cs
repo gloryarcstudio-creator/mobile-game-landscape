@@ -11,13 +11,13 @@ namespace TerraMir
 {
     public sealed class CameraRig : MonoBehaviour
     {
-        public float tx = 17.45f, tz = 13.95f, yaw = .19f, pitch = .72f, dist = 35f;
+        public float tx = 17.45f, tz = 13.95f, yaw = YAW, pitch = .72f, dist = 35f;
         public bool PanEnabled = true;   // off while a land tool uses the single finger
         public float Spin;               // -1, 0 or 1 while an arrow button is held (cam.yaw += spin*dt*1.6)
-        bool flying; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
+        const float YAW = .19f; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
-        public void FlyTo(float x, float z, float d, bool plain = false) { fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
+        public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { flyStraight = straight; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen
         const float PLANE = 1.2f; float flyUp;
@@ -40,7 +40,7 @@ namespace TerraMir
         public LandView View;
         Camera cam;
         Vector2 lastMouse; bool mouseDown, rightDown;
-        float pinch0; Vector2 mid0; bool two;
+        float pinch0; Vector2 mid0, a0, b0; bool two; readonly Core.Twist twist = new Core.Twist();
         bool grab; Vector2 grabG;          // pan={g}: the ground point held by the finger or the mouse
         public System.Func<Vector2, bool> OverUI;   // set by the on-screen controls: a press there does not pan
 
@@ -85,6 +85,9 @@ namespace TerraMir
             return true;
         }
 
+        // the direction on the ground from what is under one screen point to what is under another, measured as yaw is
+        double Way(Vector2 a, Vector2 b) => GroundAt(a, out var p) && GroundAt(b, out var q) ? System.Math.Atan2(q.x - p.x, q.y - p.y) : double.NaN;
+
         // Keep the ground point g under the screen point (cam.tx += pan.g - groundAt(x,y)).
         void Hold(Vector2 g, Vector2 screen)
         {
@@ -116,12 +119,13 @@ namespace TerraMir
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
                 Vector2 m = (a.position + b.position) * .5f;
                 float len = (b.position - a.position).magnitude;
-                if (!two) { two = true; pinch0 = len; mid0 = m; }
+                if (!two) { two = true; pinch0 = len; mid0 = m; twist.Begin(); a0 = a.position; b0 = b.position; }
                 else
                 {
                     // the ground under the old centre of the fingers moves to the new centre, zoomed by the pinch
                     bool had = GroundAt(mid0, out var g0);
-                    if (len > 8 && pinch0 > 8) { dist *= pinch0 / len; Apply(); }
+                    yaw += (float)twist.Turn(Way(a0, b0) - Way(a.position, b.position), len / Mathf.Max(1, Screen.dpi / 160f)); a0 = a.position; b0 = b.position;      // step U849
+                    if (len > 8 && pinch0 > 8) dist *= pinch0 / len; Apply();
                     if (had) Hold(g0, m);
                     pinch0 = len; mid0 = m;
                 }
@@ -175,8 +179,9 @@ namespace TerraMir
                 else
                 {
                     float e = 1f - Mathf.Exp(-4f * Time.deltaTime);
+                    if (flyStraight) yaw += Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, YAW * Mathf.Rad2Deg) * Mathf.Deg2Rad * e;      // step U849: «К поселению» also turns the map back
                     var to = Behind(flyX, flyZ, flyUp); tx += (to.x - tx) * e; tz += (to.y - tz) * e; dist += (flyDist - dist) * e;
-                    if (Mathf.Abs(tx - to.x) + Mathf.Abs(tz - to.y) < .05f && Mathf.Abs(dist - flyDist) < .1f) flying = false;
+                    if (Mathf.Abs(tx - to.x) + Mathf.Abs(tz - to.y) < .05f && Mathf.Abs(dist - flyDist) < .1f && (!flyStraight || Mathf.Abs(Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, YAW * Mathf.Rad2Deg)) < .5f)) flying = false;
                 }
             }
             Apply();
