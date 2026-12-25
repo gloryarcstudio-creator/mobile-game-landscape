@@ -22,7 +22,14 @@ namespace TerraMir
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
             // the buttons, in as many rows as they need
             float inner = bw - 2 * pad, x = 0; int faces = c.Who.Count + c.Children.Count, rows = c.Acts.Count + faces > 0 ? 1 : 0; void Wide(float w) { if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
-            foreach (var a in c.Acts) Wide(Mathf.Min(inner, ActW(a))); foreach (int k in c.Who) Wide(ChipW(Folk.Name(k))); foreach (var h in c.Children) Wide(ChipW(Doings.NameOf(h)));
+            foreach (var a in c.Acts) Wide(Mathf.Min(inner, ActW(a))); int least = rows; float from = x, small = 44 * u; void Named() { rows = least; x = from; foreach (int k in c.Who) Wide(ChipW(Folk.Name(k))); foreach (var h in c.Children) Wide(ChipW(Doings.NameOf(h))); }
+            // step U873: a card as low as may be: where the faces with their names would need one more row they stand there without, or beside the building's name
+            bool bare = false, beside = false; Named(); if (rows > least) { bare = true; rows = least; x = from; for (int n = 0; n < faces; n++) Wide(small); }
+            if (rows > least)
+            {
+                float says = Mathf.Max(titleStyle.CalcSize(new GUIContent(c.Name)).x, Mathf.Max(bcardLine.CalcSize(new GUIContent(c.Line)).x, c.Note == "" ? 0 : bcardNote.CalcSize(new GUIContent(c.Note)).x)) + 6 * u, need = faces * (small + gap);
+                if (says + need <= tw) { beside = true; rows = least; tw -= need; } else { bare = false; Named(); }
+            }
             float bh = pad + body + (rows > 0 ? 4 * u + rows * (40 * u + gap) - gap + pad : pad), by = above - bh - 4 * u; var bar = new Rect(left, by, bw, bh); drawn.Add(bar); cardBox = bar; GUI.Box(bar, GUIContent.none, box);
             if (tex != null) GUI.DrawTexture(new Rect(left + pad, by + pad + (body - pic) * .5f, pic, pic), tex);
             float y = by + pad - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(tx, y, tw, 22 * u), c.Name, titleStyle); y += 22 * u; GUI.Label(new Rect(tx, y, tw, lh), c.Line, bcardLine); y += lh;
@@ -39,10 +46,11 @@ namespace TerraMir
                 float w = Mathf.Min(inner, ActW(a)); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
                 if (a.Price == null || !Pictured ? Button(new Rect(left + pad + x, y, w, 40 * u), a.Text, a.First, a.Can) : Priced(new Rect(left + pad + x, y, w, 40 * u), a)) { bcardNext = 0; Do(a.What); break; } x += w + gap;
             }
+            if (beside) { x = tx + tw + gap - left - pad; y = by + pad + (crew > 0 ? (body - 40 * u) * .5f : 0); inner = bw; }
             for (int n = 0; n < faces; n++)      // step U845: who lives or works here; a touch goes to them
             {
-                int k = n < c.Who.Count ? c.Who[n] : -1; var h = k < 0 ? c.Children[n - c.Who.Count] : null; if (k >= View.Folk.People.Count) continue; string name = k >= 0 ? Folk.Name(k) : Doings.NameOf(h); float w = ChipW(name); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
-                if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (Chip(new Rect(left + pad + x, y, w, 40 * u), folkView == null ? null : k >= 0 ? folkView.Face(k) : folkView.Face(h), name)) { Visit(k, h); break; } x += w + gap;
+                int k = n < c.Who.Count ? c.Who[n] : -1; var h = k < 0 ? c.Children[n - c.Who.Count] : null; if (k >= View.Folk.People.Count) continue; string name = k >= 0 ? Folk.Name(k) : Doings.NameOf(h); float w = bare ? small : ChipW(name); if (x > 0 && x + w > inner) { x = 0; y += 40 * u + gap; }
+                if (folkView == null) folkView = Object.FindFirstObjectByType<FolkView>(); if (Chip(new Rect(left + pad + x, y, w, 40 * u), folkView == null ? null : k >= 0 ? folkView.Face(k) : folkView.Face(h), name, bare)) { Visit(k, h); break; } x += w + gap;
             }
             if (selB != null && Button(new Rect(left + bw - pad - 40 * u, by + pad, 40 * u, 40 * u), "×", false)) selB = null;
             above = by - gap;
@@ -51,9 +59,9 @@ namespace TerraMir
         // a button with a face and a name
         GUIStyle chip; float chipU;
         float ChipW(string name) { float u = U; if (chip == null || chipU != u) { GlyphStyles(u); chipU = u; chip = new GUIStyle(sideBtn); chip.padding = new RectOffset((int)(41 * u), (int)(12 * u), sideBtn.padding.top, sideBtn.padding.bottom); chip.wordWrap = false; } return Mathf.Ceil(chip.CalcSize(new GUIContent(name)).x + 2 * u); }
-        bool Chip(Rect r, Texture face, string name)
+        bool Chip(Rect r, Texture face, string name, bool bare = false)
         {
-            float u = U; drawn.Add(r); bool hit = GUI.Button(r, name, chip); if (face != null) { float s = 32 * u; GUI.BeginGroup(new Rect(r.x + 6 * u, r.y + 3 * u, s, s)); GUI.DrawTexture(new Rect(-s * .13f, -s * .02f, s * 1.26f, s * 1.26f), face); GUI.EndGroup(); }      // the head and the shoulders
+            float u = U; drawn.Add(r); bool hit = GUI.Button(r, bare ? "" : name, chip); if (face != null) { float s = (bare ? 34 : 32) * u; GUI.BeginGroup(new Rect(bare ? r.center.x - s * .5f : r.x + 6 * u, r.y + (bare ? 2 : 3) * u, s, s)); GUI.DrawTexture(new Rect(-s * .13f, -s * .02f, s * 1.26f, s * 1.26f), face); GUI.EndGroup(); }      // the head and the shoulders
             if (hit) SoundView.Now?.Sounds.Tap(); return hit;
         }
         // the view goes to a resident or a child, and their card opens; who is at home is looked for there
