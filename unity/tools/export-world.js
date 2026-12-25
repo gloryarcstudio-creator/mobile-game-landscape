@@ -7,14 +7,16 @@
 //   buildings.bytes (the hall and the ruins of a new game, their meshes and places), harbour.bytes (the harbour)
 //   restored.bytes (each ruin as it looks restored, and the old mill's sails), decormesh.bytes and decor.json (the decorations), critters.bytes (the hens, the rooster), firemesh.bytes (the fire pit's flames, the accordion), pastimemesh.bytes (axes, telescope tube), tablemesh.bytes (checkers pieces, steam puff), rackmesh.bytes (fish, chime tube), craftmesh.bytes (pottery and spinning wheels), smithmesh.bytes (anvil, grindstone), benchmesh.bytes (workbench), weavemesh.bytes (loom, basket), sweepmesh.bytes (well sweep), archerymesh.bytes (archery), studiomesh.bytes (easel, greenhouse), stagemesh.bytes (balalaika, gazebo lantern), gorodkimesh.bytes (skittle, bat), puppetmesh.bytes (Petrushka, bear), ovenmesh.bytes (peel, oven glow, loaf, smoke puff), storymesh.bytes (book, page, lamp), wheelmesh.bytes (water wheel, drop), fishmesh.bytes (jumping fish, splash ring, fishing rod), playmesh.bytes (carousel top, seesaw beam), penmesh.bytes (goat, rope, rabbits), ridemesh.bytes (rocking horse, swing boat), stridemesh.bytes (giant strides' cap and rope, stilt), ringmesh.bytes (ring toss rings), umbmesh.bytes (the umbrella in its seven colours), barrelmesh.bytes (the watering can), creammesh.bytes (the ice-cream cart's umbrella, cone and scoops), netmesh.bytes (the butterfly net, the jump rope, the hoop and its stick, the spinning top, the paper plane, the ball), shipmesh.bytes (the shipyard's ship, the trade ship and the marker over it).
 // Usage, from the repository root (needs the tests/ packages: cd tests && npm i):
-//   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Resources/TerraMir/world.json]
+//   node unity/tools/export-world.js [prototype/landscape.html] [unity/TerraMir/Assets/TerraMir/Tests/Editor/Resources/TerraMir/world.json]
 const path = require('path');
 const fs = require('fs');
 const root = path.join(__dirname, '..', '..');
 const req = m => { try { return require(m); } catch (e) { return require(path.join(root, 'tests', 'node_modules', m)); } };
 const { chromium } = req('playwright');
 const src = process.argv[2] || path.join(root, 'prototype', 'landscape.html');
-const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'TerraMir', 'Resources', 'TerraMir', 'world.json');
+const out = process.argv[3] || path.join(root, 'unity', 'TerraMir', 'Assets', 'TerraMir', 'Tests', 'Editor', 'Resources', 'TerraMir', 'world.json');
+// the world and the ruins of the page are read by the tests alone (step U867); what the game itself reads goes to its Resources
+const res = process.argv[3] ? path.dirname(out) : path.join(root, 'unity', 'TerraMir', 'Assets', 'TerraMir', 'Resources', 'TerraMir');
 
 const i32 = v => { const b = Buffer.alloc(4); b.writeInt32LE(v); return b; };
 const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.writeFloatLE(v, k * 4)); return b; };
@@ -307,8 +309,8 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(data));
   // meshes.bytes (tools/models.js): { meshes: [ { name, n, pos, nor, col, twig, idx, count, first } ] }; textures: twig (sprig cards) and leaf (leaf surface)
-  fs.writeFileSync(path.join(path.dirname(out), 'meshes.bytes'), require('./models.js').pack({ version: w.version, meshes }));
-  const texDir = path.join(path.dirname(out), 'Textures');
+  fs.writeFileSync(path.join(res, 'meshes.bytes'), require('./models.js').pack({ version: w.version, meshes }));
+  const texDir = path.join(res, 'Textures');
   fs.mkdirSync(texDir, { recursive: true });
   for (const k of ['twig', 'leaf', 'hop']) fs.writeFileSync(path.join(texDir, k + '.png'), Buffer.from(tex[k].split(',')[1], 'base64'));
   // buildings.bytes (little-endian): "TMB1", int count; per building: int name length, UTF-8 name, int i, j, ruin, visible,
@@ -320,7 +322,7 @@ const f32 = a => { const b = Buffer.alloc(a.length * 4); a.forEach((v, k) => b.w
       const name = Buffer.from(b.t, 'utf8');
       parts.push(i32(name.length), name, i32(b.i), i32(b.j), i32(b.ruin ? 1 : 0), i32(b.visible ? 1 : 0), f32(b.m), i32(b.pos.length / 3), f32(b.pos), f32(b.col));
     }
-    fs.writeFileSync(path.join(path.dirname(out), file), Buffer.concat(parts));
+    fs.writeFileSync(path.join(file === 'buildings.bytes' ? path.dirname(out) : res, file), Buffer.concat(parts));
     console.log(file, list.map(b => b.t + ':' + b.pos.length / 3 + (b.visible ? '' : '(hidden)')).join(' '));
   };
   writeTMB('buildings.bytes', blds);

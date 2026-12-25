@@ -2,7 +2,7 @@
 // run on world.json against the prototype's reference heights. Usage: node unity/tools/check-port.js [world.json]
 const path = require('path');
 const fs = require('fs');
-const file = process.argv[2] || path.join(__dirname, '..', 'TerraMir', 'Assets', 'TerraMir', 'Resources', 'TerraMir', 'world.json');
+const file = process.argv[2] || path.join(__dirname, '..', 'TerraMir', 'Assets', 'TerraMir', 'Tests', 'Editor', 'Resources', 'TerraMir', 'world.json');
 const d = JSON.parse(fs.readFileSync(file, 'utf8'));
 const STEP = 0.6, WATER = 0.93, DEEP_Y = -2.4, W = d.w, H = d.h;
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
