@@ -29,8 +29,8 @@ namespace TerraMir
         Vector2 Behind(float x, float z, float up, float d)
         {
             if (up == 0 && Spot == Vector2.zero) return new Vector2(x, z);
-            TerraMir.Core.Framing.Ground(Spot.x, Spot.y, d, pitch, Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), (float)Screen.width / Mathf.Max(1, Screen.height), out double side, out double near);
-            float back = up / Mathf.Tan(pitch) + (float)near, r = (float)side, s = Mathf.Sin(yaw), c = Mathf.Cos(yaw); return new Vector2(Mathf.Clamp(x - back * s - r * c, 1 - Slack, View.Land.W - 1 + Slack), Mathf.Clamp(z - back * c + r * s, 1 - Slack, View.Land.H - 1 + Slack));
+            TerraMir.Core.Framing.Ground(Spot.x, Spot.y, d, pitch, Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), (float)Screen.width / Mathf.Max(1, Screen.height), up, out double side, out double near);
+            float back = (float)near, r = (float)side, s = Mathf.Sin(yaw), c = Mathf.Cos(yaw); return new Vector2(Mathf.Clamp(x - back * s - r * c, 1 - Slack, View.Land.W - 1 + Slack), Mathf.Clamp(z - back * c + r * s, 1 - Slack, View.Land.H - 1 + Slack));
         }
         // followF, followD: the resident the camera goes with, and how near it comes first (step U645); a pan lets go
         public object Follow { get; private set; } System.Func<Vector2> followAt;   // step U716: or a child

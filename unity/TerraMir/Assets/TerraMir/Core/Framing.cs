@@ -7,10 +7,11 @@ namespace TerraMir.Core
     public static class Framing
     {
         // Where the ground under a point of the picture is, counted from the middle of the picture: so far to the right and so far towards the camera. x, y: from −1 to 1, to the right and up;
-        // dist, pitch: the camera's; tan: of half its angle; aspect: the picture's width by its height.
-        public static void Ground(double x, double y, double dist, double pitch, double tan, double aspect, out double right, out double near)
+        // dist, pitch: the camera's; tan: of half its angle; aspect: the picture's width by its height; high: how much higher than the point the camera looks at that ground lies (step U874:
+        // from near by a house on a hill was brought a fifth of the screen away from its place).
+        public static void Ground(double x, double y, double dist, double pitch, double tan, double aspect, double high, out double right, out double near)
         {
-            double s = Math.Sin(pitch), c = Math.Cos(pitch), far = dist * s / Math.Max(.05, s - y * tan * c);
+            double s = Math.Sin(pitch), c = Math.Cos(pitch), far = (dist * s - high) / Math.Max(.05, s - y * tan * c);
             right = far * x * tan * aspect; near = dist * c - far * (c + y * tan * s);
         }
 

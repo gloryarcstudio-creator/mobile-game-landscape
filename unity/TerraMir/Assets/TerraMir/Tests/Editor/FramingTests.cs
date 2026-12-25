@@ -10,17 +10,17 @@ namespace TerraMir.Tests
         [Test] public void GroundIsUnderThePoint()
         {
             double tan = Math.Tan(16 * Math.PI / 180);
-            foreach (double pitch in new[] { .5, .8, 1.2 }) foreach (double dist in new[] { 10.0, 24, 60 }) foreach (double x in new[] { -.7, 0, .6 }) foreach (double y in new[] { -.8, 0, .5 })
+            foreach (double pitch in new[] { .5, .8, 1.2 }) foreach (double dist in new[] { 10.0, 24, 60 }) foreach (double x in new[] { -.7, 0, .6 }) foreach (double y in new[] { -.8, 0, .5 }) foreach (double high in new[] { 0, 2.4 })
             {
-                Framing.Ground(x, y, dist, pitch, tan, 2.1667, out double right, out double near);
-                double s = Math.Sin(pitch), c = Math.Cos(pitch), back = near - dist * c, down = -dist * s, deep = -down * s - back * c, up = down * c - back * s;
+                Framing.Ground(x, y, dist, pitch, tan, 2.1667, high, out double right, out double near);
+                double s = Math.Sin(pitch), c = Math.Cos(pitch), back = near - dist * c, down = high - dist * s, deep = -down * s - back * c, up = down * c - back * s;
                 Assert.AreEqual(x, right / (deep * tan * 2.1667), 1e-9); Assert.AreEqual(y, up / (deep * tan), 1e-9);
             }
         }
 
         [Test] public void MiddleStaysTheMiddle()
         {
-            Framing.Ground(0, 0, 24, .8, .29, 2, out double right, out double near); Assert.AreEqual(0, right, 1e-9); Assert.AreEqual(0, near, 1e-9);
+            Framing.Ground(0, 0, 24, .8, .29, 2, 0, out double right, out double near); Assert.AreEqual(0, right, 1e-9); Assert.AreEqual(0, near, 1e-9);
         }
 
         // a phone with a tall card: beside it; a low bar: above it, under the cards on top

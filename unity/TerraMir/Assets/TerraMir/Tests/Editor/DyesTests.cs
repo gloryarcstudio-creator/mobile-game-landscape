@@ -52,10 +52,10 @@ namespace TerraMir.Tests
         public void TheColourStaysWithIt()
         {
             int a = free[0], b = free[20], plain = free[30]; Assert.IsTrue(decor.Place(a, "bench")); Assert.IsTrue(decor.Place(plain, "bench")); Assert.AreEqual(0, land.Dye[a]); int v = land.ObjVersion; Assert.IsTrue(Dyes.Paint(land, a, 5)); Assert.Greater(land.ObjVersion, v, "it is drawn again"); Assert.IsFalse(Dyes.Paint(land, a, 5)); Assert.IsFalse(Dyes.Paint(land, a, 99)); Assert.IsFalse(Dyes.Paint(land, free[31], 3), "nothing there");
-            Assert.IsTrue(decor.Lift(a)); decor.Hover(b); Assert.IsTrue(decor.Drop(true)); Assert.AreEqual((0, 5), (land.Dye[a], land.Dye[b])); Assert.IsTrue(decor.Lift(b)); decor.Hover(b); decor.Drop(true); Assert.AreEqual(5, land.Dye[b], "put back where it was");
+            Assert.IsTrue(decor.Lift(a)); decor.Hover(b); Assert.IsTrue(decor.Drop(true)); Assert.AreEqual((0, 5), ((int)land.Dye[a], (int)land.Dye[b])); Assert.IsTrue(decor.Lift(b)); decor.Hover(b); decor.Drop(true); Assert.AreEqual(5, land.Dye[b], "put back where it was");
             var s = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(SaveGame.Capture(land, lands, works, town, folk))); CollectionAssert.AreEqual(new[] { b * 16 + 5 }, s.dy); Array.Clear(land.Dye, 0, land.N); land.Dye[plain] = 3;
-            Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk)); Assert.AreEqual((5, 0), (land.Dye[b], land.Dye[plain])); s.dy = new[] { -5, land.N * 16 + 1, free[35] * 16 + 4 }; Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk), "a save gone bad"); Assert.IsTrue(land.Dye.All(q => q == 0)); s.dy = null; Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk), "an older one");
-            Dyes.Paint(land, b, 5); Assert.IsTrue(decor.Remove(b)); Assert.AreEqual(0, land.Dye[b]); decor.Dye = 7; decor.WayOf = "bench"; Assert.IsTrue(decor.Place(b, "bench")); Assert.IsTrue(decor.Place(a, "well")); Assert.AreEqual((7, 0), (land.Dye[b], land.Dye[a]), "«Поставить ещё»");
+            Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk)); Assert.AreEqual((5, 0), ((int)land.Dye[b], (int)land.Dye[plain])); s.dy = new[] { -5, land.N * 16 + 1, free[35] * 16 + 4 }; Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk), "a save gone bad"); Assert.IsTrue(land.Dye.All(q => q == 0)); s.dy = null; Assert.IsTrue(SaveGame.Apply(s, land, lands, works, town, folk), "an older one");
+            Dyes.Paint(land, b, 5); Assert.IsTrue(decor.Remove(b)); Assert.AreEqual(0, land.Dye[b]); decor.Dye = 7; decor.WayOf = "bench"; Assert.IsTrue(decor.Place(b, "bench")); Assert.IsTrue(decor.Place(a, "well")); Assert.AreEqual((7, 0), ((int)land.Dye[b], (int)land.Dye[a]), "«Поставить ещё»");
         }
 
         [Test]
