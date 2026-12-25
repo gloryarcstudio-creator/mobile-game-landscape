@@ -65,7 +65,7 @@ namespace TerraMir.Tests
             }
             for (double x = .03; x < .30; x += .01) for (double z = -.03; z < .02; z += .01) Assert.IsTrue(Over(x + .0003, z + .0002), "no gap at " + x + " " + z);
             int most = 0; for (double low = -.10; low < 0; low += .004) { int turns = 0; bool was = false; for (double x = .2; x < .4; x += .001) { bool now = Over(x, low + (x - .2) * .11); if (now != was) turns++; was = now; } most = Math.Max(most, turns); } Assert.GreaterOrEqual(most, 6, "at least three of them apart");
-            Clean(); Board(p, c, 0, .12, -.005, .005, -.02, .02, .5); Assert.IsTrue(Shape()); Assert.Less(tri.Count, large / 2, "a small one is one piece");
+            Clean(); Board(p, c, 0, .12, -.005, .005, -.02, .02, .5); Assert.IsTrue(Shape()); Assert.Less(tri.Count, large * .6, "a small one has fewer (step U878)"); Assert.Greater(tri.Count, large * .3); Clean(); Board(p, c, 0, .05, -.002, .002, -.01, .01, .5); Assert.IsTrue(Shape()); int tiny = tri.Count; Assert.Less(tiny, large * .4, "a tiny one fewer still"); Clean(); Board(p, c, 0, .03, -.002, .002, -.008, .008, .5); Assert.IsTrue(Shape()); Assert.Less(tri.Count, tiny * .4, "the smallest is one piece");
         }
 
         [Test]
@@ -79,6 +79,19 @@ namespace TerraMir.Tests
                 for (int x = 0; x < 3; x += 2) { double lo = p.Where((_, k) => k % 3 == x).Min(), hi = p.Where((_, k) => k % 3 == x).Max(), size = Math.Max(hi - lo, .05); Assert.Greater(pos.Where((_, k) => k % 3 == x).Min(), lo - size * .6, b.Type); Assert.Less(pos.Where((_, k) => k % 3 == x).Max(), hi + size * .6, b.Type); }
             }
             Assert.Greater(shaped, 80);
+        }
+
+        // step U878: the feathers of a black wing are told from each other by their sheen, a brown one stays brown, a light one keeps its colour
+        [Test]
+        public void EveryFeatherIsToldFromTheNext()
+        {
+            (double least, double most, double red, double blue) Lights(double r, double g, double b)
+            {
+                Clean(); Board(p, c, 0, .12, -.005, .005, -.02, .02, 0); for (int k = 0; k < c.Count; k += 3) { c[k] = r; c[k + 1] = g; c[k + 2] = b; } Assert.IsTrue(Shape()); double least = 9, most = 0, red = 0, blue = 0;
+                for (int k = 0; k < col.Count; k += 3) { double l = (col[k] + col[k + 1] + col[k + 2]) / 3; least = Math.Min(least, l); most = Math.Max(most, l); red += col[k]; blue += col[k + 2]; } return (least, most, red, blue);
+            }
+            var black = Lights(.01, .01, .01); Assert.Greater(black.most, black.least + .03); Assert.Less(black.most, .08, "still black"); Assert.Greater(black.blue, black.red, "a cold sheen");
+            var brown = Lights(.12, .06, .025); Assert.Greater(brown.red, brown.blue * 2.5, "brown"); Assert.Greater(brown.most, brown.least * 1.3); var white = Lights(.9, .9, .88); Assert.Greater(white.most, .9); Assert.Greater(white.least, .5); Assert.Less(white.least, .75, "a shade between two feathers");
         }
     }
 }

@@ -9050,7 +9050,7 @@ namespace TerraMir
             else if (bk.Wing == 2)
             {
                 float k = (float)bk.Spread;
-                var root = body * Matrix4x4.Translate(new Vector3(0, .1f, .005f));
+                var root = body * Matrix4x4.Translate(new Vector3(0, BuildingView.Soft ? .083f : .1f, .005f));      // step U878: the back was drawn thinner in U812, and the raised wings stood over it
                 var turn = Matrix4x4.TRS(Vector3.zero, Quaternion.AngleAxis((float)bk.Lift * k * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(1.25f * k * Mathf.Rad2Deg, Vector3.right), new Vector3(.25f + .75f * k, 1, 1));
                 Draws.One(bkWingMesh, root * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Draws.One(bkWingMesh, root * mirror * turn, mat, 0, null, 0, null, ShadowCastingMode.Off, true);

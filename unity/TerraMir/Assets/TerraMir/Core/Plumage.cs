@@ -9,7 +9,7 @@ namespace TerraMir.Core
     {
         // wings that are no feathers: insects, bats, a shell
         static readonly string[] BARE = { "dragonfly", "puddler", "monarch", "chafer", "rs_bfl", "fbt_", "bao_", "scb_", "trm_", "ccd_", "ltg_", "tts_", "rooster_", "turkey_", "ptb_", "glh_", "nkt_" };
-        const double LEAST = .017, SMALL = .07, FLAT = .3, BIG = .17;                 // the shortest wing worth it, up to what length it is a small one (step U764: fewer triangles), how thin a board is, from what length the feathers' ends show
+        const double LEAST = .017, SMALL = .07, FLAT = .3, BIG = .17, TINY = .04;                 // the shortest wing worth it, up to what length it is a small one (step U764: fewer triangles), how thin a board is, from what length the feathers' ends show, from what length a wing is laid of feathers (step U878)
         const int LOOKS = 24, FINGERS = 6;
         // birds drawn with their wings on: the thin boards beside the body are the wings
         static readonly string[] WHOLE = { "swallow", "dove", "sky_bird", "cnd_body", "stork_flying" };
@@ -77,7 +77,7 @@ namespace TerraMir.Core
             for (int k = LOOKS; k > 0; k--) if (lead[k] - trail[k] < fullest * .3) { double mid = (lead[k] + trail[k]) / 2; int q = k; while (q > 0 && lead[q] - trail[q] < fullest * .3) q--; double half = (lead[q] - trail[q]) / 2; lead[k] = mid + half * .6; trail[k] = mid - half * .6; } else break;   // a slanted board ends in a corner
             Smooth(lead); Smooth(trail);
 
-            if (len >= BIG) { Feathered(p, c, a, s, from, len, lead, trail, new Sculpt(pos, nor, col, tri)); return true; }
+            if (len >= TINY) { Feathered(p, c, a, s, from, len, lead, trail, new Sculpt(pos, nor, col, tri)); return true; }
             bool big = len >= BIG; int along = big ? 5 + FINGERS * 2 : len < SMALL ? 5 : 8, across = big ? 4 : len < SMALL ? 2 : 3, first = pos.Count / 3; double[] ts = new double[along + 1];
             for (int k = 0; k <= along; k++) ts[k] = big ? k <= 5 ? .42 * k / 5.0 : .42 + .58 * (k - 5) / (FINGERS * 2.0) : k / (double)along;
             var P = new double[2, along + 1, across + 1, 3]; double thick = 0;
@@ -121,18 +121,18 @@ namespace TerraMir.Core
 
         // step U795: a large wing is laid of feathers: the long ones side by side from the body to the tip, the outer ones apart like fingers, over their roots the front of the wing with two rows of small ones.
         // The colour of every corner is that of the boards at its place
-        static readonly double[][] RIM = { new[] { 1, .02, 1, .90 }, new[] { .76, .40, 0, 1.0 }, new[] { .535, .58, .6, .90 }, new[] { .52, .78, .6, .97 }, new[] { .22, 1, 0, 1.05 }, new[] { .05, .62, 0, 1.03 }, new[] { 0, 0, 0, .98 }, new[] { .25, -.34, 0, .94 }, new[] { 1, -.04, 1, .92 } };      // how far back, how high, how far the ends of the small feathers stand out, how light
-        static readonly double[] STEPS = { 0, .42, .74, .91, 1 }, WIDTH = { .80, 1, 1, .76, .26 };
+        static readonly double[][] RIM = { new[] { 1, .02, 1, .80 }, new[] { .80, .40, 0, 1.03 }, new[] { .535, .58, .6, .78 }, new[] { .52, .78, .6, .90 }, new[] { .30, 1, 0, 1.06 }, new[] { .05, .62, 0, 1.0 }, new[] { 0, 0, 0, .98 }, new[] { .25, -.34, 0, .94 }, new[] { 1, -.04, 1, .92 } };      // how far back, how high, how far the ends of the small feathers stand out, how light
+        static readonly double[] LONG = { 0, .42, .74, .91, 1 }, WIDE = { .80, 1, 1, .76, .26 }, SHORT = { 0, .50, .86, 1 }, NARROW = { .80, 1, .82, .26 };      // a feather of a large wing and of a small one (step U878)
         static void Feathered(IReadOnlyList<double> p, IReadOnlyList<double> c, int a, int s, double from, double len, double[] lead, double[] trail, Sculpt m)
         {
-            int f = 2 - a, n = len < .24 ? 12 : 14; double fullest = 0; for (int k = 0; k < lead.Length; k++) fullest = Math.Max(fullest, lead[k] - trail[k]); double thick = Math.Max(fullest * .09, Math.Min(.003, len * .043)); const double PLATE = .86;
+            bool large = len >= BIG; double[] STEPS = large ? LONG : SHORT, WIDTH = large ? WIDE : NARROW; int f = 2 - a, n = !large ? len < SMALL ? 5 : len < .11 ? 7 : 9 : len < .24 ? 12 : 14; double fullest = 0; for (int k = 0; k < lead.Length; k++) fullest = Math.Max(fullest, lead[k] - trail[k]); double thick = Math.Max(fullest * .09, Math.Min(.003, len * .043)); const double PLATE = .86;
             double X(double t) => s * (from + len * Math.Max(.004, Math.Min(.996, t))); void Edge(double t, out double front, out double back) => Edges(Look(lead, t), Look(trail, t), t, out front, out back);
             // the middle of the wing over the place t, z
             double High(double t, double z) { t = Math.Max(0, Math.Min(1, t)); double l = Look(lead, t), b = Look(trail, t), seen = Math.Max(b + (l - b) * .02, Math.Min(l - (l - b) * .02, z)), v = Math.Max(0, Math.Min(1, (l - z) / Math.Max(1e-5, l - b))); return Height(p, a, f, X(t), seen, out _, out _) + len * .05 * t * t + (l - b) * .05 * Math.Sin(Math.PI * v); }
             int Corner(double t, double y, double z, bool up, double light)
             {
                 double u = Math.Max(.01, Math.Min(.99, t)), l = Look(lead, u), b = Look(trail, u), seen = Math.Max(b + (l - b) * .04, Math.Min(l - (l - b) * .04, z)); Height(p, a, f, X(u), seen, out int top, out int low); int q = up ? top : low; var at = new double[3]; at[a] = s * (from + len * Math.Max(0, Math.Min(1, t))); at[1] = y; at[f] = z;
-                return m.Corner(at, new double[] { 0, up ? 1 : -1, 0 }, new[] { c[q], c[q + 1], c[q + 2] }, light);
+                return m.Corner(at, new double[] { 0, up ? 1 : -1, 0 }, Shade(c[q], c[q + 1], c[q + 2], light), 1);
             }
             var foot = new double[n, 2]; var end = new double[n, 2]; for (int k = 0; k < n; k++)
             {
@@ -141,23 +141,30 @@ namespace TerraMir.Core
             for (int k = 0; k < n; k++)
             {
                 double w = k / (n - 1.0), dx = (end[k, 0] - foot[k, 0]) * len, dz = end[k, 1] - foot[k, 1], l = Math.Sqrt(dx * dx + dz * dz); if (l < 1e-6) continue; dx /= l; dz /= l; int i0 = Math.Max(0, k - 1), i1 = Math.Min(n - 1, k + 1);
-                double far = Math.Abs((end[i1, 0] - end[i0, 0]) * len * -dz + (end[i1, 1] - end[i0, 1]) * dx) / (i1 - i0), near = (foot[i1, 0] - foot[i0, 0]) * len * Math.Abs(dz) / (i1 - i0), half = Math.Max(fullest * .045, Math.Max(far * (w > .55 ? .56 : .68), near * .68)), rise = len * .030 * Math.Max(0, w - .45), under = thick * (.18 + .045 * k), tone = (k & 1) == 0 ? 1.02 : .97;
+                double far = Math.Abs((end[i1, 0] - end[i0, 0]) * len * -dz + (end[i1, 1] - end[i0, 1]) * dx) / (i1 - i0), near = (foot[i1, 0] - foot[i0, 0]) * len * Math.Abs(dz) / (i1 - i0), half = Math.Max(fullest * .045, Math.Max(far * (w > .55 ? .56 : .68), near * .68)), rise = len * .030 * Math.Max(0, w - .45), under = thick * (.18 + .045 * k), tone = (k & 1) == 0 ? 1.03 : .96;
                 foreach (bool up in new[] { true, false })
                 {
                     int first = m.Count, begin = m.Tri.Count; for (int i = 0; i < STEPS.Length; i++) for (int e = -1; e <= 1; e++)
                     {
                         double u = STEPS[i], bend = l * .035 * Math.Sin(Math.PI * u) * w, x = foot[k, 0] * len + dx * l * u + bend * -dz + e * half * WIDTH[i] * -dz, z = foot[k, 1] + dz * l * u + bend * dx + e * half * WIDTH[i] * dx, t = x / len;
-                        double y = High(t, z) - under + rise * u * u + (up ? thick * (e == 0 ? .16 : .02) : -thick * (e == 0 ? .02 : .08)); Corner(t, y, z, up, tone * (e < 0 ? .84 : e == 0 ? 1.03 : .95) * (1 - .10 * u * w));
+                        double y = High(t, z) - under + rise * u * u + (up ? thick * (e == 0 ? .16 : .02) : -thick * (e == 0 ? .02 : .08)); Corner(t, y, z, up, tone * (e < 0 ? .74 : e == 0 ? 1.05 : .93) * (1 - .12 * u * w));
                     }
                     for (int i = 0; i + 1 < STEPS.Length; i++) for (int e = 0; e < 2; e++) { int q = first + i * 3 + e; m.Face(q, q + 1, q + 3); m.Face(q + 1, q + 4, q + 3); } m.Light(first, begin);
                 }
             }
-            const int ALONG = 12; int row = RIM.Length, start = m.Count, tris = m.Tri.Count; for (int i = 0; i <= ALONG; i++)
+            int ALONG = large ? 12 : len < SMALL ? 6 : 8, row = RIM.Length, start = m.Count, tris = m.Tri.Count; for (int i = 0; i <= ALONG; i++)
             {
                 double u = i / (double)ALONG, t = PLATE * u, round = u < .7 ? 1 : Math.Sqrt(Math.Max(.03, 1 - Math.Pow((u - .7) / .3, 2))), comb = .11 * Math.Abs(Math.Sin(u * Math.PI * 5)); Edge(t, out double front, out double back); double deep = (front - back) * (.54 - .20 * u) * (.35 + .65 * round), high = thick * (1 - .55 * u) * (.3 + .7 * round);
                 foreach (var r in RIM) { double z = front - deep * r[0] * (1 + comb * r[2]); Corner(t, High(t, z) + high * r[1], z, r[1] >= 0, r[3]); }
             }
             for (int i = 0; i < ALONG; i++) for (int j = 0; j + 1 < row; j++) { int q = start + i * row + j; m.Face(q, q + 1, q + row); m.Face(q + 1, q + row + 1, q + row); } m.Light(start, tris);
+        }
+
+        // step U878: on a black wing a feather is told from the next by its sheen, since there is nothing to darken
+        static double[] Shade(double r, double g, double b, double light)
+        {
+            double most = Math.Max(1e-4, Math.Max(r, Math.Max(g, b))), own = Math.Min(1, 1.8 * (1 - Math.Min(r, Math.Min(g, b)) / most)), sheen = Math.Max(0, 1 - most / .30) * .050 * Math.Max(0, Math.Min(1, (light - .74) / .34));      // own: a brown one shines brown, a black one bluish
+            double Lit(double v, double cold) => Math.Max(0, Math.Min(1, v * light + sheen * (cold + (v / most - cold) * own))); return new[] { Lit(r, .84), Lit(g, .98), Lit(b, 1.18) };
         }
 
         static void Smooth(double[] v) { var w = (double[])v.Clone(); for (int k = 0; k < v.Length; k++) { double sum = 0; int n = 0; for (int q = Math.Max(0, k - 2); q <= Math.Min(v.Length - 1, k + 2); q++) { sum += w[q]; n++; } v[k] = sum / n; } }
