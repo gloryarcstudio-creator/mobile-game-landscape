@@ -158,6 +158,29 @@ namespace TerraMir
             Graphics.DrawMeshInstanced(mesh, part, Near(mesh, Of(mesh, mat), at, n), at, n, props, cast, receive);
         }
 
+        // step U861: the same for the residents' heads, limbs and clothes, each with a colour of its own (id: the shader's). Before, one of them in the picture had all of them drawn, whole: with a hundred
+        // residents they were more than a third of all the triangles. The colours go along with their places
+        static readonly Vector4[][] tints = new Vector4[GROUPS][]; static readonly float[] size = new float[1023]; static readonly Vector4[] keptTint = new Vector4[1023];
+        static readonly int[] ROOMS = { 32, 128, 512, 1023 }; static readonly Vector4[][] room = new Vector4[ROOMS.Length][]; static readonly MaterialPropertyBlock[] block = new MaterialPropertyBlock[ROOMS.Length];      // the length of a block's array cannot be changed: one for each
+        public static void Coloured(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
+        {
+            Seen(mesh, at, n); if (looked != Time.frameCount) Aim(); if (all || mesh == null) { Painted(mesh, mat, at, tint, n, id, cast, receive); return; }
+            var b = mesh.bounds; Vector3 mid = b.center; float round = b.extents.magnitude, least = float.MaxValue; bool shadow = cast != ShadowCastingMode.Off; int k = 0;
+            for (int i = 0; i < n; i++) if (Seen(at[i], mid, round, shadow)) { kept[k] = at[i]; keptTint[k] = tint[i]; least = Mathf.Min(least, size[k] = Points(at[i], mid, round)); k++; }
+            if (k == 0) return; var c = Distant.Find(mesh, Coarse.Level(least)); if (c == null) { Painted(mesh, mat, kept, keptTint, k, id, cast, receive); return; }
+            for (int g = 0; g < GROUPS; g++) { held[g] = 0; if (shelf[g] == null) shelf[g] = new Matrix4x4[1023]; if (tints[g] == null) tints[g] = new Vector4[1023]; }
+            for (int i = 0; i < k; i++) { int g = c.Real(Coarse.Level(size[i])) + 1; tints[g][held[g]] = keptTint[i]; shelf[g][held[g]++] = kept[i]; }
+            int fine = -1; for (int g = 0; g < GROUPS; g++)      // few of a coarser copy are drawn along with the finer one
+            {
+                if (held[g] == 0) continue; if (fine >= 0 && held[g] * (c.Triangles(fine - 1) - c.Triangles(g - 1)) < WORTH) { System.Array.Copy(shelf[g], 0, shelf[fine], held[fine], held[g]); System.Array.Copy(tints[g], 0, tints[fine], held[fine], held[g]); held[fine] += held[g]; held[g] = 0; } else fine = g;
+            }
+            for (int g = 0; g < GROUPS; g++) if (held[g] > 0) Painted(c.At(g - 1), mat, shelf[g], tints[g], held[g], id, cast, receive);
+        }
+        static void Painted(Mesh mesh, Material mat, Matrix4x4[] at, Vector4[] tint, int n, int id, ShadowCastingMode cast, bool receive)
+        {
+            int q = 0; while (ROOMS[q] < n) q++; if (room[q] == null) { room[q] = new Vector4[ROOMS[q]]; block[q] = new MaterialPropertyBlock(); } System.Array.Copy(tint, room[q], n); block[q].SetVectorArray(id, room[q]); Graphics.DrawMeshInstanced(mesh, 0, mat, at, n, block[q], cast, receive);
+        }
+
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             var l = Watching ? Wanted(mesh) : null;

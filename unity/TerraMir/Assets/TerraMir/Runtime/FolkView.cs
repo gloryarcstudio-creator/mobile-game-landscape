@@ -244,7 +244,8 @@ namespace TerraMir
         }
         void People(int n)
         {
-            figures ??= new Figures(128, false); float dt = Mathf.Min(Time.deltaTime, .1f), t = Time.time;
+            figures ??= new Figures(SaveGame.MANY + 24, false);      // step U861: room for everybody who may live here, and for the workers at the old places
+            float dt = Mathf.Min(Time.deltaTime, .1f), t = Time.time;
             for (int k = 0; k < n; k++)
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);

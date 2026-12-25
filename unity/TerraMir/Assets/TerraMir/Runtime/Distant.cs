@@ -11,7 +11,7 @@ namespace TerraMir
     public static class Distant
     {
         public static bool Works = true, Beside = true;      // Beside false: at once (pictures of the stand)
-        const int A_FRAME = 2;
+        const int A_FRAME = 2, LIMB = 120;      // LIMB: step U861, an arm or a hand is light, but a hundred residents have two hundred of each
         public sealed class Copies
         {
             internal Mesh M; internal int Corners, Whole; internal bool Never, Asked, Ready; internal readonly Mesh[] Level = new Mesh[Coarse.CELLS.Length]; internal readonly int[] Many = new int[Coarse.CELLS.Length];
@@ -40,7 +40,7 @@ namespace TerraMir
         public static Mesh Of(Mesh mesh, float points) { int k = Coarse.Level(points); var c = Find(mesh, k); return c == null ? mesh : c.At(c.Real(k)); }
         static bool Fit(Copies c)
         {
-            var m = c.M; if (!m.isReadable) return false; foreach (string n in NOT) if (m.name.StartsWith(n, StringComparison.Ordinal)) return false; long all = 0; for (int s = 0; s < m.subMeshCount; s++) { if (m.GetTopology(s) != MeshTopology.Triangles) return false; all += m.GetIndexCount(s) / 3; } c.Whole = (int)all; return all >= Coarse.WORTH;
+            var m = c.M; if (!m.isReadable) return false; foreach (string n in NOT) if (m.name.StartsWith(n, StringComparison.Ordinal)) return false; long all = 0; for (int s = 0; s < m.subMeshCount; s++) { if (m.GetTopology(s) != MeshTopology.Triangles) return false; all += m.GetIndexCount(s) / 3; } c.Whole = (int)all; return all >= (m.name.StartsWith("Flora figure_", StringComparison.Ordinal) ? LIMB : Coarse.WORTH);
         }
 
         static void Ask(Copies c)

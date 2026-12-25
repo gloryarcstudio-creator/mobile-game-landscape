@@ -12,10 +12,10 @@ namespace TerraMir
         // one shape in many places, each with its colour
         sealed class Many
         {
-            readonly Mesh mesh; readonly Material mat; readonly Matrix4x4[] at; readonly Vector4[] col; readonly MaterialPropertyBlock props = new MaterialPropertyBlock(); readonly ShadowCastingMode cast; int n;
+            readonly Mesh mesh; readonly Material mat; readonly Matrix4x4[] at; readonly Vector4[] col; readonly ShadowCastingMode cast; int n;
             public Many(MeshData d, Material mat, int max, ShadowCastingMode cast) { mesh = FloraView.ToMesh(d, false); this.mat = mat; at = new Matrix4x4[max]; col = new Vector4[max]; this.cast = cast; }
             public void Add(in Matrix4x4 m, in Vector4 c) { if (n < at.Length) { at[n] = m; col[n++] = c; } }
-            public void Draw() { if (n == 0) return; props.SetVectorArray(ColorId, col); Draws.Instanced(mesh, 0, mat, at, n, props, cast, true); n = 0; }
+            public void Draw() { if (n == 0) return; Draws.Coloured(mesh, mat, at, col, n, ColorId, cast, true); n = 0; }
         }
         static readonly int ColorId = Shader.PropertyToID("_Color");
         readonly Many leg, arm, hand, head, asleep; readonly Many[] hair = new Many[FigureShape.HAIRS], body = new Many[FigureShape.BODIES]; static readonly Vector4 BLOUSE = new Vector4(.86f, .80f, .66f, 1);

@@ -68,14 +68,16 @@ namespace TerraMir.Core
                 for (int i = b.I - 1 - g; i <= b.I + 2 + g; i++)
                 {
                     if (!land.Inb(i, j)) continue; int c = land.Idx(i, j);
-                    if (land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c)) spots.Add(c);
+                    if (Free(c)) spots.Add(c);
                 }
             return spots;
         }
 
+        bool Free(int c) => land.Bld[c] == 0 && land.Obj[c] == 0 && land.Rock[c] == 0 && land.Heights[c] >= 2 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && !lands.Hidden(c);
+
         bool Go(Folk.Person f, Building b, int most, string words)
         {
-            var L = Spots(b); int from = folk.CellOf(f);
+            var L = Spots(b); int from = folk.CellOf(f); if (Folk.Many && L.Exists(c => folk.Standing(c) == 0)) L.RemoveAll(c => folk.Standing(c) > 0);      // step U861
             for (int n = 0; n < 4 && L.Count > 0; n++)
             {
                 int k = rnd.Next(L.Count), c = L[k]; L.RemoveAt(k); if (c == from || !folk.Reaches(from, c)) continue;
@@ -94,7 +96,32 @@ namespace TerraMir.Core
                 var home = f.Role == null && f.State == "idle" ? Home(f) : null; if (home == null || !home.Done) continue;
                 var L = Spots(home); while (L.Count > 0) { int k = rnd.Next(L.Count), c = L[k]; L.RemoveAt(k); if (hall >= 0 && !folk.Reaches(hall, c)) continue; f.X = c % land.W + .5 + f.OX; f.Z = c / land.W + .5 + f.OZ; n++; break; }
             }
-            return n;
+            if (Folk.Many) Spread(); return n;
+        }
+
+        // Step U861: a big settlement has more residents than there are free cells by the houses, and after a start of the game up to nine of them stood in one cell, most among the flowers of the beds. Whoever
+        // has nothing to do gets a cell of their own, as near as there is one.
+        public int Spread()
+        {
+            var taken = new HashSet<int>(); int moved = 0; foreach (var f in folk.People) if (f.State != "idle") taken.Add(folk.CellOf(f));
+            foreach (var f in folk.People)
+            {
+                if (f.State != "idle") continue; int from = folk.CellOf(f), to = Near(from, taken); if (to < 0) continue; taken.Add(to); if (to == from) continue;
+                f.X = to % land.W + .5 + f.OX; f.Z = to / land.W + .5 + f.OZ; moved++;
+            }
+            return moved;
+        }
+        const int REACH = 700;                        // so many cells are looked at
+        readonly Queue<int> wave = new Queue<int>(); readonly HashSet<int> met = new HashSet<int>();
+        int Near(int from, HashSet<int> taken)
+        {
+            wave.Clear(); met.Clear(); wave.Enqueue(from); met.Add(from);
+            while (wave.Count > 0 && met.Count < REACH)
+            {
+                int c = wave.Dequeue(), i = c % land.W, j = c / land.W; if (!taken.Contains(c) && Free(c)) return c;
+                for (int d = 0; d < 4; d++) { int x = i + (d == 0 ? 1 : d == 1 ? -1 : 0), z = j + (d == 2 ? 1 : d == 3 ? -1 : 0); if (land.Inb(x, z) && folk.CanStep(c, land.Idx(x, z)) && met.Add(land.Idx(x, z))) wave.Enqueue(land.Idx(x, z)); }
+            }
+            return -1;
         }
     }
 }

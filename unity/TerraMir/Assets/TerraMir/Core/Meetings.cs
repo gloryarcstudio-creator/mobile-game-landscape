@@ -29,7 +29,7 @@ namespace TerraMir.Core
             Folk.Person to = null; double best = FAR + 1; foreach (var o in folk.People)
             {
                 double dx = o.X - f.X, dz = o.Z - f.Z; if (o == f || dx > FAR || dx < -FAR || dz > FAR || dz < -FAR || o.Cheer || !folk.SceneFree(o)) continue;
-                double d = TerraMath.JsHypot(dx, dz); if (d < best && Round(o) < MOST) { best = d; to = o; }
+                double d = TerraMath.JsHypot(dx, dz); if (d < best && (Folk.Many ? Math.Max(Round(o) + 1, folk.Standing(folk.CellOf(o))) < MOST : Round(o) < MOST)) { best = d; to = o; }      // step U861: those on their way there count too
             }
             next[f] = clock + (to != null ? 25 : 5) + rnd.NextDouble() * (to != null ? 35 : 5); if (to == null) return false;
             int a = folk.CellOf(f), b = folk.CellOf(to); double stay = Long();

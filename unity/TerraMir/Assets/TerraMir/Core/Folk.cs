@@ -1052,9 +1052,19 @@ namespace TerraMir.Core
                 if (land.Inb(ni, nj) && CanStep(c, land.Idx(ni, nj))) opts.Add(land.Idx(ni, nj));
             }
             if (opts.Count == 0) { if (++f.Stuck > 3) Rescue(f); f.Wait = 1; return; }
+            if (Many && opts.Count > 1) Roomy(opts);
             f.Stuck = 0; f.Wait = .5 + R() * 2.6;
             Go(f, new List<int> { opts[(int)Math.Floor(R() * opts.Count)] });
         }
+
+        // step U861: of the cells beside, those where there is room: no bed of flowers or table, and nobody else. On the page any of them will do, and with a hundred residents they stood in crowds
+        void Roomy(List<int> opts)
+        {
+            int least = int.MaxValue; foreach (int c in opts) least = Math.Min(least, Full(c)); opts.RemoveAll(c => Full(c) > least);
+        }
+        int Full(int c) => (land.Obj[c] >= 10 ? 3 : land.Obj[c] != 0 ? 1 : 0) + Standing(c);
+        // how many are on the cell, or on their way to it
+        public int Standing(int c) { int n = 0; foreach (var f in People) if ((f.Path != null && f.Path.Count > 0 ? f.Path[f.Path.Count - 1] : CellOf(f)) == c) n++; return n; }
 
         // ---------- resting (step U48) ----------
 
