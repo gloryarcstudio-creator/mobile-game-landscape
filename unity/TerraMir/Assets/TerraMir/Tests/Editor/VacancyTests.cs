@@ -45,6 +45,35 @@ namespace TerraMir.Tests
             v.Look(null, null, 0, 0); Assert.AreEqual(0, v.Count); Assert.AreEqual(0, Shown(v).Count);
         }
 
+        // ---------- step U851: what takes one cell ----------
+
+        [Test]
+        public void ABridgeCanBeginOnEveryLightCell()
+        {
+            var stock = town.Stock; stock.Wood = 99; var bridges = new Bridges(land, town.Lands, stock); int found = 0;
+            for (int c = 0; c < land.N; c++)
+            {
+                int i = c % land.W, j = c / land.W; var all = bridges.From(i, j); found += all.Count; for (int k = 1; k < all.Count; k++) Assert.LessOrEqual(all[k - 1].Br.N, all[k].Br.N);
+                foreach (var r in all) { int e = bridges.End(r.Br); Assert.IsTrue(r.Ok); Assert.AreEqual((i, j), (r.Br.Ai, r.Br.Aj)); Assert.GreaterOrEqual(land.Heights[e], 2); var drawn = bridges.Check(i, j, e % land.W, e / land.W); Assert.IsTrue(drawn.Ok, "drawn with the finger it is the same"); Assert.AreEqual(r.Br.N, drawn.Br.N); Assert.IsTrue(bridges.From(e % land.W, e / land.W).Exists(q => bridges.End(q.Br) == c), "and it can begin on the other shore"); }
+            }
+            Assert.Greater(found, 9, "on the home island alone"); int from = System.Linq.Enumerable.First(System.Linq.Enumerable.Range(0, land.N), c => bridges.From(c % land.W, c / land.W).Count > 0); var first = bridges.From(from % land.W, from / land.W)[0]; int to = bridges.End(first.Br); Assert.IsTrue(bridges.Build(first)); Assert.IsFalse(bridges.From(from % land.W, from / land.W).Exists(q => bridges.End(q.Br) == to), "not twice");
+        }
+
+        [Test]
+        public void AStairStandsAtEveryLightCell()
+        {
+            town.Stock.Wood = 99; var stairs = new Stairs(land, town.Lands, town.Stock); int found = 0, at = -1; for (int c = 0; c < land.N; c++) foreach (var r in stairs.From(c % land.W, c / land.W)) { found++; at = c; Assert.IsTrue(r.Ok); Assert.IsTrue(r.Lo == c || r.Hi == c); int d = land.Heights[r.Hi] - land.Heights[r.Lo]; Assert.IsTrue(d == 2 || d == 3); }
+            Assert.Greater(found, 20); var one = stairs.From(at % land.W, at / land.W)[0]; Assert.IsTrue(stairs.Build(one)); Assert.IsFalse(stairs.From(at % land.W, at / land.W).Exists(q => q.Lo == one.Lo && q.Hi == one.Hi));
+        }
+
+        [Test]
+        public void SingleCellsAreAskedAboutAndTheNearestIsFound()
+        {
+            var h = town.Hall; var v = new Vacancy(town); int n = 0, asks = 0; System.Func<int, bool> odd = c => { asks++; return (c % land.W + c / land.W) % 3 == 0; }; do { v.Each("odd", odd, h.I, h.J); n++; } while (!v.Done && n < 999); Assert.Greater(n, 4, "a few in every frame"); int all = asks; v.Each("odd", odd, h.I, h.J); Assert.AreEqual(all, asks, "once is enough");
+            foreach (int c in Shown(v)) Assert.AreEqual(0, (c % land.W + c / land.W) % 3); int near = v.Near(h.I + .5, h.J + .5, 1.5); Assert.GreaterOrEqual(near, 0); Assert.IsTrue(v.Open(near)); Assert.AreEqual(-1, v.Near(h.I + 40.5, h.J + 40.5, 1.5), "nothing is known there");
+            land.ObjVersion++; v.Each("odd", c => false, h.I, h.J); Assert.Greater(v.Count, 0); for (n = 0; n < 99; n++) v.Each("odd", c => false, h.I, h.J); Assert.AreEqual(0, v.Count); Assert.AreEqual(-1, v.Near(h.I + .5, h.J + .5, 1.5)); v.Each("other", odd, h.I, h.J); Assert.Greater(v.Count, 0); v.Look(null, null, 0, 0); Assert.AreEqual(0, v.Count);
+        }
+
         [Test]
         public void ThePlaceSuggestedForAMoveFitsAndIsTheNearest()
         {

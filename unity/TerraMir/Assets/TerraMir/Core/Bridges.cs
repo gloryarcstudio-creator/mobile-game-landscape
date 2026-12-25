@@ -22,6 +22,7 @@ namespace TerraMir.Core
     {
         public const int COST = 2, MAX = 10;   // COST_BRIDGE, MAX_BRIDGE
         public const string Hint = "Ведите от берега через воду до другого берега. Клетка моста стоит 2 дерева.";
+        public const string HintTap = "Коснитесь светлой клетки или ведите от неё через воду. Клетка моста стоит 2 дерева.";      // step U851
         public const string StartOnLand = "Начните мост на суше";
         public const string DragHint = "Ведите палец от берега через воду до другого берега";
 
@@ -68,6 +69,20 @@ namespace TerraMir.Core
             if (land.NeighbourAt(e) || land.Bld[e] != 0) return No("На том берегу стоит постройка", br);
             return new BridgeCheck { Ok = true, Br = br };
         }
+
+        // step U851: every bridge that can begin on this cell, one for each direction in which there is a shore near enough, the shortest first
+        public List<BridgeCheck> From(int i, int j)
+        {
+            var a = new List<BridgeCheck>(); if (!land.Inb(i, j) || land.Heights[land.Idx(i, j)] < 2 || lands.Hidden(land.Idx(i, j))) return a;
+            for (int d = 0; d < 4; d++)
+            {
+                int di = d == 0 ? 1 : d == 1 ? -1 : 0, dj = d == 2 ? 1 : d == 3 ? -1 : 0, n = MAX + 1; while (n > 1 && !land.Inb(i + di * n, j + dj * n)) n--; if (n < 2 || !land.Inb(i + di * n, j + dj * n) || land.Heights[land.Idx(i + di, j + dj)] >= 2) continue;
+                var r = Check(i, j, i + di * n, j + dj * n); if (r.Ok && !lands.Hidden(End(r.Br))) a.Add(r);
+            }
+            a.Sort((p, q) => p.Br.N.CompareTo(q.Br.N)); return a;
+        }
+        // the cell on the other shore
+        public int End(Bridge b) => land.Idx(b.Ai + b.Di * (b.N + 1), b.Aj + b.Dj * (b.N + 1));
 
         static BridgeCheck No(string why, Bridge br) => new BridgeCheck { Ok = false, Why = why, Br = br };
 

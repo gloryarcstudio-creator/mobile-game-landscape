@@ -596,6 +596,7 @@ namespace TerraMir.Core
             foreach (var b in List)
             {
                 if ((b.T != "inn" && b.T != "stable") || b.Ruin) continue;
+                if (r == null && !Gate(b.I, b.J, b.T).Exists(cs.Contains)) continue;      // step U851: nothing of the gate is touched
                 if (now == null) now = Reach();
                 var rn = now;
                 var ok = Gate(b.I, b.J, b.T).FindAll(c => GateOk(c, b) && rn[c] == 1);

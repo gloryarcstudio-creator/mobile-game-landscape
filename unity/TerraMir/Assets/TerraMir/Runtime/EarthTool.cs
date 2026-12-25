@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U850";
+        public const string Cycle = "U851";
 
         public LandView View;
         public CameraRig Rig;
@@ -568,7 +568,7 @@ namespace TerraMir
         // toolDown 'stair'
         void StairDown(Vector2 pos)
         {
-            if (!PickCell(pos, out int i, out int j)) return;
+            if (!PickCell(pos, out int i, out int j)) return; Lit(ref i, ref j);
             CancelStair();
             stAi = i; stAj = j; stStroke = true;
         }
@@ -580,6 +580,11 @@ namespace TerraMir
             var r = View.Stairs.Toward(stAi, stAj, i, j);
             if (r == null) return;
             if (!r.HasCells) { Toast(r.Why, true); return; }
+            ShowStair(r);
+        }
+
+        void ShowStair(StairCheck r)
+        {
             stOp = r;
             if (sites != null) { sites.GhostStairLo = r.Lo; sites.GhostStairHi = r.Hi; sites.GhostStairOk = r.Ok; }
         }
@@ -599,7 +604,7 @@ namespace TerraMir
         // toolDown 'bridge': a bridge starts on land
         void BridgeDown(Vector2 pos)
         {
-            if (!PickCell(pos, out int i, out int j)) return;
+            if (!PickCell(pos, out int i, out int j)) return; Lit(ref i, ref j);
             CancelBridge();
             brAi = i; brAj = j; brStroke = true;
             if (View.Land.Heights[View.Land.Idx(i, j)] < 2) { Toast(Bridges.StartOnLand, true); brStroke = false; }
@@ -611,6 +616,11 @@ namespace TerraMir
             if (!brStroke || !PickCell(pos, out int i, out int j)) return;
             var r = View.Bridges.Check(brAi, brAj, i, j);
             if (r.Br == null) { if (brOp != null) CancelBridge(); return; }
+            ShowBridge(r);
+        }
+
+        void ShowBridge(BridgeCheck r)
+        {
             brOp = r;
             if (sites != null) { sites.GhostBridge = r.Br; sites.GhostBridgeOk = r.Ok; }
         }
@@ -1000,13 +1010,13 @@ namespace TerraMir
             if (pathMode) { paths.End(); return; }
             if (bridgeMode)
             {
-                if (normal && brStroke && brOp == null) Toast(Bridges.DragHint, false);
+                if (normal && brStroke && brOp == null && !(moved < 9 && TapBridge())) Toast(Bridges.DragHint, false);
                 brStroke = false;
                 return;
             }
             if (stairMode)
             {
-                if (normal && stStroke && stOp == null) Toast(Stairs.DragHint, false);
+                if (normal && stStroke && stOp == null && !(moved < 9 && TapStair())) Toast(Stairs.DragHint, false);
                 stStroke = false;
                 return;
             }
@@ -1055,7 +1065,7 @@ namespace TerraMir
         void DecorAt(Vector2 screen)
         {
             if (!PickCell(screen, out int i, out int j)) return;
-            string k = decorKind;
+            string k = decorKind; if (Decor.Shore(View.Decor.Kinds[k].t)) Lit(ref i, ref j);      // step U851: the shore is narrow
             if (!View.Decor.Place(View.Land.Idx(i, j), k)) return;
             if (View.Decor.Kinds[k].rare && View.Decor.Rare(k) <= 0) SetMove(true);   // decorPay: the last one from the store, then the move tool
             if (!tipMove) { tipMove = true; Toast(Decor.MOVE_TIP, false, 3.6f); }
@@ -1511,7 +1521,8 @@ namespace TerraMir
                     if (beside) by = free; else by -= h + gap;
                 }
                 above = by + h;
-                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Bridges.Hint : stairMode ? Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
+                string toolHint = pathMode ? PathStroke.Hint : bridgeMode ? Pictured ? Bridges.HintTap : Bridges.Hint : stairMode ? Pictured ? Stairs.HintTap : Stairs.Hint : decK != null ? Decor.CostText(decK) + Decor.HINT_TAIL : moveMode ? Decor.MOVE_HINT : null;
+                if (Pictured && toolHint != null && !pathMode && sites != null && sites.RoomNone) toolHint = "Рядом нет подходящего места. Передвиньте карту" + (bridgeMode || stairMode ? " двумя пальцами" : "");      // step U851
                 if (toolHint != null && !laid)
                 {
                     Hint(toolHint, left, right, gap, ref above);
@@ -1711,7 +1722,7 @@ namespace TerraMir
         void Finish()
         {
             Out();
-            if (sites != null) sites.Room(Placing ? placeKind : null, placeMove, Rig);      // step U847
+            if (sites != null) Rooms();      // steps U847, U851
             if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }

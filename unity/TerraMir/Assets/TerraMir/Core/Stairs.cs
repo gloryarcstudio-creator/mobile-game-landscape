@@ -21,6 +21,7 @@ namespace TerraMir.Core
     {
         public const int COST = 2;   // STAIR_COST: wood a level
         public const string Hint = "Ведите от нижней клетки к соседней верхней. Лестница поднимает на уступ в 2 или 3 уровня, каждый уровень стоит 2 доски.";
+        public const string HintTap = "Коснитесь светлой клетки у уступа. Уровень подъёма стоит 2 дерева.";      // step U851
         public const string DragHint = "Ведите палец от нижней клетки к соседней верхней";
 
         readonly LandShape land; readonly Lands lands; readonly Stock stock;
@@ -57,6 +58,14 @@ namespace TerraMir.Core
             if (dx == 0 && dz == 0) return null;
             bool hz = Math.Abs(dx) >= Math.Abs(dz);
             return Check(ai, aj, ai + (hz ? Math.Sign(dx) : 0), aj + (hz ? 0 : Math.Sign(dz)));
+        }
+
+        // step U851: every stair that can join this cell to a neighbour, the lowest first
+        public List<StairCheck> From(int i, int j)
+        {
+            var a = new List<StairCheck>(); if (!land.Inb(i, j) || land.Heights[land.Idx(i, j)] < 2) return a;
+            for (int d = 0; d < 4; d++) { int ni = i + (d == 0 ? 1 : d == 1 ? -1 : 0), nj = j + (d == 2 ? 1 : d == 3 ? -1 : 0); if (!land.Inb(ni, nj) || Math.Abs(land.Heights[land.Idx(ni, nj)] - land.Heights[land.Idx(i, j)]) < 2) continue; var r = Check(i, j, ni, nj); if (r.Ok) a.Add(r); }
+            a.Sort((p, q) => p.Cost.CompareTo(q.Cost)); return a;
         }
 
         // the operation bar: «Дерево N» and «Жители смогут подняться» or why not
