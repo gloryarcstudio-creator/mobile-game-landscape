@@ -86,9 +86,12 @@ namespace TerraMir
         // the camera to an entry's place, so that a thing on a hill comes to the middle of the screen too
         void GoSee(Notebook book, int k)
         {
-            book.Place(k, out double x, out double y, out double z);
+            book.Place(k, out double x, out double y, out double z); GoThere(book, k, x, y, z);
+        }
+        void GoThere(Notebook book, int k, double x, double y, double z, bool near = false)   // near: from where the camera is, if that is nearer
+        {
             float up = ((float)y - 1.2f) / Mathf.Tan(Rig.pitch);
-            Rig.FlyTo((float)x - up * Mathf.Sin(Rig.yaw), (float)z - up * Mathf.Cos(Rig.yaw), Mathf.Max(book.List[k].f != 0 ? 20 : 14, Passing.Flies(y, View.Land.StandY(x, z)) ? (float)Passing.Room(y, Rig.pitch) : 0), true);   // step U825: far enough to see a flier whole
+            Rig.FlyTo((float)x - up * Mathf.Sin(Rig.yaw), (float)z - up * Mathf.Cos(Rig.yaw), Mathf.Max(near ? Mathf.Clamp(Rig.dist, 12, book.List[k].f != 0 ? 20 : 14) : book.List[k].f != 0 ? 20 : 14, Passing.Flies(y, View.Land.StandY(x, z)) ? (float)Passing.Room(y, Rig.pitch) : 0), true);   // step U825: far enough to see a flier whole
         }
 
         static string BookText(Notebook book, int k) => "<b>" + book.List[k].n + "</b>\n" + book.Line(k);

@@ -41,7 +41,7 @@ namespace TerraMir
             if (t.Looking)
             {
                 foreach (var p in places) { int k = book.Index(p.Key); if (t.Wants(k)) p.Value((x, y, z) => t.Thing(k, x, y, z)); }
-                t.End(Time.deltaTime);
+                t.People(); t.End(Time.deltaTime);
             }
             if (t.K >= 0 && t.Gone == 0)                       // the ring lies on the ground or the water, or hangs under what flies
             {

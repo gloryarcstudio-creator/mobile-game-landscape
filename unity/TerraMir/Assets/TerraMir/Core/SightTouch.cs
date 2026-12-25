@@ -31,6 +31,7 @@ namespace TerraMir.Core
             {
                 double d = (x - X) * (x - X) + (y - Y) * (y - Y) + (z - Z) * (z - Z); if (d < near) { near = d; nx = x; ny = y; nz = z; ns = size; }
             }
+            public void Put(double x, double y, double z, double size) { nx = x; ny = y; nz = z; ns = size; }
             public void End(double dt) { if (K < 0) return; if (ns < 0) { Gone += dt; return; } X = nx; Y = ny; Z = nz; Size = ns; Gone = 0; }
         }
         Spot open = new Spot(), under = new Spot();              // the one whose card is open; the one the finger lies on, followed until it is lifted
@@ -40,6 +41,13 @@ namespace TerraMir.Core
         public double Gone => open.Gone;                         // for so long it has not been drawn
         public bool Lost => Gone > AWAY;
         public bool Looking { get; private set; }                // this frame is watched
+
+        // step U829: what the message on the screen tells of (Core/Tidings): the nearest of its kind to where the camera looks, and then that one as long as it is drawn
+        Spot told = new Spot(); bool seek; double nearest;
+        public int Told => told.K >= 0 && !seek && told.Gone <= AWAY ? told.K : -1;   // the entry, once it is known where that is
+        public double ToldX => told.X; public double ToldY => told.Y; public double ToldZ => told.Z;
+        public void Hear(int k) { told.K = k; told.Gone = 0; seek = k >= 0; }
+        public void ShowTold() { if (Told < 0) return; var was = open; open = told; told = was; told.K = -1; }   // its card is opened
 
         bool waits, asking, tapped, beside; double fx, fy, best, held;
 
@@ -63,24 +71,40 @@ namespace TerraMir.Core
 
         // of the entries one mesh is drawn for the last is the plainest: «Олени» after «Олени на водопое»
         int Of(List<int> entries) { for (int n = entries.Count - 1; n >= 0; n--) if (!none[entries[n]]) return entries[n]; return -1; }
-        public bool Cares(List<int> entries) => entries != null && (asking && Of(entries) >= 0 || open.K >= 0 && entries.Contains(open.K) || under.K >= 0 && entries.Contains(under.K));
-        public bool Wants(int k) => k >= 0 && (asking && !none[k] || open.K == k || under.K == k);
+        public bool Cares(List<int> entries) => entries != null && (asking && Of(entries) >= 0 || open.K >= 0 && entries.Contains(open.K) || under.K >= 0 && entries.Contains(under.K) || told.K >= 0 && entries.Contains(told.K));
+        public bool Wants(int k) => k >= 0 && (asking && !none[k] || open.K == k || under.K == k || told.K == k);
 
         // before the views draw
         public bool Begin()
         {
-            asking = waits; waits = false; if (asking) best = 1; open.Begin(); under.Begin(); return Looking = asking || open.K >= 0 || under.K >= 0;
+            asking = waits; waits = false; if (asking) best = 1; open.Begin(); under.Begin(); told.Begin(); nearest = double.MaxValue; return Looking = asking || open.K >= 0 || under.K >= 0 || told.K >= 0;
         }
 
         // something drawn, by its middle and its size across; 0: not known
         public void Thing(List<int> entries, double x, double y, double z, double size)
         {
-            if (open.K >= 0 && entries.Contains(open.K)) open.Meet(x, y, z, size); if (asking) Find(Of(entries), x, y, z, size); else if (under.K >= 0 && entries.Contains(under.K)) under.Meet(x, y, z, size);
+            if (told.K >= 0 && entries.Contains(told.K)) Met(x, y, z, size); if (open.K >= 0 && entries.Contains(open.K)) open.Meet(x, y, z, size); if (asking) Find(Of(entries), x, y, z, size); else if (under.K >= 0 && entries.Contains(under.K)) under.Meet(x, y, z, size);
         }
         public void Thing(int k, double x, double y, double z)
         {
-            if (open.K == k) open.Meet(x, y, z, 0); if (asking) Find(k >= 0 && !none[k] ? k : -1, x, y, z, 0); else if (under.K == k) under.Meet(x, y, z, 0);
+            if (told.K == k) Met(x, y, z, 0); if (open.K == k) open.Meet(x, y, z, 0); if (asking) Find(k >= 0 && !none[k] ? k : -1, x, y, z, 0); else if (under.K == k) under.Meet(x, y, z, 0);
         }
+
+        void Met(double x, double y, double z, double size)
+        {
+            if (!seek) { told.Meet(x, y, z, size); return; }
+            double dx = x - book.AimX, dz = z - book.AimZ, d = dx * dx + dz * dz; if (d < nearest && book.Reach(x, y, z)) { nearest = d; told.Put(x, y, z, size); }
+        }
+
+        // the children at their games and the residents at their pastimes: no mesh says what they do, and a touch on one of them opens a card of their own
+        public void People() { if (open.K >= 0) Those(open.K); if (told.K >= 0) Those(told.K); }
+        void Those(int k)
+        {
+            var s = book.List[k];
+            if (s.kid > 0) { if (book.Kids != null) foreach (var h in book.Kids.List) if (h.Pk == s.kid && h.St == "play" && h.Play >= 0 && h.Grow > .01) Goes(k, h.X, h.Y + .2, h.Z); }
+            else if (!string.IsNullOrEmpty(s.man) && book.Folk != null) foreach (var f in book.Folk.People) if (Notebook.Does(f, s.man)) Goes(k, f.X, f.Y + .3, f.Z);
+        }
+        void Goes(int k, double x, double y, double z) { if (told.K == k) Met(x, y, z, 0); if (open.K == k) open.Meet(x, y, z, 0); }
 
         void Find(int k, double x, double y, double z, double size)
         {
@@ -91,7 +115,7 @@ namespace TerraMir.Core
         // after everything of the frame is drawn
         public void End(double dt)
         {
-            Looking = false; open.End(dt); if (asking) { asking = false; if (tapped) Open(); return; }
+            Looking = false; open.End(dt); told.End(dt); if (told.Gone == 0 && nearest < double.MaxValue) seek = false; if (asking) { asking = false; if (tapped) Open(); return; }
             under.End(dt); if (under.K >= 0 && (held += dt) > HELD) under.K = -1;
         }
 

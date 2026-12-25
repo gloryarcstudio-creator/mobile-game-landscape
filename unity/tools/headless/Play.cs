@@ -41,6 +41,7 @@ static class Play
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
         if (Opt(a, "close", "") != "") Close();
+        bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
         for (int k = 0; k < n; k++)
         {
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
@@ -48,9 +49,10 @@ static class Play
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
             if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
-            if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
+            if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); if (told) Told(view, rig); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
         if (allocs != null) { allocs.On = false; allocs.Show(n); } if (Grip.On) Grip.Show(); if (Feet.On) Feet.Show(); if (Hid.On) Hid.Show(); if (Opt(a, "places", "") != "") Feet.Places(view); foreach (var spot in Opt(a, "near", "").Split(';')) if (spot.Contains(",")) Near(view.Land, (int)Num(spot.Split(',')[0]), (int)Num(spot.Split(',')[1]));
+        if (told) { foreach (var q in tidings) Console.WriteLine($"told: {q.Value.how} «{q.Key}» {q.Value.where}"); Console.WriteLine("messages: " + string.Join(", ", tidings.Values.GroupBy(q => q.how).Select(g => g.Key + " " + g.Count()))); }
         if (GUI.Mem != null) foreach (var q in GUI.Mem.OrderByDescending(q => q.Value).Take(25)) Console.WriteLine($"gui {q.Value / 1024.0 / n:0.00} KB a frame before «{q.Key.Replace("\n", "/")}»");
         if (Opt(a, "swipe", "") is var sw0 && sw0 != "")   // swipe=x0,y0,x1,y1[,seconds]: a finger drawn over the picture and lifted: where the camera goes
         {
@@ -117,6 +119,14 @@ static class Play
         if (Opt(a, "deep", "") is var dq && dq != "") { var q = dq.Split(',').Select(int.Parse).ToArray(); for (double z = q[1] + .25; z < q[3] + 1; z += .5) Console.WriteLine($"{z,6:0.0} " + string.Join("", Enumerable.Range(0, (q[2] - q[0] + 1) * 2).Select(k => $"{(LandShape.WATER - view.Land.SampleY(q[0] + .25 + k * .5, z)) * 100,5:0}"))); }
         foreach (var nm in Opt(a, "state", "").Split(',', StringSplitOptions.RemoveEmptyEntries)) { var pr = typeof(LandView).GetProperty(nm); var ob = pr?.GetValue(view); if (ob == null) { Console.WriteLine(nm + ": none"); continue; } Console.WriteLine(nm + ": " + string.Join(" ", ob.GetType().GetFields(ALL).Where(f => f.FieldType == typeof(bool) || f.FieldType == typeof(int) || f.FieldType == typeof(double) || f.FieldType == typeof(string) || f.FieldType == typeof(int[])).Where(f => !f.IsLiteral && !f.IsStatic).Select(f => f.Name + "=" + (f.GetValue(ob) is double dv ? dv.ToString("0.##") : f.GetValue(ob) is int[] ia ? string.Join(";", ia) : f.GetValue(ob)))) + string.Concat(ob.GetType().GetFields(ALL).Where(f => f.FieldType.IsClass && f.GetValue(ob) is object at && at.GetType().GetField("X", ALL)?.GetValue(at) is double && at.GetType().GetField("Z", ALL)?.GetValue(at) is double).Select(f => { var at = f.GetValue(ob); return $" {f.Name}@{at.GetType().GetField("X", ALL).GetValue(at):0.0},{at.GetType().GetField("Z", ALL).GetValue(at):0.0}"; }))); }
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count);
+    }
+    // tidings=1: of every message whether the game knew what it is about, found it, and how far that is from the middle of the picture
+    static readonly Dictionary<string, (string how, string where)> tidings = new Dictionary<string, (string, string)>();
+    static void Told(LandView v, CameraRig rig)
+    {
+        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); object Of(string f) => typeof(EarthTool).GetField(f, ALL).GetValue(tool); string msg = (string)Of("toastMsg"); if (msg == null || Time.unscaledTime >= (float)Of("toastUntil")) return;
+        bool eye = (bool)typeof(EarthTool).GetMethod("Shows", ALL).Invoke(tool, null); var at = (Vector3)Of("toastAt"); if (tidings.TryGetValue(msg, out var was) && was.how == "SHOWS") return;
+        tidings[msg] = eye ? ("SHOWS", (bool)Of("toastSeen") && (int)Of("toastK") is int k ? $"{v.Notebook.List[k].n} at {at.x:0.0}, {at.y:0.0}, {at.z:0.0}, {Math.Sqrt((at.x - rig.tx) * (at.x - rig.tx) + (at.z - rig.tz) * (at.z - rig.tz)):0.0} from the middle{(v.Touch.Told < 0 ? " (its scene)" : "")}" : "") : (v.Tidings.Of(msg) >= 0 ? "not found" : (bool)Of("toastBad") ? "bad" : "nothing to show", "");
     }
     // ways=1 (ways=page: as on the page): how the residents and the children walk: the share of steps in a cell with a tree, a rock or a plant in it, the cells a way has and the turns
     static bool ways; static readonly Dictionary<string, int> wKinds = new Dictionary<string, int>(); static int wSlant, wSteps, wIn, wTurn, kSteps, kIn; static readonly Dictionary<Folk.Person, double> wRot = new Dictionary<Folk.Person, double>(); static bool[] wSolid;
@@ -330,6 +340,8 @@ static class Play
         }
         if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #away: the game goes to the background
         {
+            if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; town.Finish(town.List.Find(b => b.T == word.Substring(6))); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
+            if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
             if (word is "#tree" or "#rock" or "#bush" or "#decor") { On(word, dt); return; }
             var v = UnityEngine.Object.FindFirstObjectByType<LandView>(); var r = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); r.dist = 14;

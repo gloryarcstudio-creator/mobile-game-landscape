@@ -69,6 +69,7 @@ namespace TerraMir
         public Folk.Person Picked;                                // selF: the resident whose panel is open
         public Kids.Kid PickedKid;                                // or the child (step U716)
         public SightTouch Touch;                                  // or the animal (step U721), from ArtRevision 455
+        public Tidings Tidings;                                   // what the messages tell of (step U829), as well
         public int PickedCell = -1;                               // or the cell of a touched tree or decoration (step U722)
         public Wishes Wishes { get; private set; }                 // step U644: what the residents ask for
         public Meanwhile Meanwhile { get; private set; }           // step U702: what to do while the clocks run
@@ -1427,6 +1428,9 @@ namespace TerraMir
             {
                 Clear = (x, y, z) => { var c = Camera.main; if (c == null || !(SightNow() is ViewLine v)) return true; var p = c.transform.position; return v.Between(x, y, z, p.x, p.y, -p.z, .1); }
             };
+            var tidings = Touch == null ? null : Resources.Load<TextAsset>("TerraMir/tidings");
+            if (Touch != null && tidings == null) Debug.LogError("TerraMir: Resources/TerraMir/tidings.json is missing");
+            Tidings = tidings == null ? null : new Tidings(JsonUtility.FromJson<TidingSet>(tidings.text), Notebook);   // step U829: a message is touched, and the camera shows what it tells of
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U828";
+        public const string Cycle = "U829";
 
         public LandView View;
         public CameraRig Rig;
@@ -92,7 +92,7 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone;   // step U829: a touch on the message shows the building
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
@@ -426,7 +426,7 @@ namespace TerraMir
             View.TreeHammock.Toast += (msg, secs) => Toast(msg, false, secs);   // step U553: the hammock between two trees
             View.BedWatering.Toast += (msg, secs) => Toast(msg, false, secs);   // step U554: watering a flower bed
             View.TightRope.Toast += (msg, secs) => Toast(msg, false, secs);   // step U555: the tightrope walker
-            foreach (var scene in View.Scenes) scene.Toast += (msg, secs) => Toast(msg, false, secs);   // step U556 and on: the resident scenes
+            foreach (var one in View.Scenes) { var scene = one; scene.Toast += (msg, secs) => { SceneSays(scene, msg); Toast(msg, false, secs); }; }   // step U556 and on: the resident scenes
             View.Brood.Toast += (msg, secs) => Toast(msg, false, secs);   // step U441: the brood hen
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
@@ -495,7 +495,7 @@ namespace TerraMir
             if (stageOpen || helloOpen || remindOpen) { heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U710: the sheet itself tells what has been built; the rest after it
             if (!pressing && Later) { while (heldToasts.Count >= HELD) heldToasts.Dequeue(); heldToasts.Enqueue((msg, bad, seconds)); return; }   // step U718
-            toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + seconds; toastTells = pressing;
+            toastMsg = msg; toastBad = bad; toastFrom = Time.unscaledTime; toastUntil = toastFrom + seconds; toastTells = pressing; Hear(msg, bad);
             if (bad) SoundView.Now?.Sounds.Bad();   // step U628
         }
 
@@ -1213,7 +1213,7 @@ namespace TerraMir
             rowCur.normal.textColor = new Color(.12f, .40f, .38f);
             IslandUI.Style(btn); IslandUI.Style(btnOn, true); IslandUI.Sheet(box); IslandUI.Rails(u); IslandUI.Bar(trough = new GUIStyle(), 0); IslandUI.Bar(filled = new GUIStyle(), 1); IslandUI.Bar(whole = new GUIStyle(), 2); IslandUI.Rim(rim = new GUIStyle());
             IslandUI.Card(hintStyle); IslandUI.Note(toastStyle); IslandUI.Style(taskStyle);
-            toastBadStyle = new GUIStyle(toastStyle); IslandUI.Alarm(toastBadStyle);
+            toastBadStyle = new GUIStyle(toastStyle); IslandUI.Alarm(toastBadStyle); toastWithEye = new GUIStyle(toastStyle); toastWithEye.padding.right = (int)(50 * u);
             countStyle = new GUIStyle(label) { alignment = TextAnchor.UpperRight, wordWrap = false };
             cardTime = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(12.5f * u) }; cardStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleCenter, richText = true }; cardName = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, font = Lettering.Strong, fontStyle = Lettering.Fat, fontSize = Mathf.RoundToInt(14 * u) }; cardWhy = new GUIStyle(label) { alignment = TextAnchor.UpperCenter, fontSize = Mathf.RoundToInt(13 * u) }; cardWhy.normal.textColor = new Color(.373f, .478f, .439f);   // step U671: the words of a building's card
             sideStyle = new GUIStyle(label) { alignment = TextAnchor.MiddleRight, wordWrap = false };   // .item .c
@@ -1721,8 +1721,8 @@ namespace TerraMir
         enum Sheet { None, Middle, Left, Right }
         void DrawToast(float u, float left, float right, float top, Sheet sheet = Sheet.None, float sheetWide = 0)
         {
-            if (toastMsg == null || Time.unscaledTime >= toastUntil) return;
-            var st = toastBad ? toastBadStyle : toastStyle; var text = new GUIContent(toastMsg);
+            if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
+            bool eye = sheet == Sheet.None && Shows(); var st = toastBad ? toastBadStyle : eye ? toastWithEye : toastStyle; var text = new GUIContent(toastMsg);
             float from = left, to = right, y = top + 50 * u, most = 560 * u;
             if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; }
             else if (sheet == Sheet.Left) from += sheetWide + 8 * u;
@@ -1730,7 +1730,12 @@ namespace TerraMir
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
-            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, st.CalcHeight(text, tw)); GUI.Box(plate, toastMsg, st);
+            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); GUI.Box(plate, toastMsg, st);
+            if (eye)                                           // step U829: a touch shows what it tells of
+            {
+                var key = new Rect(plate.xMax - 40 * u, plate.center.y - 17 * u, 34 * u, 34 * u); GUI.Box(key, GUIContent.none, btn); Glyph(new Rect(key.center.x - 13 * u, key.center.y - 13 * u, 26 * u, 26 * u), "eye"); drawn.Add(plate);
+                if (GUI.Button(plate, GUIContent.none, GUIStyle.none)) { ShowTiding(); return; }
+            }
             if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
         }
 
