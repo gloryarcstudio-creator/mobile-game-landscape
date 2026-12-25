@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U829";
+        public const string Cycle = "U830";
 
         public LandView View;
         public CameraRig Rig;
@@ -1241,7 +1241,7 @@ namespace TerraMir
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
-        void OnGUI() { pressing = true; try { DrawAll(); } finally { pressing = false; } }
+        void OnGUI() { pressing = true; try { DrawAll(); } finally { pressing = false; row = 1; Out(); } }
         void DrawAll()
         {
             Styles();
@@ -1251,16 +1251,16 @@ namespace TerraMir
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
             if (View.Photo) { DrawToast(u, left, right, top); Finish(); return; }   // step U646
-            if (finaleOpen) { DrawFinale(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
             // top left: build name and the store
             var st = View.Stock;
-            if (welcomeOpen) { DrawWelcome(u,left,right,top,bottom); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
-            if (helloOpen) { DrawHello(u,left,right,top,bottom); Finish(); return; }   // step U714
-            if (stageOpen) { DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
-            if (remindOpen) { DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
-            if (campaignOpen) { DrawCampaign(left,right,top,bottom,u); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
-            DrawBadges(u);   // step U711: under everything else
+            if (welcomeOpen) { In(Slot.Sheet, "welcome", 0, 0, RISE * u); DrawWelcome(u,left,right,top,bottom); Out(); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }   // step U710
+            if (helloOpen) { In(Slot.Sheet, "hello", 0, 0, RISE * u); DrawHello(u,left,right,top,bottom); Finish(); return; }   // step U714
+            if (stageOpen) { In(Slot.Sheet, "stage", 0, 0, RISE * u); DrawStage(u,left,right,top,bottom); Finish(); return; }   // step U713
+            if (remindOpen) { In(Slot.Sheet, "remind", 0, 0, RISE * u); DrawRemind(u,left,right,top,bottom); Finish(); return; }   // step U720
+            if (campaignOpen) { In(Slot.Sheet, "campaign", 0, 0, RISE * u); DrawCampaign(left,right,top,bottom,u); Out(); DrawToast(u,left,right,top,Sheet.Middle); Finish(); return; }
+            if (!Row()) { DrawToast(u, left, right, top); Finish(); return; } Lifts(); DrawBadges(u);   // step U711: under everything else
             bool lively = !View.IsArtPreview && View.Sites.Campaign.Active, boosted = lively && View.Sites.OutputBoosted;
             if (lively && Time.unscaledTime >= tillNext)   // step U467: coins waiting in the leisure tills, one tap to the Досуг tab; step U675: four times a second is enough
             {
@@ -1297,7 +1297,7 @@ namespace TerraMir
             {
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
                 float sw = Mathf.Min(460*u,right-left), sh = Mathf.Min(470*u,bottom-top-58*u);
-                var sp = new Rect(right-sw,top+50*u,sw,sh); GUI.Box(sp,"",box);
+                In(Slot.Sheet, "shop", 0, RISE * u, 0); var sp = new Rect(right-sw,top+50*u,sw,sh); GUI.Box(sp,"",box);
                 float sx=sp.x+18*u, sy0=sp.y+16*u, siw=sw-36*u;
                 GUI.Label(new Rect(sx,sy0,siw,30*u),"Лавка купца · янтарь "+st.Amber,titleStyle); sy0+=32*u;
                 var town = View.Sites; float rowH = 72*u, inner = siw-20*u;
@@ -1341,7 +1341,7 @@ namespace TerraMir
                 GUI.Label(new Rect(0,shopY+38*u,inner,24*u),"Также: 3 янтаря за этап, 2 за изученный памятник",label);
                 GUI.EndScrollView();
                 if(Button(new Rect(sp.xMax-100*u,sp.yMax-46*u,82*u,34*u),"Закрыть")) shopOpen=false;
-                DrawToast(u,left,right,top,Sheet.Right,sw);
+                Out(); DrawToast(u,left,right,top,Sheet.Right,sw);
                 Finish(); return;
             }
             if (stocksOpen || settingsOpen)
@@ -1349,7 +1349,7 @@ namespace TerraMir
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
                 float pw = Mathf.Min((stocksOpen ? 540 : 420)*u,right-left), ph = Mathf.Min((stocksOpen ? 640 : SoundView.Now != null ? 366 : 322)*u,bottom-top-58*u);
-                var panel = new Rect(stocksOpen ? left : right-pw,top+50*u,pw,ph); GUI.Box(panel,"",box);   // step U671: the menu opens under its own button
+                In(Slot.Sheet, stocksOpen ? "stocks" : "menu", 0, (stocksOpen ? -RISE : RISE) * u, 0); var panel = new Rect(stocksOpen ? left : right-pw,top+50*u,pw,ph); GUI.Box(panel,"",box);   // step U671: the menu opens under its own button
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
                 if(stocksOpen)
                 {
@@ -1394,14 +1394,14 @@ namespace TerraMir
                 }
                 if(settingsOpen) GUI.Label(new Rect(px,panel.yMax-46*u,iw-90*u,36*u),Pacing,label);
                 if(Button(new Rect(panel.xMax-100*u,panel.yMax-46*u,82*u,34*u),"Закрыть")) stocksOpen=settingsOpen=false;
-                DrawToast(u,left,right,top,panel.x > left ? Sheet.Right : Sheet.Left,pw);
+                Out(); DrawToast(u,left,right,top,panel.x > left ? Sheet.Right : Sheet.Left,pw);
                 Finish(); return;
             }
 
-            if (journalOpen) { DrawJournal(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (tradeOpen) { if (View.Land.ArtRevision >= 455) DrawTradeCards(u, left, right, top, bottom); else DrawTrade(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (shipOpen) { if (View.Land.ArtRevision >= 455) DrawShipCards(u, left, right, top, bottom); else DrawShip(u, left, right, top); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
-            if (decorOpen) { DrawShowcase(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (journalOpen) { In(Slot.Sheet, "journal", 0, 0, RISE * u); DrawJournal(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (tradeOpen) { In(Slot.Sheet, "trade", 0, 0, RISE * u); if (View.Land.ArtRevision >= 455) DrawTradeCards(u, left, right, top, bottom); else DrawTrade(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (shipOpen) { In(Slot.Sheet, "ship", 0, 0, RISE * u); if (View.Land.ArtRevision >= 455) DrawShipCards(u, left, right, top, bottom); else DrawShip(u, left, right, top); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (decorOpen) { In(Slot.Sheet, "decor", 0, 0, RISE * u); DrawShowcase(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
 
             // the next-step card under the store (#taskBtn); hidden while a place or a change of land waits for «Готово»
             cardRight = cardLow = 0;
@@ -1462,7 +1462,7 @@ namespace TerraMir
             }
             if (earthMode)
             {
-                x += gap * 2;
+                x += gap * 2; In(Slot.Bar, "earth", 0, -RISE * u, 0);
                 string[] tools = { "Протянуть", "Поднять", "Опустить" };
                 for (int k = 0; k < 3; k++)
                 {
@@ -1477,7 +1477,7 @@ namespace TerraMir
                 string brush = "Кисть " + Works.Brush + "×" + Works.Brush;
                 float wr = TallW(brush);
                 if (Key(new Rect(x, y, wr, hr), Works.Brush == 3 ? "brush3" : "brush1", brush, Works.Brush == 3)) Toast(Works.ToggleBrush(), false, 2.2f);
-                x += wr + gap;
+                x += wr + gap; Out();
             }
 
             // the confirm bar above the row
@@ -1486,7 +1486,7 @@ namespace TerraMir
             {
                 // the quick menu: one button per building with its cost, a locked one left out (the pier until the
                 // first lodge is finished); the buttons wrap upwards on a narrow screen
-                float bx = left, by = above - h;
+                float bx = left, by = above - h; In(Slot.Bar, "build", Placing ? 1 : 0, 0, RISE * u);
                 float tabWidth = Mathf.Min((Pictured ? 168 : 154) * u, (right - left - 3 * gap) / 4);
                 for (int k = 0; k < BuildTabNames.Length; k++)
                 {
@@ -1535,8 +1535,8 @@ namespace TerraMir
                     if (a == 1) CancelStair(); else if (a == 2) ConfirmStair();
                 }
             }
-            if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawPlace(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
-            if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) DrawBuildingCard(u, left, right, gap, ref above);   // step U712
+            Out(); if (View.Land.ArtRevision >= 455) { DrawSight(u, left, right, gap, ref above); DrawPlace(u, left, right, gap, ref above); DrawResident(u, left, right, gap, ref above); } else DrawPicked(u, left, right, gap, ref above);
+            if (selB != null && !earthMode && !clearMode && !buildMode && View.Sites.Campaign.Active) { In(Slot.Card, selB, 0, 0, LIFT * u); DrawBuildingCard(u, left, right, gap, ref above); Out(); }   // step U712
             else if (selB != null && !earthMode && !clearMode && !buildMode)
             {
                 // the building panel: name, what it is doing, «Восстановить» or «Улучшить» (pAct) and workers − / + for a workplace
@@ -1669,7 +1669,7 @@ namespace TerraMir
                 string why = View.Sites.LockReason(kind), lack = why.Length == 0 && View.Sites.Campaign.Active ? View.Sites.ShortText(kind) : "";
                 if (GUI.Button(r, GUIContent.none, btn)) { SoundView.Now?.Sounds.Tap(); ChooseKind(kind); }
                 if (kind == "house") Nudge(new Rect(r.x + 7 * u, r.y + 7 * u, r.width - 14 * u, r.height - 14 * u), u);
-                var pic = sites != null ? sites.Preview(kind) : null; var was = GUI.color; if (why.Length > 0) GUI.color = new Color(1, 1, 1, .5f);
+                var pic = sites != null ? sites.Preview(kind) : null; var was = GUI.color; if (why.Length > 0) GUI.color = Pale(.5f);
                 bool timed = Pictured && why.Length == 0 && View.Sites.Campaign.Active;   // step U731: beside the picture how long it is built, under the name what it costs
                 if (pic != null) GUI.DrawTexture(new Rect(timed ? r.x + 8 * u : r.x + (cw - PIC * u) * .5f, 4 * u, PIC * u, PIC * u), pic, ScaleMode.ScaleToFit, true);
                 GUI.color = was;
@@ -1712,6 +1712,7 @@ namespace TerraMir
 
         void Finish()
         {
+            Out();
             if (sites != null) sites.Chosen = View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen ? selB : null;   // step U712
             if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
         }
@@ -1730,13 +1731,14 @@ namespace TerraMir
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
-            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); GUI.Box(plate, toastMsg, st);
+            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
             if (eye)                                           // step U829: a touch shows what it tells of
             {
                 var key = new Rect(plate.xMax - 40 * u, plate.center.y - 17 * u, 34 * u, 34 * u); GUI.Box(key, GUIContent.none, btn); Glyph(new Rect(key.center.x - 13 * u, key.center.y - 13 * u, 26 * u, 26 * u), "eye"); drawn.Add(plate);
                 if (GUI.Button(plate, GUIContent.none, GUIStyle.none)) { ShowTiding(); return; }
             }
             if (sheet == Sheet.None && toastMsg == albumMsg) Prints(plate, u);   // step U715
+            Out();
         }
 
         // a card's name and, smaller, why it cannot be had yet, in the middle of their place
@@ -1788,8 +1790,7 @@ namespace TerraMir
             var jr = View.Folk.Journal;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), ch = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u;
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, ch);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);
@@ -1853,8 +1854,7 @@ namespace TerraMir
         {
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             var offers = Market.Offers(View.Sites.List);
             var uc = selB != null && selB.T == "market" ? Construction.UpCost(selB) : null;
             float pad = 12 * u, gapR = 6 * u, rowH = 44 * u, upH = 64 * u, closeH = 40 * u, cw = Mathf.Min(right - left, 520 * u);
@@ -1904,8 +1904,7 @@ namespace TerraMir
             if (s == null || s.St != "dock" || s.Off == null) { shipOpen = false; return; }
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             var d = View.Decor.Kinds[s.Off.K];
             string text = TradeShip.OfferText(d.name, d.desc), ask = "Купец просит: " + TradeShip.PriceText(s.Off), have = "У вас есть: " + s.HaveText(), miss = s.Lack();
             float pad = 12 * u, gapR = 6 * u, closeH = 40 * u, btnH = 44 * u, cw = Mathf.Min(right - left, 520 * u), iw = cw - 2 * pad;

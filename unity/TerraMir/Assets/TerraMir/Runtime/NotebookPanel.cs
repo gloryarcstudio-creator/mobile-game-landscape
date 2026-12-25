@@ -16,8 +16,7 @@ namespace TerraMir
             var book = View.Notebook;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             if (bookSeen == null || bookSeen.fontSize != label.fontSize)
             {
                 bookSeen = new GUIStyle(label) { richText = true };

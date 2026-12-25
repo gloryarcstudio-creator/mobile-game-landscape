@@ -47,11 +47,11 @@ namespace TerraMir
             if (e.type == EventType.Repaint && chartAim >= 0) { chartScroll.y = Mathf.Lerp(chartScroll.y, chartAim, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); if (Mathf.Abs(chartScroll.y - chartAim) < .5f) { chartScroll.y = chartAim; chartAim = -1; } }
             float under = Mathf.Round(3.6f * u); GUI.BeginGroup(new Rect(view.x + under, view.y + under, view.width - 2 * under, view.height - 2 * under)); var r = new Rect(-under, -under - Mathf.Round(chartScroll.y), wide, high);     // its corners are hidden by the frame's
             Vector2 On(double x, double z) => new Vector2(r.x + (float)(x / land.W) * r.width, r.y + (float)(z / land.H) * r.height);
-            float shown = chart == null ? 0 : Mathf.Clamp01((Time.unscaledTime - chartFrom) / .35f); var sea = GUI.color; if (shown < 1) { GUI.color = new Color(.165f, .427f, .694f); GUI.DrawTexture(new Rect(0, 0, wide, view.height), Texture2D.whiteTexture); }   // open sea, out of which the islands come up
-            if (shown > 0) { GUI.color = new Color(1, 1, 1, shown); GUI.DrawTexture(r, chart); } GUI.color = sea;
+            float shown = chart == null ? 0 : Mathf.Clamp01((Time.unscaledTime - chartFrom) / .35f); var sea = GUI.color; if (shown < 1) { GUI.color = new Color(.165f, .427f, .694f, comes); GUI.DrawTexture(new Rect(0, 0, wide, view.height), Texture2D.whiteTexture); }   // open sea, out of which the islands come up
+            if (shown > 0) { GUI.color = Pale(shown); GUI.DrawTexture(r, chart); } GUI.color = sea;
             if (voyage.Exploring && voyage.St != "none" && voyage.Path != null)
             {
-                var was = GUI.color; GUI.color = new Color(1, 1, 1, .85f); for (int k = 0; k < voyage.Path.Count; k += 2) { var at = On(voyage.Path[k] % land.W + .5, voyage.Path[k] / land.W + .5); GUI.DrawTexture(new Rect(at.x - 1.5f * u, at.y - 1.5f * u, 3 * u, 3 * u), Texture2D.whiteTexture); } GUI.color = was;
+                var was = GUI.color; GUI.color = Pale(.85f); for (int k = 0; k < voyage.Path.Count; k += 2) { var at = On(voyage.Path[k] % land.W + .5, voyage.Path[k] / land.W + .5); GUI.DrawTexture(new Rect(at.x - 1.5f * u, at.y - 1.5f * u, 3 * u, 3 * u), Texture2D.whiteTexture); } GUI.color = was;
             }
             // step U793: each land under its own banner; the names lay over one another. Pale: under the clouds, and not the next one
             float Side(int k) => (k == chosen ? 50 : 36) * u;
@@ -60,7 +60,7 @@ namespace TerraMir
             if (voyage.Exploring && voyage.St != "none") { var boat = On(voyage.X, voyage.Z); Glyph(new Rect(Mathf.Clamp(boat.x - 14 * u, r.x, r.xMax - 28 * u), Mathf.Clamp(boat.y - 16 * u, r.y, r.yMax - 28 * u), 28 * u, 28 * u), "boat"); }
             var mine = Pole(chosen); var name = LandName(chosen); float nw = Mathf.Min(view.width - 2 * under - 8 * u, chartName.CalcSize(new GUIContent(name)).x + 14 * u), nh = 21 * u; bool over = mine.yMax + nh + 2 * u > r.yMax; var plate = new Rect(Mathf.Clamp(mine.center.x - nw * .5f, 4 * u, view.width - 2 * under - 4 * u - nw), over ? mine.y - nh - 1 * u : mine.yMax + 1 * u, nw, nh);
             var had = GUI.color; GUI.Label(plate, name, chartName); Glyph(mine, FLAG[chosen]);
-            if (most > 1) { float part = view.height / high; GUI.color = new Color(1, 1, 1, .55f); GUI.DrawTexture(new Rect(view.width - 2 * under - 6 * u, 5 * u + (view.height - 2 * under - 10 * u) * chartScroll.y / high, 3 * u, (view.height - 2 * under - 10 * u) * part), Texture2D.whiteTexture); GUI.color = had; }   // how far down it is
+            if (most > 1) { float part = view.height / high; GUI.color = Pale(.55f); GUI.DrawTexture(new Rect(view.width - 2 * under - 6 * u, 5 * u + (view.height - 2 * under - 10 * u) * chartScroll.y / high, 3 * u, (view.height - 2 * under - 10 * u) * part), Texture2D.whiteTexture); GUI.color = had; }   // how far down it is
             if (e.type == EventType.MouseUp && chartPress)
             {
                 chartPress = false; if (new Rect(0, 0, wide, view.height).Contains(e.mousePosition) && drawnIn == view && drawnBy < 8 * U)

@@ -20,7 +20,7 @@ namespace TerraMir
                 rcardOf = who; rcardNext = Time.unscaledTime + .4f;
                 rcard = f != null ? ResidentCard.Of(k, f, View.Sites, View.Doings.Now(f), View.Walks.Home(f), with, View.Wishes != null ? View.Wishes.Now : null) : ResidentCard.Of(h, View.Doings.Kid(h), with);
             }
-            var c = rcard; faceActs.Clear(); foreach (var a in c.Acts) faceActs.Add((a.Text, a.First)); int hit = FaceCard(u, left, right, gap, ref above, folkView == null ? null : f != null ? folkView.Face(k) : folkView.Face(h), "", c.Name, c.Line, c.Note);
+            var c = rcard; faceActs.Clear(); foreach (var a in c.Acts) faceActs.Add((a.Text, a.First)); In(Slot.Card, who, 0, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, folkView == null ? null : f != null ? folkView.Face(k) : folkView.Face(h), "", c.Name, c.Line, c.Note); Out();
             if (hit == SHUT) { View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); } else if (hit >= 0) { rcardNext = 0; Do(c.Acts[hit], f, k, h); }
         }
 

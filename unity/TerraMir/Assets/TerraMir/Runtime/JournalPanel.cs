@@ -21,7 +21,7 @@ namespace TerraMir
         {
             var jr = View.Folk.Journal; var book = View.Notebook; var ch = View.Chronicle; var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all);
             JournalStyles(u);
-            var was = GUI.color; GUI.color = new Color(.14f, .22f, .23f, .65f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = was;
+            Shade(all, .14f, .22f, .23f, .65f);
             float w = Mathf.Min(right - left, 650 * u), h = Mathf.Min(bottom - top - 34 * u, 560 * u); var panel = new Rect((left + right - w) / 2, top + 30 * u, w, h); GUI.Box(panel, GUIContent.none, box);
             float x = panel.x + 15 * u, y = panel.y + 10 * u, iw = w - 30 * u; labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(x, y, iw - 98 * u, 34 * u), "Журнал поселения", titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { journalOpen = false; return; } y += 46 * u;
@@ -43,7 +43,7 @@ namespace TerraMir
         {
             float x = 60 * u, tw = wide - x - (act != "" ? 124 : tick ? 60 : 14) * u, th = rowText.CalcHeight(new GUIContent(text), tw), sh = sub != "" ? rowSub.CalcHeight(new GUIContent(sub), tw) + 2 * u : 0, high = Mathf.Max(least * u, th + sh + (part >= 0 ? 26 : 14) * u);
             var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
-            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = new Color(1, 1, 1, .55f); var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u), tex);
+            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u), tex);
             float ty = r.y + (part >= 0 ? 7 * u : (high - th - sh) / 2); GUI.Label(new Rect(x, ty, tw, th), text, rowText); if (sub != "") GUI.Label(new Rect(x, ty + th, tw, sh), sub, rowSub); GUI.color = was;
             if (part >= 0) Bar(new Rect(x, r.yMax - 14 * u, tw, 7 * u), part); if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, high), "✓", AimTick(u));
             return act != "" && GUI.Button(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act, btn);

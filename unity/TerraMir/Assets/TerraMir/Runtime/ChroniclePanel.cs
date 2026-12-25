@@ -74,8 +74,7 @@ namespace TerraMir
             var ch = View.Chronicle;
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             float pad = 12 * u, cw = Mathf.Min(right - left, 560 * u), sh = Mathf.Min(bottom - top - 34 * u, 720 * u), closeH = 40 * u, gap = 6 * u;
             var card = new Rect((Screen.width - cw) * .5f, top + 30 * u, cw, sh);
             GUI.Box(card, GUIContent.none, box); GUI.Box(card, GUIContent.none, box);

@@ -47,6 +47,7 @@ namespace TerraMir
         // step U737: the game begins high over the island and comes down to it; two fingers or the wheel take over
         public static bool Arrives = true;                                      // the headless stand looks at the place at once
         const float ARRIVE = 3.4f, ABOVE = 46; float arriving; float arriveTo;
+        public float Arriving => arriving / ARRIVE;                             // 1 as the game begins, 0 once the camera is there
         public void Arrive() { if (!Arrives) return; arriving = ARRIVE; arriveTo = dist; dist += ABOVE; Apply(); }
         void Descend()
         {

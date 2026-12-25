@@ -39,7 +39,7 @@ namespace TerraMir
             var book = View.Notebook; var s = book.List[t.K]; bool with = Rig.Follow == t; if (with && t.Lost) { Rig.FollowOn(null); with = false; }
             string name = s.n, line = SightTouch.Brief(s.h), note = t.Lost ? "Сейчас не видно." : !book.Open ? "" : touchNew ? "Новая запись в блокноте: " + book.Count + " из " + book.List.Length + "." : "";
             if (s.k == "dog") foreach (var d in View.Dogs.List) if (d.C >= 0 && d.Ok && (d.X + TerraMath.Wdx(d.X, d.Z) - t.X) * (d.X + TerraMath.Wdx(d.X, d.Z) - t.X) + (d.Z + TerraMath.Wdz(d.X, d.Z) - t.Z) * (d.Z + TerraMath.Wdz(d.X, d.Z) - t.Z) < .6) { name = Doings.NameOf(d); line = ResidentCard.Upper(View.Doings.Now(d)); break; }
-            faceActs.Clear(); bool can = !t.Lost; if (can) faceActs.Add((with ? "Не следить" : "Следить", !with)); if (book.Open) faceActs.Add(("В блокнот", false)); int hit = FaceCard(u, left, right, gap, ref above, AlbumView.Now != null ? AlbumView.Now.Photo(t.K) : null, "✓", name, line, note);
+            faceActs.Clear(); bool can = !t.Lost; if (can) faceActs.Add((with ? "Не следить" : "Следить", !with)); if (book.Open) faceActs.Add(("В блокнот", false)); In(Slot.Card, "sight", t.K, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, AlbumView.Now != null ? AlbumView.Now.Photo(t.K) : null, "✓", name, line, note); Out();
             if (hit == SHUT) CloseSight(); else if (hit == 0 && can) { if (with) Rig.FollowOn(null); else Rig.FollowOn(t, () => new Vector2((float)t.X, (float)t.Z)); } else if (hit >= 0) OpenEntry(t.K);
         }
 

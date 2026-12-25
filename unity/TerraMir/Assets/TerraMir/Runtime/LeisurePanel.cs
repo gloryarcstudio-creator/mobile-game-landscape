@@ -46,7 +46,7 @@ namespace TerraMir
         // the paper, the picture and the name: true when they are touched
         bool CardTop(string kind, string name, Rect r, float u, bool faint)
         {
-            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (faint) GUI.color = new Color(1, 1, 1, .45f);
+            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (faint) GUI.color = Pale(.45f);
             var pic = sites != null ? sites.Preview(kind) : null; if (pic != null) GUI.DrawTexture(new Rect(r.center.x - 34 * u, r.y + 2 * u, 68 * u, 68 * u), pic);
             GUI.Label(new Rect(r.x, r.y + 68 * u, r.width, 20 * u), name, venueName); GUI.color = was;
             return GUI.Button(new Rect(r.x, r.y, r.width, 88 * u), GUIContent.none, GUIStyle.none);

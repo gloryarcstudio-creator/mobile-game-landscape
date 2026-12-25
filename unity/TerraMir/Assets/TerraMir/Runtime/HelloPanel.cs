@@ -45,7 +45,7 @@ namespace TerraMir
         void Nudge(Rect r, float u)
         {
             if (Event.current.type != EventType.Repaint) return; if (Time.unscaledTime >= noviceNext) { noviceNext = Time.unscaledTime + .3f; noviceNow = Novice; } if (!noviceNow) return;
-            float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 4.2f), out_ = (3 + 3 * beat) * u, w = 3 * u; var was = GUI.color; GUI.color = new Color(1f, .78f, .22f, .55f + .45f * beat); var q = new Rect(r.x - out_, r.y - out_, r.width + 2 * out_, r.height + 2 * out_); var t = Texture2D.whiteTexture;
+            float beat = .5f + .5f * Mathf.Sin(Time.unscaledTime * 4.2f), out_ = (3 + 3 * beat) * u, w = 3 * u; var was = GUI.color; GUI.color = new Color(1f, .78f, .22f, (.55f + .45f * beat) * comes); var q = new Rect(r.x - out_, r.y - out_, r.width + 2 * out_, r.height + 2 * out_); var t = Texture2D.whiteTexture;
             GUI.DrawTexture(new Rect(q.x, q.y, q.width, w), t); GUI.DrawTexture(new Rect(q.x, q.yMax - w, q.width, w), t); GUI.DrawTexture(new Rect(q.x, q.y + w, w, q.height - 2 * w), t); GUI.DrawTexture(new Rect(q.xMax - w, q.y + w, w, q.height - 2 * w), t); GUI.color = was;
         }
     }

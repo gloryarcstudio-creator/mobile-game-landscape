@@ -20,7 +20,7 @@ namespace TerraMir
         {
             if(Event.current.type==EventType.Repaint) ChartWork();   // step U827: the map is ready before its tab is opened
             var full=new Rect(0,0,Screen.width,Screen.height);drawn.Add(full);
-            var col=GUI.color;GUI.color=new Color(.14f,.22f,.23f,.65f);GUI.DrawTexture(full,Texture2D.whiteTexture);GUI.color=col;
+            Shade(full,.14f,.22f,.23f,.65f);
             float w=Mathf.Min(right-left,650*u),h=Mathf.Min(bottom-top-34*u,510*u);if(campaignTab<2&&campaignHigh[campaignTab]>0&&Pictured) h=Mathf.Min(h,campaignHigh[campaignTab]+(46+46+10+22)*u);   // step U732: no higher than what it says
             var panel=new Rect((left+right-w)/2,top+30*u,w,h);GUI.Box(panel,GUIContent.none,box);
             var town=View.Sites;var campaign=town.Campaign;

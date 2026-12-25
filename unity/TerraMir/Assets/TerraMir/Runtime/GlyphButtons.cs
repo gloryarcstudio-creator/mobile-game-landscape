@@ -45,7 +45,7 @@ namespace TerraMir
         void Glyph(Rect at, string glyph, bool bright = false, float seen = 1, float big = 1)
         {
             at.x = Mathf.Round(at.x); at.y = Mathf.Round(at.y); var tex = IslandUI.Glyph(glyph, Mathf.RoundToInt(at.width), bright); if (tex == null) return;
-            at.width = at.height = tex.width; if (big != 1) { float more = tex.width * (big - 1) * .5f; at = new Rect(at.x - more, at.y - more, tex.width * big, tex.width * big); } if (seen >= 1) { GUI.DrawTexture(at, tex); return; } var was = GUI.color; GUI.color = new Color(1, 1, 1, seen); GUI.DrawTexture(at, tex); GUI.color = was;
+            at.width = at.height = tex.width; if (big != 1) { float more = tex.width * (big - 1) * .5f; at = new Rect(at.x - more, at.y - more, tex.width * big, tex.width * big); } if (seen >= 1) { GUI.DrawTexture(at, tex); return; } var was = GUI.color; GUI.color = Pale(seen); GUI.DrawTexture(at, tex); GUI.color = was;
         }
 
         // Step U731: what something costs as pictures with numbers, red where the store has not got so much. Fill the list with Ask (or by hand), then draw it.

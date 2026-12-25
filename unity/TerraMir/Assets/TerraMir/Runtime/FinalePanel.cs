@@ -38,8 +38,7 @@ namespace TerraMir
         {
             var all = new Rect(0, 0, Screen.width, Screen.height);
             drawn.Add(all);
-            var oldC = GUI.color;
-            GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = oldC;
+            Shade(all, 0, 0, 0, .45f);
             var J = View.Folk.Journal; var ch = View.Chronicle; string town = ch != null ? ch.Town : "";
             float pad = 14 * u, cw = Mathf.Min(right - left, 520 * u), iw = cw - 2 * pad, gap = 6 * u;
             string a = J.FinaleText(), b = Journal.FINALE_AFTER; var rows = J.FinaleRows();

@@ -30,7 +30,7 @@ namespace TerraMir
             if (pcardOf != c || Event.current.type == EventType.Layout && Time.unscaledTime >= pcardNext) { pcardOf = c; pcardNext = Time.unscaledTime + .4f; var now = View.Decor.Lifted == c ? pcard : PlaceCard.Of(c, View.Land, View.Folk, View.Decor, View.Sites); if (now == null) { ClosePlace(); return; } pcard = now; }
             if (pcard == null) return;
             var p = pcard; bool moving = carry == c; faceActs.Clear(); if (moving) faceActs.Add(("Не переставлять", false)); else foreach (var a in p.Acts) faceActs.Add((a.Text, a.First));
-            int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(p.Pic) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note);
+            In(Slot.Card, "place", c, 0, LIFT * u); int hit = FaceCard(u, left, right, gap, ref above, p.Pic != "" ? AnyPicture(p.Pic) : null, p.Pic != "" ? "" : null, p.Name, moving ? CARRY : p.Line, moving ? "" : p.Note); Out();
             if (hit == SHUT) ClosePlace(); else if (moving && hit >= 0) carry = -1; else if (hit >= 0) Do(p.Acts[hit].What, c);
         }
 

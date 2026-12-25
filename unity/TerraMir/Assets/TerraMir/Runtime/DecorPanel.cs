@@ -23,7 +23,7 @@ namespace TerraMir
         void DrawShowcase(float u, float left, float right, float top, float bottom)
         {
             var all = new Rect(0, 0, Screen.width, Screen.height); drawn.Add(all);
-            var was = GUI.color; GUI.color = new Color(0, 0, 0, .45f); GUI.DrawTexture(all, Texture2D.whiteTexture); GUI.color = was;
+            Shade(all, 0, 0, 0, .45f);
             DecorStyles(u);
             if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>();
             if (shelves == null || shelvesAt != Time.frameCount) { var bay = View.Folk.Bay; shelves = Shelves.Of(View.Decor, bay != null ? bay.Deliveries : 0, bay != null && bay.Stones); shelvesAt = Time.frameCount; }
