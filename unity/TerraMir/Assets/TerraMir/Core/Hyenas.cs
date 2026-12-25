@@ -20,6 +20,8 @@ namespace TerraMir.Core
         public const int N = 2;
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
+        // step U831: how far from the lioness a place is looked for, and how long after a search in vain the next one comes, s (0: the next frame, as on the page)
+        public double[] Radii = { 4, 3.6, 4.4 }; public double Again; double rest;
         public bool Hold;                           // frozen (G.hynHold holds the lioness too)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -107,7 +109,7 @@ namespace TerraMir.Core
             if (wtg.Init) Zs.Add(wtg.N);
             if (scb.Init) Zs.Add(scb.C);
             if (wvr.Init) Zs.Add(new[] { wvr.Tx, wvr.Tz });
-            foreach (double r in new[] { 4, 3.6, 4.4 })
+            foreach (double r in Radii)
                 for (int q = 0; q < 16; q++)
                 {
                     double a = q * .3927, ux = Math.Cos(a), uz = Math.Sin(a);
@@ -186,7 +188,7 @@ namespace TerraMir.Core
         {
             double d = Math.Max(0, dt);
             if (!lands.LandOpen(7) || !lns.Init) { if (Init) { Init = false; K = 0; HasKey = false; lns.Lk = null; } Hide(); return; }
-            if (!Init || (St == Phase.Rest && !(HasKey && KeyX == lns.X && KeyZ == lns.Z))) { if (!Start()) { Hide(); return; } }
+            if (!Init || (St == Phase.Rest && !(HasKey && KeyX == lns.X && KeyZ == lns.Z))) { if ((rest -= d) > 0) { Hide(); return; } if (!Start()) { rest = Again; Hide(); return; } }
             bool on = Ok();
             K = Math.Max(0, Math.Min(1, K + (on ? d : -d) * .9));
             if (!(K > 0)) { Hide(); return; }

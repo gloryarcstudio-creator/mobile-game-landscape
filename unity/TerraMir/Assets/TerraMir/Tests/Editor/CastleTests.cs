@@ -69,6 +69,19 @@ namespace TerraMir.Tests
             Assert.AreEqual(5L, seed, "no draws");
         }
 
+        // step U831: a child whose way home from its castle is cut off (a bridge taken away, a slope raised) stops playing at once; the castles
+        // were looked for at cell −1 before, in every frame from then on
+        [Test]
+        public void NoWayHome()
+        {
+            var h = At(0); int c = land.Idx(17, 17); h.X = h.Z = 17.5; h.St = "play"; h.Pk = Kids.PK_CASTLE; h.Play = c; h.Pt = 5;
+            var far = new Building { T = "house", I = 20, J = 118, Done = true, Prog = 1, Lvl = 2, Style = "cottage" };
+            kids.Update(.05, 1); Assert.AreEqual("play", h.St); Assert.AreEqual(1, kids.ZC.Count); Assert.AreEqual(c, kids.ZC[0].C);
+            sites.List.Remove(house); sites.List.Add(far); sites.IndexBuildings(); h.B = far; h.Pt = 0;
+            for (int q = 0; q < 3; q++) kids.Update(.05, 1.05 + q * .05);
+            Assert.AreNotEqual("play", h.St); Assert.AreEqual(1, kids.ZC.Count, "no castle is left at no cell"); Assert.AreEqual(c, kids.ZC[0].C);
+        }
+
         // the prototype, every twentieth frame and the 16th: the frame, t, castles finished, the chronicle, the generator's
         // state, how many castles; each (-1 none): its cell, x, z, turn, how far built, how long left, done; the castles' mounds,
         // keeps, towers, flags and the buckets: how many, their matrices' elements 12, 13, 14 (where) and 5 (height) summed;

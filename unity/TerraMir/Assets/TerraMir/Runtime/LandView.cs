@@ -1295,7 +1295,7 @@ namespace TerraMir
             Zebras.Busy = Ostriches.Busy;   // step U388: the zebras keep their spots clear of the ostriches
             PilotWhales = new PilotWhales(Land, Lands, CoralReef, Barracudas, Tropicbirds, HammerheadSharks, SpinnerDolphins, Sunfish, Tuna, Shearwaters, Sailfish,
                 ManOWars, Squid, YellowTangs, HumpheadWrasse) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U389
-            Hyenas = new Hyenas(Land, Lands, Lioness, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, Weavers, Scarab) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
+            Hyenas = new Hyenas(Land, Lands, Lioness, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, Weavers, Scarab) { Again = Land.ArtRevision >= 455 ? 2 : 0, Radii = Land.ArtRevision >= 455 ? new[] { 4, 3.6, 4.4, 4.8, 3.2, 5.2, 5.6, 6, 6.4 } : new[] { 4, 3.6, 4.4 }, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ,
                 CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U390
             Lorikeets = new Lorikeets(Land, Lands, WhiteTerns, CoconutCrab, Tropicbirds, GhostCrabs, Hatchlings, Mudskippers, Turnstones) { CamX = () => Tables.CamX,
                 CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U391

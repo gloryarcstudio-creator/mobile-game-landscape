@@ -1512,7 +1512,7 @@ namespace TerraMir.Core
                     if (!ok || h.Pt <= 0)
                     {
                         if (h.Pk == PK_SCHOOL && h.Play >= 0) LeaveSchool(h);   // step U648
-                        h.Play = -1; if (!Go(h, Near(h), "home", h.Pk == PK_SCHOOL ? 64 : 40)) { h.Ok = false; continue; }
+                        h.Play = -1; if (!Go(h, Near(h), "home", h.Pk == PK_SCHOOL ? 64 : 40)) { h.Ok = false; h.St = "home"; continue; }   // step U831: no longer at play, or the games below would look for it at cell −1
                     }
                     else { pdt = dt; Pose(h, t, out lift, out hop); pdt = .05; }
                 }
