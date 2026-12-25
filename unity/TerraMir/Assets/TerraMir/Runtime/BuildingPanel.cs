@@ -16,9 +16,9 @@ namespace TerraMir
 
         void DrawBuildingCard(float u, float left, float right, float gap, ref float above)
         {
-            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock", View.Kids.List); }
+            if (bcard == null || bcardOf != selB || Event.current.type == EventType.Layout && Time.unscaledTime >= bcardNext) { bcardOf = selB; bcardNext = Time.unscaledTime + .25f; bcard = BuildingCard.Of(selB, View.Sites, View.Voyage.CanSail(selB), View.Folk.Bay.Phase, View.Ship != null && View.Ship.St == "dock", View.Kids.List); if (cancelB == selB && Time.unscaledTime < cancelArm) bcard.Reword(BuildingCard.Do.Cancel, "Точно?"); }
             CardStyles(u);
-            var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 620 * u), tx = left + pad + pic + 10 * u, shut = 40 * u + gap, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew - shut;      // step U845: shut: the cross, as on the other cards
+            var c = bcard; var tex = sites != null ? sites.Portrait(selB) : null; float pad = 8 * u, pic = 64 * u, bw = Mathf.Min(right - left, 640 * u), tx = left + pad + pic + 10 * u, shut = 40 * u + gap, crew = c.Places > 0 ? 2 * 46 * u + 60 * u : 0, tw = left + bw - tx - pad - crew - shut;      // step U845: shut: the cross, as on the other cards
             float lh = bcardLine.CalcHeight(new GUIContent(c.Line), tw), nh = c.Note == "" ? 0 : bcardNote.CalcHeight(new GUIContent(c.Note), tw), body = Mathf.Max(pic, 22 * u + lh + nh + (c.Part >= 0 ? 12 * u : 0));
             // the buttons, in as many rows as they need
             float inner = bw - 2 * pad, x = 0; int faces = c.Who.Count + c.Children.Count, rows = c.Acts.Count + faces > 0 ? 1 : 0; void Wide(float w) { if (x > 0 && x + w > inner) { rows++; x = 0; } x += w + gap; }
@@ -95,6 +95,7 @@ namespace TerraMir
                 case BuildingCard.Do.Seals: int seals = town.CollectSeals(); if (seals > 0) { Toast("Получено марок: " + seals, false); View.SaveNow(); } break;
                 case BuildingCard.Do.Terrace: if (town.OpenTeaTerrace(b)) { Toast("Летняя терраса открыта · уют +5", false); View.SaveNow(); } break;
                 case BuildingCard.Do.Move: StartMoving(b); break;
+                case BuildingCard.Do.Cancel: CancelSite(b); break;
                 case BuildingCard.Do.Restore: town.Restore(b); break;
                 case BuildingCard.Do.Upgrade: town.Upgrade(b); break;
                 case BuildingCard.Do.Finds: OpenJournal(); jFinds = true; break;

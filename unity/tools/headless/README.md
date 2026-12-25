@@ -55,7 +55,7 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 
 `news=K` begins as after an update from version K: «Что нового» opens by itself (step U844; without it the news counts as read). `phone=1` also prints what the phone's small motor would have done (`pushes:`).
 
-`moves=N` takes some building to another place near it every N seconds of the game (step U847), to find scenes that do not get over it: `late tour stay=8 moves=5 dt=.1 seconds=1500 prof=0`.
+`moves=N` takes some building or site to another place near it every N seconds of the game, and now and then begins a site or calls one off (steps U847, U850), to find scenes that do not get over it: `late tour stay=8 moves=5 dt=.1 seconds=1500 prof=0`.
 
 `large=0` or `large=1`: the interface without or with «Крупный вид» (step U848); without the option the size of the screen decides, and the stand's usual screen is a phone with small letters, so it is large.
 

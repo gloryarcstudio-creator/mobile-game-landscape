@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -19,6 +19,9 @@ namespace TerraMir.Core
         public readonly List<int> Who = new List<int>();                    // step U845: the residents who live or work here, by their place among all of them; the panel shows their faces
         public readonly List<Kids.Kid> Children = new List<Kids.Kid>();
 
+        // other words on a button: a question before what cannot be taken back (step U850)
+        public void Reword(Do what, string text) { for (int k = 0; k < Acts.Count; k++) if (Acts[k].What == what) { var a = Acts[k]; a.Text = a.Word = text; a.First = true; Acts[k] = a; } }
+
         // sail: this shipyard can send a ship; bay: the phase of the fishermen's bay; ship: the merchant lies at the pier
         public static BuildingCard Of(Building b, Construction town, bool sail = false, string bay = "", bool ship = false, IList<Kids.Kid> kids = null)      // kids: all the children of the valley
         {
@@ -28,7 +31,7 @@ namespace TerraMir.Core
             {
                 c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) c.Note = Upper(town.SiteWhy(b));
                 int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b)); c.Said("Готово сейчас", "coin", cost.ToString(), cost > st.Coins);
-                c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); return c;
+                c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Construction.CanCancel(b)) c.Add(Do.Cancel, "Отменить", true); return c;      // step U850
             }
             var venue = IslandCampaign.Venue(b.T);
             if (venue != null)

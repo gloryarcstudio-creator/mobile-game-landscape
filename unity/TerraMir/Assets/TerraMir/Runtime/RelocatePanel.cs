@@ -30,6 +30,14 @@ namespace TerraMir
             dragAt = pos; if (!View.Pick(cam.ScreenPointToRay(pos), out double gx, out double gz)) { if (!Rig.GroundAt(pos, out var sea)) return; gx = sea.x; gz = sea.y; } int i = placeI, j = placeJ; SetHouse(gx + placeX, gz + placeZ); if (i != placeI || j != placeJ) SoundView.Now?.Sounds.Cell();
         }
 
+        // step U850: a site that has hardly begun is called off at once, one at work after a second touch
+        Building cancelB; float cancelArm;
+        void CancelSite(Building b)
+        {
+            if (b.BuildSince > 0 && View.Sites.NowSeconds() - b.BuildSince > 10 && !(cancelB == b && Time.unscaledTime < cancelArm)) { cancelB = b; cancelArm = Time.unscaledTime + 4; bcardNext = 0; Toast("Материалы вернутся на склад, но стройку придётся начинать заново", false, 4); return; }
+            cancelB = null; if (!View.Sites.Cancel(b)) return; if (!View.Sites.List.Contains(b)) selB = null; bcardNext = 0; View.Discovery.AfterChange(); View.SaveNow();
+        }
+
         // back to the building where it stands
         void StopMoving() { var b = placeMove; CancelPlace(); SetBuild(false); selB = b; }
 
@@ -42,7 +50,7 @@ namespace TerraMir
         {
             bool put = sites.GhostKind != null, fits = put && placeWhy.Length == 0; string name = Construction.DisplayName(placeMove);
             int a = OpBar(ref above, left, right, "Перенос бесплатный", false, !put ? name + ": нажмите на новое место, нужна площадка\u00A0" + Side(placeKind) : fits ? name + ": место подходит" : placeWhy, fits, null, Pictured ? sites.Preview(placeKind) : null);
-            if (a == 1) StopMoving(); else if (a == 2) ConfirmPlace(); if (placeMove != null) Hint("Здание встанет сразу. Уровень, жильцы и работники останутся с ним", left, right, gap, ref above);
+            if (a == 1) StopMoving(); else if (a == 2) ConfirmPlace(); if (placeMove != null) Hint(placeMove.Done ? "Здание встанет сразу. Уровень, жильцы и работники останутся с ним" : "Стройка не прервётся, время пойдёт дальше", left, right, gap, ref above);
         }
     }
 }

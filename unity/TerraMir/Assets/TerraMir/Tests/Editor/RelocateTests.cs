@@ -44,7 +44,7 @@ namespace TerraMir.Tests
         {
             Assert.AreNotEqual("", Construction.MoveRefusal(town.Hall)); foreach (var b in town.List.Where(b => Construction.Kinds[b.T].Restore != null)) Assert.AreNotEqual("", Construction.MoveRefusal(b), b.T);
             foreach (string t in new[] { "pier", "shipyard", "boats" }) Assert.AreNotEqual("", Construction.MoveRefusal(new Building { T = t, Done = true }), t);
-            Assert.AreNotEqual("", Construction.MoveRefusal(new Building { T = "house" }), "not finished"); foreach (string t in new[] { "house", "lumber", "sawmill", "market", "portbank" }) Assert.AreEqual("", Construction.MoveRefusal(new Building { T = t, Done = true }), t);
+            foreach (string t in new[] { "house", "lumber", "sawmill", "market", "portbank" }) Assert.AreEqual("", Construction.MoveRefusal(new Building { T = t, Done = true }), t);
             Assert.IsNull(town.Move(town.Hall, 20, 20)); Assert.AreEqual(Construction.MoveRefusal(town.Hall), said);
         }
 
@@ -94,7 +94,47 @@ namespace TerraMir.Tests
         [Test]
         public void TheCardOffersIt()
         {
-            var b = Build("lumber"); Assert.AreEqual(1, BuildingCard.Of(b, town).Acts.Count(a => a.What == BuildingCard.Do.Move)); Assert.AreEqual(0, BuildingCard.Of(town.Hall, town).Acts.Count(a => a.What == BuildingCard.Do.Move)); b.Done = false; Assert.AreEqual(0, BuildingCard.Of(b, town).Acts.Count(a => a.What == BuildingCard.Do.Move));
+            var b = Build("lumber"); Assert.AreEqual(1, BuildingCard.Of(b, town).Acts.Count(a => a.What == BuildingCard.Do.Move)); Assert.AreEqual(0, BuildingCard.Of(town.Hall, town).Acts.Count(a => a.What == BuildingCard.Do.Move)); Assert.AreEqual(0, BuildingCard.Of(b, town).Acts.Count(a => a.What == BuildingCard.Do.Cancel));
+            b.Done = false; b.Prog = .4; var c = BuildingCard.Of(b, town); Assert.AreEqual(1, c.Acts.Count(a => a.What == BuildingCard.Do.Move)); Assert.AreEqual("Отменить", c.Acts.Single(a => a.What == BuildingCard.Do.Cancel).Text); c.Reword(BuildingCard.Do.Cancel, "Точно?"); Assert.AreEqual("Точно?", c.Acts.Single(a => a.What == BuildingCard.Do.Cancel).Text);
+        }
+
+        // ---------- step U850 ----------
+
+        Building Site(string kind) { Assert.IsTrue(town.SuggestSpot(kind, out int i, out int j), kind); var b = town.Place(i, j, kind); Assert.IsNotNull(b, kind + ": " + said); return b; }
+        (int, int, int) Goods => (town.Stock.Wood, town.Stock.Planks, town.Stock.Stone);
+
+        [Test]
+        public void ASiteGoesOnWhereItIsPutDown()
+        {
+            var b = Site("house"); b.Prog = .4; b.BuildSince = 999980; int left = town.LeftSeconds(b); Assert.Greater(left, 0); var (i, j) = Other(b); var m = town.Move(b, i, j); Assert.IsNotNull(m, said); Assert.AreEqual((false, .4, 999980L), (m.Done, m.Prog, m.BuildSince)); Indexed(); StringAssert.Contains("стройка", said); Assert.AreEqual(left, town.LeftSeconds(m));
+        }
+
+        [Test]
+        public void EverythingComesBackFromASiteCalledOff([Values("house", "bayForest", "bayForest2", "bayStone2", "lumber", "sawmill", "school")] string kind)
+        {
+            Assert.IsTrue(town.SuggestSpot(kind, out int i, out int j), kind); if (Construction.Big(kind)) foreach (int c in town.Cells(kind, i, j)) land.Obj[c] = 0; int all = town.List.Count; Construction.Designs.TryGetValue(kind, out var design);
+            var b = new Building { T = design != null ? "house" : kind, Style = design?.Style, Lvl = design?.Level ?? 1, NewTier = design != null && design.Level > 1, I = i, J = j, Prog = .7 }; town.List.Add(b); town.IndexBuildings(); folk.Wake(); double t = 0; for (int n = 0; n < 200; n++) folk.Update(.05, t += .05);
+            var now = Goods; var back = Construction.CancelBack(b); Assert.IsTrue(Construction.CanCancel(b)); Assert.IsTrue(town.Cancel(b)); Assert.AreEqual((now.Item1 + back[0], now.Item2 + back[1], now.Item3 + back[2]), Goods); var d = Construction.Kinds[kind]; CollectionAssert.AreEqual(new[] { d.Wood, d.Planks, d.Stone }, back); Assert.AreEqual(all, town.List.Count); Indexed(); Assert.IsFalse(folk.People.Any(f => f.JobB == b && f.JobKind == "build")); Assert.IsFalse(town.Cancel(b), "only once");
+        }
+
+        [Test]
+        public void WhatWasPaidIsWhatComesBack()
+        {
+            var journal = folk.Journal = new Journal(land, town.Lands, town.Works, town, folk);
+            var had = Goods; var b = Site("house"); Assert.AreNotEqual(had, Goods); Assert.IsTrue(town.Cancel(b)); Assert.AreEqual(had, Goods); StringAssert.Contains("отменена", said); string finds = string.Join(",", journal.Finds); for (int n = 0; n < 60; n++) Assert.IsTrue(town.Cancel(Site("house"))); Assert.AreEqual(had, Goods); Assert.AreEqual(finds, string.Join(",", journal.Finds), "to begin and call off brings no finds");
+        }
+
+        [Test]
+        public void ABuildingBeingMadeLargerIsWhatItWas()
+        {
+            var b = Build("lumber"); folk.AddWorker(b, 2); var had = Goods; Assert.IsTrue(town.Upgrade(b), said); Assert.AreNotEqual(had, Goods); Assert.IsFalse(folk.People.Any(f => f.Role == b)); Assert.IsTrue(town.Cancel(b)); Assert.AreEqual(had, Goods); Assert.AreEqual((1, true), (b.Lvl, b.Done)); Assert.Contains(b, town.List); Assert.AreEqual(1, folk.People.Count(f => f.Role == b), "the worker comes back"); Assert.IsNotNull(Construction.UpCost(b), "it can be begun again");
+            var h = Build("house"); had = Goods; Assert.IsTrue(town.Upgrade(h), said); Assert.IsTrue(town.Cancel(h)); Assert.AreEqual(had, Goods); Assert.AreEqual((1, true), (h.Lvl, h.Done));
+        }
+
+        [Test]
+        public void WhatCannotBeCalledOff()
+        {
+            Assert.IsFalse(Construction.CanCancel(town.Hall)); Assert.IsFalse(Construction.CanCancel(Build("house"))); var old = town.List.First(b => Construction.Kinds[b.T].Restore != null); Assert.IsFalse(Construction.CanCancel(old)); old.Ruin = false; old.Done = false; Assert.IsFalse(Construction.CanCancel(old), "an old place being restored"); Assert.IsFalse(town.Cancel(old));
         }
     }
 }

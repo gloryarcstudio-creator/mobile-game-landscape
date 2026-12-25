@@ -728,7 +728,7 @@ namespace TerraMir.Core
             List.Add(b);
             ClearFor(kind, i, j);
             byte no = (byte)Math.Min(254, List.Count);       // indexBuildings: bld = number + 1
-            Founded(kind, i, j);
+            Founded(kind, i, j, undug == 0); if (undug > 0) undug--;      // step U850: after a site was called off the next one brings no find
             foreach (int c in Cells(kind, i, j)) { Land.Bld[c] = no; Land.Path[c] = 0; }
             Version++;
             bool free = Folk != null && Folk.FreeFolk() > 0;
@@ -1024,7 +1024,7 @@ namespace TerraMir.Core
         // the hall, the old places and what belongs to the water's edge stay; "" when the building may go
         public static string MoveRefusal(Building b) =>
             b.T == "hall" ? "Дом управления остаётся на своём месте" : Kinds.TryGetValue(b.T, out var d) && d.Restore != null ? "Старые места остаются там, где стоят"
-            : b.T == "pier" || b.T == "shipyard" || b.T == "boats" ? "Постройки у воды остаются у своего берега" : !b.Done || b.Ruin ? "Сначала закончите стройку" : "";
+            : b.T == "pier" || b.T == "shipyard" || b.T == "boats" ? "Постройки у воды остаются у своего берега" : "";
 
         // what is chosen in the menu for such a building: a house has a design of its style and level
         public static string KindOf(Building b)
@@ -1061,10 +1061,31 @@ namespace TerraMir.Core
         {
             string why = MoveRefusal(b); if (why == "") why = MoveCheck(b, i, j); if (why != "") { Toast?.Invoke(why, true); return null; }
             var crew = new List<Folk.Person>(); if (Folk != null) foreach (var f in Folk.People) if (f.Role == b) crew.Add(f); string from = b.I + "," + b.J, to = i + "," + j, kind = KindOf(b); int k = List.IndexOf(b); Folk?.Forget(b);
-            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = true, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Pop = .55 }; List.RemoveAt(k); IndexBuildings(); if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
+            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = b.Done, NewTier = b.NewTier, BuildSince = b.BuildSince, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Pop = b.Done ? .55 : -1 }; List.RemoveAt(k); IndexBuildings(); if (!b.Done && Campaign.Regional(kind, i, j)) { var access = Reach(); n.LocalCrew = !Ring(kind, i, j, c => access[c] != 0); } if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
             List.Insert(k, n); ClearFor(kind, i, j); Founded(kind, i, j, false); IndexBuildings(); foreach (int c in Cells(kind, i, j)) Land.Path[c] = 0;
             if (Folk != null) { foreach (var f in crew) Folk.Employ(f, n, Math.Max(crew.Count, MaxW(n))); foreach (int f in new List<int>(Folk.Homes.Keys)) if (Folk.Homes[f] == from) Folk.Homes[f] = to; Folk.Wake(); }
-            Moved?.Invoke(b, n); Toast?.Invoke(DisplayName(n) + ": теперь на новом месте", false); return n;
+            Moved?.Invoke(b, n); Toast?.Invoke(DisplayName(n) + (n.Done ? ": теперь на новом месте" : ": стройка теперь на новом месте"), false); return n;
+        }
+
+        // ---------- a site is called off (step U850) ----------
+
+        int undug;
+        static bool Raised(Building b) => b.Lvl > 1 && !b.NewTier;      // a finished building being made larger
+        // only what has been begun by mistake or is no longer wanted; what is being restored goes on
+        public static bool CanCancel(Building b) => !b.Done && !b.Ruin && b.T != "hall" && Kinds.TryGetValue(b.T, out var d) && d.Restore == null;
+        // everything that was given for it: wood, planks, stone
+        public static int[] CancelBack(Building b)
+        {
+            if (Raised(b)) return b.T == "house" ? BayUp[b.Style ?? "cottage"] : UP[b.T][b.Lvl - 2]; var d = Kinds[KindOf(b)]; return new[] { d.Wood, d.Planks, d.Stone };
+        }
+
+        // the price comes back; a new building is gone, one that was being made larger is what it was
+        public bool Cancel(Building b)
+        {
+            int k = List.IndexOf(b); if (k < 0 || !CanCancel(b)) return false; var back = CancelBack(b); Stock.Wood += back[0]; Stock.Planks += back[1]; Stock.Stone += back[2]; Folk?.Forget(b); b.BuildSince = 0; b.Nb = 0;
+            if (Raised(b)) { int crew = b.KeepW; b.KeepW = 0; b.Lvl--; b.Done = true; b.Prog = 1; Version++; if (crew > 0) Folk?.Staff(b, crew, MaxW(b)); Toast?.Invoke("Перестройка отменена, материалы вернулись на склад", false); }
+            else { undug++; List.RemoveAt(k); IndexBuildings(); Toast?.Invoke("Стройка отменена, материалы вернулись на склад", false); }
+            Folk?.Wake(); return true;
         }
 
         // ---------- residents and comfort (step U13) ----------
