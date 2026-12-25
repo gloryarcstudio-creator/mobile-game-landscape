@@ -14,11 +14,9 @@ namespace TerraMir.Core
         }
         public static float Full(ushort h) { int e = h >> 10 & 31, m = h & 1023; double v = e == 0 ? m * Math.Pow(2, -24) : (1 + m / 1024.0) * Math.Pow(2, e - 15); return (float)((h & 0x8000) != 0 ? -v : v); }
 
-        // −1..1 in a byte (SNorm8), 0..1 in two (UNorm16)
+        // −1..1 in a byte (SNorm8)
         public static byte Side(float x) => (byte)(sbyte)(x <= -1 ? -127 : x >= 1 ? 127 : (int)(x * 127 + (x < 0 ? -.5f : .5f)));
         public static float Side(byte b) => Math.Max(-1, (sbyte)b / 127f);
-        public static ushort Share(float x) => (ushort)(x <= 0 ? 0 : x >= 1 ? 65535 : (int)(x * 65535 + .5f));
-        public static float Share(ushort s) => s / 65535f;
 
         // side by side in 32 bits, the first in the lowest
         public static uint Pair(ushort a, ushort b) => (uint)(a | b << 16);

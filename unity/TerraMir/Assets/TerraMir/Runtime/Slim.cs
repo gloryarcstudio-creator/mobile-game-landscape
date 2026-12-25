@@ -46,15 +46,16 @@ namespace TerraMir
         static bool Wide(Mesh m, VertexAttribute a) => m.GetVertexAttributeFormat(a) == VertexAttributeFormat.Float32;
         static uint Bits(float x) => (uint)System.BitConverter.SingleToInt32Bits(x);
 
-        // what a pair or a four of numbers needs: a place in a picture two times 16 bits; small numbers (the marks of the legs) 16 bits each; anything else as it was. In words of 32 bits
+        // what a pair or a four of numbers needs: small numbers in fours (the marks of the legs) 16 bits each; anything else as it was. A place in a picture too: the engine cannot turn floats into shares of 65535
+        // and says so in the log for each model (the first rehearsals), and half a float is too coarse for it. In words of 32 bits
         static int Need(Mesh m, VertexAttribute a, List<Vector4> of, out int wide, out VertexAttributeFormat format)
         {
             wide = m.GetVertexAttributeDimension(a); float least = 0, most = 0; foreach (var q in of) { least = Mathf.Min(least, Mathf.Min(Mathf.Min(q.x, q.y), Mathf.Min(q.z, q.w))); most = Mathf.Max(most, Mathf.Max(Mathf.Max(q.x, q.y), Mathf.Max(q.z, q.w))); }
-            format = wide == 2 && least >= 0 && most <= 1 ? VertexAttributeFormat.UNorm16 : wide == 4 && least >= -2 && most <= 2 ? VertexAttributeFormat.Float16 : VertexAttributeFormat.Float32; plan.Add(new VertexAttributeDescriptor(a, format, wide)); return format == VertexAttributeFormat.Float32 ? wide : wide / 2;
+            format = wide == 4 && least >= -2 && most <= 2 ? VertexAttributeFormat.Float16 : VertexAttributeFormat.Float32; plan.Add(new VertexAttributeDescriptor(a, format, wide)); return format == VertexAttributeFormat.Float32 ? wide : wide / 2;
         }
         static void Put(uint[] to, int at, Vector4 q, int wide, VertexAttributeFormat format)
         {
-            if (format == VertexAttributeFormat.UNorm16) { to[at] = Tight.Pair(Tight.Share(q.x), Tight.Share(q.y)); return; } if (format == VertexAttributeFormat.Float16) { to[at] = Tight.Pair(Tight.Half(q.x), Tight.Half(q.y)); to[at + 1] = Tight.Pair(Tight.Half(q.z), Tight.Half(q.w)); return; }
+            if (format == VertexAttributeFormat.Float16) { to[at] = Tight.Pair(Tight.Half(q.x), Tight.Half(q.y)); to[at + 1] = Tight.Pair(Tight.Half(q.z), Tight.Half(q.w)); return; }
             to[at] = Bits(q.x); if (wide > 1) to[at + 1] = Bits(q.y); if (wide > 2) to[at + 2] = Bits(q.z); if (wide > 3) to[at + 3] = Bits(q.w);
         }
     }

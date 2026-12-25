@@ -73,6 +73,7 @@ jobs:
         run: |
           command -v xvfb-run > /dev/null || { sudo apt-get update -q; sudo apt-get install -yq xvfb; }
           sudo chown -R "$USER" "$(dirname "$GAME")"
+          bash unity/tools/rehearsal/profile.sh "$GAME" || true
           bash unity/tools/rehearsal/run.sh "$GAME" rehearsal
 
       - uses: actions/upload-artifact@v4

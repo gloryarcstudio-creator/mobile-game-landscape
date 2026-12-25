@@ -26,9 +26,9 @@ namespace TerraMir.Tests
             var r = new Random(5); for (int k = 0; k < 20000; k++)
             {
                 float x = (float)(r.NextDouble() * Math.Pow(2, r.Next(-12, 3))); Assert.AreEqual(x, Tight.Full(Tight.Half(x)), x / 2000 + 1e-7, "a colour");
-                float s = (float)(r.NextDouble() * 2 - 1); Assert.AreEqual(s, Tight.Side(Tight.Side(s)), .5 / 127 + 1e-6, "a direction"); float u = (float)r.NextDouble(); Assert.AreEqual(u, Tight.Share(Tight.Share(u)), .5 / 65535 + 1e-6, "a place in a picture");
+                float s = (float)(r.NextDouble() * 2 - 1); Assert.AreEqual(s, Tight.Side(Tight.Side(s)), .5 / 127 + 1e-6, "a direction");
             }
-            Assert.AreEqual(1f, Tight.Side(Tight.Side(1f))); Assert.AreEqual(-1f, Tight.Side(Tight.Side(-1f))); Assert.AreEqual(1f, Tight.Side(Tight.Side(7f))); Assert.AreEqual(0f, Tight.Side(Tight.Side(0f))); Assert.AreEqual(1f, Tight.Share(Tight.Share(1f))); Assert.AreEqual(0f, Tight.Share(Tight.Share(-3f)));
+            Assert.AreEqual(1f, Tight.Side(Tight.Side(1f))); Assert.AreEqual(-1f, Tight.Side(Tight.Side(-1f))); Assert.AreEqual(1f, Tight.Side(Tight.Side(7f))); Assert.AreEqual(0f, Tight.Side(Tight.Side(0f)));
         }
 
         [Test]
