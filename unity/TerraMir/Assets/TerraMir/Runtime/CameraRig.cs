@@ -49,6 +49,7 @@ namespace TerraMir
         public static bool Arrives = true;                                      // the headless stand looks at the place at once
         const float ARRIVE = 3.4f, ABOVE = 46; float arriving; float arriveTo;
         public float Arriving => arriving / ARRIVE;                             // 1 as the game begins, 0 once the camera is there
+        public void Here() { if (arriving > 0) { arriving = 0; dist = arriveTo; Apply(); } }      // the camera is there at once (Runtime/RehearsalPanel)
         public void Arrive() { if (!Arrives) return; arriving = ARRIVE; arriveTo = dist; dist += ABOVE; Apply(); }
         void Descend()
         {

@@ -12,16 +12,33 @@ namespace TerraMir
 {
     public sealed class Rehearsal : MonoBehaviour
     {
-        static string folder; string step = "start"; int bad, shots; readonly Dictionary<string, int> said = new Dictionary<string, int>(); float began;
+        static string folder; static float budget = float.MaxValue; volatile string step = "start"; int bad, shots; readonly Dictionary<string, int> said = new Dictionary<string, int>(); float began; static long loaded; long moved;
 
+        // «-seconds N»: after so long no new step is begun
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Begin()
         {
             if (Application.platform != RuntimePlatform.LinuxPlayer && Application.platform != RuntimePlatform.LinuxEditor) return; var a = Environment.GetCommandLineArgs(); int k = Array.IndexOf(a, "-rehearse"); if (k < 0 || k + 1 >= a.Length) return;
-            folder = a[k + 1]; Directory.CreateDirectory(folder); var go = new GameObject("Rehearsal"); DontDestroyOnLoad(go); go.AddComponent<Rehearsal>();
+            folder = a[k + 1]; k = Array.IndexOf(a, "-seconds"); if (k > 0 && k + 1 < a.Length && float.TryParse(a[k + 1], out float most)) budget = most; Directory.CreateDirectory(folder); var go = new GameObject("Rehearsal"); DontDestroyOnLoad(go); go.AddComponent<Rehearsal>();
         }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Loaded() => loaded = System.Diagnostics.Stopwatch.GetTimestamp();
 
-        void Awake() { began = Time.realtimeSinceStartup; Application.logMessageReceived += Hear; Application.runInBackground = true; Time.captureDeltaTime = .1f; }
+        void Awake()
+        {
+            began = Time.realtimeSinceStartup; moved = System.Diagnostics.Stopwatch.GetTimestamp(); Application.logMessageReceived += Hear; Application.runInBackground = true; Time.captureDeltaTime = .1f;
+            new System.Threading.Thread(Guard) { IsBackground = true }.Start();
+        }
+        // a step that does not end: said, and after ten minutes the game is stopped
+        void Guard()
+        {
+            int told = 0; while (true)
+            {
+                System.Threading.Thread.Sleep(5000); double still = Since(System.Threading.Interlocked.Read(ref moved)) / 1000; if (still < 60) { told = 0; continue; } if ((int)still / 60 == told) continue; told = (int)still / 60; Say("still at " + step + " after " + told + " min");
+                if (told >= 10) { Say("MISTAKE in " + step + ": it does not end"); System.Diagnostics.Process.GetCurrentProcess().Kill(); }
+            }
+        }
+        static double Since(long t) => (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        void Moves() => System.Threading.Interlocked.Exchange(ref moved, System.Diagnostics.Stopwatch.GetTimestamp());
 
         void Hear(string text, string trace, LogType type)
         {
@@ -49,18 +66,24 @@ namespace TerraMir
 
         IEnumerator Start()
         {
+            double awake = Since(moved) - Since(loaded); long first = System.Diagnostics.Stopwatch.GetTimestamp(); yield return null; double update = Since(first); yield return new WaitForEndOfFrame(); double drawn = Since(first) - update; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             EarthTool tool = null; for (int k = 0; k < 600 && tool == null; k++) { yield return null; tool = FindFirstObjectByType<EarthTool>(); }
             if (tool == null) { Say("MISTAKE: the game has not started"); Application.Quit(1); yield break; }
-            Say("started after " + (Time.realtimeSinceStartup - began).ToString("0.0") + " s; " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + Screen.width + "×" + Screen.height + ", " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", saves in " + Application.persistentDataPath);
-            Slimmed(); Memory("at the start");
-            var cam = Camera.main; int steps = 0; var watch = new System.Diagnostics.Stopwatch(); var all = tool.Rehearsal().GetEnumerator();
+            Say("started after " + (Time.realtimeSinceStartup - began).ToString("0.0") + " s (engine " + began.ToString("0.0") + " s before that; waking " + awake.ToString("0") + " ms, first update " + update.ToString("0") + ", first picture " + drawn.ToString("0") + "); " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceType + ", " + SystemInfo.processorCount + " cores, " + Screen.width + "×" + Screen.height + ", " + QualitySettings.names[QualitySettings.GetQualityLevel()] + ", saves in " + Application.persistentDataPath);
+            Slimmed(); Memory("at the start"); var cam = Camera.main; var look = cam.GetComponent<IslandLook>(); var watch = new System.Diagnostics.Stopwatch();
+            // what a frame costs, and which part of it (Mesa draws here, so the pictures' share says little of a phone; the frames without a picture do)
+            IEnumerator Cost(string what, int frames) { watch.Restart(); for (int k = 0; k < frames; k++) yield return null; Say("a frame " + what + ": " + (watch.Elapsed.TotalMilliseconds / frames).ToString("0") + " ms"); Moves(); }
+            yield return Cost("as it is", 3); cam.enabled = false; yield return null; yield return Cost("without a picture", 10); cam.enabled = true; if (look != null) { look.enabled = false; yield return null; yield return Cost("without the colour pass", 2); look.enabled = true; }
+            var shade = QualitySettings.shadows; QualitySettings.shadows = ShadowQuality.Disable; yield return null; yield return Cost("without shadows", 2); QualitySettings.shadows = shade; int fine = QualitySettings.antiAliasing; QualitySettings.antiAliasing = 0; yield return null; yield return Cost("with rough edges", 2); QualitySettings.antiAliasing = fine;
+            int steps = 0; var late = new List<string>(); var all = tool.Rehearsal().GetEnumerator(); double Took() { double ms = watch.Elapsed.TotalMilliseconds; watch.Restart(); return ms; }
             while (true)
             {
-                EarthTool.Trial t; try { if (!all.MoveNext()) break; t = all.Current; step = t.Name; steps++; t.Do(); } catch (Exception e) { Hear(e.GetType().Name + ": " + e.Message, e.StackTrace, LogType.Exception); continue; }
-                cam.enabled = !t.Blind; watch.Restart(); for (int k = 0; k < t.Frames; k++) yield return null; watch.Stop(); cam.enabled = true;
-                if (t.Blind) Say(t.Name + ": " + t.Frames + " frames without a picture, " + (watch.Elapsed.TotalMilliseconds / t.Frames).ToString("0.0") + " ms each");
-                if (!t.Shot) continue; yield return new WaitForEndOfFrame(); var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(folder, (shots++).ToString("00") + "-" + t.Name + ".jpg"), shot.EncodeToJPG(82)); Destroy(shot);
+                EarthTool.Trial t; watch.Restart(); Moves(); try { if (!all.MoveNext()) break; t = all.Current; if (Time.realtimeSinceStartup - began > budget) { late.Add(t.Name); continue; } step = t.Name; steps++; t.Do(); } catch (Exception e) { Hear(e.GetType().Name + ": " + e.Message, e.StackTrace, LogType.Exception); continue; }
+                double did = Took(); int blind = t.Blind || !t.Shot ? t.Frames : t.Frames - 1; cam.enabled = false; for (int k = 0; k < blind; k++) { yield return null; if (k % 50 == 0) Moves(); } double each = Took() / Math.Max(1, blind); cam.enabled = true;       // only the last frame is drawn
+                if (t.Shot && !t.Blind) { yield return null; yield return new WaitForEndOfFrame(); var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(folder, (shots++).ToString("00") + "-" + t.Name + ".jpg"), shot.EncodeToJPG(82)); Destroy(shot); }
+                Say(t.Name + ": begun in " + did.ToString("0") + " ms, " + blind + " frames of " + each.ToString("0.0") + " ms" + (t.Shot && !t.Blind ? ", picture " + Took().ToString("0") + " ms" : ""));
             }
+            if (late.Count > 0) Say("no time left for " + late.Count + ": " + string.Join(", ", late));
             Memory("at the end"); foreach (var kv in said.OrderByDescending(q => q.Value)) Say("said " + kv.Value + " times: " + kv.Key);
             Say(steps + " steps, " + shots + " pictures, " + (Time.realtimeSinceStartup - began).ToString("0") + " s, mistakes: " + bad); step = "the end"; Application.Quit(bad > 0 ? 1 : 0);
         }

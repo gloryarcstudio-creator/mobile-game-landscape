@@ -17,7 +17,7 @@ namespace TerraMir
         {
             Trial T(string name, Action act, int frames = 3, bool shot = true) => new Trial { Name = name, Frames = frames, Shot = shot, Do = () => { Shut(); act(); } };
             yield return new Trial { Name = "start", Do = () => { }, Frames = 25, Shot = true };
-            yield return T("valley", () => { }, 5);
+            yield return T("valley", () => Rig.Here(), 5);
             yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("settlement-" + k, () => OpenCampaign(tab)); }
