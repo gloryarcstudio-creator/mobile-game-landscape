@@ -119,7 +119,7 @@ namespace TerraMir.Tests
             Assert.Less(wrong, m.Tri.Count / 3 * .01 + 1, name);
         }
         [Test]
-        public void TheirPartsAreWhole([Range(0, 6)] int k)
+        public void TheirPartsAreWhole([NUnit.Framework.Range(0, 6)] int k)
         {
             string key = Mysteries.LIST[k].Key; int before = 0, after = 0; foreach (Monuments.Of part in Enum.GetValues(typeof(Monuments.Of))) { var m = Make(key, part); Whole(key + " " + part, m, 1.7, 3.0); int n = m.Tri.Count / 3; if (part != Monuments.Of.Raised && part != Monuments.Of.Restored) before += n; if (part != Monuments.Of.Fallen && part != Monuments.Of.Wild) after += n; if (part != Monuments.Of.Restored) Assert.AreEqual(0, m.Lit, key + " " + part); else Assert.Greater(m.Lit, 0, key); }
             Assert.Less(before, 26000, key); Assert.Less(after, 26000, key); Assert.Greater(Math.Max(Make(key, Monuments.Of.Raised).Top, Make(key, Monuments.Of.Restored).Top), Make(key, Monuments.Of.Fallen).Top + .05, key);
