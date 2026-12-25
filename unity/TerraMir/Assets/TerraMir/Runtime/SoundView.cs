@@ -8,25 +8,27 @@ namespace TerraMir
     [RequireComponent(typeof(AudioSource))]
     public sealed class SoundView : MonoBehaviour
     {
-        const string SOUND = "TerraMir.Sound", MUSIC = "TerraMir.Music";
+        const string SOUND = "TerraMir.Sound", MUSIC = "TerraMir.Music", FEEL = "TerraMir.Feel";
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
         volatile Synth synth; volatile bool on;
-        int cells; bool musicOn;
+        int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
         public bool Music { get => musicOn; set { musicOn = value; PlayerPrefs.SetInt(MUSIC, value ? 1 : 0); PlayerPrefs.Save(); if (Sounds != null) Sounds.NextBar = 0; } }
+        public bool Feels { get => feels; set { feels = value; PlayerPrefs.SetInt(FEEL, value ? 1 : 0); PlayerPrefs.Save(); } }      // step U844: the phone answers the finger
 
         void Start()
         {
-            on = PlayerPrefs.GetInt(SOUND, 1) != 0; musicOn = PlayerPrefs.GetInt(MUSIC, 1) != 0;
+            on = PlayerPrefs.GetInt(SOUND, 1) != 0; musicOn = PlayerPrefs.GetInt(MUSIC, 1) != 0; feels = PlayerPrefs.GetInt(FEEL, 1) != 0;
             if (FindAnyObjectByType<AudioListener>() == null && Camera.main != null) Camera.main.gameObject.AddComponent<AudioListener>();
             var made = new Synth(AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000);
             Sounds = new Sound(View.Land, View.Lands)
             {
                 Now = () => made.Now, Eve = () => EveningView.Eve, WeatherK = () => View.Weather.K, Raining = () => View.Weather.IsRain, MusicOn = () => on && musicOn,
-                CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = () => View.Tables.CamDist, Tone = Play, Note = made.Note
+                CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = () => View.Tables.CamDist, Tone = Play, Note = made.Note,
+                Felt = f => { if (feels && Phone.Feels) Phone.Push(f); }
             };
             synth = made; Voices(View); Events(); Now = this;
             int rate = (int)made.Rate; var silence = AudioClip.Create("Silence", rate, 1, rate, false); silence.SetData(new float[rate], 0);   // something to play under the filter below

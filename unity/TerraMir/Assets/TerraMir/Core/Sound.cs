@@ -28,13 +28,19 @@ namespace TerraMir.Core
 
         void T(double f, double dur, double vol, string type, double to = 0, double delay = 0) => Tone?.Invoke(f, dur, vol, type, to, delay);
 
+        // step U844: what the finger does is also felt where the phone can do it (Runtime/Phone.Push); what the valley does by itself is only heard
+        public enum Feel { Cell, Tap, Firm, Bad }
+        public Action<Feel> Felt; public int Pressed { get; private set; }      // Pressed: how many answers the finger has had
+        void Push(Feel f) { if (f != Feel.Cell) Pressed++; Felt?.Invoke(f); }
+
         // SFX
-        public void Tap() => T(620, .05, .05, "triangle");
-        public void Shutter() { T(2300, .02, .05, "square"); T(1250, .03, .06, "square", 0, .075); }      // step U842
+        public void Tap() { T(620, .05, .05, "triangle"); Push(Feel.Tap); }
+        public void Set() { Ok(); Push(Feel.Firm); }      // the player has put something in its place or begun a work
+        public void Shutter() { Push(Feel.Firm); T(2300, .02, .05, "square"); T(1250, .03, .06, "square", 0, .075); }      // step U842
         public void Pop() => T(420, .09, .09, "sine", 640);
-        public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; T(170 + Rand() * 50, .08, .1, "sine", 110); }
+        public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; T(170 + Rand() * 50, .08, .1, "sine", 110); Push(Feel.Cell); }
         public void Ok() { T(120, .2, .28, "sine", 52); T(240, .1, .06, "triangle", 160, .02); }
-        public void Bad() => T(190, .13, .09, "triangle", 130);
+        public void Bad() { T(190, .13, .09, "triangle", 130); Push(Feel.Bad); }
         public void Coin() { double n = Now(); if (coinAt >= 0 && n - coinAt < .14) return; coinAt = n; T(880, .09, .035, "sine", 1250); }
         public void Done() { T(523, .2, .1, "triangle"); T(659, .2, .1, "triangle", 0, .11); T(784, .34, .1, "triangle", 0, .22); }
         public void Hello() { T(587, .14, .07, "sine"); T(880, .2, .07, "sine", 0, .12); }

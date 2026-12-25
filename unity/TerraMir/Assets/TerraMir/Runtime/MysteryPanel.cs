@@ -26,7 +26,7 @@ namespace TerraMir
             switch (what)
             {
                 case PlaceCard.Do.Study: if (old.Study(k)) SoundView.Now?.Sounds.Found(); break;
-                case PlaceCard.Do.Work: if (old.Work(k)) { SoundView.Now?.Sounds.Ok(); Toast(name + ": работа началась", false, 3f); } else Toast(old.Lack(k), true, 3f); break;
+                case PlaceCard.Do.Work: if (old.Work(k)) { SoundView.Now?.Sounds.Set(); Toast(name + ": работа началась", false, 3f); } else Toast(old.Lack(k), true, 3f); break;
                 case PlaceCard.Do.Skip: if (!old.Skip(k)) { int need = old.SkipCost(k) - View.Stock.Coins; if (need > 0) Toast("Не хватает " + need + " " + IslandCampaign.CoinGen(need), true, 3f); } break;
                 case PlaceCard.Do.Watch: if (old.AdBoost(k)) { if (old.Stage[k] == Mysteries.WORK) Toast("Работа ускорена на 30 минут", false); } else Toast("На сегодня просмотры закончились", true); break;
                 case PlaceCard.Do.Take: string gift = old.GiftText(k); if (old.Take(k)) { SoundView.Now?.Sounds.Done(); stageFrom = Time.unscaledTime; paper = true; Toast("Получено: " + gift, false, 6f); } break;

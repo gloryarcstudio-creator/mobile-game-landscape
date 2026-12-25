@@ -82,7 +82,25 @@ namespace TerraMir
             }
             catch (Exception e) { UnityEngine.Debug.LogWarning("TerraMir: " + e.Message); return false; }
         }
+        // step U844: a small push under the finger. The phone's own effects are used, which need no permission and stay away where the player has switched them off for the whole phone
+        public static bool Feels => !numb; static bool numb; static int[] pushes;
+        public static void Push(Sound.Feel f)
+        {
+            if (numb) return;
+            try
+            {
+                if (pushes == null) { bool keeps = Gallery; using (var all = new UnityEngine.AndroidJavaClass("android.view.HapticFeedbackConstants")) pushes = new[] { all.GetStatic<int>("CLOCK_TICK"), all.GetStatic<int>("KEYBOARD_TAP"), all.GetStatic<int>(sdk >= 30 ? "CONFIRM" : "VIRTUAL_KEY"), all.GetStatic<int>(sdk >= 30 ? "REJECT" : "LONG_PRESS") }; }
+                int what = pushes[(int)f]; using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) game.Call("runOnUiThread", new UnityEngine.AndroidJavaRunnable(() => Shake(what)));
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("TerraMir: " + e.Message); numb = true; }
+        }
+        static void Shake(int what)      // on the thread of the phone's own views
+        {
+            try { using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer")) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) using (var window = game.Call<UnityEngine.AndroidJavaObject>("getWindow")) using (var view = window.Call<UnityEngine.AndroidJavaObject>("getDecorView")) view.Call<bool>("performHapticFeedback", what); }
+            catch (Exception) { numb = true; }
+        }
 #else
+        public static bool Feels; public static Action<Sound.Feel> Pushed; public static void Push(Sound.Feel f) => Pushed?.Invoke(f);      // the stand counts them
         public static bool Keeps, Gallery = true; public static bool Send(string place, string title) => true;
         public static string Keep(byte[] jpg, string name) { string folder = System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, "photos"); System.IO.Directory.CreateDirectory(folder); string to = System.IO.Path.Combine(folder, name); System.IO.File.WriteAllBytes(to, jpg); return to; }
         public static bool Shares; public static bool Share(string title, string text) => false;

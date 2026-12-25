@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U843";
+        public const string Cycle = "U844";
 
         public LandView View;
         public CameraRig Rig;
@@ -580,7 +580,7 @@ namespace TerraMir
         void ConfirmStair()
         {
             if (stOp == null) return;
-            if (View.Stairs.Build(stOp)) { CancelStair(); View.Discovery.AfterChange(); }
+            if (View.Stairs.Build(stOp)) { CancelStair(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
         }
 
         void CancelBridge()
@@ -611,7 +611,7 @@ namespace TerraMir
         void ConfirmBridge()
         {
             if (brOp == null) return;
-            if (View.Bridges.Build(brOp)) { CancelBridge(); View.Discovery.AfterChange(); }
+            if (View.Bridges.Build(brOp)) { CancelBridge(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
         }
 
         static string Side(string kind) => Construction.Big(kind) ? "4×4" : "2×2";   // step U671
@@ -884,7 +884,7 @@ namespace TerraMir
         void ConfirmPlace()
         {
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
-            if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); View.Discovery.AfterChange(); }
+            if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
         }
 
         // the later toasts whose time has come; a queued one waits until the find before it has been read
@@ -909,7 +909,7 @@ namespace TerraMir
         {
             LaterToasts(); SayHeld(); finds?.Update();
             FullTillWatch();
-            HelloTurn(); StageTurn(); RemindTurn(); PhotoTurn();                                     // step U646
+            HelloTurn(); StageTurn(); RemindTurn(); UpdatesTurn(); PhotoTurn();                                     // step U646
             if (!eveSaid && Evening.EveSay(EveningView.Eve)) { eveSaid = true; Toast(Evening.EveText(View.Land, View.Decor.Lifted), false, 3.8f); }
             pressing = true; try { BackKey(); Fingers(); } finally { pressing = false; }   // steps U647, U718
         }
@@ -1248,7 +1248,12 @@ namespace TerraMir
 
         static readonly string[] MODES = { "Осмотр", "Земля", "Убрать", "Стройка" }, MODE_GLYPHS = { "look", "land", "clear", "build" }, TOOL_GLYPHS = { "pull", "up", "down" }, TAB_GLYPHS = { "home", "work", "town", "paths" }; string cardShows = "";
 
-        void OnGUI() { pressing = true; try { DrawAll(); } finally { pressing = false; row = 1; Out(); } }
+        void OnGUI()
+        {
+            var hears = SoundView.Now?.Sounds; bool up = Event.current.type == EventType.MouseUp && hears != null; int heard = up ? hears.Pressed : 0; if (up) GUI.changed = false;
+            pressing = true; try { DrawAll(); } finally { pressing = false; row = 1; Out(); }
+            if (up && GUI.changed && hears.Pressed == heard) hears.Tap();      // step U844: every button answers the finger, those too that say nothing themselves
+        }
         void DrawAll()
         {
             Styles();
@@ -1355,7 +1360,7 @@ namespace TerraMir
             {
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height)); In(Slot.Sheet, "menu", 0, RISE*u, 0); DrawSettings(u, left, right, top, bottom); Out(); DrawToast(u,left,right,top,Sheet.Right,440*u); Finish(); return;
             }
-            if (howOpen || moveOpen) { In(Slot.Sheet, howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (howOpen || moveOpen) { In(Slot.Sheet, howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen && howNew) DrawUpdates(u, left, right, top, bottom); else if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if (stocksOpen)
             {
                 // Block map gestures behind the sheet, including its empty padding.

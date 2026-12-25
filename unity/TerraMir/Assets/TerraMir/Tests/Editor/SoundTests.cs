@@ -30,6 +30,16 @@ namespace TerraMir.Tests
             Assert.AreEqual(Rows.Length, row);
         }
 
+        // step U844: the phone answers what the finger does, and not what the valley does by itself
+        [Test]
+        public void WhatTheFingerFeels()
+        {
+            var rig = new SceneRig(); double now = 1; var felt = new System.Collections.Generic.List<Sound.Feel>(); var s = new Sound(rig.land, rig.lands) { Now = () => now, Felt = felt.Add };
+            s.Ok(); s.Done(); s.Hello(); s.Coin(); s.Found(); s.Pop(); s.Wish(); s.Fanfare(); Assert.AreEqual(0, felt.Count); Assert.AreEqual(0, s.Pressed);
+            s.Tap(); s.Set(); s.Bad(); s.Shutter(); CollectionAssert.AreEqual(new[] { Sound.Feel.Tap, Sound.Feel.Firm, Sound.Feel.Bad, Sound.Feel.Firm }, felt); Assert.AreEqual(4, s.Pressed);
+            felt.Clear(); s.Cell(); s.Cell(); now += .06; s.Cell(); CollectionAssert.AreEqual(new[] { Sound.Feel.Cell, Sound.Feel.Cell }, felt); Assert.AreEqual(4, s.Pressed, "a cell under the finger is no press of a button");
+        }
+
         [Test]
         public void QuietTaps()
         {

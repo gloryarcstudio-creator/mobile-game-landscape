@@ -8,7 +8,7 @@ namespace TerraMir
     public sealed partial class EarthTool
     {
         static readonly string[] GRAPHICS = { "Экономная", "Авто", "Высокая" };
-        bool howOpen; Vector2 settingsScroll; GUIStyle settingsHead, settingsName; float settingsU;
+        bool howOpen; Vector2 settingsScroll; GUIStyle settingsHead, settingsName, settingsSmall; float settingsU;
 
         // a button that carries its state: the picture, the name and a small switch
         bool Switch(Rect r, string glyph, string name, bool on, bool enabled = true)
@@ -21,12 +21,12 @@ namespace TerraMir
             if (settingsHead == null || settingsU != u)
             {
                 settingsU = u; settingsName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(15 * u), alignment = TextAnchor.MiddleLeft, wordWrap = false }; settingsHead = new GUIStyle(label) { fontSize = Mathf.RoundToInt(13 * u), alignment = TextAnchor.LowerLeft, wordWrap = false };
-                settingsHead.normal.textColor = new Color(.42f, .33f, .22f);
+                settingsHead.normal.textColor = new Color(.42f, .33f, .22f); settingsSmall = new GUIStyle(settingsHead) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.MiddleRight };
             }
             var sound = SoundView.Now; bool campaign = View.Sites.Campaign.Active, phone = Phone.Tells && campaign, light = Look != null && Look.Available; float row = 44 * u, high = 38 * u, head = 24 * u;
-            int switches = (sound != null ? 2 : 0) + 1 + (campaign ? 1 : 0) + (phone ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
+            int switches = (sound != null ? 2 : 0) + 1 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
             float wide = Mathf.Min(440 * u, right - left), tall = Mathf.Min(inside + 104 * u, bottom - top - 58 * u); var panel = new Rect(right - wide, top + 50 * u, wide, tall); GUI.Box(panel, GUIContent.none, box);   // step U671: under its own button
-            GUI.Label(new Rect(panel.x + 18 * u, panel.y + 13 * u, wide - 36 * u, 28 * u), "Синий пролив", titleStyle);
+            GUI.Label(new Rect(panel.x + 18 * u, panel.y + 13 * u, wide - 36 * u, 28 * u), "Синий пролив", titleStyle); GUI.Label(new Rect(panel.xMax - 218 * u, panel.y + 9 * u, 200 * u, 34 * u), Pacing, settingsSmall);
             var view = new Rect(panel.x + 15 * u, panel.y + 47 * u, wide - 30 * u, tall - 100 * u); float w = Inner(view, inside, u), half = (w - 8 * u) / 2, y = 0; int put = 0; Draw(view, ref settingsScroll, 0, inside);
             settingsScroll = GUI.BeginScrollView(view, settingsScroll, new Rect(0, 0, w, inside));
             Rect Next() { var r = new Rect(put % 2 * (half + 8 * u), y, half, high); if (put++ % 2 == 1) y += row; return r; }
@@ -41,6 +41,7 @@ namespace TerraMir
             if (Switch(Next(), "sun", "Цвет и свет", light && Look.IsEnhanced, light)) Look.Toggle();
             if (campaign && Switch(Next(), "pin", "Значки", BadgesOn)) BadgesOn = !BadgesOn;                    // step U711
             if (phone && Switch(Next(), "bell", "Напоминания", Remind == 1)) RemindSwitch();                    // step U720
+            if (sound != null && Phone.Feels && Switch(Next(), "feel", "Отклик", sound.Feels)) { sound.Feels = !sound.Feels; sound.Sounds.Tap(); }      // step U844
             Head("");
             GUI.Box(new Rect(0, y, w, high), GUIContent.none, hintStyle); if (Pictured && Event.current.type == EventType.Repaint) Glyph(new Rect(9 * u, y + 7 * u, 24 * u, 24 * u), "screen");
             GUI.Label(new Rect(39 * u, y, 76 * u, high), "Графика", settingsName); int now = IslandQuality.High ? 2 : IslandQuality.Auto ? 1 : 0, many = Application.isMobilePlatform ? 3 : 2; float from = 112 * u, each = (w - from) / many;
@@ -50,11 +51,11 @@ namespace TerraMir
                 bool hit = GUI.Button(new Rect(from + at++ * each, y + 4 * u, each - 5 * u, 29 * u), GRAPHICS[k], style); style.fontSize = size; if (hit && now != k) IslandQuality.Choose(k);
             }
             y += row; Head("Игра");
-            if (Key(Next(), "help", "Как играть")) { howOpen = true; settingsOpen = false; jScroll = Vector2.zero; }
+            if (Key(Next(), "help", "Как играть")) { howOpen = true; howNew = settingsOpen = false; jScroll = Vector2.zero; }
             if (Key(Next(), "carry", "Перенести мир")) OpenMove();
             if (Key(Next(), "letter", "Для отзыва")) { GUIUtility.systemCopyBuffer = Faults.Report(View); Toast("Сведения об игре и телефоне скопированы. Вставьте их в сообщение с отзывом", false, 4.5f); }
             bool armed = Time.unscaledTime < resetArm, again = Key(Next(), "again", armed ? "Точно заново?" : "Начать заново", armed);
-            GUI.EndScrollView(); GUI.Label(new Rect(panel.x + 18 * u, panel.yMax - 46 * u, wide - 126 * u, 36 * u), Pacing, label);
+            GUI.EndScrollView(); if (Key(new Rect(panel.x + 15 * u, panel.yMax - 47 * u, 160 * u, 36 * u), "news", "Что нового")) OpenUpdates(0, 99);
             if (GUI.Button(new Rect(panel.xMax - 106 * u, panel.yMax - 47 * u, 91 * u, 36 * u), "Закрыть", btn)) { settingsOpen = false; resetArm = -1; }
 
             if (home) { Rig.FlyTo(Guide.HallI + .5f, Guide.HallJ + .5f, 28); settingsOpen = false; } if (photo) OpenSnap();   // step U646, step U842
