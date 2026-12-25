@@ -42,15 +42,15 @@ namespace TerraMir.Core
 
         public static string When(Entry e) => e.T < 0 ? EARLIER : e.T < 60 ? LANDING : Notebook.Stamp(e.T).Replace(" ч 0 мин", " ч") + " от высадки";
 
-        // the picture beside an event: a building or a decoration
+        // the picture beside an event: a building, a decoration, or after «@» a sign of Core/Glyphs (step U838: a land's own banner, the people)
         public static string Picture(Entry e)
         {
             string k = e.Key ?? ""; if (k.StartsWith("b:", StringComparison.Ordinal)) return k.Substring(2);
-            if (k.StartsWith("c:w", StringComparison.Ordinal)) return "statue"; if (k.StartsWith("c:", StringComparison.Ordinal)) return "bunting"; if (Land(e) > 0 || k.StartsWith("bay-", StringComparison.Ordinal)) return "boat";
-            switch (k) { case "inn70": return "inn"; case "school69": return "school"; case "wed1": return "bunting"; case "obs10": case "obsAll": return "telescope"; case "kid1": case "kid8": return "carousel"; }
+            if (k.StartsWith("c:w", StringComparison.Ordinal)) return "statue"; if (k.StartsWith("c:", StringComparison.Ordinal)) return "bunting"; if (Land(e) > 0) return "@land" + Land(e); if (k.StartsWith("bay-", StringComparison.Ordinal)) return "boat";
+            switch (k) { case "inn70": return "inn"; case "school69": return "school"; case "wed1": return "bunting"; case "obs10": case "obsAll": return "telescope"; case "kid1": return "swing"; case "kid8": return "carousel"; }
             foreach (var (word, pic) in WORDS) if (e.Text.Contains(word)) return pic; return k == "" ? "hall" : "house";
         }
-        static readonly (string, string)[] WORDS = { ("имя", "mailbox"), ("просьб", "mailbox"), ("жилой дом", "house"), ("жителей", "house"), ("мост", "jetty"), ("пруд", "shadoof"), ("корабл", "boat"), ("коллекци", "museum"), ("площадк", "carousel"), ("карусель", "carousel"), ("улей", "beehive"), ("целей", "fountain"), ("остров", "boat"), ("земл", "boat") };
+        static readonly (string, string)[] WORDS = { ("имя", "mailbox"), ("просьб", "mailbox"), ("улучшен до", "bayAttic"), ("жилой дом", "house"), ("поселении уже", "@people"), ("диковин", "statue"), ("Исследователи", "explorer"), ("С башни", "tower"), ("с садом", "garden"), ("проведено", "sundial"), ("дела посел", "sundial"), ("жителей", "@people"), ("мост", "jetty"), ("пруд", "shadoof"), ("корабл", "boat"), ("коллекци", "museum"), ("площадк", "swing"), ("карусель", "carousel"), ("улей", "beehive"), ("целей", "fountain"), ("остров", "boat"), ("земл", "boat") };
 
         // where it can be looked at: the building, the land, the monument; false when there is no such place now
         public bool Place(Entry e, out Building b, out double x, out double z)

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U837";
+        public const string Cycle = "U838";
 
         public LandView View;
         public CameraRig Rig;
@@ -95,7 +95,7 @@ namespace TerraMir
             View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone;   // step U829: a touch on the message shows the building
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
-            View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : 4.8f);
+            View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
             View.Bridges.Toast += (msg, bad) => Toast(msg, bad);
             View.Stairs.Toast += (msg, bad) => Toast(msg, bad);
             View.Decor.Toast += (msg, bad) => Toast(msg, bad, msg == "Убрано, ресурсы вернулись" ? 1.4f : bad ? 2.6f : 2.3f);

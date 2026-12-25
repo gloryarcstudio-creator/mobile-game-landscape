@@ -168,7 +168,7 @@ namespace TerraMir.Core
             return "играет у дома";
         }
         public static string NameOf(Kids.Kid h) => KID_NM[h.K % KID_NM.Length];
-        public string Of(Kids.Kid h) => KID_NM[h.K % KID_NM.Length] + " " + Kid(h) + ". Дети растут в домах второго и третьего уровня";
+        public string Of(Kids.Kid h) => KID_NM[h.K % KID_NM.Length] + " " + Kid(h) + ". Дети растут в домах второго " + (land.ArtRevision >= 455 ? "" : "и третьего ") + "уровня";
 
         // ---------- the dogs (dogAct) ----------
 

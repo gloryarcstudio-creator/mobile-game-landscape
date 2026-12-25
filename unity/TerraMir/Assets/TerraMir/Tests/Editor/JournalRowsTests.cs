@@ -48,7 +48,7 @@ namespace TerraMir.Tests
         public void EveryRowHasAPicture()
         {
             World("world-u455"); Assert.AreEqual(jr.Goals.Length, Journal.GOAL_PIC.Length); Assert.AreEqual(jr.Deeds.Length, Journal.DEED_PIC.Length); Assert.AreEqual(Journal.FINDS.Length, Journal.FIND_PIC.Length); string decor = Resources.Load<TextAsset>("TerraMir/decor").text;
-            foreach (string p in Journal.GOAL_PIC.Concat(Journal.DEED_PIC).Concat(Journal.FIND_PIC)) Assert.IsTrue(Construction.Kinds.ContainsKey(p) || decor.Contains("\"k\":\"" + p + "\""), p);
+            foreach (string p in Journal.GOAL_PIC.Concat(Journal.DEED_PIC).Concat(Journal.FIND_PIC)) Assert.IsTrue(p[0] == '@' ? Glyphs.Names.Contains(p.Substring(1)) : p[0] == '%' ? p[1] - '0' < Journal.FINDS.Length && p[2] - '0' < 4 : Construction.Kinds.ContainsKey(p) || decor.Contains("\"k\":\"" + p + "\""), p);
             jr.Finds[4] = 5; Assert.AreEqual("кварц, ?, янтарь, ?", jr.FindItems(4)); Assert.AreEqual(2, jr.FindCount(4)); var order = jr.DeedOrder(); for (int k = 1; k < order.Count; k++) Assert.IsTrue(jr.DDone[order[k]] || jr.DeedVals[order[k - 1]] / (double)jr.Deeds[order[k - 1]].N >= jr.DeedVals[order[k]] / (double)jr.Deeds[order[k]].N);
         }
     }

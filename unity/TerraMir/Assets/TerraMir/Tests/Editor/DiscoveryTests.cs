@@ -64,5 +64,30 @@ namespace TerraMir.Tests
             disc.AfterChange();
             Assert.AreEqual(1, said.Count, "hintC: once");
         }
+
+        // step U838: revealIsle(); without it the observatory stayed under its clouds for good
+        [Test]
+        public void TheWatchtowerShowsTheFarIslet()
+        {
+            var tower = sites.List.Find(b => b.T == "tower"); var obs = sites.List.Find(b => b.T == "obs"); int there = land.Idx(obs.I, obs.J); void Wait(double s) { for (double t = 0; t < s; t += .1) disc.Update(.1); }
+            Assert.IsTrue(lands.Hidden(there)); Wait(20); Assert.IsFalse(lands.FoundD, "the tower is a ruin"); int mask = lands.VisibilityMask();
+            tower.Ruin = false; tower.Done = false; Wait(20); Assert.IsFalse(lands.FoundD, "and now a building site");
+            tower.Done = true; Wait(3); Assert.IsFalse(lands.FoundD, "its own message goes first"); Wait(4); Assert.IsTrue(lands.FoundD); Assert.IsFalse(lands.Hidden(there)); Assert.AreNotEqual(mask, lands.VisibilityMask());
+            Wait(20); CollectionAssert.AreEqual(new[] { Discovery.IsleText }, said);
+        }
+
+        // in Glory's world too the islet lies near enough for a bridge
+        [Test]
+        public void ABridgeReachesTheIslet()
+        {
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world-u455").text); land = LandShape.FromWorld(w); lands = Lands.FromWorld(w, land); lands.Found = lands.FoundC = lands.FoundD = true;
+            var bridges = new Bridges(land, lands, new Stock { Wood = 900 }); int ways = 0, cells = 0;
+            for (int c = 0; c < land.N; c++)
+            {
+                if (lands.RegionD[c] == 0 || land.Heights[c] < 2) continue; cells++; int i = c % land.W, j = c / land.W;
+                for (int d = 2; d <= Bridges.MAX + 1; d++) foreach (var (x, z) in new[] { (i - d, j), (i + d, j), (i, j - d), (i, j + d) }) if (land.Inb(x, z) && lands.RegionD[land.Idx(x, z)] == 0 && bridges.Check(x, z, i, j).Ok) ways++;
+            }
+            Assert.Greater(cells, 6); Assert.Greater(ways, 0, "of " + cells);
+        }
     }
 }

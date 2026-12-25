@@ -25,6 +25,10 @@ namespace TerraMir.Core
         // PLACE without the museum and the big buildings (bigB): the deed «one building of each kind»
         static readonly string[] PLACE = { "house", "bayForest", "bayStone", "bayStilt", "bayAttic", "bayForest2", "bayStone2", "bayStilt2", "lumber", "gather",
                                            "store", "fisher", "pier", "farm", "weaver", "quarry", "sawmill", "carpenter", "market", "bakery", "tools", "explorer" };
+        public static string[] EachKind => PLACE;
+        // step U838: a finished building of a kind; for a design, a house of its style that has reached its level (the list knows it only as "house")
+        public static bool Stands(Construction sites, string kind) => sites.List.Exists(b => b.Done && !b.Ruin && Is(b, kind));
+        public static bool Is(Building b, string kind) => Construction.Designs.TryGetValue(kind, out var d) ? b.T == "house" && (b.Style ?? "cottage") == d.Style && Math.Max(1, b.Lvl) >= d.Level : b.T == kind;
         const int OW = 50, OH = 24;   // the old area (oldA): the valley of the first versions
 
         public readonly Goal[] Goals;
@@ -88,8 +92,8 @@ namespace TerraMir.Core
                 D("Постройте три моста", 3, () => land.Bridges.Count, "wood", 10),
                 D("Найдите три старых тайника под землёй", 3, () => 4 - OldSecrets(), "planks", 6),
                 D("Улучшите пять рабочих зданий", 5, () => sites.List.FindAll(b => b.Done && b.T != "house" && Math.Max(1, b.Lvl) >= 2).Count, "wood", 12),
-                D("Улучшите три жилых дома до третьего уровня", 3, () => sites.List.FindAll(b => b.T == "house" && b.Lvl >= 3).Count, "stone", 10),
-                D("Постройте по одному зданию каждого вида", PLACE.Length, () => Array.FindAll(PLACE, k => sites.List.Exists(b => b.T == k && b.Done)).Length, "food", 15),
+                D("Улучшите три жилых дома до " + (land.ArtRevision >= 455 ? "второго" : "третьего") + " уровня", 3, () => sites.List.FindAll(b => b.T == "house" && b.Lvl >= (land.ArtRevision >= 455 ? 2 : 3)).Count, "stone", 10),   // step U838: houses have two levels
+                D("Постройте по одному зданию каждого вида", PLACE.Length, () => Array.FindAll(PLACE, k => land.ArtRevision >= 455 ? Stands(sites, k) : sites.List.Exists(b => b.T == k && b.Done)).Length, "food", 15),
                 D("Соберите 20 жителей", 20, () => folk.People.Count, "planks", 10),
                 D("Измените форму земли на 60 клетках", 60, () => LandCnt((h, b) => h != b), "stone", 8),
                 D("Выкопайте пруд или канал из 6 клеток", 6, () => LandCnt((h, b) => b >= 2 && h <= 1), "food", 12),

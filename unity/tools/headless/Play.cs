@@ -333,6 +333,7 @@ static class Play
     }
     static void Tap(string word, float dt)
     {
+        if (word[0] == 'v' && float.TryParse(word.Substring(1), out float down)) { GUI.Nudge = down; for (int n = 0; n < 3; n++) Step(dt); return; }   // v600: the open list goes down by so many points
         if (word == "wait") { System.Threading.Thread.Sleep(1500); for (float t = 0; t < .5f; t += dt) Step(dt); return; }   // real time, for what is made beside the game
         if (word.StartsWith("~"))   // ~x0,y0,x1,y1: a list drawn along by the finger in a fifth of a second; where the lists stand as it is lifted and a second later
         {
@@ -347,7 +348,7 @@ static class Play
         }
         if (word.StartsWith("#"))   // #k, #ck: the k-th resident or child touched, wherever they are; #wish, #ship: the camera on the building wished for, on the trade ship; #see, #seeKEY: what of the notebook answers to a touch in this picture, and a touch on that entry; #tree, #rock, #bush, #decor: a touch on the nearest one to the middle; #away: the game goes to the background
         {
-            if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; town.Finish(town.List.Find(b => b.T == word.Substring(6))); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
+            if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
             if (word is "#tree" or "#rock" or "#bush" or "#decor") { On(word, dt); return; }
@@ -472,6 +473,6 @@ static class Play
         void Rich() { S.Stock.Wood = S.Stock.Planks = S.Stock.Stone = S.Stock.Food = 900; }
         foreach (var b in S.List.ToArray()) if (b.Ruin) { b.Ruin = false; S.Finish(b); }
         for (int round = 0; round < 5; round++) foreach (var kind in Construction.Kinds.Keys.Concat(Construction.Designs.Keys)) { if (kind == "hall") continue; Rich(); string why = S.LockReason(kind); if (why == "" && !S.SuggestSpot(kind, out int i, out int j)) why = "no spot"; else if (why == "") { S.SuggestSpot(kind, out i, out j); var b = S.Place(i, j, kind); if (b != null) { S.Finish(b); no++; Step(.05f); continue; } why = "refused"; } miss.Add(kind + ": " + why); }
-        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); int hs = 0; foreach (var b in S.List) if (b.T == "house" && b.Done) b.Lvl = 1 + hs++ % 3; S.Settle(); Bridge(v); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
+        if (v.Folk.People.Count < 60) v.Folk.Spawn(60 - v.Folk.People.Count); int hs = 0; foreach (var b in S.List) if (b.T == "house" && b.Done) b.Lvl = 1 + hs++ % 2; S.Settle(); Bridge(v); Rich(); Console.WriteLine("late: " + no + " built; " + string.Join("; ", miss.Take(30)));
     }
 }

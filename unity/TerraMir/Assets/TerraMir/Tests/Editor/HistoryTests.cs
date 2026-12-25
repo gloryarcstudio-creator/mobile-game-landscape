@@ -37,7 +37,7 @@ namespace TerraMir.Tests
         {
             var c = New(); c.Start(); rig.folk.ChronOnce("tel1"); rig.folk.ChronOnce("land4"); rig.folk.ChronOnce("grebe1"); rig.folk.ChronOnce("wed1"); c.SetTown("Лужки"); var own = new List<Chronicle.Entry>(); var first = new List<Chronicle.Entry>(); c.Half(true, own); c.Half(false, first);
             CollectionAssert.AreEqual(new[] { "grebe1", "tel1" }, first.Select(e => e.Key), "the newest first"); Assert.AreEqual(c.List.Count, own.Count + first.Count); Assert.AreEqual("Поселение получило имя «Лужки»", own[0].Text); Assert.AreEqual("mailbox", Chronicle.Picture(own[0]));
-            var land = own.Find(e => e.Key == "land4"); Assert.AreEqual("Экспедиция открыла новую землю: Большой остров", land.Text); Assert.AreEqual("boat", Chronicle.Picture(land)); Assert.IsFalse(c.Place(land, out _, out _, out _)); rig.lands.Open[4] = true; Assert.IsTrue(c.Place(land, out _, out double x, out _)); Assert.AreEqual(35, x);
+            var land = own.Find(e => e.Key == "land4"); Assert.AreEqual("Экспедиция открыла новую землю: Большой остров", land.Text); Assert.AreEqual("@land4", Chronicle.Picture(land)); Assert.IsFalse(c.Place(land, out _, out _, out _)); rig.lands.Open[4] = true; Assert.IsTrue(c.Place(land, out _, out double x, out _)); Assert.AreEqual(35, x);
             Assert.AreEqual(Chronicle.LANDING, Chronicle.When(own.Last())); Assert.AreEqual("1 ч от высадки", Chronicle.When(new Chronicle.Entry { T = 3610 })); Assert.AreEqual(Chronicle.EARLIER, Chronicle.When(new Chronicle.Entry { T = Chronicle.BEFORE }));
         }
 
@@ -49,13 +49,15 @@ namespace TerraMir.Tests
             c = New(454); Assert.IsFalse(c.History); c.Start(); rig.sites.Campaign.Stage = 2; Add("songcourt"); rig.folk.Journal.PlayT = 4000; c.Update(3); CollectionAssert.Contains(Said(c), "В долине проведено 1 ч 6 мин"); Assert.IsFalse(Said(c).Any(t => t.Contains("этап") || t.Contains("досуга")));
         }
 
+        static bool There(string p, List<string> decor) => p[0] == '@' ? Glyphs.Names.Contains(p.Substring(1)) : Construction.Kinds.ContainsKey(p) || decor.Contains(p);
+
         [Test]
         public void EveryPictureIsThere()
         {
             var c = New(); var decor = JsonUtility.FromJson<DecorSet>(Resources.Load<TextAsset>("TerraMir/decor").text).kinds.Select(k => k.k).ToList(); var texts = JsonUtility.FromJson<ChronicleTexts>(Resources.Load<TextAsset>("TerraMir/chronicle").text);
-            for (int k = 0; k < texts.k.Length; k++) { var e = new Chronicle.Entry { Key = texts.k[k], Text = texts.t[k] }; if (Chronicle.Own(e)) { string p = Chronicle.Picture(e); Assert.IsTrue(Construction.Kinds.ContainsKey(p) || decor.Contains(p), texts.k[k] + ": " + p); } }
+            for (int k = 0; k < texts.k.Length; k++) { var e = new Chronicle.Entry { Key = texts.k[k], Text = texts.t[k] }; if (Chronicle.Own(e)) { string p = Chronicle.Picture(e); Assert.IsTrue(There(p, decor), texts.k[k] + ": " + p); } }
             foreach (var t in new[] { "Первый жилой дом улучшен до второго уровня", "Через воду перекинули первый мост", "Жители выкопали первый пруд", "Выполнено 10 просьб жителей", "Поставили первый улей: над цветами летают пчёлы", "Собрана первая коллекция находок", "что-то другое" })
-            { string p = Chronicle.Picture(new Chronicle.Entry { Text = t }); Assert.IsTrue(Construction.Kinds.ContainsKey(p) || decor.Contains(p), t + ": " + p); }
+            { string p = Chronicle.Picture(new Chronicle.Entry { Text = t }); Assert.IsTrue(There(p, decor), t + ": " + p); }
         }
     }
 }

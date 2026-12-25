@@ -1661,6 +1661,7 @@ namespace TerraMir
             Folk?.Journal?.Tick(Time.unscaledDeltaTime);
             Chronicle?.Update(Time.unscaledDeltaTime);   // step U643
             Wishes?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U644
+            Discovery?.Update(Mathf.Min(Time.deltaTime, .1f));   // step U838
             if(!artPreview && Sites!=null)
             {
                 Sites.Campaign.TickCrews(Time.deltaTime);

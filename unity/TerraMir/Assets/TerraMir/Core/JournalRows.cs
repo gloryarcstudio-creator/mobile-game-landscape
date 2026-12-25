@@ -60,12 +60,12 @@ namespace TerraMir.Core
         // the next goal after the one before that can be worked at, for the line «Пока ждёте»; the first four are the guide's own
         public int GoalAfter(int before) { for (int n = 1; n <= Goals.Length; n++) { int k = (Math.Max(0, before) + n) % Goals.Length; if (k >= 4 && !GoalDone(k) && Why(k) == "") return k; } return -1; }
 
-        // the pictures of the rows: a building of Construction.Kinds or a decoration
+        // the pictures of the rows: a building of Construction.Kinds or a decoration; after «@» a sign of Core/Glyphs, after «%» a find (its set and place)
         public static readonly string[] GOAL_PIC = { "house", "house", "lumber", "gather", "jetty", "lantern", "sawmill", "house", "lumber", "mill", "explorer", "jetty", "oldq", "fountain" };
         public static readonly string[] DEED_PIC =
         {
-            "house", "fountain", "lantern", "jetty", "barrel", "lumber", "house", "tools", "inn", "barrow", "shadoof", "rowan", "mailbox", "light", "carousel", "sundial", "museum", "museum", "obs", "shipyard", "boat", "house", "manor",
-            "school", "stable", "boat", "terem", "nhall", "boats", "lantern", "flower", "boat", "boat", "house", "apiary", "boat", "house"
+            "house", "fountain", "lantern", "jetty", "barrel", "lumber", "bayAttic", "tools", "@people", "barrow", "shadoof", "rowan", "mailbox", "light", "carousel", "sundial", "%13", "%42", "obs", "shipyard", "boat", "@land1", "manor",
+            "school", "stable", "@land4", "terem", "nhall", "boats", "bench", "flower", "@build", "@land6", "@land5", "apiary", "@land8", "@land7"
         };
         public static readonly string[] FIND_PIC = { "portbank", "vase", "fishrack", "birdhouse", "quarry" };
         // «медная монета, ?, монета с короной, ?»

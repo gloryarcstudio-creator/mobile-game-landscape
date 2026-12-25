@@ -43,13 +43,13 @@ namespace TerraMir
         {
             float x = 60 * u, tw = wide - x - (act != "" ? 124 : tick ? 60 : 14) * u, th = rowText.CalcHeight(new GUIContent(text), tw), sh = sub != "" ? rowSub.CalcHeight(new GUIContent(sub), tw) + 2 * u : 0, high = Mathf.Max(least * u, th + sh + (part >= 0 ? 26 : 14) * u);
             var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
-            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u), tex);
+            GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
             float ty = r.y + (part >= 0 ? 7 * u : (high - th - sh) / 2); GUI.Label(new Rect(x, ty, tw, th), text, rowText); if (sub != "") GUI.Label(new Rect(x, ty + th, tw, sh), sub, rowSub); GUI.color = was;
             if (part >= 0) Bar(new Rect(x, r.yMax - 14 * u, tw, 7 * u), part); if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, high), "✓", AimTick(u));
             return act != "" && GUI.Button(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act, btn);
         }
 
-        Texture AnyPicture(string key) { if (Construction.Kinds.ContainsKey(key)) return sites != null ? sites.Preview(key) : null; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>(); return decorView != null ? decorView.Preview(key) : null; }
+        Texture AnyPicture(string key) { if (key.StartsWith("%")) { finds ??= new FindPictures(); return finds.Of(key[1] - '0', key[2] - '0'); } if (Construction.Kinds.ContainsKey(key)) return sites != null ? sites.Preview(key) : null; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>(); return decorView != null ? decorView.Preview(key) : null; }
 
         void GoalCards(Journal jr, float wide, float view, float u, ref float y)
         {
@@ -64,11 +64,32 @@ namespace TerraMir
 
         void DeedCards(Journal jr, float wide, float view, float u, ref float y)
         {
+            if (ways == null || Time.unscaledTime - waysAt > .5f) { waysAt = Time.unscaledTime; ways ??= new DeedWays.Way[jr.Deeds.Length]; for (int k = 0; k < ways.Length; k++) ways[k] = jr.DDone[k] ? default : DeedWays.Of(k, View.Sites, View.Lands, View.Land, View.Wishes.Now != null, View.Ship != null && View.Ship.St == "dock" && View.Ship.Off != null); }
             foreach (int k in jr.DeedOrder())
             {
-                var d = jr.Deeds[k]; bool ok = jr.DDone[k];
-                Card(ref y, wide, view, u, Journal.DEED_PIC[k], d.T, ok ? "" : jr.DeedVals[k] + " из " + d.N + " · подарок: " + Journal.GiftText(d.R, d.RN), ok ? -1 : jr.DeedVals[k] / (float)d.N, "", ok);
+                var d = jr.Deeds[k]; bool ok = jr.DDone[k]; var way = ways[k].What;
+                string act = ok || way == DeedWays.Do.None ? "" : way == DeedWays.Do.Chart ? "На карту" : way == DeedWays.Do.Place ? "Построить" : "Показать";
+                if (Card(ref y, wide, view, u, Journal.DEED_PIC[k], d.T, ok ? "" : jr.DeedVals[k] + " из " + d.N + " · подарок: " + Journal.GiftText(d.R, d.RN) + (act == "" && !string.IsNullOrEmpty(ways[k].Why) ? "\n" + ways[k].Why : ""), ok ? -1 : jr.DeedVals[k] / (float)d.N, act, ok)) { ShowDeed(ways[k]); return; }
             }
+        }
+
+        // step U838: a deed's button leads to the building, the place, the tool or the land it asks for (Core/DeedWays)
+        DeedWays.Way[] ways; float waysAt;
+        void ShowDeed(DeedWays.Way way)
+        {
+            if (way.What == DeedWays.Do.Finds) { jTab = 2; jScroll = Vector2.zero; return; }
+            if (way.What == DeedWays.Do.Wish) { ShowWish(); return; }
+            if (way.What == DeedWays.Do.Chart) { OpenCampaign(2); selectedWonder = -1; chartLand = way.Land; return; }
+            journalOpen = false; if (way.What == DeedWays.Do.Ship) { selB = null; shipOpen = true; return; }
+            SetEarth(false); clearMode = false; SetBuild(false); selB = null; float near = Mathf.Min(Rig.dist, 20);
+            if (way.At != null) { selB = way.At; Rig.FlyTo(way.At.I + 1, way.At.J + 1, Mathf.Min(near, 18)); }
+            else if (way.What == DeedWays.Do.Place) GoalPlace(way.Kind);
+            else if (way.What == DeedWays.Do.Decorate) { SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; }
+            else if (way.What == DeedWays.Do.Path) { SetBuild(true); SetPath(true); }
+            else if (way.What == DeedWays.Do.Bridge) { SetBuild(true); SetBridge(true); }
+            else if (way.What != DeedWays.Do.None) { SetEarth(true); Works.Mode = way.What == DeedWays.Do.Extend ? EarthMode.Extend : way.What == DeedWays.Do.Raise ? EarthMode.Raise : EarthMode.Lower; }
+            if (way.Cell >= 0) Lay(way.Cell % View.Land.W + .5f, way.Cell / View.Land.W + .5f, near);
+            if (way.Say != "") Toast(way.Say, false, 5.2f);
         }
 
         // step U837: a collection as it lies in the cabinet: four places in a row, what is not found yet only as a shadow

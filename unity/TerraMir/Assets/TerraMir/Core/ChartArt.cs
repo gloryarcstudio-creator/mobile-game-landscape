@@ -49,7 +49,7 @@ namespace TerraMir.Core
 
         void Ground()
         {
-            float[] Y = Wide(high), D = Wide(deep), M = Wide(mask), P = Wide(way), y = new float[w], north = new float[w], south = new float[w], d = new float[w], m = new float[w], p = new float[w]; var K = new float[5][]; var k = new float[5][]; for (int b = 0; b < 5; b++) { K[b] = Wide(kind[b]); k[b] = new float[w]; }
+            float[] Y = Wide(high), D = Wide(deep), M = Wide(mask), P = Wide(way), y = new float[w], north = new float[w], south = new float[w], d = new float[w], m = new float[w], p = new float[w]; var rough = new Noise(w, h, .11f); var grain = new Noise(w, h, .35f); var K = new float[5][]; var k = new float[5][]; for (int b = 0; b < 5; b++) { K[b] = Wide(kind[b]); k[b] = new float[w]; }
             for (int py = 0; py < h; py++)
             {
                 Row(Y, py, y); Row(Y, py - 3, north); Row(Y, py + 1, south); Row(D, py, d); Row(M, py, m); Row(P, py, p); for (int b = 0; b < 5; b++) Row(K[b], py, k[b]);
@@ -59,14 +59,14 @@ namespace TerraMir.Core
                     float q = Math.Max(0, Math.Min(4.999f, d[px] + 4)); Mix(SEA[(int)q], SEA[(int)q + 1], q - (int)q, out r, out g, out bl);
                     if (dry < 1)
                     {
-                        float ragged = .5f + .5f * Noise(px * .11f, py * .11f), surf = Step(.27f, .36f, m[px]) * .85f + Step(.10f, .14f, m[px]) * (1 - Step(.17f, .21f, m[px])) * .5f * Step(.35f, .6f, ragged); Over(FOAM, Math.Min(.9f, surf), ref r, ref g, ref bl);
+                        float ragged = .5f + .5f * rough.Of(px, py), surf = Step(.27f, .36f, m[px]) * .85f + Step(.10f, .14f, m[px]) * (1 - Step(.17f, .21f, m[px])) * .5f * Step(.35f, .6f, ragged); Over(FOAM, Math.Min(.9f, surf), ref r, ref g, ref bl);
                     }
                     if (dry > 0)
                     {
                         // which terrace, softened by a pixel at its edge; in the shade of the higher one to the north-west, lit along the edge to the south-east
                         float s = y[px] + .5f; int level = (int)s; float edge = Math.Abs((px + 1 < w ? y[px + 1] : y[px]) - y[px]) + Math.Abs(south[px] - y[px]) + 1e-4f, full = Math.Min(1, (s - level) / edge);
                         Colour(px, k, level, out float lr, out float lg, out float lb); if (full < 1) { Colour(px, k, level - 1, out float r2, out float g2, out float b2); lr = r2 + (lr - r2) * full; lg = g2 + (lg - g2) * full; lb = b2 + (lb - b2) * full; }
-                        float above = north[Math.Max(0, px - 3)] + .5f, over = Math.Min(1, Math.Max(0, above - (level + 1)) * 6), light = 1 - .26f * over + .10f * Math.Max(0, 1 - (s - level) * 5) * (level > 2 ? 1 : 0) + .02f * Noise(px * .35f, py * .35f); lr *= light; lg *= light; lb *= light;
+                        float above = north[Math.Max(0, px - 3)] + .5f, over = Math.Min(1, Math.Max(0, above - (level + 1)) * 6), light = 1 - .26f * over + .10f * Math.Max(0, 1 - (s - level) * 5) * (level > 2 ? 1 : 0) + .02f * grain.Of(px, py); lr *= light; lg *= light; lb *= light;
                         if (p[px] > .5f) Over(PATH, Step(.5f, .58f, p[px]) * .95f, ref lr, ref lg, ref lb);
                         float wet = 1 - Step(COAST + .02f, COAST + .12f, m[px]); lr *= 1 - .10f * wet; lg *= 1 - .10f * wet; lb *= 1 - .08f * wet;
                         r += (lr - r) * dry; g += (lg - g) * dry; bl += (lb - bl) * dry;
@@ -127,12 +127,12 @@ namespace TerraMir.Core
         // heaps of cloud with their shadow on the sea; what lies beneath is only guessed at
         void Clouds()
         {
-            const int KEEP = 16, FALL = 5; float[] V = Wide(veil), v = new float[w]; var ring = new float[KEEP][]; for (int q = 0; q < KEEP; q++) ring[q] = new float[w]; int made = 0;
+            const int KEEP = 16, FALL = 5; float[] V = Wide(veil), v = new float[w]; var large = new Heaps(W, H, 4.6f, 0); var small = new Heaps(W, H, 1.9f, 50); var ring = new float[KEEP][]; for (int q = 0; q < KEEP; q++) ring[q] = new float[w]; int made = 0;
             void Make(int py)
             {
                 Row(V, py, v); var o = ring[py % KEEP]; for (int px = 0; px < w; px++)
                 {
-                    if (v[px] <= .02f) { o[px] = -1; continue; } float x = px * (1f / S), z = py * (1f / S); o[px] = v[px] * 1.5f - .95f + .64f * Heap(x, z, 4.6f, 0) + .22f * Heap(x, z, 1.9f, 50);
+                    if (v[px] <= .02f) { o[px] = -1; continue; } float x = px * (1f / S), z = py * (1f / S); o[px] = v[px] * 1.5f - .95f + .64f * large.At(x, z) + .22f * small.At(x, z);
                 }
             }
             for (int py = 0; py < h; py++)
@@ -149,20 +149,34 @@ namespace TerraMir.Core
         }
 
         // round heaps thrown about on a grid `size` cells wide, each a flat dome that hides the lower ones: 0 … 1
-        static float Heap(float x, float z, float size, int seed)
+        // Step U838: the heaps are laid out once, not for every point again
+        sealed class Heaps
         {
-            x /= size; z /= size; int i = (int)Math.Floor(x), j = (int)Math.Floor(z); float best = 0; for (int q = -1; q <= 1; q++) for (int t = -1; t <= 1; t++)
+            readonly float size; readonly int wide; readonly float[] cx, cz, rr, tall;
+            public Heaps(int W, int H, float size, int seed)
             {
-                float cx = i + t + .15f + .7f * Hash(i + t + seed, j + q), cz = j + q + .15f + .7f * Hash(j + q + seed, i + t + 31), r = .72f + .34f * Hash(i + t, j + q + seed + 7), d = 1 - ((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (r * r), tall = .75f + .25f * Hash(i + t + 11, j + q + seed); if (d * tall > best) best = d * tall;
+                this.size = size; wide = (int)(W / size) + 4; int high = (int)(H / size) + 4; cx = new float[wide * high]; cz = new float[wide * high]; rr = new float[wide * high]; tall = new float[wide * high];
+                for (int q = 0; q < high; q++) for (int t = 0; t < wide; t++) { int i = t - 1, j = q - 1, k = q * wide + t; cx[k] = i + .15f + .7f * Hash(i + seed, j); cz[k] = j + .15f + .7f * Hash(j + seed, i + 31); float r = .72f + .34f * Hash(i, j + seed + 7); rr[k] = r * r; tall[k] = .75f + .25f * Hash(i + 11, j + seed); }
             }
-            return best;
+            public float At(float x, float z)
+            {
+                x /= size; z /= size; int k = (int)z * wide + (int)x; float best = 0;
+                for (int q = 0; q < 3; q++, k += wide) for (int o = k; o < k + 3; o++) { float dx = x - cx[o], dz = z - cz[o], d = (1 - (dx * dx + dz * dz) / rr[o]) * tall[o]; if (d > best) best = d; }
+                return best;
+            }
         }
 
         // smooth noise, −1 … 1
         static float Hash(int x, int y) { unchecked { uint k = (uint)x * 374761393u + (uint)y * 668265263u; k = (k ^ k >> 13) * 1274126177u; return ((k ^ k >> 16) & 0xffff) / 65535f; } }
-        static float Noise(float x, float y)
+        // over a grid whose cells are 1 / step points wide
+        sealed class Noise
         {
-            int i = (int)Math.Floor(x), j = (int)Math.Floor(y); float s = x - i, t = y - j; s = s * s * (3 - 2 * s); t = t * t * (3 - 2 * t); float a = Hash(i, j), b = Hash(i + 1, j), c = Hash(i, j + 1), d = Hash(i + 1, j + 1); a += (b - a) * s; c += (d - c) * s; return (a + (c - a) * t) * 2 - 1;
+            readonly float step; readonly int wide; readonly float[] at;
+            public Noise(int w, int h, float step) { this.step = step; wide = (int)(w * step) + 2; int high = (int)(h * step) + 2; at = new float[wide * high]; for (int j = 0; j < high; j++) for (int i = 0; i < wide; i++) at[j * wide + i] = Hash(i, j); }
+            public float Of(int px, int py)
+            {
+                float x = px * step, y = py * step; int i = (int)x, j = (int)y, k = j * wide + i; float s = x - i, t = y - j; s = s * s * (3 - 2 * s); t = t * t * (3 - 2 * t); float a = at[k], c = at[k + wide]; a += (at[k + 1] - a) * s; c += (at[k + wide + 1] - c) * s; return (a + (c - a) * t) * 2 - 1;
+            }
         }
 
         int Index(int px, int py) => ((h - 1 - py) * w + px) * 4;
