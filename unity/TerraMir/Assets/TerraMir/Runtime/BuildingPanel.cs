@@ -59,7 +59,7 @@ namespace TerraMir
         // the view goes to a resident or a child, and their card opens; who is at home is looked for there
         void Visit(int k, Kids.Kid h)
         {
-            var home = selB; selB = null; View.Picked = k >= 0 ? View.Folk.People[k] : null; View.PickedKid = h; rcardNext = 0; bool inside = h != null && h.St == "in" && h.Grow < .5;
+            var home = selB; selB = null; View.Picked = k >= 0 ? View.Folk.People[k] : null; View.PickedKid = h; rcardNext = 0; bool inside = h != null && ResidentCard.Inside(h);
             float x = k >= 0 ? (float)View.Picked.X : inside ? home.I + 1 : (float)h.X, z = k >= 0 ? (float)View.Picked.Z : inside ? home.J + 1 : (float)h.Z; Rig.FlyTo(x, z, Mathf.Min(Rig.dist, 14));
         }
 

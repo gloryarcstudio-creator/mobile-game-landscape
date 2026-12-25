@@ -29,13 +29,15 @@ namespace TerraMir.Core
             c.Note = asks ? wish.t : (f.Role != null ? "Работает: " + Low(Construction.DisplayName(f.Role)) : "Без постоянной работы, помогает на стройках") + ". " + (home != null ? "Живёт: " + Low(Construction.DisplayName(home)) : "Живёт у ратуши") + ".";
             if (asks) c.Add(Do.Wish, "Показать просьбу", true); c.Add(Do.Follow, with ? "Не следить" : "Следить", !with && !asks);   // the wish first of all, and nothing of work beside it
             if (f.Role != null) { c.Add(Do.Work, "Где работает", false, f.Role); if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (!asks) { c.Add(Do.Dismiss, "Освободить", false, f.Role); c.Add(Do.Dress, DRESS); } return c; }
-            if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (asks) return c; foreach (var b in Wanted(town, f)) c.Add(Do.Employ, WORK.TryGetValue(b.T, out string to) ? to : "На работу: " + Low(Construction.DisplayName(b)), false, b); c.Add(Do.Dress, DRESS); return c;
+            if (home != null) c.Add(Do.Home, "Где живёт", false, home); if (asks) return c; foreach (var b in Wanted(town, f)) c.Add(Do.Employ, Job(b), false, b); c.Add(Do.Dress, DRESS); return c;
         }
 
+        public static bool Inside(Kids.Kid h) => h.St == "in" && h.Grow < .5;     // gone into the house for the rain or the night
+        public static string Job(Building b) => WORK.TryGetValue(b.T, out string to) ? to : "На работу: " + Low(Construction.DisplayName(b));
         // a child: what it plays at and where it lives
         public static ResidentCard Of(Kids.Kid h, string now, bool with)
         {
-            bool inside = h.St == "in" && h.Grow < .5;     // gone into the house for the rain or the night
+            bool inside = Inside(h);
             var c = new ResidentCard { Name = Doings.NameOf(h), Line = inside ? "Дома" : Upper(now), Home = h.B, Note = h.B != null ? "Живёт: " + Low(Construction.DisplayName(h.B)) + "." : "" };
             if (with || !inside) c.Add(Do.Follow, with ? "Не следить" : "Следить", !with); if (h.B != null) c.Add(Do.Home, "Где живёт", false, h.B); if (!inside) c.Add(Do.Dress, DRESS); return c;
         }

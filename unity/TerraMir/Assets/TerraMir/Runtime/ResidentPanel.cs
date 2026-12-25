@@ -46,6 +46,7 @@ namespace TerraMir
             above = by - gap; return hit;
         }
 
+        void Employ(int k, Building at) { if (!View.Folk.Employ(View.Folk.People[k], at, Construction.MaxW(at))) return; Toast(Folk.Name(k) + " теперь работает: " + Construction.DisplayName(at).ToLowerInvariant(), false); View.SaveNow(); }
         void Do(ResidentCard.Act a, Folk.Person f, int k, Kids.Kid h)
         {
             switch (a.What)
@@ -53,7 +54,7 @@ namespace TerraMir
                 case ResidentCard.Do.Follow: if (Rig.Follow != null) Rig.FollowOn(null); else if (f != null) Rig.FollowOn(f); else Rig.FollowOn(h, () => new Vector2((float)h.X, (float)h.Z)); break;
                 case ResidentCard.Do.Home: case ResidentCard.Do.Work: View.Picked = null; View.PickedKid = null; Rig.FollowOn(null); selB = a.At; Rig.FlyTo(a.At.I + 1, a.At.J + 1, Mathf.Min(Rig.dist, 22)); break;
                 case ResidentCard.Do.Wish: ShowWish(); break;
-                case ResidentCard.Do.Employ: if (View.Folk.Employ(f, a.At, Construction.MaxW(a.At))) { Toast(Folk.Name(k) + " теперь работает: " + Construction.DisplayName(a.At).ToLowerInvariant(), false); View.SaveNow(); } break;
+                case ResidentCard.Do.Employ: Employ(k, a.At); break;
                 case ResidentCard.Do.Dress: OpenWardrobe(k, h); break;
                 case ResidentCard.Do.Dismiss: if (View.Folk.Dismiss(f)) View.SaveNow(); break;
             }
