@@ -35,6 +35,18 @@ namespace TerraMir
             var source = GetComponent<AudioSource>(); source.playOnAwake = false; source.spatialBlend = 0; source.loop = true; source.clip = silence; source.Play();
         }
 
+        // step U846: the work and the things near the view (Core/Bustle)
+        Bustle bustle; FolkView people;
+        void Around()
+        {
+            if (bustle == null)
+            {
+                if (View.Land.ArtRevision < 455) return; people = FindFirstObjectByType<FolkView>();
+                bustle = new Bustle(View.Folk, View.Land, View.Lands, View.Sites) { Tone = Play, Rustle = Hiss, CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = () => View.Tables.CamDist, Men = () => people != null ? people.AtOldPlaces : null, Pits = () => View.FirePits?.K, Stream = () => View.Brook != null && View.Brook.Shown ? View.Brook.Pts : null };
+            }
+            if (on) bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+        }
+
         void OnDestroy() { if (Now == this) Now = null; }
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
@@ -124,6 +136,7 @@ namespace TerraMir
             if (synth == null) return;
             Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; synth.Music = musicOn ? .8f : 0;
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
+            Around();
         }
 
         // the audio thread asks for the next samples

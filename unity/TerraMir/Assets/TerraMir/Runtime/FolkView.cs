@@ -253,6 +253,7 @@ namespace TerraMir
         }
 
         // step U843: those who work at the old places, and who came to see them (Core/Restorers), with what they hold
+        public List<Restorers.Man> AtOldPlaces => restorers?.Men;      // step U846: for the sounds of their work
         Restorers restorers; HeadlandArt art; static readonly Grips.At SAW_R = new Grips.At(.035, .345, .15), SAW_L = new Grips.At(-.045, .345, .13), HEAP_R = new Grips.At(.085, .262, .135), HEAP_L = new Grips.At(-.085, .262, .135);
         void Restore(float dt, float t)
         {
