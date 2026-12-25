@@ -30,7 +30,7 @@ namespace TerraMir
         void OpenFinale()
         {
             if (View.Photo) SetPhoto(false);
-            journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = false;
+            journalOpen = tradeOpen = shipOpen = decorOpen = stocksOpen = settingsOpen = shopOpen = campaignOpen = howOpen = moveOpen = false;
             finaleOpen = true; finaleNaming = false; View.Folk.StartFest(22);
         }
 

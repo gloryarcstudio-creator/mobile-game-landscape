@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U839";
+        public const string Cycle = "U840";
 
         public LandView View;
         public CameraRig Rig;
@@ -66,7 +66,6 @@ namespace TerraMir
         readonly Queue<KeyValuePair<string, float>> findQ = new Queue<KeyValuePair<string, float>>();
         float findFree;
         float resetArm = -1;              // «Начать мир заново» asks again until this time
-        const string RESET = "Начать мир заново";
         readonly List<Rect> uiRects = new List<Rect>(), drawn = new List<Rect>();
         Rect rotL, rotR;
         GUIStyle btn, btnOn, box, label, labelBold, toastStyle, hintStyle, taskStyle, headStyle, titleStyle, titleBeside, trough, filled, whole, rim, rowDone, rowCur, sideStyle, toastBadStyle, countStyle, cardStyle, cardTime, cardName, cardWhy;
@@ -431,7 +430,7 @@ namespace TerraMir
             View.Sites.Campaign.Reached += s => { stageNew = s; stageAt = Time.unscaledTime + .9f; toastUntil = 0; };   // step U713: the sheet tells it
             View.Folk.Journal.Finished += () => finaleAt = Time.unscaledTime + .9f;   // step U646
             View.Wishes.Toast += (msg, secs) => Toast(msg, false, secs);      // step U644: the residents' wishes
-            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen;
+            View.Wishes.Busy = () => Works.Op != null || Placing || journalOpen || tradeOpen || shipOpen || decorOpen || stocksOpen || settingsOpen || campaignOpen || welcomeOpen || stageOpen || helloOpen || howOpen || moveOpen;
             if (View.Notebook != null)                                       // step U642: the notebook of sightings
             {
                 View.Notebook.Toast += (msg, secs) => { Scene(msg, secs); albumMsg = msg; };
@@ -1182,7 +1181,7 @@ namespace TerraMir
 
         bool OverUI(Vector2 screen)
         {
-            if(campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen) return true;
+            if(campaignOpen || welcomeOpen || stageOpen || helloOpen || remindOpen || howOpen || moveOpen) return true;
             var p = new Vector2(screen.x, Screen.height - screen.y);
             foreach (var r in uiRects) if (r.Contains(p)) return true;
             return false;
@@ -1349,57 +1348,25 @@ namespace TerraMir
                 Out(); DrawToast(u,left,right,top,Sheet.Right,sw);
                 Finish(); return;
             }
-            if (stocksOpen || settingsOpen)
+            if (settingsOpen)   // step U840: Runtime/SettingsPanel.cs
+            {
+                drawn.Add(new Rect(0,0,Screen.width,Screen.height)); In(Slot.Sheet, "menu", 0, RISE*u, 0); DrawSettings(u, left, right, top, bottom); Out(); DrawToast(u,left,right,top,Sheet.Right,440*u); Finish(); return;
+            }
+            if (howOpen || moveOpen) { In(Slot.Sheet, howOpen ? "how" : "move", 0, 0, RISE * u); if (howOpen) DrawHow(u, left, right, top, bottom); else DrawMove(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
+            if (stocksOpen)
             {
                 // Block map gestures behind the sheet, including its empty padding.
                 drawn.Add(new Rect(0,0,Screen.width,Screen.height));
-                float pw = Mathf.Min((stocksOpen ? 540 : 420)*u,right-left), ph = Mathf.Min((stocksOpen ? 640 : SoundView.Now != null ? 366 : 322)*u,bottom-top-58*u);
-                In(Slot.Sheet, stocksOpen ? "stocks" : "menu", 0, (stocksOpen ? -RISE : RISE) * u, 0); var panel = new Rect(stocksOpen ? left : right-pw,top+50*u,pw,ph); GUI.Box(panel,"",box);   // step U671: the menu opens under its own button
+                float pw = Mathf.Min(540*u,right-left), ph = Mathf.Min(640*u,bottom-top-58*u);
+                In(Slot.Sheet, "stocks", 0, -RISE * u, 0); var panel = new Rect(left,top+50*u,pw,ph); GUI.Box(panel,"",box);
                 float px=panel.x+18*u, py=panel.y+16*u, iw=pw-36*u;
-                if(stocksOpen)
-                {
-                    GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",titleStyle); py+=29*u;
-                    var clip = new Rect(px,py,iw,panel.yMax-52*u-py); var content = new Rect(0,0,iw-20*u,StocksHigh(u));   // step U707: Runtime/SuppliesPanel.cs
-                    Draw(clip, ref stockScroll, 0, content.height);
-                    stockScroll = GUI.BeginScrollView(clip,stockScroll,content); StocksSheet(content.width,u);
-                    GUI.EndScrollView();
-                }
-                else
-                {
-                    GUI.Label(new Rect(px,py,iw,28*u),"Синий пролив",titleStyle); py+=36*u;
-                    if(Key(new Rect(px,py,(iw-8*u)*.5f,38*u),"home","К поселению",false,true,true))
-                    { Rig.FlyTo(Guide.HallI+.5f,Guide.HallJ+.5f,28); settingsOpen=false; }
-                    if(Key(new Rect(px+(iw+8*u)*.5f,py,(iw-8*u)*.5f,38*u),"eye","Спрятать кнопки",false,true,true)) { SetPhoto(true); Finish(); return; }   // step U646
-                    py+=46*u;
-                    GUI.Label(new Rect(px,py,iw,22*u),Application.isMobilePlatform ? "Два пальца меняют масштаб." : "Два пальца или колесо мыши меняют масштаб.",label); py+=28*u;
-                    bool phone = Phone.Tells && View.Sites.Campaign.Active; float quality = phone ? (iw-8*u)/2 : iw;   // step U720
-                    if(Key(new Rect(px,py,quality,38*u),"screen","Графика · " + IslandQuality.Label,false,true,true)) IslandQuality.Toggle();
-                    if(phone && Key(new Rect(px+quality+8*u,py,quality,38*u),"bell",Remind == 1 ? "Напоминать · вкл" : "Напоминать · выкл",false,true,true)) RemindSwitch();
-                    py+=44*u;
-                    var sound = SoundView.Now;   // step U628
-                    if (sound != null)
-                    {
-                        float half = (iw-8*u)/2;
-                        if(Key(new Rect(px,py,half,38*u),"sound",sound.On ? "Звук · вкл" : "Звук · выкл",false,true,true)) { sound.On = !sound.On; sound.Sounds.Tap(); }
-                        if(Key(new Rect(px+half+8*u,py,half,38*u),"music",sound.On && sound.Music ? "Музыка · вкл" : "Музыка · выкл", false, sound.On, true)) sound.Music = !sound.Music;
-                        py+=44*u;
-                    }
-                    bool ready = Look != null && Look.Available;
-                    string lookLabel = ready ? (Look.IsEnhanced ? "Цвет и свет · вкл" : "Цвет и свет · выкл") : "Цвет и свет · недоступно";
-                    float halfL = View.Sites.Campaign.Active ? (iw-8*u)/2 : iw;   // step U711
-                    if(Key(new Rect(px,py,halfL,38*u),"sun",lookLabel, false, ready, true)) { Look.Toggle(); settingsOpen=false; }
-                    if(halfL < iw && Key(new Rect(px+halfL+8*u,py,halfL,38*u),"pin",BadgesOn ? "Значки · вкл" : "Значки · выкл",false,true,true)) BadgesOn = !BadgesOn;
-                    py+=44*u;
-                    bool armed = Time.unscaledTime < resetArm;
-                    if(Key(new Rect(px,py,iw,38*u),"again",armed?"Подтвердить удаление прогресса":RESET,false,true,true))
-                    {
-                        if(!armed) resetArm=Time.unscaledTime+3.5f;
-                        else { resetArm=-1; settingsOpen=false; SetEarth(false); SetBuild(false); View.NewWorld(); }
-                    }
-                }
-                if(settingsOpen) GUI.Label(new Rect(px,panel.yMax-46*u,iw-90*u,36*u),Pacing,label);
-                if(Button(new Rect(panel.xMax-100*u,panel.yMax-46*u,82*u,34*u),"Закрыть")) stocksOpen=settingsOpen=false;
-                Out(); DrawToast(u,left,right,top,panel.x > left ? Sheet.Right : Sheet.Left,pw);
+                GUI.Label(new Rect(px,py,iw,30*u),"Запасы поселения",titleStyle); py+=29*u;
+                var clip = new Rect(px,py,iw,panel.yMax-52*u-py); var content = new Rect(0,0,iw-20*u,StocksHigh(u));   // step U707: Runtime/SuppliesPanel.cs
+                Draw(clip, ref stockScroll, 0, content.height);
+                stockScroll = GUI.BeginScrollView(clip,stockScroll,content); StocksSheet(content.width,u);
+                GUI.EndScrollView();
+                if(Button(new Rect(panel.xMax-100*u,panel.yMax-46*u,82*u,34*u),"Закрыть")) stocksOpen=false;
+                Out(); DrawToast(u,left,right,top,Sheet.Left,pw);
                 Finish(); return;
             }
 

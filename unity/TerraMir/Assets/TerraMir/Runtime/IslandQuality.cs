@@ -11,6 +11,7 @@ namespace TerraMir
         public static bool Auto => Level==AUTO;
         public static event System.Action<bool> Changed;
         public static string Label => High ? "высокая" : Auto ? "авто" : "экономная";
+        public static void Choose(int k) { PlayerPrefs.SetInt(Key, k == 0 ? ECONOMY : k == 1 ? AUTO : HIGH); PlayerPrefs.Save(); Apply(); }      // step U840: 0 economical, 1 by itself, 2 high
         public static void Toggle() { PlayerPrefs.SetInt(Key,High?ECONOMY:Auto||!Application.isMobilePlatform?HIGH:AUTO); PlayerPrefs.Save(); Apply(); }
 
         // what the phone has been found to need; a new version of the game is measured anew

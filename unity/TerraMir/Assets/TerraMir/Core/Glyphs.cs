@@ -38,6 +38,11 @@ namespace TerraMir.Core
             ["pin"] = "poly red .4 6.4 11.6 17.6 11.6 12 21.8 | disc red 12 8.6 6 | disc white 12 8.6 2.5",
             ["bell"] = "disc rim 12 19.2 2.2 | poly gold 1.4 4.4 18 6.6 14.4 7.2 8.4 9.8 5 14.2 5 16.8 8.4 17.4 14.4 19.6 18 | line rim 1.6 5.4 17.6 18.6 17.6 | disc gold 12 3.8 1.5",
             ["screen"] = "poly dark 1.6 2.6 4.4 21.4 4.4 21.4 17.4 2.6 17.4 | poly glass .6 4.6 6.4 19.4 6.4 19.4 15.4 4.6 15.4 | poly green .3 4.8 15.4 9.6 9.6 13 13.4 15 11.6 19.2 15.4 | line dark 2 8.6 20.4 15.4 20.4",
+            // step U840: a switch and its two states, help, a letter, the game carried to another phone
+            ["on"] = "line teal 11 7 12 17 12 | disc white 17 12 4.3", ["off"] = "line sand 11 7 12 17 12 | disc white 7 12 4.3",
+            ["help"] = "disc teal 12 12 9.8 | ring white 2.3 12 9.3 3.2 180 415 | line white 2.3 13.7 12 12 13.2 12 14.2 | disc white 12 17.7 1.4",
+            ["letter"] = "poly cream 1 3 6 21 6 21 18.8 3 18.8 | line wood 1.5 3.8 7 12 13.6 20.2 7 | disc red 12 14 2.7",
+            ["carry"] = "poly dark 1.4 3.4 3.4 11.6 3.4 11.6 20.6 3.4 20.6 | poly glass .4 5 5.6 10 5.6 10 17.4 5 17.4 | line ink 2.4 12.6 12 17.6 12 | poly ink .3 22 12 16.6 7.8 16.6 16.2",
             // step U731: what things cost, and the tools of roads and decorations
             ["wood"] = "poly wood 1.4 7 7.4 18 7.4 18 16.6 7 16.6 | disc wood 18 12 5.2 | line bark 1.1 12.6 9.6 19 9.6 | line bark 1.1 13.6 13.8 18 13.8 | disc cream 7.2 12 5.2 | ring wood 1.1 7.2 12 2.7",
             ["planks"] = "poly plank .8 5.4 3.8 21 3.8 18.6 8 3 8 | poly plank .8 5.4 9.9 21 9.9 18.6 14.1 3 14.1 | poly plank .8 5.4 16 21 16 18.6 20.2 3 20.2 | line wood .9 8 6.4 13 6.4 | line wood .9 11 12.4 16 12.4 | line wood .9 7 18.4 12 18.4",
@@ -67,7 +72,7 @@ namespace TerraMir.Core
         };
         static readonly Dictionary<string, uint> PAINT = new Dictionary<string, uint>
         {
-            ["gold"] = 0xffc83c, ["rim"] = 0xb87814, ["pale"] = 0xf4ecd2, ["skin"] = 0xf2bf94, ["teal"] = 0x2f8f94, ["red"] = 0xd9523a, ["amber"] = 0xf59a1c, ["light"] = 0xffd27a, ["deep"] = 0xc96a0c, ["wood"] = 0x9a5f2c, ["glass"] = 0xbfe6f2, ["white"] = 0xffffff,
+            ["gold"] = 0xffc83c, ["sand"] = 0xc9bb9b, ["rim"] = 0xb87814, ["pale"] = 0xf4ecd2, ["skin"] = 0xf2bf94, ["teal"] = 0x2f8f94, ["red"] = 0xd9523a, ["amber"] = 0xf59a1c, ["light"] = 0xffd27a, ["deep"] = 0xc96a0c, ["wood"] = 0x9a5f2c, ["glass"] = 0xbfe6f2, ["white"] = 0xffffff,
             ["steel"] = 0xa9b9c2, ["soil"] = 0xb5763f, ["green"] = 0x67b83c, ["cream"] = 0xf6e3b4, ["blue"] = 0x2f7fa8, ["dark"] = 0x35484e, ["paper"] = 0xfffbf2, ["bark"] = 0x6e4220, ["plank"] = 0xdda862, ["rock"] = 0x929a9c, ["chalk"] = 0xccd2d2, ["pink"] = 0xf598b2, ["wine"] = 0xa22e22,
             ["flag0"] = 0x4a8f8a, ["flag1"] = 0xf19e39, ["flag2"] = 0x6f95c8, ["flag3"] = 0x3f9e61, ["flag4"] = 0xce4b50, ["flag5"] = 0x27aeb5, ["flag6"] = 0x7fb3d6, ["flag7"] = 0xae458c, ["flag8"] = 0xf08f7c,
         };

@@ -46,6 +46,16 @@ namespace TerraMir
             catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }
         }
 
+        // step U840: the game that was there before another one took its place, by a new start or by one that was sent; it can be taken back
+        static string BeforePath => FilePath + ".before";
+        public static string Before() { try { return File.Exists(BeforePath) ? File.ReadAllText(BeforePath) : null; } catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); return null; } }
+        public static string Current() { try { return File.Exists(FilePath) ? File.ReadAllText(FilePath) : null; } catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); return null; } }
+        public static void KeepBefore()
+        {
+            try { if (File.Exists(FilePath)) File.Copy(FilePath, BeforePath, true); }
+            catch (Exception e) { Debug.LogWarning("TerraMir: " + e.Message); }
+        }
+
         public static bool Write(string json)
         {
             string tmp = FilePath + ".tmp";

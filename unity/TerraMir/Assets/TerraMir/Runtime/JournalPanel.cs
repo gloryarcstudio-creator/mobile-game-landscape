@@ -46,8 +46,9 @@ namespace TerraMir
             GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (tick) GUI.color = Pale(.55f); var at = new Rect(r.x + 6 * u, r.y + (high - 46 * u) / 2, 46 * u, 46 * u); if (pic.StartsWith("@")) Glyph(new Rect(at.x + 4 * u, at.y + 4 * u, 38 * u, 38 * u), pic.Substring(1), false, tick ? .55f : 1); else { var tex = AnyPicture(pic); if (tex != null) GUI.DrawTexture(at, tex); }
             float ty = r.y + (part >= 0 ? 7 * u : (high - th - sh) / 2); GUI.Label(new Rect(x, ty, tw, th), text, rowText); if (sub != "") GUI.Label(new Rect(x, ty + th, tw, sh), sub, rowSub); GUI.color = was;
             if (part >= 0) Bar(new Rect(x, r.yMax - 14 * u, tw, 7 * u), part); if (tick) GUI.Label(new Rect(r.xMax - 46 * u, r.y, 40 * u, high), "✓", AimTick(u));
-            return act != "" && GUI.Button(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act, btn);
+            return act != "" && Act(new Rect(r.xMax - 108 * u, r.y + (least > 60 ? 7 * u : (high - 36 * u) / 2), 102 * u, 36 * u), act);
         }
+        bool Act(Rect r, string words) { int size = Lettering.Fit(btn, words, r.width); bool hit = GUI.Button(r, words, btn); btn.fontSize = size; return hit; }      // a long word is set a little smaller
 
         Texture AnyPicture(string key) { if (key.StartsWith("%")) { finds ??= new FindPictures(); return finds.Of(key[1] - '0', key[2] - '0'); } if (Construction.Kinds.ContainsKey(key)) return sites != null ? sites.Preview(key) : null; if (decorView == null) decorView = View.GetComponent<DecorView>() ?? UnityEngine.Object.FindFirstObjectByType<DecorView>(); return decorView != null ? decorView.Preview(key) : null; }
 

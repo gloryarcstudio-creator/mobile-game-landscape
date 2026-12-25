@@ -180,18 +180,19 @@ namespace TerraMir.Core
         }
 
         // why a save cannot be loaded into this world, "" when it can
-        public static string Refusal(SaveData s, LandShape land, Construction sites)
+        public static string Refusal(SaveData s, LandShape land, Construction sites, int start = -1)      // start: how many of the buildings stood at the start, where more have been built since (step U840)
         {
+            if (start < 0) start = sites.List.Count;
             if (s == null) return "no save";
             if (s.v != 2) return "version " + s.v;
             if (s.h == null || s.h.Length != land.N) return "the map has another size";
             if (s.r != null && s.r.Length != land.N) return "the rock has another size";
-            if (s.b == null || s.b.Length < sites.List.Count) return "the hall and the ruins are missing";
+            if (s.b == null || s.b.Length < start) return "the hall and the ruins are missing";
             for (int k = 0; k < s.b.Length; k++)
             {
                 var x = s.b[k];
                 if (x == null || string.IsNullOrEmpty(x.t) || !land.Inb(x.i, x.j)) return "building " + k + " is broken";
-                if (k < sites.List.Count && (x.t != sites.List[k].T || x.i != sites.List[k].I || x.j != sites.List[k].J)) return "building " + k + " is not " + sites.List[k].T;
+                if (k < start && (x.t != sites.List[k].T || x.i != sites.List[k].I || x.j != sites.List[k].J)) return "building " + k + " is not " + sites.List[k].T;
             }
             if (s.b.Length > 254) return "too many buildings";
             return "";

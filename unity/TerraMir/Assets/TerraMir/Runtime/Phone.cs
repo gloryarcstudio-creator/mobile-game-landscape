@@ -38,7 +38,24 @@ namespace TerraMir
         }
         // the phone's page of this game's messages, for one who has refused them
         public static void Settings() => AndroidNotificationCenter.OpenNotificationSettings();
+
+        // step U840: the phone's own list of where a text can be sent
+        public static bool Shares => true;
+        public static bool Share(string title, string text)
+        {
+            try
+            {
+                using (var intent = new UnityEngine.AndroidJavaObject("android.content.Intent", "android.intent.action.SEND")) using (var kinds = new UnityEngine.AndroidJavaClass("android.content.Intent")) using (var unity = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                {
+                    intent.Call<UnityEngine.AndroidJavaObject>("setType", "text/plain"); intent.Call<UnityEngine.AndroidJavaObject>("putExtra", "android.intent.extra.SUBJECT", title); intent.Call<UnityEngine.AndroidJavaObject>("putExtra", "android.intent.extra.TEXT", text);
+                    using (var choose = kinds.CallStatic<UnityEngine.AndroidJavaObject>("createChooser", intent, title)) using (var game = unity.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity")) game.Call("startActivity", choose);
+                }
+                return true;
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning("TerraMir: " + e.Message); return false; }      // then the text is copied instead
+        }
 #else
+        public static bool Shares; public static bool Share(string title, string text) => false;
         public static bool Tells;                              // the headless stand sets it to see the sheet and what would be planned
         public static List<Reminder> Planned = new List<Reminder>();
         public static void Plan(string title, List<Reminder> all) => Planned = all;

@@ -1454,7 +1454,7 @@ namespace TerraMir
             bool districtPreview = UnityEditor.SessionState.GetBool("TerraMir.District447", false);
             if (districtPreview || UnityEditor.SessionState.GetBool("TerraMir.ArtReview445",false)) { saveOff = true; artPreview = true; }
 #endif
-            var save = artPreview ? null : SaveStore.Read(out readable); bool spared = false;
+            starts = Sites.List.Count; var save = artPreview ? null : SaveStore.Read(out readable); bool spared = false;
             if (!readable || save != null && SaveGame.Refusal(save, Land, Sites).Length > 0)   // step U737: the game as it was at the last good start instead of a new world
             {
                 var spare = SaveStore.Spare(); if (spare != null && SaveGame.Refusal(spare, Land, Sites).Length == 0) { SaveStore.PutAside(); save = spare; readable = spared = true; Debug.LogWarning("TerraMir: the save could not be used, the one of the last start is taken"); }
@@ -1747,12 +1747,29 @@ namespace TerraMir
         public void NewWorld()
         {
             if (artPreview) { Debug.Log("U455: остановите осмотр перед созданием новой игры."); return; }
-            saveOff = true; Saved();
-            SaveStore.Delete();
-            PendingToast = "Мир создан заново";
-            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            SaveNow(); SaveStore.KeepBefore(); saveOff = true; SaveStore.Delete();
+            Again("Мир создан заново. Прежний можно вернуть: «Меню», «Перенести мир»");
+        }
+
+        void Again(string say)
+        {
+            PendingToast = say; var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (scene.buildIndex >= 0) UnityEngine.SceneManagement.SceneManager.LoadScene(scene.buildIndex);
             else UnityEngine.SceneManagement.SceneManager.LoadScene(scene.name);
+        }
+
+        // step U840: another game takes the place of this one, which is kept beside it (Runtime/MovePanel)
+        int starts;
+        public SaveData Fits(string json)      // the game in this text when it is one of this world, or null
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            try { var s = JsonUtility.FromJson<SaveData>(json); return SaveGame.Refusal(s, Land, Sites, starts).Length == 0 ? s : null; }
+            catch (System.Exception) { return null; }
+        }
+        public bool Take(string json, string say)
+        {
+            if (artPreview || Fits(json) == null) return false; SaveNow(); Saved(); SaveStore.KeepBefore(); if (!SaveStore.Write(json)) return false;
+            saveOff = true; Again(say); return true;
         }
 
         // Where a screen ray meets the ground, in prototype coordinates (grid x, z before the warp).
