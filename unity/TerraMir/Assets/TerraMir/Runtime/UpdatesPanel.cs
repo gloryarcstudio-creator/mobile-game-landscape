@@ -34,6 +34,7 @@ namespace TerraMir
                 case Updates.Go.Journal: OpenJournal(); break;
                 case Updates.Go.Book: OpenBook(); break;
                 case Updates.Go.Stroll: StrollNear(); break;
+                case Updates.Go.Beast: NextBeast(); break;
                 case Updates.Go.Finds: OpenJournal(); jFinds = true; break;
             }
         }

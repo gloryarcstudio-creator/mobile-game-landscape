@@ -85,5 +85,47 @@ namespace TerraMir.Tests
             land.Bld[own] = land.Bld[land.Idx(17, 15)] = land.Bld[land.Idx(17, 16)] = 0; double tx = X + 1.6; v.Add(tx, Z, .4, y - .6, y + 1); Assert.AreEqual(1.6 - .4 - .08, Open(1, 0, 0), .14, "a crown"); Assert.Greater(Open(-1, 0, 0), 3, "not on the other side"); Assert.AreEqual(4, Open(.6, .8, 0), "over the crown");
             v.Clear(); v.Add(X + .2, Z, .7, y - .1, y + 1.4); Assert.AreEqual(3, Open(-1, .02, 0, 3), "out from under the leaves they stand among");
         }
+
+        // step U877: beside an animal (Core/Company)
+        static Company Beside(double y, double size, double floor, double turn = 0, double pace = 0) { var c = new Company(); c.Set(3, y, 4, size, floor, turn, pace, 0); return c; }
+
+        [Test]
+        public void WhatIsDoneBesideAnAnimal()
+        {
+            double w = LandShape.WATER; var cow = Beside(2.4, .8, 2); Assert.AreEqual("Подойти", cow.Verb); Assert.AreEqual(2.6, cow.Dist, .01); Assert.AreEqual(Stroll.PITCH, cow.Pitch); Assert.Greater(cow.Y, 2.4); Assert.AreEqual(3, cow.X); Assert.AreEqual(4, cow.Z);
+            var gull = Beside(4, .4, 2, 0, 1.2); Assert.AreEqual("Полететь", gull.Verb); Assert.Less(gull.Lowest, 0, "from below against the sky"); gull.Set(3, 4, 4, .4, 2, 0, 0, .1); Assert.AreEqual("Полететь", gull.Verb, "it hovers"); gull.Set(3, 2.2, 4, .4, 2, 0, 0, .1); Assert.AreEqual("Подойти", gull.Verb, "it has come down");
+            Assert.AreEqual("Подойти", Beside(4, .4, 2).Verb, "a stork on its nest"); Assert.Less(Beside(4, .4, 2).Lowest, 0); var duck = Beside(w + .1, .5, w - .4, 0, .4); Assert.AreEqual("Поплыть", duck.Verb); Assert.IsFalse(duck.Under); Assert.Less(duck.Pitch, .3);
+            var fish = Beside(w - .3, .4, w - .8, 0, .4); Assert.AreEqual("Поплыть", fish.Verb); Assert.IsTrue(fish.Under); Assert.Greater(fish.Pitch, .5, "from above through the water"); Assert.Greater(fish.Y, w, "the camera looks at the water over it");
+            Assert.AreEqual("Полететь", Beside(9, 3.5, 2, 0, .5).Verb, "a balloon"); Assert.LessOrEqual(Beside(9, 3.5, 2).Dist, 9.4); Assert.Greater(Beside(9, 3.5, 2).Dist, 8); Assert.Less(Beside(2.05, .1, 2).Dist, 1.3, "a snail from near"); Assert.Greater(Beside(2.4, 0, 2).Dist, 2, "of unknown size");
+            // one that goes is followed from behind, one that stands is seen from before, on the side the player looked from
+            Assert.Less(Off(Beside(2.4, .8, 2, 1, .5).From(1), 1 + Math.PI), 1e-9); Assert.Less(Off(Beside(2.4, .8, 2, 1).From(1.4), 1.75), 1e-9); Assert.Less(Off(Beside(2.4, .8, 2, 1).From(.4), .25), 1e-9); Assert.AreEqual(.4, Beside(2.4, .8, 2, double.NaN).From(.4), "which way it faces is not known");
+        }
+
+        [Test]
+        public void ItKeepsUpWithABirdAndMaySeeItFromBelow()
+        {
+            x = z = rot = 0; s = new Stroll(); s.Fit(0, 1.6, .12, -.5, 12); s.Begin(0, 1, 0, 0); s.Pose(eye, at); Assert.AreEqual(1, s.Y, 1e-9, "it looks at the bird itself"); Assert.AreEqual(1.6, s.Dist, .01);
+            Go(3, 3); Assert.AreEqual(z, s.Z, .3, "three metres a second"); s.Turn(0, -9); Go(1.5, 3); Assert.AreEqual(-.5, s.Pitch, .03); Assert.Less(eye[1], .6, "from below"); s.Zoom(.01); Go(3, 3); Assert.AreEqual(.8, s.Dist, .05);
+            // it comes down: the camera is no longer under the ground. Then a resident again
+            s.Lowest = Stroll.LOWEST; Go(3, 0); Assert.GreaterOrEqual(s.Pitch, Stroll.LOWEST - .01); s.Fit(); s.Over(x, z, rot); Go(5); Assert.AreEqual(1 + Stroll.HEAD, s.Y, .02); Assert.AreEqual(Stroll.DIST, s.Dist, .05); Assert.AreEqual(Stroll.PITCH, s.Pitch, .02);
+            // it begins on the side it is told to
+            s = new Stroll(); s.Fit(0, 2, .2); s.Begin(0, 1, 0, 0, .75); Assert.AreEqual(.75, s.Yaw, 1e-9);
+        }
+
+        [Test]
+        public void TheEyeGoesRoundTheStoneAnAnimalLiesAt()
+        {
+            // a stone round 0, -.5: the animal lies just inside its bounds, and the way from there to the other side of it counts as free
+            double Stone(double px, double py, double pz, double ux, double uy, double uz, double far) { bool inside = px * px + (pz + .5) * (pz + .5) < .36; for (double t = 0; t <= far; t += .02) { double qx = px + ux * t, qz = pz + uz * t + .5; bool now = qx * qx + qz * qz < .36 && py + uy * t < 2; if (now && !(inside && t < .5)) return t; } return far; }
+            x = z = rot = 0; s = new Stroll { Open = Stone }; s.Fit(0, 1.5, .2); s.Begin(0, 1, 0, 0); Go(4, 0); s.Pose(eye, at); Assert.Greater(eye[2], -.4, "not from behind the stone");
+        }
+
+        [Test]
+        public void TheWayFromADuck()
+        {
+            var land = new SceneRig().land; for (int c = 0; c < land.N; c++) land.CurY[c] = land.TgtY[c]; var v = new ViewLine(land); v.Clear(); double gx = 17.5, gz = 14.5, X = gx + TerraMath.Wdx(gx, gz), Z = gz + TerraMath.Wdz(gx, gz), y = land.SampleY(gx, gz) + .1;
+            double Open(double up) { double l = Math.Sqrt(1 + up * up); return v.Open(X, y, Z, -1 / l, up / l, 0, 2, .2, c => 0); }
+            Assert.AreEqual(2, Open(.3), "a hen's back is lower than the camera may go, and the way begins there"); Assert.Less(Open(-.1), 1, "but not into the ground");
+        }
     }
 }

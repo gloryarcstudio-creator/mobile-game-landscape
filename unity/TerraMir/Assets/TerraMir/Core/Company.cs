@@ -1,0 +1,40 @@
+using System;
+
+namespace TerraMir.Core
+{
+    // Step U877: a walk beside an animal, or beside anything else that is known by its place alone (Core/SightTouch goes with it). What the player does there: goes up to it, flies or swims along;
+    // and how the camera of a walk (Core/Stroll) is set for it: a hen from two steps, an elephant from five; a bird may be seen from below, a fish from above through the water.
+    public sealed class Company
+    {
+        public enum Way { Go, Swim, Fly }
+        const double UP = .9, DOWN = .45, FLOWN = .25, GOES = .12;    // so high over the ground it flies, below that no longer; so fast it is one that flies and not one that sits on a roof; so fast it is on its way
+        const double LEAST = 1.25, MOST = 9, SMALL = .32, PERCH = .55;
+
+        bool high, flown; double sank;
+        public Way How { get; private set; }
+        public bool High => high;                                       // it is in the air just now
+        public bool Under { get; private set; }                         // it is under the water
+        public double Pace, Size, Turn = double.NaN, X, Y, Z, Above;          // how fast it goes; how large it is, 0: not known; which way it faces, NaN: not known; the point the camera looks at; how high over the ground or the water it is
+
+        // its middle at x, y, z; floor: the ground there, or the bottom of the water
+        public void Set(double x, double y, double z, double size, double floor, double turn, double pace, double dt)
+        {
+            Size = size > 0 ? size : 1; Pace = pace; if (!double.IsNaN(turn)) Turn = turn; bool wet = floor < LandShape.WATER - .02; double low = Math.Max(floor, LandShape.WATER), over = y - Math.Min(Size * .5, .8) - low;
+            high = over > (high ? DOWN : UP); if (high && pace > FLOWN) flown = true; else if (!high) flown = false;
+            sank = wet ? sank + ((y < low - .03 ? 1 : 0) - sank) * (dt > 0 ? 1 - Math.Exp(-2 * dt) : 1) : 0; Under = sank > .5; How = flown ? Way.Fly : wet && !high ? Way.Swim : Way.Go;
+            Above = y - low; X = x; Z = z; Y = Math.Max(y + Math.Min(.15 * Size, .3), low + .1);
+        }
+
+        public double Dist => Math.Max(LEAST, Math.Min(MOST, 2.5 * Size + .6));
+        public double Pitch => High ? .12 : Under ? .62 : Above > PERCH ? .08 : Size < SMALL ? .34 : Stroll.PITCH;      // small ones among the grass from a little higher, a nest under the eaves from below
+        public double Lowest => High ? -.5 : Under ? .3 : Above > PERCH ? -.3 : Stroll.LOWEST;
+
+        // on which side the camera begins, as Stroll.Yaw: behind one that is on its way; before the face of one that stands, on the side the player saw it from; yaw: where the camera is now
+        public double From(double yaw)
+        {
+            if (double.IsNaN(Turn)) return yaw; if (Pace > GOES) return Stroll.Wrap(Turn + Math.PI); double a = Stroll.Wrap(Turn + Stroll.ASIDE), b = Stroll.Wrap(Turn - Stroll.ASIDE); return Math.Abs(Stroll.Wrap(a - yaw)) < Math.Abs(Stroll.Wrap(b - yaw)) ? a : b;
+        }
+
+        public string Verb => How == Way.Fly ? "Полететь" : How == Way.Swim ? "Поплыть" : "Подойти";
+    }
+}

@@ -58,8 +58,8 @@ namespace TerraMir
         static void Ask(List<int> l, Mesh mesh, in Matrix4x4 m)
         {
             float size2 = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20; if (size2 < 1e-4f) return;
-            var b = mesh.bounds; double size = b.size.magnitude * Mathf.Sqrt(size2); if (size > Album.HUGE) { Touch.Thing(l, m.m03, m.m13, -m.m23, 0); return; }
-            var c = m.MultiplyPoint3x4(b.center); Touch.Thing(l, c.x, c.y, -c.z, size);
+            var b = mesh.bounds; double size = b.size.magnitude * Mathf.Sqrt(size2), turn = System.Math.Atan2(-m.m02, m.m22); if (size > Album.HUGE) { Touch.Thing(l, m.m03, m.m13, -m.m23, 0, turn); return; }      // step U877: every animal's model looks along −z
+            var c = m.MultiplyPoint3x4(b.center); Touch.Thing(l, c.x, c.y, -c.z, size, turn);
         }
 
         static bool Look(List<int> l, Mesh mesh, in Matrix4x4 m)

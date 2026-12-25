@@ -62,11 +62,12 @@ namespace TerraMir.Core
         // high: how high over the ground a cell is taken up, 0 where it is free. The building or the decoration the way begins in does not count
         public double Open(double x, double y, double z, double ux, double uy, double uz, double far, double side, Func<int, double> high)
         {
-            int first = Cell(x, z, out _, out _), own = first >= 0 ? land.Bld[first] : 0; const double step = .12;
+            int first = Cell(x, z, out double fx, out double fz), own = first >= 0 ? land.Bld[first] : 0; const double step = .12;
+            double low = Math.Max(.02, (y - Math.Max(LandShape.WATER, first >= 0 ? land.SampleY(fx, fz) : LandShape.WATER)) * .9);      // step U877: from a hen or a duck the way begins lower than side over the ground, and rises to it
             for (double s = step; s <= far; s += step)
             {
                 double px = x + ux * s, py = y + uy * s, pz = z + uz * s; int c = Cell(px, pz, out double gx, out double gz); double floor = LandShape.WATER; if (c >= 0) floor = Math.Max(floor, land.SampleY(gx, gz));
-                if (py < floor + side) return s - step; if (py > top + 3) return far; if (c < 0) continue;
+                if (py < floor + Math.Min(side, low + .12 * s)) return s - step; if (py > top + 3) return far; if (c < 0) continue;
                 if (c != first && (land.Bld[c] == 0 || land.Bld[c] != own)) { double h = high(c); if (h > 0 && py < land.CurY[c] + h + side * .5) return s - step; }
                 for (int j = (int)Math.Floor(pz - side); j <= (int)Math.Floor(pz + side); j++) for (int i = (int)Math.Floor(px - side); i <= (int)Math.Floor(px + side); i++)
                 {

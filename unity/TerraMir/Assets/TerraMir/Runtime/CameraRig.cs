@@ -49,14 +49,18 @@ namespace TerraMir
         // step U875 (Core/Stroll): a walk beside a resident, low behind them. walkAt: where their feet are, in the world's coordinates, and which way they face; blend: from the view there was to the new one, both ways
         public Stroll Walk { get; private set; } System.Action<double[]> walkAt; readonly double[] feet = new double[4], eye = new double[3], look = new double[3]; Vector3 blendAt; Quaternion blendTurn; float blend = 1, blendAngle; bool strolls; Vector2 stroll;
         public float WalkK { get; private set; }                            // how far the view is that of a walk, 0 to 1 (EveningView: the haze)
-        const float WALK_ANGLE = 46, WALK_FAR = 95, BLEND = 1.3f;
-        void Blend() { blend = 0; blendAt = transform.position; blendTurn = transform.rotation; blendAngle = cam.fieldOfView; }
-        public void WalkWith(System.Action<double[]> at, System.Func<double, double, double, double, double, double, double, double> open)
+        const float WALK_ANGLE = 46, WALK_FAR = 95, BLEND = 1.3f, LEAPS = 9; float blendFor = BLEND, arch; bool onward;      // onward: from one companion to another, not from the usual view
+        void Blend() { blend = 0; blendFor = BLEND; arch = 0; onward = false; blendAt = transform.position; blendTurn = transform.rotation; blendAngle = cam.fieldOfView; }
+        // with: null for a resident, or what the walk is with (step U877); who is far away is reached in an arch over the land
+        public void WalkWith(System.Action<double[]> at, System.Func<double, double, double, double, double, double, double, double> open, Company with = null)
         {
-            Blend(); Moves++; Stay(); Follow = null; walkAt = at; at(feet); strolls = false; two = grab = false;
-            if (Walk == null) { Walk = new Stroll { Open = open }; Walk.Begin(feet[0], feet[1], feet[2], feet[3]); } else { blend = 1; Walk.Over(feet[0], feet[2], feet[3]); }
+            walkAt = at; at(feet); double from = with == null ? double.NaN : with.From(Walk == null ? yaw : Walk.Yaw), far = Walk == null ? 0 : System.Math.Sqrt((feet[0] - Walk.X) * (feet[0] - Walk.X) + (feet[2] - Walk.Z) * (feet[2] - Walk.Z)); bool first = Walk == null, over = !first && far < LEAPS;
+            Moves++; Stay(); Follow = null; strolls = false; two = grab = false; if (first) Walk = new Stroll { Open = open }; if (with != null) Walk.Fit(0, with.Dist, with.Pitch, with.Lowest, 12); else if (first || walkWith != null) Walk.Fit(); walkWith = with;
+            if (over) { blend = 1; Walk.Over(feet[0], feet[2], feet[3], from); return; }
+            Blend(); if (!first) { onward = true; arch = Mathf.Min(16, (float)far * .3f); blendFor = Mathf.Min(2.6f, BLEND + (float)far * .03f); } Walk.Begin(feet[0], feet[1], feet[2], feet[3], from);
         }
-        public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; yaw = (float)w.Yaw; pitch = .72f; dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
+        Company walkWith;
+        public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; pitch = .72f; dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
         void Strolls()
         {
             float perPoint = 1.9f / Mathf.Max(1, Screen.height);
@@ -77,7 +81,7 @@ namespace TerraMir
                     if (strolls && mp != stroll) { var d = mp - stroll; stroll = mp; Walk.Turn(-d.x * perPoint, -d.y * perPoint * .7f); } if (Input.mouseScrollDelta.y != 0) Walk.Zoom(Mathf.Exp(-Input.mouseScrollDelta.y * .12f));
                 }
             }
-            float dt = Mathf.Min(Time.deltaTime, .12f); if (Spin != 0) Walk.Turn(Spin * dt * 1.6f, 0); walkAt(feet); Walk.Update(dt, feet[0], feet[1], feet[2], feet[3]); tx = (float)Walk.X; tz = (float)Walk.Z;
+            float dt = Mathf.Min(Time.deltaTime, .12f); if (Spin != 0) Walk.Turn(Spin * dt * 1.6f, 0); walkAt(feet); if (walkWith != null) Walk.Lowest = walkWith.Lowest; Walk.Update(dt, feet[0], feet[1], feet[2], feet[3]); tx = (float)Walk.X; tz = (float)Walk.Z;
         }
 
         public LandView View;
@@ -124,7 +128,7 @@ namespace TerraMir
             cam.fieldOfView = Screen.width < Screen.height ? 44 : 32; IslandQuality.Reach(dist, pitch, cam.fieldOfView * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height));
             if (blend < 1) Mix(); else if (cam.nearClipPlane < .5f) { cam.nearClipPlane = .5f; cam.farClipPlane = 300; } Draws.Beside = 0;
         }
-        void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e); transform.rotation = Quaternion.Slerp(blendTurn, transform.rotation, e); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
+        void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e) + Vector3.up * (arch * 4 * e * (1 - e)); transform.rotation = Quaternion.Slerp(blendTurn, transform.rotation, e); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
 
         // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2, in prototype coordinates
         public bool GroundAt(Vector2 screen, out Vector2 g)
@@ -165,7 +169,7 @@ namespace TerraMir
 
         void LateUpdate()
         {
-            if (blend < 1) blend = Mathf.Min(1, blend + Mathf.Min(Time.deltaTime, .05f) / BLEND); WalkK = Walk != null ? blend : 1 - blend; if (blend >= 1 && Walk == null) WalkK = 0;
+            if (blend < 1) blend = Mathf.Min(1, blend + Mathf.Min(Time.deltaTime, .05f) / blendFor); WalkK = Walk != null ? onward ? 1 : blend : 1 - blend; if (blend >= 1 && Walk == null) WalkK = 0;
             if (View != null) View.Quiet = Walk != null; if (Walk != null) { Strolls(); Apply(); return; }
             float heldX = tx, heldZ = tz; bool held = grab;
             if (Input.touchCount >= 2)

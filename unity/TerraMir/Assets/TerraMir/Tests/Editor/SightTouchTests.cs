@@ -75,5 +75,18 @@ namespace TerraMir.Tests
             var said = new List<string>(); var t = Touch(out var b, said); var rig = new SceneRig(); b.Folk = rig.folk; b.PlayT = () => 60; b.Opens = () => true; b.Toast += (m, s) => said.Add(m); b.Update(.1); said.Clear();
             b.Mark(1, false); b.Update(20); Assert.AreEqual(1, b.Count); Assert.AreEqual(60, b.When[1]); Assert.IsEmpty(said, "its card says so"); b.Mark(3); b.Update(20); Assert.AreEqual(1, said.Count);
         }
+
+        // step U877: on a walk the camera asks for the next one, how fast it goes and which way it faces
+        [Test]
+        public void TheNextOneAndHowItGoes()
+        {
+            var said = new List<string>(); var t = Touch(out var b, said); var deer = b.Of("deer"); var birds = b.Of("swallow"); b.AimX = b.AimZ = 10;
+            void Look(double x, double turn) { t.Begin(); if (t.Cares(deer)) { t.Thing(deer, x, 1, 12, .8, turn); t.Thing(deer, 40, 1, 40, .8, 2); } if (t.Cares(birds)) t.Thing(birds, 10, 3, 18, .5, 1); t.End(.1); }
+            t.Another(k => true); Assert.IsEmpty(said); Look(10, .5); Assert.AreEqual("deer", said[0], "the nearest to where the camera looks"); Assert.AreEqual(10, t.X); Assert.AreEqual(.5, t.Turn); Assert.AreEqual(0, t.Pace);
+            for (int n = 1; n <= 20; n++) Look(10 + n * .1, .5 + n * .01); Assert.AreEqual(12, t.X, 1e-9, "the same one, not the one far away"); Assert.AreEqual(.7, t.Turn, 1e-9); Assert.AreEqual(1, t.Pace, .01, "a metre a second"); Assert.AreEqual(1, said.Count, "asked once");
+            t.Another(k => true); Look(12, 0); Assert.AreEqual("swallow", said[1], "another entry than the one there is"); t.Another(k => false); Look(12, 0); Assert.AreEqual("нет", said[2]); Assert.AreEqual("swallow", b.List[t.K].k, "and that one stays");
+            t.Another(k => true); b.Reach = (x, y, z) => x > 30; Look(12, 0); Assert.AreEqual("deer", said[3], "only on open land"); Assert.AreEqual(40, t.X); b.Reach = (x, y, z) => true; b.AimX = 100; t.Another(k => b.List[k].k == "swallow"); Look(12, 0); Assert.AreEqual("нет", said[4], "nor from the other end of the valley");
+            t.Press(100, 180); t.Tap(false); Look(12, 0); Assert.AreEqual("swallow", said[5], "a touch is a touch again");
+        }
     }
 }
