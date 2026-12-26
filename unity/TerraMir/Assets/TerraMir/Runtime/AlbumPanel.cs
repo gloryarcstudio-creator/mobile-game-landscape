@@ -12,21 +12,33 @@ namespace TerraMir
         const int ACROSS = 5;
         int albumBig = -1; string albumKey; float[] albumH; readonly List<int> albumSeen = new List<int>(), albumNot = new List<int>(); GUIStyle albumName, albumMark; Vector2 groupScroll;
 
+        // step U911: what time it is for the notebook, and how long till an entry can be met
+        double SummerIn(double s) => View.Weather.SummerPhase((View.Folk.Journal != null ? View.Folk.Journal.PlayT : 0) + s);
+        static double EveIn(double s) => Evening.At(Time.time + s);
+        string SkyNow() => View.Weather.K < .3 ? "ясно" : View.Weather.Cur == "rain" ? "дождь" : View.Weather.Cur == "storm" ? "гроза" : View.Weather.Cur == "fog" ? "туман" : "ясно";
+        GUIStyle albumSoon, albumWaits; string momentNow = "", momentNext = ""; float momentAt = -9; readonly Dictionary<int, double> waits = new Dictionary<int, double>();
+        double WaitOf(Notebook book, int k) { if (!waits.TryGetValue(k, out double w)) waits[k] = w = Moments.Wait(book.List[k].k, SummerIn, EveIn); return w; }
+        void Moment()
+        {
+            if (Time.unscaledTime - momentAt < 2 && momentAt <= Time.unscaledTime) return; momentAt = Time.unscaledTime; waits.Clear(); momentNow = Moments.Now(SummerIn(0), EveIn(0), SkyNow()); momentNext = Moments.Next(SummerIn, EveIn);
+        }
+
         void DrawAlbum(float u, float left, float right, float top, float bottom)
         {
             var book = View.Notebook; bool stay = true; int g = bookGroup; float wide = 650 * u, step = 56 * u;
             if (albumName == null || albumName.fontSize != Mathf.RoundToInt(12 * u)) { albumName = new GUIStyle(label) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Clip }; albumMark = new GUIStyle(label) { fontSize = Mathf.RoundToInt(26 * u), alignment = TextAnchor.MiddleCenter }; }
-            JournalStyles(u); book.Offer(false);
+            JournalStyles(u); book.Offer(false); Moment(); if (albumSoon == null || albumSoon.fontSize != Mathf.RoundToInt(12.5f * u)) { albumWaits = new GUIStyle(rowText) { fontSize = Mathf.RoundToInt(12.5f * u) }; albumWaits.normal.textColor = new Color(.13f, .25f, .26f, .62f); albumSoon = new GUIStyle(albumWaits); albumSoon.normal.textColor = new Color(.06f, .46f, .48f); }
             string title = g < 0 ? "Блокнот наблюдений: " + book.Count + " из " + book.List.Length : book.Groups[g] + ": " + book.SeenIn(g) + " из " + book.SizeOf(g);
-            float high = g < 0 ? (book.Offers.Count > 0 ? 30 * u + book.Offers.Count * step : 0) + (StatueRow(book, out _, out _) ? step : 0) + book.Groups.Length * step + 60 * u : 480 * u;
+            float high = g < 0 ? 54 * u + (book.Offers.Count > 0 ? 30 * u + book.Offers.Count * step : 0) + (StatueRow(book, out _, out _) ? step : 0) + book.Groups.Length * step + 60 * u : 480 * u;
             if (!(SheetOf(title, wide, high, left, right, top, bottom, u, ref stay) is Rect view)) { CloseAlbum(); return; }
             if (albumBig >= 0) { BigPhoto(book, view, u); return; }
             if (g >= 0) { Section(book, g, view, u); return; }
 
             float w = Inner(view, high, u), y = 0; Draw(view, ref bookScroll, 0, high); bookScroll = GUI.BeginScrollView(view, bookScroll, new Rect(0, 0, w, high));
+            Glyph(new Rect(3 * u, 6 * u, 30 * u, 30 * u), EveIn(0) >= Moments.DUSK ? "moon" : "sun"); GUI.Label(new Rect(44 * u, 0, w - 44 * u, 24 * u), momentNow, rowText); GUI.Label(new Rect(44 * u, 22 * u, w - 44 * u, 24 * u), momentNext, rowSub); y = 54 * u;
             if (book.Offers.Count > 0)
             {
-                GUI.Label(new Rect(0, 0, w, 26 * u), Notebook.GOING, rowText); y = 30 * u;
+                GUI.Label(new Rect(0, y, w, 26 * u), Notebook.GOING, rowText); y += 30 * u;
                 foreach (int k in book.Offers) { bool hit = SheetRow(new Rect(0, y, w, 50 * u), null, k < 0 ? Notebook.OVER : book.List[k].n, "", -1, k < 0 ? "" : "Показать", true, false, u); if (k >= 0) Sign(book.List[k].g, y, 50 * u, false, u); y += step; if (!hit) continue; GUI.EndScrollView(); CloseAlbum(); journalOpen = false; GoSee(book, k); return; }
             }
             if (StatueRow(book, out int st, out bool waits))      // step U865: the statue that waits in the store, or the one that comes next
@@ -88,8 +100,9 @@ namespace TerraMir
         {
             string key = g + "/" + book.Count + "/" + w; if (albumKey == key) return; float x = 60 * u;
             albumKey = key; albumSeen.Clear(); albumNot.Clear(); for (int k = 0; k < book.List.Length; k++) if (book.List[k].g == g) (book.When[k] >= 0 ? albumSeen : albumNot).Add(k);
+            albumNot.Sort((a, b) => { bool p = WaitOf(book, a) == 0, q = WaitOf(book, b) == 0; return p != q ? q.CompareTo(p) : a.CompareTo(b); });      // step U911: first what can be met now
             albumSeen.Sort((a, b) => book.When[a] != book.When[b] ? book.When[b].CompareTo(book.When[a]) : a.CompareTo(b)); albumH = new float[albumNot.Count];
-            for (int n = 0; n < albumH.Length; n++) { var s = book.List[albumNot[n]]; albumH[n] = Mathf.Max(50 * u, rowText.CalcHeight(new GUIContent(s.n), w - x - 14 * u) + rowSub.CalcHeight(new GUIContent(s.h), w - x - 14 * u) + 12 * u); }
+            for (int n = 0; n < albumH.Length; n++) { var s = book.List[albumNot[n]]; albumH[n] = Mathf.Max(50 * u, rowText.CalcHeight(new GUIContent(s.n), w - x - 14 * u) + rowSub.CalcHeight(new GUIContent(s.h), w - x - 14 * u) + 12 * u + (WaitOf(book, albumNot[n]) >= 0 ? 19 * u : 0)); }
         }
 
         void Section(Notebook book, int g, Rect view, float u)
@@ -110,7 +123,7 @@ namespace TerraMir
                 float h = albumH[n]; if (y + h >= from && y <= to)
                 {
                     var s = book.List[albumNot[n]]; float th = rowText.CalcHeight(new GUIContent(s.n), w - x - 14 * u); GUI.Box(new Rect(0, y, w, h), GUIContent.none, hintStyle); Sign(s.g, y, h, false, u);
-                    GUI.Label(new Rect(x, y + 5 * u, w - x - 14 * u, th), s.n, rowText); GUI.Label(new Rect(x, y + 6 * u + th, w - x - 14 * u, h - th - 8 * u), s.h, rowSub);
+                    GUI.Label(new Rect(x, y + 5 * u, w - x - 14 * u, th), s.n, rowText); double soon = WaitOf(book, albumNot[n]); GUI.Label(new Rect(x, y + 6 * u + th, w - x - 14 * u, h - th - 8 * u - (soon >= 0 ? 19 * u : 0)), s.h, rowSub); if (soon >= 0) GUI.Label(new Rect(x, y + h - 24 * u, w - x - 14 * u, 22 * u), Moments.Chip(soon), soon == 0 ? albumSoon : albumWaits);
                 }
                 y += h + 6 * u;
             }

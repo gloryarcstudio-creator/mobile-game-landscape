@@ -463,6 +463,10 @@ static class Play
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
             // #strolls:SECONDS,K,T (step U909): the same walks as strolls=SECONDS, up to the time T of the K-th
+            if (word.StartsWith("#book:"))   // #book:GROUP[,Y]: the notebook at one of its sections, scrolled so many pixels down (step U911)
+            {
+                var q = word.Substring(6).Split(',').Select(Num).ToArray(); var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); typeof(EarthTool).GetMethod("OpenBook", ALL).Invoke(tool, null); typeof(EarthTool).GetField("bookGroup", ALL).SetValue(tool, (int)q[0]); Step(dt); typeof(EarthTool).GetField("groupScroll", ALL).SetValue(tool, new Vector2(0, q.Length > 1 ? (float)q[1] : 0)); return;
+            }
             if (word.StartsWith("#strolls:")) { var says = word.Substring(9).Split(','); Strolls(UnityEngine.Object.FindFirstObjectByType<LandView>(), UnityEngine.Object.FindFirstObjectByType<CameraRig>(), (float)Num(says[0]), int.Parse(says[1]), Num(says[2])); return; }
             if (word.StartsWith("#go:")) { var valley = UnityEngine.Object.FindFirstObjectByType<LandView>(); var by = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); bool got = false; valley.Touch.Answer = hit => got = hit; valley.Touch.Another(k => valley.Notebook.List[k].k == word.Substring(4)); Step(dt); Step(dt); if (!got) Console.WriteLine("no " + word); typeof(EarthTool).GetMethod("BeginStrollSight", ALL).Invoke(by, null); Step(dt); return; }      // #go:KEY (step U877): beside the nearest of an entry of the notebook
             if (word == "#ready")      // while a building is placed or moved: the outline goes to the nearest place that the residents could make ready, with trees and with uneven ground (step U898)
