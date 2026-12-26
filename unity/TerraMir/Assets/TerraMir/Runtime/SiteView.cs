@@ -354,10 +354,7 @@ namespace TerraMir
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (haven && b.T == "pier" && b.Done && b.Pop < 0 && dock != null) continue;          // step U784: the whole pier is made for its place (Core/Haven)
                 if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) continue;
-                var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
-                bool onStilts = Construction.Stilt(b);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
-                if (onStilts) at.y = Mathf.Max(at.y, (float)LandShape.WATER);
-                var way = onStilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot);
+                var at = Stand(b, out var way);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
                 if (!b.Done && Raise(b, mesh, Matrix4x4.TRS(at, way, Vector3.one))) continue;      // step U914
                 Vector3 scale;
                 if (!b.Done) scale = new Vector3(1, (float)(.1 + .9 * System.Math.Min(1, b.Prog)), 1);

@@ -65,6 +65,7 @@ namespace TerraMir.Core
             public int JobC = -1;        // f.job.c: the cell worked on
             public Building JobB;        // f.job.b: the building site for "build"
             public double Shift;         // seconds it has built there (step U701)
+            public int Builds;           // moved on its site by Core/Builders (step U915); 2: and knocks just now
             public double Wt;            // work time left
             public string CarryR;        // f.carry.r: wood, stone or food; null when empty-handed
             public int CarryN;
@@ -826,12 +827,13 @@ namespace TerraMir.Core
         // it all that time: with three or four sites the whole village hammered, the next site was not begun and a worker lent to a site did not come
         // back. So they come for a while, go about their own affairs, and somebody comes again later; a site that is not begun goes first.
         public bool Shifts;                            // off: as on the page
+        public Func<Person, bool> Aloft;               // stands on the scaffold and comes down first (step U915, Core/Builders); null: nobody does
         const double START = 6, SHIFT = 45, QUIET = 90, LAST = 60;
         static bool Going(Building b) => b.BuildSince > 0;
         bool ShiftOver(Person f, Building b, double dt)
         {
             f.Shift += dt; if (!Going(b) || f.Role == null && Sites.LeftSeconds(b) < LAST) return false;     // the last minute is built to the end
-            if (f.Shift <= START) return false; if (f.Role != null || f.Shift > SHIFT) return true;
+            if (f.Shift <= START || Aloft != null && Aloft(f)) return false; if (f.Role != null || f.Shift > SHIFT) return true;
             foreach (var x in Sites.List) if (!x.Done && !x.Ruin && !x.LocalCrew && x.Nb == 0 && !Going(x) && Sites.Ring(x.T, x.I, x.J, c => land.Bld[c] == 0 && Reaches(CellOf(f), c))) return true;
             return false;
         }

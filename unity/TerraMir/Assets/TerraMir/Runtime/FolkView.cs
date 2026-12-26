@@ -231,11 +231,12 @@ namespace TerraMir
         Texture Face(string key0) => (faces ??= new Pictures(key => { int comma = key.IndexOf('/'), more = key.IndexOf('/', comma + 1); if (faceMat == null) faceMat = Pictures.Paint(null, false); return (Figures.Bust(int.Parse(key.Substring(1, comma - 1)), key[0] == 'c', int.Parse(more < 0 ? key.Substring(comma + 1) : key.Substring(comma + 1, more - comma - 1))), faceMat); }, 24, 6, stands: false) { Boxed = true }).Get(key0);
 
         // step U690: with arms, legs, hair and faces. Which scene has a resident is looked up for one of them in a frame
-        Figures figures; readonly List<string> scenes = new List<string>(); readonly List<ResidentScene> inScene = new List<ResidentScene>(); int asked; Elbows elbows; System.Func<int, bool> still, idle; readonly Manners manners = new Manners();
+        Figures figures; readonly List<string> scenes = new List<string>(); readonly List<ResidentScene> inScene = new List<ResidentScene>(); int asked; Elbows elbows; Builders builders; SiteView sites; System.Func<int, bool> still, idle; readonly Manners manners = new Manners();
         void Aside(int n)
         {
             while (scenes.Count < n) { scenes.Add(null); inScene.Add(null); } asked = (asked + 1) % n; var its = View.Doings?.SceneOf?.Invoke(Folk.People[asked]); scenes[asked] = its?.GetType().Name; inScene[asked] = its as ResidentScene;
             elbows ??= new Elbows(View.Land); still ??= k => { var f = Folk.People[k]; return scenes[k] != null || f.Rest || f.State == "work" || f.SitY != 0; };
+            if (builders == null && (sites != null || (sites = View.GetComponent<SiteView>()) != null)) { builders = new Builders(View.Land, sites.Plan); Folk.Aloft = builders.Aloft; } builders?.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People);      // step U915
             elbows.Update(Mathf.Min(Time.deltaTime, .1f), Folk.People, still);
             var cam = Camera.main; var way = cam != null ? cam.transform.forward : Vector3.forward; idle ??= k => Folk.People[k].State == "idle" && !still(k) && !Folk.People[k].Cheer && !Folk.People[k].Hw && !Folk.People[k].Wd;
             manners.Update(Mathf.Min(Time.deltaTime, .1f), Time.time, Folk.People, idle, View.Picked, Mathf.Atan2(-way.x, way.z));
@@ -248,10 +249,16 @@ namespace TerraMir
             {
                 var f = Folk.People[k]; Figure.Of(f, scenes[k], Folk.FestT > 0, Folk.HwT > 0, t, out var stance, out var hands, out double beat);
                 if (stance == Figure.Stance.Stand && hands == Figure.Hands.Down && f.State == "idle") hands = manners.Waves(f) ? Figure.Hands.Wave : manners.Speaks(k) ? Figure.Hands.Talk : hands;
-                figures[k].Update(dt, f.X, f.Z, f.SitY, beat, stance, hands); Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k]));
+                var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }
+                figures[k].Update(dt, f.X + (hand != null ? f.DX : 0), f.Z + (hand != null ? f.DZ : 0), f.SitY, beat, stance, hands);
+                Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
+                figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k])); if (hand != null && hand.Tool != "") Hold(hand.Tool, mats[k]);
             }
             Restore(dt, t); figures.Draw();
         }
+
+        // step U915: the tool of whoever builds, in the hand of the one drawn last
+        void Hold(string tool, Matrix4x4 at) { if (art == null && (art = View.GetComponent<HeadlandArt>()) == null || art.Surface == null) return; var m = art.Tool(tool); if (m != null) Draws.One(m, tool == "hammer" ? figures.Palm : at * Matrix4x4.Translate(LandView.ToWorld(0, .275, .15)), art.Surface, 0); }
 
         // step U843: those who work at the old places, and who came to see them (Core/Restorers), with what they hold
         public List<Restorers.Man> AtOldPlaces => restorers?.Men;      // step U846: for the sounds of their work

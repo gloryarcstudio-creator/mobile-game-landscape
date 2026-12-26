@@ -29,6 +29,18 @@ namespace TerraMir
             Draws.One(u.Bare, Matrix4x4.identity, earth, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
+        // step U915: the same for those who build there (Core/Builders)
+        public bool Plan(Building b, out Builders.Place p)
+        {
+            p = default; if (!clads || b.Done || b.Ruin || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) return false; var w = WorkOf(mesh, b.T).Site; if (w == null) return false; var at = Stand(b, out var way);
+            var m = Matrix4x4.TRS(at, way * Quaternion.AngleAxis(-(float)w.Turned * Mathf.Rad2Deg, Vector3.up), Vector3.one); var x = m.MultiplyVector(Vector3.right); p = new Builders.Place { Of = w, Now = w.At(b.Prog, Larger(b)), X = at.x, Y = at.y, Z = -at.z, Cos = x.x, Sin = -x.z }; return true;
+        }
+        // where a building stands and how it is turned; a house on stilts stands on the water at least
+        Vector3 Stand(Building b, out Quaternion way)
+        {
+            var land = View.Land; var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]); bool stilts = Construction.Stilt(b); if (stilts) at.y = Mathf.Max(at.y, (float)LandShape.WATER); way = stilts ? Quaternion.Euler(0, -(float)((double.IsNaN(b.Rot) ? 0 : b.Rot) * Mathf.Rad2Deg), 0) : Turn(b.T, b.I, b.J, b.Rot); return at;
+        }
+
         // false: it is drawn as on the page
         bool Raise(Building b, Mesh mesh, Matrix4x4 at)
         {

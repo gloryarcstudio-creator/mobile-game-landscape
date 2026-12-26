@@ -154,9 +154,11 @@ static class Play
             var had = new HashSet<Building>(); foreach (var part in laid.Split(','))
             {
                 var q = part.Split(':'); double p = Num(q[q.Length - 1]); var b = view.Sites.List.Skip(1).Where(x => x.Done && !x.Ruin && !had.Contains(x) && (q.Length == 1 || x.T == q[0] || Construction.Kinds.TryGetValue(x.T, out var kd) && x.T + x.Style == q[0])).OrderBy(x => Math.Pow(x.I + 1 - rig.tx, 2) + Math.Pow(x.J + 1 - Math.Abs(rig.tz), 2)).FirstOrDefault(); if (b == null) { Console.WriteLine("no building for " + part); continue; }
-                had.Add(b); b.Done = false; b.BuildSince = 0; b.Prog = p; b.Nb = 0; Console.WriteLine($"site {b.T}{b.Style} at {b.I},{b.J}: {p}");
+                had.Add(b); b.Done = false; b.BuildSince = 0; b.Prog = p; b.Nb = 0; Console.WriteLine($"site {b.T}{b.Style} at {b.I},{b.J}: {p}"); if (Opt(a, "crew", "") == "") continue;      // crew=SECONDS (step U915): somebody works at each of them, for so long
+                var who = view.Folk.People.FirstOrDefault(x => x.Role == null && !x.Rest && !x.Seek && x.JobKind == null && x.State != "work"); int stand = -1; view.Sites.Ring(b.T, b.I, b.J, c => { if (view.Land.Bld[c] != 0 || view.Land.Obj[c] != 0 || view.Land.Heights[c] != view.Land.Heights[view.Land.Idx(b.I, b.J)]) return false; stand = c; return true; });
+                if (who == null || stand < 0) { Console.WriteLine($"nobody for it ({who != null}, {stand})"); continue; } who.X = stand % view.Land.W + .5; who.Z = stand / view.Land.W + .5; who.Path = null; who.State = "work"; who.JobKind = "build"; who.JobB = b; who.Shift = 0; b.Nb = 1; Console.WriteLine("builder at " + stand % view.Land.W + "," + stand / view.Land.W);
             }
-            view.Sites.Version++; for (int k = 0; k < 30; k++) Step(.1f);
+            view.Sites.Version++; for (double left = Num(Opt(a, "crew", "3")); left > 0; left -= .1) { Step(.1f); if (Opt(a, "crew", "") != "" && (int)(left / 2) != (int)((left - .1) / 2)) foreach (var f in view.Folk.People) if (f.Builds != 0) Console.WriteLine($"  {left:0}: {view.Folk.People.IndexOf(f)} at {f.X + f.DX:0.00},{f.Z + f.DZ:0.00} up {f.DY + f.Y - view.Land.StandY(f.X, f.Z):0.00} {(f.Builds == 2 ? "knocks" : "")}"); }
         }
         if (Opt(a, "sunk", "") != "") Sunk.Watch(view, (float)Num(Opt(a, "sunk", "300")), d => Step(d));
         if (Opt(a, "beasts", "") != "") Beasts(view, rig, (float)Num(Opt(a, "beasts", "4")), (int)Num(Opt(a, "many", "40")), Opt(a, "shot", "") != "", Opt(a, "only", ""));      // beasts=SECONDS [many=N] (step U877): the same beside up to N animals, the nearest first; with shot=… the picture is beside the last one; only=KEY,KEY: these, waited for up to two minutes

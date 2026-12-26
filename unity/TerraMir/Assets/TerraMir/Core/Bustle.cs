@@ -41,7 +41,7 @@ namespace TerraMir.Core
             {
                 foreach (var f in folk.People)
                 {
-                    if (f.State != "work") continue; string what = Of(f.JobKind ?? ""); if (what == "" || Math.Sin(t * .42 + f.Ph * 1.7) < 0) continue; double b = t * 9 + f.Ph;
+                    if (f.State != "work" || f.Builds == 1) continue; string what = Of(f.JobKind ?? ""); if (what == "" || Math.Sin(t * .42 + f.Ph * 1.7) < 0) continue; double b = t * 9 + f.Ph;
                     if (!Falls(b, b - dt * 9, what == "saw" ? 3 : 2)) continue; double near = Near(f.X, f.Z); if (near > .04) now.Add((near, what));
                 }
                 var men = Men(); if (men != null) foreach (var m in men)

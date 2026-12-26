@@ -54,7 +54,7 @@ namespace TerraMir.Core
         public bool Walled { get; private set; } public double Floor { get; private set; }      // four walls square to each other; the floor inside them
         public double Wx0 { get; private set; } public double Wx1 { get; private set; } public double Wz0 { get; private set; } public double Wz1 { get; private set; } public double Eaves { get; private set; }
         public int Floors { get; private set; } double bx0, bx1, bz0, bz1;      // of the scaffold, and what it goes round
-        const double CELL = .05, STOREY = .58, UNDER = .08; float[] top; int nx, nz;
+        public const double STOREY = .58; const double CELL = .05, UNDER = .08; float[] top; int nx, nz;
 
         // soup: nine numbers a triangle. The page turned some of its houses a little to one side: what is worked out here is as if the walls ran along x and z, and Make turns it back
         public Worksite(float[] soup, string type = null)
@@ -183,7 +183,10 @@ namespace TerraMir.Core
             var g = new Gear(); if (s.Pegs) Pegs(g); if (!s.Old && !s.Whole) { if (s.Posts > 0) Timber(g, s.Posts / (double)PARTS, s.Roof / (double)PARTS); if (s.Heap > 0) Heap(g, s); }
             if (s.Decks > 0) Scaffold(g, s.Decks, (x, z) => ground == null ? 0 : Math.Max(-1.8, ground(x * cos - z * sin, z * cos + x * sin))); if (sin != 0) for (int k = 0; k < g.Pos.Count; k++) { var p = g.Pos[k]; g.Pos[k] = new V3(p.X * cos - p.Z * sin, p.Y, p.Z * cos + p.X * sin); } return g;
         }
-        public static int Inside => WITHIN; public double Turned => Math.Atan2(sin, cos);
+        public static int Inside => WITHIN;
+        // where the boards lie, inside the walls or on the bare plot (Heap)
+        public void Pile(out double x, out double z) { x = Walled ? (Wx0 + Wx1) / 2 : (X0 + X1) / 2; z = (Walled ? (Wz0 + Wz1) / 2 : (Z0 + Z1) / 2) - (Walled ? Wz1 - Wz0 : Z1 - Z0) * .16; }
+        public double Turned => Math.Atan2(sin, cos);
 
         static void Quad(Gear g, V3 a, V3 b, V3 c, V3 d, int col) { g.Pos.Add(a); g.Pos.Add(b); g.Pos.Add(c); g.Pos.Add(a); g.Pos.Add(c); g.Pos.Add(d); g.Col.Add(col); g.Col.Add(col); }
         // a beam from a to b, so wide to the side and so high
@@ -256,15 +259,28 @@ namespace TerraMir.Core
             for (int k = 0; k < N; k++) { Quad(g, P(k, r * .86, 0), P(k + 1, r * .86, 0), P(k + 1, r, high), P(k, r, high), wood); Quad(g, P(k, r, high), P(k + 1, r, high), P(k + 1, r * .84, high), P(k, r * .84, high), GREY[2]); g.Pos.Add(new V3(x, y + high - .02, z)); g.Pos.Add(P(k, r * .86, high - .02)); g.Pos.Add(P(k + 1, r * .86, high - .02)); g.Col.Add(fill); }
         }
 
+        // the scaffold as those who climb it know it (Core/Builders): from the walls to its middle line; its inner edges; the hill stands where the side 0 (back), 1 (left) or 2 (right) would be; the ladders are on
+        // the right, 1, or on the left, -1, where the hill is on the right; how far to the front the ladder of a floor stands
+        public const double AWAY = .06, WIDE = .15, LEAN = .16; public double Left => bx0 - AWAY; public double Right => bx1 + AWAY; public double Back => bz0 - AWAY; public double Front => bz1 + AWAY;
+        public bool Hill(int side, Func<double, double, double> ground)
+        {
+            double sum = 0; for (int k = 0; k < 5; k++) { double t = k / 4.0; sum += side == 0 ? ground(Left + (Right - Left) * t, Back - WIDE) : ground(side == 1 ? Left - WIDE : Right + WIDE, Back + (Front - Back) * t); } return sum / 5 > STOREY * .6;
+        }
+        public bool Ladders(Func<double, double, double> ground, out int turn)
+        {
+            double z = (Back + Front) / 2, right = Hill(2, ground) ? 9 : Math.Abs(ground(Right + WIDE + .05, z)), left = Hill(1, ground) ? 9 : Math.Abs(ground(Left - WIDE - .05, z)); turn = right > .2 && left < .2 || right == 9 ? -1 : 1; return Math.Min(right, left) < 9;
+        }
+        public double Rung(int floor) => Back + (Front - Back) * (floor % 2 == 0 ? .68 : .32);
+
         void Scaffold(Gear g, int decks, Func<double, double, double> ground)
         {
-            const double AWAY = .06, WIDE = .15, POLE = .032; double a = bx0 - AWAY, b = bx1 + AWAY, c = bz0 - AWAY, d = bz1 + AWAY, high = decks * STOREY + .30; int col = 300;
+            const double POLE = .032; double a = Left, b = Right, c = Back, d = Front, high = decks * STOREY + .30; int col = 300;
             // at the back, on the left and on the right (the front with its door stays open): an inner and an outer row of poles, boards between them
             for (int side = 0; side < 3; side++)
             {
                 bool x = side == 0; double o = side == 0 ? c : side == 1 ? a : b, way = side == 2 ? 1 : -1, from = x ? a - WIDE : c, to = x ? b + WIDE : d; int bays = Math.Max(1, (int)Math.Round((to - from) / .8));
                 V3 P(double s, double y, double off) => x ? new V3(s, y, o + way * off) : new V3(o + way * off, y, s);
-                double hill = 0; for (int k = 0; k <= bays; k++) { var q = P(from + (to - from) * k / bays, 0, WIDE); hill += ground(q.X, q.Z) / (bays + 1); } if (hill > STOREY * .6) continue;      // the hill stands there: they work from its edge
+                if (Hill(side, ground)) continue;      // they work from its edge
                 for (int k = 0; k <= bays; k++) { if (!x && k == 0) continue; double s = from + (to - from) * k / bays; foreach (double off in new[] { 0, WIDE }) Beam(g, P(s, Math.Min(0, ground(P(s, 0, off).X, P(s, 0, off).Z)) - .03, off), P(s, high + (Dice(col) - .5) * .08, off), POLE, POLE, Of(GREY, col++)); }
                 for (int f = 1; f <= decks; f++)
                 {
@@ -274,11 +290,10 @@ namespace TerraMir.Core
                 }
                 for (int f = 0; f < decks; f++) { int k = (f + side) % bays; double s0 = from + (to - from) * k / bays, s1 = from + (to - from) * (k + 1) / bays; Beam(g, P(s0, f * STOREY + .05, WIDE + .02), P(s1, (f + 1) * STOREY - .06, WIDE + .02), .022, .026, Of(GREY, col++)); }
             }
-            // ladders on the right, one over the other, or on the left where the hill is on the right
-            double at = b + WIDE + .05, turn = 1; if (Math.Abs(ground(at, (c + d) / 2)) > .2 && Math.Abs(ground(a - WIDE - .05, (c + d) / 2)) < .2) { at = a - WIDE - .05; turn = -1; } else if (ground(at, (c + d) / 2) > STOREY * .6) return;
+            if (!Ladders(ground, out int turn)) return; double at = turn > 0 ? b + WIDE + .05 : a - WIDE - .05;      // one over the other
             for (int f = 0; f < decks; f++)
             {
-                double x = at, z = c + (d - c) * (f % 2 == 0 ? .68 : .32), y0 = f * STOREY, y1 = y0 + STOREY + .16, lean = f == 0 ? .16 * turn : 0; if (f > 0) x -= .12 * turn; else y0 = Math.Min(0, ground(x + lean, z));
+                double x = at, z = Rung(f), y0 = f * STOREY, y1 = y0 + STOREY + .16, lean = f == 0 ? LEAN * turn : 0; if (f > 0) x -= .12 * turn; else y0 = Math.Min(0, ground(x + lean, z));
                 foreach (int e in new[] { -1, 1 }) Beam(g, new V3(x + lean, y0, z + e * .075), new V3(x, y1, z + e * .075), .024, .026, FRESH[1]); for (int k = 1; k < 7; k++) { double t = k / 7.0; Beam(g, new V3(x + lean * (1 - t), y0 + (y1 - y0) * t, z - .085), new V3(x + lean * (1 - t), y0 + (y1 - y0) * t, z + .085), .018, .018, FRESH[0]); }
             }
         }

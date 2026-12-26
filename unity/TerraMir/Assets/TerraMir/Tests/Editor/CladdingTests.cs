@@ -51,6 +51,17 @@ namespace TerraMir.Tests
             Assert.AreEqual(1.2 / size, p[2] - p[0], 1e-9, "not mirrored"); Assert.AreEqual(p[1], p[3], 1e-9, "level"); Assert.AreEqual(.7 / size, p[5] - p[3], 1e-9, "upright"); Assert.Greater(p.Concat(q).Min(), 0);
         }
 
+        // step U915: a post, a brace or a board is one piece of timber: its grain runs along it, however it stands, and both its triangles lie on one plank of the tile
+        [TestCase(.075, .8, 0, 0, true)] [TestCase(.12, .5, 1.1, 0, true)] [TestCase(.0645, 1.5, .4, 1.2, true)] [TestCase(.05, .4, .3, .7, true)] [TestCase(.3, .8, 0, 0, false)] [TestCase(.15, .25, 0, 0, false)]
+        public void APostIsOnePieceOfTimber(double wide, double high, double turn, double lean, bool post)
+        {
+            double r = 0xa0 / 255.0, g = 0x7a / 255.0, b = 0x55 / 255.0, size = Cladding.STUFF[Cladding.BOARDS].Size; double[] p = new double[6], q = new double[6];
+            double[] At(double x, double y) { double z = -y * Math.Sin(lean); return new[] { 2 + x * Math.Cos(turn) + z * Math.Sin(turn), 1 + y * Math.Cos(lean), 3 - x * Math.Sin(turn) + z * Math.Cos(turn) }; }
+            double[] A = At(0, 0), B = At(wide, 0), C = At(wide, high), D = At(0, high); Assert.AreEqual(Cladding.BOARDS, Cladding.Face(A.Concat(B).Concat(C).ToArray(), r, g, b, p)); Assert.AreEqual(Cladding.BOARDS, Cladding.Face(A.Concat(C).Concat(D).ToArray(), r, g, b, q));
+            Assert.AreEqual(p[0], q[0], 1e-9); Assert.AreEqual(p[1], q[1], 1e-9); Assert.AreEqual(p[4], q[2], 1e-9); Assert.AreEqual(p[5], q[3], 1e-9); Assert.Greater(p.Concat(q).Min(), 0);
+            Assert.AreEqual((post ? high : wide) / size, Math.Abs(p[4] - p[0]), 1e-9); Assert.AreEqual((post ? wide : high) / size, Math.Abs(p[5] - p[1]), 1e-9); if (post) Assert.Less(Cladding.PLANKS.Min(x => Math.Abs((p[1] + p[5]) / 2 % 1 - x)), 1e-9, "in the middle of a plank");
+        }
+
         // every building the player can build: most of what is seen of it is faced
         [Test]
         public void TheBuildingsAreFaced()
