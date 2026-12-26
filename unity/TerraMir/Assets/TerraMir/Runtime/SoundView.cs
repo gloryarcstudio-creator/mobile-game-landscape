@@ -12,7 +12,7 @@ namespace TerraMir
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
-        volatile Synth synth; volatile Ensemble band, bells; volatile Ambience wild; volatile bool on; float tuneAt = -99, tuneK, heardAt; AudioSource source;
+        volatile Synth synth; volatile Ensemble band, bells; volatile Ambience wild; volatile Throats throats; volatile bool on; float tuneAt = -99, tuneK, heardAt; AudioSource source; int called; readonly System.Collections.Generic.HashSet<string> callers = new System.Collections.Generic.HashSet<string>();
         int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -47,16 +47,23 @@ namespace TerraMir
             };
             var signs = new Ensemble(synth.Rate, 927) { Level = 1.7f }; Sounds.Ring = p => { p.At += signs.Now; if (on) signs.Send(p); }; bells = signs; band = made;      // step U927: what the game says to the finger, on the same instruments but not with the switch of the music
             // step U926: and the valley has its own voice
-            Sounds.Nature = new Ambience(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); Sounds.Side = (x, z) => { var c = Camera.main; return c == null ? 0 : Vector3.Dot(c.transform.right, (LandView.ToWorld(x, 0, z) - LandView.ToWorld(0, 0, 0)).normalized); }; wild = Sounds.Nature;
+            Sounds.Nature = new Ambience(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); Sounds.Side = (x, z) => { var c = Camera.main; return c == null ? 0 : Vector3.Dot(c.transform.right, (LandView.ToWorld(x, 0, z) - LandView.ToWorld(0, 0, 0)).normalized); }; wild = Sounds.Nature; throats = new Throats(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff));
         }
         // for the rehearsal, where nobody listens: what the audio thread has played by now, and what ten seconds of the liveliest song with all the valley's voices cost here
         public string Heard()
         {
             int rate = AudioSettings.outputSampleRate; var e = new Ensemble(rate > 0 ? rate : 48000, 1); var w = new Ambience(e.Rate, 1) { Surf = 1, Leaves = 1, Wind = 1, Rain = 1, Crickets = 1, Birds = 1 };
             foreach (var p in Minstrel.Arrange(Songbook.ALL[6], new System.Random(1)).Notes) if (p.At >= 20 && p.At < 30) { var q = p; q.At -= 20; e.Send(q); }
-            var part = new float[2048]; float top = 0; bool whole = true; var watch = System.Diagnostics.Stopwatch.StartNew(); while (e.Now < 10) { System.Array.Clear(part, 0, part.Length); e.Render(part, 2); w.Render(part, 2); foreach (float x in part) { if (float.IsNaN(x)) whole = false; else if (x > top) top = x; else if (-x > top) top = -x; } }
-            string told = "sound: " + rate + " samples a second, " + (band != null ? band.Now.ToString("0") : "no") + " s of music played, song " + (Sounds?.Songs?.Song?.Name ?? "none") + "; ten seconds took " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms, the loudest " + top.ToString("0.00");
+            var cow = new Throats(e.Rate, 1); foreach (string call in Throats.Names) cow.Say(call, 1, .5); var part = new float[2048]; float top = 0; bool whole = true; var watch = System.Diagnostics.Stopwatch.StartNew(); while (e.Now < 10) { System.Array.Clear(part, 0, part.Length); e.Render(part, 2); w.Render(part, 2); cow.Render(part, 2); foreach (float x in part) { if (float.IsNaN(x)) whole = false; else if (x > top) top = x; else if (-x > top) top = -x; } }
+            string told = "sound: " + rate + " samples a second, " + (band != null ? band.Now.ToString("0") : "no") + " s of music played, song " + (Sounds?.Songs?.Song?.Name ?? "none") + "; ten seconds took " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms, the loudest " + top.ToString("0.00") + "; " + called + " calls of animals: " + string.Join(", ", callers);
             if (!whole || top < .05f || top >= 1) Debug.LogError(told); return told;
+        }
+
+        // Step U928: the tones of a scene in which an animal calls; with the campaign's look its voice is that of Core/Throats, softer from high above
+        System.Action<double, double, double, string, double, double> Animal(object scene)
+        {
+            string name = scene?.GetType().Name; if (name == null || !Cries.Has(name)) return Play; var cries = new Cries(name); System.Action<string, double, double, double> say = (voice, high, loud, after) => { var w = throats; if (w != null && on) { w.Say(voice, high, loud * Mathf.Clamp((70 - (float)View.Tables.CamDist) / 40, .3f, 1), 0, after); called++; callers.Add(name + " " + voice); } };
+            return (f, dur, vol, type, to, delay) => { if (throats == null || !cries.Takes(f, vol, type, delay, Time.time, say)) Play(f, dur, vol, type, to, delay); };
         }
 
         // Step U927: a resident who plays near the view does so on an instrument of their own, the louder the nearer one looks, and the players fall silent for as long. From afar it is the other way round.
@@ -81,8 +88,8 @@ namespace TerraMir
         void OnDestroy() { if (Now == this) Now = null; }
 
         // step U874 (Core/Calls): the voice of what has been touched
-        public void Call(string key) => Calls.Say(key, Play, Hiss);
-        public void Voice(string voice, double high = 1) => Calls.Voice(voice, high, Play, Hiss);
+        public void Call(string key) { if (Calls.Of(key, out string voice, out double high)) Voice(voice, high); }
+        public void Voice(string voice, double high = 1) { var w = throats; if (w == null || !Throats.Has(voice)) Calls.Voice(voice, high, Play, Hiss); else if (on) w.Say(voice, high, .9); }
         public void Greet(int who, bool child) => Calls.Greet(who, child, Play);
 
         void Play(double f, double dur, double vol, string type, double to, double delay) { if (on) synth?.Tone(f, dur, vol, type, to, delay); }
@@ -98,9 +105,9 @@ namespace TerraMir
 
         void Voices(LandView v)
         {
-            System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
-            foreach (var s in v.Scenes) { s.Tone = s is BrassBand ? Tune(Instrument.Reed, 34) : s is OrganGrinder ? Tune(Instrument.Reed, 38, Instrument.Reed) : s is ShepherdHorn ? Tune(Instrument.Flute, 45) : s is Kupala ? Tune(Instrument.Flute, 50) : s is Wedding ? Tune(Instrument.Celesta, 22) : Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
-            if (v.HillWolf != null) v.HillWolf.Howl = vol => { if (on) synth?.Howl(vol); };
+            System.Action<double, double, double, string, double, double> t = Play; System.Func<object, System.Action<double, double, double, string, double>> five = s => { var six = Animal(s); return (f, dur, vol, type, to) => six(f, dur, vol, type, to, 0); };
+            foreach (var s in v.Scenes) { s.Tone = s is BrassBand ? Tune(Instrument.Reed, 34) : s is OrganGrinder ? Tune(Instrument.Reed, 38, Instrument.Reed) : s is ShepherdHorn ? Tune(Instrument.Flute, 45) : s is Kupala ? Tune(Instrument.Flute, 50) : s is Wedding ? Tune(Instrument.Celesta, 22) : Animal(s); s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
+            if (v.HillWolf != null) v.HillWolf.Howl = vol => { var w = throats; if (!on) return; if (w != null) w.Say("Howl", .85, Cries.Loud(vol) * .8); else synth?.Howl(vol); };
             if (v.Thunderstorm != null) v.Thunderstorm.Thunder = vol => { if (on) synth?.Rumble(vol); };
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
             {
@@ -121,48 +128,48 @@ namespace TerraMir
             })
             {
                 if (a == null) continue;
-                a.Tone = a is Stage ? Tune(Instrument.Guitar, 42) : a is FirePits || a is NHall ? Tune(Instrument.Reed, 36, Instrument.Reed) : t;
+                a.Tone = a is Stage ? Tune(Instrument.Guitar, 42) : a is FirePits || a is NHall ? Tune(Instrument.Reed, 36, Instrument.Reed) : Animal(a);
                 if (a is IHeard h) { h.Far = (x, z) => TerraMath.JsHypot(x - v.Tables.CamX, z - v.Tables.CamZ); h.Zoom = () => v.Tables.CamDist; }
                 if (a is IRustling r) r.Rustle = Hiss;
             }
             if (v.Anteaters != null) v.Anteaters.Tone = t; if (v.ApiaryBees != null) v.ApiaryBees.Tone = t; if (v.Armadillos != null) v.Armadillos.Tone = t;
             if (v.Baobab != null) v.Baobab.Tone = t; if (v.Barracudas != null) v.Barracudas.Tone = t; if (v.BeeEaters != null) v.BeeEaters.Tone = t;
-            if (v.Beekeeper != null) v.Beekeeper.Tone = t; if (v.BlackHeron != null) v.BlackHeron.Tone = t; if (v.Brood != null) v.Brood.Tone = t;
-            if (v.BurrowingOwls != null) v.BurrowingOwls.Tone = t; if (v.Calf != null) v.Calf.Tone = t; if (v.Capuchins != null) v.Capuchins.Tone = t;
+            if (v.Beekeeper != null) v.Beekeeper.Tone = t; if (v.BlackHeron != null) v.BlackHeron.Tone = t; if (v.Brood != null) v.Brood.Tone = Animal(v.Brood);
+            if (v.BurrowingOwls != null) v.BurrowingOwls.Tone = t; if (v.Calf != null) v.Calf.Tone = Animal(v.Calf); if (v.Capuchins != null) v.Capuchins.Tone = t;
             if (v.Chimpanzees != null) v.Chimpanzees.Tone = t; if (v.Cicada != null) v.Cicada.Tone = t; if (v.Coatis != null) v.Coatis.Tone = t;
             if (v.CoconutCrab != null) v.CoconutCrab.Tone = t; if (v.DikDiks != null) v.DikDiks.Tone = t; if (v.Dipper != null) v.Dipper.Tone = t;
-            if (v.Drongo != null) v.Drongo.Tone = t; if (v.Dugong != null) v.Dugong.Tone = t; if (v.EagleOwl != null) v.EagleOwl.Tone = t;
-            if (v.Eiders != null) v.Eiders.Tone = t; if (v.Elephants != null) v.Elephants.Tone = t; if (v.FiddlerCrabs != null) v.FiddlerCrabs.Tone = t;
-            if (v.FishEagle != null) v.FishEagle.Tone = t; if (v.FlyingFoxes != null) v.FlyingFoxes.Tone = t;
+            if (v.Drongo != null) v.Drongo.Tone = t; if (v.Dugong != null) v.Dugong.Tone = t; if (v.EagleOwl != null) v.EagleOwl.Tone = Animal(v.EagleOwl);
+            if (v.Eiders != null) v.Eiders.Tone = Animal(v.Eiders); if (v.Elephants != null) v.Elephants.Tone = Animal(v.Elephants); if (v.FiddlerCrabs != null) v.FiddlerCrabs.Tone = t;
+            if (v.FishEagle != null) v.FishEagle.Tone = Animal(v.FishEagle); if (v.FlyingFoxes != null) v.FlyingFoxes.Tone = t;
             if (v.FrigateRobber != null) v.FrigateRobber.Tone = t; if (v.Frigatebirds != null) v.Frigatebirds.Tone = t;
             if (v.Galago != null) v.Galago.Tone = t; if (v.Gazelles != null) v.Gazelles.Tone = t; if (v.Geyser != null) v.Geyser.Tone = t;
             if (v.GiantClam != null) v.GiantClam.Tone = t; if (v.GobyShrimp != null) v.GobyShrimp.Tone = t; if (v.GreySeals != null) v.GreySeals.Tone = t;
             if (v.Guineafowl != null) v.Guineafowl.Tone = t; if (v.Harpy != null) v.Harpy.Tone = t; if (v.HillLightning != null) v.HillLightning.Tone = t;
-            if (v.Hippo != null) v.Hippo.Tone = t; if (v.Hornbill != null) v.Hornbill.Tone = t; if (v.Howlers != null) v.Howlers.Tone = t;
+            if (v.Hippo != null) v.Hippo.Tone = Animal(v.Hippo); if (v.Hornbill != null) v.Hornbill.Tone = t; if (v.Howlers != null) v.Howlers.Tone = Animal(v.Howlers);
             if (v.Hummingbirds != null) v.Hummingbirds.Tone = t; if (v.HumpheadWrasse != null) v.HumpheadWrasse.Tone = t;
-            if (v.Hyenas != null) v.Hyenas.Tone = t; if (v.Hyraxes != null) v.Hyraxes.Tone = t; if (v.Ibises != null) v.Ibises.Tone = t;
-            if (v.Iguanas != null) v.Iguanas.Tone = t; if (v.Impalas != null) v.Impalas.Tone = t; if (v.Jacanas != null) v.Jacanas.Tone = t;
-            if (v.Jaguar != null) v.Jaguar.Tone = t; if (v.Klipspringers != null) v.Klipspringers.Tone = t; if (v.Kudu != null) v.Kudu.Tone = t;
-            if (v.Lambs != null) v.Lambs.Tone = t; if (v.Leopard != null) v.Leopard.Tone = t; if (v.Lioness != null) v.Lioness.Tone = t;
+            if (v.Hyenas != null) v.Hyenas.Tone = Animal(v.Hyenas); if (v.Hyraxes != null) v.Hyraxes.Tone = t; if (v.Ibises != null) v.Ibises.Tone = Animal(v.Ibises);
+            if (v.Iguanas != null) v.Iguanas.Tone = t; if (v.Impalas != null) v.Impalas.Tone = Animal(v.Impalas); if (v.Jacanas != null) v.Jacanas.Tone = t;
+            if (v.Jaguar != null) v.Jaguar.Tone = t; if (v.Klipspringers != null) v.Klipspringers.Tone = t; if (v.Kudu != null) v.Kudu.Tone = Animal(v.Kudu);
+            if (v.Lambs != null) v.Lambs.Tone = Animal(v.Lambs); if (v.Leopard != null) v.Leopard.Tone = Animal(v.Leopard); if (v.Lioness != null) v.Lioness.Tone = Animal(v.Lioness);
             if (v.Lorikeets != null) v.Lorikeets.Tone = t; if (v.Lovebirds != null) v.Lovebirds.Tone = t; if (v.Macaws != null) v.Macaws.Tone = t;
             if (v.MantisShrimp != null) v.MantisShrimp.Tone = t; if (v.Meerkats != null) v.Meerkats.Tone = t; if (v.Mongooses != null) v.Mongooses.Tone = t;
             if (v.MorayEel != null) v.MorayEel.Tone = t; if (v.Mouflons != null) v.Mouflons.Tone = t; if (v.NicobarPigeons != null) v.NicobarPigeons.Tone = t;
             if (v.NileMonitor != null) v.NileMonitor.Tone = t; if (v.Orcas != null) v.Orcas.Tone = t; if (v.Oxpeckers != null) v.Oxpeckers.Tone = t;
-            if (v.Pangolin != null) v.Pangolin.Tone = t; if (v.Parrotfish != null) v.Parrotfish.Tone = t; if (v.Penguins != null) v.Penguins.Tone = t;
-            if (v.Peregrines != null) v.Peregrines.Tone = t; if (v.PiedKingfisher != null) v.PiedKingfisher.Tone = t; if (v.Pikas != null) v.Pikas.Tone = t;
-            if (v.PilotWhales != null) v.PilotWhales.Tone = t; if (v.Porcupine != null) v.Porcupine.Tone = t; if (v.RedDeer != null) v.RedDeer.Tone = t;
+            if (v.Pangolin != null) v.Pangolin.Tone = t; if (v.Parrotfish != null) v.Parrotfish.Tone = t; if (v.Penguins != null) v.Penguins.Tone = Animal(v.Penguins);
+            if (v.Peregrines != null) v.Peregrines.Tone = Animal(v.Peregrines); if (v.PiedKingfisher != null) v.PiedKingfisher.Tone = t; if (v.Pikas != null) v.Pikas.Tone = t;
+            if (v.PilotWhales != null) v.PilotWhales.Tone = t; if (v.Porcupine != null) v.Porcupine.Tone = t; if (v.RedDeer != null) v.RedDeer.Tone = Animal(v.RedDeer);
             if (v.ReefHeron != null) v.ReefHeron.Tone = t; if (v.RiverDolphins != null) v.RiverDolphins.Tone = t; if (v.Sailfish != null) v.Sailfish.Tone = t;
-            if (v.SeabirdColony != null) v.SeabirdColony.Tone = t; if (v.SecretaryBird != null) v.SecretaryBird.Tone = t;
+            if (v.SeabirdColony != null) v.SeabirdColony.Tone = Animal(v.SeabirdColony); if (v.SecretaryBird != null) v.SecretaryBird.Tone = t;
             if (v.Serval != null) v.Serval.Tone = t; if (v.SmokingHill != null) v.SmokingHill.Tone = t;
             if (v.SpinnerDolphins != null) v.SpinnerDolphins.Tone = t; if (v.Squid != null) v.Squid.Tone = t; if (v.Sunbirds != null) v.Sunbirds.Tone = t;
             if (v.Sunfish != null) v.Sunfish.Tone = t; if (v.Tapirs != null) v.Tapirs.Tone = t; if (v.Termites != null) v.Termites.Tone = t;
-            if (v.Toucans != null) v.Toucans.Tone = t; if (v.Triggerfish != null) v.Triggerfish.Tone = t; if (v.Tropicbirds != null) v.Tropicbirds.Tone = t;
+            if (v.Toucans != null) v.Toucans.Tone = Animal(v.Toucans); if (v.Triggerfish != null) v.Triggerfish.Tone = t; if (v.Tropicbirds != null) v.Tropicbirds.Tone = t;
             if (v.Turacos != null) v.Turacos.Tone = t; if (v.Vultures != null) v.Vultures.Tone = t; if (v.WarmSpring != null) v.WarmSpring.Tone = t;
-            if (v.Warthogs != null) v.Warthogs.Tone = t; if (v.Weavers != null) v.Weavers.Tone = t; if (v.WhaleShark != null) v.WhaleShark.Tone = t;
-            if (v.WildDogs != null) v.WildDogs.Tone = t; if (v.Zebras != null) v.Zebras.Tone = t;
-            if (v.BrookBear != null) v.BrookBear.Tone = five; if (v.Gannets != null) v.Gannets.Tone = five;
-            if (v.GuillemotChick != null) v.GuillemotChick.Tone = five; if (v.SeaOtters != null) v.SeaOtters.Tone = five;
-            if (v.Skua != null) v.Skua.Tone = five; if (v.Trout != null) v.Trout.Tone = five;
+            if (v.Warthogs != null) v.Warthogs.Tone = Animal(v.Warthogs); if (v.Weavers != null) v.Weavers.Tone = t; if (v.WhaleShark != null) v.WhaleShark.Tone = t;
+            if (v.WildDogs != null) v.WildDogs.Tone = t; if (v.Zebras != null) v.Zebras.Tone = Animal(v.Zebras);
+            if (v.BrookBear != null) v.BrookBear.Tone = five(v.BrookBear); if (v.Gannets != null) v.Gannets.Tone = five(v.Gannets);
+            if (v.GuillemotChick != null) v.GuillemotChick.Tone = five(v.GuillemotChick); if (v.SeaOtters != null) v.SeaOtters.Tone = five(v.SeaOtters);
+            if (v.Skua != null) v.Skua.Tone = five(v.Skua); if (v.Trout != null) v.Trout.Tone = five(v.Trout);
             if (v.Brook != null) v.Brook.Tone = (f, vol, to) => Play(f, .09, vol, "sine", to, 0);
             if (v.HareBox != null) v.HareBox.Tone = f => Play(f, .05, .005, "triangle", 110, 0);
         }
@@ -178,6 +185,6 @@ namespace TerraMir
         }
 
         // the audio thread asks for the next samples
-        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); b = bells; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); }
+        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); b = bells; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); var c = throats; if (c != null && on) c.Render(data, channels); }
     }
 }

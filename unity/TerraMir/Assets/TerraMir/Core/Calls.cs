@@ -39,6 +39,7 @@ namespace TerraMir.Core
             foreach (string line in TABLE) { var w = line.Split(' '); double high = double.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture); for (int k = 2; k < w.Length; k++) of.Add(w[k], (w[0], high)); }
         }
         public static IEnumerable<string> Keys => of.Keys;
+        public static bool Of(string key, out string voice, out double high) { voice = null; high = 1; if (key == null || !of.TryGetValue(key, out var v)) return false; voice = v.voice; high = v.high; return true; }
         public static bool Has(string key) => key != null && of.ContainsKey(key);
 
         public static bool Say(string key, Tone t, Noise n) { if (key == null || !of.TryGetValue(key, out var v)) return false; Voice(v.voice, v.high, t, n); return true; }

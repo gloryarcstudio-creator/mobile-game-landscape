@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>Music</AssemblyName><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Optimize>true</Optimize><InvariantGlobalization>true</InvariantGlobalization>
   <C>../../TerraMir/Assets/TerraMir/Core</C></PropertyGroup>
-  <ItemGroup><Compile Include="Main.cs;$(C)/Ensemble.cs;$(C)/Songbook.cs;$(C)/Minstrel.cs;$(C)/Synth.cs;$(C)/Ambience.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="Main.cs;$(C)/Ensemble.cs;$(C)/Songbook.cs;$(C)/Minstrel.cs;$(C)/Synth.cs;$(C)/Ambience.cs;$(C)/Throats.cs" /></ItemGroup>
 </Project>

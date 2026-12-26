@@ -1,5 +1,5 @@
 // The game's music and nature without the game (step U925): writes them as raw stereo (float, 48000 a second), to be measured or turned into mp3.
-//   dotnet build -c Release -v q -nologo -o /tmp/music music.csproj;  dotnet /tmp/music/Music.dll FOLDER [SEED [songs|stems|solo|wild|sfx|old]]
+//   dotnet build -c Release -v q -nologo -o /tmp/music music.csproj;  dotnet /tmp/music/Music.dll FOLDER [SEED [songs|stems|solo|wild|cries|sfx|old]]
 //   sh loud.sh FOLDER/*.f32 = how loud each is (LUFS);  python3 spec.py OUT.jpg FILE@0-30 … = spectrograms;  python3 theory.py = notes of the tunes outside their chords
 //   ffmpeg -f f32le -ar 48000 -ac 2 -i song0.f32 -af volume=8dB,alimiter=limit=.95 -b:a 160k song0.mp3
 using System; using System.IO; using System.Linq; using System.Collections.Generic; using TerraMir.Core;
@@ -31,6 +31,15 @@ static class Program
             {
                 var w = new Ambience(rate, seed); bool Is(params string[] q) => q.Contains(what); w.Surf = Is("surf", "shoreday") ? 1 : Is("evening") ? .4f : 0; w.SurfSide = .5f; w.Leaves = Is("leaves", "forestday") ? 1 : Is("shoreday", "evening") ? .3f : 0; w.Wind = Is("wind") ? 1 : Is("shoreday", "forestday", "evening") ? .3f : 0; w.Rain = Is("rain") ? 1 : 0; w.Crickets = Is("crickets", "evening") ? 1 : 0; w.Birds = Is("birds", "forestday") ? 1 : Is("shoreday") ? .5f : 0;
                 var sw = System.Diagnostics.Stopwatch.StartNew(); var o = new float[rate * 60 * 2]; var p = new float[1024]; for (int i = 0; i + 1024 <= o.Length; i += 1024) { Array.Clear(p, 0, 1024); w.Render(p, 2); Array.Copy(p, 0, o, i, 1024); } Write(outDir + "/wild-" + what + ".f32", o); Console.WriteLine(what + " peak " + o.Max(x => Math.Abs(x)).ToString("0.000") + " " + (sw.Elapsed.TotalSeconds / 60 * 100).ToString("0.00") + " % of a core");
+            }
+            return;
+        }
+        if (args.Length > 2 && args[2] == "cries")      // every animal's voice, a file each
+        {
+            foreach (string name in Throats.Names)
+            {
+                var w = new Throats(rate, seed); w.Say(name, 1, 1, 0, .05); w.Say(name, 1.25, 1, 0, Throats.Lasts(name) + .4); var o = new float[(int)(rate * (2 * Throats.Lasts(name) + 1.4)) * 2 / 1024 * 1024]; var p = new float[1024]; for (int i = 0; i + 1024 <= o.Length; i += 1024) { Array.Clear(p, 0, 1024); w.Render(p, 2); Array.Copy(p, 0, o, i, 1024); }
+                Write(outDir + "/cry-" + name + ".f32", o); double q = 0; int n = 0; foreach (float x in o) if (Math.Abs(x) > .001) { q += x * x; n++; } Console.WriteLine(name + " peak " + o.Max(x => Math.Abs(x)).ToString("0.000") + " strength " + Math.Sqrt(q / Math.Max(1, n)).ToString("0.000"));
             }
             return;
         }
