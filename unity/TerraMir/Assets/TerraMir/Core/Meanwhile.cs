@@ -11,15 +11,15 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
         // step U860: what the line shows: a building, "@" a sign, "&" an old place, "@wonder" a monument, as on the next-step card
-        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
+        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
-        static readonly What[] TURNS = { What.Staff, What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
@@ -41,7 +41,7 @@ namespace TerraMir.Core
         public void Update(double t, string key)
         {
             var before = Now; int k = K; Now = What.None; Line = Kind = ""; K = -1; At = null;
-            if (!Waits(town, key) || Earned() || Next()) return;
+            if (Bare(key) || !Waits(town, key) || Earned() || Next()) return;
             if (Array.IndexOf(TURNS, before) >= 0 && t < till && Turn(before, k)) return;
             for (int n = 1; n <= TURNS.Length; n++)
             {
@@ -51,6 +51,20 @@ namespace TerraMir.Core
         }
 
         bool Say(What what, string line) { Now = what; Line = line; return true; }
+
+        // step U887: not a log in the store, and none will come: the lodge gets a worker, or a few trees by the hall are felled for one
+        const int TREES = 4;
+        public string Label => Now == What.Fell || bare ? "НЕТ ДЕРЕВА" : "ПОКА ЖДЁТЕ";
+        bool bare;
+        bool Bare(string key)
+        {
+            bare = false; var folk = town.Folk; int need = Construction.Kinds["lumber"].Wood; if (!town.Campaign.Active || folk == null || folk.People.Count == 0 || town.Stock.Wood >= need) return false;
+            if (folk.WoodComes()) return false; bare = true;
+            var lodge = folk.FreeFolk() > 0 ? town.List.Find(b => b.T == "lumber" && b.Done && !b.Ruin && folk.WorkersOf(b) == 0) : null; if (lodge != null) { At = lodge; return Say(What.Staff, "Дать работника: " + Construction.DisplayName(lodge)); }
+            int price = Purchase.Missing(town, need, 0, 0); if (price > 0 && price <= town.Stock.Coins) return bare = key != "lumber" && Count("lumber") == 0 && Offer("lumber", "Построить дом лесорубов");      // the logs for it can be bought
+            return bare = !folk.Felling() && folk.Fellable(1).Count > 0 && Say(What.Fell, "Срубить деревья у ратуши");
+        }
+        public bool Fell() => town.Folk.Fell(TREES) > 0;
 
         bool Earned()
         {
@@ -99,6 +113,10 @@ namespace TerraMir.Core
         int goal;
         bool Turn(What what, int k)
         {
+            if (what == What.Way)        // step U887: a building nobody can walk to since the ground round it was shaped
+            {
+                At = town.Access?.Next(true); return At != null && Say(what, "Проложить подход: " + Construction.DisplayName(At));
+            }
             if (what == What.Staff)      // step U886: a workplace that was finished when nobody was free, or whose people were sent away
             {
                 if (!town.Campaign.Active || town.Folk == null || town.Folk.FreeFolk() == 0) return false;

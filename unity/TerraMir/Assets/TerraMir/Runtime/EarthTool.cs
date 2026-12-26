@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U886";
+        public const string Cycle = "U887";
 
         public LandView View;
         public CameraRig Rig;
@@ -91,7 +91,7 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
@@ -735,6 +735,7 @@ namespace TerraMir
             else if (what == Meanwhile.What.Goal) ShowGoal(m.K);
             else if (what == Meanwhile.What.Wish) ShowWish();
             else if (what == Meanwhile.What.Sight) GoSee(View.Notebook, m.K);
+            else if (what == Meanwhile.What.Fell) { if (m.Fell()) { Toast("Жители рубят деревья у ратуши", false); SoundView.Now?.Sounds.Set(); } }      // step U887
             else if (m.At != null) { if (what == Meanwhile.What.Staff) View.Folk.AddWorker(m.At, Construction.MaxW(m.At)); selB = m.At; Rig.FlyTo(selB.I + 1, selB.J + 1, Mathf.Min(Rig.dist, 18)); }
         }
 
@@ -1436,7 +1437,7 @@ namespace TerraMir
                         if (!whileOn) View.Meanwhile.Update(Time.unscaledTime, aim);
                         if (whileOn || View.Meanwhile.Now != Meanwhile.What.None)
                         {
-                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + (whileOn ? View.Onward.Label : "ПОКА ЖДЁТЕ") + "  ›</size>\n" + (whileOn ? View.Onward.Line : View.Meanwhile.Line));
+                            whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + (whileOn ? View.Onward.Label : View.Meanwhile.Label) + "  ›</size>\n" + (whileOn ? View.Onward.Line : View.Meanwhile.Line));
                             whileShows = !Pictured ? "" : whileOn ? View.Onward.Picture : View.Meanwhile.Picture; var look = whileShows != "" ? taskPic : taskStyle;      // step U860: a picture here too
                             whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), look.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max((whileShows != "" ? 50 : 44) * u, look.CalcHeight(whileText, whileSize.x));
                         }
@@ -1638,7 +1639,8 @@ namespace TerraMir
             }
             if (earthMode && Works.Op != null)
             {
-                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, Works.NoteText, !Works.Short, Pictured ? Ask(0, 0, Works.Op.Stone) : null, null, Buying(0, 0, Works.Op.Stone));
+                var cut = View.Sites.Access?.Cuts();      // step U887
+                int a = OpBar(ref above, left, right, Works.CostText, Works.Short, cut != null ? "Отрежет дорогу: " + Construction.DisplayName(cut) : Works.NoteText, !Works.Short, Pictured ? Ask(0, 0, Works.Op.Stone) : null, null, Buying(0, 0, Works.Op.Stone));
                 if (a == 3) Bought(0, 0, Works.Op.Stone); else if (a == 1) Works.Cancel(); else if (a == 2 && Works.Confirm()) View.Discovery.AfterChange();
             }
             else if (earthMode && Works.Hint.Length > 0)

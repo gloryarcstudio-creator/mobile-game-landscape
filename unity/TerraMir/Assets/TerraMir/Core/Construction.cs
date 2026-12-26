@@ -289,6 +289,7 @@ namespace TerraMir.Core
         bool Walkable(int c) => !Land.NeighbourAt(c) && (Land.Heights[c] >= 2 || Land.BridgeAt[c] == 1);   // walkable(c, realH)
 
         // reach(realH): every cell the residents can walk to from the hall (clouds do not stop it, as in the prototype)
+        public Approach Access;       // step U887: ways up to what is cut off; null on the page
         public byte[] Reach()
         {
             var r = new byte[Land.N]; var q = new List<int>();

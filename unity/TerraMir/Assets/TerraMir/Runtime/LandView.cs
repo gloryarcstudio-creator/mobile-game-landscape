@@ -1124,6 +1124,7 @@ namespace TerraMir
             bool Near(ResidentScene not, double x, double z, double r) { foreach (var s in Scenes) if (s != not && s.St != "off" && TerraMath.JsHypot(s.X - x, s.Z - z) < r) return true; return false; }
             if (Land.ArtRevision >= 455) Folk.Ways = new Wayfinder(Land, Lands);   // step U686
             Folk.Shifts = Sites.Campaign.Active;   // step U701
+            Folk.Climbs = Sites.Campaign.Active;   // step U887
             Folk.Zones = true; Folk.Eye = () => Guide.CellAt(Land, Tables.CamX, Tables.CamZ);   // step U676
             // every scene looks for a place ten to forty seconds after its last try, so most of them did in the same frame, which could take thirty
             // times as long as any other: now each has a moment of its own
@@ -1483,6 +1484,7 @@ namespace TerraMir
             Sites.TripInfo = Voyage.TripLine;   // step U700
             Onward = new Onward(Sites, Lands, Land) { Book = Notebook, Journal = Folk.Journal, Wish = () => Wishes.Now != null, Docked = () => Ship != null && Ship.St == "dock" && Ship.Off != null };   // step U853
             Groundwork = Sites.Campaign.Active ? new Groundwork(Sites, Land, Works) : null;
+            Sites.Access = Sites.Campaign.Active ? new Approach(Sites, Land, Works, Stairs) : null;   // step U887
             Meanwhile = new Meanwhile(Sites) { Ground = Groundwork, Book = Notebook, Wishes = Wishes, Journal = Folk.Journal, Keep = () => { int next = Voyage.NextLand(); return Sites.Campaign.Stage >= 2 && next != 0 && !Voyage.Exploring ? Voyage.Fare(next) : 0; } };   // step U702
             Windmill = new Windmill(Land, Lands, Sites) { Wind = Tables.Wind, ChronOnce = Folk.ChronOnce };   // step U89
             Ship = new TradeShip(Land, Lands, Sites, Works.Stock, Decor, Folk);                         // step U91

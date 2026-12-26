@@ -14,7 +14,7 @@ static partial class Robot
         var mine = S.List.Where(b => !b.Ruin && b.T != "hall").ToList();
         switch (luck.Next(16))
         {
-            case 0: case 1: case 2: { string kind = Any(Construction.Kinds.Keys.Where(t => S.LockReason(t) == "" && S.Lack(t) == "").ToList()); if (kind == null) return; for (int t = 0; t < 60; t++) { int c = Near(); if (S.PlaceCheck(c % L.W, c / L.W, kind) == "") { Did("built", S.Place(c % L.W, c / L.W, kind) != null); return; } } Did("built", false); return; }
+            case 0: case 1: case 2: { string kind = Any(Construction.Menu.Where(t => S.LockReason(t) == "" && S.Lack(t) == "").ToList()); if (kind == null) return; for (int t = 0; t < 60; t++) { int c = Near(); if (S.PlaceCheck(c % L.W, c / L.W, kind) == "") { Did("built", S.Place(c % L.W, c / L.W, kind) != null); return; } } Did("built", false); return; }
             case 3: case 4: { string key = Any(v.Decor.Kinds.Keys.Where(t => v.Decor.Lack(t) == "").ToList()); if (key == null) return; for (int t = 0; t < 20; t++) if (v.Decor.Place(Near(), key)) { Did("decoration", true); return; } Did("decoration", false); return; }
             case 5: case 6: case 7: case 8:
             {
@@ -36,5 +36,21 @@ static partial class Robot
         var sums = new Dictionary<string, int>(); for (int j = S.Hall.J - 12; j <= S.Hall.J + 12; j++) for (int i = S.Hall.I - 12; i <= S.Hall.I + 12; i++) { if (!v.Land.Inb(i, j) || v.Land.Heights[v.Land.Idx(i, j)] < 2) continue; string why = S.PlaceCheck(i, j, kind); if (why == "") why = "GOOD"; sums.TryGetValue(why, out int n); sums[why] = n + 1; }
         return string.Join("; ", sums.OrderByDescending(p => p.Value).Take(6).Select(p => p.Value + " " + p.Key));
     }
-    static void Regrets() { if (silly.Count > 0) Say("careless: " + string.Join(", ", silly.OrderBy(p => p.Key).Select(p => p.Key + " " + p.Value))); }
+    static bool Beside(int c, byte[] reach) { foreach (int n in new[] { c - 1, c + 1, c - v.Land.W, c + v.Land.W }) if (n >= 0 && n < v.Land.N && reach[n] != 0) return true; return reach[c] != 0; }
+    /// How many cells can be walked to from this one: a resident on five of them is marooned.
+    static int Piece(int from)
+    {
+        var land = v.Land; var seen = new HashSet<int> { from }; var next = new Queue<int>(); next.Enqueue(from);
+        while (next.Count > 0) { int c = next.Dequeue(); foreach (int n in new[] { c - 1, c + 1, c - land.W, c + land.W }) if (n >= 0 && n < land.N && Math.Abs(n % land.W - c % land.W) < 2 && !seen.Contains(n) && v.Folk.CanStep(c, n)) { seen.Add(n); next.Enqueue(n); } }
+        return seen.Count;
+    }
+
+    static void Regrets()
+    {
+        var reach = S.Reach(); var lost = S.List.Where(b => !b.LocalCrew && !(b.Ruin && v.Lands.Hidden(v.Land.Idx(b.I, b.J))) && !b.Ruin && !S.Reached(b, reach)).ToList(); if (lost.Count > 0) Say("nobody can walk to: " + string.Join(", ", lost.Select(b => $"{b.T} {b.I},{b.J}{(b.Done ? "" : " (a site)")}")));
+        int all = 0, near = 0, grown = 0; for (int c = 0; c < v.Land.N; c++) if (v.Land.Obj[c] == Flora.T_TREE && !v.Lands.Hidden(c)) { all++; if (Beside(c, reach)) { near++; if (v.Folk.GrowS[c] >= .6) grown++; } }
+        Say($"trees: {all}, {near} of them within reach, {grown} fit to be felled");
+        var alone = v.Folk.People.Where(f => reach[v.Folk.CellOf(f)] == 0).ToList(); if (alone.Count > 0) Say(alone.Count + " residents stand where nobody can walk to: " + string.Join("; ", alone.Take(9).Select(f => $"{f.X:0.0},{f.Z:0.0} land {v.Land.Region[v.Folk.CellOf(f)]} level {v.Land.Heights[v.Folk.CellOf(f)]}, {Piece(v.Folk.CellOf(f))} cells to walk on, {f.Role?.T ?? "no work"} {f.State}")));
+        if (silly.Count > 0) Say("careless: " + string.Join(", ", silly.OrderBy(p => p.Key).Select(p => p.Key + " " + p.Value)));
+    }
 }

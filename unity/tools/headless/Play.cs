@@ -422,6 +422,19 @@ static class Play
                 for (int k = 0; k < 4; k++) Step(dt); return;
             }
             if (word == "#view") { var eye = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); Console.WriteLine($"the view: {eye.tx:0.00},{eye.tz:0.00} from {eye.dist:0.0}, yaw {eye.yaw:0.00}, moved {eye.Moves} times" + (eye.Flying ? ", on its way" : "")); var seen = UnityEngine.Object.FindFirstObjectByType<LandView>(); if (seen.PickedCell is int pc && pc >= 0) { var (fx, fz) = Flora.Foot(seen.Land, pc); var p = Camera.main.WorldToScreenPoint(LandView.ToWorld(fx, seen.Land.CurY[pc], fz)); Console.WriteLine($"touched: {seen.Land.Obj[pc]} in the cell {pc % seen.Land.W},{pc / seen.Land.W}, stands at {fx:0.00},{fz:0.00}, seen at {(int)p.x},{(int)(Screen.height - p.y)}"); } return; }      // where the camera is (step U874)
+            if (word.StartsWith("#wall:"))      // a building behind a wall five levels high: nobody can walk to it any more (step U887)
+            {
+                var view = UnityEngine.Object.FindFirstObjectByType<LandView>(); var land = view.Land; view.Works.Stock.Stone += 999;
+                foreach (var b in view.Sites.List.Where(q => q.T == word.Substring(6) && q.Done && view.Sites.Reached(q, view.Sites.Reach())).ToList())
+                {
+                    var cells = new Dictionary<int, int>(); var things = (byte[])land.Obj.Clone(); int level = land.Heights[land.Idx(b.I, b.J)] + 3;
+                    for (int j = b.J - 2; j <= b.J + 3; j++) for (int i = b.I - 2; i <= b.I + 3; i++) if (i == b.I - 2 || i == b.I + 3 || j == b.J - 2 || j == b.J + 3) { int c = land.Idx(i, j); land.Obj[c] = 0; if (view.Works.EarthReason(c, level, true) == "") cells[c] = level; }
+                    var was = cells.Keys.ToDictionary(c => c, c => land.Heights[c]); foreach (var q in cells) land.Heights[q.Key] = q.Value; bool cut = !view.Sites.Reached(b, view.Sites.Reach()); foreach (var q in was) land.Heights[q.Key] = q.Value;
+                    if (!cut) { Array.Copy(things, land.Obj, land.N); continue; }
+                    land.ObjVersion++; view.Works.Even(cells); Console.WriteLine($"a wall round {b.T} at {b.I},{b.J}: {cells.Count} cells, cut off: {view.Sites.Access?.Cut(b)}"); var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); rig.tx = b.I + 1; rig.tz = b.J + 1; typeof(EarthTool).GetField("selB", ALL).SetValue(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), b); return;
+                }
+                Console.WriteLine("nothing of that kind can be walled in"); return;
+            }
             if (word == "#short") { Application.Short(); return; }      // the phone runs short of memory (step U864)
             if (word.StartsWith("#clock:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var was = town.NowSeconds; var ms = town.Folk.Bay.NowMs; long by = long.Parse(word.Substring(7)); town.NowSeconds = () => was() + by; town.Folk.Bay.NowMs = () => ms() + by * 1000.0; for (int k = 0; k < 8; k++) Step(dt); return; }   // step U860: the phone's clock is put on or back by so many seconds
             if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now

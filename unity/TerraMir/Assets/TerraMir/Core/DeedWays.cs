@@ -24,7 +24,7 @@ namespace TerraMir.Core
         public static Way Of(int k, Construction sites, Lands lands, LandShape land, bool wish, bool docked, byte[] reach = null)
         {
             // step U858: whether builders can walk to it; the observatory's islet and the old places of the new lands need a bridge first
-            bool Near(Building b) => sites.Reached(b, reach ??= sites.Reach()); Way Bridge(Building b) { var w = At(Do.Bridge, b); w.Cell = land.Idx(b.I, b.J); return w; }
+            bool Near(Building b) => sites.Reached(b, reach ??= sites.Reach()); Way Bridge(Building b) { if (sites.Access?.To(b) != null) return At(Do.Watch, b); var w = At(Do.Bridge, b); w.Cell = land.Idx(b.I, b.J); return w; }
             // the first of these kinds that does not stand yet: its building site, or a place for it
             Way Build(params string[] kinds)
             {

@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class BuildingCard
     {
-        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy }
+        public enum Do { Collect, Seals, Terrace, Restore, Finish, Hurry, Improve, Upgrade, Trade, Finds, Voyage, Fishers, Ship, Leisure, Aims, Move, Cancel, Paint, Bridge, Buy, Way }
         public struct Act { public Do What; public string Text; public bool Can, First; public string Word; public List<Sum> Price; }   // First: the one in the strong colour; Word and Price (step U732): the same said with pictures, null where there is no price
         public struct Sum { public string Glyph, Text; public bool Lack; }
 
@@ -30,15 +30,18 @@ namespace TerraMir.Core
             // step U858: a place no builder can walk to says so, and its first button takes up the bridge
             if (b.Ruin)
             {
-                c.Line = "Руины"; if (d.Restore == null) return c; bool far = town.Land.ArtRevision >= 455 && !town.Reached(b, town.Reach()); if (far) { c.Line = "Руины · строителям сюда не дойти"; c.Add(Do.Bridge, "Проложить мост", true, true); }
-                c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); if (far) { var a = c.Acts[1]; a.Can = false; c.Acts[1] = a; } else c.Offer(town, d.Restore); return c;
+                c.Line = "Руины"; if (d.Restore == null) return c; bool far = town.Land.ArtRevision >= 455 && !town.Reached(b, town.Reach()); if (far) { c.Line = "Руины · строителям сюда не дойти"; if (!c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true); }
+                c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); if (far) { int last = c.Acts.Count - 1; var a = c.Acts[last]; a.Can = false; c.Acts[last] = a; } else c.Offer(town, d.Restore); return c;
             }
             if (!b.Done)
             {
-                c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) { string why = town.SiteWhy(b); c.Note = Upper(why); if (why == Construction.WHY_NOWAY && town.Land.ArtRevision >= 455) c.Add(Do.Bridge, "Проложить мост", true, true); }
+                c.Part = Math.Max(0, Math.Min(1, b.Prog)); c.Line = b.BuildSince > 0 ? "Строится, осталось " + Construction.LeftText(Math.Max(1, town.LeftSeconds(b))) : b.Nb > 0 ? "Строители за работой" : "Стройка ждёт"; if (b.BuildSince <= 0) { string why = town.SiteWhy(b); c.Note = Upper(why); if (why == Construction.WHY_NOWAY && town.Land.ArtRevision >= 455 && !c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true); }
                 int cost = town.SkipCost(b); c.Add(Do.Finish, "Готово сейчас · " + cost + " " + IslandCampaign.CoinWord(cost) + town.Campaign.CoinsShort(cost), town.CanSkip(b), town.CanSkip(b)); c.Said("Готово сейчас", "coin", cost.ToString(), cost > st.Coins);
                 c.Add(Do.Hurry, "−30 мин за рекламу · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.CanAdBoost(b)); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Construction.CanCancel(b)) c.Add(Do.Cancel, "Отменить", true); return c;      // step U850
             }
+            // step U887: a building nobody can walk to says that before anything else
+            bool cut = town.Access != null && town.Access.Cut(b); if (cut && !c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true);
+            BuildingCard Told() { if (cut) c.Note = "Жителям сюда не дойти: " + (c.Acts[0].What == Do.Way ? "вокруг крутой уступ" : "нужен мост"); return c; }
             var venue = IslandCampaign.Venue(b.T);
             if (venue != null)
             {
@@ -46,7 +49,7 @@ namespace TerraMir.Core
                 int next = town.Campaign.NextIn(b, now); c.Note = n >= 3 ? "Касса полна, доход стоит" : "В кассе праздников: " + n + " из 3" + (next > 0 ? ", следующий через " + next + " мин" : "");
                 if (coins > 0) { c.Add(Do.Collect, "Забрать +" + coins, true, true); c.Said("Забрать", "coin", "+" + coins, false); }
                 if (b.Lvl == 1) { c.Add(Do.Improve, "Двойной доход · " + IslandCampaign.FestivalUpgrade + " монет" + town.Campaign.CoinsShort(IslandCampaign.FestivalUpgrade), st.Coins >= IslandCampaign.FestivalUpgrade); c.Said("Двойной доход", "coin", IslandCampaign.FestivalUpgrade.ToString(), st.Coins < IslandCampaign.FestivalUpgrade); }
-                c.Add(Do.Leisure, "Весь досуг", true); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); return c;
+                c.Add(Do.Leisure, "Весь досуг", true); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); return Told();
             }
             string info = town.Info(b); int dot = info.IndexOf(". ", StringComparison.Ordinal); c.Line = dot > 0 ? info.Substring(0, dot) : info; c.Note = dot > 0 ? info.Substring(dot + 2) : "";
             var up = b.T == "market" ? null : Construction.UpCost(b);
@@ -74,7 +77,7 @@ namespace TerraMir.Core
             {
                 if (ship) c.Add(Do.Ship, "Торговый корабль", true, true); if (bay == "home") c.Add(Do.Fishers, "Плыть к рыбакам", true, !ship); else if (bay == "visit") c.Add(Do.Fishers, "Починить настил", true, !ship);
             }
-            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (up != null) c.Offer(town, up); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Paintwork.Can(b)) c.Add(Do.Paint, "Покрасить", true); if (c.Line == "") c.Line = d.Desc; return c;      // steps U847, U856
+            if (up != null) c.Pay(Do.Upgrade, "Улучшить: " + (Construction.UpTxt.TryGetValue(b.T, out string gain) ? gain : "+1 работник"), up, st); if (up != null) c.Offer(town, up); if (Construction.MoveRefusal(b) == "") c.Add(Do.Move, "Перенести", true); if (Paintwork.Can(b)) c.Add(Do.Paint, "Покрасить", true); if (c.Line == "") c.Line = d.Desc; return Told();      // steps U847, U856
         }
 
         static void Workplace(BuildingCard c, Building b, Construction town)
@@ -91,6 +94,13 @@ namespace TerraMir.Core
             var L = new List<string>(); int cap = town.StoreCap(); foreach (var (res, name) in new[] { ("wood", "дерево"), ("stone", "камень"), ("food", "еда"), ("planks", "доски") }) if (town.Stock.Get(res) >= cap) L.Add(name); return L.Count == 0 ? "Места хватает" : "Полны: " + string.Join(", ", L);
         }
 
+        // step U887: the button that has a way up to it made; false when there is none on dry land
+        bool Lead(Building b, Construction town)
+        {
+            var p = town.Access?.To(b); if (p == null) return false; var cost = Approach.Cost(p);
+            if (p.Wood + p.Stone == 0) Add(Do.Way, "Проложить подход", true, true); else { Pay(Do.Way, "Проложить подход", cost, town.Stock); Offer(town, cost); } return true;
+        }
+
         void Add(Do what, string text, bool can, bool first = false) => Acts.Add(new Act { What = what, Text = text, Can = can, First = first });
         void Pay(Do what, string text, int[] cost, Stock st)
         {
@@ -100,7 +110,7 @@ namespace TerraMir.Core
         // step U859: what is missing can be bought at once (Core/Purchase)
         void Offer(Construction town, int[] cost)
         {
-            int coins = Purchase.Missing(town, cost[0], cost[1], cost[2]); if (coins <= 0) return; Cost = cost; bool can = town.Stock.Coins >= coins; Add(Do.Buy, "Докупить · " + coins + " " + IslandCampaign.CoinWord(coins) + town.Campaign.CoinsShort(coins), can, can); Said("Докупить", "coin", coins.ToString(), !can);
+            int coins = Purchase.Missing(town, cost[0], cost[1], cost[2]); if (coins <= 0 || Acts.Exists(a => a.What == Do.Buy)) return; Cost = cost; bool can = town.Stock.Coins >= coins; Add(Do.Buy, "Докупить · " + coins + " " + IslandCampaign.CoinWord(coins) + town.Campaign.CoinsShort(coins), can, can); Said("Докупить", "coin", coins.ToString(), !can);
         }
         // the last button said with pictures: the words, then a picture with a number, red (lack) where there is not enough
         void Said(string word, string glyph, string text, bool lack) { var a = Acts[Acts.Count - 1]; a.Word = word; a.Price = new List<Sum>(); Acts[Acts.Count - 1] = a; if (glyph != "") Also(glyph, text, lack); }

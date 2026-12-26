@@ -100,9 +100,10 @@ namespace TerraMir
         DeedWays.Way[] findWays; float findWaysAt;      // step U884: where the missing pieces are to be had
         bool Collection(Journal jr, int s, ref float y, float whole, float view, float u)
         {
-            var way = findWays[s].What; string act = way == DeedWays.Do.None ? "" : way == DeedWays.Do.Place ? "Построить" : "Показать"; float wide = whole - 112 * u;
-            const float PIC = 58; var f = Journal.FINDS[s]; int n = jr.FindCount(s); float words = Mathf.Min(220 * u, wide * .36f), each = (wide - words - 18 * u) / 4;
+            var way = findWays[s].What; string act = way == DeedWays.Do.None ? "" : way == DeedWays.Do.Place ? "Построить" : "Показать"; float wide = whole - (act != "" ? 112 : 50) * u;
+            const float PIC = 58; var f = Journal.FINDS[s]; int n = jr.FindCount(s); float words = Mathf.Min(220 * u, (whole - 112 * u) * .33f), each = (wide - words - 18 * u) / 4;
             if (findName == null || findU != u) { findU = u; findName = new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }; }
+            foreach (string item in f.Items) foreach (string word in item.Split(' ')) Lettering.Fit(findName, word, each - 5 * u);      // no word is broken in two (step U887)
             string sub = n == 4 ? "Коллекция собрана" : "Их " + f.Who + "\nПодарок: " + Journal.GiftText(f.R, f.RN); float th = rowText.CalcHeight(new GUIContent(f.Name), words), sh = rowSub.CalcHeight(new GUIContent(sub), words), low = 0;
             for (int i = 0; i < 4; i++) low = Mathf.Max(low, findName.CalcHeight(new GUIContent(f.Items[i]), each - 4 * u));
             float high = Mathf.Max(th + sh + 18 * u, (PIC + 10) * u + low + 4 * u); var r = new Rect(0, y, whole, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
@@ -112,7 +113,7 @@ namespace TerraMir
                 bool got = (jr.Finds[s] >> i & 1) != 0; float x = r.x + words + 14 * u + each * i; var pic = finds.Of(s, i); var at = new Rect(x + (each - PIC * u) / 2, r.y + 6 * u, PIC * u, PIC * u); var was = GUI.color;
                 if (!got) GUI.color = new Color(.13f, .25f, .26f, .17f * was.a); if (pic != null) GUI.DrawTexture(at, pic); GUI.color = was; GUI.Label(new Rect(x + 2 * u, r.y + (PIC + 8) * u, each - 4 * u, low), got ? f.Items[i] : "?", findName);
             }
-            if (n == 4) GUI.Label(new Rect(r.xMax - 80 * u, r.y, 46 * u, high), "✓", AimTick(u));
+            if (n == 4) GUI.Label(new Rect(r.xMax - 50 * u, r.y, 46 * u, high), "✓", AimTick(u));
             return act != "" && Act(new Rect(r.xMax - 108 * u, r.y + (high - 36 * u) / 2, 102 * u, 36 * u), act);
         }
 

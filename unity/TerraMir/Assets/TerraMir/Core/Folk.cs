@@ -38,7 +38,7 @@ using static TerraMir.Core.TerraMath;
 
 namespace TerraMir.Core
 {
-    public sealed class Folk
+    public sealed partial class Folk
     {
         public static readonly int[] Cols = { 0xd9694f, 0x4f86c6, 0xe0b24a, 0x7a5ea8, 0x4fa58c, 0xd98fb3, 0x6c8f3f, 0xc7773a };   // FOLK_COLS
         static readonly int[] DX = { 1, -1, 0, 0 }, DZ = { 0, 0, 1, -1 };                                                     // DIRS
@@ -55,6 +55,8 @@ namespace TerraMir.Core
             public string State = "idle";
             public List<int> Path;
             public int Pi, Stuck;
+            public bool Climb;           // its way goes over ledges (step U887, Core/Homeward)
+            public double Lost = -1;     // since when it has been cut off from where it belongs; below 0: it is not
             public bool SegOK;
             public int Col;              // body colour, 0xRRGGBB
             public string Next = "idle"; // what to do on arrival: idle, work, deposit
@@ -313,10 +315,10 @@ namespace TerraMir.Core
         }
 
         public Wayfinder Ways;                        // step U686: round the trees and straight over the meadow (null: as on the page)
-        void Go(Person f, List<int> path, string next = "idle") { f.Path = Ways != null ? Ways.Pull(f.X, f.Z, CellOf(f), path, f.OX, f.OZ) : path; f.Pi = 0; f.SegOK = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
+        void Go(Person f, List<int> path, string next = "idle") { f.Path = Ways != null ? Ways.Pull(f.X, f.Z, CellOf(f), path, f.OX, f.OZ) : path; f.Pi = 0; f.SegOK = f.Climb = false; f.Next = next; f.State = "walk"; if (path.Count == 0) Arrive(f); }
         // Whether the next stretch of its way is still open. A straight stretch over several cells may go down a slope of several low steps, so the
         // levels of its ends say nothing: until step U699 such a resident gave its way up, looked for one, found the same and stood there for ever
-        bool CanGo(Person f, int c, int tc, double tx, double tz) =>
+        bool CanGo(Person f, int c, int tc, double tx, double tz) => f.Climb ? Enters(tc) :
             Ways != null && Math.Abs(c % land.W - tc % land.W) + Math.Abs(c / land.W - tc / land.W) > 1 ? Ways.Clear(f.X, f.Z, c, tx, tz, tc) : CanStep(c, tc);
         public void Send(Person f, List<int> path, string next) => Go(f, path, next);   // go(f, path, next) for a scene (step U552)
         public Func<Person, bool> SceneHolds;    // a scene holds the resident (step U553; null: none)
@@ -572,8 +574,8 @@ namespace TerraMir.Core
         public bool AddWorker(Building b, int maxW)
         {
             if (b == null || !b.Done || WorkersOf(b) >= maxW) return false;
-            Person f = null;
-            foreach (var x in People) if (x.Role == null && x.JobKind == null && x.CarryR == null) { f = x; break; }
+            Person f = Climbs ? Handiest(b) : null;
+            if (f == null) foreach (var x in People) if (x.Role == null && x.JobKind == null && x.CarryR == null) { f = x; break; }
             if (f == null) foreach (var x in People) if (x.Role == null) { f = x; break; }
             if (f == null) { Toast?.Invoke("Свободных жителей нет", true); return false; }
             if (f.JobKind != null) Abort(f);
@@ -747,14 +749,18 @@ namespace TerraMir.Core
         public bool Reaches(int s, int goal)
         {
             if (NoStair) return true;                  // the stable's cart: other ways
-            int at = Sites != null ? Sites.Version : 0;
-            if (zone == null || zone.Length != land.N || clock - zoneAt > 5 || at != zoneSites || land.StairVersion != zoneStairs || land.BridgeVersion != zoneBridges)
-            { zoneAt = clock; zoneSites = at; zoneStairs = land.StairVersion; zoneBridges = land.BridgeVersion; Divide(); }
+            Zoned();
             int z = zone[goal]; if (z == 0) return false;
             if (zone[s] != 0) return zone[s] == z;
             int i = s % land.W, j = s / land.W;        // it stands where nobody can walk to: any neighbour it can step to
             for (int q = 0; q < 4; q++) { int ni = i + DX[q], nj = j + DZ[q]; if (land.Inb(ni, nj)) { int n = land.Idx(ni, nj); if (zone[n] == z && CanStep(s, n)) return true; } }
             return false;
+        }
+        void Zoned()
+        {
+            int at = Sites != null ? Sites.Version : 0;
+            if (zone == null || zone.Length != land.N || clock - zoneAt > 5 || at != zoneSites || land.StairVersion != zoneStairs || land.BridgeVersion != zoneBridges)
+            { zoneAt = clock; zoneSites = at; zoneStairs = land.StairVersion; zoneBridges = land.BridgeVersion; Divide(); homeZone = -1; }
         }
         public bool CutOff(int s, int goal) => Zones && s != goal && (!Reaches(s, goal) && zone[goal] != 0 || TooFar(s, goal));   // it cannot get there though others can, or not in forty steps
 
@@ -1602,18 +1608,18 @@ namespace TerraMir.Core
             {
                 int c = CellOf(f);
                 if (!Walkable(c) && land.Bld[c] == 0 && !(SceneHolds != null && SceneHolds(f))) { Rescue(f); c = CellOf(f); }   // one whom a scene has in the water stays (step U586)
-                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (f.RestC >= 0) EndRest(f); if (!AssignWork(f)) Wander(f); } }
+                if (f.State == "idle") { if ((f.Wait -= dt) <= 0) { f.Cheer = false; f.Hw = false; if (f.RestC >= 0) EndRest(f); if (!AssignWork(f) && !GoHome(f)) Wander(f); } }
                 else if (f.State == "walk")
                 {
                     int tc = f.Path[f.Pi];
                     double tx = tc % land.W + .5 + f.OX, tz = tc / land.W + .5 + f.OZ, dx = tx - f.X, dz = tz - f.Z, d = Math.Sqrt(dx * dx + dz * dz);
                     if (c != tc && !f.SegOK) { if (!CanGo(f, c, tc, tx, tz)) { Abort(f); continue; } f.SegOK = true; }
-                    double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt;
+                    double sp = (f.CarryR != null || f.Load ? 2.0 : 2.6) * (land.Path[c] != 0 ? 1.5 : 1) * dt; if (f.Climb && c != tc && !CanStep(c, tc)) sp *= SLOWLY;
                     if (d <= sp) { f.X = tx; f.Z = tz; f.SegOK = false; if (++f.Pi >= f.Path.Count) Arrive(f); }
                     else
                     {
                         f.X += dx / d * sp; f.Z += dz / d * sp; f.Rot = Math.Atan2(dx, dz);
-                        if (Ways != null) { int now = CellOf(f); if (now != c && now != tc && !CanStep(c, now)) Abort(f); }   // built upon or dug since it set out
+                        if (Ways != null) { int now = CellOf(f); if (now != c && now != tc && !f.Climb && !CanStep(c, now)) Abort(f); }   // built upon or dug since it set out
                     }
                 }
                 else if (f.State == "work")
@@ -1706,7 +1712,7 @@ namespace TerraMir.Core
         void Spread(double dt)
         {
             if ((treeT += dt) <= 12) return;
-            treeT = 0;
+            treeT = 0; Reseed();
             var trees = new List<int>();
             for (int c = 0; c < land.N; c++) if (land.Obj[c] == Flora.T_TREE && GrowS[c] >= 1 && !lands.Hidden(c)) trees.Add(c);
             int limit = 130 + (lands.LandOpen(1) ? 80 : 0) + (lands.LandOpen(2) ? 15 : 0) + (lands.LandOpen(3) ? 105 : 0) + (lands.LandOpen(4) ? 165 : 0)
@@ -1716,9 +1722,7 @@ namespace TerraMir.Core
             int i = s % land.W + DX[d], j = s / land.W + DZ[d];
             if (!land.Inb(i, j)) return;
             int nc = land.Idx(i, j);
-            if (land.NeighbourAt(nc) || land.Heights[nc] < 2 || land.Obj[nc] != 0 || land.Bld[nc] != 0 || land.Rock[nc] != 0 || lands.Hidden(nc)) return;
-            if (EarthBusy != null && EarthBusy(nc) || land.ArtRevision >= 455 && Kept(nc)) return;
-            if (Sites != null) foreach (var b in Sites.List) if (Math.Max(Math.Abs(i - b.I - .5), Math.Abs(j - b.J - .5)) < 3.6) return;
+            if (!Sprouts(nc, i, j)) return;
             land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;
         }
 
