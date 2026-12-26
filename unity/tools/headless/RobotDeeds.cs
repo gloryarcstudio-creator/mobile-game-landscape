@@ -28,7 +28,8 @@ static partial class Robot
             case DeedWays.Do.Bridge: if (way.Cell >= 0) return Ways(c => Math.Abs(c % W - way.Cell % W) + Math.Abs(c / W - way.Cell / W) < 5); { var on = S.Reach(); return Ways(c => on[c] == 0); }
             case DeedWays.Do.Raise: return Dig(EarthMode.Raise, c => land.Heights[c] >= 2 && land.Heights[c] - v.Lands.BaseH[c] < 2, 5, 2);
             case DeedWays.Do.Extend: return Dig(EarthMode.Raise, c => land.Heights[c] == 1, 6, 1);
-            case DeedWays.Do.Lower: return k == 4 && way.Cell >= 0 ? Dig(EarthMode.Lower, c => c == way.Cell, 1, 1) : Dig(EarthMode.Lower, c => land.Heights[c] == 2 && v.Lands.BaseH[c] >= 2 && (k != 31 || Sea(c)), 4, 1);
+            case DeedWays.Do.Lower: if (k == 4 && way.Cell >= 0 && land.Obj[way.Cell] != 0) { wait = "clears the hoard"; if (Construction.NatObj(land.Obj[way.Cell])) { if (v.Folk.Mark[way.Cell] == 0) v.Folk.ToggleMark(way.Cell); return true; } return v.Decor.Remove(way.Cell); }
+                return k == 4 && way.Cell >= 0 ? Dig(EarthMode.Lower, c => c == way.Cell, 1, 1) : Dig(EarthMode.Lower, c => land.Heights[c] == 2 && v.Lands.BaseH[c] >= 2 && (k != 31 || Sea(c)), 4, 1);
             case DeedWays.Do.Ship: { string what = v.Ship.Buy(); if (what == null) { wait = "the ship: " + v.Ship.Lack(); return false; } Say("buys " + what + " from the ship"); return Put(what, c => Decor.ByHouse(c, land, S.List)) || Put(what, c => true); }
             case DeedWays.Do.Wish: wait = v.Wishes.Now?.t; return false;
             case DeedWays.Do.Chart: wait = v.Lands.LandOpen(way.Land) ? "THE LAND IS OPEN, yet it leads to the chart" : "land " + way.Land + " is closed: " + (v.Voyage.Exploring ? "an expedition is under way" : v.Voyage.CharterReason(v.Voyage.NextLand())); return false;

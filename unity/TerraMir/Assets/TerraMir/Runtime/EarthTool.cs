@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U884";
+        public const string Cycle = "U885";
 
         public LandView View;
         public CameraRig Rig;
@@ -55,7 +55,7 @@ namespace TerraMir
 
         SiteView sites; DecorView decorView;
         Building demolishB;               // op = {type:'demolish', k, back}: the building asked about in the «Убрать» mode
-        string placeKind; Building placeMove; int placeI, placeJ; string placeWhy = "";   // op = {type:'place', kind, i, j, ok, why}
+        string placeKind; Building placeMove; int placeI, placeJ; string placeWhy = ""; Groundwork.Plan placeWork;   // placeWork: what has to be done there first (step U885); op = {type:'place', kind, i, j, ok, why}
         Building selB;                    // the building whose panel is open
         bool fingerDown, locked;          // locked: a second finger came, wait until every finger is up
         Vector2 downAt; float moved;      // moved: in dp (the prototype's CSS pixels)
@@ -91,7 +91,7 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone;   // step U829: a touch on the message shows the building
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
@@ -635,7 +635,7 @@ namespace TerraMir
 
         void CancelPlace()
         {
-            placeKind = null; placeMove = null;
+            placeKind = null; placeMove = null; placeWork = null;
             if (sites != null) sites.GhostKind = null;
         }
 
@@ -654,7 +654,7 @@ namespace TerraMir
             }
             else
             {
-                if (sites != null) sites.GhostKind = null;
+                if (sites != null) sites.GhostKind = null; if (Ready(kind, 26)) return;
                 Toast("Выберите ровное место "+Side(kind)+". Если тесно, расчистите деревья или расширьте берег.", false, 5.5f);
             }
         }
@@ -868,9 +868,16 @@ namespace TerraMir
             placeKind = kind;
             int si, sj; bool sp = land > 0 ? View.Sites.SuggestOn(land, kind, out si, out sj) : View.Sites.SuggestSpot(kind, out si, out sj);
             if (sp) { SetHouse(si + 1, sj + 1); Lay(si + 1, sj + 1, Mathf.Min(Rig.dist, 20)); }
-            else if (sites != null) sites.GhostKind = null;
+            else { if (sites != null) sites.GhostKind = null; if (land <= 0 && Ready(kind, 20)) return; }
             Toast(sp ? "Выбрано: " + d.Name + (land > 0 ? ". Земля: " + Voyage.LANDS[land].Name : ". Нажмите на свободное ровное место")
                      : "Выбрано: " + d.Name + ". Ровного свободного места "+Side(kind)+" сейчас нет: выровняйте землю или расчистите место", false, sp ? 4.2f : 6f);
+        }
+
+        // step U885: no free level place is left near the hall; the outline goes where the residents have the least to do for one
+        bool Ready(string kind, float near)
+        {
+            var p = View.Groundwork?.Suggest(kind); if (p == null) return false; SetHouse(p.I + 1, p.J + 1); Lay(p.I + 1, p.J + 1, Mathf.Min(Rig.dist, near));
+            Toast("Свободной площадки рядом нет. Здесь её подготовят жители", false, 5); return true;
         }
 
         // baySail(): set off for the fishers' cape, or mend their boardwalk there; without a pier, choose one
@@ -888,7 +895,8 @@ namespace TerraMir
             placeI = Mathf.Clamp((int)System.Math.Round(x - 1, System.MidpointRounding.AwayFromZero), 1, land.W - 3);
             placeJ = Mathf.Clamp((int)System.Math.Round(z - 1, System.MidpointRounding.AwayFromZero), 1, land.H - 3);
             placeWhy = placeMove != null ? View.Sites.MoveCheck(placeMove, placeI, placeJ) : View.Sites.PlaceCheck(placeI, placeJ, placeKind);
-            if (sites != null) { sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0; }
+            placeWork = placeMove == null && placeWhy.Length > 0 ? View.Groundwork?.Of(placeKind, placeI, placeJ) : null;
+            if (sites != null) { sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0 || placeWork != null; }
         }
 
         bool Placing => buildMode && placeKind != null;
@@ -900,6 +908,7 @@ namespace TerraMir
 
         void ConfirmPlace()
         {
+            if (placeWork != null) { if (View.Groundwork.Order(placeWork)) { CancelPlace(); SoundView.Now?.Sounds.Set(); } return; }
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
             if (placeMove != null) { MoveThere(); return; }      // step U847
             if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }
@@ -1620,11 +1629,11 @@ namespace TerraMir
             else if (Placing && sites != null)
             {
                 var d = Construction.Kinds[placeKind];
-                string lack = View.Sites.Lack(placeKind); bool put = sites.GhostKind != null;   // step U671: no free place was found: the bar stays, with «Отмена»
+                int stone = d.Stone + (placeWork?.Stone ?? 0); bool put = sites.GhostKind != null, fits = put && (placeWhy.Length == 0 || placeWork != null); string lack = View.Sites.Lack(d.Wood, d.Planks, stone);   // step U671: no free place was found: the bar stays, with «Отмена»
                 string cost = Construction.CostText(placeKind) + (View.Sites.Campaign.Active ? " · стройка " + Construction.LeftText(View.Sites.NextTimer(placeKind)) : "");   // step U504: how long it will build
-                if (Pictured) { Ask(placeKind); if (View.Sites.Campaign.Active) TimeToo(placeKind); }
-                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : placeWhy.Length > 0 ? placeWhy : Pictured && lack.Length > 0 ? lack : d.Name + ": место подходит", put && placeWhy.Length == 0 && lack.Length == 0, Pictured ? price : null, Pictured ? sites.Preview(placeKind) : null, put && placeWhy.Length == 0 ? Buying(d.Wood, d.Planks, d.Stone) : 0);
-                if (a == 3) Bought(d.Wood, d.Planks, d.Stone); else if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
+                if (Pictured) { Ask(d.Wood, d.Planks, stone); if (View.Sites.Campaign.Active) TimeToo(placeKind); }
+                int a = OpBar(ref above, left, right, cost, lack.Length > 0, !put ? d.Name + ": нажмите на ровное место " + Side(placeKind) : !fits ? placeWhy : Pictured && lack.Length > 0 ? lack : placeWork != null ? View.Groundwork.Words(placeWork) : d.Name + ": место подходит", fits && lack.Length == 0, Pictured ? price : null, Pictured ? sites.Preview(placeKind) : null, fits ? Buying(d.Wood, d.Planks, stone) : 0);
+                if (a == 3) Bought(d.Wood, d.Planks, stone); else if (a == 1) CancelPlace(); else if (a == 2) ConfirmPlace();
                 if (d.Desc.Length > 0) Hint(d.Desc, left, right, gap, ref above);   // the cost already stands in the bar
             }
             if (earthMode && Works.Op != null)

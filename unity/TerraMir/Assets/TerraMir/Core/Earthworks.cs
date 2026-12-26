@@ -90,7 +90,8 @@ namespace TerraMir.Core
 
         // function earthReason(c,base,nh), the rules that apply to what Unity already has
         readonly List<int> asked = new List<int>();
-        public string EarthReason(int c, int nh)
+        // forHouse: step U885, the ground under a building is made level on layers too that the earth tool gets only with a later chapter
+        public string EarthReason(int c, int nh, bool forHouse = false)
         {
             int W = Land.W, H = Land.H, i = c % W, j = (c - i) / W;
             if (i == 0 || j == 0 || i == W - 1 || j == H - 1) return "Это край карты";
@@ -116,7 +117,7 @@ namespace TerraMir.Core
             if (o >= 10) return "Сначала уберите украшение: Стройка, затем Убрать";
             if (o != 0) return "Старый сад трогать нельзя";
             if (Lands.BaseH[c] < 2 && !Lands.NearCoast(c)) return "Создавать острова можно в бирюзовой полосе: до 5 клеток от открытого природного берега";
-            var reason=LayerLock?.Invoke(c,nh); if(!string.IsNullOrEmpty(reason)) return reason;
+            var reason=forHouse ? null : LayerLock?.Invoke(c,nh); if(!string.IsNullOrEmpty(reason)) return reason;
             if (nh > LandShape.MAXL) return "Достигнута вершина: уровень +12";
             if (nh < LandShape.MINL) return "Достигнуто дно: уровень −6";
             return "";
@@ -285,9 +286,23 @@ namespace TerraMir.Core
                 string reason = EarthReason(cell.Key, cell.Value);
                 if (reason.Length > 0) { Toast?.Invoke(reason, true); return false; }
             }
-            undo.Clear(); Stone -= Op.Stone;
-            string loot = ""; int dug = 0, k = 0;
-            foreach (var kv in Op.Cells)
+            undo.Clear(); Stone -= Op.Stone; Shape(Op.Cells, out string loot, out int dug);
+            ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null; Version++;
+            Dug?.Invoke(dug, loot);
+            return true;
+        }
+
+        // step U885: the ground under a building made level at once; false when some cell must stay as it is or the stone is short
+        public bool Even(Dictionary<int, int> cells)
+        {
+            if (Op != null) return false; int stone = 0; foreach (var kv in cells) { string why = EarthReason(kv.Key, kv.Value, true); if (why.Length > 0) { Toast?.Invoke(why, true); return false; } stone += Cost73(Land.Heights[kv.Key], kv.Value); }
+            if (stone > Stone) return false; Stone -= stone; Shape(cells, out string loot, out int dug); Version++; Dug?.Invoke(dug, loot); return true;
+        }
+
+        void Shape(Dictionary<int, int> cells, out string loot, out int dug)
+        {
+            loot = ""; dug = 0; int k = 0;
+            foreach (var kv in cells)
             {
                 int c = kv.Key, nh = kv.Value;
                 if (nh < Land.Heights[c]) { string q = OpenCache(c); if (q.Length > 0) loot = q; dug++; }
@@ -296,9 +311,6 @@ namespace TerraMir.Core
                 thumps.Add(new Thump { C = c, T = (k++) * .035 });
             }
             if (loot.Length > 0) Toast?.Invoke("Под землёй нашёлся старый тайник: " + loot, false);
-            ClearSel(); Op = null; DidEarth = true; stroke = null; hasCheckpoint = false; checkpoint = null; Version++;
-            Dug?.Invoke(dug, loot);
-            return true;
         }
 
         // the thumps in the prototype's frame: one cell after another (.035 s apart) the new ground drops .11 and springs

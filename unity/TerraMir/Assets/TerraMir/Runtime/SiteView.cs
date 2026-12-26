@@ -415,7 +415,7 @@ namespace TerraMir
                 Draws.One(Model("bld_office"), Matrix4x4.TRS(LandView.ToWorld(ox, oy, oz), Quaternion.Euler(0, -(float)(oa * Mathf.Rad2Deg), 0), Vector3.one * .74f), mat, 0, null, 0, null, ShadowCastingMode.On, true);
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
-            DrawRoom(); if (Chosen != null) Mark(Chosen);
+            DrawRoom(); if (Chosen != null) Mark(Chosen); if (clads && View.Groundwork != null) foreach (var p in View.Groundwork.Orders) Plot(p);
             if (GhostKind != null && Model(MeshName(GhostKind, GhostI, GhostJ), out var gm))
             {
                 int i = GhostI, j = GhostJ;
@@ -448,14 +448,28 @@ namespace TerraMir
             if (Construction.Stilt(b)) at.y = Mathf.Max(at.y, (float)LandShape.WATER); Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .08f, 0), Quaternion.identity, new Vector3(1.06f, 1, 1.06f)), chosenMat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
+        // step U885: a place the residents are making ready: its frame lies there until the building is begun
+        Material plotMat, plotFloor;
+        void Plot(Groundwork.Plan p)
+        {
+            var land = View.Land; int half = Construction.Big(p.Kind) ? 2 : 1, h = 2; foreach (int c in View.Sites.Cells(p.Kind, p.I, p.J)) h = System.Math.Max(h, land.Heights[c]);
+            if (plotMat == null) { plotMat = new Material(ghostMat); plotFloor = new Material(ghostMat); }
+            Lay(Corner(p.I, p.J, h), half, plotMat, plotFloor, 0xffe08a, .2f); Through(frames[half], Matrix4x4.TRS(Corner(p.I, p.J, h) + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), true, true);
+        }
+        // the frame of a place and the light within it
+        void Lay(Vector3 at, int half, Material edge, Material ground, int colour, float light)
+        {
+            if (frames[half] == null) { frames[half] = Frame(half, .13f, .3f); floors[half] = Frame(half - .13f, half, .2f); }
+            var c = Lin(colour); c.a = .75f + .2f * (.5f + .5f * Mathf.Sin(Time.time * 3.4f)); edge.SetVector(ColorId, c); c.a = light; ground.SetVector(ColorId, c);
+            Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), edge, 0, null, 0, null, ShadowCastingMode.Off, false);
+            Draws.One(floors[half], Matrix4x4.TRS(at + new Vector3(0, .055f, 0), Quaternion.identity, Vector3.one), ground, 0, null, 0, null, ShadowCastingMode.Off, false);
+        }
+
         Camera eye; readonly Mesh[] frames = new Mesh[3], floors = new Mesh[3]; Material frameMat, floorMat;
         void Trial(Mesh m, Vector3 at, Quaternion turn, bool ok, int half)
         {
-            if (frames[half] == null) { frames[half] = Frame(half, .13f, .3f); floors[half] = Frame(half - .13f, half, .2f); }
             if (frameMat == null) { frameMat = new Material(ghostMat); floorMat = new Material(ghostMat); }
-            var c = Lin(ok ? 0xd8ff9a : 0xff5a3c); float beat = .5f + .5f * Mathf.Sin(Time.time * 3.4f); c.a = .75f + .2f * beat; frameMat.SetVector(ColorId, c); c.a = ok ? .2f : .34f; floorMat.SetVector(ColorId, c);
-            Draws.One(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), frameMat, 0, null, 0, null, ShadowCastingMode.Off, false);
-            Draws.One(floors[half], Matrix4x4.TRS(at + new Vector3(0, .055f, 0), Quaternion.identity, Vector3.one), floorMat, 0, null, 0, null, ShadowCastingMode.Off, false);
+            float beat = .5f + .5f * Mathf.Sin(Time.time * 3.4f); Lay(at, half, frameMat, floorMat, ok ? 0xd8ff9a : 0xff5a3c, ok ? .2f : .34f);
             Through(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), ok, true);
             var coat = Chosen != null ? Coat(Chosen, m) : m; m = painted.Contains(m) ? coat : Entire(m, coat); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
         }

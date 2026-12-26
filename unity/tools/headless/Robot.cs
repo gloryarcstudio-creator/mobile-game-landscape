@@ -25,7 +25,12 @@ static partial class Robot
             if (d.Stone > K.Stone && kind != "quarry" && Count("quarry") == 0) return Want("quarry", timber); if (d.Planks > K.Planks && kind != "sawmill" && Count("sawmill") == 0) return Want("sawmill", timber);
             if (S.Lack(kind) != "") { wait = kind + ": " + S.Lack(kind); return false; }
         }
-        if (!S.SuggestSpot(kind, out int i, out int j)) { wait = kind + ": NO PLACE"; Once("no place for " + kind); return false; }
+        if (!S.SuggestSpot(kind, out int i, out int j))
+        {
+            if (v.Groundwork != null && v.Groundwork.Orders.Count > 0) { wait = "the ground for " + v.Groundwork.Orders[0].Kind; return false; }      // step U885
+            if (v.Groundwork?.Suggest(kind) is Groundwork.Plan p) { string lack = v.Groundwork.Lack(p); if (lack != "") { wait = "the ground for " + kind + ": " + lack; return false; } bool ok = v.Groundwork.Order(p); wait = "the ground for " + kind; if (ok) Say($"has a place made ready for {kind} at {p.I},{p.J}: {v.Groundwork.Words(p)}"); return ok; }
+            wait = kind + ": NO PLACE"; if (said.Add("no place for " + kind)) Say("no place for " + kind + ": " + WhyNowhere(kind)); return false;
+         }
         var b = S.Place(i, j, kind); if (b == null) { wait = kind + ": refused"; Once("refused: " + kind); return false; }
         Say($"places {kind} at {i},{j}, {Construction.LeftText(S.LeftSeconds(b))}"); return true;
     }
@@ -103,11 +108,11 @@ static partial class Robot
             {
                 Engine.Frame(dt); play += dt; part += dt; if (part >= 1) { now++; part -= 1; }
                 if (C.Stage != stage) { stage = C.Stage; Say($"=== STAGE {stage} «{IslandCampaign.Chapters[stage]}»"); } if (v.Voyage.LandsOpen() != open) { open = v.Voyage.LandsOpen(); Say($"=== {open} lands of 8 open"); }
-                if (k % (int)(2 / dt) == 7) { Act(timber, skip, ads); if (beyond && C.FestivalHeld) Further(timber, skip); waits.TryGetValue(wait, out double w); waits[wait] = w + 2; v.Meanwhile.Update(play, Guide.Phase(v.Works, S)[3]); string m = v.Meanwhile.Now == Meanwhile.What.None ? "nothing" : v.Meanwhile.Line; offers.TryGetValue(m, out w); offers[m] = w + 2; }
+                if (k % (int)(2 / dt) == 7) { Careless(Math.Max(0, day * times + s)); Act(timber, skip, ads); if (beyond && C.FestivalHeld) Further(timber, skip); waits.TryGetValue(wait, out double w); waits[wait] = w + 2; v.Meanwhile.Update(play, Guide.Phase(v.Works, S)[3]); string m = v.Meanwhile.Now == Meanwhile.What.None ? "nothing" : v.Meanwhile.Line; offers.TryGetValue(m, out w); offers[m] = w + 2; }
             }
             Say("at work: " + string.Join(", ", S.List.Where(b => b.Done && !b.Ruin && Construction.MaxW(b) > 0).Select(b => $"{b.T} {v.Folk.WorkersOf(b)}/{Construction.MaxW(b)}{(S.IdleWhy(b) is string y && y != "" ? " «" + y + "»" : "")}")) + "; " + string.Join(", ", v.Folk.People.GroupBy(f => f.State + (f.JobKind != null ? " " + f.JobKind : "") + (f.Role != null ? " of " + f.Role.T : "")).Select(g => g.Key + " " + g.Count())));
             Say($"closes the game; most of these {(int)((play - p0) / 60)} min waited for: " + string.Join("; ", waits.OrderByDescending(p => p.Value).Take(3).Select(p => $"«{p.Key}» {(int)(p.Value / 60)} min")));
-            if (deeds && finale) Left();
+            if (deeds && finale) Left(); Regrets();
             Say("«Пока ждёте»: " + string.Join("; ", offers.OrderByDescending(p => p.Value).Take(9).Select(p => $"«{p.Key}» {p.Value:0} s")));
         }
         if (only >= 0) { v.SaveNow(); if (Over) Console.WriteLine("the end"); }

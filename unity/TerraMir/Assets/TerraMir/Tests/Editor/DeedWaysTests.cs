@@ -138,6 +138,8 @@ namespace TerraMir.Tests
             int k = Deed("Найдите три"); for (int c = 0; c < land.N; c++) land.Secret[c] = 0; Assert.AreEqual(DeedWays.Do.None, Way(k).What);
             int seen = -1, unseen = -1; for (int c = 0; c < land.N; c++) if (lands.Hidden(c)) unseen = c; else seen = c;
             land.Secret[unseen] = 1; Assert.AreEqual(DeedWays.Do.None, Way(k).What, "under the clouds"); land.Secret[seen] = 1; Assert.AreEqual(seen, Way(k).Cell);
+            land.Obj[seen] = 11; StringAssert.Contains("уберите", Way(k).Say, "step U885: something stands on it"); int free = -1; for (int c = 0; c < seen; c++) if (!lands.Hidden(c) && land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0) free = c;
+            foreach (int c in new[] { seen, free }) land.Secret[c] = 1; Assert.AreEqual(free, Way(k).Cell, "the one that can be dug"); land.Obj[seen] = 0;
         }
 
         // step U884: a collection's button leads to whoever finds its pieces

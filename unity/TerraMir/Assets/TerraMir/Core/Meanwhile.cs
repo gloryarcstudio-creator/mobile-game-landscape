@@ -24,7 +24,7 @@ namespace TerraMir.Core
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
         public Func<int> Keep = () => 0;        // coins the next expedition will ask for: they are not offered to be spent
-        public Notebook Book; public Wishes Wishes; public Journal Journal;
+        public Groundwork Ground; public Notebook Book; public Wishes Wishes; public Journal Journal;
         readonly Construction town; int turn = TURNS.Length - 1; double till; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
         public Meanwhile(Construction town) { this.town = town; }
 
@@ -85,7 +85,7 @@ namespace TerraMir.Core
         bool Offer(string kind, string line, What what = What.Build)
         {
             if (town.LockReason(kind) != "" || town.Lack(kind) != "" && !(what == What.Build && Affordable(kind))) return false;
-            if (!room.TryGetValue(kind, out var r) || r.Item1 != town.Version) room[kind] = r = (town.Version, town.SuggestSpot(kind, out _, out _));
+            if (!room.TryGetValue(kind, out var r) || r.Item1 != town.Version) room[kind] = r = (town.Version, town.SuggestSpot(kind, out _, out _) || Ground != null && Ground.Suggest(kind) != null);
             if (!r.Item2) return false; Kind = kind; return Say(what, line);
         }
 

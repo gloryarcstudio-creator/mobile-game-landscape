@@ -181,7 +181,7 @@ namespace TerraMir
 
         void Update()
         {
-            Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time);
+            Folk.Update(Mathf.Min(Time.deltaTime, .05f), Time.time); View.Groundwork?.Update(Time.deltaTime);
             int n = Folk.People.Count; faces?.Update();
             if (mats.Length != n) { mats = new Matrix4x4[n]; cols = new Vector4[n]; blobs = new Matrix4x4[n]; }
             int bn = 0; if (View.Land.ArtRevision >= 455 && n > 0) Aside(n);

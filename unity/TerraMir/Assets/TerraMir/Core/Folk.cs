@@ -168,6 +168,7 @@ namespace TerraMir.Core
             { { "wood", 0xa9825a }, { "stone", 0xa9aeab }, { "food", 0xd9455a }, { "planks", 0xe6ca93 }, { "furn", 0xc79a62 }, { "cloth", 0xe8e2f0 } };   // PACK_COL
 
         public readonly List<Person> People = new List<Person>();
+        public readonly HashSet<int> Called = new HashSet<int>();      // the marked cells a building waits for (Core/Groundwork)
         public readonly byte[] Mark;                            // 1 on cells the player marked for clearing
         public readonly Dictionary<int, string> Homes = new Dictionary<int, string>();   // bay.homes: resident -> "i,j" of the house
         public readonly HashSet<string> ChronKeys = new HashSet<string>();               // chronKeys: things that happen once (saved as lk)
@@ -837,6 +838,10 @@ namespace TerraMir.Core
                     var p = Search(c, x => Sites.InRing(x, b), land.Idx(b.I, b.J), RING);
                     if (p != null) { b.Nb++; f.JobKind = "build"; f.JobB = b; f.JobC = -1; f.Shift = 0; Go(f, p, "work"); return true; }
                 }
+            if (Called.Count > 0 && !f.Load && (f.Role == null || FreeFolk() == 0))      // step U885: first of all the trees that stand where the player wants to build
+            {
+                var tree = Search(c, x => Mark[x] == 1 && Called.Contains(x) && !Reserved.Contains(x), -1, 0); if (tree != null) { TakeTarget(f, tree, "clear"); return true; }
+            }
             if (f.Role != null)
             {
                 var b = f.Role;

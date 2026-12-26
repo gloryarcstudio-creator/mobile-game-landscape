@@ -52,7 +52,12 @@ namespace TerraMir.Core
                 return best == null ? None(why) : At(Do.Improve, best, say);
             }
             // an old hoard shows as a dark patch on the ground
-            Way Buried() { for (int c = 0; c < land.N; c++) if (land.Secret[c] != 0 && !lands.Hidden(c)) return Tool(Do.Lower, "Тёмное пятно на земле: здесь что-то зарыто. Опустите это место", c); return None("Остальные лежат под облаками"); }
+            Way Buried()
+            {
+                int under = -1;      // step U885: first one that can be dug at once; one with something standing on it only when no other is left
+                for (int c = 0; c < land.N; c++) if (land.Secret[c] != 0 && !lands.Hidden(c)) { if (land.Obj[c] == 0 && land.StairCell[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0) return Tool(Do.Lower, "Тёмное пятно на земле: здесь что-то зарыто. Опустите это место", c); if (under < 0) under = c; }
+                return under >= 0 ? Tool(Do.Lower, Construction.NatObj(land.Obj[under]) ? "Здесь что-то зарыто. Сначала расчистите место, потом опустите землю" : "Здесь что-то зарыто. Сначала уберите то, что стоит сверху, потом опустите землю", under) : None("Остальные лежат под облаками");
+            }
             // step U858: homes on a new land. Once it is open the button takes up a house at a good place there (before, it led to the chart, where nothing more could be done)
             Way Settle(int region, int homes)
             {
