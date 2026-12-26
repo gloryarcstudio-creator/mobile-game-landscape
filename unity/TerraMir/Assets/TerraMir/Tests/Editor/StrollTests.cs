@@ -101,6 +101,10 @@ namespace TerraMir.Tests
             Assert.Less(Off(Beside(2.4, .8, 2, 1, .5).From(1), 1 + Math.PI), 1e-9); Assert.Less(Off(Beside(2.4, .8, 2, 1).From(1.4), 1.75), 1e-9); Assert.Less(Off(Beside(2.4, .8, 2, 1).From(.4), .25), 1e-9); Assert.AreEqual(.4, Beside(2.4, .8, 2, double.NaN).From(.4), "which way it faces is not known");
         }
 
+        // step U916: one goes with what stays for a while, not with a fish that leaps once
+        [TestCase("bear84", true)] [TestCase("gull", true)] [TestCase("fishjump", false)] [TestCase("rainbow", false)] [TestCase(null, false)]
+        public void OneGoesWithWhatStays(string key, bool stays) => Assert.AreEqual(stays, Company.Stays(key));
+
         [Test]
         public void ItKeepsUpWithABirdAndMaySeeItFromBelow()
         {

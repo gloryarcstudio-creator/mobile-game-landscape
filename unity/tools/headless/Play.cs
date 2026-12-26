@@ -569,21 +569,45 @@ static class Play
     }
     static void Beasts(LandView v, CameraRig rig, float seconds, int many, bool stay, string only)
     {
-        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var begin = typeof(EarthTool).GetMethod("BeginStrollSight", ALL); var t = v.Touch; var been = new HashSet<int>(); const float dt = 1 / 30f; int all = 0, bad = 0, unseen = 0, lost = 0; var cam = rig.GetComponent<Camera>();
+        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var begin = typeof(EarthTool).GetMethod("BeginStrollSight", ALL); var t = v.Touch; var been = new HashSet<int>(); const float dt = 1 / 30f; int all = 0, bad = 0, unseen = 0, lost = 0, looks = 0, blind = 0; var culprits = new Dictionary<string, int>(); var cam = rig.GetComponent<Camera>();
         for (int q = 0; q < many; q++)
         {
-            t.Close(); bool found = false; t.Answer = hit => found = hit; var keys = only.Split(',', StringSplitOptions.RemoveEmptyEntries); for (int w = 0; w < (keys.Length > 0 ? 600 : 1) && !found; w++) { t.Another(k => !been.Contains(k) && (keys.Length > 0 ? keys.Contains(v.Notebook.List[k].k) : Calls.Has(v.Notebook.List[k].k))); Step(w > 0 ? .2f : dt); Step(dt); } if (!found) { if (keys.Length > 0) Console.WriteLine("never there: " + only); break; }
-            been.Add(t.K); var e = v.Notebook.List[t.K]; begin.Invoke(tool, null); for (int n = 0; n < 45; n++) Step(dt); var was = rig.transform.position; var turned = rig.transform.rotation; double fast = 0, share = 0, off = 0, dist = 0, pitch = 0; int frames = 0, inside = 0, hid = 0; var spins = new List<double>();
+            t.Close(); bool found = false; t.Answer = hit => found = hit; var keys = only.Split(',', StringSplitOptions.RemoveEmptyEntries); for (int w = 0; w < (keys.Length > 0 ? 600 : 1) && !found; w++) { t.Another(k => !been.Contains(k) && (keys.Length > 0 ? keys.Contains(v.Notebook.List[k].k) : Company.Stays(v.Notebook.List[k].k))); Step(w > 0 ? .2f : dt); Step(dt); } if (!found) { if (keys.Length > 0) Console.WriteLine("never there: " + only); break; }
+            been.Add(t.K); var e = v.Notebook.List[t.K]; begin.Invoke(tool, null); for (int c = 0; c < 45; c++) Step(dt); var was = rig.transform.position; var turned = rig.transform.rotation; double fast = 0, share = 0, off = 0, dist = 0, pitch = 0; int frames = 0, inside = 0, hid = 0, away = 0, asked = 0, behind = 0; var hiders = new Dictionary<string, int>(); string then = ""; double longest = 0, ended = -1; var spins = new List<double>(); 
             for (float s = 0; s < seconds; s += dt)
             {
-                Step(dt); if (rig.Walk == null || t.K < 0 || t.Gone > 0) { lost++; break; } var at = rig.transform.position; var r = rig.transform.rotation; frames++; fast = Math.Max(fast, (at - was).magnitude / dt); spins.Add(2 * Math.Acos(Math.Min(1, Math.Abs(r.x * turned.x + r.y * turned.y + r.z * turned.z + r.w * turned.w))) * 180 / Math.PI / dt); was = at; turned = r;
+                bool ask = (int)(s / 1.5f) != (int)((s + dt) / 1.5f); Rec.Keep = ask; Step(dt); Rec.Keep = false; if (rig.Walk == null || t.K < 0 || v.Notebook.List[t.K] != e) { lost++; ended = s; then = rig.Walk == null ? "the walk ended" : t.K < 0 ? "nobody" : v.Notebook.List[t.K].k; for (int c = 0; c < 60 && then != "the walk ended"; c++) Step(dt); break; } if (t.Gone > 0) { away++; longest = Math.Max(longest, t.Gone); } var at = rig.transform.position; var r = rig.transform.rotation; frames++; fast = Math.Max(fast, (at - was).magnitude / dt); spins.Add(2 * Math.Acos(Math.Min(1, Math.Abs(r.x * turned.x + r.y * turned.y + r.z * turned.z + r.w * turned.w))) * 180 / Math.PI / dt); was = at; turned = r;
                 var to = LandView.ToWorld(t.X, t.Y, t.Z) - at; double l = to.magnitude, deg = Math.Acos(Math.Max(-1, Math.Min(1, Vector3.Dot(to, rig.transform.forward) / l))) * 180 / Math.PI; off = Math.Max(off, deg); share += t.Size / (2 * l * Math.Tan(23 * Math.PI / 180)); dist += rig.Walk.Dist; pitch += rig.Walk.Pitch;
+                if (ask && t.Gone == 0) { asked++; if ((deg > 24 ? "aside" : Before(cam, LandView.ToWorld(t.X, t.Y, t.Z), t.Size)) is string by) { behind++; hiders[by] = hiders.GetValueOrDefault(by) + 1; culprits[by] = culprits.GetValueOrDefault(by) + 1; } }
                 if (v.Open(at.x, at.y, -at.z, 0, 1, 0, .2) < .1) inside++; if (deg > 24 || v.Open(at.x, at.y, -at.z, to.x / l, to.y / l, -to.z / l, l) < l - Math.Max(.45, t.Size)) hid++;
             }
             if (frames == 0) { Console.WriteLine($"{e.k,-14} {e.n}: gone at once"); continue; } spins.Sort(); all += frames; bad += inside; unseen += hid;
-            Console.WriteLine($"{e.k,-14} {e.n,-26} at {t.X:0},{t.Z:0}, {t.Size:0.00} large, {dist / frames:0.0} away, {pitch / frames:0.00} high, {share * 100 / frames:0}% of the picture, up to {off:0}° off; at most {fast:0.0} a second, turns {spins[spins.Count - 1]:0} (mostly under {spins[spins.Count * 95 / 100]:0}); among something {inside * 100 / frames}%, not seen {hid * 100 / frames}%{(frames < seconds / dt - 1 ? ", lost after " + (frames * dt).ToString("0.0") : "")}");
+            Console.WriteLine($"{e.k,-14} {e.n,-26} at {t.X:0},{t.Z:0}, {t.Size:0.00} large, {dist / frames:0.0} away, {pitch / frames:0.00} high, {share * 100 / frames:0}% of the picture, up to {off:0}° off; at most {fast:0.0} a second, turns {spins[spins.Count - 1]:0} (mostly under {spins[spins.Count * 95 / 100]:0}); among something {inside * 100 / frames}%, not seen {hid * 100 / frames}%{(ended >= 0 ? $", lost after {ended - SightTouch.AWAY:0.0}, then {then}" : "")}{(away > 0 ? $", away {away * 100 / frames}%, up to {longest:0.0} s" : "")}{(behind > 0 ? $", BEHIND {behind * 100 / asked}%: {string.Join(", ", hiders.OrderByDescending(p => p.Value).Take(3).Select(p => p.Key + " " + p.Value))}" : "")}"); looks += asked; blind += behind;
         }
-        if (!stay) rig.WalkEnd(); Console.WriteLine($"beside {been.Count} animals: among something {bad * 100.0 / Math.Max(1, all):0.0}% and not seen {unseen * 100.0 / Math.Max(1, all):0.0}% of {all} pictures, lost {lost}");
+        if (!stay) rig.WalkEnd(); Console.WriteLine($"beside {been.Count} animals: among something {bad * 100.0 / Math.Max(1, all):0.0}% and not seen {unseen * 100.0 / Math.Max(1, all):0.0}% of {all} pictures, lost {lost}; behind something {blind * 100.0 / Math.Max(1, looks):0.0}% of {looks}: {string.Join(", ", culprits.OrderByDescending(p => p.Value).Take(14).Select(p => p.Key + " " + p.Value))}");
+    }
+    // step U916: what stands between the eye and a thing of this size: five looks at it through all the triangles of the frame; null: some of it is seen. Water and leaves (they are sifted out) hide nothing
+    static string Before(Camera cam, Vector3 to, double size)
+    {
+        var eye = cam.transform.position; var hides = new Dictionary<string, int>(); double r = Math.Max(.05, size * .22); foreach (var (a, b) in new[] { (0.0, 0.0), (-1, 0), (1, 0), (0, 1), (0, -.7) })
+        {
+            var goal = to + cam.transform.right * (float)(a * r) + cam.transform.up * (float)(b * r); var way = goal - eye; float far = way.magnitude, near = far - (float)Math.Max(.12, size * .55); way = way / far; string first = null;
+            foreach (var d in Rec.Draws)
+            {
+                string sh = d.mat.shader?.name ?? ""; if (sh.Contains("Water") || sh.Contains("Foliage") || sh.Contains("Glow") || sh.Contains("Spark") || sh.Contains("Shade") || sh.Contains("Cloud") || d.mat.renderQueue >= 2900) continue; var box = d.mesh.bounds; float wide = box.extents.magnitude; var v = d.mesh.V; var tri = d.mesh.Sub[d.part];
+                for (int k = 0; k < d.n; k++)
+                {
+                    var m = d.at[k]; var c = m.MultiplyPoint3x4(box.center) - eye; float scale = Math.Max(((Vector3)m.GetColumn(0)).magnitude, Math.Max(((Vector3)m.GetColumn(1)).magnitude, ((Vector3)m.GetColumn(2)).magnitude)), t = Vector3.Dot(c, way), q = wide * scale; if (t < -q || t > near + q || c.sqrMagnitude - t * t > q * q) continue;
+                    var inv = m.inverse; var o = inv.MultiplyPoint3x4(eye); var u = inv.MultiplyPoint3x4(eye + way) - o; for (int i = 0; i + 2 < tri.Length; i += 3)
+                    {
+                        var p = v[tri[i]]; var e1 = v[tri[i + 1]] - p; var e2 = v[tri[i + 2]] - p; var h = Vector3.Cross(u, e2); float det = Vector3.Dot(e1, h); if (Math.Abs(det) < 1e-9f) continue; var w = o - p; float x = Vector3.Dot(w, h) / det; if (x < 0 || x > 1) continue; var g = Vector3.Cross(w, e1); float y = Vector3.Dot(u, g) / det; if (y < 0 || x + y > 1) continue;
+                        float hit = Vector3.Dot(e2, g) / det; if (hit > .02f && hit < near) { near = hit; first = d.mesh.name; }
+                    }
+                }
+            }
+            if (first == null) return null; hides[first] = hides.GetValueOrDefault(first) + 1;
+        }
+        return hides.OrderByDescending(p => p.Value).First().Key;
     }
     // step U721: points all over the picture are asked for what is under them, then what was wanted is touched as a finger would
     static void See(string key, float dt)

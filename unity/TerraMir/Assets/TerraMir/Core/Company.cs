@@ -35,6 +35,9 @@ namespace TerraMir.Core
             if (double.IsNaN(Turn)) return yaw; if (Pace > GOES) return Stroll.Wrap(Turn + Math.PI); double a = Stroll.Wrap(Turn + Stroll.ASIDE), b = Stroll.Wrap(Turn - Stroll.ASIDE); return Math.Abs(Stroll.Wrap(a - yaw)) < Math.Abs(Stroll.Wrap(b - yaw)) ? a : b;
         }
 
+        // step U916: whether one can go with it for a while; a fish that leaps is gone before the camera is there
+        public static bool Stays(string k) => k != "fishjump" && Calls.Has(k);
+
         public string Verb => How == Way.Fly ? "Полететь" : How == Way.Swim ? "Поплыть" : "Подойти";
     }
 }

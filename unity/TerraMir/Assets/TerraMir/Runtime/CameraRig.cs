@@ -82,7 +82,7 @@ namespace TerraMir
         static readonly int LeafLens = Shader.PropertyToID("_LeafLens"), LeafSight = Shader.PropertyToID("_LeafSight"); const float SIGHT = .46f;
         void Beside(float far)
         {
-            if (far <= 0 && Draws.Beside <= 0) return; Draws.Beside = far; Shader.SetGlobalFloat(LeafLens, Mathf.Min(.8f, far * .45f));
+            if (far <= 0 && Draws.Beside <= 0) return; Draws.Beside = far; Shader.SetGlobalFloat(LeafLens, walkWith == null ? Mathf.Min(.8f, far * .45f) : Mathf.Clamp(far * .8f, 0, 1.6f));      // step U916: beside an animal the camera stands low among the twigs of a spruce, two steps from it: nothing of them is left up to there
             var mid = far > 0 ? LandView.ToWorld(Walk.X, Walk.Y - (walkWith == null ? Stroll.WAIST : 0), Walk.Z) : Vector3.zero; Shader.SetGlobalVector(LeafSight, new Vector4(mid.x, mid.y, mid.z, far > 0 ? SIGHT * (walkWith == null ? 1 : (float)(walkWith.Dist / Stroll.DIST)) : 0));
         }
         public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; Above(); dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }

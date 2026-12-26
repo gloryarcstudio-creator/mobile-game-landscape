@@ -8,7 +8,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        const string STROLLED = "TerraMir.Strolled", STROLL_HINT = "Проведите пальцем, чтобы осмотреться. Двумя пальцами: ближе и дальше", STROLL_TOUCH = "Коснитесь жителя или зверя, чтобы пойти с ним"; Folk.Person walker; Kids.Kid walkerKid; Company beast; bool seeking; string beastName = ""; readonly System.Collections.Generic.Queue<int> met = new System.Collections.Generic.Queue<int>(); string walkerDoes = ""; float walkerNext;
+        const string STROLLED = "TerraMir.Strolled", STROLL_HINT = "Проведите пальцем, чтобы осмотреться. Двумя пальцами: ближе и дальше", STROLL_TOUCH = "Коснитесь жителя или зверя, чтобы пойти с ним"; Folk.Person walker; Kids.Kid walkerKid; Company beast; bool seeking; string parted, beastName = ""; readonly System.Collections.Generic.Queue<int> met = new System.Collections.Generic.Queue<int>(); string walkerDoes = ""; float walkerNext;
 
         void BeginStroll(Folk.Person f, Kids.Kid h)
         {
@@ -33,8 +33,13 @@ namespace TerraMir
             var t = View.Touch; if (t == null || t.K < 0) return b; TerraMath.Unwarp(t.X, t.Z, out double gx, out double gz); double floor = View.Land.Inb((int)System.Math.Floor(gx), (int)System.Math.Floor(gz)) ? View.Land.SampleY(gx, gz) : 0; b.Set(t.X, t.Y, t.Z, t.Size, floor, t.Turn, t.Pace, dt); return b;
         }
         // the nearest animal that has not been visited lately
-        void NextBeast() { var t = View.Touch; if (t == null) return; seeking = true; t.Answer = Touched; t.Another(k => !met.Contains(k) && Calls.Has(View.Notebook.List[k].k)); }
-        void Met(bool found) { bool asked = seeking; seeking = false; if (found) { if (View.Notebook.When[View.Touch.K] < 0) View.Notebook.Mark(View.Touch.K, false); BeginStrollSight(); } else if (asked && beast != null && met.Count > 1) { met.Clear(); met.Enqueue(View.Touch.K); NextBeast(); } else if (asked) Toast(beast != null ? "Рядом больше никого" : "Рядом никого не видно", false, 2.5f); }
+        void NextBeast() { var t = View.Touch; if (t == null) return; seeking = true; t.Answer = Touched; t.Another(k => !met.Contains(k) && Company.Stays(View.Notebook.List[k].k)); }
+        void Met(bool found)
+        {
+            bool asked = seeking; seeking = false; if (parted != null && (found || met.Count <= 1)) { Toast(parted + ": больше не видно" + (found ? ". Рядом: " + Low(View.Notebook.List[View.Touch.K].n) : ""), false, 3.5f); parted = null; if (!found) { View.Touch.Close(); EndStroll(); return; } }
+            if (found) { if (View.Notebook.When[View.Touch.K] < 0) View.Notebook.Mark(View.Touch.K, false); BeginStrollSight(); } else if (asked && beast != null && met.Count > 1) { met.Clear(); met.Enqueue(View.Touch.K); NextBeast(); } else if (asked) Toast(beast != null ? "Рядом больше никого" : "Рядом никого не видно", false, 2.5f);
+        }
+        static string Low(string name) => name.Length > 1 && char.IsLower(name[1]) ? char.ToLowerInvariant(name[0]) + name.Substring(1) : name;
 
         // a touch on the land during a walk: a resident or a child who is seen there, or else an animal
         void TapStroll(Vector2 screen)
@@ -60,7 +65,7 @@ namespace TerraMir
         void HushStroll() { selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1; View.Touch?.Close(); }
 
         // back to the usual view over the same place, with the card of the companion
-        void EndStroll() { Rig.WalkEnd(); beast = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; rcardNext = 0; }
+        void EndStroll() { Rig.WalkEnd(); beast = null; parted = null; met.Clear(); if (toastMsg == STROLL_HINT || toastMsg == STROLL_TOUCH) toastUntil = 0; View.Picked = walker; View.PickedKid = walkerKid; walker = null; walkerKid = null; rcardNext = 0; }
 
         // the next one who is on the way somewhere; nobody is: just the next
         void NextStroll()
@@ -71,7 +76,9 @@ namespace TerraMir
 
         void DrawStroll(float u, float left, float right, float top, float bottom)
         {
-            var t = View.Touch; if (beast != null && (t == null || t.K < 0 || t.Gone > SightTouch.AWAY + 1)) { if (Event.current.type != EventType.Layout) return; if (t != null && t.K >= 0) { Toast(View.Notebook.List[t.K].n + ": больше не видно", false, 3); t.Close(); } EndStroll(); return; }
+            // step U916: an animal that has left does not end the walk: it goes on with the nearest one
+            var t = View.Touch; bool lays = Event.current.type == EventType.Layout; if (beast != null && (t == null || t.K < 0)) { if (lays) EndStroll(); return; }
+            if (beast != null && t.Lost && !seeking && lays) { parted = View.Notebook.List[t.K].n; NextBeast(); }
             bool gone = beast != null ? false : walker != null ? View.Folk.People.IndexOf(walker) < 0 : walkerKid == null || walkerKid.B == null || !walkerKid.Ok || ResidentCard.Inside(walkerKid);
             if (Event.current.type == EventType.Layout && gone) { if (walkerKid != null) { walkerKid = null; Toast("Ребёнок ушёл домой", false, 2.5f); } EndStroll(); return; } if (gone) return;
             if (Key(new Rect(left, top, 128 * u, 38 * u), "home", "Закончить")) { EndStroll(); return; }

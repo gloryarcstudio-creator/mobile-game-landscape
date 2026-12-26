@@ -15,7 +15,12 @@ namespace TerraMir
         // step U912: on a walk, where its companion is in the picture and how much of them is there
         public string WalkLine()
         {
-            if (Rig.Walk == null || walker == null) return null; int k = View.Folk.People.IndexOf(walker); if (k < 0) return "beside somebody who is no longer here"; Folk.Drawn(walker, out double x, out double y, out double z); var at = Camera.main != null ? Camera.main.WorldToScreenPoint(LandView.ToWorld(x, y + .3, z)) : Vector3.zero;
+            if (Rig.Walk == null) return null; if (beast != null && View.Touch != null && View.Touch.K >= 0)      // step U916: an animal too, and whether it is still there
+            {
+                var t = View.Touch; var p = Camera.main != null ? Camera.main.WorldToScreenPoint(LandView.ToWorld(t.X, t.Y, t.Z)) : Vector3.zero;
+                return "beside " + View.Notebook.List[t.K].k + " at " + p.x.ToString("0") + "," + (Screen.height - p.y).ToString("0") + " of the picture, " + Rig.Walk.Dist.ToString("0.0") + " away, " + Rig.Walk.Pitch.ToString("0.00") + " high, " + (t.Gone > 0 ? "gone for " + t.Gone.ToString("0.0") + " s" : "there");
+            }
+            if (walker == null) return null; int k = View.Folk.People.IndexOf(walker); if (k < 0) return "beside somebody who is no longer here"; Folk.Drawn(walker, out double x, out double y, out double z); var at = Camera.main != null ? Camera.main.WorldToScreenPoint(LandView.ToWorld(x, y + .3, z)) : Vector3.zero;
             return "beside " + Folk.Name(k) + " (" + walker.State + " " + View.Doings?.SceneOf?.Invoke(walker)?.GetType().Name + ") at " + at.x.ToString("0") + "," + (Screen.height - at.y).ToString("0") + " of the picture, " + Rig.Walk.Dist.ToString("0.0") + " away, " + Rig.Walk.Pitch.ToString("0.00") + " high, " + (y - View.Land.Underfoot(x, z)).ToString("0.00") + " over the ground";
         }
         // each step begins with everything closed
