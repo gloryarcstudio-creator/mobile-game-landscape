@@ -19,7 +19,7 @@ namespace TerraMir
         void LateUpdate()
         {
             if (View == null || View.Notebook == null) return;
-            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); Draws.Ground = View.Land.ArtRevision >= 455 ? View.Land.StandY : (System.Func<double, double, double>)null; places = Places(View); next = 1; if (View.Land.ArtRevision >= 455) { album = GetComponent<AlbumView>() ?? gameObject.AddComponent<AlbumView>(); album.Open(book); } }
+            if (book != View.Notebook) { book = View.Notebook; Draws.Tell(book); Draws.Around = View.Land.ArtRevision >= 455 ? View.Land.Around : null; Draws.Ground = View.Land.ArtRevision >= 455 ? View.Land.StandY : (System.Func<double, double, double>)null; places = Places(View); next = 1; if (View.Land.ArtRevision >= 455) { album = GetComponent<AlbumView>() ?? gameObject.AddComponent<AlbumView>(); album.Open(book); } }
             var cam = Camera.main;
             if (cam != null) { var c = cam.transform.position; book.CamX = c.x; book.CamY = c.y; book.CamZ = -c.z; book.AimX = View.Tables.CamX; book.AimZ = View.Tables.CamZ; }
             if (Draws.Watching)

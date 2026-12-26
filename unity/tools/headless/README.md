@@ -65,7 +65,7 @@ the residents within 3 cells of it. `seen=1` counts how many scenes began where 
 
 Fingers on the scene among the taps (step U849): `&x0,y0,x1,y1` draws one over it in half a second (an outline under it goes along, otherwise the map), `&DEG` turns two in the middle against the clock and prints how far the ground slipped under them. `#clock:SECONDS` puts the phone's clock on or back (step U860).
 
-`huddle=1` tells which kinds of animals stand or go in one another: in how much of their time in the picture, how near at worst, where and when (`HUDDLE=MESH` in the environment also prints the places of one kind); `from=SECONDS` lets `mesh=NAME,dist` look for its mesh only after so long (step U889).
+`huddle=2` (step U890) also tells who stands in one of another kind, residents with them (`HUDDLE=ONE/OTHER` prints such a pair's places, `HUDDLE=@x,z` who is near a place); `huddle=1` tells which kinds of animals stand or go in one another: in how much of their time in the picture, how near at worst, where and when (`HUDDLE=MESH` in the environment also prints the places of one kind); `from=SECONDS` lets `mesh=NAME,dist` look for its mesh only after so long (step U889).
 `crowds=1` tells how many idle residents share a cell or stand on a decoration at the end, and what the largest groups do; `mesh=all` lists every mesh of the last frame (step U861).
 
 `starts=1` prints how long the game takes to begin: each behaviour's Awake and Start and the first five frames, then ends. The first run of a function is slow in the stand (it is compiled then); nearer to a phone is

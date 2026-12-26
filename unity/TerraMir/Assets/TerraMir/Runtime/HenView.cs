@@ -1796,7 +1796,7 @@ namespace TerraMir
         {
             var hens = View.Hens;
             if (hens == null) return;
-            hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
+            View.Land.Around.Next(); hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot, View.Land.Around); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
             int n = 0, own = 0; kinN[0] = kinN[1] = 0;
             foreach (var h in hens.List)
             {
@@ -7043,6 +7043,12 @@ namespace TerraMir
             for (int k = 0; k < dp.NRing; k++) Draws.One(olpRingMesh, ThreeM(dp.RingM[k]), olpRingMat != null ? olpRingMat : mat, 0, null, 0, null, ShadowCastingMode.Off, false);
         }
 
+        // step U890: the way an animal of the farm is drawn aside of its own place, for its body and all that belongs to it
+        Matrix4x4 Aside(int key, in Matrix4x4 at, double r)
+        {
+            if (room == null) return Matrix4x4.identity; double x = at.m03, y = at.m13, z = -at.m23, x0 = x, y0 = y, z0 = z; room.Of(key, ref x, ref y, ref z, r); return Matrix4x4.Translate(new Vector3((float)(x - x0), (float)(y - y0), -(float)(z - z0)));
+        }
+
         // updateLamb184's drawing (step U440): the lambs (casting shadows) and their tails (casting none) at their three.js
         // matrices (z mirrored), as in the prototype
         void LambsFrolic()
@@ -7051,7 +7057,7 @@ namespace TerraMir
             if (lm == null || ygBodyMesh == null || ygTailMesh == null) return;
             lm.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (lm.NB == 0) return;
-            for (int k = 0; k < lm.NB; k++) { ygBM[k] = ThreeM(lm.BodyM[k]); ygTM[k] = ThreeM(lm.TailM[k]); }
+            for (int k = 0; k < lm.NB; k++) { ygBM[k] = ThreeM(lm.BodyM[k]); ygTM[k] = ThreeM(lm.TailM[k]); var aside = Aside(6000 + k, ygBM[k], .10); ygBM[k] = aside * ygBM[k]; ygTM[k] = aside * ygTM[k]; }
             Draws.Instanced(ygBodyMesh, 0, mat, ygBM, lm.NB, null, ShadowCastingMode.On, true);
             Draws.Instanced(ygTailMesh, 0, mat, ygTM, lm.NB, null, ShadowCastingMode.Off, true);
         }
@@ -8959,7 +8965,7 @@ namespace TerraMir
             float s = (float)(Pheasant.SCALE * fz.Sc);
             var pos = LandView.ToWorld(fz.X + TerraMath.Wdx(fz.X, fz.Z), fz.Y + fz.HopY, fz.Z + TerraMath.Wdz(fz.X, fz.Z));
             var q = Quaternion.AngleAxis(-(float)fz.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)fz.Pitch * Mathf.Rad2Deg, Vector3.right);
-            var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
+            var body = Matrix4x4.TRS(pos, q, Vector3.one * s); if (fz.HopY < .1) body = Aside(7000, body, .10) * body;
             Draws.One(fzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (!fz.Wing) return;
             var root = body * Matrix4x4.Translate(new Vector3(0, .07f, -.005f));
@@ -9997,11 +10003,11 @@ namespace TerraMir
             var cats = View.Cats;
             if (cats == null || catMesh == null) return;
             cats.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            int n = 0;
+            int n = 0, own = 5000;
             foreach (var h in cats.List)
             {
                 if (h.B == null || !h.Ok) continue;
-                cats.Pose(h, out double x, out double y, out double z);
+                cats.Pose(h, out double x, out double y, out double z); own++; if (h.Ht == null) room?.Of(own, ref x, ref y, ref z, .08);   // step U890
                 var ht = h.Ht; float sz = (float)Cats.Size(h);
                 var body = ht == null ? Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up), Vector3.one * sz)
                     : Matrix4x4.TRS(LandView.ToWorld(x, y, z), Quaternion.AngleAxis(-(float)(h.Rot + ht[5]) * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ht[1] * Mathf.Rad2Deg, Vector3.right), new Vector3(sz, sz * (float)ht[2], sz));

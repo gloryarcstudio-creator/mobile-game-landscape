@@ -25,14 +25,14 @@ namespace TerraMir
         static readonly string[] FROM = { "Building ", "Site " };   // what BuildingView.ToMesh and SiteView.Flat put before a mesh's name
         static readonly Dictionary<Mesh, List<int>> wanted = new Dictionary<Mesh, List<int>>();
 
-        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); }
+        public static void Tell(Notebook book) { Book = book; Watching = false; Touch = null; wanted.Clear(); hewn.Clear(); winged.Clear(); shapes.Clear(); if (book == null) Around = null; foreach (var t in thin.Values) if (t != null) Object.Destroy(t); thin.Clear(); Distant.Forget(); Gaits.Forget(); }
 
         // step U864: what is remembered of meshes that are gone (grass made anew, painted walls, pictures) is let go once a minute, and their coarse copies with it (PaceView)
         static readonly List<Mesh> gone = new List<Mesh>();
         internal static void Sweep<T>(Dictionary<Mesh, T> of) { gone.Clear(); foreach (var m in of.Keys) if (m == null) gone.Add(m); foreach (var m in gone) of.Remove(m); gone.Clear(); }
         public static void Sweep()
         {
-            Sweep(wanted); Sweep(hewn); Sweep(winged); Distant.Sweep(); Gaits.Forget();
+            Sweep(wanted); Sweep(hewn); Sweep(winged); Sweep(shapes); Distant.Sweep(); Gaits.Forget();
             if (Flames != null) Flames.Sweep(); if (Puffs != null) Puffs.Sweep(); if (Drops != null) Drops.Sweep(); if (Ripples != null) Ripples.Sweep();
         }
 
@@ -76,10 +76,30 @@ namespace TerraMir
             for (int k = 0; k < n && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) return;
         }
 
+        // step U890 (Core/Bystanders): the animals drawn this frame stand where they are drawn, and those that can go round them. A body is as long and as thick as the model, along its longer side
+        public static Bystanders Around;                        // set with the notebook, which knows which models are animals; null in the world of the page's tests
+        struct Shape { public Vector3 Mid, Along; public float Half, Thick; }
+        static readonly Dictionary<Mesh, Shape?> shapes = new Dictionary<Mesh, Shape?>();
+        static bool Stands(Mesh mesh, out Shape shape)
+        {
+            shape = default; if (mesh == null || Forge.Sleeps(mesh)) return false; if (shapes.TryGetValue(mesh, out var known)) { if (known == null) return false; shape = known.Value; return true; }
+            string n = mesh.name; foreach (var f in FROM) if (n.StartsWith(f, System.StringComparison.Ordinal)) { n = n.Substring(f.Length); break; }
+            bool animal = n.EndsWith("_body", System.StringComparison.Ordinal); if (!animal) { var l = Book.Of(n); if (l != null) foreach (int k in l) animal |= Calls.Has(Book.List[k].k); }
+            if (!animal || Bystanders.Told(n)) { shapes[mesh] = null; return false; } var b = mesh.bounds; bool wide = b.size.x > b.size.z; float thick = Mathf.Min(b.size.x, b.size.z);
+            shape = new Shape { Mid = b.center, Along = wide ? Vector3.right : Vector3.forward, Half = (Mathf.Max(b.size.x, b.size.z) - thick) / 2, Thick = thick }; shapes[mesh] = shape; return true;
+        }
+        const float LOW = .25f, SMALL = .05f;                   // higher over the ground it flies, sits in a tree or on a roof; thinner than SMALL nobody goes round it
+        static void Stand(in Shape s, in Matrix4x4 m)
+        {
+            var way = m.MultiplyVector(s.Along); float size = way.magnitude, flat = Mathf.Sqrt(way.x * way.x + way.z * way.z); if (s.Thick * size < SMALL || flat < size * .7f) return;
+            var at = m.MultiplyPoint3x4(s.Mid); double y = m.m13; if (Ground != null && System.Math.Abs(y - System.Math.Max(LandShape.WATER, Ground(at.x, -at.z))) > LOW) return;
+            Around.Tell(null, at.x, y, -at.z, way.x / flat, -way.z / flat, s.Half * size, s.Thick * size);
+        }
+
         // step U743: what is drawn in another way still stands at these places for the notebook and the finger
         public static void Seen(Mesh mesh, Matrix4x4[] at, int n)
         {
-            if (Watching) Note(mesh, at, n);
+            if (Watching) Note(mesh, at, n); if (Around != null && Stands(mesh, out var b)) for (int k = 0; k < n; k++) Stand(b, at[k]);
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < n; k++) Ask(l, mesh, at[k]); }
         }
 
@@ -204,7 +224,7 @@ namespace TerraMir
         public static void Instanced(Mesh mesh, int part, Material mat, List<Matrix4x4> at, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
             if (Forge.Lens) Forge.Wake(mesh); var l = Watching ? Wanted(mesh) : null;
-            if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break;
+            if (l != null) for (int k = 0; k < at.Count && k < Notebook.LOOK; k++) if (Look(l, mesh, at[k])) break; if (Around != null && Stands(mesh, out var body)) for (int k = 0; k < at.Count; k++) Stand(body, at[k]);
             if (Touch != null) { l = Entries(mesh); if (Touch.Cares(l)) for (int k = 0; k < at.Count; k++) Ask(l, mesh, at[k]); }
             if (stirs) for (int k = 0; k < at.Count; k++) if (Stirred(at[k])) { stirredToo.Clear(); stirredToo.AddRange(at); for (; k < at.Count; k++) if (Stirred(at[k])) stirredToo[k] = stir * at[k]; at = stirredToo; }
             if (Flames != null && Flames.Takes(mesh)) { for (int k = 0; k < at.Count; k++) Flames.Add(mesh, at[k]); return; }
@@ -226,7 +246,7 @@ namespace TerraMir
 
         public static void One(Mesh mesh, Matrix4x4 at, Material mat, int layer, Camera cam, int part, MaterialPropertyBlock props, ShadowCastingMode cast, bool receive)
         {
-            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); }
+            if (Forge.Lens) Forge.Wake(mesh); if (Watching) { var l = Wanted(mesh); if (l != null) Look(l, mesh, at); } if (Around != null && cam == null && Stands(mesh, out var body)) Stand(body, at);
             if (Touch != null) { var l = Entries(mesh); if (Touch.Cares(l)) Ask(l, mesh, at); }
             if (stirs && cam == null && Stirred(at)) at = stir * at;
             if (Flames != null && Flames.Takes(mesh)) { Flames.Add(mesh, at); return; }

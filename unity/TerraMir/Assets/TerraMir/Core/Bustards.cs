@@ -173,7 +173,7 @@ namespace TerraMir.Core
             if (!(K > 0)) { Shown = PuffShown = false; return; }
             double m = ReducedMotion ? 0 : 1;
             bool near = CamDist() < 30 && TerraMath.JsHypot(cx - Cx, cz - Cz) < 12;
-            room ??= new Berths(land, B.Count, .36, .19);
+            room ??= new Berths(land, B.Count, .46, .22);
             foreach (var q in B)
             {
                 q.T += d;

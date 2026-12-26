@@ -23,6 +23,11 @@ namespace TerraMir.Core
                 if (d < 1e-4) { x = Math.Sin(a * 2.4 + b); z = Math.Cos(a * 2.4 + b); } else { x /= d; z /= d; }
                 double push = APART - d; if (!sa) { px[a] += x * push * (sb ? 1 : .5); pz[a] += z * push * (sb ? 1 : .5); } if (!sb) { px[b] -= x * push * (sa ? 1 : .5); pz[b] -= z * push * (sa ? 1 : .5); }
             }
+            var round = land.Around; if (round.Count > 0) for (int k = 0; k < n; k++)      // step U890: nobody stands in a cow or a cat either
+            {
+                if (still(k)) continue; var f = L[k]; Folk.Drawn(f, out double x, out double y, out double z);
+                for (int o = 0; o < round.Count; o++) { if (round[o].Person) continue; double deep = round.In(o, this, x, y, z, 0, 1, 0, APART * .8, out double nx, out double nz, out double share); px[k] += nx * deep * share; pz[k] += nz * deep * share; }
+            }
             for (int k = 0; k < n; k++)
             {
                 var f = L[k]; if (f.DX == 0 && f.DZ == 0 && px[k] == 0 && pz[k] == 0) continue; double go = Math.Min(.5, dt * 7), back = Math.Max(0, 1 - dt * (still(k) ? 5 : px[k] != 0 || pz[k] != 0 ? 0 : .5));
@@ -30,6 +35,7 @@ namespace TerraMir.Core
                 double y = land.StandY(f.X + x, f.Z + z) - land.StandY(f.X, f.Z); if (Math.Abs(y) > .09) { double q = Math.Max(0, 1 - dt * 6); x = f.DX * q; z = f.DZ * q; y = land.StandY(f.X + x, f.Z + z) - land.StandY(f.X, f.Z); }   // no step off a bank
                 f.DX = x; f.DZ = z; f.DY = y;
             }
+            if (land.ArtRevision >= 455) for (int k = 0; k < n; k++) { Folk.Drawn(L[k], out double x, out double y, out double z); round.Tell(still(k) ? null : this, x, y, z, 0, 1, 0, APART * .8, true); }
         }
     }
 }

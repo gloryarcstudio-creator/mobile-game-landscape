@@ -1,0 +1,55 @@
+// Step U890: where everybody stands, animals of all kinds and residents, so that they go round each other whichever scene they belong to. Core/Berths and Core/YardRoom keep the animals of one scene apart, Core/Elbows the
+// residents; each of them tells here where its own are drawn, Runtime/Draws tells of the animals that are in none of them (a cow, a fox, a tortoise), and each gives way to all the others by what was told in the
+// frame before. A body is a bar as long and as thick as the animal; a resident is a round one. Next is called once a frame, and whoever was not told of since then is no longer in the way.
+using System;
+using System.Collections.Generic;
+
+namespace TerraMir.Core
+{
+    public sealed class Bystanders
+    {
+        // Whose: what moves it aside itself, or null for one that never gives way; Person: a resident
+        public struct Body { public double X, Y, Z, Sin, Cos, Half, Thick; public object Whose; public bool Person; }
+        public const double HIGH = .3;                                  // whoever is so much higher or lower is on a roof, on a bridge or in the air
+        const int MOST = 2048;                                          // when nobody calls Next
+        Body[] last = new Body[128], now = new Body[128]; int n, m;
+        public int Count => n;
+        public ref readonly Body this[int k] => ref last[k];
+
+        public void Next() { (last, now) = (now, last); n = m; m = 0; for (int k = 0; k < now.Length; k++) now[k].Whose = null; }
+
+        public void Tell(object whose, double x, double y, double z, double sin, double cos, double half, double thick, bool person = false)
+        {
+            if (m >= MOST) return; if (m == now.Length) Array.Resize(ref now, m * 2); now[m++] = new Body { X = x, Y = y, Z = z, Sin = sin, Cos = cos, Half = half, Thick = thick, Whose = whose, Person = person };
+        }
+
+        // the models whose scenes tell of them themselves, with Berths or YardRoom: the others are told of when they are drawn
+        static readonly HashSet<string> TOLD = new HashSet<string>(("hen sheep rs_sh_sheep yg_body rooster turkey pheasant cat duck swan cygnet sparrow crab bustard capybara arm_body ibs_body mfl_body pgf_body sdp_body rs_bis_body rs_hrs_body tt_male tt_hen").Split(' '));
+        public static bool Told(string model) => TOLD.Contains(model);
+
+        // what the body at x, z has to give way to the k-th: how far it is in it, and the direction out; 0: not at all. share: how much of the way is its own to go
+        public double In(int k, object whose, double x, double y, double z, double sin, double cos, double half, double thick, out double nx, out double nz, out double share)
+        {
+            nx = nz = share = 0; ref var b = ref last[k]; if (ReferenceEquals(b.Whose, whose) || Math.Abs(b.Y - y) > HIGH) return 0; double ux = x - b.X, uz = z - b.Z, room = (thick + b.Thick) / 2, reach = half + b.Half + room; if (ux > reach || ux < -reach || uz > reach || uz < -reach) return 0;
+            double d = Between(ux, uz, sin, cos, half, b.Sin, b.Cos, b.Half, room, out nx, out nz); if (d >= room) return 0; share = b.Whose == null ? 1 : b.Thick / (thick + b.Thick); return room - d;
+        }
+
+        // how near the middle lines of two bodies come, the first being ux, uz from the second, and the way from the second to the first there; where they cross or one lies along the other, the way to the side: along
+        // its length one would come out at the other end
+        public static double Between(double ux, double uz, double sa, double ca, double ha, double sb, double cb, double hb, double room, out double nx, out double nz)
+        {
+            double best = 1e9, bx = 0, bz = 0;
+            for (int e = 0; e < 4; e++)      // the nearest place of two lines is at an end of one of them, unless they cross
+            {
+                bool first = e < 2; double s = first ? 1 : -1, sp = first ? sa : sb, cp = first ? ca : cb, sq = first ? sb : sa, cq = first ? cb : ca, end = (e & 1) == 0 ? 1 : -1; end *= first ? ha : hb;
+                double far = first ? hb : ha, ex = ux * s + sp * end, ez = uz * s + cp * end, t = Math.Max(-far, Math.Min(far, ex * sq + ez * cq)), wx = ex - sq * t, wz = ez - cq * t, d = wx * wx + wz * wz; if (d < best) { best = d; bx = wx * s; bz = wz * s; }
+            }
+            double cross = sa * cb - ca * sb; bool over = false; if (Math.Abs(cross) > 1e-6) { double t = (uz * sb - ux * cb) / cross, r = (uz * sa - ux * ca) / cross; over = Math.Abs(t) <= ha && Math.Abs(r) <= hb; }
+            double l = Math.Sqrt(best); if (over || l < room * .2)
+            {
+                double la = ux * ca - uz * sa, lb = ux * cb - uz * sb; if (Math.Abs(lb) > Math.Abs(la) + .02) { double s = lb < 0 ? -1 : 1; nx = cb * s; nz = -sb * s; } else { double s = la < 0 ? -1 : 1; nx = ca * s; nz = -sa * s; } return over ? 0 : l;
+            }
+            nx = bx / l; nz = bz / l; return l;
+        }
+    }
+}

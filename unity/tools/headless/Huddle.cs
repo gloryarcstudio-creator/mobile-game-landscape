@@ -7,7 +7,14 @@ static class Huddle
     const float HALF = .55f, LEAST = .03f; sealed class Kind { public string Name; public double Times, In; public int Most; public float Worst = 9, X, Z, When, Long, Thick; }
     static readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>(); static readonly Dictionary<Mesh, string> known = new Dictionary<Mesh, string>(); static readonly Dictionary<string, List<Bar>> now = new Dictionary<string, List<Bar>>(); static int frame = -1;
     struct Bar { public Vector3 A, M, B; public float Thick; }
-    public static readonly string Say = Environment.GetEnvironmentVariable("HUDDLE") ?? "-"; static float said; public static bool On; public static void Begin() { On = true; Rec.Watch += Look; }
+    public static readonly string Say = Environment.GetEnvironmentVariable("HUDDLE") ?? "-"; static float said; public static bool On;
+    // huddle=2 (step U890): and who stands in one of another kind, residents with them; HUDDLE=ONE/OTHER prints every place of such a pair
+    static bool mixed; static readonly HashSet<Mesh> people = new HashSet<Mesh>(); static readonly HashSet<int> bodies = new HashSet<int>(); sealed class Pair { public int Times; public float Worst = 9, X, Y, Z, When; } static readonly SortedDictionary<string, Pair> pairs = new SortedDictionary<string, Pair>();
+    public static void Begin(bool all)
+    {
+        On = true; mixed = all; Rec.Watch += Look; if (!all) return; for (int k = 0; k < FigureShape.BODIES; k++) bodies.Add(FigureShape.Body(k).n);
+        Rec.Made += (m, a) => { if (a != null && a.shader != null && a.shader.name == "TerraMir/Person" && bodies.Contains(m.vertexCount)) people.Add(m); };
+    }
 
     static string Of(Mesh m)
     {
@@ -16,7 +23,7 @@ static class Huddle
 
     static void Look(Mesh m, Matrix4x4[] at, int n)
     {
-        if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } string s = Of(m); if (s == null || n == 0) return; if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); var b = m.bounds; float w = b.size.x, d = b.size.z; if (Math.Max(w, d) <= 0) return; bool wide = w > d; float thick = Math.Min(w, d), half = (Math.Max(w, d) - thick) / 2;
+        if (Time.frameCount != frame) { Count(); frame = Time.frameCount; } string s = people.Contains(m) ? "resident" : Of(m); if (s == null || n == 0) return; if (!now.TryGetValue(s, out var l)) now[s] = l = new List<Bar>(); var b = m.bounds; float w = b.size.x, d = b.size.z; if (Math.Max(w, d) <= 0) return; bool wide = w > d; float thick = Math.Min(w, d), half = (Math.Max(w, d) - thick) / 2;
         for (int k = 0; k < n; k++)
         {
             var q = at[k]; float size = Mathf.Sqrt(q.m00 * q.m00 + q.m10 * q.m10 + q.m20 * q.m20); if (size * thick < LEAST) continue; var along = wide ? new Vector3(half, 0, 0) : new Vector3(0, 0, half);
@@ -27,8 +34,26 @@ static class Huddle
     // how near two lines come, by five places of each
     static float Between(in Bar a, in Bar b) { float d = 9; for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) d = Math.Min(d, (Vector3.Lerp(a.A, a.B, i / 4f) - Vector3.Lerp(b.A, b.B, j / 4f)).magnitude); return d; }
 
+    static void Mixed()
+    {
+        if (Say[0] == '@' && Time.time > said + 3)      // HUDDLE=@x,z: who is within a cell and a half of there
+        {
+            var p = Say.Substring(1).Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); said = Time.time;
+            Console.WriteLine($"NEAR {Time.time:0}: " + string.Join("; ", now.SelectMany(q => q.Value.Where(b => Math.Abs(b.M.x - p[0]) < 1.5f && Math.Abs(-b.M.z - p[1]) < 1.5f).Select(b => $"{q.Key} {b.M.x:0.00},{b.M.y:0.00},{-b.M.z:0.00} {(b.B - b.A).magnitude + b.Thick:0.00}x{b.Thick:0.00}"))));
+        }
+        var all = now.SelectMany(p => p.Value.Select(b => (p.Key, b))).ToList();
+        for (int i = 0; i < all.Count; i++) for (int j = i + 1; j < all.Count; j++)
+        {
+            var (n, a) = all[i]; var (o, b) = all[j]; if (n == o) continue; float reach = (a.B - a.A).magnitude + (b.B - b.A).magnitude + a.Thick + b.Thick; if (Math.Abs(a.M.x - b.M.x) > reach || Math.Abs(a.M.z - b.M.z) > reach) continue;
+            float d = Between(a, b) / ((a.Thick + b.Thick) / 2); if (d > HALF) continue; string key = string.CompareOrdinal(n, o) < 0 ? n + "/" + o : o + "/" + n; if (!pairs.TryGetValue(key, out var p)) pairs[key] = p = new Pair(); p.Times++;
+            if (key == Say && Time.time > said + 3) { said = Time.time; Console.WriteLine($"HUDDLE {key} at {Time.time:0.0}: {a.M.x:0.00},{a.M.y:0.00},{-a.M.z:0.00} {b.M.x:0.00},{b.M.y:0.00},{-b.M.z:0.00}"); }
+            if (d < p.Worst) { p.Worst = d; p.X = a.M.x; p.Y = a.M.y; p.Z = -a.M.z; p.When = Time.time; }
+        }
+    }
+
     static void Count()
     {
+        if (mixed && frame % 10 == 0) Mixed();
         foreach (var (s, l) in now)
         {
             if (l.Count < 2) { l.Clear(); continue; } if (!kinds.TryGetValue(s, out var k)) kinds[s] = k = new Kind { Name = s }; k.Times++; int most = 0;
@@ -39,6 +64,6 @@ static class Huddle
 
     public static void Tell()
     {
-        Count(); foreach (var k in kinds.Values.Where(k => k.In > 0).OrderByDescending(k => k.In)) Console.WriteLine($"huddle {k.Name,-16} in one another in {k.In:0} of {k.Times:0} pictures ({k.In * 100 / k.Times:0}%), up to {k.Most} at one, nearest {k.Worst:0.00} of its thickness at {k.X:0.0},{k.Z:0.0} after {k.When:0} s; {k.Long:0.00} long, {k.Thick:0.00} thick"); Console.WriteLine($"huddles: {kinds.Values.Count(k => k.In > 0)} of {kinds.Count} kinds");
+        Count(); foreach (var (n, p) in pairs.OrderByDescending(p => p.Value.Times)) Console.WriteLine($"mixed {n,-28} {p.Times}, nearest {p.Worst:0.00} at {p.X:0.0},{p.Z:0.0} after {p.When:0} s"); foreach (var k in kinds.Values.Where(k => k.In > 0).OrderByDescending(k => k.In)) Console.WriteLine($"huddle {k.Name,-16} in one another in {k.In:0} of {k.Times:0} pictures ({k.In * 100 / k.Times:0}%), up to {k.Most} at one, nearest {k.Worst:0.00} of its thickness at {k.X:0.0},{k.Z:0.0} after {k.When:0} s; {k.Long:0.00} long, {k.Thick:0.00} thick"); Console.WriteLine($"huddles: {kinds.Values.Count(k => k.In > 0)} of {kinds.Count} kinds");
     }
 }

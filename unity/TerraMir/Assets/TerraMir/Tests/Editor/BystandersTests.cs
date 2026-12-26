@@ -1,0 +1,63 @@
+// Animals of different scenes and residents go round each other (step U890).
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using TerraMir.Core;
+
+namespace TerraMir.Tests
+{
+    public class BystandersTests
+    {
+        const double DT = 1 / 30.0;
+        static (double x, double z) Level(LandShape land)
+        {
+            for (int c = 0; c < land.N; c++)
+            {
+                int i = c % land.W, j = c / land.W; if (i < 3 || j < 3 || i > land.W - 4 || j > land.H - 4 || land.Heights[c] < 3) continue; bool ok = true;
+                for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { int q = land.Idx(i + di, j + dj); ok &= land.Heights[q] == land.Heights[c] && land.Obj[q] != Flora.T_TREE && land.Bld[q] == 0; } if (ok) return (i + .5, j + .5);
+            }
+            Assert.Fail("no level ground"); return (0, 0);
+        }
+        static LandShape Valley(int art) { var land = new SceneRig().land; land.ArtRevision = art; return land; }
+        static void Drawn(LandShape land, double x, double z, double half, double thick) => land.Around.Tell(null, x + TerraMath.Wdx(x, z), land.StandY(x, z), z + TerraMath.Wdz(x, z), 0, 1, half, thick);
+
+        [Test]
+        public void AnimalsOfTwoScenesPartAndTheSmallerGoesFurther()
+        {
+            var land = Valley(455); var (x, z) = Level(land); Berths large = new Berths(land, 1, .5, .3), small = new Berths(land, 1, .2, .1); double ax = 0, az = 0, bx = 0, bz = 0;
+            for (int k = 0; k < 240; k++) { land.Around.Next(); ax = x; az = z; large.At(0, ref ax, ref az, 0); large.Part(DT); bx = x + .03; bz = z; small.At(0, ref bx, ref bz, 0); small.Part(DT); }
+            Assert.Greater(Math.Abs(ax - bx), .16, "side by side"); Assert.Greater(Math.Abs(small.DX[0]), Math.Abs(large.DX[0]) * 2);
+            for (int k = 0; k < 900; k++) { land.Around.Next(); bx = x + .03; bz = z; small.At(0, ref bx, ref bz, 0); small.Part(DT); } Assert.AreEqual(x + .03, bx, 1e-9, "the other scene is over");
+        }
+
+        [Test]
+        public void ACowThatIsOnlyDrawnIsGoneRound()
+        {
+            var land = Valley(455); var (x, z) = Level(land); var hens = new YardRoom(land.Underfoot, land.Around); double hx = 0, hy = 0, hz = 0, x0 = x + .05 + TerraMath.Wdx(x, z), z0 = z + TerraMath.Wdz(x, z);
+            for (int k = 0; k < 240; k++) { land.Around.Next(); hens.Step(DT); hx = x0; hz = z0; hy = land.Underfoot(hx, hz); hens.Of(1, ref hx, ref hy, ref hz, .08); Drawn(land, x, z, .2, .2); }
+            Assert.Greater(hx - x - TerraMath.Wdx(x, z), .14, "the hen is beside the cow"); Assert.AreEqual(land.Underfoot(hx, hz), hy, 1e-6);
+        }
+
+        [Test]
+        public void AResidentStepsAsideUnlessAtWork()
+        {
+            var land = Valley(455); var (x, z) = Level(land); var f = new Folk.Person { X = x + .04, Z = z, Y = land.StandY(x + .04, z) }; var g = new Folk.Person { X = x - .04, Z = z, Y = land.StandY(x - .04, z) }; var L = new List<Folk.Person> { f, g }; var e = new Elbows(land);
+            for (int k = 0; k < 120; k++) { land.Around.Next(); Drawn(land, x, z, .2, .2); e.Update(DT, L, q => q == 1); } Assert.Greater(f.X + f.DX - x, .12); Assert.AreEqual(0, g.DX, 1e-9, "who works stays");
+            int told = 0; land.Around.Next(); for (int k = 0; k < land.Around.Count; k++) if (land.Around[k].Person) told++; Assert.AreEqual(2, told, "and the animals know of both");
+        }
+
+        [Test]
+        public void AnAnimalIsNotInItsOwnWay()
+        {
+            var land = Valley(455); var (x, z) = Level(land); var r = new Berths(land, 1, .4, .16); double ax = 0, az = 0; for (int k = 0; k < 60; k++) { land.Around.Next(); ax = x; az = z; r.At(0, ref ax, ref az, 0); r.Part(DT); }
+            Assert.AreEqual(x, ax); Assert.AreEqual(z, az); land.Around.Next(); Assert.AreEqual(1, land.Around.Count); Assert.IsTrue(Bystanders.Told("hen"), "Runtime/Draws leaves out whom the scenes tell of"); Assert.IsFalse(Bystanders.Told("cow"));
+        }
+
+        [Test]
+        public void HigherUpAndInThePagesWorldNobodyIsInTheWay()
+        {
+            var land = Valley(455); var (x, z) = Level(land); var a = land.Around; a.Tell(null, x, 5, z, 0, 1, .2, .2); a.Next(); Assert.AreEqual(0, a.In(0, this, x, 5.5, z, 0, 1, 0, .1, out _, out _, out _)); Assert.Greater(a.In(0, this, x, 5.1, z, 0, 1, 0, .1, out _, out _, out double share), .1); Assert.AreEqual(1, share);
+            land = Valley(0); var r = new Berths(land, 1, .4, .16); double ax = x, az = z; r.At(0, ref ax, ref az, 0); r.Part(DT); new Elbows(land).Update(DT, new List<Folk.Person> { new Folk.Person { X = x, Z = z } }, q => false); land.Around.Next(); Assert.AreEqual(0, land.Around.Count);
+        }
+    }
+}

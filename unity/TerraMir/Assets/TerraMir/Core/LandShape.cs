@@ -16,6 +16,7 @@ namespace TerraMir.Core
 
         public readonly int W, H, N;
         public int ArtRevision;
+        public readonly Bystanders Around = new Bystanders();   // step U890: where every animal and resident is drawn
         public int[] PreviousCells = Array.Empty<int>(), CoastObjects = Array.Empty<int>();
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();
         public Func<int, bool> Turf;                   // step U682: the cells drawn as grass (Core/Turf.cs); null, as on the page: all of them
