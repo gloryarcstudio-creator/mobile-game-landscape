@@ -87,9 +87,11 @@ namespace TerraMir
         static readonly GUIContent PURSE = new GUIContent("", "Монеты");
 
         // what the next-step card shows for what it asks (Guide.Phase's last word): a building or a decoration to be drawn, or a glyph after "@"; "": nothing
+        // what a resident asks for, as in the journal (step U924)
+        static string AskShows(Wish w) => w.dk != "" ? w.dk : w.ty == "path" ? "@path" : "@land";
         string CardShows(string step)
         {
-            if (cardAsked) return "@people"; if (Construction.Kinds.ContainsKey(step)) return step;
+            if (cardAsked) return AskShows(View.Wishes.Now); if (Construction.Kinds.ContainsKey(step)) return step;
             switch (step)
             {
                 case "earth": return "@land"; case "sail": case "boat": case "archipelago": return "boat"; case "port": return "pier"; case "office": return "port"; case "stonecircle": return "telescope"; case "journal": return "@look";
@@ -97,6 +99,9 @@ namespace TerraMir
                 default: return "";
             }
         }
+        // step U924: a long request took two thirds of the view's width: in the campaign a card on the map is no wider than CARD, and longer words stand in even lines
+        const float CARD = 400;
+        float CardWide(GUIStyle style, string words, float more, float u) { float w = style.CalcSize(new GUIContent(words)).x + more; return !Pictured || w <= CARD * u ? w : Lettering.Even(style, words, CARD * u); }
         void CardPicture(Rect card, string key)
         {
             float u = U, s = Mathf.Min(44 * u, card.height - 10 * u); var at = new Rect(card.x + 9 * u + (44 * u - s) * .5f, card.y + (Mathf.Min(card.height, 56 * u) - s) * .5f, s, s); if (key.StartsWith("@wonder")) { var wonder = sites != null ? sites.Wonder(key[7] - '0') : null; if (wonder != null) GUI.DrawTexture(at, wonder, ScaleMode.ScaleToFit, true); return; } if (key.StartsWith("@")) { at = new Rect(at.x + 5 * u, at.y + 5 * u, 34 * u, 34 * u); Glyph(at, key.Substring(1)); return; }

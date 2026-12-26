@@ -1112,7 +1112,7 @@ namespace TerraMir.Core
             int least = int.MaxValue; foreach (int c in opts) least = Math.Min(least, Full(c)); opts.RemoveAll(c => Full(c) > least);
         }
         int Full(int c) => (land.Obj[c] >= 10 || land.Burns(c) ? 3 : land.Obj[c] != 0 ? 1 : 0) + Standing(c);
-        public bool InFlowers(Person f) => land.Planted(CellOf(f));      // step U917: on a bed of flowers of the campaign, or where the bonfire is
+        public bool InFlowers(Person f) { int c = CellOf(f); return land.Planted(c) || land.Kerbs != null && land.Obj[c] >= 10; }      // step U917: on a bed of flowers of the campaign, or where the bonfire is; step U924: or in the middle of a table, a kennel, sunflowers
         // how many are on the cell, or on their way to it
         public int Standing(int c) { int n = 0; foreach (var f in People) if ((f.Path != null && f.Path.Count > 0 ? f.Path[f.Path.Count - 1] : CellOf(f)) == c) n++; return n; }
 

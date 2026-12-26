@@ -35,13 +35,13 @@ namespace TerraMir.Tests
             Assert.Less(OnBeds(true, false, out int found), 5); Assert.Greater(found, 295); Assert.Greater(OnBeds(false, false, out _), 100, "the page's rule"); Assert.AreEqual(OnBeds(true, true, out int only), only); Assert.Greater(only, 280, "nothing but beds: better there than gone");
         }
 
-        [Test]
-        public void NobodyStopsForATalkInTheFlowers()
+        [TestCase((byte)Kerbs.BED)] [TestCase((byte)45)]      // step U924: nor in the middle of the picnic table
+        public void NobodyStopsForATalkInTheFlowers(byte thing)
         {
             foreach (bool kerbs in new[] { true, false }) foreach (int bed in new[] { 14, 17 })
             {
                 var rig = Rig(kerbs); var a = new Folk.Person { X = 14.5, Z = 13.5 }; var b = new Folk.Person { X = 17.5, Z = 13.5 }; foreach (var f in new[] { a, b }) { f.Y = rig.land.StandY(f.X, f.Z); rig.folk.People.Add(f); }
-                rig.land.Obj[rig.land.Idx(bed, 13)] = Kerbs.BED; var m = new Meetings(rig.folk); m.Come(a); m.Update(21); Assert.AreEqual(!kerbs, m.Come(a), "bed at " + bed);
+                rig.land.Obj[rig.land.Idx(bed, 13)] = thing; var m = new Meetings(rig.folk); m.Come(a); m.Update(21); Assert.AreEqual(!kerbs, m.Come(a), "bed at " + bed);
             }
         }
 
@@ -53,10 +53,10 @@ namespace TerraMir.Tests
             on.X = 16.5; on.Y = land.StandY(on.X, on.Z); e.Update(.05, L, k => true); Assert.AreEqual(0, on.DY, "down again");
         }
 
-        [Test]
-        public void OutOfManyBedsOneGoesToTheOpenGrass()
+        [TestCase((byte)Kerbs.BED)] [TestCase((byte)45)]
+        public void OutOfManyBedsOneGoesToTheOpenGrass(byte thing)
         {
-            var rig = Rig(); var land = rig.land; var f = new Folk.Person { X = 17.5, Z = 14.5 }; f.Y = land.StandY(f.X, f.Z); rig.folk.People.Add(f); foreach (int c in new[] { land.Idx(17, 14), land.Idx(16, 14), land.Idx(18, 14), land.Idx(17, 13), land.Idx(17, 15) }) land.Obj[c] = Kerbs.BED;
+            var rig = Rig(); var land = rig.land; var f = new Folk.Person { X = 17.5, Z = 14.5 }; f.Y = land.StandY(f.X, f.Z); rig.folk.People.Add(f); foreach (int c in new[] { land.Idx(17, 14), land.Idx(16, 14), land.Idx(18, 14), land.Idx(17, 13), land.Idx(17, 15) }) land.Obj[c] = thing;
             rig.folk.Wander(f); Assert.AreEqual("walk", f.State); int to = f.Path[f.Path.Count - 1]; Assert.IsFalse(land.Planted(to)); Assert.AreEqual(0, land.Obj[to]);
         }
 

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U923";
+        public const string Cycle = "U924";
 
         public LandView View;
         public CameraRig Rig;
@@ -1436,7 +1436,7 @@ namespace TerraMir
                     bool more = aim == "journal" && Onward.Over(View.Sites); if (more) { View.Onward.Update(Time.unscaledTime); more = View.Onward.Now != Onward.What.None; } bool on = more && !cardAsked; if (on) { tl = View.Onward.Label; tt = View.Onward.Line; }   // step U853
                     cardText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + tl + "  ›</size>\n" + tt);
                     cardShows = !Pictured ? "" : on ? View.Onward.Picture : CardShows(aim); if (Pictured) GlyphStyles(u); var task = cardShows != "" ? taskPic : taskStyle;   // step U730
-                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, task.CalcSize(new GUIContent(tt)).x + 24 * u));
+                    float tw = Mathf.Min(right - left - 2 * (48 * u + gap), Mathf.Max(220 * u, CardWide(task, tt, 24 * u, u)));
                     cardSize = new Vector2(tw, Mathf.Max((cardShows != "" ? 56 : 48) * u, task.CalcHeight(cardText, tw)));
                     whileText = null; whileOn = cardAsked && more; whileShows = "";
                     if (!cardAsked || more)   // step U702: something to do while it only waits; step U853: or besides the residents' wish
@@ -1446,7 +1446,7 @@ namespace TerraMir
                         {
                             whileText = new GUIContent("<size=" + Mathf.RoundToInt(11 * u) + ">" + (whileOn ? View.Onward.Label : View.Meanwhile.Label) + "  ›</size>\n" + (whileOn ? View.Onward.Line : View.Meanwhile.Line));
                             whileShows = !Pictured ? "" : whileOn ? View.Onward.Picture : View.Meanwhile.Picture; var look = whileShows != "" ? taskPic : taskStyle;      // step U860: a picture here too
-                            whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), look.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max((whileShows != "" ? 50 : 44) * u, look.CalcHeight(whileText, whileSize.x));
+                            whileSize = new Vector2(Mathf.Max(220 * u, Mathf.Min(right - left - 2 * (48 * u + gap), Pictured ? CardWide(look, whileOn ? View.Onward.Line : View.Meanwhile.Line, 2 * u, u) : look.CalcSize(whileText).x + 2 * u)), 0); whileSize.y = Mathf.Max((whileShows != "" ? 50 : 44) * u, look.CalcHeight(whileText, whileSize.x));
                         }
                     }
                 }
@@ -1760,15 +1760,16 @@ namespace TerraMir
             if (sites != null) Rooms();      // steps U847, U851
             Beside();
             if (sites != null) sites.Chosen = placeMove != null ? placeMove : View.Sites.Campaign.Active && !earthMode && !clearMode && !buildMode && !campaignOpen && !journalOpen && !painting ? selB : null;   // step U712
-            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); }
+            if (Event.current.type == EventType.Repaint) { uiRects.Clear(); uiRects.AddRange(drawn); badgeHud.Clear(); for (int k = badgeN; k < drawn.Count; k++) badgeHud.Add(drawn[k]); if (toastPlate.width > 0) badgeHud.Add(toastPlate); }
         }
 
         // Step U671: the message never covers a button or a sheet's heading. Over the map it stands under the top row, between the
         // next-step card and its mirror; over a sheet in the middle, in the strip above it; beside a sheet at a side.
         enum Sheet { None, Middle, Left, Right, Beside }   // Beside: in the narrow strip at the left of a photograph's frame (step U922)
+        Rect toastPlate;      // where the message stands (step U924)
         void DrawToast(float u, float left, float right, float top, Sheet sheet = Sheet.None, float sheetWide = 0)
         {
-            if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
+            toastPlate = default; if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
             bool eye = sheet == Sheet.None && Shows(); var st = toastBad ? toastBadStyle : eye ? toastWithEye : toastStyle; var text = new GUIContent(toastMsg);
             float from = left, to = right, y = top + 50 * u, most = 560 * u;
             if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; if (Rig.Walk != null) { from += 136 * u; to -= 136 * u; } }      // on a walk beside «Закончить» (step U923)
@@ -1778,7 +1779,7 @@ namespace TerraMir
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
             float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u); if (Pictured && sheet != Sheet.Beside) tw = Lettering.Even(st, toastMsg, tw);
-            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
+            var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); toastPlate = plate; In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
             if (eye)                                           // step U829: a touch shows what it tells of
             {
                 var key = new Rect(plate.xMax - 40 * u, plate.center.y - 17 * u, 34 * u, 34 * u); GUI.Box(key, GUIContent.none, btn); Glyph(new Rect(key.center.x - 13 * u, key.center.y - 13 * u, 26 * u, 26 * u), "eye"); drawn.Add(plate);
