@@ -17,7 +17,7 @@ namespace TerraMir.Core
 
         public Wayfinder(LandShape land, Lands lands) { this.land = land; this.lands = lands; Solid = new bool[land.N]; }
 
-        public bool Free(int c) => land.Obj[c] == 0 && !Solid[c];
+        public bool Free(int c) => land.Obj[c] == 0 && !Solid[c] && !land.Burns(c);
 
         // open ground
         bool Open(int c) => land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.BridgeEnd[c] == 0 && land.StairCell[c] == 0

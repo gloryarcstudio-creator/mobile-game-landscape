@@ -25,10 +25,10 @@ namespace TerraMir.Core
         public bool Come(Folk.Person f)
         {
             if (!next.TryGetValue(f, out double at)) { next[f] = clock + rnd.NextDouble() * 20; return false; }
-            if (clock < at || clock < free || Rain()) return false; free = clock + .3;
+            if (clock < at || clock < free || Rain()) return false; free = clock + .3; if (folk.InFlowers(f)) return false;      // step U917: nobody stops in the flowers for a talk
             Folk.Person to = null; double best = FAR + 1; foreach (var o in folk.People)
             {
-                double dx = o.X - f.X, dz = o.Z - f.Z; if (o == f || dx > FAR || dx < -FAR || dz > FAR || dz < -FAR || o.Cheer || !folk.SceneFree(o)) continue;
+                double dx = o.X - f.X, dz = o.Z - f.Z; if (o == f || dx > FAR || dx < -FAR || dz > FAR || dz < -FAR || o.Cheer || !folk.SceneFree(o) || folk.InFlowers(o)) continue;
                 double d = TerraMath.JsHypot(dx, dz); if (d < best && (Folk.Many ? Math.Max(Round(o) + 1, folk.Standing(folk.CellOf(o))) < MOST : Round(o) < MOST)) { best = d; to = o; }      // step U861: those on their way there count too
             }
             next[f] = clock + (to != null ? 25 : 5) + rnd.NextDouble() * (to != null ? 35 : 5); if (to == null) return false;

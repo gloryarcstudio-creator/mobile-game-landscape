@@ -45,11 +45,11 @@ namespace TerraMir.Core
         // sheepSpot(b): twelve tries in the 6 × 6 cells round the home
         public bool Spot(Building b, out double px, out double pz)
         {
-            for (int n = 0; n < 12; n++)
+            int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 double x = b.I - 2 + Rand() * 6, z = b.J - 2 + Rand() * 6;
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
-                if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue;
+                if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue; if (n < tries - Kerbs.LAST && land.Planted(land.Idx(i, j))) continue;
                 px = TerraMath.Clamp(x, i + .2, i + .8); pz = TerraMath.Clamp(z, j + .2, j + .8);
                 return true;
             }

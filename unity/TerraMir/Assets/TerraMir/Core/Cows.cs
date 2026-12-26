@@ -55,11 +55,11 @@ namespace TerraMir.Core
         // sheepSpot(b) with the cows' draws
         bool Spot(Building b, out double px, out double pz)
         {
-            for (int n = 0; n < 12; n++)
+            int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 double x = b.I - 2 + Rand() * 6, z = b.J - 2 + Rand() * 6;
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
-                if (!land.Inb(i, j) || !flock.Land(land.Idx(i, j), b)) continue;
+                if (!land.Inb(i, j) || !flock.Land(land.Idx(i, j), b)) continue; if (n < tries - Kerbs.LAST && land.Planted(land.Idx(i, j))) continue;
                 px = TerraMath.Clamp(x, i + .2, i + .8); pz = TerraMath.Clamp(z, j + .2, j + .8);
                 return true;
             }
@@ -134,7 +134,7 @@ namespace TerraMir.Core
                 }
                 h.Tl += ((h.Moo > 0 ? -.16 : graze * .14) - h.Tl) * Math.Min(1, dt * 3);
                 var A = At[n++];
-                A[0] = h.X + TerraMath.Wdx(h.X, h.Z); A[1] = land.StandY(h.X, h.Z) + bob; A[2] = h.Z + TerraMath.Wdz(h.X, h.Z); A[3] = h.Rot; A[4] = h.Tl;
+                A[0] = h.X + TerraMath.Wdx(h.X, h.Z); A[1] = land.Tread(h.X, h.Z) + bob; A[2] = h.Z + TerraMath.Wdz(h.X, h.Z); A[3] = h.Rot; A[4] = h.Tl;
                 A[5] = ReducedMotion ? 0 : Math.Sin(t * (graze != 0 ? 2.2 : 1.4) + h.Ph) * .35 * (.5 + .5 * Math.Max(0, Math.Sin(t * .37 + h.Ph * 2)));
             }
             Shown = n;

@@ -73,7 +73,7 @@ namespace TerraMir
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
                 foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), foliage);   // step U774
             }
-            if (View.Land.ArtRevision >= 455) View.Land.Canopy = Reach(View.Land);
+            if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
         }
 

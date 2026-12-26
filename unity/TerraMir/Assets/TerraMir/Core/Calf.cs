@@ -253,7 +253,7 @@ namespace TerraMir.Core
             double qx = s1 * c2 * c3 + c1 * s2q * s3, qy = c1 * s2q * c3 - s1 * c2 * s3, qz = c1 * c2 * s3 - s1 * s2q * c3, qw = c1 * c2 * c3 + s1 * s2q * s3;
             double x2 = qx + qx, y2 = qy + qy, z2 = qz + qz, xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2, wx = qw * x2, wy = qw * y2, wz = qw * z2;
             Set(BodyM, (1 - (yy + zz)) * g, (xy + wz) * g, (xz - wy) * g, (xy - wz) * g, (1 - (xx + zz)) * g, (yz + wx) * g, (xz + wy) * g, (yz - wx) * g, (1 - (xx + yy)) * g,
-                X + TerraMath.Wdx(X, Z), land.StandY(X, Z) + bob + Lift, Z + TerraMath.Wdz(X, Z));
+                X + TerraMath.Wdx(X, Z), land.Tread(X, Z) + bob + Lift, Z + TerraMath.Wdz(X, Z));
             // the tail: body · translation (0, .26, -.125) · rotation of Euler (.25, 0, swing, 'XYZ')
             Array.Copy(BodyM, TailM, 16);
             Set(x4, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, .26, -.125); Mul(TailM, x4);

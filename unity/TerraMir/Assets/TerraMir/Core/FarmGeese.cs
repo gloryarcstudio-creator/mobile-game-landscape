@@ -134,7 +134,7 @@ namespace TerraMir.Core
             foreach (var g in List)
             {
                 if (Now == "home" && !g.Ok || g == Bully) continue; bool walks = (Now == "walk" || Now == "back" || Now == "home" && Hyp(g.Tx - g.X, g.Tz - g.Z) > .03) && !Reduced;
-                double y = g.Sw > .5 ? WaterY() - .075 + (Reduced ? 0 : Math.Sin(t * 2 + g.Ph) * .006) : land.StandY(g.X, g.Z) + (walks ? Math.Abs(Math.Sin(t * 10 + g.Ph)) * .012 : 0);
+                double y = g.Sw > .5 ? WaterY() - .075 + (Reduced ? 0 : Math.Sin(t * 2 + g.Ph) * .006) : land.Tread(g.X, g.Z) + (walks ? Math.Abs(Math.Sin(t * 10 + g.Ph)) * .012 : 0);
                 Geese.Add(M4.Yxz(g.X + TerraMath.Wdx(g.X, g.Z), y, g.Z + TerraMath.Wdz(g.X, g.Z), 0, g.Rot, walks ? Math.Sin(t * 10 + g.Ph) * .08 : 0));
             }
         }

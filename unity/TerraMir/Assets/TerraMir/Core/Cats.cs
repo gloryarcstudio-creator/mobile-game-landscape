@@ -54,13 +54,13 @@ namespace TerraMir.Core
         // catSpot(b): twelve tries in front of the house (.7) or beside it
         public bool Spot(Building b, out double px, out double pz)
         {
-            for (int n = 0; n < 12; n++)
+            int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 bool front = Rand() < .7;
                 double x = front ? b.I - .5 + Rand() * 3 : (Rand() < .5 ? b.I - 1 : b.I + 2) + Rand();
                 double z = front ? b.J + 2 + Rand() * .9 : b.J + Rand() * 2.9;
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
-                if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue;
+                if (!land.Inb(i, j) || !Land(land.Idx(i, j), b)) continue; if (n < tries - Kerbs.LAST && land.Planted(land.Idx(i, j))) continue;
                 px = TerraMath.Clamp(x, i + .2, i + .8); pz = TerraMath.Clamp(z, j + .2, j + .8);
                 return true;
             }

@@ -1,0 +1,33 @@
+// among=SECONDS (step U917): animals and residents whose feet are inside a decoration as it is drawn, in a raised flower bed or through a bench: who, in what, for how long and how deep.
+using System; using System.Collections.Generic; using System.Linq; using TerraMir; using TerraMir.Core; using UnityEngine;
+static class Among
+{
+    const float CELL = .06f, LEAST = .05f, MOST = .42f; static readonly Dictionary<long, List<(float y, string of)>> tops = new Dictionary<long, List<(float, string)>>();
+    static long Key(float x, float z) => ((long)Math.Floor(x / CELL) << 32) ^ (uint)(int)Math.Floor(z / CELL);
+    sealed class Kind { public double Times; public float Deep; public string At = ""; }
+    public static void Watch(LandView v, float seconds, Action<float> step)
+    {
+        Rec.Keep = true; step(.05f); Rec.Keep = false; var seen = new HashSet<string>(); foreach (var d in Rec.Draws)
+        {
+            string s = d.mesh.name; int k = s.IndexOf("dec_"); if (k < 0) continue; s = s.Substring(k).Split(' ')[0]; seen.Add(s); var c = d.mesh.V; var tri = d.mesh.Sub[d.part];
+            for (int q = 0; q < d.n; q++) for (int i = 0; i + 2 < tri.Length; i += 3)
+            {
+                var a = d.at[q].MultiplyPoint3x4(c[tri[i]]); var b = d.at[q].MultiplyPoint3x4(c[tri[i + 1]]); var e = d.at[q].MultiplyPoint3x4(c[tri[i + 2]]); var n = Vector3.Cross(b - a, e - a); if (n.y < .5f * n.magnitude || n.magnitude < .002f) continue;
+                for (float x = Mathf.Floor(Mathf.Min(a.x, Mathf.Min(b.x, e.x)) / CELL) * CELL + CELL / 2; x < Mathf.Max(a.x, Mathf.Max(b.x, e.x)); x += CELL) for (float z = Mathf.Floor(Mathf.Min(a.z, Mathf.Min(b.z, e.z)) / CELL) * CELL + CELL / 2; z < Mathf.Max(a.z, Mathf.Max(b.z, e.z)); z += CELL)
+                {
+                    float den = (b.z - e.z) * (a.x - e.x) + (e.x - b.x) * (a.z - e.z), p = ((b.z - e.z) * (x - e.x) + (e.x - b.x) * (z - e.z)) / den, r = ((e.z - a.z) * (x - e.x) + (a.x - e.x) * (z - e.z)) / den; if (p < 0 || r < 0 || p + r > 1) continue;
+                    long key = Key(x, z); if (!tops.TryGetValue(key, out var l)) tops[key] = l = new List<(float, string)>(); l.Add((p * a.y + r * b.y + (1 - p - r) * e.y, s));
+                }
+            }
+        }
+        var all = new Dictionary<string, Kind>(); int frames = 0; var times = new Dictionary<string, int>();
+        void One(string who, float x, float y, float z)
+        {
+            times[who] = times.GetValueOrDefault(who) + 1; if (!tops.TryGetValue(Key(x, z), out var l)) return; float top = -99; string of = ""; foreach (var (h, s) in l) if (h > y + LEAST && h < y + MOST && h > top) { top = h; of = s; } if (of == "") return;
+            string key = who + " in " + of; if (!all.TryGetValue(key, out var k)) all[key] = k = new Kind(); k.Times++; if (top - y > k.Deep) { k.Deep = top - y; k.At = $"{x:0.00},{-z:0.00} at {Time.time:0}"; }
+        }
+        Rec.Watch += (m, at, n) => { string s = m.name; foreach (var f in new[] { "Building ", "Site " }) if (s.StartsWith(f)) s = s.Substring(f.Length); s = s.Split(' ')[0]; if (!(Draws.Book?.Of(s) is List<int> e) || e.Count == 0 || s.StartsWith("dec_") || s.StartsWith("bld_")) return; float low = m.bounds.min.y; if (m.bounds.size.magnitude < .15f) return; for (int k = 0; k < n; k++) { var p = at[k].MultiplyPoint3x4(new Vector3(m.bounds.center.x, low, m.bounds.center.z)); One(s, p.x, p.y, p.z); } };
+        for (float t = 0; t < seconds; t += .1f) { step(.1f); frames++; foreach (var f in v.Folk.People) { Folk.Drawn(f, out double x, out double y, out double z); if (f.SitY > 0) continue; var p = LandView.ToWorld(x, y, z); One("resident " + (v.Doings.SceneOf?.Invoke(f)?.GetType().Name ?? f.State), p.x, p.y, p.z); } }
+        Console.WriteLine($"decorations: {seen.Count} kinds; {frames} frames"); foreach (var k in all.OrderByDescending(k => k.Value.Times).Take(45)) Console.WriteLine($"  {k.Key,-44} {k.Value.Times / frames,6:0.00} at a time, up to {k.Value.Deep:0.00} deep, {k.Value.At}");
+    }
+}

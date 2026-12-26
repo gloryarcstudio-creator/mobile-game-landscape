@@ -80,10 +80,10 @@ namespace TerraMir.Core
         bool Spot(Dog d, out double x, out double z)
         {
             int i0 = d.C % land.W, j0 = d.C / land.W;
-            for (int n = 0; n < 12; n++)
+            int tries = land.Tries(12); for (int n = 0; n < tries; n++)
             {
                 x = i0 + .5 + (Rand() - .5) * 5; z = j0 + .5 + (Rand() - .5) * 5;
-                if (!land.Inb((int)Math.Floor(x), (int)Math.Floor(z))) continue;
+                if (!land.Inb((int)Math.Floor(x), (int)Math.Floor(z))) continue; if (n < tries - Kerbs.LAST && land.Planted(Guide.CellAt(land, x, z))) continue;
                 if (Land(Guide.CellAt(land, x, z), d)) return true;
             }
             x = z = 0; return false;
@@ -183,7 +183,7 @@ namespace TerraMir.Core
                 }
                 if (d.St == "play" && !walk) bob = Math.Abs(Math.Sin(t * 9 + d.Ph)) * .05;
                 d.Lie += (lie - d.Lie) * Math.Min(1, dt * 3); d.Grow = Math.Min(1, d.Grow + dt * 1.5);
-                double gy = land.StandY(d.X, d.Z), g = Math.Max(.01, d.Grow) * .85; d.Y = gy;
+                double gy = land.Tread(d.X, d.Z), g = Math.Max(.01, d.Grow) * .85; d.Y = gy;
                 var A = At[n]; Col[n] = d.K; n++;
                 A[0] = d.X + TerraMath.Wdx(d.X, d.Z); A[1] = gy + bob - d.Lie * .03; A[2] = d.Z + TerraMath.Wdz(d.X, d.Z); A[3] = d.Rot;
                 A[4] = g; A[5] = g * (1 - .25 * d.Lie);

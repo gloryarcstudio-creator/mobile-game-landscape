@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(917, "@path", "Не по цветам", "Куры и жители не ходят сквозь доски клумб: переступают бортик, а стоять выбирают рядом. И костёр обходят.", Go.Decor, "Украсить"),
             New(916, "@paw", "Прогулка не обрывается", "Зверь ушёл, а прогулка идёт дальше: камера сама перейдёт к следующему, кто рядом.", Go.Beast, "К зверям"),
             New(915, "house", "Строители за делом", "Строитель носит доски, стучит молотком, взбирается по лестнице на леса и спускается, когда смена окончена."),
             New(914, "house", "Стройка по-настоящему", "Дом растёт шаг за шагом: колышки, пол, каркас, стены и крыша. А вокруг него встают леса с лестницами.", Go.Build, "Строить"),

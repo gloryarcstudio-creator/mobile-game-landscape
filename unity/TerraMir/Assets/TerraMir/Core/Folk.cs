@@ -1100,6 +1100,7 @@ namespace TerraMir.Core
                 if (land.Inb(ni, nj) && CanStep(c, land.Idx(ni, nj))) opts.Add(land.Idx(ni, nj));
             }
             if (opts.Count == 0) { if (++f.Stuck > 3) Rescue(f); f.Wait = 1; return; }
+            if (InFlowers(f) && opts.TrueForAll(x => Full(x) > 2)) { var away = BfsPath(c, x => Full(x) == 0, Steps(8)); if (away != null && away.Count > 0 && away.Count <= 8) { f.Stuck = 0; f.Wait = .5 + R() * 2.6; Go(f, away); return; } }      // step U917: bed beside bed: out of all of them
             if (Many && opts.Count > 1) Roomy(opts);
             f.Stuck = 0; f.Wait = .5 + R() * 2.6;
             Go(f, new List<int> { opts[(int)Math.Floor(R() * opts.Count)] });
@@ -1110,7 +1111,8 @@ namespace TerraMir.Core
         {
             int least = int.MaxValue; foreach (int c in opts) least = Math.Min(least, Full(c)); opts.RemoveAll(c => Full(c) > least);
         }
-        int Full(int c) => (land.Obj[c] >= 10 ? 3 : land.Obj[c] != 0 ? 1 : 0) + Standing(c);
+        int Full(int c) => (land.Obj[c] >= 10 || land.Burns(c) ? 3 : land.Obj[c] != 0 ? 1 : 0) + Standing(c);
+        public bool InFlowers(Person f) => land.Planted(CellOf(f));      // step U917: on a bed of flowers of the campaign, or where the bonfire is
         // how many are on the cell, or on their way to it
         public int Standing(int c) { int n = 0; foreach (var f in People) if ((f.Path != null && f.Path.Count > 0 ? f.Path[f.Path.Count - 1] : CellOf(f)) == c) n++; return n; }
 

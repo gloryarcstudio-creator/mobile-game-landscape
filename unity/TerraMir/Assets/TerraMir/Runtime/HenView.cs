@@ -1797,7 +1797,7 @@ namespace TerraMir
         {
             var hens = View.Hens;
             if (hens == null) return;
-            View.Land.Around.Next(); hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot, View.Land.Around); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
+            View.Land.Around.Next(); hens.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (View.Land.ArtRevision >= 455) { if (room == null) room = new YardRoom(View.Land.Underfoot, View.Land.Around, (x, z) => { TerraMath.Unwarp(x, z, out double gx, out double gz); return View.Land.Kerb(gx, gz); }); room.Step(Mathf.Min(Time.deltaTime, .1f)); }   // step U775
             int n = 0, own = 0; kinN[0] = kinN[1] = 0;
             foreach (var h in hens.List)
             {

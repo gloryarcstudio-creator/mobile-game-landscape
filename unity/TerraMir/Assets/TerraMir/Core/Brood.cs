@@ -67,11 +67,11 @@ namespace TerraMir.Core
         // henSpot(b), drawn from this scene's generator
         bool Spot(Building b, out double x, out double z)
         {
-            for (int n = 0; n < 10; n++)
+            int tries = land.Tries(10); for (int n = 0; n < tries; n++)
             {
                 double px = b.I - 1 + Rand() * 4, pz = b.J - 1 + Rand() * 4;
                 int i = (int)Math.Floor(px), j = (int)Math.Floor(pz);
-                if (!land.Inb(i, j) || !hens.Land(land.Idx(i, j), b)) continue;
+                if (!land.Inb(i, j) || !hens.Land(land.Idx(i, j), b)) continue; if (n < tries - Kerbs.LAST && land.Planted(land.Idx(i, j))) continue;
                 x = TerraMath.Clamp(px, i + .15, i + .85); z = TerraMath.Clamp(pz, j + .15, j + .85);
                 return true;
             }
@@ -207,7 +207,7 @@ namespace TerraMir.Core
             }
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f);
             double s = Sit;
-            Compose(HenM, X + TerraMath.Wdx(X, Z), land.StandY(X, Z) + hop - .05 * s, Z + TerraMath.Wdz(X, Z), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);
+            Compose(HenM, X + TerraMath.Wdx(X, Z), land.Tread(X, Z) + hop - .05 * s, Z + TerraMath.Wdz(X, Z), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);
             int n = 0; bool sitting = St == Doing.Sit;
             foreach (var c in Chicks)
             {
@@ -235,7 +235,7 @@ namespace TerraMir.Core
                 else if (!sitting) c.Hid = Math.Max(0, c.Hid - dt * 3);
                 double sc = 1 - c.Hid;
                 if (sc < .03) continue;
-                Compose(ChickM[n++], c.X + TerraMath.Wdx(c.X, c.Z), land.StandY(c.X, c.Z) + ch, c.Z + TerraMath.Wdz(c.X, c.Z), cp * .9, c.Rot, sc, sc, sc);
+                Compose(ChickM[n++], c.X + TerraMath.Wdx(c.X, c.Z), land.Tread(c.X, c.Z) + ch, c.Z + TerraMath.Wdz(c.X, c.Z), cp * .9, c.Rot, sc, sc, sc);
             }
             NC = n;
         }

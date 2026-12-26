@@ -10,7 +10,9 @@ namespace TerraMir.Core
         public const double MOST = .45, PACE = .35;      // cells; cells a second
         sealed class Beast { public double X, Y, Z, R, DX, DZ, DY; public bool Here, Still; }
         readonly Dictionary<int, Beast> all = new Dictionary<int, Beast>(); readonly List<Beast> near = new List<Beast>(); readonly Func<double, double, double> ground; readonly Bystanders round;
-        public YardRoom(Func<double, double, double> ground, Bystanders round = null) { this.ground = ground; this.round = round; }
+        readonly Func<double, double, double> kerb;
+        // kerb: how much higher than the ground feet are at a place (step U917, Core/Kerbs)
+        public YardRoom(Func<double, double, double> ground, Bystanders round = null, Func<double, double, double> kerb = null) { this.ground = ground; this.round = round; this.kerb = kerb; }
 
         // once a frame, before the animals are drawn; from where they stood in the last one
         public void Step(double dt)
@@ -35,7 +37,7 @@ namespace TerraMir.Core
         // the animal's place as it is drawn; key: which one, r: how much room it takes, still: it keeps its place and the others go round it (a sheep being shorn)
         public void Of(int key, ref double x, ref double y, ref double z, double r, bool still = false)
         {
-            if (!all.TryGetValue(key, out var q)) all[key] = q = new Beast(); q.X = x; q.Y = y; q.Z = z; q.R = r; q.Here = true; q.Still = still; x += q.DX; y += q.DY; z += q.DZ; round?.Tell(this, x, y, z, 0, 1, 0, r * 2);
+            if (!all.TryGetValue(key, out var q)) all[key] = q = new Beast(); q.X = x; q.Y = y; q.Z = z; q.R = r; q.Here = true; q.Still = still; x += q.DX; y += q.DY; z += q.DZ; if (kerb != null) y += kerb(x, z); round?.Tell(this, x, y, z, 0, 1, 0, r * 2);
         }
     }
 }

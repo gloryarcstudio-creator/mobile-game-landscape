@@ -74,6 +74,7 @@ namespace TerraMir.Core
                 Look = .5; var h = sites.Hall;
                 if (h == null || h.T != "hall" || !h.Done || Will != null && !Will()) C = -1; else if (!Good(C, h)) { C = Pick(h); Pop = 0; }
             }
+            if (land.Kerbs != null) land.Kerbs.Fire = C;      // step U917
             if (Shown) Burn(dt, t);
             Release(dt, t); St = Shown || Lanterns.Count > 0 ? "left" : "off";   // it stands there for good: not in the way of the yard's scenes
         }
@@ -81,7 +82,7 @@ namespace TerraMir.Core
         void Burn(double dt, double t)   // updateSeaDec
         {
             double x = C % land.W + .5, z = C / land.W + .5, s = 1, m = Reduced ? .4 : 1, wet = 1 - RainK() * .6; if (Pop < 1) { Pop = Math.Min(1, Pop + dt * 1.6); double e = Pop - 1; s = Math.Max(.01, 1 + 2.2 * e * e * e + 1.2 * e * e); }
-            double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z), y = land.CurY[C]; var at = M4.Mul(M4.T(wx, y, wz), M4.S(s, s, s)); Hearth.Add(at);
+            double wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z), y = land.CurY[C]; var at = M4.Mul(M4.T(wx, y, wz), M4.S(s, s, s)); Hearth.Add(at); if (land.Kerbs != null) land.Around.Tell(null, wx, y, wz, 0, 1, 0, Kerbs.HEARTH);
             Flame = new[] { 1 + .08 * Math.Sin(t * 7) * m, 1 + (.2 * Math.Sin(t * 9.3) + .1 * Math.Sin(t * 15.1)) * m, 1 + .08 * Math.Cos(t * 8) * m, t * 1.3 * m };
             var flame = M4.Mul(at, M4.RY(Flame[3]), M4.S(Flame[0], Flame[1], Flame[2])); Flames.Add(flame); Inner.Add(flame); Heart.Add(flame);
             Pool.On = Halo.On = true; Pool.X = Halo.X = wx; Pool.Z = Halo.Z = wz; Pool.Y = y + .06 * s; Halo.Y = y + .34 * s; Pool.Wide = Pool.Long = 2.16 * s; Halo.Size = .6 / .2867 * s;

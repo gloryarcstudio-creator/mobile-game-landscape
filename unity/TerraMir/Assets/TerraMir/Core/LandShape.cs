@@ -280,6 +280,14 @@ namespace TerraMir.Core
         // Step U770: the top of the tree in cell c, whose size is sc (how grown it is included), and the height of a perch on its crown at x, z: up above the leaves there. The page has every tree 1.31
         // high, and y at that perch; the game asks the crowns that it draws (Core/Canopy).
         public Canopy Canopy;
+
+        // Step U917: the height of the feet at a point of the map: StandY, and on a bed of flowers its earth (Core/Kerbs); without the scene nothing is higher than the ground
+        public Kerbs Kerbs;
+        public double Tread(double x, double z) => StandY(x, z) + (Kerbs != null ? Kerbs.Up(x, z) : 0);
+        public bool Burns(int c) => Kerbs != null && c == Kerbs.Fire;
+        public bool Planted(int c) => Kerbs != null && (Obj[c] == Core.Kerbs.BED || c == Kerbs.Fire);      // a place nobody stands on for pleasure
+        public int Tries(int page) => Kerbs != null ? page + Core.Kerbs.MORE : page;                // how often an animal looks for a place: so much oftener than on the page it is choosy
+        public double Kerb(double x, double z) => Kerbs != null ? Kerbs.Up(x, z) : 0;
         public readonly HashSet<int> Small = new HashSet<int>();       // the cells before the old places of the archipelago (step U841)
         public double Young(int c) => ArtRevision >= 455 && Obj[c] != Flora.T_ORCHARD ? Small.Contains(c) ? Monuments.SAPLING : Monuments.Young(c % W, c / W) : 1;      // the trees before a monument are smaller (step U790)
         public double Treetop(int c, double sc) { if (Canopy != null) { double y = Canopy.Top(c, sc); if (!double.IsNaN(y)) return y - .02 * sc; } return CurY[c] + 1.31 * sc; }
