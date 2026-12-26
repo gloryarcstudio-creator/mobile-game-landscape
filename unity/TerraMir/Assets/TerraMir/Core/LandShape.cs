@@ -148,7 +148,30 @@ namespace TerraMir.Core
             return WATER - depth * (.88 + .56 * depth / (WATER - DEEP_Y));
         }
 
-        double SmoothBed121(double x, double z)
+        // Step U897: the bottom of the sea was laid in steps like the land. Two steps at once stood under the water as a wall, and where it fell away from the camera its edge was a line in the sea. From Glory's
+        // island on (ArtRevision 455) a cell under the water lies as deep as the sea around it does, SOUND cells to each side; the shallows at the shore (level 1) and the land stay as they are.
+        public const int SOUND = 3; float[] bed; static readonly double[] AROUND = Bell();
+        static double[] Bell() { var r = new double[2 * SOUND + 1]; for (int k = -SOUND; k <= SOUND; k++) r[k + SOUND] = Math.Exp(-k * k / (2 * 1.5 * 1.5)); return r; }
+
+        // the bottom anew for the cells i0…i1, j0…j1, after CurY has changed at most SOUND cells from there; true: it lies otherwise than before (LandSurface.Rebuild)
+        public bool Sound(int i0, int i1, int j0, int j1)
+        {
+            if (ArtRevision < 455) return false; bool other = false; if (bed == null) { bed = (float[])CurY.Clone(); other = true; i0 = j0 = 0; i1 = W - 1; j1 = H - 1; } double shallow = LevelY(1);
+            for (int j = Math.Max(0, j0); j <= Math.Min(H - 1, j1); j++) for (int i = Math.Max(0, i0); i <= Math.Min(W - 1, i1); i++)
+                {
+                    int c = j * W + i; double y = CurY[c], under = Math.Min(1, (shallow - y) / STEP);
+                    if (under > 0)
+                    {
+                        double sum = 0, all = 0; for (int v = -SOUND; v <= SOUND; v++) { int row = Clamp(j + v, 0, H - 1) * W; for (int u = -SOUND; u <= SOUND; u++) { double much = AROUND[u + SOUND] * AROUND[v + SOUND]; sum += much * Math.Min(shallow, CurY[row + Clamp(i + u, 0, W - 1)]); all += much; } }
+                        y = Lerp(y, sum / all, under);
+                    }
+                    if (Math.Abs(bed[c] - y) > 1e-4) { bed[c] = (float)y; other = true; }
+                }
+            return other;
+        }
+
+        double SmoothBed121(double x, double z) => Spline(CurY, x, z);
+        double Spline(float[] CurY, double x, double z)
         {
             int i = (int)Math.Floor(x), j = (int)Math.Floor(z);
             double fx = x - i, fz = z - j;
@@ -195,6 +218,7 @@ namespace TerraMir.Core
             // U445 uses a quadratic B-spline height field before terracing.
             // Its continuous derivatives remove the diamond-shaped creases of bilinear grid cells.
             if (ArtRevision >= 445) q = SmoothBed121(x, z) / STEP;
+            double natural = 0;
             if (headlandResidual != null && x>=0 && x<25 && z>=0 && z<29)
             {
                 double sx=x*4, sz=z*4; int col=(int)sx, row=(int)sz;
@@ -206,8 +230,9 @@ namespace TerraMir.Core
                     Lerp(Math.Abs(c/STEP-initialLevels[j1*W+i0]),Math.Abs(d/STEP-initialLevels[j1*W+i1]),tx),tz);
                 if (ArtRevision >= 452) changed=SmoothChange452(x,z);
                 double border = ArtRevision >= 452 ? (1-SStep(23,25,x))*(1-SStep(27,29,z)) : 1;
-                q+=residual*(1-SStep(.02,.65,changed))*border;
+                natural=residual*(1-SStep(.02,.65,changed))*border; q+=natural;
             }
+            if (bed != null && q * STEP < .9) q = Lerp(Math.Min(Spline(bed, x, z) / STEP + natural, Math.Max(1, q)), q, SStep(.33, .9, q * STEP));      // step U897; the line of the shore (WATER = .93) stays where it is
             double whole = Math.Floor(q), f = q - whole;
             double variation = (ArtRevision >= 445 ? .012 : .045) * Math.Sin(x * .48 + z * .27) + .024 * Math.Sin(z * .76 - x * .22);
             if (ArtRevision >= 452) variation=0; // Continuous slope at whole-layer boundaries.
@@ -231,7 +256,7 @@ namespace TerraMir.Core
                     double halfWidth = .21 + .10 * SStep(.6, 1.8, grade);
                     shelf = SStep(.5 - halfWidth, .5 + halfWidth, phase);
                 }
-                double profile = Lerp(phase, shelf, .94 - marine * .42);
+                double profile = Lerp(phase, shelf, .94 - marine * .42 - (bed != null ? .40 * (1 - SStep(-.6, .9, q)) : 0));
                 return ShoreLevel119((whole + profile) * STEP) + exposed;
             }
             return ShoreLevel119((whole + Terrace121(phase, .97 - .13 * SStep(1.2, 2.85, grade) - .47 * marine)) * STEP) + exposed;

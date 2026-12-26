@@ -70,8 +70,9 @@ Shader "TerraMir/Water"
                 float under = sounding.r;
                 float charted = step(.0001,_SeaMap.z);
                 // Step U798: over the edge of a bank the water takes the colour of the depth around it, the same on both sides of the edge, and hides the bottom; not at the very shore, where it has to thin out.
-                float brink = charted*smoothstep(.9,2.5,sounding.b), level = lerp(under,sounding.g,brink);
-                depth = min(depth, under*1.3+.06); brink *= smoothstep(.05,.24,depth); depth = lerp(depth,level,brink);
+                float brink = charted*smoothstep(.6,1.7,sounding.b), level = lerp(under,sounding.g,brink);
+                // Step U897: the deeper it is, the closer the colour keeps to that depth: a third more on the far side of a bank was still seen as a line.
+                depth = min(depth, under*lerp(1.3,1.05,charted*smoothstep(.7,1.7,under))+.06); brink *= smoothstep(.05,.24,depth); depth = lerp(depth,level,brink);
                 // Step U773: behind the outline of a bank the depth along the view jumps, and the outline stood in the sea like a cut. Where the bottom itself is seen
                 // (not a fish, a pile or a hull over it), deep water takes its colour from the depth under its own surface, which knows no jumps.
                 float3 seen = _WorldSpaceCameraPos.xyz - toCamera*(sceneDepth/max(.001,i.eye));

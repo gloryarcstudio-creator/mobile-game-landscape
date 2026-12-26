@@ -42,7 +42,8 @@ namespace TerraMir
 
         void Hear(string text, string trace, LogType type)
         {
-            if (type == LogType.Log || type == LogType.Warning) return; string first = text.Split('\n')[0]; said.TryGetValue(first, out int n); said[first] = n + 1; bad++;
+            if (type == LogType.Log || type == LogType.Warning && !text.StartsWith("Property (")) return;      // step U897: an array cut short is told only as a warning
+            string first = text.Split('\n')[0]; said.TryGetValue(first, out int n); said[first] = n + 1; bad++;
             if (n == 0) Say("MISTAKE in " + step + ": " + type + " " + first + "\n" + trace);
         }
         static void Say(string s) { Console.WriteLine("rehearsal: " + s); }

@@ -1763,7 +1763,7 @@ namespace TerraMir
             if (knrWing != null) nplBitMat = new Material(knrWing) { enableInstancing = true };   // step U367: the urchin bits, as the bundles
             for (int kb = 0; kb < HumpheadWrasse.NB; kb++) { var nc = Lin(HumpheadWrasse.BitCol(kb)); nplDC[kb] = new Vector4(nc.r, nc.g, nc.b, 1); }
             nplDProps.SetVectorArray(ColorId, nplDC);
-            var shade = Shader.Find("TerraMir/Shade");   // step U249
+            var shade = Shader.Find(View.Land.ArtRevision >= 455 ? "TerraMir/CloudShade" : "TerraMir/Shade");   // steps U249, U897
             if (shade != null)
             {
                 var cc = Lin(CloudShadows.COLOR);

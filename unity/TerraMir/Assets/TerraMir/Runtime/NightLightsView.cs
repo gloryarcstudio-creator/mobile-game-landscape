@@ -15,14 +15,14 @@ namespace TerraMir
         readonly List<double[]> lamps = new List<double[]>(), huts = new List<double[]>();
         readonly Matrix4x4[] glowM = new Matrix4x4[HUTS], coreM = new Matrix4x4[HUTS], poolM = new Matrix4x4[HUTS];
         readonly Vector4[] glowC = new Vector4[HUTS], coreC = new Vector4[HUTS], poolC = new Vector4[HUTS];
-        MaterialPropertyBlock props; int hutsAs = -1, ground = -1;
+        MaterialPropertyBlock props, many; int hutsAs = -1, ground = -1;
 
         void Start()
         {
             Shader glow = Shader.Find("TerraMir/Glow"), spark = Shader.Find("TerraMir/Spark");
             if (glow == null || spark == null) { Debug.LogError("TerraMir: the Glow or Spark shader is missing; no lights by the huts"); enabled = false; return; }
             beamMat = new Material(glow) { renderQueue = 3004 }; glowMat = new Material(spark) { enableInstancing = true, renderQueue = 3004 };
-            props = new MaterialPropertyBlock(); beam = Beam(); disc = Soft(); pool = Flat(disc);
+            props = new MaterialPropertyBlock(); many = new MaterialPropertyBlock(); beam = Beam(); disc = Soft(); pool = Flat(disc);
         }
 
         // u along x, 0..1, widening; v across along y
@@ -88,9 +88,10 @@ namespace TerraMir
                 coreM[k] = Matrix4x4.TRS(at, turn, Vector3.one * .22f); coreC[k] = new Vector4(1.1f * b, .85f * b, .45f * b, 1);
                 poolM[k] = Matrix4x4.TRS(LandView.ToWorld(h[3], h[4], h[5]), Quaternion.identity, Vector3.one * (float)(4 * NightLights.POOL)); poolC[k] = new Vector4(.4f * b, .27f * b, .1f * b, 1);
             }
-            if (!LamplightView.On) { props.SetVectorArray(ColorId, poolC); Draws.Instanced(pool, 0, glowMat, poolM, n, props, ShadowCastingMode.Off, false); }
-            props.SetVectorArray(ColorId, glowC); Draws.Instanced(disc, 0, glowMat, glowM, n, props, ShadowCastingMode.Off, false);
-            props.SetVectorArray(ColorId, coreC); Draws.Instanced(disc, 0, glowMat, coreM, n, props, ShadowCastingMode.Off, false);
+            // Step U897: a block in which a name was given for one keeps the size of one (real Unity only): in one block with the lighthouse the huts' lanterns took its glare.
+            if (!LamplightView.On) { many.SetVectorArray(ColorId, poolC); Draws.Instanced(pool, 0, glowMat, poolM, n, many, ShadowCastingMode.Off, false); }
+            many.SetVectorArray(ColorId, glowC); Draws.Instanced(disc, 0, glowMat, glowM, n, many, ShadowCastingMode.Off, false);
+            many.SetVectorArray(ColorId, coreC); Draws.Instanced(disc, 0, glowMat, coreM, n, many, ShadowCastingMode.Off, false);
         }
     }
 }

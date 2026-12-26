@@ -246,6 +246,7 @@ namespace TerraMir.Core
         // function rebuild(i0,i1,j0,j1): cells i0..i1, j0..j1 changed.
         public void Rebuild(int i0, int i1, int j0, int j1)
         {
+            if (Land.Sound(i0 - LandShape.SOUND, i1 + LandShape.SOUND, j0 - LandShape.SOUND, j1 + LandShape.SOUND)) { i0 -= LandShape.SOUND; i1 += LandShape.SOUND; j0 -= LandShape.SOUND; j1 += LandShape.SOUND; }      // step U897
             int a0 = Clamp((i0 - 1) * S, 0, NX - 1), a1 = Clamp((i1 + 2) * S, 0, NX - 1), b0 = Clamp((j0 - 1) * S, 0, NZ - 1), b1 = Clamp((j1 + 2) * S, 0, NZ - 1);
             if ((long)(b1 - b0 + 1) * (a1 - a0 + 1) < MANY) for (int b = b0; b <= b1; b++) Heights(b, a0, a1); else HeightsByAll(a0, a1, b0, b1);
             int A0 = Math.Max(0, a0 - 3), A1 = Math.Min(NX - 1, a1 + 3), B0 = Math.Max(0, b0 - 3), B1 = Math.Min(NZ - 1, b1 + 3);
