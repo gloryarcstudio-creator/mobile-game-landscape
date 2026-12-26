@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(904, "@dusk", "Снимок на закате", "Для снимка выберите день, закат или ночь: три кнопки вверху справа. На прогулке в кадр попадёт и небо.", Go.Photo, "Снять"),
             New(903, "@look", "Небо над прогулкой", "На прогулке плывут облака, вечером солнце садится в море, а ночью загораются звёзды и месяц.", Go.Stroll, "Гулять"),
             New(902, "@sun", "Радуга на всё небо", "После дождя радуга встаёт над всей долиной и светится в воздухе. На прогулке она видна далеко в небе."),
             New(901, "@eye", "Пропавшие встречи", "Снова случаются грибной дождь, уроки в школе, охота щуки и петушиный бой, а у атолла плавает рыба-наполеон.", Go.Book, "Блокнот"),

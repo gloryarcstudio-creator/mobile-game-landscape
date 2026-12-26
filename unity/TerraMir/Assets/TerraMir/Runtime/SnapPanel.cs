@@ -8,7 +8,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        const string SNAP = "TerraMir.Snap"; bool snapBar, snapHid, snapOpen, snapWhole, snapKept, snapHeard; string snapPlace = ""; float snapFlash = -9; Postcard.Of? snapKind;
+        static readonly string[] HOURS = { "sun", "dusk", "moon" }, HOUR = { "День", "Закат", "Ночь" }; const string SNAP = "TerraMir.Snap"; bool snapBar, snapHid, snapOpen, snapWhole, snapKept, snapHeard; string snapPlace = ""; float snapFlash = -9; Postcard.Of? snapKind;
         Postcard.Of SnapKind { get => snapKind ??= (Postcard.Of)Mathf.Clamp(PlayerPrefs.GetInt(SNAP, (int)Postcard.Of.Card), 0, 3); set { snapKind = value; PlayerPrefs.SetInt(SNAP, (int)value); PlayerPrefs.Save(); } }
         string Town => View.Chronicle?.Town ?? "";
 
@@ -40,7 +40,8 @@ namespace TerraMir
             float wide = 128 * u, row = 44 * u, y = bottom - 4 * row + 6 * u; if (Key(new Rect(left, top, wide, 38 * u), "home", "Закрыть")) { SetPhoto(false); return; }
             foreach (var k in Postcard.ALL) { if (Key(new Rect(left, y, wide, 38 * u), Postcard.Sign(k), Postcard.Name(k), k == kind) && k != kind) SnapKind = k; y += row; }
 
-            bool dusk = EveningView.Hold >= 0 ? EveningView.Hold > .5 : EveningView.Eve > .4; if (Switch(new Rect(right - 142 * u, top, 142 * u, 38 * u), "moon", "Вечер", dusk)) EveningView.Hold = dusk ? 0 : 1;
+            double light = EveningView.Hold >= 0 ? EveningView.Hold : EveningView.Eve; int hour = light < .2 ? 0 : light < .7 ? 1 : 2;      // step U904: a day, a sunset or a night
+            for (int k = 0; k < 3; k++) if (Key(new Rect(right - (142 - 49 * k) * u, top, 44 * u, 38 * u), HOURS[k], "", k == hour, true, false, HOUR[k])) EveningView.Hold = k == 0 ? 0 : k == 1 ? SunPath.SUNSET : 1;
             if (Key(new Rect(right - 44 * u, bottom - 38 * u, 44 * u, 38 * u), "eye", "", false, true, false, "Без кнопок")) { SnapBar(false); Toast("Кнопки спрятаны. Короткое нажатие вернёт их", false, 3); }
             float s = 44 * u, big = 78 * u, mid = (top + bottom) / 2; rotL = new Rect(right - s, mid - big / 2 - s - 10 * u, s, s); rotR = new Rect(right - s, mid + big / 2 + 10 * u, s, s); Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻");
             var round = new Rect(right - big, mid - big / 2, big, big); drawn.Add(round); if (GUI.Button(round, new GUIContent("", "Снять"), GUIStyle.none) && snap.Take(kind, window.height, Town, View.Folk.People.Count, DateTime.Now)) { snapFlash = Time.unscaledTime; SoundView.Now?.Sounds.Shutter(); toastMsg = null; }

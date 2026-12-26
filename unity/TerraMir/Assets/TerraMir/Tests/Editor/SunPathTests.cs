@@ -30,5 +30,13 @@ namespace TerraMir.Tests
         {
             Assert.AreEqual(.5, Evening.At(DAY * .65), .01); Assert.AreEqual(30, SunPath.Height(DAY * .65), .1); Assert.AreEqual(30, SunPath.Height(DAY * .95), .1); Assert.Less(SunPath.At(DAY * .6)[0] - SunPath.At(DAY * .02)[0], -.25, "it goes from the south to the west");
         }
+
+        [Test]
+        public void TheLightOfAPhotograph()
+        {
+            Assert.AreEqual(0, Evening.At(SunPath.When(0)), 1e-9, "a day"); Assert.AreEqual(1, Evening.At(SunPath.When(1)), 1e-9, "a night"); Assert.That(Evening.At(SunPath.When(SunPath.SUNSET)), Is.InRange(.15, .7), "a sunset");
+            Assert.Less(Heaven.Way(SunPath.At(SunPath.When(SunPath.SUNSET)), SunPath.SUNSET)[1], .13, "low over the sea"); Assert.Greater(Heaven.Way(SunPath.At(SunPath.When(SunPath.SUNSET)), SunPath.SUNSET)[1], .03);
+            Assert.AreEqual(SunPath.Makes(70), SunPath.Over(SunPath.At(70)[1]), 1e-9);
+        }
     }
 }

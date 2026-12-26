@@ -61,11 +61,11 @@ namespace TerraMir
 
         static Vector4 Of(double[] c, double w = 0) { var l = new Color((float)c[0], (float)c[1], (float)c[2], 1).linear; return new Vector4(l.r, l.g, l.b, (float)w); }
 
-        // e: how far the evening has come; mist: the colour of the mist as the screen has it; wet, fog: how much of a rain and of a fog there is
-        public void Draw(Camera cam, double e, Color mist, double wet, double fog, double now)
+        // e: how far the evening has come; mist: the colour of the mist as the screen has it; wet, fog: how much of a rain and of a fog there is; light: the way to the sun or the moon
+        public void Draw(Camera cam, double e, Color mist, double wet, double fog, double now, Vector3 light)
         {
             if (none || cam == null) return; if (mat == null) { Begin(); if (none) return; } if (picture == null) Painted(); else shown = Mathf.Min(1, shown + Mathf.Min(Time.deltaTime, .1f));
-            var low = new double[] { mist.r, mist.g, mist.b }; var way = Heaven.Way(SunPath.At(now), e); var cover = Heaven.Cover(wet, fog); double round = now * Heaven.DRIFT % 1;
+            var low = new double[] { mist.r, mist.g, mist.b }; var way = Heaven.Way(new double[] { light.x, light.y, light.z }, e); var cover = Heaven.Cover(wet, fog); double round = now * Heaven.DRIFT % 1;
             mat.SetVector(LowId, Of(low)); mat.SetVector(HighId, Of(Heaven.High(e, low, wet, fog))); mat.SetVector(GlowId, Of(Heaven.Glow(e), Heaven.GlowK(e, wet, fog))); mat.SetVector(LitId, Of(Heaven.Lit(e, wet))); mat.SetVector(DimId, Of(Heaven.Dim(e, wet)));
             mat.SetVector(DiscId, Of(Heaven.DiscColour(e), Heaven.Disc(e, wet, fog))); mat.SetVector(WayId, new Vector4((float)way[0], (float)way[1], (float)way[2], Heaven.Moon(e) ? 1 : 0)); var side = new Vector3(-(float)way[2], 0, (float)way[0]).normalized; mat.SetVector(BiteId, new Vector4(side.x * .021f, .013f, side.z * .021f, 0));
             mat.SetVector(CoverId, new Vector4((float)(cover[0] + (1 - shown) * .6), (float)cover[1], (float)cover[2] * shown, (float)round));

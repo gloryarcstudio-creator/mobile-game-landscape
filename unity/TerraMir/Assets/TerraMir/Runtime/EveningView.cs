@@ -306,6 +306,14 @@ namespace TerraMir
             return m;
         }
 
+        // the way to the sun or the moon. While the light of a photograph is chosen it stands as that light has it, and it goes there and back within a moment (step U904)
+        Vector3 toward; bool aside;
+        Vector3 Toward(double t)
+        {
+            var a = SunPath.At(Hold < 0 ? t : SunPath.When(Hold)); var to = new Vector3((float)a[0], (float)a[1], (float)a[2]); aside |= Hold >= 0; if (!aside || toward == Vector3.zero) return toward = to;
+            toward = Vector3.Lerp(toward, to, 1 - Mathf.Exp(-4 * Mathf.Min(Time.unscaledDeltaTime, .1f))).normalized; if (Hold < 0 && Vector3.Dot(toward, to) > .99999f) aside = false; return toward;
+        }
+
         void Update()
         {
             if (View == null || View.Sites == null) return;
@@ -329,7 +337,7 @@ namespace TerraMir
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)(dusk ? Weather.MistNear(dist, cur, k) : Weather.FogNear(dist, cur, k)) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)(dusk ? Weather.MistFar(dist, cur, k) : Weather.FogFar(dist, cur, k)) + 45f * (1f - (float)k);
             if (Rig != null && Rig.WalkK > 0) { float a = Rig.WalkK, wet = 1 - .45f * (float)k; RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, 14 * wet, a); RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, 88 * wet, a); }      // step U875: on a walk the far shores and the sea melt into the sky
-            if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t);
+            var way = Toward(t); if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t, way);
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
@@ -338,7 +346,7 @@ namespace TerraMir
             {
                 Color Of(double[] v) => new Color((float)v[0], (float)v[1], (float)v[2], 1);
                 if (Sun != null) { Sun.color = Of(Dusk.Sun(e)); Sun.intensity *= (float)(Dusk.SunK(e) / (1 - .2 * e)); }   // the page's own fifth taken back
-                if (Sun != null && Moves) { var way = SunPath.At(t); Sun.transform.rotation = Quaternion.LookRotation(new Vector3(-(float)way[0], -(float)way[1], -(float)way[2])); Sun.intensity *= (float)SunPath.Makes(t); }   // step U870
+                if (Sun != null && Moves) { Sun.transform.rotation = Quaternion.LookRotation(-way); Sun.intensity *= (float)SunPath.Over(way.y); }   // step U870
                 hk *= (float)(Dusk.HemiK(e) / (1 - .1 * e)); var h = Of(Dusk.Hemi(e)).linear;
                 Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
                 Shader.SetGlobalFloat(LampsId, (float)e);   // the windows of the island's own buildings (step U679)

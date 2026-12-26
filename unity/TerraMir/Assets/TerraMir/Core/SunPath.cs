@@ -24,6 +24,11 @@ namespace TerraMir.Core
             Where(t, out double w, out double h); w *= Math.PI / 180; h *= Math.PI / 180; return new[] { -Math.Sin(w) * Math.Cos(h), Math.Sin(h), -Math.Cos(w) * Math.Cos(h) };
         }
         // a low sun gives the ground less: the light is made up for most of it, or every morning would be a dull one
-        public static double Makes(double t) => Math.Pow(Math.Sin((LOW + NOON) * Math.PI / 180) / Math.Sin(Height(t) * Math.PI / 180), .7);
+        public static double Makes(double t) => Over(Math.Sin(Height(t) * Math.PI / 180));
+        public static double Over(double up) => Math.Pow(Math.Sin((LOW + NOON) * Math.PI / 180) / up, .7);      // up: how high the way to the light goes, as At has it
+
+        // step U904: the light of a photograph is chosen, whatever the hour: when of the day the light stands so (0 the day, about .4 the sunset, 1 the night)
+        public const double SUNSET = .4;
+        public static double When(double light) => Evening.DAY_LEN * (light < .2 ? .3 : light < .7 ? .64 : .79);
     }
 }
