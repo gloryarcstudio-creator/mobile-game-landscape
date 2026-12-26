@@ -39,11 +39,13 @@ namespace TerraMir
             for (int k = 0; k < Math.Min(12, View.Folk.People.Count); k++) { int who = k; yield return T("resident-" + k, () => View.Picked = View.Folk.People[who], 3, k == 0); }
             if (View.Folk.People.Count > 0) yield return T("wardrobe", () => OpenWardrobe(0, null), 6); yield return T("pet", () => OpenPet(PetNames.CAT, 0));
             var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
-            if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
+            void Sky(string kind) { var w = View.Weather; if (w == null) return; w.Kind = w.Cur = kind; w.K = kind == "clear" ? 0 : 1; w.Left = 900; }      // step U909: the walks fell into a fog, and nobody saw the clouds
+            Sky("clear"); if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
             {
                 int Near(Folk.Person f) { int n = 0; foreach (var g in View.Folk.People) if ((g.X - f.X) * (g.X - f.X) + (g.Z - f.Z) * (g.Z - f.Z) < 6) n++; return n; }
                 yield return T("stroll-crowd", () => { var most = View.Folk.People[0]; foreach (var f in View.Folk.People) if (Near(f) > Near(most)) most = f; BeginStroll(most, null); }, 400);
             }
+            Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 9)(), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             if (View.Folk.People.Count > 0) yield return T("photograph-sunset", () => { BeginStroll(View.Folk.People[0], null); OpenSnap(); EveningView.Hold = SunPath.SUNSET; }, 400);      // step U904
@@ -52,7 +54,7 @@ namespace TerraMir
             yield return T("look-rainbow", () => { Look(14, 16, 35)(); View.Rainbow.T = Rainbow.LEN - 6; View.Rainbow.X = 14; View.Rainbow.Z = 16; }, 6);      // step U902
             yield return T("tilt-shore", () => { Look(16, 18, 22)(); Rig.Lean(true); }, 130); yield return T("tilt-hill", () => { Look(13, 9, 10)(); Rig.Lean(true); }, 130); Rig.Above(); Rig.Apply();      // step U907
             yield return T("look-lagoon", () => { if (View.CloudShadows != null) View.CloudShadows.Force = true; Look(33, 109, 9)(); }, 150); if (View.CloudShadows != null) View.CloudShadows.Force = false;      // step U897: the bottom without steps, the shadow of a cloud
-            yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Folk.People.Count > 0) yield return T("stroll-evening", () => BeginStroll(View.Folk.People[0], null), 400);      // step U903: the sky
+            yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Folk.People.Count > 0) yield return T("stroll-evening", () => { Sky("clear"); BeginStroll(View.Folk.People[0], null); }, 400);      // step U903: the sky
             if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve < .02 }; yield return T("later", () => { }, 5);
         }
