@@ -90,10 +90,10 @@ namespace TerraMir.Core
             var body = M4.Yxz(D[0], dy, D[2], back * m, y0, 0, Math.Max(.001, grow)); Trunk.Add(body);
             for (int l = 0; l < 4; l++)
             {
-                double swing = Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .55 * Amp * m; Legs.Add(M4.Mul(body, M4.T(HIP[l][0], .2, HIP[l][1]), M4.RX(swing * (1 - brace) + (l < 2 ? -.45 : -.14) * brace)));
+                double swing = Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .55 * Amp * m; Legs.Put(body, M4.T(HIP[l][0], .2, HIP[l][1]), M4.RX(swing * (1 - brace) + (l < 2 ? -.45 : -.14) * brace));
             }
             var head = M4.Mul(body, M4.T(0, .3, .11), M4.RY(shake), M4.RX(nod)); Head.Add(head);
-            Tail.Add(M4.Mul(body, M4.T(0, .295, -.165), M4.RZ(swish * Math.Sin(t * 7) * .45 * m), M4.RX(.3 + (st == "bray" ? .5 * Math.Sin(Math.PI * e) : 0))));
+            Tail.Put(body, M4.T(0, .295, -.165), M4.RZ(swish * Math.Sin(t * 7) * .45 * m), M4.RX(.3 + (st == "bray" ? .5 * Math.Sin(Math.PI * e) : 0)));
             // the rope from the hand to the halter, sagging when slack
             if (grow > .05)
             {

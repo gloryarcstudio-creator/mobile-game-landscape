@@ -34,6 +34,7 @@ namespace TerraMir.Core
 
         static bool Plays(Kids.Kid h, int c) => h.St == "play" && h.Pk == T_SWING && h.Play == c;
 
+        readonly double[] at = new double[16];
         void Splash(int c, double lz, double wl)   // rsSplash
         {
             folk.BanLocal(c, 0, lz, out double x, out double z); double y = land.CurY[c] + wl; Ripple?.Invoke(x, z);
@@ -56,12 +57,12 @@ namespace TerraMir.Core
                 if (s.Who != null && !(Plays(s.Who, c) && kids.List.Contains(s.Who))) { s.Who = null; s.At = Stage.Idle; }
                 if (s.Who == null)
                 {
-                    var q = kids.List.FindAll(h => Plays(h, c)); if (q.Count > 0) { s.Who = q.Find(h => h != s.Last) ?? q[0]; s.At = Stage.Pull; s.T = 0; s.Kz = .1; s.Ky = .1; }
+                    Kids.Kid first = null, other = null; foreach (var h in kids.List) if (Plays(h, c)) { first ??= h; if (h != s.Last) { other = h; break; } } if (first != null) { s.Who = other ?? first; s.At = Stage.Pull; s.T = 0; s.Kz = .1; s.Ky = .1; }
                 }
                 Move(s, c, wl, dt, t);
                 double hy = PY - L * Math.Cos(s.Th), hz = PZ + L * Math.Sin(s.Th), x = c % land.W + .5, z = c / land.W + .5;
-                var at = M4.Mul(M4.T(x + TerraMath.Wdx(x, z), land.CurY[c], z + TerraMath.Wdz(x, z)), M4.RY(folk.DecRot(c)));   // decW58
-                Line.Add(M4.Stick(ResidentScene.At(at, 0, PY - .02, PZ), ResidentScene.At(at, 0, hy, hz))); Bar.Add(M4.Mul(at, M4.T(0, hy, hz), M4.RX(s.Th)));
+                M4.Into(at, M4.T(x + TerraMath.Wdx(x, z), land.CurY[c], z + TerraMath.Wdz(x, z)), M4.RY(folk.DecRot(c)));   // decW58
+                double top = PY - .02; if (Line.N < Line.M.Length) M4.Stick(at[4] * top + at[8] * PZ + at[12], at[5] * top + at[9] * PZ + at[13], at[6] * top + at[10] * PZ + at[14], at[4] * hy + at[8] * hz + at[12], at[5] * hy + at[9] * hz + at[13], at[6] * hy + at[10] * hz + at[14], 0, Line.Next()); Bar.Put(at, M4.T(0, hy, hz), M4.RX(s.Th));
             }
             for (int k = Spray.Count - 1; k >= 0; k--)
             {

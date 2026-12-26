@@ -63,8 +63,8 @@ namespace TerraMir.Core
             Hide(); Rack.Add(M4.Yxz(X + wx, Gy, Z + wz, 0, Ry, 0, g));
             if (s >= 0) for (int q = 0; q < 21; q++) if (Hit(q) <= s) last = Hit(q);
             double ts = s - last, sway = last > -9 ? .16 * Math.Exp(-4 * ts) * Math.Sin(ts * 11) * m : 0;
-            Rug.Add(M4.Mul(M4.T(X + wx, Gy + .5 * g, Z + wz), M4.RY(Ry), M4.RX(-sway), M4.S(g, g * (st == "set" ? SStep(.4, 1, e) : 1) + .001, g)));
-            if (!(st == "set" && e < .5)) Beater.Add(M4.Mul(hf, M4.T(-.09, .25, .1), M4.RX(sw), M4.S(g, g, g)));
+            Rug.Put(M4.T(X + wx, Gy + .5 * g, Z + wz), M4.RY(Ry), M4.RX(-sway), M4.S(g, g * (st == "set" ? SStep(.4, 1, e) : 1) + .001, g));
+            if (!(st == "set" && e < .5)) Beater.Put(hf, M4.T(-.09, .25, .1), M4.RX(sw), M4.S(g, g, g));
             for (int q = 0; q < 21; q++)
             {
                 if (!Past(Hit(q))) continue;

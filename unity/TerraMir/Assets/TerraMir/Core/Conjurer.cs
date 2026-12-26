@@ -108,7 +108,7 @@ namespace TerraMir.Core
                 {
                     double vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], th = (.15 + .75 * Math.Sin(tau * 24)) * (Reduced ? .5 : 1);
                     var M = M4.Yxz(a[0], a[1], a[2], -Math.Atan2(vy, Math.Max(Hyp(vx, vz), .001)) * .8, Math.Atan2(vx, vz), 0, Math.Max(.001, sc * 1.25));
-                    Dove.Add(M); WingR.Add(M4.Mul(M, M4.T(.035, .02, 0), M4.RZ(th))); WingL.Add(M4.Mul(M, M4.T(-.035, .02, 0), M4.RZ(-th)));
+                    Dove.Add(M); WingR.Put(M, M4.T(.035, .02, 0), M4.RZ(th)); WingL.Put(M, M4.T(-.035, .02, 0), M4.RZ(-th));
                 }
             }
             if (At0(6.8)) for (int k = 0; k < 5; k++) { var p = new Bit { X = gx + (Rand() - .5) * .08, Y = Gy + .28, T = -k * .04 }; p.Z = gz + (Rand() - .5) * .08; puffs.Add(p); }

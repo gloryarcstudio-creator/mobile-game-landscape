@@ -85,7 +85,7 @@ namespace TerraMir.Core
             else if (e >= 1) { End(); return; }
             if (!walks) { var p = Pt(x, BACK - (St == "done" ? .12 * e : 0)); f.X += (p[0] - f.X) * Math.Min(1, dt * 8); f.Z += (p[1] - f.Z) * Math.Min(1, dt * 8); }
             f.Rot = Ry; f.RotX += ((Reduced ? bend * .6 : bend) - f.RotX) * Math.Min(1, dt * 6);
-            if (swing >= 0) Mallet.Add(M4.Mul(was, M4.T(.12, .22, .1), M4.RX(-f.RotX - .4 + 1.3 * swing)));
+            if (swing >= 0) Mallet.Put(was, M4.T(.12, .22, .1), M4.RX(-f.RotX - .4 + 1.3 * swing));
         }
 
         void Draw()
@@ -94,13 +94,13 @@ namespace TerraMir.Core
             {
                 double down = .26 * Math.Max(0, w.Age - 300) / 5, y0 = land.StandY(w.X, w.Z), wx = TerraMath.Wdx(w.X, w.Z), wz = TerraMath.Wdz(w.X, w.Z), sn = Math.Sin(w.Ry), cs = Math.Cos(w.Ry);
                 double[] On(double lx, double lz) => new[] { w.X + lx * cs + lz * sn + wx, w.Z - lx * sn + lz * cs + wz };
-                for (int q = 0; q < STAKES; q++) { if (w.K[q] <= 0) continue; var p = On(AT[q], 0); Stake.Add(M4.Mul(M4.T(p[0], y0 + .1 * (1 - w.K[q]) - down, p[1]), M4.RY(w.Ry + q))); }
+                for (int q = 0; q < STAKES; q++) { if (w.K[q] <= 0) continue; var p = On(AT[q], 0); Stake.Put(M4.T(p[0], y0 + .1 * (1 - w.K[q]) - down, p[1]), M4.RY(w.Ry + q)); }
                 for (int row = 0; row < ROWS; row++)
                     for (int n = 0; n < 4; n++)
                     {
                         double k = Math.Min(1, Math.Max(0, w.P * 32 - (row * 4 + n))); if (k <= 0) continue; bool back = row % 2 != 0; int s = back ? 3 - n : n, side = (row + s) % 2 != 0 ? 1 : -1;
                         double a = AT[s] - .01, b = AT[s + 1] + .01, l = (b - a) * k + (s == 0 || s == 3 ? .03 * k : 0), mid = back ? b + (s == 3 ? .03 : 0) - l / 2 : a - (s == 0 ? .03 : 0) + l / 2; var p = On(mid, side * .011);
-                        Rod.Add(M4.Mul(M4.T(p[0], y0 + .04 + .027 * row - down, p[1]), M4.RY(w.Ry), M4.RZ(side * .03), M4.S(Math.Max(.001, l), 1, 1)), ROD[(row + n) % 3]);
+                        Rod.In(ROD[(row + n) % 3]).Put(M4.T(p[0], y0 + .04 + .027 * row - down, p[1]), M4.RY(w.Ry), M4.RZ(side * .03), M4.S(Math.Max(.001, l), 1, 1));
                     }
             }
         }

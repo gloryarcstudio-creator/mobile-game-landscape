@@ -152,7 +152,7 @@ namespace TerraMir.Core
         {
             Hide(); Dt = dt; double wl = WaterY();
             for (int q = Sp.Count - 1; q >= 0; q--) { var p = Sp[q]; p.T += dt; p.Vy -= 3.2 * dt; p.X += p.Vx * dt; p.Z += p.Vz * dt; p.Y += p.Vy * dt; if (p.T > .7 || p.Y < wl - .01) Sp.RemoveAt(q); }
-            foreach (var p in Sp) { double s = 1 - p.T / .8; Drops.Add(M4.Mul(M4.T(p.X + TerraMath.Wdx(p.X, p.Z), p.Y, p.Z + TerraMath.Wdz(p.X, p.Z)), M4.S(s, s, s))); }
+            foreach (var p in Sp) { double s = 1 - p.T / .8; Drops.Put(M4.T(p.X + TerraMath.Wdx(p.X, p.Z), p.Y, p.Z + TerraMath.Wdz(p.X, p.Z)), M4.S(s, s, s)); }
             if (St == "off") { if ((Cool -= dt) <= 0) { Cool = 30; if (Ok() && Start(false)) Cool = 480; } return; }
             if (!Open(C)) { End(); return; }
             U += dt; Clk += dt;
@@ -162,14 +162,14 @@ namespace TerraMir.Core
             if (size >= .01)
             {
                 body = M4.Mul(M4.T(o.X + TerraMath.Wdx(o.X, o.Z), o.Y, o.Z + TerraMath.Wdz(o.X, o.Z)), M4.RY(o.Yaw), M4.RX(o.Pitch), M4.S(size, size, size)); Trunk.Add(body);
-                Tail.Add(M4.Mul(body, M4.T(0, 0, -.15), M4.RY(o.Tail)));
+                Tail.Put(body, M4.T(0, 0, -.15), M4.RY(o.Tail));
             }
             for (int k = 0; k < FRY; k++)
             {
                 double f = FRY_SCALE / SCALE;
-                if (k == 0 && o.Prey && body != null) { School.Add(M4.Mul(body, M4.T(0, -.004, .2), M4.RY(Math.PI / 2 + (Reduced ? 0 : .3 * Math.Sin(t * 20))), M4.S(f, f, f))); continue; }
+                if (k == 0 && o.Prey && body != null) { School.Put(body, M4.T(0, -.004, .2), M4.RY(Math.PI / 2 + (Reduced ? 0 : .3 * Math.Sin(t * 20))), M4.S(f, f, f)); continue; }
                 var q = FryAt(k, st, u, t); if (q[5] < .01) { School.Add(M4.S(0, 0, 0)); continue; }
-                f = FRY_SCALE * q[5] * Math.Sqrt(Large); School.Add(M4.Mul(M4.T(q[0] + TerraMath.Wdx(q[0], q[2]), q[1], q[2] + TerraMath.Wdz(q[0], q[2])), M4.RY(q[3]), M4.RX(q[4]), M4.S(f, f, f)));
+                f = FRY_SCALE * q[5] * Math.Sqrt(Large); School.Put(M4.T(q[0] + TerraMath.Wdx(q[0], q[2]), q[1], q[2] + TerraMath.Wdz(q[0], q[2])), M4.RY(q[3]), M4.RX(q[4]), M4.S(f, f, f));
             }
         }
     }

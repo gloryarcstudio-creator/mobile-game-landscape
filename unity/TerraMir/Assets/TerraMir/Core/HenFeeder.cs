@@ -129,7 +129,7 @@ namespace TerraMir.Core
                 if (g.St == 2 || g.T < 0) continue;
                 double x = g.X + TerraMath.Wdx(g.X, g.Z), z = g.Z + TerraMath.Wdz(g.X, g.Z), y = land.StandY(g.X, g.Z) + .005;
                 if (g.St == 0) { double e = Math.Min(1, g.T / .5); x = g.Hx + (x - g.Hx) * e; z = g.Hz + (z - g.Hz) * e; y = g.Hy + (y - g.Hy) * e + Math.Sin(Math.PI * e) * .18; }
-                Bits.Add(M4.Mul(M4.T(x, y, z), M4.RY(g.X * 17)));
+                Bits.Put(M4.T(x, y, z), M4.RY(g.X * 17));
             }
         }
 

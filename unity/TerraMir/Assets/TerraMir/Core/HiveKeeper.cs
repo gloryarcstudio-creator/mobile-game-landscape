@@ -75,8 +75,8 @@ namespace TerraMir.Core
                 bool there = g != null && g.There, carries = g == null && carried.TryGetValue(f, out double until) && until > t;
                 if (g == null && !carries) { carried.Remove(f); continue; }
                 Hat.Add(bodies[n]);
-                if (there && g.T < 8.5) Smoker.Add(M4.Mul(bodies[n], M4.T(.11, .2, .12)));
-                if (carries || there && g.T > 3.5) { bool high = there && g.T >= 8 && g.T < 11; Frame.Add(M4.Mul(bodies[n], M4.T(0, high ? .46 : there ? .24 : .22, high ? .12 : .15))); }
+                if (there && g.T < 8.5) Smoker.Put(bodies[n], M4.T(.11, .2, .12));
+                if (carries || there && g.T > 3.5) { bool high = there && g.T >= 8 && g.T < 11; Frame.Put(bodies[n], M4.T(0, high ? .46 : there ? .24 : .22, high ? .12 : .15)); }
             }
             St = Goers.Count > 0 || carried.Count > 0 ? "on" : "off";
         }

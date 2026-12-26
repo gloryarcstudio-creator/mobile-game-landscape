@@ -129,7 +129,7 @@ namespace TerraMir.Core
             if (St == "set" || St == "pick" || St == "haul" && U > 2.2)
             {
                 double hs = St == "set" ? Math.Min(1, U * 2) : St == "haul" ? Math.Min(1, (U - 2.2) * 2) : 1, hx = X + wx * .05, hz = Z + wz * .05;
-                Heap.Add(M4.Mul(M4.T(hx + TerraMath.Wdx(hx, hz), land.StandY(hx, hz) - .01, hz + TerraMath.Wdz(hx, hz)), M4.RY(A), M4.S(1.2 * hs, .35 * hs, .8 * hs)));
+                Heap.Put(M4.T(hx + TerraMath.Wdx(hx, hz), land.StandY(hx, hz) - .01, hz + TerraMath.Wdz(hx, hz)), M4.RY(A), M4.S(1.2 * hs, .35 * hs, .8 * hs));
             }
             else
             {
@@ -138,7 +138,7 @@ namespace TerraMir.Core
                 {
                     double v = k / (NK - 1.0), a0 = (1 - v) * (1 - v), a1 = 2 * v * (1 - v), a2 = v * v, x = a0 * H[0][0] + a1 * Bx + a2 * H[1][0], z = a0 * H[0][1] + a1 * Bz + a2 * H[1][1]; bool tip = k == 0 || k == NK - 1; var f = Band[k == 0 ? 0 : 1];
                     var P = new[] { x + TerraMath.Wdx(x, z), tip ? land.StandY(f.X, f.Z) + f.SitY + .19 : Lies(x, z, t, k), z + TerraMath.Wdz(x, z) }; double sc = tip ? .01 : 1;
-                    Float.Add(M4.Mul(M4.T(P[0], P[1], P[2]), M4.S(sc, sc, sc))); if (last != null) Rope.Add(M4.Beam(last, P, .008)); last = P;
+                    Float.Put(M4.T(P[0], P[1], P[2]), M4.S(sc, sc, sc)); if (last != null) Rope.Add(M4.Beam(last, P, .008)); last = P;
                 }
             }
             foreach (var q in fish)

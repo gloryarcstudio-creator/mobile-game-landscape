@@ -128,7 +128,7 @@ namespace TerraMir.Core
                 if (Hat.N < 12) Hat.Add(bodies[k]);
                 if (Box.N >= 2 || !there && !carries) continue;
                 double up = there ? Math.Min(1, g.T / 1.2) * (g.T < 6.5 ? 1 : Math.Max(0, 1 - (g.T - 6.5) / 1)) : 0;
-                Box.Add(M4.Mul(bodies[k], there ? M4.T(0, .3 + .24 * up, .15 + .02 * up) : M4.T(0, .24, .16)));   // held up, then under the arm
+                Box.Put(bodies[k], there ? M4.T(0, .3 + .24 * up, .15 + .02 * up) : M4.T(0, .24, .16));   // held up, then under the arm
             }
         }
 

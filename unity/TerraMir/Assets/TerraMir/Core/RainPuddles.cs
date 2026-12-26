@@ -118,9 +118,9 @@ namespace TerraMir.Core
             else if (walkers.Count > 0 && rain <= 0) walkers.Clear();
             var sky = Sky(); var c = new double[3]; for (int k = 0; k < 3; k++) { double v = sky[k] * .82; c[k] = v + (deep[k] - v) * .3; }
             Colour = c;
-            foreach (var p in List) { double r = p.R * p.S; Water.Add(M4.Mul(M4.T(p.Wx, p.Y, p.Wz), M4.RY(p.Ry), M4.S(r, 1, r)), c); }
+            foreach (var p in List) { double r = p.R * p.S; Water.In(c).Put(M4.T(p.Wx, p.Y, p.Wz), M4.RY(p.Ry), M4.S(r, 1, r)); }
             for (int k = Rings.Count - 1; k >= 0; k--) if ((Rings[k].T += dt) > .7) Rings.RemoveAt(k);
-            foreach (var r in Rings) { double k = r.T / .7, sc = .015 + k * r.M; Circles.Add(M4.Mul(M4.T(r.X, r.Y, r.Z), M4.S(sc, 1, sc)), Lerp(pale, c, k)); }
+            foreach (var r in Rings) { double k = r.T / .7, sc = .015 + k * r.M; Circles.In(Lerp(pale, c, k)).Put(M4.T(r.X, r.Y, r.Z), M4.S(sc, 1, sc)); }
             for (int k = Bits.Count - 1; k >= 0; k--) { var d = Bits[k]; d.Vy -= 3.2 * dt; d.X += d.Vx * dt; d.Y += d.Vy * dt; d.Z += d.Vz * dt; if (d.Y < d.Ground) Bits.RemoveAt(k); }
             foreach (var d in Bits) Drops.Add(M4.T(d.X, d.Y, d.Z));
         }

@@ -72,11 +72,11 @@ namespace TerraMir.Core
             if (gone || St == "go" && (W > 60 || !Arr && f.Next != Hook) || St == "home" && (W > 70 || Arr || f.Next != Hook) || !walks && (f.State != "idle" || land.Obj[C] != Flora.T_TREE)) { End(); return; }
             if (St == "go" && Arr) Reach();
             if (!walks && !Act(dt, M)) return;
-            var back = M4.RX(-f.RotX); var tub = M4.Mul(M, M4.T(.125, .03, .02), back); Tub.Add(tub); if (Full) Honey.Add(M4.Mul(tub, M4.T(0, .055, 0)));
-            Smoker.Add(M4.Mul(M, M4.T(-.13, St == "smoke" ? .2 : .1, St == "smoke" ? .1 : .03), back)); if (Comb) Comb1.Add(M4.Mul(M, M4.T(.06, .3, .14), back));
+            var back = M4.RX(-f.RotX); var tub = M4.Mul(M, M4.T(.125, .03, .02), back); Tub.Add(tub); if (Full) Honey.Put(tub, M4.T(0, .055, 0));
+            Smoker.Put(M, M4.T(-.13, St == "smoke" ? .2 : .1, St == "smoke" ? .1 : .03), back); if (Comb) Comb1.Put(M, M4.T(.06, .3, .14), back);
             if (!Tied || walks) return;
             double x = Tx + TerraMath.Wdx(Tx, Tz), z = Tz + TerraMath.Wdz(Tx, Tz), fx = f.X + TerraMath.Wdx(f.X, f.Z), fz = f.Z + TerraMath.Wdz(f.X, f.Z), wide = Math.Max(.1 * Size, .085) + .012;
-            Rope.Add(M4.Mul(M4.T((x + fx) / 2, land.StandY(f.X, f.Z) + f.SitY + .2, (z + fz) / 2), M4.RY(Math.Atan2(fx - x, fz - z)), M4.S(wide, .3, (Hyp(fx - x, fz - z) + .085 + .1 * Size) / 2 + .01)));
+            Rope.Put(M4.T((x + fx) / 2, land.StandY(f.X, f.Z) + f.SitY + .2, (z + fz) / 2), M4.RY(Math.Atan2(fx - x, fz - z)), M4.S(wide, .3, (Hyp(fx - x, fz - z) + .085 + .1 * Size) / 2 + .01));
         }
 
         // the tree is reached: where it stands beside the trunk, and the hollow

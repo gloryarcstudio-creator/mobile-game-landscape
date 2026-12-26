@@ -55,7 +55,7 @@ namespace TerraMir.Core
             for (int k = 0; live && k < PUFFS; k++)   // step U832: nothing is worked out while no puff is in the air
             {
                 var p = puffs[k]; double sc = 0; if (p.A < p.L) { p.A += dt; double u = p.A / p.L; p.X += dt * wx; p.Z += dt * wz; p.Y += dt * .13; sc = .55 * (.45 + 1.3 * u) * Math.Min(1, Math.Min((1 - u) * 2.2, p.A * 12)); }
-                Steam.Add(M4.Mul(M4.T(p.X, p.Y, p.Z), Sc(Math.Max(sc, .0001))));
+                Steam.Put(M4.T(p.X, p.Y, p.Z), Sc(Math.Max(sc, .0001)));
             }
             int c = C;
             if (c >= 0 && !kids.List.Exists(h => Here(h, c))) { if (T0 < 0) Over(); else if (End < 0) End = t; }
@@ -63,20 +63,20 @@ namespace TerraMir.Core
             int i = c % land.W, j = c / land.W; double bx = TerraMath.Wdx(i + .5, j + .5), bz = TerraMath.Wdz(i + .5, j + .5), fx = i + .5 + bx, fz = j + .5 + bz, gy = land.StandY(i + .5, j + .5), e = t - T0, de = End >= 0 ? t - End : 0; bool near = NearCam(c);
             if (de > 9) { Over(); T0 = End = -1; Rest = 40 + Rand() * 40; return; }
             double ps = de > 6 ? Math.Max(.01, 1 - (de - 6) / 3) : 1, fl = Math.Min(1, e / 2) * (End < 0 ? 1 : Math.Max(0, 1 - de / 3));
-            Pit.Add(M4.Mul(M4.T(fx, gy, fz), M4.RY(Base), Sc(ps)));
+            Pit.Put(M4.T(fx, gy, fz), M4.RY(Base), Sc(ps));
             Warmth.X = fx; Warmth.Y = gy + .3; Warmth.Z = fz; Warmth.On = fl > .3;
             if (fl > 0)
             {
                 double fk = Reduced ? 1 : 1 + Math.Sin(t * 23) * .12 + Math.Sin(t * 37) * .08; var f = M4.Mul(M4.T(fx, gy + .02, fz), M4.RY(t * .7), M4.S(fl * 1.15, fl * fk * 1.25, fl * 1.15)); FlameA.Add(f); FlameB.Add(f); FlameC.Add(f);
                 if (near && fl > .5 && Rand() < dt * 4) Beep(1300 + Rand() * 900, .02, .003, "square", 800);
             }
-            double gl = End < 0 ? 1 : Math.Max(0, 1 - de / 7); if (gl > .05) Ember.Add(M4.Mul(M4.T(fx, gy + .014, fz), M4.S(ps * (.8 + .2 * gl), 1, ps * (.8 + .2 * gl))));
+            double gl = End < 0 ? 1 : Math.Max(0, 1 - de / 7); if (gl > .05) Ember.Put(M4.T(fx, gy + .014, fz), M4.S(ps * (.8 + .2 * gl), 1, ps * (.8 + .2 * gl)));
             double each = fl > 0 ? .3 : .8; if (de < 7 && Math.Floor((e - dt) / each) != Math.Floor(e / each)) { double sx = fx + (Rand() - .5) * .06, sz = fz + (Rand() - .5) * .06, l = fl > 0 ? 2.2 + Rand() : 1.6; Smoke?.Invoke(sx, gy + .16, sz, l); }
             for (int k = 0; k < 3; k++)
             {
                 double a = Base + k * 2.094, ux = Math.Sin(a), uz = Math.Cos(a), ax = fx + Math.Sin(a + .35) * .065, az = fz + Math.Cos(a + .35) * .065;
                 var h = kids.List.Find(o => o.Pk == Kids.PK_POTATO && o.St == "play" && o.Play == c && o.Grow > .3 && o.Slot % 3 == k);
-                if (h == null) { if (End < 0) Potato.Add(M4.Mul(M4.T(ax, gy + .02, az), M4.RY(a))); continue; }
+                if (h == null) { if (End < 0) Potato.Put(M4.T(ax, gy + .02, az), M4.RY(a)); continue; }
                 double g = h.Grow, v = Round(t, k), kx = h.X + bx, kz = h.Z + bz, ky = h.Y, gk = land.StandY(h.X, h.Z), ox = uz, oz = -ux;   // toward the fire −u, aside o
                 if (!double.IsNaN(h.Baked) && h.Baked < 7.6 && v >= 7.6) { Eaten++; if (Eaten >= 2 && ChronOnce != null && ChronOnce("potato1")) Toasted(); }
                 h.Baked = v;
@@ -89,7 +89,7 @@ namespace TerraMir.Core
                     if (near && Rand() < dt * 3.5) Puff(px, py + .02, pz);
                 }
                 else if (v < 7.6) { px = kx - ux * .06; pz = kz - uz * .06; py = ky + .15 * g; sc = 1 - Math.Floor((v - 6.3) / .33) * .22; if (near && Rand() < dt * 1.5) Puff(px, py + .02, pz); }
-                Potato.Add(M4.Mul(M4.T(px, py, pz), M4.RY(a + (v >= 3.8 && v < 6.3 ? t * 6 : 0)), Sc(Math.Max(.05, sc) * (v >= 3.8 ? g : 1))));
+                Potato.Put(M4.T(px, py, pz), M4.RY(a + (v >= 3.8 && v < 6.3 ? t * 6 : 0)), Sc(Math.Max(.05, sc) * (v >= 3.8 ? g : 1)));
                 if (tip != null)
                 {
                     double hx = kx - ux * .07, hy = ky + .075 * g, hz = kz - uz * .07, dx = tip[0] - hx, dy = tip[1] - hy, dz = tip[2] - hz, l = Math.Sqrt(dx * dx + dy * dy + dz * dz); if (l == 0) l = 1; dx /= l; dy /= l; dz /= l;

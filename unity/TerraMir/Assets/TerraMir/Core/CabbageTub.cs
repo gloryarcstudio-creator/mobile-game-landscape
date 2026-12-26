@@ -45,13 +45,13 @@ namespace TerraMir.Core
             foreach (int c in folk.CellsOf(T_CABBAGE))
             {
                 if (lands.Hidden(c)) continue; var s = Get(c); bool busy = folk.People.Exists(f => f.Rest && f.Cab && f.RestC == c); if (!busy) { s.Fill = Math.Max(0, s.Fill - dt / EATEN); s.Cut = Math.Max(0, s.Cut - dt / STALE); }
-                var at = Frame(c); foreach (var h in HEAP) Head.Add(M4.Mul(at, M4.T(h[0], h[1], h[2]), M4.RY(h[0] * 40)));
-                if (s.Cut > .02) Cut.Add(M4.Mul(at, M4.T(Larder.TROUGH[0], Larder.TROUGH[1] - .004, Larder.TROUGH[2]), M4.S(1, .15 + .85 * s.Cut, 1)));
-                if (s.Fill > .02) { double wide = (Larder.TUB_FOOT + (Larder.TUB_RIM - Larder.TUB_FOOT) * s.Fill) / Larder.TUB_RIM; In.Add(M4.Mul(at, M4.T(Larder.TUB[0], .03 + (Larder.TUB_HIGH - .035) * s.Fill, Larder.TUB[2]), M4.S(wide, 1, wide))); }
+                var at = Frame(c); foreach (var h in HEAP) Head.Put(at, M4.T(h[0], h[1], h[2]), M4.RY(h[0] * 40));
+                if (s.Cut > .02) Cut.Put(at, M4.T(Larder.TROUGH[0], Larder.TROUGH[1] - .004, Larder.TROUGH[2]), M4.S(1, .15 + .85 * s.Cut, 1));
+                if (s.Fill > .02) { double wide = (Larder.TUB_FOOT + (Larder.TUB_RIM - Larder.TUB_FOOT) * s.Fill) / Larder.TUB_RIM; In.Put(at, M4.T(Larder.TUB[0], .03 + (Larder.TUB_HIGH - .035) * s.Fill, Larder.TUB[2]), M4.S(wide, 1, wide)); }
             }
             foreach (var f in folk.People)
             {
-                if (!f.Rest || !f.Cab) continue; double up = f.CabA < .5 ? f.CabA * 2 : 2 - f.CabA * 2; Knife.Add(M4.Mul(Frame(f.RestC), M4.T(Larder.TROUGH[0], Larder.TROUGH[1] + .035 + .09 * up, Larder.TROUGH[2] - .01), M4.RX(-.2 * up)));
+                if (!f.Rest || !f.Cab) continue; double up = f.CabA < .5 ? f.CabA * 2 : 2 - f.CabA * 2; Knife.Put(Frame(f.RestC), M4.T(Larder.TROUGH[0], Larder.TROUGH[1] + .035 + .09 * up, Larder.TROUGH[2] - .01), M4.RX(-.2 * up));
             }
         }
     }

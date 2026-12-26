@@ -92,7 +92,7 @@ namespace TerraMir.Core
             if (Drip > 0 && (St == "back" || St == "out")) { Drip -= dt; if (Rand() < dt * 8) { double lx = (Rand() - .5) * .12, lz = (Rand() - .5) * .3; Spray(Of(lx, .26, lz), 1, .02, 0); } }
             Pitch += (pitch - Pitch) * Math.Min(1, dt * 6); Roll += (roll - Roll) * Math.Min(1, dt * 10); Ph += step / .06 * (Reduced ? .5 : 1); Horse.N = Leg.N = 0;
             var M = M4.Yxz(Hx + TerraMath.Wdx(Hx, Hz), Hy, Hz + TerraMath.Wdz(Hx, Hz), Pitch, Yaw, Roll, Math.Max(.001, Seen01)); Horse.Add(M);
-            for (int l = 0; l < 4; l++) { double sw = l == 0 && lift < 0 && lift > -1 ? lift : step > 0 ? Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .5 : 0; Leg.Add(M4.Mul(M, M4.T(HIP[l][0], .245, HIP[l][1]), M4.RX(sw))); }
+            for (int l = 0; l < 4; l++) { double sw = l == 0 && lift < 0 && lift > -1 ? lift : step > 0 ? Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .5 : 0; Leg.Put(M, M4.T(HIP[l][0], .245, HIP[l][1]), M4.RX(sw)); }
         }
 
         void Ford(double dt, bool near, double wl, double deep)   // into the water, or out of it

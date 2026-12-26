@@ -73,7 +73,7 @@ namespace TerraMir.Core
             {
                 var g = (Girl)Of(folk.People[k]); if (g == null) continue; double y = .418, z = 0;
                 if (g.There) { Act(g, dt, on); sing++; sx = g.F.X; sz = g.F.Z; if (g.Gone) continue; double e = Math.Min(1, Math.Max(0, (g.T - .25) / .7)); y = .418 - .3 * e; z = .26 * e; }
-                Head.Add(M4.Mul(bodies[k], M4.T(0, y, z)));
+                Head.Put(bodies[k], M4.T(0, y, z));
             }
             if (sing >= 2 && Hyp(sx - CamX(), sz - CamZ()) < 12 && CamDist() < 45 && (rest -= dt) <= 0)   // two or more sing
             {
@@ -93,7 +93,7 @@ namespace TerraMir.Core
                 double nx = w.X + w.Vx * dt, nz = w.Z + w.Vz * dt; if (sites.WaterAt(CellAt(nx, nz))) { w.X = nx; w.Z = nz; } else { w.Vx *= .4; w.Vz *= .4; } w.A += dt * .12;
                 double k = Math.Max(.001, Math.Min(1, Math.Min(w.T / .5, (w.L - w.T) / 3))), x = w.X + TerraMath.Wdx(w.X, w.Z), z = w.Z + TerraMath.Wdz(w.X, w.Z), y = wy + .002 + Math.Sin(u * 2.1 + w.Ph) * .004, burn = Math.Min(1, (w.L - w.T) / 8);
                 var M = M4.Xyz(x, y, z, Math.Sin(u * 1.7 + w.Ph) * .06, w.A, Math.Sin(u * 1.3 + w.Ph) * .05, k * 1.4); Ring.Add(M);
-                Flame.Add(M4.Mul(M, M4.T(0, .06, 0), M4.S(1, Math.Max(.01, burn * (.8 + .35 * Math.Abs(Math.Sin(t * 13 + w.Ph)) * fl)), 1)));
+                Flame.Put(M, M4.T(0, .06, 0), M4.S(1, Math.Max(.01, burn * (.8 + .35 * Math.Abs(Math.Sin(t * 13 + w.Ph)) * fl)), 1));
                 var l = Lights[n++]; l.On = true; l.X = x; l.Y = y + .1; l.Z = z; l.Size = 1.25; l.Alpha = lit * k * burn * (.95 + .15 * Math.Sin(t * 11 + w.Ph) * fl);
             }
         }

@@ -151,12 +151,12 @@ namespace TerraMir.Core
                 double k = Math.Max(0, 1 - 2.2 * dt); Vx *= k; Vz *= k; if (v < .04) Vx = Vz = 0;
             }
             double sc = Math.Max(.01, Sc), tick = St == "knit" && !Reduced ? Math.Sin(U * 9.8) : 0; Hide();
-            Stool.Add(M4.Mul(M4.T(X + TerraMath.Wdx(X, Z), Gy, Z + TerraMath.Wdz(X, Z)), M4.S(sc, sc, sc)));
+            Stool.Put(M4.T(X + TerraMath.Wdx(X, Z), Gy, Z + TerraMath.Wdz(X, Z)), M4.S(sc, sc, sc));
             Needles.Add(M4.Xyz(gx, gy + .215, gz + .105, -.35, 0, tick * .12, sc));
-            Knit.Add(M4.Mul(M4.T(gx, gy + .212, gz + .1), M4.RZ(tick * .04), M4.S(sc, Math.Max(.01, (.02 + Scarf) * sc), sc)));
+            Knit.Put(M4.T(gx, gy + .212, gz + .1), M4.RZ(tick * .04), M4.S(sc, Math.Max(.01, (.02 + Scarf) * sc), sc));
             var b = new[] { Bx + TerraMath.Wdx(Bx, Bz), land.StandY(Bx, Bz) + .036 * sc, Bz + TerraMath.Wdz(Bx, Bz) }; var a = new[] { gx + .03, gy + .2, gz + .11 };
-            Ball.Add(M4.Mul(M4.T(b[0], b[1], b[2]), M4.Roll(Ax, Az, Turned), M4.S(sc, sc, sc)));
-            double far = Hyp(Hyp(b[0] - a[0], b[1] - a[1]), b[2] - a[2]); if (far > .03 && Sc > .5) Thread.Add(M4.Mul(M4.Look(a, b), M4.S(1, 1, far)));
+            Ball.Put(M4.T(b[0], b[1], b[2]), M4.Roll(Ax, Az, Turned), M4.S(sc, sc, sc));
+            double far = Hyp(Hyp(b[0] - a[0], b[1] - a[1]), b[2] - a[2]); if (far > .03 && Sc > .5) Thread.Put(M4.Look(a, b), M4.S(1, 1, far));
         }
     }
 }

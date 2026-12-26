@@ -80,5 +80,11 @@ namespace TerraMir.Core
         {
             var w = Pt(lx, lz); return M4.Yxz(w[0] + TerraMath.Wdx(w[0], w[1]), Gy + ly * Grown, w[1] + TerraMath.Wdz(w[0], w[1]), rx, Ry + r, rz, Math.Max(.001, sc * Grown));
         }
+        // the same as one more of a part, in a matrix that part keeps (step U938)
+        protected void Set(Part p, double lx, double ly, double lz, double rx, double r, double rz, double sc)
+        {
+            if (p.N >= p.M.Length) return; double s = Math.Sin(Ry), c = Math.Cos(Ry), x = X + lx * c + lz * s, z = Z - lx * s + lz * c;      // Pt
+            M4.Yxz(x + TerraMath.Wdx(x, z), Gy + ly * Grown, z + TerraMath.Wdz(x, z), rx, Ry + r, rz, Math.Max(.001, sc * Grown), p.Next());
+        }
     }
 }

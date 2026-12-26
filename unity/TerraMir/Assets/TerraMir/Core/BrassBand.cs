@@ -83,11 +83,11 @@ namespace TerraMir.Core
             Hide(); g = Math.Max(.001, g); var S = M4.S(g, g, g);
             var M = M4.Mul(hand[0], M4.T(.07 - .07 * up, .19 + (.355 - .19) * up, .07 + (.075 - .07) * up), M4.RX(1.15 + (-.22 + .05 * Math.Sin(Math.PI * b * .5) - 1.15) * up), S); Trumpet.Add(M); bell = At(M, 0, 0, .19); bell[1] += .02;
             M = M4.Mul(hand[1], M4.T(0, .15 + .05 * up, .15), M4.RZ(-.18 * up), S); Tuba.Add(M); horn = At(M, -.1, .16, -.035);
-            Drum.Add(M4.Mul(hand[2], M4.T(0, .16, .145), M4.RX(.35), S));
+            Drum.Put(hand[2], M4.T(0, .16, .145), M4.RX(.35), S);
             for (int k = 0; k < 2; k++)
             {
                 double a = play ? .72 - (k != 0 ? .6 : .78) * Lift(b + (k != 0 ? .5 : 0)) * m : 1.1 + (.72 - .25 - 1.1) * up;
-                Sticks.Add(M4.Mul(hand[2], M4.T(k != 0 ? -.042 : .042, .25, .08), M4.RY(k != 0 ? .12 : -.12), M4.RX(a), S));
+                Sticks.Put(hand[2], M4.T(k != 0 ? -.042 : .042, .25, .08), M4.RY(k != 0 ? .12 : -.12), M4.RX(a), S);
             }
             if (play)
             {

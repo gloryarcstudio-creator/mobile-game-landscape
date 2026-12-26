@@ -74,7 +74,7 @@ namespace TerraMir.Core
                 if (U >= 1.8) { if ((ChronOnce == null || ChronOnce("dig1")) && near) Say("Житель вскопал у дома грядку"); Leave(); return; }   // «Житель впервые вскопал у дома грядку»
             }
             f.Rot = Ry; f.RotX = Reduced ? 0 : lean;
-            var m = Tool(f, ahead, tip, tilt, roll); Spade.Add(m); if (lump) Lump.Add(M4.Mul(m, M4.T(0, .04, .03)));
+            var m = Tool(f, ahead, tip, tilt, roll); Spade.Add(m); if (lump) Lump.Put(m, M4.T(0, .04, .03));
         }
 
         void Draw()                                    // vkDraw
@@ -82,7 +82,7 @@ namespace TerraMir.Core
             double grow = St == "left" ? Math.Max(0, Math.Min(1, (Age - 70) / 40)) : 0;
             for (int k = 0; k < Dug; k++)
             {
-                var p = At(k); var w = Ground(p); Soil.Add(M4.Mul(M4.T(w[0], w[1] + .002, w[2]), M4.RY(Ry + Skew[k]))); if (grow <= 0) continue;
+                var p = At(k); var w = Ground(p); Soil.Put(M4.T(w[0], w[1] + .002, w[2]), M4.RY(Ry + Skew[k])); if (grow <= 0) continue;
                 for (int e = 0; e < 3; e++) { w = Ground(Pt((k % 3 - 1) * .2 + (e - 1) * .06, (k / 3 - 1) * .2)); Sprout.Add(M4.Yxz(w[0], w[1] + .022, w[2], 0, Ry + e * 1.1 + k, 0, grow)); }
             }
         }

@@ -154,16 +154,16 @@ namespace TerraMir.Core
         void Lying()   // the canvas, the sheaves, the grain and the straw
         {
             double g = Math.Max(.01, G), y0 = land.StandY(X, Z), lay = St == "go" ? 0 : Lay, gone = St == "off" ? 1 : Straw; var w = Wl(X, Z); var turn = M4.RY(Ry);
-            Canvas.Add(M4.Mul(M4.T(w[0], y0 + .003, w[1]), turn, M4.S(g, 1, g))); var mid = M4.Mul(M4.T(w[0], y0 + .008, w[1]), turn);
+            Canvas.Put(M4.T(w[0], y0 + .003, w[1]), turn, M4.S(g, 1, g)); var mid = M4.Mul(M4.T(w[0], y0 + .008, w[1]), turn);
             if (lay > 0 && gone < 1)
                 for (int k = 0; k < 5; k++)
                 {
                     double q = Flat[k], sl = Math.Max(.01, lay * (1 - gone)), sy = Math.Max(.05, 1 - .62 * q) * (1 - gone);
-                    Sheaves.Add(M4.Mul(mid, M4.T((k - 2) * .06 - gone * .12, 0, gone * (-.3 + .05 * k)), M4.RY(k % 2 != 0 ? .08 : -.06), M4.S(sl, sy, sl)), new[] { 1 + .12 * q, 1 + .1 * q, 1 + .02 * q });
+                    Sheaves.In(new[] { 1 + .12 * q, 1 + .1 * q, 1 + .02 * q }).Put(mid, M4.T((k - 2) * .06 - gone * .12, 0, gone * (-.3 + .05 * k)), M4.RY(k % 2 != 0 ? .08 : -.06), M4.S(sl, sy, sl));
                 }
-            if (Grain > 0) { double k = Math.Sqrt(Grain) * g; Heap.Add(M4.Mul(mid, M4.T(0, 0, .05), M4.S(k, k, k))); }
+            if (Grain > 0) { double k = Math.Sqrt(Grain) * g; Heap.Put(mid, M4.T(0, 0, .05), M4.S(k, k, k)); }
             double sw = (St == "off" ? 1 : St == "done" ? Straw : 0) * g; if (sw <= .01) return;
-            var p = Pt(-.15, -.36); var at = Wl(p[0], p[1]); Hay.Add(M4.Mul(M4.T(at[0], land.StandY(at[0], at[1]), at[1]), turn, M4.S(sw, sw, sw)));
+            var p = Pt(-.15, -.36); var at = Wl(p[0], p[1]); Hay.Put(M4.T(at[0], land.StandY(at[0], at[1]), at[1]), turn, M4.S(sw, sw, sw));
         }
     }
 }

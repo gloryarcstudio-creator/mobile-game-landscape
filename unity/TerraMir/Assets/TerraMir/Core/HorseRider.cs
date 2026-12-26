@@ -99,7 +99,7 @@ namespace TerraMir.Core
             for (int l = 0; l < 4; l++)
             {
                 double sw = Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .6 * Amp + (Amp < .1 && !Reduced && l == 1 ? Math.Max(0, Math.Sin(t * 1.7)) * .3 : 0);
-                Leg.Add(M4.Mul(M, M4.T(HorseBath.HIP[l][0], .245, HorseBath.HIP[l][1]), M4.RX(sw)));
+                Leg.Put(M, M4.T(HorseBath.HIP[l][0], .245, HorseBath.HIP[l][1]), M4.RX(sw));
             }
             bool Near(double r) => Hyp(Hx - CamX(), Hz - CamZ()) < r && CamDist() < 45;   // nearBy58
             if (Vis > .7 && Ran > 3 && ChronOnce != null && ChronOnce("ride1") && Near(14)) Say("По деревне проехал всадник");   // «По дорожкам поселения проехал всадник на гнедой лошади»

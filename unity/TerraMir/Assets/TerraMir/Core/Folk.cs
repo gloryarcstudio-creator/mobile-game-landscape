@@ -927,7 +927,7 @@ namespace TerraMir.Core
         int RemoveObj(int c)
         {
             int k = land.Obj[c];
-            land.Obj[c] = 0; Mark[c] = 0; land.ObjVersion++;
+            land.Obj[c] = 0; Mark[c] = 0; if (k < 10) land.Wilder(); else land.ObjVersion++;
             DyingList.Add(new Dying { C = c, Type = k, T = 0 });
             return k;
         }
@@ -975,11 +975,11 @@ namespace TerraMir.Core
             else if (kind == "farm") { var fb = f.Role; f.CarryR = "food"; f.CarryN = 3 + (fb != null && WellNear(fb) ? 1 : 0) + (fb != null && fb.Lvl >= 2 ? 1 : 0); }   // step U36
             else if (kind == "mine") { if (!f.Seek) { f.CarryR = "stone"; f.CarryN = 2; } Fnd(f, 4, 1 / 14.0, 24, "Каменотёсы нашли в породе"); }   // step U34
             else if (kind == "weave") { f.CarryR = "cloth"; f.CarryN = 1; }   // step U41
-            else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
+            else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.Wilder(); f.CarryR = "food"; f.CarryN = 3; }
             else
             {
                 if (k != Flora.T_BUSH) return;
-                land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.ObjVersion++;
+                land.Obj[c] = Flora.T_BUSH_EMPTY; BushT[c] = (float)(26 + R() * 8); land.Wilder();
                 f.CarryR = "food"; f.CarryN = GAIN_BUSH;
             }
         }
@@ -1761,7 +1761,7 @@ namespace TerraMir.Core
             if (!land.Inb(i, j)) return;
             int nc = land.Idx(i, j);
             if (!Sprouts(nc, i, j)) return;
-            land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.ObjVersion++;
+            land.Obj[nc] = Flora.T_TREE; GrowS[nc] = .12f; land.Wilder();
         }
 
         // step U867: where no tree of the wood comes up: on a path, at a bridge or a stair, on a monument or an old place of the archipelago
@@ -1799,7 +1799,7 @@ namespace TerraMir.Core
                 else if (land.Obj[c] == Flora.T_TREE && GrowS[c] < 1) { GrowS[c] = Math.Min(1, GrowS[c] + st / 18); grown = true; }
             }
             slowT = 0;
-            if (ch) land.ObjVersion++; if (grown) land.GrowVersion++;   // step U832: a sapling grows all the time somewhere; whatever stands on the land need not be laid out anew for it
+            if (ch) land.Wilder(); if (grown) land.GrowVersion++;   // step U832: a sapling grows all the time somewhere; whatever stands on the land need not be laid out anew for it
         }
 
         // where the figure stands on the drawn ground (the ground mesh is warped like this)

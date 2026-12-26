@@ -112,7 +112,7 @@ namespace TerraMir.Core
                         else { poured++; if (q >= 1.4) continue; at = Hand(3, .1); size = 1 - (q - 1.1) / .3; full = 0; tilt = 1.9 * (1 - (q - 1.1) / .3); }
                     }
                     size = Math.Max(.001, size); full = Math.Max(.001, full);
-                    var M = M4.Mul(M4.T(at[0], at[1] - .045, at[2]), M4.RY(yu), M4.RX(tilt), M4.S(size, size, size)); Bucket.Add(M); Full.Add(M4.Mul(M, M4.T(0, .076, 0), M4.S(full, 1, full)));
+                    var M = M4.Mul(M4.T(at[0], at[1] - .045, at[2]), M4.RY(yu), M4.RX(tilt), M4.S(size, size, size)); Bucket.Add(M); Full.Put(M, M4.T(0, .076, 0), M4.S(full, 1, full));
                 }
                 Fill = Math.Min(1, poured / (double)BUCKETS);
                 if (!Said && u > 2 && near) { Said = true; Tell("vdr1", "Жители передают вёдра по цепочке и наполняют бочку"); }   // «Жители впервые передавали вёдра по цепочке»

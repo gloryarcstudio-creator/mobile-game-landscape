@@ -18,7 +18,7 @@ namespace TerraMir
         sealed class Kind { public Mesh Mesh, LowMesh; public Material Mat; public Matrix4x4[] Mats = new Matrix4x4[0]; }
         readonly Dictionary<string, Kind> kinds = new Dictionary<string, Kind>();
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        int groundSeen = -1, openSeen = -1, objSeen = -1, growSeen = -1;
+        uint standing; int placedOn = -1, groundSeen = -1, openSeen = -1, objSeen = -1, growSeen = -1;
         readonly List<(Kind of, int at, int c)> saplings = new List<(Kind, int, int)>(); readonly Matrix4x4[] one = new Matrix4x4[1]; readonly Plane[] edges = new Plane[6];
         Material stone750; bool climate;
         static readonly int BreezeId = Shader.PropertyToID("_Breeze");
@@ -170,14 +170,15 @@ namespace TerraMir
 
         void Place()
         {
-            Placed++;
+            uint stand = 0; bool moved = View.GroundVersion != placedOn; placedOn = View.GroundVersion;
             var all = Flora.Build(View.Land, View.Lands, null, View.Folk.GrowS); saplings.Clear();
             foreach (var kv in all)
             {
                 if (!kinds.TryGetValue(kv.Key, out var k)) continue;
                 if (k.Mats.Length != kv.Value.Count) k.Mats = new Matrix4x4[kv.Value.Count];
-                for (int q = 0; q < kv.Value.Count; q++) { int c = kv.Value[q].Cell; k.Mats[q] = ToMatrix(kv.Value[q]); if (View.Land.Obj[c] == Flora.T_TREE && View.Folk.GrowS[c] < 1) saplings.Add((k, q, c)); }
+                for (int q = 0; q < kv.Value.Count; q++) { int c = kv.Value[q].Cell; unchecked { uint h = (uint)c * 2654435761u; stand += (h ^ h >> 15) * 2246822519u; } k.Mats[q] = ToMatrix(kv.Value[q]); if (View.Land.Obj[c] == Flora.T_TREE && View.Folk.GrowS[c] < 1) saplings.Add((k, q, c)); }
             }
+            if (moved || stand != standing || Placed == 0) { standing = stand; Placed++; }      // step U938: a bush with berries is as high as one without: nobody has to look again at what hides what
         }
 
         // step U832: only the young trees have changed

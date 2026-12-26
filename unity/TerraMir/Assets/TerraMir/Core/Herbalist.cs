@@ -101,7 +101,7 @@ namespace TerraMir.Core
             void Hold()
             {
                 Basket.N = Fill.N = 0; Basket.Add(Held(-.12, .03, .03));
-                if (fill > .02) Fill.Add(M4.Mul(Basket.M[0], M4.T(0, .05, 0), M4.S(.95, .3 + .9 * fill, .95)));
+                if (fill > .02) Fill.Put(Basket.M[0], M4.T(0, .05, 0), M4.S(.95, .3 + .9 * fill, .95));
             }
             void Reach(double x, double y, double z) { Sleeve.N = 0; Sleeve.Add(Arm(x, y, z), sleeve); }
             void From() { Fx = f.X; Fz = f.Z; lift = f.SitY; }

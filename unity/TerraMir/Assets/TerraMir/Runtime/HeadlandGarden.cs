@@ -11,7 +11,7 @@ namespace TerraMir
         HeadlandArt art; LandView view;
         // step U841: the old places of the archipelago that can be seen; how high each is, and where it shines in the evening, how far and how bright
         readonly List<(int k, Matrix4x4 m)> places = new List<(int k, Matrix4x4 m)>(); static readonly float[] HIGH = { 1.1f, 1.8f, 2.0f, 2.6f, 1.9f, .9f, 1.6f }; static readonly double[,] SHINE = { { .55, 3.0, 1.0 }, { .75, 2.4, .7 }, { .7, 2.4, .8 }, { .8, 2.8, .9 }, { 1.45, 4.6, 1.15 }, { .5, 2.4, .7 }, { .9, 2.4, .7 } };
-        int visibility=-1, ground=-1, sites=-1, props=-1, bridges=-1, stairs=-1, brook=-1; float next;
+        int visibility=-1, ground=-1, sites=-1, props=-1, taken=-1, bridges=-1, stairs=-1, brook=-1; float next; bool replant;
         // step U683: the plants and rocks as drawn, for ViewLine
         public int Placed { get; private set; }
         public void Into(ViewLine sight)
@@ -62,12 +62,14 @@ namespace TerraMir
             if (art==null || art.Surface==null || view==null || view.Sites==null) return;
             var land=view.Land;
             int open = view.Lands.VisibilityMask();
-            if (Time.unscaledTime>=next && (visibility!=open || ground!=view.GroundVersion || sites!=view.Sites.Version ||
-                props!=land.ObjVersion || bridges!=land.BridgeVersion || stairs!=land.StairVersion || brook!=(view.Brook?.MeshV ?? 0)))
+            // step U938: something stands or is gone; only if it is on a cell of the garden the garden is planted anew (it took the longest of all that followed a single picked berry)
+            if (props!=land.ObjVersion) { props=land.ObjVersion; int now=HeadlandPlanting.Taken(land); if (now!=taken) { taken=now; replant=true; } }
+            if (Time.unscaledTime>=next && (replant || visibility!=open || ground!=view.GroundVersion || sites!=view.Sites.Version ||
+                bridges!=land.BridgeVersion || stairs!=land.StairVersion || brook!=(view.Brook?.MeshV ?? 0)))
             {
-                visibility=open;
+                visibility=open; replant=false;
                 next=Time.unscaledTime+.22f;
-                ground=view.GroundVersion; sites=view.Sites.Version; props=land.ObjVersion; bridges=land.BridgeVersion; stairs=land.StairVersion; brook=view.Brook?.MeshV ?? 0;
+                ground=view.GroundVersion; sites=view.Sites.Version; bridges=land.BridgeVersion; stairs=land.StairVersion; brook=view.Brook?.MeshV ?? 0;
                 Placed++; foreach(var batch in batches.Values) batch.Clear();
                 foreach(var item in HeadlandPlanting.Sample(land,view.Lands))
                 {

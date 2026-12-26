@@ -84,7 +84,7 @@ namespace TerraMir.Core
                     var p = Along(Row, q.Cut - AHEAD); x = p[0]; z = p[1]; if (q.Cut >= long_ - 1e-9) { Row = NextRow(Row + 1); cross = 1.6; }
                 }
             }
-            double go = Math.Min(1, dt * 5); f.X += (x - f.X) * go; f.Z += (z - f.Z) * go; Lean(f, face, tilt, dt, 9); if (!done) Blade.Add(M4.Mul(Body(f, false), M4.T(.08, .22, .04), M4.RX(.6)));
+            double go = Math.Min(1, dt * 5); f.X += (x - f.X) * go; f.Z += (z - f.Z) * go; Lean(f, face, tilt, dt, 9); if (!done) Blade.Put(Body(f, false), M4.T(.08, .22, .04), M4.RX(.6));
         }
 
         // bind: under 0 the binder walks to the next place, from 0 on it works there; -2: there is none left
@@ -98,7 +98,7 @@ namespace TerraMir.Core
                 f.X += dx / d * step; f.Z += dz / d * step; Lean(f, Math.Atan2(dx, dz), 0, dt); f.SitY = Reduced ? 0 : Math.Abs(Math.Sin(U * 8)) * .025; return;
             }
             bind += dt; double e = Math.Min(1, bind / BIND), bent = SStep(0, .2, e) * (1 - SStep(.78, .96, e)); f.SitY = 0; Lean(f, way, .62 * bent + (Reduced ? 0 : .07 * bent * Math.Sin(bind * 9)), dt); var w = Wl(at[0], at[1]);
-            if (e < .82) { double g = SStep(.12, .6, e); if (g > 0) Sheaf.Add(M4.Mul(M4.T(w[0], Gy + .035, w[1]), M4.RY(way + Math.PI / 2), M4.S(.4 + 1.2 * g, .3 + 1.2 * g, 1.1))); }
+            if (e < .82) { double g = SStep(.12, .6, e); if (g > 0) Sheaf.Put(M4.T(w[0], Gy + .035, w[1]), M4.RY(way + Math.PI / 2), M4.S(.4 + 1.2 * g, .3 + 1.2 * g, 1.1)); }
             else if (Stooks.Count <= Knot) Stooks.Add(new Stook { X = w[0], Z = w[1], Ry = way + Rand() * .6 - .3, Row = k });
             if (e >= 1) { Knot++; bind = -1; }
         }
@@ -107,7 +107,7 @@ namespace TerraMir.Core
         void Standing(double dt)
         {
             bool over = St == "off" && field.Tilled && Mown; if (over) Dried += dt; double gone = Dried - DRY; int n = Stooks.Count;
-            for (int k = 0; k < n; k++) { var s = Stooks[k]; s.Size = gone > k * .8 ? Math.Max(0, s.Size - dt / .7) : Math.Min(1, s.Size + dt / .4); double g = SStep(0, 1, s.Size); if (g > .01) Stand.Add(M4.Mul(M4.T(s.X, Gy + .004, s.Z), M4.RY(s.Ry), M4.S(.6 + .4 * g, g, .6 + .4 * g))); }
+            for (int k = 0; k < n; k++) { var s = Stooks[k]; s.Size = gone > k * .8 ? Math.Max(0, s.Size - dt / .7) : Math.Min(1, s.Size + dt / .4); double g = SStep(0, 1, s.Size); if (g > .01) Stand.Put(M4.T(s.X, Gy + .004, s.Z), M4.RY(s.Ry), M4.S(.6 + .4 * g, g, .6 + .4 * g)); }
             if (!over) return; field.Fallow = Math.Max(0, Math.Min(1, (gone - n * .8) / SINK)); if (field.Fallow >= 1) { Stooks.Clear(); Dried = 0; Knot = 0; field.Leave(); }
         }
 

@@ -124,7 +124,7 @@ namespace TerraMir.Core
             for (int k = 0; k < HILLS; k++)
             {
                 var w = Ground(Pt(HILL[k][0], HILL[k][1]));
-                if (k < Dug) Soil.Add(M4.Mul(M4.T(w[0], w[1] + .002, w[2]), M4.RY(Ry + k * .7))); else Tops.Add(M4.Yxz(w[0], w[1], w[2], 0, Ry + k * 1.3, 0));
+                if (k < Dug) Soil.Put(M4.T(w[0], w[1] + .002, w[2]), M4.RY(Ry + k * .7)); else Tops.Add(M4.Yxz(w[0], w[1], w[2], 0, Ry + k * 1.3, 0));
             }
             foreach (var o in Tubers)
             {

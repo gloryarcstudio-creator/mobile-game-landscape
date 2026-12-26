@@ -51,11 +51,11 @@ namespace TerraMir.Core
         {
             var p = In(lx, lz); return M4.Mul(M4.T(p[0] + TerraMath.Wdx(p[0], p[1]), (double.IsNaN(up) ? land.StandY(p[0], p[1]) : Gy + up) + .004, p[1] + TerraMath.Wdz(p[0], p[1])), M4.RY(Ry + r), M4.S(sx, s, s));
         }
-        void Carry() { Basket.Add(Held(0, .12, .03, .02)); Roll.Add(M4.Mul(Held(1, 0, .2, .12, Math.PI / 2), M4.S(.045, .36, .045))); }
+        void Carry() { Basket.Add(Held(0, .12, .03, .02)); Roll.Put(Held(1, 0, .2, .12, Math.PI / 2), M4.S(.045, .36, .045)); }
         void Spread(double open)
         {
             double k = Math.Max(.06, open), r = .018 + .03 * (1 - k); Blanket.Add(Lay(-.45 + .45 * k, 0, 0, k)); if (k >= .995) return;
-            var p = In(-.45 + .9 * k, 0); Roll.Add(M4.Mul(M4.T(p[0] + TerraMath.Wdx(p[0], p[1]), Gy + r + .004, p[1] + TerraMath.Wdz(p[0], p[1])), M4.RY(Ry), M4.RX(Math.PI / 2), M4.S(r, .7, r)));
+            var p = In(-.45 + .9 * k, 0); Roll.Put(M4.T(p[0] + TerraMath.Wdx(p[0], p[1]), Gy + r + .004, p[1] + TerraMath.Wdz(p[0], p[1])), M4.RY(Ry), M4.RX(Math.PI / 2), M4.S(r, .7, r));
         }
         void Food(int q, double s) { var P = FOOD[q]; food[q].Add(Lay(P[0], P[1], P[2], s, s, .006)); }
 
@@ -117,7 +117,7 @@ namespace TerraMir.Core
                 }
                 if (Lk == k && Le < .6 && !Reduced) rz = .09 * Math.Sin(Le * Math.PI * 5);
                 f.RotX = rx; f.RotZ = rz;
-                if (up >= 0) { double s = 1 - .22 * (E.Bites % 3); Bite.Add(M4.Mul(Held(k, 0, .15 + .15 * up, .13 - .035 * up), M4.S(s, s, s))); }
+                if (up >= 0) { double s = 1 - .22 * (E.Bites % 3); Bite.Put(Held(k, 0, .15 + .15 * up, .13 - .035 * up), M4.S(s, s, s)); }
             }
             if (U >= 26) { Next("pack", 1); Bite.N = 0; foreach (var f in Band) { f.RotZ = 0; f.RotX = 0; } }
         }

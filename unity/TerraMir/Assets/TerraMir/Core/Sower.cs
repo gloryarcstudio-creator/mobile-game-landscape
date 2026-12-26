@@ -64,7 +64,7 @@ namespace TerraMir.Core
                 for (double a = Math.Min(q.S0, q.S1) + .08; a < end && Shoot.N < SHOOTS - 1; a += .2)
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        var p = field.On(a, q.O + side * .09); var w = Wl(p[0], p[1]); double j = TerraMath.Hash(a * 7.1 + q.O * 3, side * .09 * 5 + 1); Shoot.Add(M4.Mul(M4.T(w[0], field.Gy + .004, w[1]), M4.RY(j * 6.28), M4.S(.8 + j * .4, g * (.7 + j * .5), .8 + j * .4)));
+                        var p = field.On(a, q.O + side * .09); var w = Wl(p[0], p[1]); double j = TerraMath.Hash(a * 7.1 + q.O * 3, side * .09 * 5 + 1); Shoot.Put(M4.T(w[0], field.Gy + .004, w[1]), M4.RY(j * 6.28), M4.S(.8 + j * .4, g * (.7 + j * .5), .8 + j * .4));
                     }
             }
         }
@@ -99,7 +99,7 @@ namespace TerraMir.Core
             if (St == "sow") { var p = field.On(A, Ploughing.Across(Pass)); Px = p[0]; Pz = p[1]; }
             field.Px = Px; field.Pz = Pz; field.Yaw = Yaw;   // the rooks follow
             double k = Math.Min(1, dt * 8), sway = St == "sow" && !Reduced ? Math.Sin((.75 - Throw) / .75 * Math.PI * 2) * .3 : 0; f.X += (Px - f.X) * k; f.Z += (Pz - f.Z) * k; f.Rot = Yaw + sway; f.SitY = go > 0 && !Reduced ? Math.Abs(Math.Sin(t * 9)) * .025 : 0;
-            Basket.Add(M4.Mul(M4.T(fx, fy, fz), M4.RY(f.Rot), M4.T(-.075, .17, .02)));
+            Basket.Put(M4.T(fx, fy, fz), M4.RY(f.Rot), M4.T(-.075, .17, .02));
         }
     }
 }

@@ -29,7 +29,7 @@ namespace TerraMir
             if (mesh == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                int kind = Droplets.Of(mesh.name); if (kind != Droplets.NONE) Forge.Wake(mesh); looks[mesh] = look = new Look { Kind = kind, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (look.Kind == Droplets.NONE) return false;
+                int kind = Droplets.Of(mesh.name); if (kind != Droplets.NONE && !Forge.Up(mesh)) return true; looks[mesh] = look = new Look { Kind = kind, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (look.Kind == Droplets.NONE) return false;
                 var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = was != null && was.HasProperty(ColorId);
             }
             if (look.Kind == Droplets.NONE) return false; now = new Vector4(look.Own.r, look.Own.g, look.Own.b, 1); if (look.Tinted) { var t = was.GetVector(ColorId); now = new Vector4(now.x * t.x, now.y * t.y, now.z * t.z, t.w); } return true;
@@ -37,7 +37,7 @@ namespace TerraMir
 
         public void Add(in Matrix4x4 m)
         {
-            if (n >= MOST) return; if (frame != Time.frameCount) { frame = Time.frameCount; var cam = Camera.main; if (cam == null) return; turn = cam.transform.rotation; right = turn * Vector3.right; up = turn * Vector3.up; on = turn * Vector3.forward; }
+            if (look == null || n >= MOST) return; if (frame != Time.frameCount) { frame = Time.frameCount; var cam = Camera.main; if (cam == null) return; turn = cam.transform.rotation; right = turn * Vector3.right; up = turn * Vector3.up; on = turn * Vector3.forward; }
             float w = SmokeView.Reach(m, right, look.Half), h = SmokeView.Reach(m, up, look.Half); if (w < .001f || h < .001f) return; var mid = m.MultiplyPoint3x4(look.Mid) - on * w; bool star = look.Kind == Droplets.STAR; float s = star ? RAYS : ROUND; if (star) w = h = Mathf.Max(w, h);
             at[n] = Matrix4x4.TRS(mid, turn, new Vector3(w * s, h * s, look.Kind)); paint[n++] = now;
         }

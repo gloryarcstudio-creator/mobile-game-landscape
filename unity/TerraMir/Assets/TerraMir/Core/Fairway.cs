@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public readonly List<Buoy> Buoys = new List<Buoy>(); public readonly Part Red, Green;
         public Func<List<int>> Way = () => null;       // the ship's way over the cells, from the open sea to the berth
         public Func<int, bool> Sea = c => false;       // a boat can go there
-        double wait; long was = -1;
+        double wait; long was = -1; readonly double[] at = new double[16];
 
         public Fairway(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 935) : base(land, lands, sites, folk, seed)
         {
@@ -60,7 +60,7 @@ namespace TerraMir.Core
             foreach (var b in Buoys)
             {
                 if (lands.Hidden(land.Idx((int)b.X, (int)b.Z))) continue; double p = b.X * 1.7 + b.Z * 2.3, y = WaterY() + .022 * rough * Math.Sin(t * 1.25 + p), rx = .075 * rough * Math.Sin(t * 1.05 + p * 1.3), rz = .06 * rough * Math.Sin(t * .83 + p * .7);
-                var at = M4.Mul(M4.T(b.X, y, b.Z), M4.Mul(M4.RX(rx), M4.RZ(rz))); (b.Red ? Red : Green).Add(M4.Mul(at, M4.Mul(M4.RY(p), M4.S(SIZE, SIZE, SIZE)))); var l = Lights[n++]; double on = dark * Blink(t, b.Gate); if (on <= .01) continue;
+                M4.Into(at, M4.T(b.X, y, b.Z), M4.RX(rx), M4.RZ(rz)); (b.Red ? Red : Green).Put(at, M4.RY(p), M4.S(SIZE, SIZE, SIZE)); var l = Lights[n++]; double on = dark * Blink(t, b.Gate); if (on <= .01) continue;
                 double h = LAMP * SIZE; l.On = true; l.Colour = b.Red ? 0xff5a3c : 0x4dff9a; l.X = at[12] + at[4] * h; l.Y = at[13] + at[5] * h; l.Z = at[14] + at[6] * h; l.Alpha = on; l.Power = .9 * on;
             }
         }

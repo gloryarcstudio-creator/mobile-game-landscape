@@ -75,12 +75,12 @@ namespace TerraMir.Core
                 if (!f.Rest || f.Ski == null) continue; var r = f.Ski; double cs = Math.Cos(f.Rot), sn = Math.Sin(f.Rot), gy = land.StandY(f.X, f.Z), wx = TerraMath.Wdx(f.X, f.Z), wz = TerraMath.Wdz(f.X, f.Z);
                 for (int k = 0; k < 2; k++)
                 {
-                    double sd = k == 1 ? .04 : -.04, on = r.Moves ? Math.Sin(r.Ph + k * Math.PI) : 0, fw = on * .05; ((int)(f.Ph * 10) % 2 == 0 ? Red : Blue).Add(M4.Mul(M4.T(f.X + cs * sd + sn * fw + wx, gy + .004, f.Z - sn * sd + cs * fw + wz), M4.RY(f.Rot)));
+                    double sd = k == 1 ? .04 : -.04, on = r.Moves ? Math.Sin(r.Ph + k * Math.PI) : 0, fw = on * .05; ((int)(f.Ph * 10) % 2 == 0 ? Red : Blue).Put(M4.T(f.X + cs * sd + sn * fw + wx, gy + .004, f.Z - sn * sd + cs * fw + wz), M4.RY(f.Rot));
                     double ps = k == 1 ? .13 : -.13, bk = r.Moves ? -.12 + on * .08 : -.02, hx = f.X + cs * ps * .92 + sn * .075, hz = f.Z - sn * ps * .92 + cs * .075, gx = f.X + cs * ps + sn * bk, gz = f.Z - sn * ps + cs * bk; Pole.Add(M4.Stick(new[] { gx + wx, land.StandY(gx, gz), gz + wz }, new[] { hx + wx, gy + .235, hz + wz }));
                 }
             }
             for (int q = Tracks.Count - 1; q >= 0; q--) { var p = Tracks[q]; p.T += dt; if (p.T > LASTS) Tracks.RemoveAt(q); else Tracks[q] = p; }
-            foreach (var p in Tracks) Trail.Add(M4.Mul(M4.T(p.X, p.Y, p.Z), M4.RY(p.A), M4.S(Math.Min(1, (LASTS - p.T) / 10), 1, p.L)));
+            foreach (var p in Tracks) Trail.Put(M4.T(p.X, p.Y, p.Z), M4.RY(p.A), M4.S(Math.Min(1, (LASTS - p.T) / 10), 1, p.L));
         }
     }
 }

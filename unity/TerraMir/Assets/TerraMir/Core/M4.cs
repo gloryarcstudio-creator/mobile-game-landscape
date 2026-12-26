@@ -60,6 +60,13 @@ namespace TerraMir.Core
         public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d, in Turn e, in Turn f) { var r = Mul(a, b, c, d); e.After(r); f.After(r); return r; }
         public static double[] Mul(in Turn a, in Turn b, in Turn c, in Turn d, in Turn e, in Turn f, params Turn[] more) { var r = Mul(a, b, c, d, e, f); foreach (var g in more) g.After(r); return r; }
 
+        // the same products, written into r (step U937); r is none of the factors
+        public static void Into(double[] r, in Turn a, in Turn b) { a.Write(r); b.After(r); }
+        public static void Into(double[] r, in Turn a, in Turn b, in Turn c) { a.Write(r); b.After(r); c.After(r); }
+        public static void Into(double[] r, in Turn a, in Turn b, in Turn c, in Turn d) { a.Write(r); b.After(r); c.After(r); d.After(r); }
+        public static void Into(double[] r, in Turn a, in Turn b, in Turn c, in Turn d, in Turn e) { a.Write(r); b.After(r); c.After(r); d.After(r); e.After(r); }
+        public static void Into(double[] r, in Turn a, in Turn b, in Turn c, in Turn d, in Turn e, in Turn f) { a.Write(r); b.After(r); c.After(r); d.After(r); e.After(r); f.After(r); }
+
         // Object3D with rotation.order 'XYZ': at x, y, z, turned (a, b, c), scaled s; into r where it is given (step U669: nothing new each frame)
         public static double[] Xyz(double x, double y, double z, double a, double b, double c, double s = 1, double[] r = null)
         {
@@ -89,12 +96,14 @@ namespace TerraMir.Core
         }
 
         // a unit stick along y laid from a to b, its near end `back` before a, as Quaternion.setFromUnitVectors(up, b − a) turns it (step U562)
-        public static double[] Stick(double[] a, double[] b, double back = 0)
+        public static double[] Stick(double[] a, double[] b, double back = 0) => Stick(a[0], a[1], a[2], b[0], b[1], b[2], back, new double[16]);
+        // the same, written into r (step U938)
+        public static double[] Stick(double ax, double ay, double az, double bx, double by, double bz, double back, double[] r)
         {
-            double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.Sqrt(dx * dx + dy * dy + dz * dz); if (l == 0) l = .01; dx *= 1 / l; dy *= 1 / l; dz *= 1 / l;
+            double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.Sqrt(dx * dx + dy * dy + dz * dz); if (l == 0) l = .01; dx *= 1 / l; dy *= 1 / l; dz *= 1 / l;
             double w = dy + 1, x, z; if (w < 2.220446049250313e-16) { w = 0; x = 0; z = 1; } else { x = dz; z = -dx; }
             double n = 1 / Math.Sqrt(x * x + z * z + w * w); x *= n; z *= n; w *= n; double h = l + back;
-            return new double[] { 1 - 2 * z * z, 2 * w * z, 2 * x * z, 0, -2 * w * z * h, (1 - 2 * (x * x + z * z)) * h, 2 * w * x * h, 0, 2 * x * z, -2 * w * x, 1 - 2 * x * x, 0, a[0] - dx * back, a[1] - dy * back, a[2] - dz * back, 1 };
+            r[0] = 1 - 2 * z * z; r[1] = 2 * w * z; r[2] = 2 * x * z; r[3] = 0; r[4] = -2 * w * z * h; r[5] = (1 - 2 * (x * x + z * z)) * h; r[6] = 2 * w * x * h; r[7] = 0; r[8] = 2 * x * z; r[9] = -2 * w * x; r[10] = 1 - 2 * x * x; r[11] = 0; r[12] = ax - dx * back; r[13] = ay - dy * back; r[14] = az - dz * back; r[15] = 1; return r;
         }
 
         // a turn about a level axis (x, 0, z), a unit long, as Quaternion.setFromAxisAngle gives it (step U592)

@@ -15,7 +15,7 @@ namespace TerraMir.Core
             for (int k = 0; k < SEEDS; k++)
             {
                 int i = HallI + (int)Math.Floor((R() * 2 - 1) * WIDE), j = HallJ + (int)Math.Floor((R() * 2 - 1) * WIDE); if (!land.Inb(i, j) || Math.Max(Math.Abs(i - HallI), Math.Abs(j - HallJ)) < NEAR) continue;
-                int c = land.Idx(i, j); if (zone[c] != homeZone || !Sprouts(c, i, j)) continue; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; land.ObjVersion++; return;
+                int c = land.Idx(i, j); if (zone[c] != homeZone || !Sprouts(c, i, j)) continue; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; land.Wilder(); return;
             }
         }
         // whether a tree of the wood may come up there by itself

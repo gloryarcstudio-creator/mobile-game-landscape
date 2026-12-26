@@ -40,8 +40,8 @@ namespace TerraMir.Core
             for (int k = 0; k < List.Count; k++)
             {
                 var b = List[k]; double x = b.C % land.W + .5, z = b.C / land.W + .5; b.A += dt * b.S;
-                Wings.Add(M4.Mul(M4.T(x + TerraMath.Wdx(x, z) + Math.Cos(b.A) * b.R + Math.Sin(b.A * 2.3) * .12, land.CurY[b.C] + .42 + Math.Sin(t * 2.1 + b.Ph) * .12, z + TerraMath.Wdz(x, z) + Math.Sin(b.A * 1.3) * b.R),
-                    M4.RY(-b.A + Math.PI / 2), M4.S(.25 + .75 * Math.Abs(Math.Sin(t * 14 + b.Ph)), 1, 1)), tint[k % tint.Length]);
+                Wings.In(tint[k % tint.Length]).Put(M4.T(x + TerraMath.Wdx(x, z) + Math.Cos(b.A) * b.R + Math.Sin(b.A * 2.3) * .12, land.CurY[b.C] + .42 + Math.Sin(t * 2.1 + b.Ph) * .12, z + TerraMath.Wdz(x, z) + Math.Sin(b.A * 1.3) * b.R),
+                    M4.RY(-b.A + Math.PI / 2), M4.S(.25 + .75 * Math.Abs(Math.Sin(t * 14 + b.Ph)), 1, 1));
             }
         }
     }

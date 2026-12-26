@@ -32,12 +32,13 @@ namespace TerraMir
         readonly System.Collections.Generic.Dictionary<Mesh, Look> looks = new System.Collections.Generic.Dictionary<Mesh, Look>(); Look look; Color lookC; int heaps; static readonly int ColorId = Shader.PropertyToID("_Color");
         internal void Sweep() => Draws.Sweep(looks);
 
+        // step U938: a mesh that is not shaped yet is asked for and drawn a moment later, as everywhere else (look is null till then); shaping it on the spot was a hitch when the first shower came by, and with the first smoke, flame and spray
         public bool Takes(Mesh mesh, Material mat)
         {
             if (mesh == null || soft == null) return false;
             if (!looks.TryGetValue(mesh, out look))
             {
-                float thick = (float)Hazes.Of(mesh.name); if (thick > 0) Forge.Wake(mesh); look = new Look { Thick = thick, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (Hazes.CLOUDS.TryGetValue(mesh.name.Substring(mesh.name.LastIndexOf(' ') + 1), out int puffs)) look.Cloud = Hazes.Billows(puffs);
+                float thick = (float)Hazes.Of(mesh.name); if (thick > 0 && !Forge.Up(mesh)) return true; look = new Look { Thick = thick, Own = Color.white, Half = mesh.bounds.extents, Mid = mesh.bounds.center }; if (Hazes.CLOUDS.TryGetValue(mesh.name.Substring(mesh.name.LastIndexOf(' ') + 1), out int puffs)) look.Cloud = Hazes.Billows(puffs);
                 if (look.Thick > 0) { var c = mesh.colors; if (c.Length > 0) { float r = 0, g = 0, b = 0; foreach (var q in c) { r += q.r; g += q.g; b += q.b; } look.Own = new Color(r / c.Length, g / c.Length, b / c.Length); } look.Tinted = mat != null && mat.HasProperty(ColorId); } looks[mesh] = look;
             }
             if (look.Thick <= 0) return false; lookC = look.Own; lookC.a = look.Thick;
@@ -47,7 +48,7 @@ namespace TerraMir
 
         public void Add(in Matrix4x4 m)
         {
-            var cam = Camera.main; if (cam == null || softN >= MOST) return; var turn = cam.transform.rotation; if (look.Cloud != null) { Heap(m, turn); return; } Vector3 on = turn * Vector3.forward; float w = Reach(m, turn * Vector3.right), h = Reach(m, turn * Vector3.up), r = Mathf.Min(w, h); if (r < .004f) return;
+            var cam = Camera.main; if (look == null || cam == null || softN >= MOST) return; var turn = cam.transform.rotation; if (look.Cloud != null) { Heap(m, turn); return; } Vector3 on = turn * Vector3.forward; float w = Reach(m, turn * Vector3.right), h = Reach(m, turn * Vector3.up), r = Mathf.Min(w, h); if (r < .004f) return;
             var at = m.MultiplyPoint3x4(look.Mid); int own = (int)(Mathf.Abs(at.x * 5.3f + at.z * 2.9f) % 3) * 7 + softN % 7; softM[softN] = Matrix4x4.TRS(at - on * r * .5f, turn, new Vector3(w * 2.7f, h * 2.7f, 1 + own)); softC[softN++] = new Vector4(lookC.r, lookC.g, lookC.b, lookC.a);
         }
 

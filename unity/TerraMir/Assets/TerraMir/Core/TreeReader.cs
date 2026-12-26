@@ -152,8 +152,8 @@ namespace TerraMir.Core
             var hf = M4.Yxz(x, y, z, f.RotX, f.Rot, 0); var B = Pose(hf, pa);
             if (pb >= 0 && pk > 0) B = M4.Blend(B, Pose(hf, pb), pk);
             if (g < .999) B = M4.Mul(B, M4.S(g, g, g));
-            Book.Add(M4.Mul(B, M4.T(0, .014 * SStep(2.6, Math.PI, aR), 0), M4.RZ(aR))); Book.Add(M4.Mul(B, M4.RY(Math.PI), M4.RZ(aL)));
-            if (page >= 0) Page.Add(M4.Mul(B, M4.RZ(page)));
+            Book.Put(B, M4.T(0, .014 * SStep(2.6, Math.PI, aR), 0), M4.RZ(aR)); Book.Put(B, M4.RY(Math.PI), M4.RZ(aL));
+            if (page >= 0) Page.Put(B, M4.RZ(page));
             if (leaf != 0) Leaf.Add(LeafAt(leaf, e, B));
         }
         static readonly double[] PAGES = { 1.4, 3.4, 5.2 };

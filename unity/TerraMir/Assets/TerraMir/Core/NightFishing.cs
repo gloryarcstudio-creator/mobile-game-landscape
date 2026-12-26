@@ -174,7 +174,7 @@ namespace TerraMir.Core
             }
             if (fish)
             {
-                Fish.Add(M4.Mul(A, M4.T(0, 0, .405), M4.RY(Math.PI / 2 + (Reduced ? 0 : .35 * Math.Sin(t * 16))), M4.RZ(Reduced ? 0 : .3 * Math.Sin(t * 11)), M4.S(1.6, 1.6, 1.6)));
+                Fish.Put(A, M4.T(0, 0, .405), M4.RY(Math.PI / 2 + (Reduced ? 0 : .35 * Math.Sin(t * 16))), M4.RZ(Reduced ? 0 : .3 * Math.Sin(t * 11)), M4.S(1.6, 1.6, 1.6));
                 if (st == "lift" && !Said && e > .3 && NearCam(C)) { Said = true; if (near) { Beep(659, .1, .008, "triangle"); Beep(880, .14, .008, "triangle", 0, .1); } Tell("fkl1", "Житель ловит рыбу острогой при свете факела"); }   // «Житель впервые бил рыбу острогой при свете факела»
             }
             double by = land.StandY(Bx, Bz), bs = 1.3 * (st == "set" ? SStep(.2, .8, e) : sc); var bw = Wl(Bx, Bz);

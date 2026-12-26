@@ -108,7 +108,7 @@ namespace TerraMir.Core
             f.X = X; f.Z = Z; f.Rot += Wrap(Math.Atan2(Q[0], Q[1]) - f.Rot) * Math.Min(1, dt * 8);
             double lean = st == "pat" ? .35 * Math.Sin(Math.PI * e) : st == "give" ? .15 * Math.Sin(Math.PI * e) : 0; f.RotX += (lean - f.RotX) * Math.Min(1, dt * 10);
             double[] man = Body(f, false), P = Pose(t), dog = M4.Yxz(P[0] + TerraMath.Wdx(P[0], P[1]), land.StandY(P[0], P[1]) + P[3] - .025 * P[4], P[1] + TerraMath.Wdz(P[0], P[1]), -.38 * P[4] + P[5], P[2], 0, 1.5 * Math.Max(.001, P[6]));
-            if (P[6] > .01) { Dog.Add(dog); Tail.Add(M4.Mul(dog, M4.T(0, .15, -.1), M4.RY(Reduced ? 0 : .6 * Math.Sin(t * P[7])), M4.RX(-.75 + .4 * P[4]))); }
+            if (P[6] > .01) { Dog.Add(dog); Tail.Put(dog, M4.T(0, .15, -.1), M4.RY(Reduced ? 0 : .6 * Math.Sin(t * P[7])), M4.RX(-.75 + .4 * P[4])); }
             double[] hand = M4.Mul(man, M4.T(.11, .15, .06), M4.RX(-.5)), wound = M4.Mul(man, M4.T(.1, .27, -.06), M4.RX(-1.3)), mouth = M4.Mul(dog, M4.T(0, .165, .235), M4.RY(Math.PI / 2), M4.S(1 / 1.5, 1 / 1.5, 1 / 1.5)), fall = Falls[Math.Max(0, Throw)], stick = hand;
             double lx = fall[0] + TerraMath.Wdx(fall[0], fall[1]), ly = land.StandY(fall[0], fall[1]) + .012, lz = fall[1] + TerraMath.Wdz(fall[0], fall[1]), yaw = Math.Atan2(fall[0] - X, fall[1] - Z) + 1.2; var ground = M4.Yxz(lx, ly, lz, 0, yaw, 0);
             if (st == "leave") { double sc = 1 - SStep(.3, .8, e); stick = sc > .01 ? M4.Mul(hand, M4.S(sc, sc, sc)) : null; }

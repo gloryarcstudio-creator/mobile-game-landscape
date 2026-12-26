@@ -13,7 +13,7 @@ namespace TerraMir.Core
         public static bool Narrow(LandShape land, Lands lands, int c)
         {
             int i=c%land.W, j=c/land.W;
-            var ring=new int[8];
+            Span<int> ring=stackalloc int[8];
             for (int k=0;k<8;k++)
             {
                 int n=land.Inb(i+RI[k],j+RJ[k]) ? land.Idx(i+RI[k],j+RJ[k]) : -1;
@@ -29,6 +29,13 @@ namespace TerraMir.Core
                 if (next>=0 && Step(c,next) && corner>=0 && Step(ring[k],corner) && Step(corner,next)) joined++;
             }
             return ways>1 && joined<ways-1;
+        }
+
+        // step U938: which of the cells it asks about are taken, as one number: whatever else changes on the land, the garden stays as it is
+        public static int Taken(LandShape land)
+        {
+            int h = 17; void Block(int i0, int i1, int j0, int j1) { for (int j=j0; j<Math.Min(j1,land.H); j++) for (int i=i0; i<Math.Min(i1,land.W); i++) unchecked { h = h*31 + (land.Obj[land.Idx(i,j)]!=0 ? 1 : 0); } }
+            Block(1,25,1,30); if (land.Neighbours.Length>0) { Block(6,24,79,95); Block(36,49,51,64); } return h;
         }
 
         public static List<Detail> Sample(LandShape land, Lands lands)

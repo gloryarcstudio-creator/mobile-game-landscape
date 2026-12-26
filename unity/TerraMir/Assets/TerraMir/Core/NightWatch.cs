@@ -68,7 +68,7 @@ namespace TerraMir.Core
                 if (!Said && near && Knocks > 2) { Said = true; Tell("watch1", "Сторож с фонарём обходит дома и стучит колотушкой"); }   // «Ночью по деревне впервые прошёл сторож с колотушкой»
             }
             Swing = Math.Max(0, Swing - dt * 5); Hide(); Hat.Add(M);
-            var lamp = M4.Mul(M, M4.T(-.135, .16, .04), M4.RX(Reduced ? 0 : Math.Sin(t * 5) * .12)); Lamp.Add(lamp); Core.Add(lamp); Rattle.Add(M4.Mul(M, M4.T(.12, .2, .05), M4.RX(-.5 + Swing * .9)));
+            var lamp = M4.Mul(M, M4.T(-.135, .16, .04), M4.RX(Reduced ? 0 : Math.Sin(t * 5) * .12)); Lamp.Add(lamp); Core.Add(lamp); Rattle.Put(M, M4.T(.12, .2, .05), M4.RX(-.5 + Swing * .9));
             // the page has a ball of .085 and a disc of .55; here soft discs of that size
             var p = At(lamp, 0, -.052, 0); Glow.On = Pool.On = true; Glow.X = Pool.X = p[0]; Glow.Y = p[1]; Glow.Z = Pool.Z = p[2]; Pool.Y = land.StandY(f.X, f.Z) + .012; Ball = .085 + (Reduced ? 0 : Math.Sin(t * 9) * .004); Glow.Size = Ball * 2 / .2867;
             Glow.Alpha = .3 * eve; Pool.Alpha = .16 * eve; Pool.Wide = Pool.Long = 1.1;

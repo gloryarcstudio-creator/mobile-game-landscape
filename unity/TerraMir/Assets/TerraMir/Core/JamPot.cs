@@ -54,7 +54,7 @@ namespace TerraMir.Core
             foreach (var f in folk.People)
             {
                 if (!f.Rest || !f.Jam) continue; double w = Reduced ? 0 : t * 2.4 + f.Ph;
-                Spoon.Add(M4.Mul(Body(f, false), M4.T(.05, .27, .1), M4.RY(Math.Sin(w) * .35), M4.RX(.42 + Math.Cos(w) * .06)));
+                Spoon.Put(Body(f, false), M4.T(.05, .27, .1), M4.RY(Math.Sin(w) * .35), M4.RX(.42 + Math.Cos(w) * .06));
             }
         }
     }

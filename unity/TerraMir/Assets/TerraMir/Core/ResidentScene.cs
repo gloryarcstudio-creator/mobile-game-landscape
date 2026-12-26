@@ -16,6 +16,13 @@ namespace TerraMir.Core
             public void Add(double[] m) { if (N < M.Length) M[N++] = m; }
             double[][] own;                            // matrices of its own, written again each frame: for a part with many things (step U669)
             public double[] Next() { own ??= new double[M.Length + 1][]; int k = N; var m = own[k] ??= new double[16]; if (k < M.Length) M[N++] = m; return m; }
+            // step U937: one more, the product of these, in such a matrix of its own: Add(M4.Mul(…)) left a new one behind for every thing in every frame
+            public void Put(in M4.Turn a, in M4.Turn b) { if (N < M.Length) M4.Into(Next(), a, b); }
+            public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c) { if (N < M.Length) M4.Into(Next(), a, b, c); }
+            public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d) { if (N < M.Length) M4.Into(Next(), a, b, c, d); }
+            public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d, in M4.Turn e) { if (N < M.Length) M4.Into(Next(), a, b, c, d, e); }
+            public void Put(in M4.Turn a, in M4.Turn b, in M4.Turn c, in M4.Turn d, in M4.Turn e, in M4.Turn f) { if (N < M.Length) M4.Into(Next(), a, b, c, d, e, f); }
+            public Part In(double[] colour) { if (N < M.Length) Tint[N] = colour; return this; }      // the colour of the next one
             public double[] Clear;                     // a picture in its own colours over all that is there, each one so clear, 0..1 (step U582; null: none)
             public void Show(double[] m, double a) { if (N < M.Length) { Clear[N] = a; M[N++] = m; } }
             public bool Sheet;                         // a flat sheet seen from both sides, each in its own colour, without light (step U566)

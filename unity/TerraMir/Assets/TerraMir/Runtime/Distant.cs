@@ -11,7 +11,7 @@ namespace TerraMir
     public static class Distant
     {
         public static bool Works = true, Beside = true;      // Beside false: at once (pictures of the stand)
-        const int A_FRAME = 2, LIMB = 120;      // LIMB: step U861, an arm or a hand is light, but a hundred residents have two hundred of each
+        const int A_FRAME = 2, LIMB = 120, CORNERS = 4000;      // LIMB: step U861, an arm or a hand is light, but a hundred residents have two hundred of each
         public sealed class Copies
         {
             internal Mesh M; internal int Corners, Whole; internal bool Never, Asked, Ready; internal readonly Mesh[] Level = new Mesh[Coarse.CELLS.Length]; internal readonly int[] Many = new int[Coarse.CELLS.Length];
@@ -65,10 +65,11 @@ namespace TerraMir
         }
         static void Take()
         {
-            for (int n = 0; n < 6; n++)
+            // step U938: so many corners of finished copies go to the engine in one frame; six large models at once were a hitch, and nobody sees that a copy comes a frame later
+            for (int left = CORNERS, n = 0; n < 6 && left > 0; n++)
             {
                 Work w; lock (gate) { if (done.Count == 0) return; w = done.Dequeue(); } var c = w.Of; if (w.Fault != null) { Debug.LogError("coarse: " + w.Fault); c.Never = true; continue; } if (c.M == null || c.Corners != w.Corners) continue; Drop(c);
-                for (int k = 0; k < w.Made.Length; k++) if (w.Made[k] != null) { c.Level[k] = Built(w, w.Made[k], c.M); c.Many[k] = w.Made[k].Triangles; } c.Ready = true;
+                for (int k = 0; k < w.Made.Length; k++) if (w.Made[k] != null) { c.Level[k] = Built(w, w.Made[k], c.M); c.Many[k] = w.Made[k].Triangles; left -= w.Made[k].From.Count; } c.Ready = true;
             }
         }
         static Mesh Built(Work w, Coarse.Copy o, Mesh of)

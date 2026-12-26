@@ -24,7 +24,7 @@ namespace TerraMir.Core
             foreach (int c in folk.CellsOf(T_PUMPKINS))
             {
                 if (lands.Hidden(c)) continue; double round = At(c, t), x = c % land.W + .5, z = c / land.W + .5; if (round < SPROUTS || round >= PICKED) continue; var at = M4.Mul(M4.T(x + TerraMath.Wdx(x, z), land.CurY[c], z + TerraMath.Wdz(x, z)), M4.RY(folk.DecRot(c)));
-                for (int k = 0; k < SPOTS.Length; k++) { double s = Large(round, k, out bool ripe) * SPOTS[k][2]; if (s > 0) (ripe ? Orange : Green).Add(M4.Mul(at, M4.T(SPOTS[k][0], SOIL_Y, SPOTS[k][1]), M4.RY(k * 2.3 + c), M4.S(s, s, s))); }
+                for (int k = 0; k < SPOTS.Length; k++) { double s = Large(round, k, out bool ripe) * SPOTS[k][2]; if (s > 0) (ripe ? Orange : Green).Put(at, M4.T(SPOTS[k][0], SOIL_Y, SPOTS[k][1]), M4.RY(k * 2.3 + c), M4.S(s, s, s)); }
             }
         }
     }

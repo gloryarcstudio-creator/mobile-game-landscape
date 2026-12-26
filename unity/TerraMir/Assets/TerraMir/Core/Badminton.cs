@@ -102,13 +102,13 @@ namespace TerraMir.Core
             if (St == "pick" && k == 1 - From) lean = .45 * Math.Sin(Math.PI * Math.Min(1, U / 1.1)); else if (u < 1) lean = .1 * Math.Sin(Math.PI * u);
             f.RotX = Reduced ? 0 : lean;
             double a = u < .45 ? .3 - 1.1 * u / .45 : u < 1 ? -.8 + 1.9 * (u - .45) / .55 : .3 + .8 * Math.Max(0, 1 - (u - 1) / 2.3); var h = In(Px[k] - .1, ZS[k] + sg * .03); var w = Wl(h[0], h[1]);
-            Racket.Add(M4.Mul(M4.T(w[0], Gy + .2 - lean * .15, w[1]), M4.RY(Ry), M4.RX(sg * a)));
+            Racket.Put(M4.T(w[0], Gy + .2 - lean * .15, w[1]), M4.RY(Ry), M4.RX(sg * a));
         }
         // the shuttle, its feathers toward v
         void Shut(double[] at, double y, double[] v)
         {
             double l = Math.Sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); if (l == 0) l = 1; var w = Wl(at[0], at[1]);
-            Shuttle.Add(M4.Mul(M4.T(w[0], Gy + y, w[1]), M4.Stick(new double[3], new[] { v[0] / l, v[1] / l, v[2] / l }), M4.S(1.5, 1.5, 1.5)));
+            Shuttle.Put(M4.T(w[0], Gy + y, w[1]), M4.Stick(new double[3], new[] { v[0] / l, v[1] / l, v[2] / l }), M4.S(1.5, 1.5, 1.5));
         }
     }
 }

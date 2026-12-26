@@ -137,7 +137,7 @@ namespace TerraMir.Core
             if (St == "light" || St == "done") return;
             double sn = Math.Sin(f.Rot), cs = Math.Cos(f.Rot); var h = Ground(new[] { f.X, f.Z }); var hand = new[] { h[0] + sn * .09, h[1] + .22 - .04 * Math.Max(0, bend), h[2] + cs * .09 };
             double[] to; if (tip == null) to = new[] { hand[0] + sn * .1, hand[1] - .2, hand[2] + cs * .1 }; else { var w = Pt(tip[0], tip[1]); w = Wl(w[0], w[1]); to = new[] { w[0], Gy + tip[2], w[1] }; }
-            double dx = to[0] - hand[0], dy = to[1] - hand[1], dz = to[2] - hand[2]; Brush.Add(M4.Mul(M4.Look(hand, to), M4.S(1, 1, Math.Max(.3, Math.Sqrt(dx * dx + dy * dy + dz * dz) / .29))));
+            double dx = to[0] - hand[0], dy = to[1] - hand[1], dz = to[2] - hand[2]; Brush.Put(M4.Look(hand, to), M4.S(1, 1, Math.Max(.3, Math.Sqrt(dx * dx + dy * dy + dz * dz) / .29)));
         }
 
         void Draw(double dt, double t)
@@ -147,22 +147,22 @@ namespace TerraMir.Core
                 foreach (var p in smoke)
                 {
                     double s = 0; if (p.A < p.L) { p.A += dt; double e = p.A / p.L; p.Y += dt * .22; p.X += dt * wx; p.Z += dt * wz; s = (.45 + 1.6 * e) * Math.Min(Math.Min(1, (1 - e) * 2.5), p.A * 6); }
-                    s = Math.Max(s, .0001); Fumes.Add(M4.Mul(M4.T(p.X, p.Y, p.Z), M4.S(s, s, s)));
+                    s = Math.Max(s, .0001); Fumes.Put(M4.T(p.X, p.Y, p.Z), M4.S(s, s, s));
                 }
             if (St == "off") return;
             double g = Math.Max(.01, G), mean = 0; var q = Wl(X, Z); var at = M4.Mul(M4.T(q[0], Gy, q[1]), M4.RY(Ry), M4.S(g, g, g));
             for (int k = 0; k < 6; k++)
             {
                 bool keel = k == 5; double[] box = keel ? M4.S(.64, .014, .026) : M4.S(.137, HIGH[k], WIDE[k]); if (!keel) mean += Tarred[k];
-                Hull.Add(M4.Mul(at, M4.T(keel ? 0 : (k - 2) * STEP, keel ? UP + .095 + .007 : UP + HIGH[k] / 2, 0), box), Lerp(WOOD, TAR, (keel ? mean / 5 : Tarred[k]) * .94));
+                Hull.In(Lerp(WOOD, TAR, (keel ? mean / 5 : Tarred[k]) * .94)).Put(at, M4.T(keel ? 0 : (k - 2) * STEP, keel ? UP + .095 + .007 : UP + HIGH[k] / 2, 0), box);
             }
-            for (int end = -1; end <= 1; end += 2) Hull.Add(M4.Mul(at, M4.T(end * .3, UP + .032, 0), M4.RY(Math.PI / 4), M4.S(.085, .064, .085)), Lerp(WOOD, TAR, Tarred[end < 0 ? 0 : 4] * .94));
+            for (int end = -1; end <= 1; end += 2) Hull.In(Lerp(WOOD, TAR, Tarred[end < 0 ? 0 : 4] * .94)).Put(at, M4.T(end * .3, UP + .032, 0), M4.RY(Math.PI / 4), M4.S(.085, .064, .085));
             Trestles.Add(at);
-            var w = Ground(Pt(Side * FIRE, 0)); Fire.Add(M4.Mul(M4.T(w[0], w[1], w[2]), M4.RY(Ry), M4.S(g, g, g))); if (Fl <= .02) return;
+            var w = Ground(Pt(Side * FIRE, 0)); Fire.Put(M4.T(w[0], w[1], w[2]), M4.RY(Ry), M4.S(g, g, g)); if (Fl <= .02) return;
             for (int n = 0; n < 2; n++)
             {
                 double s = Fl * g * (n > 0 ? .6 : 1), up = Reduced ? 1 : 1 + .25 * Math.Sin(t * (17 + n * 6) + n * 2) + .12 * Math.Sin(t * 31);
-                Flame.Add(M4.Mul(M4.T(w[0] + (n > 0 ? .02 : 0), w[1] + .025, w[2]), M4.RY(t * (n > 0 ? -2 : 3)), M4.S(s, s * up, s)));
+                Flame.Put(M4.T(w[0] + (n > 0 ? .02 : 0), w[1] + .025, w[2]), M4.RY(t * (n > 0 ? -2 : 3)), M4.S(s, s * up, s));
             }
         }
     }

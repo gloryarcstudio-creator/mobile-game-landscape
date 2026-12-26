@@ -52,6 +52,9 @@ namespace TerraMir.Core
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
         public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
+        // step U938: how many of those were only something that grows by itself: a tree felled or come up, a bush picked or ripe again. That happens every second somewhere, and whoever draws the decorations need not lay
+        // them out anew for it: they watch SetVersion, which stays the same then
+        public int WildVersion; public int SetVersion => ObjVersion - WildVersion; public void Wilder() { ObjVersion++; WildVersion++; }
         public int GrowVersion;          // step U832: goes up when saplings have only grown: nothing but their size has changed
         // bridges (step U32, indexBridges): the cells over the water (bridgeAt) with the deck's level (bridgeLvl),
         // and the shore cells at both ends (bridgeEnd)

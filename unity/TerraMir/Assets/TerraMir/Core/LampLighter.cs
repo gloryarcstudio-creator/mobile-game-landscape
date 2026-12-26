@@ -89,7 +89,7 @@ namespace TerraMir.Core
             Pole.N = Tip.N = 0; if (F == null) return;
             double a = 1.8 - T, up = St == "light" ? Math.Max(0, Math.Min(1, Math.Min((a - .35) / .35, (1.8 - a) / .35))) : 0;
             var M = M4.Mul(M4.Yxz(gx, gy, gz, F.RotX, F.Rot, F.RotZ), M4.T(.085, .33, .02), M4.RX(-1.2 + 1.8 * up)); Pole.Add(M);
-            if (!ev) return; var p = At(M, 0, .75, 0); double s = Reduced ? 1 : .85 + Math.Sin(t * 13) * .15; Tip.Add(M4.Mul(M4.T(p[0], p[1], p[2]), M4.S(s, s, s)));
+            if (!ev) return; var p = At(M, 0, .75, 0); double s = Reduced ? 1 : .85 + Math.Sin(t * 13) * .15; Tip.Put(M4.T(p[0], p[1], p[2]), M4.S(s, s, s));
         }
     }
 }

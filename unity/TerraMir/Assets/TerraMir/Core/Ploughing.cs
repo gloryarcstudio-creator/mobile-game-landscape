@@ -156,8 +156,8 @@ namespace TerraMir.Core
             foreach (var q in Furrows)
             {
                 double len = Math.Abs(q.A1 - q.A0), mid = (q.A0 + q.A1) / 2; if (len < .02) continue;
-                var p = On(mid, q.O); var w = Wl(p[0], p[1]); Strip.Add(M4.Mul(M4.T(w[0], Gy + .004, w[1]), M4.RY(yaw), M4.S(.34, 1, len)));
-                p = On(mid, q.O + .1); w = Wl(p[0], p[1]); Ridge.Add(M4.Mul(M4.T(w[0], Gy + .006, w[1]), M4.RY(yaw), M4.S(.06, 1, len)));
+                var p = On(mid, q.O); var w = Wl(p[0], p[1]); Strip.Put(M4.T(w[0], Gy + .004, w[1]), M4.RY(yaw), M4.S(.34, 1, len));
+                p = On(mid, q.O + .1); w = Wl(p[0], p[1]); Ridge.Put(M4.T(w[0], Gy + .006, w[1]), M4.RY(yaw), M4.S(.06, 1, len));
             }
         }
 
@@ -213,7 +213,7 @@ namespace TerraMir.Core
             if (near && (snort -= dt) <= 0) { snort = 5 + Rand() * 5; Beep(150, .32, .009, "sawtooth", 95); }
             Ph += go / .06 * (Reduced ? .5 : 1);
             var at = Wl(Px, Pz); double v = Math.Max(.001, Vis); var m = M4.Mul(M4.T(at[0], Gy, at[1]), M4.RY(Yaw), M4.S(v, v, v)); Plough.Add(m); m = M4.Mul(m, M4.T(0, 0, .62)); Horse.Add(m);
-            for (int l = 0; l < 4; l++) Leg.Add(M4.Mul(m, M4.T(HorseBath.HIP[l][0], .245, HorseBath.HIP[l][1]), M4.RX(Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .5 * (go > 0 ? 1 : 0))));
+            for (int l = 0; l < 4; l++) Leg.Put(m, M4.T(HorseBath.HIP[l][0], .245, HorseBath.HIP[l][1]), M4.RX(Math.Sin(Ph + (l == 0 || l == 3 ? 0 : Math.PI)) * .5 * (go > 0 ? 1 : 0)));
             double k = Math.Min(1, dt * 8); f.X += (Px - Math.Sin(Yaw) * .32 - f.X) * k; f.Z += (Pz - Math.Cos(Yaw) * .32 - f.Z) * k; f.Rot = Yaw; f.RotX = Reduced ? 0 : .14 * Vis; f.SitY = go > 0 && !Reduced ? Math.Abs(Math.Sin(Ph * .5)) * .03 : 0;
         }
         public Action Done;                            // the field is ploughed (Core/Sower)

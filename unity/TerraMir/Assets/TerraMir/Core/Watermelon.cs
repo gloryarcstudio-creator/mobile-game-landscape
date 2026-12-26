@@ -134,14 +134,14 @@ namespace TerraMir.Core
                     var p = At(hf, 0, .19, .12);
                     if (mel == 1) { p = Lerp(p, At(fr, 0, B, 0), hk); p[1] += .04 * Math.Sin(Math.PI * hk); M = Pose(p, Turn(ry, face, hk), 0, 1, 1); } else M = Pose(p, ry, 0, 1, 1);
                 }
-                Halves.Add(M); Halves.Add(M4.Mul(M, M4.RX(Math.PI)));
+                Halves.Add(M); Halves.Put(M, M4.RX(Math.PI));
             }
             else
             {
                 double z = op * ZA;
-                Halves.Add(M4.Mul(fr, M4.T(0, B, z), M4.RX(op * Math.PI / 2), M4.T(-A * (1 - sh), 0, 0), M4.S(sh, 1, 1))); Halves.Add(M4.Mul(fr, M4.T(0, B, -z), M4.RX(Math.PI - op * Math.PI / 2)));
+                Halves.Put(fr, M4.T(0, B, z), M4.RX(op * Math.PI / 2), M4.T(-A * (1 - sh), 0, 0), M4.S(sh, 1, 1)); Halves.Put(fr, M4.T(0, B, -z), M4.RX(Math.PI - op * Math.PI / 2));
             }
-            if (kn == 0) Knife.Add(M4.Mul(fr, M4.T(-.04 + kz, ky, 0), M4.RY(Math.PI / 2))); else if (kn == 1) Knife.Add(M4.Mul(fr, M4.T(XC - SL * .5 - .004, ky, ZA - .035 + kz)));
+            if (kn == 0) Knife.Put(fr, M4.T(-.04 + kz, ky, 0), M4.RY(Math.PI / 2)); else if (kn == 1) Knife.Put(fr, M4.T(XC - SL * .5 - .004, ky, ZA - .035 + kz));
             // the slice: on the half and sliding off it, lifted to the mouth, eaten, put down as a rind
             if (sl == 0) return;
             double side = ry + Math.PI / 2; double[] cut = At(fr, XC + .03 * slk, B - .006 * slk, ZA), rind = At(fr, -.17, RB * .46 + .002, .01), mouth = hf != null ? At(hf, 0, .31, .1 - .025 * bump) : rind;

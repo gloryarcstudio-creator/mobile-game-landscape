@@ -48,7 +48,7 @@ namespace TerraMir.Core
                 double ph = k * 2.4, x = c % land.W + .5 + Math.Sin(t * pace[k] + ph) * 1.05, z = c / land.W + .5 + Math.Cos(t * pace[k] * .8 + ph * 1.3) * 1.05, b = Math.Sin(t * 1.9 + ph * 2), s = .3 + .7 * b * b;
                 double y = Math.Max(land.CurY[c], land.SampleY(Math.Max(0, Math.Min(land.W - .01, x)), Math.Max(0, Math.Min(land.H - .01, z)))) + .5 + Math.Sin(t * .7 + ph) * .25;
                 if (Soft) { Glow.Add(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z), LIGHT[0] * s * s, LIGHT[1] * s * s, LIGHT[2] * s * s); s *= .38; }
-                Sparks.Add(M4.Mul(M4.T(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), M4.S(s, s, s)));
+                Sparks.Put(M4.T(x + TerraMath.Wdx(x, z), y, z + TerraMath.Wdz(x, z)), M4.S(s, s, s));
             }
             Sparks.Alpha = Math.Min(1, (eve - .25) * 2.5); Glow.Alpha = Sparks.Alpha * .8;
         }

@@ -70,7 +70,7 @@ namespace TerraMir.Core
                 var body = Stand(b.X, b.Z, b.Up, b.A, 0, 0, Fade); Bodies.Add(body); Necks.Add(Joint(body, 0, .4, .09, b.Nk));
                 if (b.W <= .02) continue;
                 double flap = b.W * (.55 + Math.Sin(t * (Reduced ? 4 : 9) + b.Ph) * .45); var wide = M4.S(b.W, 1, 1);
-                Lefts.Add(M4.Mul(Joint(body, -.04, .4, .02, 0, -flap), wide)); Rights.Add(M4.Mul(Joint(body, .04, .4, .02, 0, flap), wide));
+                Lefts.Put(Joint(body, -.04, .4, .02, 0, -flap), wide); Rights.Put(Joint(body, .04, .4, .02, 0, flap), wide);
             }
             if (Fade > .7 && Dance > 0) Tell("crane71", "У озера на Большом острове танцуют журавли");
         }

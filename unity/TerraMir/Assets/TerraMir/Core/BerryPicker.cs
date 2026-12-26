@@ -72,7 +72,7 @@ namespace TerraMir.Core
         {
             Hide(); foreach (var q in Patches) Leaf.Add(OnGround(q.X, q.Z, q.Ry));
             var B = St == "left" ? OnGround(Bx, Bz, Ba) : St == "put" ? M4.Blend(InHand(f), OnGround(Bx, Bz, Ba), Math.Min(1, Math.Max(0, (U / .9 - .3) / .45))) : InHand(f);
-            Basket.Add(B); if (Fill > .01) Heap.Add(M4.Mul(B, M4.T(0, .012 + .046 * Math.Min(1, Fill), 0)));
+            Basket.Add(B); if (Fill > .01) Heap.Put(B, M4.T(0, .012 + .046 * Math.Min(1, Fill), 0));
             foreach (var o in Berries)
             {
                 if (o.St == 2) continue;
@@ -81,7 +81,7 @@ namespace TerraMir.Core
             }
             if (f == null || St != "eat" || !(U > .3 && U < 1.1)) return;
             double k = Math.Min(1, (U - .3) / .55), sc = 1 - .5 * Math.Max(0, k - .8) / .2; var M = At(M4.Mul(M4.T(gx, gy, gz), M4.RY(f.Rot)), 0, .36, .075);   // the mouth
-            Fruit.Add(M4.Mul(M4.T(B[12] + (M[0] - B[12]) * k, B[13] + .06 + (M[1] - B[13] - .06) * k + Math.Sin(Math.PI * k) * .06, B[14] + (M[2] - B[14]) * k), M4.S(sc, sc, sc)));
+            Fruit.Put(M4.T(B[12] + (M[0] - B[12]) * k, B[13] + .06 + (M[1] - B[13] - .06) * k + Math.Sin(Math.PI * k) * .06, B[14] + (M[2] - B[14]) * k), M4.S(sc, sc, sc));
         }
 
         public override void Update(double dt, double t)

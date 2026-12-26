@@ -88,7 +88,7 @@ namespace TerraMir.Core
             if (St == "milk") { Squirt(dt, gy, bx + sx * .34, bz + sz * .34, bx + sx * .1, bz + sz * .1, face); if (St == "off") return; }
             if (St != "carry") return;
             if (Arr) { End(); return; }
-            Hide(); Folk.Drawn(f, out double x, out double y, out double z); var m = M4.Mul(M4.Yxz(x, y, z, 0, f.Rot, 0), M4.T(.15, .08, 0)); Pail.Add(m); Milk.Add(M4.Mul(m, M4.T(0, .067, 0)));
+            Hide(); Folk.Drawn(f, out double x, out double y, out double z); var m = M4.Mul(M4.Yxz(x, y, z, 0, f.Rot, 0), M4.T(.15, .08, 0)); Pail.Add(m); Milk.Put(m, M4.T(0, .067, 0));
         }
 
         // the milking: the resident sits at (ax, az), the pail stands at (qx, qz) under the udder
@@ -106,7 +106,7 @@ namespace TerraMir.Core
                 teat = s % 1 < .6 ? 1 + Sq % 2 : 0; Lvl = Math.Min(1, (e - .8) / 13.4);
             }
             double my = py + .012 + .055 * Lvl; if (Lvl > .02) Milk.Add(M4.T(px, my, pz));
-            if (teat != 0) { double top = gy + .135, ox = teat == 1 ? .018 : -.018; Stream.Add(M4.Mul(M4.T(px + Math.Cos(face) * ox, top, pz - Math.Sin(face) * ox), M4.S(1, Math.Max(.01, top - my), 1))); }
+            if (teat != 0) { double top = gy + .135, ox = teat == 1 ? .018 : -.018; Stream.Put(M4.T(px + Math.Cos(face) * ox, top, pz - Math.Sin(face) * ox), M4.S(1, Math.Max(.01, top - my), 1)); }
             if (!told && e > 3 && NearCam(C)) { told = true; Tell("milk1", "Житель доит корову"); }   // «На ферме впервые подоили корову»
             if (!(e > 15)) return;
             f.SitY = 0; f.RotX = 0; Stool.N = 0; Stream.N = 0; Cow.Milk = 0; var b = Cow.B;

@@ -89,7 +89,7 @@ namespace TerraMir.Core
                 if (k == 0) { f.Rot = Math.Atan2(gc[0] - f.X, gc[1] - f.Z); f.RotX = !Reduced && St == "pose" ? .42 * Math.Min(1, U / .4) : 0; }
                 else { var to = Spot(-3, SZ[k]); f.Rot = Math.Atan2(to[0] - f.X, to[1] - f.Z); f.SitY = St == "cheer" && !Reduced ? Math.Abs(Math.Sin(U * 7 + k)) * .09 : 0; }
             }
-            Tripod.Add(M4.Mul(M4.T(wx, Gy, wz), M4.RY(tr))); Hat.Add(hat);
+            Tripod.Put(M4.T(wx, Gy, wz), M4.RY(tr)); Hat.Add(hat);
         }
         public double Ball;                            // the flash's radius
 
@@ -99,7 +99,7 @@ namespace TerraMir.Core
             Smoke.N = 0; if (dt > 0) { foreach (var q in puffs) q.A += dt; puffs.RemoveAll(q => q.A > 4); }
             foreach (var q in puffs)
             {
-                q.Y += dt * .12; q.X += q.Vx * dt; q.Z += q.Vz * dt; double s = q.S * (.4 + .6 * Math.Min(1, q.A / .8)) * (1 - Math.Max(0, q.A - 2.5) / 1.5); Smoke.Add(M4.Mul(M4.T(q.X, q.Y, q.Z), M4.S(s, s, s)));
+                q.Y += dt * .12; q.X += q.Vx * dt; q.Z += q.Vz * dt; double s = q.S * (.4 + .6 * Math.Min(1, q.A / .8)) * (1 - Math.Max(0, q.A - 2.5) / 1.5); Smoke.Put(M4.T(q.X, q.Y, q.Z), M4.S(s, s, s));
             }
         }
     }

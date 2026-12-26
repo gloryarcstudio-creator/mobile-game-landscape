@@ -14,7 +14,7 @@ namespace TerraMir
         Mesh[] meshes;
         Material material;
         float nextCheck;
-        int seenGround=-1, seenObjects=-1, seenOccupancy, seenOpen=-1;
+        int seenGround=-1, seenOccupancy, seenOpen=-1;
         bool placed;
         void Start()
         {
@@ -62,10 +62,10 @@ namespace TerraMir
                 nextCheck=Time.unscaledTime+.4f;
                 int occupied=17, open=0;
                 for(int region=0;region<9;region++) if(View.Lands.LandOpen(region)) open|=1<<region;
-                unchecked { for(int c=0;c<View.Land.N;c++) occupied=occupied*31+View.Land.Bld[c]*3+View.Land.Path[c]; }
-                if(!placed || seenGround!=View.GroundVersion || seenObjects!=View.Land.ObjVersion || seenOccupancy!=occupied || seenOpen!=open)
+                unchecked { for(int c=0;c<View.Land.N;c++) occupied=occupied*31+View.Land.Bld[c]*3+View.Land.Path[c]+(View.Land.Obj[c]==Flora.T_TREE?7919:0); }   // step U938: the plants stand round the trees; a picked bush is no reason to plant them all again
+                if(!placed || seenGround!=View.GroundVersion || seenOccupancy!=occupied || seenOpen!=open)
                 {
-                    Rebuild(); placed=true; seenGround=View.GroundVersion; seenObjects=View.Land.ObjVersion; seenOccupancy=occupied; seenOpen=open;
+                    Rebuild(); placed=true; seenGround=View.GroundVersion; seenOccupancy=occupied; seenOpen=open;
                 }
             }
             var cam=Camera.main; if(cam==null) return;

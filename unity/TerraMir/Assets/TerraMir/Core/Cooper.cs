@@ -98,7 +98,7 @@ namespace TerraMir.Core
             }
             if (St != "set") { f.X += (p[0] - f.X) * Math.Min(1, dt * 8); f.Z += (p[1] - f.Z) * Math.Min(1, dt * 8); }
             f.Rot = B.Ry - Math.PI / 2; f.RotX += ((Reduced ? bend * .6 : bend) - f.RotX) * Math.Min(1, dt * 6);
-            Mallet.N = 0; if (blow >= 0) Mallet.Add(M4.Mul(body, M4.T(.12, .22, .1), M4.RX(-f.RotX - .4 + 1.3 * blow)));
+            Mallet.N = 0; if (blow >= 0) Mallet.Put(body, M4.T(.12, .22, .1), M4.RX(-f.RotX - .4 + 1.3 * blow));
         }
 
         void Draw()
@@ -111,12 +111,12 @@ namespace TerraMir.Core
                 {
                     double g = Math.Min(1, Math.Max(0, B.K - q)); if (g <= 0) break;
                     double a = B.Turn + q * 2 * Math.PI / STAVES, drop = .12 * (1 - g) * (1 - g);
-                    Stave.Add(M4.Mul(M4.T(x + Math.Sin(a) * .082, y + drop + .2, z + Math.Cos(a) * .082), M4.RY(a), M4.RX(-B.Splay), M4.T(0, -.2, 0)), WOOD[q % 3]);
+                    Stave.In(WOOD[q % 3]).Put(M4.T(x + Math.Sin(a) * .082, y + drop + .2, z + Math.Cos(a) * .082), M4.RY(a), M4.RX(-B.Splay), M4.T(0, -.2, 0));
                 }
                 if (B.K >= 1) Hoop.Add(M4.T(x, y + .175, z));
-                if (B.Hb >= 0) { double s = 1 + B.Splay * 2.2; Hoop.Add(M4.Mul(M4.T(x, y + .012 + .02 * B.Hb, z), M4.S(s, 1, s))); }
-                if (B.Hm >= 0) Hoop.Add(M4.Mul(M4.T(x, y + .07 + .03 * B.Hm, z), M4.S(1.03, 1, 1.03)));
-                if (B.Lid > 0) Lid.Add(M4.Mul(M4.T(x, y + .186, z), M4.S(B.Lid, 1, B.Lid)));
+                if (B.Hb >= 0) { double s = 1 + B.Splay * 2.2; Hoop.Put(M4.T(x, y + .012 + .02 * B.Hb, z), M4.S(s, 1, s)); }
+                if (B.Hm >= 0) Hoop.Put(M4.T(x, y + .07 + .03 * B.Hm, z), M4.S(1.03, 1, 1.03));
+                if (B.Lid > 0) Lid.Put(M4.T(x, y + .186, z), M4.S(B.Lid, 1, B.Lid));
             }
         }
     }

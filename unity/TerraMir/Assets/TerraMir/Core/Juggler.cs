@@ -134,7 +134,7 @@ namespace TerraMir.Core
             }
 
             double[][] hands = new double[2][], balls = new double[3][]; Pose(tt, hands, balls); Hide(); var M = M4.Mul(M4.T(x, y, z), M4.RY(f.Rot), M4.RX(f.RotX));
-            for (int b = 0; b < 3; b++) { var p = At(M, balls[b][0], balls[b][1], HZ); Balls.Add(M4.Mul(M4.T(p[0], p[1], p[2]), M4.S(size, size, size)), BALLS[b]); }
+            for (int b = 0; b < 3; b++) { var p = At(M, balls[b][0], balls[b][1], HZ); Balls.In(BALLS[b]).Put(M4.T(p[0], p[1], p[2]), M4.S(size, size, size)); }
             for (int sd = 0; sd < 2; sd++) Arms.Add(M4.Stick(At(M, (sd != 0 ? 1 : -1) * .075, .27, .02), At(M, hands[sd][0], hands[sd][1] - .012, HZ - .01)), sleeve);
         }
     }

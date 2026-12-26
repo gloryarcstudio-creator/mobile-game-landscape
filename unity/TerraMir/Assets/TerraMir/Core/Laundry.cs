@@ -84,7 +84,7 @@ namespace TerraMir.Core
             {
                 double q = Hung[k]; if (q <= .01) continue;
                 double turn = -(along * wind * .6 + Math.Sin(t * (3 + k * .4) + k * 1.7) * (.06 + .22 * wind) * (Reduced ? .3 : 1)) * q;
-                Piece.Add(M4.Mul(M4.Yxz(X + c * AT[k] + wx, Gy + .47 + (1 - q) * .06, Z + -s * AT[k] + wz, turn, Ry, 0), M4.S(SIZE[k][0] * q, SIZE[k][1] * q, 1)), COL[k]);
+                Piece.In(COL[k]).Put(M4.Yxz(X + c * AT[k] + wx, Gy + .47 + (1 - q) * .06, Z + -s * AT[k] + wz, turn, Ry, 0), M4.S(SIZE[k][0] * q, SIZE[k][1] * q, 1));
             }
         }
 
@@ -129,7 +129,7 @@ namespace TerraMir.Core
                 else { Array.Clear(Hung, 0, 5); Piece.N = 0; if (!Home("home")) Finish(true); }
                 return;
             }
-            Folk.Drawn(f, out double x, out double y, out double z); Basket.Add(M4.Mul(M4.T(x, y, z), M4.RY(f.Rot), M4.T(0, .16, .13)));   // in its hands
+            Folk.Drawn(f, out double x, out double y, out double z); Basket.Put(M4.T(x, y, z), M4.RY(f.Rot), M4.T(0, .16, .13));   // in its hands
         }
     }
 }

@@ -85,18 +85,18 @@ namespace TerraMir.Core
         double[] Head(Folk.Person f) => M4.Mul(body[f], M4.T(0, .425, 0), M4.RX(.1));   // wrHead
         void Put(double[] m, int blooms, int first, double spin)   // wrWreath
         {
-            Ring.Add(m); for (int k = 0; k < blooms; k++) { double a = k * .6283 + spin; Bloom.Add(M4.Mul(m, M4.T(Math.Cos(a) * .063, .009, Math.Sin(a) * .063)), COL[(k + first) % 4]); }
+            Ring.Add(m); for (int k = 0; k < blooms; k++) { double a = k * .6283 + spin; Bloom.In(COL[(k + first) % 4]).Put(m, M4.T(Math.Cos(a) * .063, .009, Math.Sin(a) * .063)); }
         }
         void Draw(double t)                            // wrDraw
         {
             Hide();
             foreach (var o in Flowers)
             {
-                if (o.St == 0) { var r = M4.RY(o.Ry); Stem.Add(M4.Mul(M4.T(o.Wx, o.Y, o.Wz), r)); Bloom.Add(M4.Mul(M4.T(o.Wx, o.Y + .078, o.Wz), r), COL[o.Col]); }
+                if (o.St == 0) { var r = M4.RY(o.Ry); Stem.Put(M4.T(o.Wx, o.Y, o.Wz), r); Bloom.In(COL[o.Col]).Put(M4.T(o.Wx, o.Y + .078, o.Wz), r); }
                 else if (o.St == 1)
                 {
                     if (o.Who >= Band.Count) { o.St = 2; continue; }
-                    var h = Chest(Band[o.Who]); double k = Math.Min(1, o.T); Bloom.Add(M4.Mul(M4.T(o.Wx + (h[0] - o.Wx) * k, o.Y + .078 + (h[1] - o.Y - .078) * k + Math.Sin(Math.PI * k) * .08, o.Wz + (h[2] - o.Wz) * k), M4.RY(o.Ry)), COL[o.Col]);
+                    var h = Chest(Band[o.Who]); double k = Math.Min(1, o.T); Bloom.In(COL[o.Col]).Put(M4.T(o.Wx + (h[0] - o.Wx) * k, o.Y + .078 + (h[1] - o.Y - .078) * k + Math.Sin(Math.PI * k) * .08, o.Wz + (h[2] - o.Wz) * k), M4.RY(o.Ry));
                 }
             }
             if (St == "weave" || St == "crown" || St == "joy")

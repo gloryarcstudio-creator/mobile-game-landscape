@@ -109,8 +109,8 @@ namespace TerraMir.Core
             Roll = Math.Max(-.18, Math.Min(.18, Roll)); f.Rot = Yaw; f.RotZ = St == "ride" ? Roll : 0; Spin -= speed * dt / (.06 * VS);
 
             // it leans about the rider's seat, the saddle under the middle of the body
-            Hide(); double s = Math.Max(.01, Size) * VS; var M = M4.Mul(M4.T(gx, land.StandY(f.X, f.Z) + sat, gz), M4.RY(yaw), M4.RZ(roll), M4.T(0, -sat, .022 * s)); Frame.Add(M4.Mul(M, M4.S(s, s, s)));
-            for (int w = 0; w < 2; w++) Wheels.Add(M4.Mul(M, M4.T(0, .06 * s, (w == 1 ? .1 : -.1) * s), M4.RX(Spin), M4.S(s, s, s)));
+            Hide(); double s = Math.Max(.01, Size) * VS; var M = M4.Mul(M4.T(gx, land.StandY(f.X, f.Z) + sat, gz), M4.RY(yaw), M4.RZ(roll), M4.T(0, -sat, .022 * s)); Frame.Put(M, M4.S(s, s, s));
+            for (int w = 0; w < 2; w++) Wheels.Put(M, M4.T(0, .06 * s, (w == 1 ? .1 : -.1) * s), M4.RX(Spin), M4.S(s, s, s));
         }
     }
 }

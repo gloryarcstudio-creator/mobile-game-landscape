@@ -52,19 +52,19 @@ namespace TerraMir.Core
             Hide(); U += dt; double e = U, sx = Math.Sin(A), sz = Math.Cos(A), k0 = Math.Min(1, e / .6), wy = WaterY(), rx = -sz, rz = sx;
             f.X = ax + (X + sx * .12 - ax) * k0; f.Z = az + (Z + sz * .12 - az) * k0; f.SitY = -.07 * k0; f.Rot = A;
             bool beats = e >= 6.6 && e < 9.4 || e >= 13.8 && e < 16.6, rinses = !beats && e >= .6 && e < 16.6;
-            double tx = X + sx * .42 + rx * .17, tz = Z + sz * .42 + rz * .17, ty = Math.Max(land.StandY(tx, tz), wy) + .02, wx = tx + TerraMath.Wdx(tx, tz), wz = tz + TerraMath.Wdz(tx, tz); Stone.Add(M4.Mul(M4.T(wx, ty, wz), M4.RY(A)));
-            double bx = X - rx * .26 - sx * .1, bz = Z - rz * .26 - sz * .1; Basket.Add(M4.Mul(M4.T(bx + TerraMath.Wdx(bx, bz), land.StandY(bx, bz), bz + TerraMath.Wdz(bx, bz)), M4.RY(A + .4)));
+            double tx = X + sx * .42 + rx * .17, tz = Z + sz * .42 + rz * .17, ty = Math.Max(land.StandY(tx, tz), wy) + .02, wx = tx + TerraMath.Wdx(tx, tz), wz = tz + TerraMath.Wdz(tx, tz); Stone.Put(M4.T(wx, ty, wz), M4.RY(A));
+            double bx = X - rx * .26 - sx * .1, bz = Z - rz * .26 - sz * .1; Basket.Put(M4.T(bx + TerraMath.Wdx(bx, bz), land.StandY(bx, bz), bz + TerraMath.Wdz(bx, bz)), M4.RY(A + .4));
             if (rinses)
             {
                 double q = e < 6.6 ? (e - .6) / 2 : (e - 9.4) / 2.2; int n = (int)Math.Floor(q); double u = q - n, side = Math.Sin(u * Math.PI * 2) * .14, dip = Math.Sin(u * Math.PI); f.RotX = Reduced ? .4 : .4 + .12 * dip;
-                double cx = X + sx * .62 + rx * side, cz = Z + sz * .62 + rz * side; Cloth.Add(M4.Mul(M4.T(cx + TerraMath.Wdx(cx, cz), wy + .012 + (1 - dip) * .04, cz + TerraMath.Wdz(cx, cz)), M4.RY(A + side * 1.5)));
+                double cx = X + sx * .62 + rx * side, cz = Z + sz * .62 + rz * side; Cloth.Put(M4.T(cx + TerraMath.Wdx(cx, cz), wy + .012 + (1 - dip) * .04, cz + TerraMath.Wdz(cx, cz)), M4.RY(A + side * 1.5));
                 int key = (int)Math.Floor(e / .55); if (key != ring) { ring = key; Ripple?.Invoke(cx, cz); if (n != rinse) { rinse = n; Rinses++; if (NearCam(C)) Beep(520, .22, .005, "sine", 300); } }
             }
             else if (beats)
             {
-                double q = (e < 9.4 ? e - 6.6 : e - 13.8) / .7, u = q - Math.Floor(q), up = u < .6 ? Math.Sin(u / .6 * Math.PI / 2) : 1 - (u - .6) / .4; f.RotX = Reduced ? .35 : .3 + .1 * (1 - up); Cloth.Add(M4.Mul(M4.T(wx, ty + .035, wz), M4.RY(A + .3)));
+                double q = (e < 9.4 ? e - 6.6 : e - 13.8) / .7, u = q - Math.Floor(q), up = u < .6 ? Math.Sin(u / .6 * Math.PI / 2) : 1 - (u - .6) / .4; f.RotX = Reduced ? .35 : .3 + .1 * (1 - up); Cloth.Put(M4.T(wx, ty + .035, wz), M4.RY(A + .3));
                 double hx = f.X + sx * .1 + rx * .08, hz = f.Z + sz * .1 + rz * .08;   // the hands; the paddle swings from up there down on the cloth
-                Paddle.Add(M4.Mul(M4.Look(new[] { hx + TerraMath.Wdx(hx, hz), land.StandY(f.X, f.Z) + f.SitY + .2, hz + TerraMath.Wdz(hx, hz) }, new[] { wx, ty + .06 + up * .42, wz }), M4.RY(Math.PI)));
+                Paddle.Put(M4.Look(new[] { hx + TerraMath.Wdx(hx, hz), land.StandY(f.X, f.Z) + f.SitY + .2, hz + TerraMath.Wdz(hx, hz) }, new[] { wx, ty + .06 + up * .42, wz }), M4.RY(Math.PI));
                 int key = (int)Math.Floor((e < 9.4 ? 0 : 100) + q); if (u >= .6 && key != beat) { beat = key; Beats++; if (NearCam(C)) Beep(150, .09, .03, "sine", 95); if (!Reduced && Beats % 2 == 0) Ripple?.Invoke(tx, tz); }
             }
             else f.RotX = .25;

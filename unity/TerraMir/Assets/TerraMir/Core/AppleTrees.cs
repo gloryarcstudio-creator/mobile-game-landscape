@@ -70,7 +70,7 @@ namespace TerraMir.Core
             {
                 if (!f.Rest || !f.App || f.RestC < 0) continue;
                 var side = M4.Mul(Body(f, false), M4.T(.15, .2, .02)); double q = Math.Max(.001, f.Pk);
-                Ladder.Add(Stand(f.RestC)); Basket.Add(side); Apples.Add(M4.Mul(side, M4.S(q, q, q)));
+                Ladder.Add(Stand(f.RestC)); Basket.Add(side); Apples.Put(side, M4.S(q, q, q));
             }
         }
     }

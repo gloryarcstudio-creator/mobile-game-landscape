@@ -64,7 +64,7 @@ namespace TerraMir.Core
                 if (h.Age > 150 || land.Obj[h.C] != 0 || land.Bld[h.C] != 0) Hays.RemoveAt(k);
             }
             foreach (var h in Hays) if (!lands.Hidden(h.C)) Lay(h);
-            for (int k = 0; k < folk.People.Count; k++) { var g = Of(folk.People[k]); if (g != null && g.There && bodies[k] != null) Scythe.Add(M4.Mul(bodies[k], M4.T(.08, .22, .04), M4.RX(.6))); }
+            for (int k = 0; k < folk.People.Count; k++) { var g = Of(folk.People[k]); if (g != null && g.There && bodies[k] != null) Scythe.Put(bodies[k], M4.T(.08, .22, .04), M4.RX(.6)); }
             St = Goers.Count > 0 || Hays.Count > 0 ? "on" : "off";
         }
 
@@ -75,7 +75,7 @@ namespace TerraMir.Core
             for (int k = 0; k < rows && Row.N < 90; k++)
             {
                 double part = Math.Min(1, h.P * 3 - k), o = (k - 1) * .26, x = cx + Math.Cos(h.R) * o, z = cz - Math.Sin(h.R) * o;
-                Row.Add(M4.Mul(M4.T(x + TerraMath.Wdx(x, z), land.StandY(x, z) + .01, z + TerraMath.Wdz(x, z)), M4.RY(h.R + Math.PI / 2), M4.S(part * fade, fade, fade)), tint);
+                Row.In(tint).Put(M4.T(x + TerraMath.Wdx(x, z), land.StandY(x, z) + .01, z + TerraMath.Wdz(x, z)), M4.RY(h.R + Math.PI / 2), M4.S(part * fade, fade, fade));
             }
         }
     }

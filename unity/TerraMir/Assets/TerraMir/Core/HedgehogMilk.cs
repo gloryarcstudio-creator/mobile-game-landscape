@@ -108,7 +108,7 @@ namespace TerraMir.Core
             if (sau == 2) { p = o; yaw = face; }
             else if (sau != 0) { double k = sau == 1 ? hk : 1 - hk; p = Lerp(p, o, k); p[1] += .04 * Math.Sin(Math.PI * k); yaw = Turn(yaw, face, k); }
             var M = M4.Yxz(p[0], p[1], p[2], 0, yaw, 0, Math.Max(.001, St == "home" ? G : 1)); Saucer.Add(M);
-            if (Lvl > .2) Milk.Add(M4.Mul(M, M4.T(0, .0075 + .0062 * Lvl, 0), M4.S(.7 + .3 * Lvl, 1, .7 + .3 * Lvl)));
+            if (Lvl > .2) Milk.Put(M, M4.T(0, .0075 + .0062 * Lvl, 0), M4.S(.7 + .3 * Lvl, 1, .7 + .3 * Lvl));
             if (hog) { var q = Ground(new[] { hx, hz }); Hog.Add(M4.Yxz(q[0], q[1] + hb, q[2], hp, hyaw, 0, 1.4 * Math.Max(.01, hg))); Px = hx; Pz = hz; }
         }
     }

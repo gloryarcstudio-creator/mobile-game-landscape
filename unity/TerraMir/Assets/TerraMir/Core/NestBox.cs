@@ -63,19 +63,19 @@ namespace TerraMir.Core
             Folk.Drawn(f, out double px, out double py, out double pz);
             if (St == "go")
             {
-                if (!Arr) { Nest.Add(M4.Mul(M4.T(px, py, pz), M4.RY(f.Rot), M4.T(0, .2, .15))); return; }
+                if (!Arr) { Nest.Put(M4.T(px, py, pz), M4.RY(f.Rot), M4.T(0, .2, .15)); return; }
                 var trunk = TrunkAt(C); double sc = trunk[2]; tx = trunk[0] + TerraMath.Wdx(trunk[0], trunk[1]); tz = trunk[1] + TerraMath.Wdz(trunk[0], trunk[1]); var u = ToCam(); ry = Math.Atan2(u[0], u[1]) + (TerraMath.Hash(C, 7) - .5) * 1.1;
                 double sn = Math.Sin(ry), cs = Math.Cos(ry), off = .1 * sc + .062, side = TerraMath.Hash(C, 3) < .5 ? 1 : -1, dx = sn * .6 + cs * side * .8, dz = cs * .6 - sn * side * .8, l = Hyp(dx, dz); if (l == 0) l = 1;
                 St = "hang"; E = 0; Knock = 0; hy = .28 * sc; bx = tx + sn * off; bz = tz + cs * off; gx = tx + dx / l * .32; gz = tz + dz / l * .32; Sx = f.X; Sz = f.Z;
             }
             double e = E += dt, sk = SStep(0, 1, e / .45); f.X = Sx + (gx - Sx) * sk; f.Z = Sz + (gz - Sz) * sk; double face = Math.Atan2(bx - gx, bz - gz), by = land.CurY[C] + hy; f.Rot = face; f.Wait = 99;
             double cx = px + Math.Sin(face) * .15, cz = pz + Math.Cos(face) * .15, cy = py + .2, k = e < .45 ? 0 : SStep(0, 1, (e - .45) / .65);
-            Nest.Add(M4.Mul(M4.T(cx + (bx - cx) * k, cy + (by - cy) * k, cz + (bz - cz) * k), M4.RY(face + Wrap(ry - face) * k))); Hammer.N = 0;
+            Nest.Put(M4.T(cx + (bx - cx) * k, cy + (by - cy) * k, cz + (bz - cz) * k), M4.RY(face + Wrap(ry - face) * k)); Hammer.N = 0;
             if (e > 1.1 && e < 3.9)
             {
                 double q = (e - 1.1) / .55, v = q - Math.Floor(q), a = v < .65 ? -.9 * v / .65 : -.9 + 1.15 * ((v - .65) / .35) * ((v - .65) / .35);
                 if (Math.Floor(q) > Knock) { Knock = (int)Math.Floor(q); if (NearCam(C)) Beep(760 + Rand() * 80, .05, .02, "square", 430); }
-                Hammer.Add(M4.Mul(M4.T(px, py, pz), M4.RY(face), M4.T(.12, .27, .05), M4.RX(a)));
+                Hammer.Put(M4.T(px, py, pz), M4.RY(face), M4.T(.12, .27, .05), M4.RX(a));
             }
             if (e > 4.6)
             {
@@ -158,13 +158,13 @@ namespace TerraMir.Core
             }
             else if (q.St == "inside") { if (q.Leaves) q.T = Math.Min(q.T, .2); if ((q.T -= dt) <= 0) { q.St = "exit"; q.U = 0; } return; }
             Body2.Add(M4.Yxz(q.X, q.Y, q.Z, q.Pitch, q.Yaw, 0, SIZE * q.Sc));
-            if (wing > 0) Wings.Add(M4.Mul(M4.T(q.X, q.Y, q.Z), M4.RY(q.Yaw), M4.RX(q.Pitch), M4.S(SIZE * q.Sc * wing, SIZE * q.Sc, SIZE * q.Sc)));
+            if (wing > 0) Wings.Put(M4.T(q.X, q.Y, q.Z), M4.RY(q.Yaw), M4.RX(q.Pitch), M4.S(SIZE * q.Sc * wing, SIZE * q.Sc, SIZE * q.Sc));
         }
 
         public override void Update(double dt, double t)
         {
             Boxes.RemoveAll(b => land.Obj[b.C] != Flora.T_TREE); Nest.N = Body2.N = Wings.N = 0;
-            foreach (var b in Boxes) { b.Y = land.CurY[b.C] + b.Hy; if (!lands.Hidden(b.C)) Nest.Add(M4.Mul(M4.T(b.X, b.Y, b.Z), M4.RY(b.Ry))); }
+            foreach (var b in Boxes) { b.Y = land.CurY[b.C] + b.Hy; if (!lands.Hidden(b.C)) Nest.Put(M4.T(b.X, b.Y, b.Z), M4.RY(b.Ry)); }
             if (St == "off") { Hammer.N = 0; if (Ok() && (Cool -= dt) <= 0) Cool = Start() ? 150 + Rand() * 90 : 20; } else Work(dt);
             if (Home == null) { if (Boxes.Count > 0 && Want() && (Away -= dt) <= 0) Away = Come() ? 0 : 10; return; }
             if (!Boxes.Contains(Home) || lands.Hidden(Home.C)) foreach (var q in Birds) { q.Leaves = true; if (q.St == "inside" || q.St == "wait") q.St = "gone"; }

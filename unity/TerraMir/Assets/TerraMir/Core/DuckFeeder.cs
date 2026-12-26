@@ -114,10 +114,10 @@ namespace TerraMir.Core
                 double x = o.X + TerraMath.Wdx(o.X, o.Z), z = o.Z + TerraMath.Wdz(o.X, o.Z), y, sc = 1;
                 if (o.St == 0) { double e = Math.Min(1, o.T / .55); x = o.Hx + (x - o.Hx) * e; z = o.Hz + (z - o.Hz) * e; y = o.Hy + (LandShape.WATER + .012 - o.Hy) * e + Math.Sin(Math.PI * e) * .3; }
                 else { y = LandShape.WATER + .012 + Math.Sin(t * 2.6 + o.X * 7) * .006; if (o.St == 2) { sc = Math.Max(.01, 1 - o.T); y -= .02 * o.T; } }
-                Bits.Add(M4.Mul(M4.T(x, y, z), M4.RY(o.X * 13), M4.S(sc, sc, sc)));
+                Bits.Put(M4.T(x, y, z), M4.RY(o.X * 13), M4.S(sc, sc, sc));
             }
             Ripples.N = 0; for (int k = Rings.Count - 1; k >= 0; k--) if ((Rings[k][2] += dt) > .9) Rings.RemoveAt(k);
-            foreach (var r in Rings) { double sc = .03 + r[2] * .2; Ripples.Add(M4.Mul(M4.T(r[0] + TerraMath.Wdx(r[0], r[1]), LandShape.WATER + .006, r[1] + TerraMath.Wdz(r[0], r[1])), M4.S(sc, 1, sc))); }
+            foreach (var r in Rings) { double sc = .03 + r[2] * .2; Ripples.Put(M4.T(r[0] + TerraMath.Wdx(r[0], r[1]), LandShape.WATER + .006, r[1] + TerraMath.Wdz(r[0], r[1])), M4.S(sc, 1, sc)); }
             for (int k = 0; k < Dab.Length; k++) if (Dab[k] > 0) Dab[k] = Math.Max(0, Dab[k] - dt);
         }
     }

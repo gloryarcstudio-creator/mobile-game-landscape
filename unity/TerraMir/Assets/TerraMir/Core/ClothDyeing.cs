@@ -128,7 +128,7 @@ namespace TerraMir.Core
                 double a = Hung[q] += dt, tilt = (.05 + .16 * Wind) * Math.Sin(t * 1.7 + q * 1.9) * m + .05 * Wind; Cloth.Add(At3(VX[q], BAR, FZ, tilt, G, .36 * G, G), Lerp(WET[q], DRY[q], SStep(0, 30, a)));
                 if (a < 26 && (Next1[q] -= dt) <= 0) { Next1[q] = .16 + a * .045 + Rand() * .1; Drip(VX[q] + (Rand() - .5) * .16, BAR - .36 * Math.Cos(tilt), FZ + .36 * Math.Sin(tilt), WET[q], .005, q, 0, 0); }
             }
-            if (hk >= 0) { var p = L(hx, LQ + .004, hz); Hump.Add(M4.Mul(M4.T(p[0], p[1], p[2]), M4.RY(Ry + v * 2), M4.S(.05, .018, .04)), Lerp(LINEN, WET[k], hk)); }
+            if (hk >= 0) { var p = L(hx, LQ + .004, hz); Hump.In(Lerp(LINEN, WET[k], hk)).Put(M4.T(p[0], p[1], p[2]), M4.RY(Ry + v * 2), M4.S(.05, .018, .04)); }
             // the pole from the right hand to the tip, or held upright
             if (who) { var h = At(hf, -.06, .25, .1); Pole.Add(M4.Stick(h, tip != null ? L(tip[0], tip[1], tip[2]) : new[] { h[0], h[1] + .3, h[2] }, .06)); }
             for (int q = drops.Count - 1; q >= 0; q--)

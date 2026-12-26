@@ -139,7 +139,7 @@ namespace TerraMir.Core
         }
 
         void Blob(double x, double y, double z, int col, double sc) { if (Ball.N < MAX) Ball.Add(M4.Xyz(x, y, z, 0, 0, 0, sc), Evening.Lin(col)); }
-        void Thread(double[] a, double[] b) { double l = Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2])); if (Line.N < MAX && l >= .01) Line.Add(M4.Mul(M4.Look(a, b), M4.S(1, 1, l))); }
+        void Thread(double[] a, double[] b) { double l = Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2])); if (Line.N < MAX && l >= .01) Line.Put(M4.Look(a, b), M4.S(1, 1, l)); }
 
         // a child's balloon: on its way to the hand, over the hand, or slipping away
         void Carry(Kids.Kid h, double dt, double t)

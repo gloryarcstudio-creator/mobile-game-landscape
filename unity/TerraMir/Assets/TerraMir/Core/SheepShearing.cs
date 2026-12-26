@@ -78,7 +78,7 @@ namespace TerraMir.Core
             {
                 if (F == null) Pile -= dt / 90;
                 if (Pile <= 0 || land.Heights[CellAt(Px, Pz)] < 2) Pile = 0;
-                else { double k = Math.Min(1, Pile) * (F != null ? 1 : Math.Min(1, Pile * 5)), w = .4 + .6 * k; Heap.Add(M4.Mul(M4.T(Px, Py, Pz), M4.RY(K * 1.3), M4.S(w, .3 + .7 * k, w))); }
+                else { double k = Math.Min(1, Pile) * (F != null ? 1 : Math.Min(1, Pile * 5)), w = .4 + .6 * k; Heap.Put(M4.T(Px, Py, Pz), M4.RY(K * 1.3), M4.S(w, .3 + .7 * k, w)); }
             }
             // the tufts fall onto it
             Wool.N = 0; if (!Array.Exists(Tufts, p => p.A < p.L)) return;
@@ -108,7 +108,7 @@ namespace TerraMir.Core
                     if (!Reduced) { double a = Rand() * 6.283, y = ground + .18 + Rand() * .08, tx = Px + (Rand() - .5) * .1, tz = Pz + (Rand() - .5) * .1; Fly(h.X + Math.Sin(a) * .08, y, h.Z + Math.Cos(a) * .12, tx, tz, Py); }
                     if (NearCam(CellAt(h.X, h.Z))) Beep(2600, .035, .004, "square", 2200);
                 }
-                Shears.Add(M4.Mul(M4.Yxz(gx, gy, gz, f.RotX, f.Rot, f.RotZ), M4.T(.06, .2, .16), M4.RY(Reduced ? 0 : Math.Sin(e * 14) * .25)));
+                Shears.Put(M4.Yxz(gx, gy, gz, f.RotX, f.Rot, f.RotZ), M4.T(.06, .2, .16), M4.RY(Reduced ? 0 : Math.Sin(e * 14) * .25));
             }
             else if (e < 9.6)
             {

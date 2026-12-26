@@ -152,11 +152,11 @@ namespace TerraMir.Core
             if (r != null) { f.X = r[0]; f.Z = r[1]; f.Rot += Wrap(rr - f.Rot) * Math.Min(1, dt * 10); f.RotX += (tilt - f.RotX) * Math.Min(1, dt * 10); f.RotZ = shake; f.SitY = ry; }
             X = Gx + Dx * gp; Z = Gz + Dz * gp; Rot = rot; Neck = a; Hide();
             var body = M4.Yxz(X + TerraMath.Wdx(X, Z), land.StandY(X, Z) + hop, Z + TerraMath.Wdz(X, Z), pit, rot, roll, 1.1); Trunk.Add(body);
-            var neck = M4.Mul(body, M4.T(0, .15, .075), M4.RX(a)); Necks.Add(neck); Head.Add(M4.Mul(neck, M4.T(0, .13, 0), M4.RX(hb)));
+            var neck = M4.Mul(body, M4.T(0, .15, .075), M4.RX(a)); Necks.Add(neck); Head.Put(neck, M4.T(0, .13, 0), M4.RX(hb));
             foreach (int sd in new[] { 1, -1 })
             {
                 var w = M4.Mul(body, M4.T(sd * .02, .155, 0)); if (sd < 0) w = M4.Mul(w, M4.RY(Math.PI));
-                Wings.Add(M4.Mul(w, M4.RZ(-.5 + wg * 1.35 + fl), M4.S(1 + .6 * wg, 1, 1)));
+                Wings.Put(w, M4.RZ(-.5 + wg * 1.35 + fl), M4.S(1 + .6 * wg, 1, 1));
             }
         }
     }

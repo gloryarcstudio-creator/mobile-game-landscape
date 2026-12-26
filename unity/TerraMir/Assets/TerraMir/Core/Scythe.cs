@@ -103,7 +103,7 @@ namespace TerraMir.Core
             else if (mode == "mow") A = M4.Mul(A, M4.RY(phi), M4.T(.06, .015 + lift, .32), M4.RX(-1.15));
             else A = M4.Mul(A, M4.T(Bs * .08, .5, -.3), M4.RX(1.9), M4.RY(Bs > 0 ? Math.PI : 0));
             double gs = Math.Max(.001, g); Blade.Add(g < .999 ? M4.Mul(A, M4.S(gs, gs, gs)) : A);
-            if (stone != null && g > .5) Stone.Add(M4.Mul(A, M4.T(stone[0], stone[1], stone[2]), M4.RY(.35)));
+            if (stone != null && g > .5) Stone.Put(A, M4.T(stone[0], stone[1], stone[2]), M4.RY(.35));
         }
     }
 }

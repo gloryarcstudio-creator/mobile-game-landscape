@@ -445,9 +445,9 @@ namespace TerraMir
             {
                 int lifted = View.Decor != null ? View.Decor.Lifted : -1;
                 int lit = View.LampLighter != null ? View.LampLighter.Version : 0;   // step U604
-                if (View.Land.ObjVersion != lampSeen || View.GroundVersion != lampGround || lifted != lampLift || lit != lampLit)
+                if (View.Land.SetVersion != lampSeen || View.GroundVersion != lampGround || lifted != lampLift || lit != lampLit)
                 {
-                    lampSeen = View.Land.ObjVersion; lampGround = View.GroundVersion; lampLift = lifted; lampLit = lit;
+                    lampSeen = View.Land.SetVersion; lampGround = View.GroundVersion; lampLift = lifted; lampLit = lit;
                     lampM.Clear(); lampP.Clear();
                     foreach (var l in Evening.Lamps(View.Land, lifted))
                     {

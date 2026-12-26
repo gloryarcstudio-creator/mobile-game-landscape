@@ -135,7 +135,7 @@ namespace TerraMir.Core
             }
             for (int k = 0; k < 2; k++) if (hung >= k * .45 + .45) { var P = Pole(k); Hold(P[0], P[1] - .01, P[2], Ry, 1.6 * left, Math.Sin(t * 1.3 + k * 2) * .05 * Wind * m); }
             double up = St == "rack" ? SStep(.15, .85, e) : St == "hang" ? 1 : St == "left" ? left : 0;
-            if (up > .01) Rack.Add(M4.Mul(M4.Xyz(Rx + TerraMath.Wdx(Rx, Rz), land.CurY[R], Rz + TerraMath.Wdz(Rx, Rz), 0, Ry, 0), M4.S(1, up, 1)));
+            if (up > .01) Rack.Put(M4.Xyz(Rx + TerraMath.Wdx(Rx, Rz), land.CurY[R], Rz + TerraMath.Wdz(Rx, Rz), 0, Ry, 0), M4.S(1, up, 1));
             if (twig != null) Twig.Add(M4.Xyz(twig[0] + TerraMath.Wdx(twig[0], twig[2]), twig[1], twig[2] + TerraMath.Wdz(twig[0], twig[2]), -1.2 * twig[3], f.Rot, 0, 1.3));
         }
     }

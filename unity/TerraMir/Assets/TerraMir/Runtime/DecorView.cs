@@ -161,8 +161,8 @@ namespace TerraMir
         void LateUpdate()
         {
             pictures?.Update();
-            if (View.Land.ObjVersion != objSeen || View.GroundVersion != groundSeen)
-            { objSeen = View.Land.ObjVersion; groundSeen = View.GroundVersion; Place(); }
+            if (View.Land.SetVersion != objSeen || View.GroundVersion != groundSeen)
+            { objSeen = View.Land.SetVersion; groundSeen = View.GroundVersion; Place(); }
             foreach (var k in kinds.Values) Draw(k); foreach (var k in dyed.Values) Draw(k);
             Rockers();
             Ghost();

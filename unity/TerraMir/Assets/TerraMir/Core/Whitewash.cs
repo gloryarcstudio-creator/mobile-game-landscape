@@ -68,7 +68,7 @@ namespace TerraMir.Core
             {
                 var b = Bands[k]; if (!Wood(land.Obj[b.C])) { Bands.RemoveAt(k--); continue; }
                 if (lands.Hidden(b.C) || b.K <= .01) continue;
-                var t = Trunk(b.C); var w = Wl(t[0], t[1]); double wide = t[2] * (land.Obj[b.C] == Flora.T_TREE ? 1 : .8); White.Add(M4.Mul(M4.T(w[0], land.CurY[b.C], w[1]), M4.S(wide, t[2] * b.K, wide)));
+                var t = Trunk(b.C); var w = Wl(t[0], t[1]); double wide = t[2] * (land.Obj[b.C] == Flora.T_TREE ? 1 : .8); White.Put(M4.T(w[0], land.CurY[b.C], w[1]), M4.S(wide, t[2] * b.K, wide));
             }
         }
 
@@ -99,7 +99,7 @@ namespace TerraMir.Core
             if (busy)
             {
                 var from = new[] { fx + sn * .1, fy + .2, fz + cs * .1 }; var to = new[] { at[0] - sn * (.1 * sc), land.StandY(at[0], at[1]) + hand * sc, at[1] - cs * (.1 * sc) };
-                Brush.Add(M4.Mul(M4.Look(from, to), M4.RY(Math.PI)));
+                Brush.Put(M4.Look(from, to), M4.RY(Math.PI));
             }
             double bx = gx + cs * .16, bz = gz - sn * .16; Bucket.Add(M4.Yxz(bx, land.StandY(bx, bz), bz, 0, face, 0));
             if (!Said && e > 2 && near) { Said = true; Tell("lime1", "Житель белит стволы деревьев"); }   // «Жители впервые побелили стволы деревьев»

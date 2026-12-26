@@ -66,13 +66,13 @@ namespace TerraMir.Core
             Hide(); Grown = (St == "left" ? Math.Max(0, G) : 1) * grow;
             if (Grown > .01)
             {
-                Churn.Add(Set(0, 0, 0, 0, 0, 0, 1)); Stump.Add(Set(.16, 0, .12, 0, 0, 0, 1));
-                if (lid < 0) { Lid.Add(Set(0, .245, 0, 0, 0, 0, 1)); Dash.Add(Set(0, .245 + dy, 0, 0, 0, 0, 1)); }
+                Set(Churn, 0, 0, 0, 0, 0, 0, 1); Set(Stump, .16, 0, .12, 0, 0, 0, 1);
+                if (lid < 0) { Set(Lid, 0, .245, 0, 0, 0, 0, 1); Set(Dash, 0, .245 + dy, 0, 0, 0, 0, 1); }
                 else
                 {
                     double k = SStep(.45, 1, lid), ly = .245 + .16 * SStep(0, .45, lid), th = .5 * k; var M = Set(.03 * k, ly + (.1 * Math.Cos(th) - ly) * k, (-.2 + .1 * Math.Sin(th)) * k, th, 0, 0, 1); Lid.Add(M); Dash.Add(M);
                 }
-                if (lump > .3) { double a = SStep(.3, .6, lump), b = SStep(.6, .9, lump); Butter.Add(Set(.16 * b, (.2 + .13 * a) * (1 - b) + .19 * b + Math.Sin(Math.PI * b) * .06, .12 * b, 0, 0, 0, .85 + .15 * SStep(.3, .9, lump))); }
+                if (lump > .3) { double a = SStep(.3, .6, lump), b = SStep(.6, .9, lump); Set(Butter, .16 * b, (.2 + .13 * a) * (1 - b) + .19 * b + Math.Sin(Math.PI * b) * .06, .12 * b, 0, 0, 0, .85 + .15 * SStep(.3, .9, lump)); }
             }
             for (int q = bits.Count - 1; q >= 0; q--)
             {

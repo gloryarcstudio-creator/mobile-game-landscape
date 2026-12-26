@@ -71,15 +71,15 @@ namespace TerraMir.Core
             // the shavings fly, land before the stool and stay
             foreach (var b in bits) { if (b.Down) continue; b.Vy -= 2.4 * dt; b.X += b.Vx * dt; b.Z += b.Vz * dt; b.Y += b.Vy * dt; b.R += b.S * dt; if (b.Y <= .006) { b.Y = .006; b.Down = true; } }
             Hide(); Grown = (St == "left" ? Math.Max(0, G) : 1) * grow; if (!(Grown > .01)) return;
-            Stool.Add(Set(-.17, 0, 0, 0, 0, 0, 1));
+            Set(Stool, -.17, 0, 0, 0, 0, 0, 1);
             if (spoon == null)
             {
                 double block = 1 - SStep(.25, .9, done), sp = SStep(.35, .95, done);
-                if (block > .02) Block.Add(Set(-.035, .29, 0, 0, 0, -.35, 1.4 * block)); if (sp > .02) Spoon.Add(Set(-.035, .29, 0, 0, Math.PI / 2, -.35, 1.4 * sp));
+                if (block > .02) Set(Block, -.035, .29, 0, 0, 0, -.35, 1.4 * block); if (sp > .02) Set(Spoon, -.035, .29, 0, 0, Math.PI / 2, -.35, 1.4 * sp);
             }
-            else { double flat = spoon[3]; Spoon.Add(Set(spoon[0], spoon[1] + .012 * flat, spoon[2], -Math.PI / 2 * flat, Math.PI / 2 * (1 - flat), 0, 1.4)); }
-            if (knife != null && St == "carve") Knife.Add(Set(knife[0], knife[1], knife[2], 0, 0, knife[3], 1.3));
-            foreach (var b in bits) Chip.Add(Set(b.X, b.Y, b.Z, b.Down ? Math.PI / 2 : b.R, b.R, 0, 1));
+            else { double flat = spoon[3]; Set(Spoon, spoon[0], spoon[1] + .012 * flat, spoon[2], -Math.PI / 2 * flat, Math.PI / 2 * (1 - flat), 0, 1.4); }
+            if (knife != null && St == "carve") Set(Knife, knife[0], knife[1], knife[2], 0, 0, knife[3], 1.3);
+            foreach (var b in bits) Set(Chip, b.X, b.Y, b.Z, b.Down ? Math.PI / 2 : b.R, b.R, 0, 1);
         }
     }
 }

@@ -94,7 +94,7 @@ namespace TerraMir.Core
             Hide(); if (!On) return;
             double ry = Math.Atan2(Nx, Nz); double sx = -Nz, sz = Nx; bool near = NearCam(CellAt(X, Z)), feeding = false;
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce("lsnest1")) Say("Под крышей дома ласточки свили гнездо");
-            Nest.Add(M4.Mul(M4.T(X, Y, Z), M4.RY(ry)));
+            Nest.Put(M4.T(X, Y, Z), M4.RY(ry));
             foreach (var c in Birds)
             {
                 double x = 0, y = 0, z = 0, wings = 1, roll = 0, pitch = 0; bool there = false;
@@ -113,13 +113,13 @@ namespace TerraMir.Core
                     c.U += dt; feeding = there = true; x = X + Nx * .08; z = Z + Nz * .08; y = Y + .06; c.Ry = ry + Math.PI; pitch = -.5; wings = .5 + .5 * Math.Abs(Math.Sin(t * 30));
                     if (c.U >= .9) { c.Feeds = false; c.U = 0; c.T = 4.5 + Rand() * 2; c.R = 1.2 + Rand() * .9; c.S = .9 + Rand() * .8; c.H = .3 + Rand() * .5; c.Side = Rand() < .5 ? -1 : 1; }
                 }
-                if (there) Swallow.Add(M4.Mul(M4.T(x, y, z), M4.RY(c.Ry), M4.RX(pitch), M4.RZ(roll), M4.S(1.5 * wings, 1.5, 1.5)));
+                if (there) Swallow.Put(M4.T(x, y, z), M4.RY(c.Ry), M4.RX(pitch), M4.RZ(roll), M4.S(1.5 * wings, 1.5, 1.5));
             }
             Beg += ((feeding ? 1 : 0) - Beg) * Math.Min(1, dt * (feeding ? 10 : 3));
             for (int i = 0; i < 3; i++)
             {
                 double lx = (i - 1) * .034, up = .004 + Beg * (.03 + .01 * Math.Sin(t * 14 + i * 2));
-                Chick.Add(M4.Mul(M4.T(X + Nx * .012 + sx * lx, Y + up, Z + Nz * .012 + sz * lx), M4.RY(ry + (i - 1) * .25), M4.RX(-Beg * .7), M4.S(1, 1 + Beg * 1.4, 1)));
+                Chick.Put(M4.T(X + Nx * .012 + sx * lx, Y + up, Z + Nz * .012 + sz * lx), M4.RY(ry + (i - 1) * .25), M4.RX(-Beg * .7), M4.S(1, 1 + Beg * 1.4, 1));
             }
         }
         bool Far() { var m = Evening.Origin(land, B.I, B.J); return Hyp(m[0] - CamX(), m[2] - CamZ()) > 14; }

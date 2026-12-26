@@ -55,7 +55,8 @@ namespace TerraMir.Core
         protected override void Taken(Site s) { Mx = s.Mx; Ox = s.Ox; Knots = 0; }
 
         double[] Np(double lx, double lz) => Pt(lx * Mx + Ox, lz);   // ntsPt
-        double[] Hang(double lx, double ly, double lz, double rz, double sc) => Set(lx * Mx + Ox, ly, lz, 0, 0, rz, sc);
+        readonly HashSet<int> miss = new HashSet<int>();
+        void Hang(Part p, double lx, double ly, double lz, double rz, double sc) => Set(p, lx * Mx + Ox, ly, lz, 0, 0, rz, sc);
 
         public override void Update(double dt, double t)
         {
@@ -79,11 +80,11 @@ namespace TerraMir.Core
             Bend(f, face, 0, tilt, dt);
 
             Hide(); Grown = (St == "left" ? Math.Max(0, G) : 1) * grow; if (!(Grown > .01)) return;
-            Rack.Add(Hang(0, 0, BACK, 0, 1)); Basket.Add(Hang(-.36, 0, .02, 0, 1));
-            var miss = new HashSet<int>(); for (int k = St == "mend" ? Knots : St == "set" ? 0 : HOLE.Count; k < HOLE.Count; k++) miss.Add(HOLE[k].Key);
-            for (int r = 0; r <= 5; r++) for (int i = 0; i < 10; i++) if (!miss.Contains(1000 + r * 100 + i)) Across.Add(Hang(X0 + (i + .5) * S, Y0 + r * S + Math.Sin(i * 1.7 + r * 2.3) * .004, BACK, 0, 1));
-            for (int i = 0; i <= 10; i++) for (int r = 0; r < 5; r++) if (!miss.Contains(r * 100 + i)) Along.Add(Hang(X0 + i * S + Math.Sin(r * 1.7 + i * 2.3) * .004, Y0 + (r + .5) * S, BACK, 0, 1));
-            if (needle != null) Needle.Add(Hang(needle[0], needle[1], needle[2], needle[3] * Mx, 1.3));
+            Hang(Rack, 0, 0, BACK, 0, 1); Hang(Basket, -.36, 0, .02, 0, 1);
+            miss.Clear(); for (int k = St == "mend" ? Knots : St == "set" ? 0 : HOLE.Count; k < HOLE.Count; k++) miss.Add(HOLE[k].Key);
+            for (int r = 0; r <= 5; r++) for (int i = 0; i < 10; i++) if (!miss.Contains(1000 + r * 100 + i)) Hang(Across, X0 + (i + .5) * S, Y0 + r * S + Math.Sin(i * 1.7 + r * 2.3) * .004, BACK, 0, 1);
+            for (int i = 0; i <= 10; i++) for (int r = 0; r < 5; r++) if (!miss.Contains(r * 100 + i)) Hang(Along, X0 + i * S + Math.Sin(r * 1.7 + i * 2.3) * .004, Y0 + (r + .5) * S, BACK, 0, 1);
+            if (needle != null) Hang(Needle, needle[0], needle[1], needle[2], needle[3] * Mx, 1.3);
         }
     }
 }
