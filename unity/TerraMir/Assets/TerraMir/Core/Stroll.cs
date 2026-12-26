@@ -15,6 +15,9 @@ namespace TerraMir.Core
         // how far the camera may go from a point in a direction (a unit vector), at most so far
         public Func<double, double, double, double, double, double, double, double> Open = (x, y, z, ux, uy, uz, far) => far;
 
+        // step U894: how much the others who stand about hide of a place (the last three) from an eye (the first three), 0 to 1 (Core/Bystanders.Hide)
+        public Func<double, double, double, double, double, double, double> Hidden = (ex, ey, ez, x, y, z) => 0;
+
         // step U877: with whom: the height of the head over the feet, from how far and how high; quick: how closely the camera keeps up. Without anything: a resident
         public void Fit(double head = HEAD, double dist = DIST, double pitch = PITCH, double lowest = LOWEST, double quick = 7)
         {
@@ -64,7 +67,7 @@ namespace TerraMir.Core
             double c = Math.Cos(pitch), d = Math.Max(low, Math.Min(wantDist, Way(yaw, pitch))), ex = d * c * Math.Sin(yaw), ey = d * Math.Sin(pitch), ez = d * c * Math.Cos(yaw), up = ey + waist, l = Math.Sqrt(ex * ex + up * up + ez * ez), far = Math.Max(.1, l - ROOM);
             // an animal may lie close behind a stone, or inside what is taken for its bounds: the eye should have as little of that before it as can be
             double hid = 0; if (head <= 0) { double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez); hid = Math.Max(0, Math.Min(1.2, dist - Open(X + ex, Y + ey, Z + ez, -ex / dist, -ey / dist, -ez / dist, dist) - .15)); }
-            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .4 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0);
+            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .4 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z);
         }
 
         // where to go: as near to the wanted side and as low as there is room for; where it stands already is a little better than anywhere else, so that it does not waver

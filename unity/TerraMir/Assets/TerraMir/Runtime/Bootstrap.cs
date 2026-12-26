@@ -73,7 +73,7 @@ namespace TerraMir
             var houses = view.gameObject.AddComponent<BuildingView>();
             houses.View = view;
             var people = view.gameObject.AddComponent<FolkView>();
-            people.View = view;
+            people.View = view; view.gameObject.AddComponent<FolkMoves>().View = view;   // step U894
             var sites = view.gameObject.AddComponent<SiteView>();
             sites.View = view;
 

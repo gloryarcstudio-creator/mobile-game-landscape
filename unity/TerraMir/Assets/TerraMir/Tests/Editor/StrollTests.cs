@@ -127,5 +127,15 @@ namespace TerraMir.Tests
             double Open(double up) { double l = Math.Sqrt(1 + up * up); return v.Open(X, y, Z, -1 / l, up / l, 0, 2, .2, c => 0); }
             Assert.AreEqual(2, Open(.3), "a hen's back is lower than the camera may go, and the way begins there"); Assert.Less(Open(-.1), 1, "but not into the ground");
         }
+
+        // step U894: somebody stands right between them and the camera
+        [Test]
+        public void ItLooksPastWhoeverStandsInTheWay()
+        {
+            var all = new Bystanders(); all.Tell(null, 0, 1, -1, 0, 1, 0, .2, true); all.Tell(null, 0, 1, 0, 0, 1, 0, .2, true); all.Next(); const double WAIST = 1.2;
+            Assert.Greater(all.Hide(0, 1.7, -3, 0, WAIST, 0), .9, "right behind them"); Assert.AreEqual(0, all.Hide(1.6, 1.7, -2.6, 0, WAIST, 0), "from the side"); Assert.AreEqual(0, all.Hide(0, 4, -3, 0, WAIST, 0), "over the head"); Assert.AreEqual(0, all.Hide(0, 1.7, 3, 0, WAIST, 0), "from the front");
+            Assert.AreEqual(0, all.Hide(0, 1.7, -.6, 0, WAIST, 0), "whoever stands behind the camera hides nothing");
+            Begin(); s.Hidden = all.Hide; Go(6, 0); Assert.AreEqual(0, s.Hidden(eye[0], eye[1], eye[2], s.X, s.Y - .14, s.Z), 1e-9); Assert.Greater(s.Dist, 2.9);
+        }
     }
 }

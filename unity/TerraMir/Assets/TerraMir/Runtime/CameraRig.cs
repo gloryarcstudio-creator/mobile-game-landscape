@@ -55,11 +55,14 @@ namespace TerraMir
         public void WalkWith(System.Action<double[]> at, System.Func<double, double, double, double, double, double, double, double> open, Company with = null)
         {
             walkAt = at; at(feet); double from = with == null ? double.NaN : with.From(Walk == null ? yaw : Walk.Yaw), far = Walk == null ? 0 : System.Math.Sqrt((feet[0] - Walk.X) * (feet[0] - Walk.X) + (feet[2] - Walk.Z) * (feet[2] - Walk.Z)); bool first = Walk == null, over = !first && far < LEAPS;
-            Moves++; Stay(); Follow = null; strolls = false; two = grab = false; if (first) Walk = new Stroll { Open = open }; if (with != null) Walk.Fit(0, with.Dist, with.Pitch, with.Lowest, 12); else if (first || walkWith != null) Walk.Fit(); walkWith = with;
+            Moves++; Stay(); Follow = null; strolls = false; two = grab = false; if (first) { Walk = new Stroll { Open = open }; if (Draws.Around != null) Walk.Hidden = Draws.Around.Hide; } if (with != null) Walk.Fit(0, with.Dist, with.Pitch, with.Lowest, 12); else if (first || walkWith != null) Walk.Fit(); walkWith = with;
             if (over) { blend = 1; Walk.Over(feet[0], feet[2], feet[3], from); return; }
             Blend(); if (!first) { onward = true; arch = Mathf.Min(16, (float)far * .3f); blendFor = Mathf.Min(2.6f, BLEND + (float)far * .03f); } Walk.Begin(feet[0], feet[1], feet[2], feet[3], from);
         }
         Company walkWith;
+        // how far the companion is, 0: no walk; step U894: then leaves keep out of the lens as well (Shaders/Foliage)
+        static readonly int LeafLens = Shader.PropertyToID("_LeafLens");
+        static void Beside(float far) { if (far <= 0 && Draws.Beside <= 0) return; Draws.Beside = far; Shader.SetGlobalFloat(LeafLens, Mathf.Min(.8f, far * .45f)); }
         public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; pitch = .72f; dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
         void Strolls()
         {
@@ -120,13 +123,13 @@ namespace TerraMir
             if (Walk != null)
             {
                 dist = Mathf.Min(dist, 14); Walk.Pose(eye, look); transform.position = LandView.ToWorld(eye[0], eye[1], eye[2]); transform.LookAt(LandView.ToWorld(look[0], look[1], look[2]));
-                cam.fieldOfView = WALK_ANGLE; cam.nearClipPlane = .2f; Draws.Beside = (float)Walk.Dist; cam.farClipPlane = WALK_FAR; IslandQuality.Reach(14, .5f, 32 * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height)); Mix(); return;
+                cam.fieldOfView = WALK_ANGLE; cam.nearClipPlane = .2f; Beside((float)Walk.Dist); cam.farClipPlane = WALK_FAR; IslandQuality.Reach(14, .5f, 32 * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height)); Mix(); return;
             }
             float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
             transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), 1.2 + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
             transform.LookAt(LandView.ToWorld(tx, 1.2, tz));
             cam.fieldOfView = Screen.width < Screen.height ? 44 : 32; IslandQuality.Reach(dist, pitch, cam.fieldOfView * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height));
-            if (blend < 1) Mix(); else if (cam.nearClipPlane < .5f) { cam.nearClipPlane = .5f; cam.farClipPlane = 300; } Draws.Beside = 0;
+            if (blend < 1) Mix(); else if (cam.nearClipPlane < .5f) { cam.nearClipPlane = .5f; cam.farClipPlane = 300; } Beside(0);
         }
         void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e) + Vector3.up * (arch * 4 * e * (1 - e)); transform.rotation = Quaternion.Slerp(blendTurn, transform.rotation, e); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
 

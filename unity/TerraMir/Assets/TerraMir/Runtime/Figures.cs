@@ -14,16 +14,17 @@ namespace TerraMir
         {
             readonly Mesh mesh; readonly Material mat; readonly Matrix4x4[] at; readonly Vector4[] col; readonly ShadowCastingMode cast; int n;
             public Many(MeshData d, Material mat, int max, ShadowCastingMode cast) { mesh = FloraView.ToMesh(d, false); this.mat = mat; at = new Matrix4x4[max]; col = new Vector4[max]; this.cast = cast; }
-            public void Add(in Matrix4x4 m, in Vector4 c) { if (n < at.Length) { at[n] = m; col[n++] = c; } }
+            public void Add(in Matrix4x4 m, in Vector4 c) { if (n < at.Length) { at[n] = m; col[n] = c; col[n++].w = share; } }
             public void Draw() { if (n == 0) return; Draws.Coloured(mesh, mat, at, col, n, ColorId, cast, true); n = 0; }
         }
         static readonly int ColorId = Shader.PropertyToID("_Color");
         readonly Many leg, arm, hand, head, asleep; readonly Many[] hair = new Many[FigureShape.HAIRS], body = new Many[FigureShape.BODIES]; static readonly Vector4 BLOUSE = new Vector4(.86f, .80f, .66f, 1);
         readonly List<Figure> all = new List<Figure>(); readonly List<Vector4[]> looks = new List<Vector4[]>(); readonly List<Figure.Look> kinds = new List<Figure.Look>(); readonly bool children;
 
+        readonly Material mat; readonly Shader whole, sifted;
         public Figures(int max, bool children)
         {
-            this.children = children; var mat = new Material(Shader.Find("TerraMir/Person")) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
+            this.children = children; whole = Shader.Find("TerraMir/Person"); sifted = Shader.Find("TerraMir/PersonPassing"); mat = new Material(whole) { enableInstancing = true }; const ShadowCastingMode ON = ShadowCastingMode.On, OFF = ShadowCastingMode.Off;
             for (int k = 0; k < body.Length; k++) body[k] = new Many(FigureShape.Body(k), mat, max, ON); leg = new Many(FigureShape.Leg(), mat, max * 2, ON); arm = new Many(FigureShape.Arm(), mat, max * 2, ON);
             hand = new Many(FigureShape.Hand(), mat, max * 2, OFF); head = new Many(FigureShape.Head(), mat, max, ON); asleep = new Many(FigureShape.Head(true), mat, max, ON); for (int k = 0; k < hair.Length; k++) hair[k] = new Many(FigureShape.Hair(k), mat, max, OFF);
         }
@@ -63,12 +64,20 @@ namespace TerraMir
             end = m * Matrix4x4.Translate(new Vector3(0, -LONG * (size - 1), 0)); m.m01 *= size; m.m11 *= size; m.m21 *= size; return m;
         }
 
+        // step U894: on a walk whoever comes before the camera, nearer than a little over half the way to the companion, goes out of the picture within a moment and comes back when there is room again (Shaders/PersonPassing)
+        static float share = 1; readonly List<float> there = new List<float>();
+        float There(int k, in Matrix4x4 body)
+        {
+            while (there.Count <= k) there.Add(1); if (Draws.Beside <= 0) return there[k] = 1; float part = Draws.Part(new Vector3(body.m03, body.m13 + .25f, body.m23));
+            return there[k] = Mathf.MoveTowards(there[k], part < (there[k] > .5f ? .56f : .64f) ? 0 : 1, Time.deltaTime * 4);
+        }
+
         public Matrix4x4 Palm { get; private set; }      // step U843: the right hand of the last one added
         // body, top: where the page draws the body and the head
         // hatted: the scene puts a hat of its own on the head
         public void Add(int k, Matrix4x4 body, Matrix4x4 top, int colour, bool hatted = false)
         {
-            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(Wardrobe.Cloth(k, children, colour)); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
+            var f = this[k]; if (worn != Wardrobe.Version) Renew(); var o = kinds[k]; var c = looks[k]; var cloth = Lin(Wardrobe.Cloth(k, children, colour)); share = There(k, body); if (hatted) o.Hair = FigureShape.Bare(o.Hair);
             if (f.Drop > .0005) { var down = Matrix4x4.Translate(new Vector3(0, -(float)f.Drop, 0)); body *= down; top *= down; }
             this.body[o.Garb].Add(body, cloth); (f.Shut ? asleep : head).Add(top, c[0]); var sleeve = o.Garb == FigureShape.SARAFAN ? BLOUSE : cloth; hair[o.Hair].Add(top, c[1]);
             for (int q = -1; q <= 1; q += 2)
@@ -101,6 +110,10 @@ namespace TerraMir
             var mesh = new Mesh { name = "Bust " + k }; mesh.SetVertices(v); mesh.SetNormals(nr); mesh.SetColors(col); mesh.SetTriangles(tri, 0); if (legs) mesh.RecalculateBounds(); else mesh.bounds = o.Hair == FigureShape.HAT || o.Hair == FigureShape.SUNHAT ? new Bounds(new Vector3(0, .350f, 0), new Vector3(.25f, .26f, .02f)) : new Bounds(new Vector3(0, .345f, 0), new Vector3(.24f, .25f, .02f)); return mesh;
         }
 
-        public void Draw() { foreach (var b in body) b.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); asleep.Draw(); foreach (var h in hair) h.Draw(); }
+        public void Draw()
+        {
+            var want = Draws.Beside > 0 && sifted != null ? sifted : whole; if (mat.shader != want) mat.shader = want;      // step U894: on a walk nobody stands before the camera
+            foreach (var b in body) b.Draw(); leg.Draw(); arm.Draw(); hand.Draw(); head.Draw(); asleep.Draw(); foreach (var h in hair) h.Draw();
+        }
     }
 }

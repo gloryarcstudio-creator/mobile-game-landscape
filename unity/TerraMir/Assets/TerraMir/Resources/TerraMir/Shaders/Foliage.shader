@@ -25,6 +25,7 @@ Shader "TerraMir/Foliage"
 
         sampler2D _TwigTex, _LeafTex;
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
+        float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
 
         sampler2D _Bough, _Canopy;
         struct Input
@@ -34,6 +35,7 @@ Shader "TerraMir/Foliage"
             float3 leafPos;
             float3 leafNorm;
             float canopyTone;
+            float deep;        // how far from the camera, along its view
             float face : VFACE;
         };
 
@@ -51,10 +53,16 @@ Shader "TerraMir/Foliage"
             float flutter = sin(_Breeze * 2.15 + branchPhase) * .008 * tipWind;
             v.vertex.x += sin(_Breeze + phaseWind) * .028 * tipWind + flutter;
             v.vertex.z -= sin(_Breeze * .73 + phaseWind * .8) * .014 * tipWind;
+            #ifdef UNITY_PASS_SHADOWCASTER
+            o.deep = 9;
+            #else
+            o.deep = -UnityObjectToViewPos(v.vertex).z;
+            #endif
         }
 
         void surf(Input IN, inout SurfaceOutput o)
         {
+            clip(IN.deep - _LeafLens);
             float3 c = IN.color.rgb;
             if (IN.sprig.z > 2.5)
             {

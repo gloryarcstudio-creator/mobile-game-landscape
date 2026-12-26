@@ -34,6 +34,20 @@ namespace TerraMir.Core
             double d = Between(ux, uz, sin, cos, half, b.Sin, b.Cos, b.Half, room, out nx, out nz); if (d >= room) return 0; share = b.Whose == null ? 1 : b.Thick / (thick + b.Thick); return room - d;
         }
 
+        // step U894: how much of a place at x, y, z (the body of the one a walk goes with) somebody hides from an eye, 0 to 1. Whoever is at the place itself is the one who is looked at
+        public const double TALL = .52, HERE = .35;
+        public double Hide(double ex, double ey, double ez, double x, double y, double z)
+        {
+            double dx = x - ex, dz = z - ez, l = Math.Sqrt(dx * dx + dz * dz), sum = 0; if (l < HERE) return 0; dx /= l; dz /= l;
+            for (int k = 0; k < n && sum < 1; k++)
+            {
+                ref var b = ref last[k]; double ux = b.X - ex, uz = b.Z - ez, t = ux * dx + uz * dz; if (t <= 0 || t >= l) continue; double wide = b.Half * Math.Abs(b.Sin * dz - b.Cos * dx) + (b.Person ? .15 : b.Thick / 2), off = Math.Abs(ux * dz - uz * dx) - wide; if (off > .10) continue;
+                if ((b.X - x) * (b.X - x) + (b.Z - z) * (b.Z - z) < HERE * HERE) continue; double tall = b.Person ? TALL : Math.Min(TALL * 1.6, (b.Half + b.Thick) * 1.1), at = ey + (y - ey) * t / l - b.Y; if (at < -.05 || at > tall) continue;
+                sum += Math.Min(1, (.10 - off) / .16);
+            }
+            return Math.Min(1, sum);
+        }
+
         // how near the middle lines of two bodies come, the first being ux, uz from the second, and the way from the second to the first there; where they cross or one lies along the other, the way to the side: along
         // its length one would come out at the other end
         public static double Between(double ux, double uz, double sa, double ca, double ha, double sb, double cb, double hb, double room, out double nx, out double nz)
