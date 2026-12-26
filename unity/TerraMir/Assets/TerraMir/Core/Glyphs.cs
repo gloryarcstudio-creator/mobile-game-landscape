@@ -34,6 +34,9 @@ namespace TerraMir.Core
             ["build"] = "line wood 3 5 20 13.6 10.2 | poly steel 1 7.6 6.6 11 3 20.6 10.4 17.2 14.6 | line pale 1.3 11.4 4.8 18.6 10.4",
             ["left"] = "ring ink 2.4 12.4 12.6 6.8 -50 205 | poly ink .3 3.2 4.2 11.2 6.4 5.4 12.2",
             ["right"] = "ring ink 2.4 11.6 12.6 6.8 -25 230 | poly ink .3 20.8 4.2 12.8 6.4 18.6 12.2",
+            // step U907: the view along the ground with its hills, and the one from above
+            ["horizon"] = "disc gold 16.8 7.4 2.9 | poly green 1.2 2.4 17.4 9 7.6 13 13.2 15.4 10.6 21.6 17.4 | line ink 2.2 2.6 20.6 21.4 20.6",
+            ["above"] = "poly green 1.2 12 9.6 22 14.8 12 20.6 2 14.8 | poly ink .3 12 12.6 7.6 7.4 16.4 7.4 | line ink 2.4 12 2.2 12 8",
             ["prev"] = "line ink 3 14.8 5.4 8.4 12 | line ink 3 8.4 12 14.8 18.6",
             ["next"] = "line ink 3 9.2 5.4 15.6 12 | line ink 3 15.6 12 9.2 18.6",
             ["dice"] = "poly cream .9 4 4 20 4 20 20 4 20 | disc ink 8.4 8.4 1.6 | disc ink 15.6 8.4 1.6 | disc ink 12 12 1.6 | disc ink 8.4 15.6 1.6 | disc ink 15.6 15.6 1.6",

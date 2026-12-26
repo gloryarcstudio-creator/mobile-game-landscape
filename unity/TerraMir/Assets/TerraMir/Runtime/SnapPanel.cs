@@ -43,11 +43,14 @@ namespace TerraMir
             double light = EveningView.Hold >= 0 ? EveningView.Hold : EveningView.Eve; int hour = light < .2 ? 0 : light < .7 ? 1 : 2;      // step U904: a day, a sunset or a night
             for (int k = 0; k < 3; k++) if (Key(new Rect(right - (142 - 49 * k) * u, top, 44 * u, 38 * u), HOURS[k], "", k == hour, true, false, HOUR[k])) EveningView.Hold = k == 0 ? 0 : k == 1 ? SunPath.SUNSET : 1;
             if (Key(new Rect(right - 44 * u, bottom - 38 * u, 44 * u, 38 * u), "eye", "", false, true, false, "Без кнопок")) { SnapBar(false); Toast("Кнопки спрятаны. Короткое нажатие вернёт их", false, 3); }
-            float s = 44 * u, big = 78 * u, mid = (top + bottom) / 2; rotL = new Rect(right - s, mid - big / 2 - s - 10 * u, s, s); rotR = new Rect(right - s, mid + big / 2 + 10 * u, s, s); Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻");
+            float s = 44 * u, big = 78 * u, mid = (top + bottom) / 2; rotL = new Rect(right - s, mid - big / 2 - s - 10 * u, s, s); rotR = new Rect(right - s, mid + big / 2 + 10 * u, s, s); Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻"); if (Rig.Walk == null) LeanKey(new Rect(right - s, rotR.yMax + 10 * u, s, s));
             var round = new Rect(right - big, mid - big / 2, big, big); drawn.Add(round); if (GUI.Button(round, new GUIContent("", "Снять"), GUIStyle.none) && snap.Take(kind, window.height, Town, View.Folk.People.Count, DateTime.Now)) { snapFlash = Time.unscaledTime; SoundView.Now?.Sounds.Shutter(); toastMsg = null; }
             if (paint) Glyph(round, "shutter", false, 1, snap.Busy ? .90f : 1);
             Flash();
         }
+
+        // step U907: the view from the shore or from above
+        void LeanKey(Rect r) { bool low = Rig.Low; if (Key(r, low ? "above" : "horizon", "", false, true, false, low ? "Вид сверху" : "Наклон")) { Rig.Lean(!low); SoundView.Now?.Sounds.Tap(); } }
 
         // the photograph on the table, and what to do with it
         void DrawPrint(SnapView snap, float u, float left, float right, float top, float bottom)

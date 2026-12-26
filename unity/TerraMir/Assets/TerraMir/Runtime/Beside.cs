@@ -26,7 +26,7 @@ namespace TerraMir
             if (double.IsNaN(y)) y = View.Land.StandY(x, z) + half * .5; var p = cam.WorldToScreenPoint(LandView.ToWorld(x, y, z)); if (p.z <= 0) return;
             float r = (float)half * Screen.height * .5f / (p.z * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad)); var stands = new Rect(p.x - r, Screen.height - p.y - r, 2 * r, 2 * r);
             if (!stands.Overlaps(cardBox) && (stands.center.x > cardRight || stands.y > cardLow)) return;
-            if (besideMoves != Rig.Moves) besideFrom = new Vector3(Rig.tx, Rig.tz, Rig.dist); Rig.FlyTo((float)x, (float)z, Rig.dist); besideMoves = Rig.Moves;
+            if (besideMoves != Rig.Moves) besideFrom = new Vector3(Rig.Flat.x, Rig.Flat.y, Rig.dist); Rig.FlyTo((float)x, (float)z, Rig.dist); besideMoves = Rig.Moves;
         }
     }
 }

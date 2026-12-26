@@ -81,6 +81,17 @@ namespace TerraMir.Core
             }
             return far;
         }
+        // step U907: how high what stands within r of a point as drawn reaches: ground, water, buildings, plants
+        public double Over(double x, double z, double r, Func<int, double> high)
+        {
+            double up = LandShape.WATER;
+            for (int j = (int)Math.Floor(z - r); j <= (int)Math.Floor(z + r); j++) for (int i = (int)Math.Floor(x - r); i <= (int)Math.Floor(x + r); i++)
+            {
+                int c = Cell(Math.Max(x - r, Math.Min(x + r, i + .5)), Math.Max(z - r, Math.Min(z + r, j + .5)), out double gx, out double gz); if (c >= 0) up = Math.Max(up, Math.Max(land.SampleY(gx, gz), land.CurY[c] + high(c)));
+                var l = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (l != null) foreach (var t in l) if ((x - t.X) * (x - t.X) + (z - t.Z) * (z - t.Z) < (t.R + r) * (t.R + r)) up = Math.Max(up, t.Hi);
+            }
+            return up;
+        }
         int Cell(double x, double z, out double gx, out double gz) { TerraMath.Unwarp(x, z, out gx, out gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); return land.Inb(i, j) ? land.Idx(i, j) : -1; }
 
         bool Ray(double x0, double z0, double x, double y, double z, double ux, double uy, double uz, double far = FAR, double house = 0, double own = FAR, double edge = 0)   // edge: how much wider the crowns are taken; house, own: so far on the ray the house and the tree it begins at do not count

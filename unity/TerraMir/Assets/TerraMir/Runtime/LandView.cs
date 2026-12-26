@@ -549,10 +549,15 @@ namespace TerraMir
         SiteView siteView; DecorView decorView; double[] tallOf = new double[0]; float tallNext; System.Func<int, double> tall;
         public double Open(double x, double y, double z, double ux, double uy, double uz, double far)
         {
-            var s = SightNow(); if (s == null) return far; if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();
+            var s = SightNow(); return s == null ? far : s.Open(x, y, z, ux, uy, uz, far, .2, Tallness());
+        }
+        public double Over(double x, double z, double r) { var s = SightNow(); return s == null ? LandShape.WATER : s.Over(x, z, r, Tallness()); }      // step U907
+        System.Func<int, double> Tallness()
+        {
+            if (siteView == null) siteView = GetComponent<SiteView>(); if (decorView == null) decorView = GetComponent<DecorView>();
             if (Time.time >= tallNext || tallOf.Length != Sites.List.Count) { tallNext = Time.time + 2; if (tallOf.Length != Sites.List.Count) tallOf = new double[Sites.List.Count]; for (int k = 0; k < tallOf.Length; k++) tallOf[k] = siteView != null ? siteView.Tall(Sites.List[k]) : 1.5; }
             tall ??= c => Land.Bld[c] > 0 ? Land.Bld[c] <= tallOf.Length ? tallOf[Land.Bld[c] - 1] : 1.5 : Land.Obj[c] >= 10 ? decorView != null ? decorView.Tall(Land.Obj[c]) : .55 : 0;
-            return s.Open(x, y, z, ux, uy, uz, far, .2, tall);
+            return tall;
         }
 
         ViewLine SightNow()

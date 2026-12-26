@@ -12,13 +12,30 @@ namespace TerraMir
     public sealed class CameraRig : MonoBehaviour
     {
         public float tx = 17.45f, tz = 13.95f, yaw = YAW, pitch = .72f, dist = 35f;
+        // step U907 (Core/Tilt): wish: how the player tilts the view; pitch is never lower than what stands around the camera allows (need)
+        bool Tilts => View != null && View.Land.ArtRevision >= 455; float wish = .72f, shown = .72f, need, leanTo = -1; readonly Tilt tilt = new Tilt();
+        public bool Low => (leanTo >= 0 ? leanTo : wish) < .56f;
+        public void Lean(bool low) { leanTo = low ? (float)Tilt.LOW : (float)Tilt.USUAL; Moves++; }                    // glides there
+        public void Above() { pitch = wish = .72f; need = 0; leanTo = -1; level = PLANE; }                              // at once
+        void Lie()
+        {
+            float dt = Mathf.Min(Time.deltaTime, .05f); if (leanTo >= 0) { wish += (leanTo - wish) * (1 - Mathf.Exp(-5 * dt)); if (Mathf.Abs(leanTo - wish) < .004f) { wish = leanTo; leanTo = -1; } }
+            float low = Mathf.Max(wish, (float)Tilt.Least(dist, cam.fieldOfView * .5f * Mathf.Deg2Rad)), was = level;
+            // from above the camera looks at a point of one plane, under the hills; a low view turns round the ground that is seen in the middle of the picture. While a finger holds the map its plane stays
+            float to = PLANE + (float)Tilt.Raise(low, View.Land.StandY, tx, tz, PLANE); if (level != to && !grab && (!two || tilt.On)) { level += (to - level) * (1 - Mathf.Exp(-4 * dt)); if (Mathf.Abs(to - level) < .003f) level = to; Slide(level - was); }
+            if (low >= Tilt.USUAL) { need = 0; return; }
+            float must = (float)Tilt.Clear(View.Over, tx, level, tz, yaw, dist, low); need = Mathf.Max(need, low); need = must > need ? Mathf.Min(must, need + dt * .9f) : Mathf.Max(must, need - dt * .25f);
+        }
+        float level = PLANE;                                                                                           // the height of the point it looks at
+        void Slide(float up) { float d = up / Mathf.Tan(pitch); tx += d * Mathf.Sin(yaw); tz += d * Mathf.Cos(yaw); }      // the same place stays in the middle
+        public Vector2 Flat { get { float d = (level - PLANE) / Mathf.Tan(pitch); return new Vector2(tx - d * Mathf.Sin(yaw), tz - d * Mathf.Cos(yaw)); } }      // where the view meets the plane, as FlyTo with plain takes it
         public bool PanEnabled = true;   // off while a land tool uses the single finger
         public float Spin;               // -1, 0 or 1 while an arrow button is held (cam.yaw += spin*dt*1.6)
-        const float YAW = .19f; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
+        const float YAW = .19f, AFAR = 18; bool flying, flyStraight; float flyX, flyZ, flyDist;   // camFly: an easy glide to a place, stopped by any touch
 
         // flyTo(x, z, dist)
         public void Stay() { flying = false; fling.Stop(); }
-        public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { if (Walk != null) WalkEnd(); flyStraight = straight; Moves++; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
+        public void FlyTo(float x, float z, float d, bool plain = false, bool straight = false) { if (Walk != null) WalkEnd(); if (Tilts && (straight || Low && (x - tx) * (x - tx) + (z - tz) * (z - tz) > AFAR * AFAR)) leanTo = (float)Tilt.USUAL; flyStraight = straight; Moves++; fling.Stop(); flying = true; flyX = x; flyZ = z; flyUp = plain ? 0 : High(x, z); flyDist = d; Follow = null; }
         // step U718: the camera looks at a point of the plane y = 1.2, so what stands on a hill was brought to the upper edge of the screen, under the messages;
         // in the campaign the point it looks at is the one behind which the place itself is seen
         const float PLANE = 1.2f; float flyUp;
@@ -28,7 +45,7 @@ namespace TerraMir
         const float OVER = 14; float Slack => Spot == Vector2.zero ? 0 : OVER; float slack;      // so far over the map's edge it may look then, for a house on the shore; afterwards it stays there until it is moved
         Vector2 Behind(float x, float z, float up, float d)
         {
-            if (up == 0 && Spot == Vector2.zero) return new Vector2(x, z);
+            up -= level - PLANE; if (up == 0 && Spot == Vector2.zero) return new Vector2(x, z);
             TerraMir.Core.Framing.Ground(Spot.x, Spot.y, d, pitch, Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), (float)Screen.width / Mathf.Max(1, Screen.height), up, out double side, out double near);
             float back = (float)near, r = (float)side, s = Mathf.Sin(yaw), c = Mathf.Cos(yaw); return new Vector2(Mathf.Clamp(x - back * s - r * c, 1 - Slack, View.Land.W - 1 + Slack), Mathf.Clamp(z - back * c + r * s, 1 - Slack, View.Land.H - 1 + Slack));
         }
@@ -63,7 +80,7 @@ namespace TerraMir
         // how far the companion is, 0: no walk; step U894: then leaves keep out of the lens as well (Shaders/Foliage)
         static readonly int LeafLens = Shader.PropertyToID("_LeafLens");
         static void Beside(float far) { if (far <= 0 && Draws.Beside <= 0) return; Draws.Beside = far; Shader.SetGlobalFloat(LeafLens, Mathf.Min(.8f, far * .45f)); }
-        public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; pitch = .72f; dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
+        public void WalkEnd() { if (Walk == null) return; Blend(); Moves++; var w = Walk; Walk = null; walkAt = null; walkWith = null; yaw = (float)w.Yaw; Above(); dist = 15; var to = new Vector2((float)w.X, (float)w.Z); tx = to.x; tz = to.y; to = Behind(tx, tz, High(tx, tz), dist); tx = to.x; tz = to.y; Apply(); }
         void Strolls()
         {
             float perPoint = 1.9f / Mathf.Max(1, Screen.height);
@@ -119,27 +136,27 @@ namespace TerraMir
             dist = Mathf.Clamp(dist, 9, 108);
             if (Slack <= 0) slack = Mathf.Min(slack, Mathf.Max(0, Mathf.Max(Mathf.Max(1 - tx, tx - W + 1), Mathf.Max(1 - tz, tz - H + 1)))); else slack = OVER;
             tx = Mathf.Clamp(tx, 1 - slack, W - 1 + slack); tz = Mathf.Clamp(tz, 1 - slack, H - 1 + slack);
-            pitch = Mathf.Clamp(pitch, .25f, 1.45f);
+            if (Tilts) { if (pitch != shown) wish = Mathf.Clamp(pitch, .25f, 1.45f); pitch = shown = Mathf.Max(wish, Mathf.Max(need, Mathf.Min((float)Tilt.USUAL, (float)Tilt.Least(dist, cam.fieldOfView * .5f * Mathf.Deg2Rad)))); } else pitch = Mathf.Clamp(pitch, .25f, 1.45f);
             if (Walk != null)
             {
                 dist = Mathf.Min(dist, 14); Walk.Pose(eye, look); transform.position = LandView.ToWorld(eye[0], eye[1], eye[2]); transform.LookAt(LandView.ToWorld(look[0], look[1], look[2]));
                 cam.fieldOfView = WALK_ANGLE; cam.nearClipPlane = .2f; Beside((float)Walk.Dist); cam.farClipPlane = WALK_FAR; IslandQuality.Reach(14, .5f, 32 * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height)); Mix(); return;
             }
             float cp = Mathf.Cos(pitch), sp = Mathf.Sin(pitch);
-            transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), 1.2 + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
-            transform.LookAt(LandView.ToWorld(tx, 1.2, tz));
+            transform.position = LandView.ToWorld(tx + dist * cp * Mathf.Sin(yaw), level + dist * sp, tz + dist * cp * Mathf.Cos(yaw));
+            transform.LookAt(LandView.ToWorld(tx, level, tz));
             cam.fieldOfView = Screen.width < Screen.height ? 44 : 32; IslandQuality.Reach(dist, pitch, cam.fieldOfView * Mathf.Deg2Rad, (float)Screen.width / Mathf.Max(1, Screen.height));
             if (blend < 1) Mix(); else if (cam.nearClipPlane < .5f) { cam.nearClipPlane = .5f; cam.farClipPlane = 300; } Beside(0);
         }
         void Mix() { if (blend >= 1) return; float e = blend * blend * (3 - 2 * blend); transform.position = Vector3.Lerp(blendAt, transform.position, e) + Vector3.up * (arch * 4 * e * (1 - e)); transform.rotation = Quaternion.Slerp(blendTurn, transform.rotation, e); cam.fieldOfView = Mathf.Lerp(blendAngle, cam.fieldOfView, e); }
 
-        // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2, in prototype coordinates
+        // groundAt(sx,sy): where the ray under a screen point meets the plane y = 1.2 (or the height of the ground, step U907), in prototype coordinates
         public bool GroundAt(Vector2 screen, out Vector2 g)
         {
             g = default;
             var r = cam.ScreenPointToRay(screen);
             if (r.direction.y > -1e-4f) return false;
-            float t = (1.2f - r.origin.y) / r.direction.y;
+            float t = (level - r.origin.y) / r.direction.y;
             Vector3 p = r.origin + r.direction * t;
             g = new Vector2(p.x, -p.z);
             return true;
@@ -147,6 +164,13 @@ namespace TerraMir
 
         // the direction on the ground from what is under one screen point to what is under another, measured as yaw is
         double Way(Vector2 a, Vector2 b) => GroundAt(a, out var p) && GroundAt(b, out var q) ? System.Math.Atan2(q.x - p.x, q.y - p.y) : double.NaN;
+
+        // while a tool works with one finger, two of them move the map and tilt nothing
+        bool Tilting(Vector2 a, Vector2 b)
+        {
+            float k = 1 / Mathf.Max(1, Screen.dpi / 160f); if (twist.On) tilt.Not(); Vector2 da = (a - a0) * k, db = (b - b0) * k, way = (b - a) * k; float d = (float)tilt.Turn(da.x, da.y, db.x, db.y, way.x, way.y);
+            if (!tilt.On) return false; Moves++; leanTo = -1; wish = Mathf.Clamp((d > 0 ? Mathf.Max(wish, pitch) : wish) + d, .30f, (float)Tilt.MOST); return true;
+        }
 
         // Keep the ground point g under the screen point (cam.tx += pan.g - groundAt(x,y)).
         void Hold(Vector2 g, Vector2 screen)
@@ -181,7 +205,8 @@ namespace TerraMir
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
                 Vector2 m = (a.position + b.position) * .5f;
                 float len = (b.position - a.position).magnitude;
-                if (!two) { two = true; pinch0 = len; mid0 = m; twist.Begin(); a0 = a.position; b0 = b.position; }
+                if (!two) { two = true; pinch0 = len; mid0 = m; twist.Begin(); tilt.Begin(); a0 = a.position; b0 = b.position; }
+                else if (Tilts && PanEnabled && Tilting(a.position, b.position)) { pinch0 = len; mid0 = m; a0 = a.position; b0 = b.position; }
                 else
                 {
                     // the ground under the old centre of the fingers moves to the new centre, zoomed by the pinch
@@ -232,7 +257,7 @@ namespace TerraMir
                 if (followD > 0) { dist += (followD - dist) * k; if (Mathf.Abs(dist - followD) < .05f) followD = 0; }
             }
             Descend();
-            if (Spin != 0) { Moves++; yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f; }
+            if (Tilts) Lie(); if (Spin != 0) { Moves++; yaw += Spin * Mathf.Min(Time.deltaTime, .05f) * 1.6f; }
             if (flying)
             {
                 bool touched = Input.GetMouseButtonDown(0) || Input.GetMouseButton(1) || Input.mouseScrollDelta.y != 0;

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U906";
+        public const string Cycle = "U907";
 
         public LandView View;
         public CameraRig Rig;
@@ -1676,9 +1676,10 @@ namespace TerraMir
             }
 
             // camera arrows on the right
-            float s = 48 * u, ry = (Screen.height - s * 2 - gap) * .5f; if (buildMode && !Placing && cardsRight > right - s) ry = Mathf.Min(ry, cardsTop - 2 * (s + gap));   // step U671: above the cards
+            bool lean = Pictured && !buildMode && !earthMode && !clearMode && !Placing; float s = 48 * u, ry = (Screen.height - s * (lean ? 3 : 2) - gap * (lean ? 2 : 1)) * .5f; if (buildMode && !Placing && cardsRight > right - s) ry = Mathf.Min(ry, cardsTop - 2 * (s + gap));   // step U671: above the cards
             rotL = new Rect(right - s, ry, s, s); rotR = new Rect(right - s, ry + s + gap, s, s);
             if (Pictured) { Key(rotL, "left", "", false, true, false, "↺"); Key(rotR, "right", "", false, true, false, "↻"); } else { Button(rotL, "↺"); Button(rotR, "↻"); }
+            if (lean) LeanKey(new Rect(right - s, rotR.yMax + gap, s, s));
 
             if (paper) { float since = Time.unscaledTime - stageFrom; if (since > 5.5f) paper = false; else Confetti(since, u); }   // step U841: a place stands again
             DrawToast(u, left, right, top);
