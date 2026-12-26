@@ -47,7 +47,8 @@ namespace TerraMir
             if (View.Land.Stream != null) yield return T("look-brook", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 9)(), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
-            yield return new Trial { Name = "day", Do = Shut, Frames = 1500, Blind = true }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5);
+            yield return T("look-lagoon", () => { if (View.CloudShadows != null) View.CloudShadows.Force = true; Look(33, 109, 9)(); }, 150); if (View.CloudShadows != null) View.CloudShadows.Force = false;      // step U897: the bottom without steps, the shadow of a cloud
+            yield return new Trial { Name = "day", Do = Shut, Frames = 1500, Blind = true }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 1500, Blind = true }; yield return T("later", () => { }, 5);
         }
 
