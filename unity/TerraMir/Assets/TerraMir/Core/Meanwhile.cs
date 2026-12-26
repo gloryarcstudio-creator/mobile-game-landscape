@@ -11,7 +11,7 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
@@ -19,7 +19,7 @@ namespace TerraMir.Core
         public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
-        static readonly What[] TURNS = { What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly What[] TURNS = { What.Staff, What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
@@ -89,10 +89,22 @@ namespace TerraMir.Core
             if (!r.Item2) return false; Kind = kind; return Say(what, line);
         }
 
+        bool Needed(Building b)
+        {
+            if (town.Folk.WorkersOf(b) > 0 || b.T == "explorer" && town.Lands.FoundC) return false; if (town.Folk.Seeks(b.T)) return true; string res = Supplies.From(b.T);
+            return res == "" || town.Stock.Get(res) < (res == "furn" || res == "cloth" ? town.GoodsCap() : res == "planks" ? Math.Min(town.StoreCap(), Supplies.PLANKS_REST) : town.StoreCap());
+        }
+
         // k: the entry offered so far, or −1
         int goal;
         bool Turn(What what, int k)
         {
+            if (what == What.Staff)      // step U886: a workplace that was finished when nobody was free, or whose people were sent away
+            {
+                if (!town.Campaign.Active || town.Folk == null || town.Folk.FreeFolk() == 0) return false;
+                foreach (var b in town.List) if (b.Done && !b.Ruin && Construction.MaxW(b) > 0 && Needed(b)) { At = b; return Say(what, "Дать работника: " + Construction.DisplayName(b)); }
+                return false;
+            }
             if (what == What.Improve)
             {
                 if (town.Stock.Coins < IslandCampaign.FestivalUpgrade + Keep()) return false;

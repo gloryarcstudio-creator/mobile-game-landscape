@@ -4,11 +4,11 @@
 using System; using System.Collections.Generic; using System.Linq; using TerraMir; using TerraMir.Core;
 static partial class Robot
 {
-    public static string Carelessness = ""; static Random luck; static readonly Dictionary<string, int> silly = new Dictionary<string, int>(); static int sillyTimes = 1, sillyEach = 2;
+    public static string Carelessness = ""; static Random luck; static readonly Dictionary<string, int> silly = new Dictionary<string, int>(); static int sillyTimes = 1, sillyEach = 2, calls;
     static void Careless(int session)
     {
         if (Carelessness == "") return; if (luck == null) { var q = Carelessness.Split(',').Select(int.Parse).ToArray(); sillyTimes = q.Length > 1 ? q[1] : 1; sillyEach = q.Length > 2 ? q[2] : 2; luck = new Random(q[0] * 1000 + session); }
-        if (session >= sillyTimes || (long)play % sillyEach != 0) return; var L = v.Land; var hall = S.Hall; int Near() { int r = 3 + luck.Next(9), i = hall.I + luck.Next(-r, r + 1), j = hall.J + luck.Next(-r, r + 1); return L.Inb(i, j) ? L.Idx(i, j) : L.Idx(hall.I, hall.J); }
+        if (session >= sillyTimes || ++calls % Math.Max(1, sillyEach / 2) != 0) return; var L = v.Land; var hall = S.Hall; int Near() { int r = 3 + luck.Next(9), i = hall.I + luck.Next(-r, r + 1), j = hall.J + luck.Next(-r, r + 1); return L.Inb(i, j) ? L.Idx(i, j) : L.Idx(hall.I, hall.J); }
         void Did(string what, bool ok) { string key = what + (ok ? "" : " refused"); silly.TryGetValue(key, out int n); silly[key] = n + 1; }
         T Any<T>(IList<T> of) => of.Count == 0 ? default : of[luck.Next(of.Count)];
         var mine = S.List.Where(b => !b.Ruin && b.T != "hall").ToList();

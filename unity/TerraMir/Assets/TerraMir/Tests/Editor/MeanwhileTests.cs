@@ -49,6 +49,15 @@ namespace TerraMir.Tests
             m.Keep = () => coins; m.Update(2, "campaign"); Assert.AreNotEqual(Meanwhile.What.Build, m.Now);
         }
 
+        // step U886: a workplace without people is offered while somebody is free, and not when its store is full or nothing is left to explore
+        [Test]
+        public void AnEmptyWorkplaceIsGivenAWorker()
+        {
+            for (int n = 0; n < 3; n++) Done("house"); Done("songcourt"); Done("ringyard"); var hut = Done("lumber"); m.Update(0, "campaign"); Assert.AreNotEqual(Meanwhile.What.Staff, m.Now, "nobody is free"); town.Folk.Spawn(2);
+            m.Update(200, "campaign"); Assert.AreEqual(Meanwhile.What.Staff, m.Now); Assert.AreSame(hut, m.At); Assert.AreEqual("lumber", m.Picture); town.Stock.Wood = town.StoreCap(); m.Update(400, "campaign"); Assert.AreNotEqual(Meanwhile.What.Staff, m.Now, "the store is full");
+            town.Stock.Wood = 0; m.Update(600, "campaign"); Assert.AreEqual(Meanwhile.What.Staff, m.Now); Assert.IsTrue(town.Folk.AddWorker(hut, 2)); m.Update(800, "campaign"); Assert.AreNotEqual(Meanwhile.What.Staff, m.Now);
+        }
+
         [Test]
         public void ByTurnsWhenThereIsNoHurry()
         {
