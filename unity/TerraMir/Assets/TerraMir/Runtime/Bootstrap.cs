@@ -149,6 +149,8 @@ namespace TerraMir
             barrelv.View = view;
             var rainbowv = view.gameObject.AddComponent<RainbowView>();   // step U82: the rainbow after the rain
             rainbowv.View = view; rainbowv.Rig = rig;
+            var motesv = view.gameObject.AddComponent<MotesView>();       // step U940: pollen, dust, spores and snowflakes in the air
+            motesv.View = view; motesv.Rig = rig;
             var puddlev = view.gameObject.AddComponent<PuddleView>();     // step U83: the puddles after the rain
             puddlev.View = view;
             var clodv = view.gameObject.AddComponent<ClodView>();         // step U83, U84: splashes and clods

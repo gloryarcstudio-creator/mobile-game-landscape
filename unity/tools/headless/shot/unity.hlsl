@@ -27,6 +27,7 @@
 
 float4 _VP[4];          // rows of view-projection
 float4 _View[4];        // rows of the view, z towards the eye
+#define UNITY_MATRIX_V float4x4(_View[0], _View[1], _View[2], float4(0, 0, 0, 1))
 float4 _Time, unity_FogColor, _Fog, _Clip;   // _Fog: start, end; _Clip: near, far
 float3 _WorldSpaceCameraPos; float4 _ProjectionParams, _ScreenParams;
 static float4x4 unity_ObjectToWorld;

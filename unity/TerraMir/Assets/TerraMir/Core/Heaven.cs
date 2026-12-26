@@ -39,6 +39,8 @@ namespace TerraMir.Core
         }
         // step U905: how strong the light's path on the sea is: a low sun's, less of a high one's; the moon's
         public static double PathK(double e, double up, double wet, double fog) => Disc(e, wet, fog) * (Moon(e) ? .5 : (.25 + .75 * (1 - Evening.Sstep(.12, .6, up))) * Evening.Sstep(-.15, -.05, up));
+        // step U940: only for an eye near the water: while the camera rose from a walk back over the island the glints under it were pale blots all over the sea
+        public static double Near(double height) => 1 - Evening.Sstep(9, 16, height);
         // from which depth on a point is cloud, over how much more it grows dense, the thin clouds
         public static double[] Cover(double wet, double fog) => new[] { .40 - .30 * wet + .5 * fog, .10 + .25 * wet, .75 * (1 - wet) * (1 - fog) };
         public static double StarsK(double e, double wet, double fog) => Evening.Sstep(.62, .98, e) * (1 - wet) * (1 - fog);
