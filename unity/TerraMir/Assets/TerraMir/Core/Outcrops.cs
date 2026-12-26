@@ -10,7 +10,7 @@ namespace TerraMir.Core
         enum Stuff { Rock, Clay, Earth }
         static readonly Dictionary<string, Stuff> THESE = new Dictionary<string, Stuff>
         {
-            { "mrn_rock", Stuff.Rock }, { "kkr_rock", Stuff.Rock }, { "bbn_rock", Stuff.Rock }, { "agm_rock", Stuff.Rock }, { "plh_rocks", Stuff.Rock }, { "dmn_rocks", Stuff.Rock }, { "klp_rock", Stuff.Rock }, { "cht_rock", Stuff.Rock }, { "rs_uha_stones", Stuff.Rock },
+            { "mrn_rock", Stuff.Rock }, { "kkr_rock", Stuff.Rock }, { "bbn_rock", Stuff.Rock }, { "agm_rock", Stuff.Rock }, { "plh_rocks", Stuff.Rock }, { "dmn_rocks", Stuff.Rock }, { "klp_rock", Stuff.Rock }, { "cht_rock", Stuff.Rock }, { "rs_uha_stones", Stuff.Rock }, { "own_mrm_stone", Stuff.Rock },
             { "atr_mound", Stuff.Clay }, { "pgl_mound", Stuff.Clay }, { "mng_mound", Stuff.Clay },
             { "ah_mound", Stuff.Earth }, { "badger_sett", Stuff.Earth }, { "lsy_den", Stuff.Earth }, { "syc_mound", Stuff.Earth }, { "xrs_mound", Stuff.Earth },
         };
