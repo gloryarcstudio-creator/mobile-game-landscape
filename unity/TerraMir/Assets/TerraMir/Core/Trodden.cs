@@ -18,6 +18,18 @@ namespace TerraMir.Core
             const double E = .06; double sx = (land.Below(x + E, z) - land.Below(x - E, z)) / (2 * E), sz = (land.Below(x, z + E) - land.Below(x, z - E)) / (2 * E); return Math.Max(0, Math.Min(1, 2 - Math.Sqrt(sx * sx + sz * sz) / STEEP));
         }
 
+        // step U914: the bare ground of a building site: a plate with round corners round x, z of the picture, and what is left of it on the grass beside it; own: which cells are the site's
+        public static void Plot(LandShape land, Func<int, bool> own, double x, double z, double left, double right, double back, double front, List<double> pos, List<double> there, List<int> tri)
+        {
+            const double EDGE = .34, STEP = .12; int nx = (int)Math.Ceiling((right - left + 2 * EDGE) / STEP), nz = (int)Math.Ceiling((front - back + 2 * EDGE) / STEP), first = pos.Count / 3;
+            for (int i = 0; i <= nx; i++) for (int j = 0; j <= nz; j++)
+                {
+                    double dx = left - EDGE + (right - left + 2 * EDGE) * i / nx, dz = back - EDGE + (front - back + 2 * EDGE) * j / nz, ox = Math.Max(0, Math.Max(left - dx, dx - right)), oz = Math.Max(0, Math.Max(back - dz, dz - front)), px = x + dx, pz = z + dz; pos.Add(px); pos.Add(land.Below(px, pz) + OVER); pos.Add(pz);
+                    TerraMath.Unwarp(px, pz, out double gx, out double gz); int a = (int)Math.Floor(gx), b = (int)Math.Floor(gz); bool here = land.Inb(a, b) && own(land.Idx(a, b)); there.Add(Math.Max(0, 1 - Math.Sqrt(ox * ox + oz * oz) / EDGE) * (here ? 1 : Holds(land, -1, px, pz)));
+                    if (i == nx || j == nz) continue; int o = first + i * (nz + 1) + j, n = o + nz + 1; tri.Add(o); tri.Add(n); tri.Add(o + 1); tri.Add(o + 1); tri.Add(n); tri.Add(n + 1);
+                }
+        }
+
         // the track round the decoration in the cell c: the places of the picture and how much of it is there
         public static void Ring(LandShape land, int c, List<double> pos, List<double> there, List<int> tri)
         {
