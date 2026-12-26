@@ -47,8 +47,9 @@ namespace TerraMir
         // its name, and what it is doing or what the notebook says of it; kind, pet: one of the village's own (Core/PetNames), or −1
         void SightTold(SightTouch t, out string name, out string line, out int kind, out int pet)
         {
-            var s = View.Notebook.List[t.K]; name = s.n; line = SightTouch.Brief(s.h); kind = -1; pet = t.Lost ? -1 : PetNames.At(s.k, t.X, t.Z, View.Dogs, View.Cats, View.Cows, View.Flock, out kind); if (pet < 0) { kind = -1; return; }
-            name = kind == PetNames.DOG ? Doings.NameOf(View.Dogs.List[pet]) : PetNames.Name(kind, pet); line = kind == PetNames.DOG ? ResidentCard.Upper(View.Doings.Now(View.Dogs.List[pet])) : kind == PetNames.CAT ? PetNames.Now(View.Cats.List[pet]) : kind == PetNames.COW ? PetNames.Now(View.Cows.List[pet]) : PetNames.Now(View.Flock.List[pet]);
+            var s = View.Notebook.List[t.K]; name = s.n; line = SightTouch.Brief(s.h); kind = -1; pet = t.Lost ? -1 : PetNames.At(s.k, t.X, t.Z, View.Dogs, View.Cats, View.Cows, View.Flock, out kind, View.Pens, View.FarmPigs, View.Roosters, View.Land, View.Stable.Cart); if (pet < 0) { kind = -1; return; }
+            name = kind == PetNames.DOG ? Doings.NameOf(View.Dogs.List[pet]) : PetNames.Name(kind, pet); line = kind == PetNames.DOG ? ResidentCard.Upper(View.Doings.Now(View.Dogs.List[pet])) : kind == PetNames.CAT ? PetNames.Now(View.Cats.List[pet]) : kind == PetNames.COW ? PetNames.Now(View.Cows.List[pet]) : kind == PetNames.SHEEP ? PetNames.Now(View.Flock.List[pet])
+                : kind == PetNames.GOAT ? PetNames.Now(View.Pens.Goats[pet]) : kind == PetNames.PIG ? PetNames.Now(View.FarmPigs, pet) : kind == PetNames.ROOSTER ? PetNames.Now(View.Roosters, pet) : PetNames.Now(View.Stable.Cart);
         }
 
         bool CloseSight()

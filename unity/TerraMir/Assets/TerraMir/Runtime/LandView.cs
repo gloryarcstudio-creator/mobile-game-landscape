@@ -1810,7 +1810,7 @@ namespace TerraMir
             SaveShip(data);                                 // ra, so (step U91)
             data.starN = FallingStars != null ? FallingStars.Wishes : 0;   // step U626
             Notebook?.Save(data);                                          // step U642
-            data.wd = Wardrobe.Save(); data.pn = PetNames.Save();                                     // step U854
+            data.wd = Wardrobe.Save(); PetNames.Keep(c => Land.Inb(c % Land.W, c / Land.W) && Land.Obj[c] == Pens.T_GOAT); data.pn = PetNames.Save();                                     // step U854
             Chronicle?.Save(data);                                         // step U643
             Wishes?.Save(data);                                            // step U644
             return data;
