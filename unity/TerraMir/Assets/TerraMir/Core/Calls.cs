@@ -23,7 +23,7 @@ namespace TerraMir.Core
             "Chitter 1 kpc398", "Chitter 1.15 ent284", "Chitter .7 bbn447 cmp493 klb473", "Chitter .6 hyn513", "Chitter 1.3 magpie120",
             "Chirp 1 nightingale117 sandpiper214 sparrow183 nuthatch254 wvr433", "Chirp 1.1 swallow lark113 martin209 nest156 wagtail181 psk510 qla536", "Chirp 1.2 gold247 kingfisher130 pgz507 kkn303 duckling", "Chirp 1.4 nkt455 hmb393 swift189", "Chirp .9 blackbird149 olp280 murmur shk445 lvb489 oxp503 msb524 kms496 drm502", "Chirp .75 oriole172 srp519 drg501 jcn451 wtn500 crane rks528", "Chirp .5 gko498",
             "Cuckoo 1 cuckoo110", "Caw 1 kry300 vrk294 frg391 frb516", "Caw 1.1 rook115 jay142 klo441 tcn397", "Caw 1.35 jackdaw241 mcw404 trk471", "Caw 1.7 lrk514", "Caw .6 heron pel275 cormorant199 rfh504 cpl463 egr495 hmk532", "Caw .85 pheasant227",
-            "Gull 1 gull brv476", "Gull 1.3 tern277 bcl346 nod506 krn363 ftn454", "Gull .75 sku359 gnt361 alb375", "Honk 1 geese108", "Honk .75 swan85 ibs396 png385", "Honk 1.2 lys326",
+            "Gull 1 gull brv476", "Gull 1.3 tern277 bcl346 nod506 krn363 ftn454", "Gull .75 sku359 gnt361 alb375", "Honk 1 geese108", "Honk .75 swan85 ibs396 png385", "Honk .9 flamingo", "Honk 1.2 lys326",
             "Quack 1 duck dtp310", "Quack 1.2 goldeneye264", "Quack .8 grebe205", "Cluck 1 hen brood153", "Cluck .75 turkey144 drf378", "Cluck 1.15 csr491 rbk526", "Cluck .9 ptarmigan", "Crow 1 rooster102",
             "Coo 1 dove", "Coo .7 npg518", "Coo .85 eid362 grouse132", "Hoot 1 owl", "Hoot 1.4 owlet269 hoopoe194 syc408", "Hoot .8 fil365 loon272", "Hoot .45 bittern176",
             "Scream 1 eagles hawk174 orl449 hpy409", "Scream 1.2 osp283 prg372", "Scream 1.4 kestrel148", "Scream .75 skt443", "Knock 1 woodpecker glh297", "Knock .8 stork",

@@ -25,28 +25,37 @@ namespace TerraMir.Core
 
         protected override bool Mine(int c) => land.Climate != null && land.Climate[c] == Look;
 
-        public void Settle()
+        // every place that could be a home, and how good it is
+        protected virtual List<(double good, int cell)> Found()
         {
-            Homes.Clear(); age = 0; if (land.Climate == null) return; var all = new List<(double good, int cell)>();
+            var all = new List<(double good, int cell)>();
             for (int c = 0; c < land.N; c++)
             {
                 if (!Life(c)) continue; int i = c % land.W, j = c / land.W, free = 0, even = 0;
                 for (int y = j - 2; y <= j + 2; y++) for (int x = i - 2; x <= i + 2; x++) if (land.Inb(x, y) && Life(land.Idx(x, y)) && Step(land.Idx(x, y), c)) { free++; if (land.Heights[land.Idx(x, y)] == land.Heights[c]) even++; }
                 if (free >= open) all.Add((Math.Min(free, 23) + .5 * even + 5 * Sculpt.Dice(c, key), c));
             }
+            return all;
+        }
+        protected virtual bool Stands(int home) => Life(home);            // is it still a home for them
+        public void Settle()
+        {
+            Homes.Clear(); age = 0; if (land.Climate == null) return; var all = Found();
             all.Sort((a, b) => a.good != b.good ? b.good.CompareTo(a.good) : a.cell.CompareTo(b.cell));
             foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= (d is Convoy ? 7 : 9))) && Fits(c)) Homes.Add(c); }
         }
-        double Away(int a, int b) => Hyp(a % land.W - b % land.W, a / land.W - b / land.W);
+        protected double Away(int a, int b) => Hyp(a % land.W - b % land.W, a / land.W - b / land.W);
 
         // Is it time to show them, with the view within so far of their home and the camera so near? Where another home is much nearer they leave the one they are at and come to that one
         protected bool Here(double dt, double far, double dist, double dusk)
         {
             age += dt; if (land.Climate == null || EveNow >= dusk || Wet > .4 || CamDist() >= dist) return false;
-            if (age > AGAIN && (Fade < .02 || Home < 0 || !Life(Home))) { Settle(); if (Home >= 0 && !Homes.Contains(Home)) Move(-1); }
+            if (age > AGAIN && (Fade < .02 || Home < 0 || !Stands(Home))) { Settle(); if (Home >= 0 && !Homes.Contains(Home)) Move(-1); }
             int best = -1; double near = far; foreach (int h in Homes) { double d = Hyp(h % land.W + .5 - CamX(), h / land.W + .5 - CamZ()) - (h == Home ? 8 : 0); if (d < near) { near = d; best = h; } }
             if (best == Home) return best >= 0; if (Fade < .02 || Home < 0) { Move(best); return best >= 0; } return false;
         }
+        // they went to another of their homes by themselves
+        protected void Moved(int home) { Home = home; Mx = Hx = home % land.W + .5; Mz = Hz = home / land.W + .5; }
         void Move(int home) { Home = home; if (home >= 0) { Mx = Hx = home % land.W + .5; Mz = Hz = home / land.W + .5; } Gone(); }
         protected abstract void Gone();                                   // whoever was there is let go: they come anew
 

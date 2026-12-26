@@ -117,11 +117,40 @@ namespace TerraMir.Tests
             }
         }
 
-        [TestCase("own_rdr_body")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
+        // step U945
+        [Test]
+        public void TheFlamingosWadeAndFly()
+        {
+            var s = Wire(new Flamingos(land, lands, town, folk)); cx = 34; cz = 116; s.Settle(); Assert.GreaterOrEqual(s.Homes.Count, 4); int rings = 0; s.Ripple = (x, z) => rings++; var h = s.Homes[0]; cx = h % land.W + .5; cz = h / land.W + .5; Run(s, 6); Assert.GreaterOrEqual(s.Flock.Count, Flamingos.N - 1); Assert.AreEqual(h, s.Home);
+            var way = new HashSet<Flamingos.Way>(); double tight = 9, high = 0, went = 0; int steps = 0, open = 0; var was = s.Flock.Select(b => (b.X, b.Z)).ToArray(); int home = s.Home, moved = 0; var foot = new double[3];
+            Run(s, 420, () =>
+            {
+                Assert.AreEqual(was.Length, s.Flock.Count); if (s.Home != home) { home = s.Home; moved++; cx = home % land.W + .5; cz = home / land.W + .5; } steps++; Assert.AreEqual(was.Length, s.Bodies.N + s.Flying.N); Assert.AreEqual(was.Length, s.Heads.N); Assert.AreEqual(was.Length * Flamingos.LINKS, s.Necks.N); Assert.AreEqual(2 * s.Flying.N, s.Wings.N); Assert.AreEqual(2 * was.Length, s.Shanks.N);
+                for (int k = 0; k < was.Length; k++)
+                {
+                    var b = s.Flock[k]; way.Add(b.Way); double on = TerraMath.JsHypot(b.X - was[k].X, b.Z - was[k].Z); was[k] = (b.X, b.Z);
+                    if (b.Does == Flamingos.Does.Flies) { Assert.LessOrEqual(on, .16); high = Math.Max(high, b.Y); if (b.E > .2 && b.E < .8) Assert.Greater(b.Y, Math.Max(LandShape.WATER, land.StandY(b.X, b.Z)) + .45, "over whatever is there"); continue; }
+                    Assert.LessOrEqual(on, .03, "no leaps"); went += on; Assert.IsTrue(s.Wet(b.X, b.Z), "in the shallows"); if (b.Salute > 0) open++;
+                    for (int l = 0; l < k; l++) if (s.Flock[l].Does != Flamingos.Does.Flies) tight = Math.Min(tight, TerraMath.JsHypot(b.X - s.Flock[l].X, b.Z - s.Flock[l].Z));
+                    // the foot it stands on is on the bottom
+                    double low = 9; for (int q = 0; q < 2; q++) { var m = s.Shanks.M[2 * k + q]; double fy = m[13] - m[5] * Flamingos.LOWER, down = fy - land.Below(m[12] - m[4] * Flamingos.LOWER, m[14] - m[6] * Flamingos.LOWER); if (Math.Abs(down) < Math.Abs(low)) low = down; } if (steps > 40) Assert.AreEqual(0, low, b.Go > .05 ? .06 : .02, b.Way + " " + b.Does);
+                }
+            });
+            foreach (Flamingos.Way w in Enum.GetValues(typeof(Flamingos.Way))) Assert.IsTrue(way.Contains(w), w.ToString()); Assert.Greater(tight, .15); Assert.Greater(went, 6); Assert.GreaterOrEqual(s.Flights, 2); Assert.GreaterOrEqual(s.Marches, 2); Assert.GreaterOrEqual(s.Salutes, 2); Assert.Greater(open, 100); Assert.Greater(high, 2); Assert.Greater(rings, 30); Assert.GreaterOrEqual(moved, 1); Assert.IsTrue(told.Contains("flamingo1")); Assert.IsTrue(tones.Contains(520));
+            for (int k = 0; k < 400 && s.Flock.Exists(b => b.Does == Flamingos.Does.Flies); k++) Run(s, .1); int before = s.Flights; double rx = s.Flock[0].X, rz = s.Flock[0].Z; s.Comes = (x, z, r) => TerraMath.JsHypot(x - rx, z - rz) < .1; Run(s, .1); Assert.AreEqual(before + 1, s.Flights, "off before the raft"); Assert.IsTrue(s.Flock.TrueForAll(b => b.Does == Flamingos.Does.Flies));
+        }
+
+        [Test]
+        public void AFlamingosLegReachesItsFoot()
+        {
+            for (int k = 0; k <= 20; k++) foreach (double z in new[] { -.06, 0, .05 }) { double y = .05 + .20 * k / 20; Flamingos.Bend(y, z, out double a, out double b); double kz = Flamingos.UPPER * Math.Sin(a), ky = Flamingos.UPPER * Math.Cos(a); Assert.AreEqual(z, kz + Flamingos.LOWER * Math.Sin(b), .004); Assert.AreEqual(y, ky + Flamingos.LOWER * Math.Cos(b), .004); Assert.Less(kz * y - ky * z, 1e-9, "its joint goes back"); }
+        }
+
+        [TestCase("own_rdr_body")] [TestCase("own_flm_body")] [TestCase("own_flm_fly")] [TestCase("own_flm_neck")] [TestCase("own_flm_head")] [TestCase("own_flm_thigh")] [TestCase("own_flm_shank")] [TestCase("own_flm_wing")] [TestCase("own_flm_hand")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
         public void EachModelIsWhole(string type)
         {
             var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, tri)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(tri.Count / 3, type.EndsWith("_man") ? 7500 : 6000);
-            Assert.IsTrue(p.Concat(n).All(v => !double.IsNaN(v) && !double.IsInfinity(v)) && c.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < all)); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6); Assert.Less(p.Max(Math.Abs), type == "own_dsg_line" ? 1.01 : .75);     // the line is one long and is drawn as long as it has to be
+            Assert.IsTrue(p.Concat(n).All(v => !double.IsNaN(v) && !double.IsInfinity(v)) && c.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < all)); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6); Assert.Less(p.Max(Math.Abs), type == "own_dsg_line" || type == "own_flm_neck" ? 1.02 : .75);     // the line and the neck's link are one long and are drawn as long as it has to be
         }
     }
 }
