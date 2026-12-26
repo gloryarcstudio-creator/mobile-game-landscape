@@ -26,6 +26,7 @@ namespace TerraMir.Core
             int o = land.Obj[c];
             return land.Region[c] == Isle && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && (o == 0 || land.ArtRevision < 455 && (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) || trees && o == Flora.T_TREE)   // round the bushes, not through them (step U867)
+                && !(land.Acre != null && land.Acre.Contains(c))   // nor through the rye of a ploughed field (step U921)
                 && !lands.Hidden(c);
         }
         protected bool Step(int a, int b) => Math.Abs(land.Heights[a] - land.Heights[b]) <= 1;

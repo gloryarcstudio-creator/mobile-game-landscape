@@ -1007,6 +1007,28 @@ namespace TerraMir.Core
             return Array.IndexOf(NewRuins, t) >= 0 ? d.Name + (t == "terem" ? " восстановлен. " : " восстановлена. ") + d.Ok : "Готово: " + d.Name;
         }
 
+        // what an old place gives once it is restored, for the card of its ruins (step U921): before, a player saw only the price
+        public static string Promise(string t)
+        {
+            switch (t)
+            {
+                case "oldq": return "Когда отстроите, каждая доставка камня даст на 1 больше";
+                case "mill": return "Когда отстроите, каждая доставка еды даст на 1 больше";
+                case "lodge": return "Когда отстроите, каждая доставка дерева даст на 1 больше";
+                case "garden": return "Когда отстроите, собиратели станут носить из сада фрукты";
+                case "light": return "Когда отстроите, рыбаки станут приносить на 1 еды больше";
+                case "apiary": return "Когда отстроите, собиратели станут приносить на 1 еды больше";
+                case "pavil": return "Когда отстроите, соседи будут собираться здесь по вечерам: уют +2";
+                case "terem": return "Когда отстроите, жители будут собираться здесь по вечерам: уют +3";
+                case "birdst": return "Когда отстроите, наблюдатели снова заведут журнал птиц: уют +2";
+                case "obs": return "Когда отстроите, находки будут попадаться вдвое чаще";
+                case "tower": return "Когда отстроите, в поселении станет на 2 места больше, а с башни увидят дальний островок";
+                case "manor": return "Когда отстроите, в поселении станет на 4 места больше";
+                case "fort": return "Когда отстроите, торговый корабль будет приходить вдвое чаще";
+            }
+            return "";
+        }
+
         // ---------- taking a building down (step U27) ----------
 
         // demolishAsk(k): the hall and the old places stay; "" when the building may be taken down

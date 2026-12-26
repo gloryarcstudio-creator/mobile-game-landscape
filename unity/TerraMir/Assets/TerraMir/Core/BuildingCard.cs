@@ -31,7 +31,7 @@ namespace TerraMir.Core
             if (b.Ruin)
             {
                 c.Line = "Руины"; if (d.Restore == null) return c; bool far = town.Land.ArtRevision >= 455 && !town.Reached(b, town.Reach()); if (far) { c.Line = "Руины · строителям сюда не дойти"; if (!c.Lead(b, town)) c.Add(Do.Bridge, "Проложить мост", true, true); }
-                c.Note = d.Desc; c.Pay(Do.Restore, "Восстановить", d.Restore, st); if (far) { int last = c.Acts.Count - 1; var a = c.Acts[last]; a.Can = false; c.Acts[last] = a; } else c.Offer(town, d.Restore); return c;
+                c.Note = Construction.Promise(b.T); c.Pay(Do.Restore, "Восстановить", d.Restore, st); if (far) { int last = c.Acts.Count - 1; var a = c.Acts[last]; a.Can = false; c.Acts[last] = a; } else c.Offer(town, d.Restore); return c;
             }
             if (!b.Done)
             {

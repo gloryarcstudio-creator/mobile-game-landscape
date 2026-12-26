@@ -83,6 +83,14 @@ namespace TerraMir.Tests
             var ruin = town.List.Find(q => q.Ruin && Construction.Kinds.TryGetValue(q.T, out var d) && d.Restore != null); Assert.IsNotNull(ruin); c = Card(ruin); Assert.AreEqual("Руины", c.Line); StringAssert.StartsWith("Восстановить · ", c.Acts.Single().Text);
         }
 
+        // step U921: the card of every old place says what it will give, not only what it costs
+        [Test]
+        public void RuinsSayWhatTheyWillGive()
+        {
+            int n = 0; foreach (var k in Construction.Kinds) { string p = Construction.Promise(k.Key); if (k.Value.Restore == null) { Assert.AreEqual("", p, k.Key); continue; } n++; StringAssert.StartsWith("Когда отстроите, ", p, k.Key); Assert.LessOrEqual(p.Length, 95, k.Key); } Assert.AreEqual(13, n);
+            foreach (var q in town.List) if (q.Ruin && Construction.Kinds[q.T].Restore != null) Assert.AreEqual(Construction.Promise(q.T), Card(q).Note, q.T);
+        }
+
         // step U858
         [Test]
         public void APlaceNobodyCanWalkToAsksForABridge()
