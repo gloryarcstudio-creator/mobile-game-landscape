@@ -16,6 +16,21 @@ namespace TerraMir
             bool hit = Key(r, glyph, name, false, enabled); float s = 38 * U; if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.xMax - s - 7 * U, r.y + (r.height - s) / 2, s, s), on ? "on" : "off", false, enabled ? 1 : .45f); return hit;
         }
 
+        // Step U929: how loud, in five bars; a touch or a slide along them, and the picture before them silences it. The answer is the new level or -1
+        string levelHeld;
+        int LevelBars(Rect r, string glyph, string name, int now, bool enabled)
+        {
+            float u = U, wide = 16 * u, from = r.xMax - Core.Sound.LEVELS * wide - 6 * u; var e = Event.current; GUI.Box(r, GUIContent.none, hintStyle);
+            if (e.type == EventType.Repaint)
+            {
+                Glyph(new Rect(r.x + 9 * u, r.y + (r.height - 22 * u) / 2, 22 * u, 22 * u), glyph, false, enabled && now > 0 ? 1 : .4f); int size = Lettering.Fit(settingsName, name, from - r.x - 41 * u, .7f); GUI.Label(new Rect(r.x + 38 * u, r.y, from - r.x - 38 * u, r.height), name, settingsName); settingsName.fontSize = size;
+                var was = GUI.color; if (!enabled) GUI.color = Pale(.45f); for (int k = 1; k <= Core.Sound.LEVELS; k++) { float high = (8 + 3.4f * k) * u; GUI.Box(new Rect(from + (k - 1) * wide + 2.5f * u, r.y + r.height / 2 + 12.5f * u - high, 11 * u, high), GUIContent.none, k <= now ? filled : trough); } GUI.color = was;
+            }
+            if (!enabled) return -1; int At() => Mathf.Clamp(Mathf.FloorToInt((e.mousePosition.x - from) / wide) + 1, 0, Core.Sound.LEVELS);
+            if (e.type == EventType.MouseDown && r.Contains(e.mousePosition)) { drawing = false; levelHeld = null; if (e.mousePosition.x >= from - 8 * u) levelHeld = name; int to = levelHeld != null ? At() : now > 0 ? 0 : Core.Sound.LEVELS; e.Use(); return to != now ? to : -1; }
+            if (levelHeld != name) return -1; if (e.type == EventType.MouseDrag) { int to = At(); e.Use(); return to != now ? to : -1; } if (e.rawType == EventType.MouseUp) levelHeld = null; return -1;
+        }
+
         void DrawSettings(float u, float left, float right, float top, float bottom)
         {
             if (settingsHead == null || settingsU != u)
@@ -24,7 +39,7 @@ namespace TerraMir
                 settingsHead.normal.textColor = new Color(.42f, .33f, .22f); settingsSmall = new GUIStyle(settingsHead) { fontSize = Mathf.RoundToInt(12 * u), alignment = TextAnchor.MiddleRight };
             }
             var sound = SoundView.Now; bool campaign = View.Sites.Campaign.Active, phone = Phone.Tells && campaign, light = Look != null && Look.Available; float row = 44 * u, high = 38 * u, head = 24 * u;
-            int switches = (sound != null ? 2 : 0) + 2 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
+            int switches = (sound == null ? 0 : sound.Mixes ? 4 : 2) + 2 + (campaign ? 1 : 0) + (phone ? 1 : 0) + (sound != null && Phone.Feels ? 1 : 0); float inside = row + head + ((switches + 1) / 2 + 1) * row + head + 2 * row;
             float wide = Mathf.Min(440 * u, right - left), tall = Mathf.Min(inside + 104 * u, bottom - top - 58 * u); var panel = new Rect(right - wide, top + 50 * u, wide, tall); GUI.Box(panel, GUIContent.none, box);   // step U671: under its own button
             GUI.Label(new Rect(panel.x + 18 * u, panel.y + 13 * u, wide - 36 * u, 28 * u), "Синий пролив", titleStyle); GUI.Label(new Rect(panel.xMax - 218 * u, panel.y + 9 * u, 200 * u, 34 * u), Pacing, settingsSmall);
             var view = new Rect(panel.x + 15 * u, panel.y + 47 * u, wide - 30 * u, tall - 100 * u); float w = Inner(view, inside, u), half = (w - 8 * u) / 2, y = 0; int put = 0; Draw(view, ref settingsScroll, 0, inside);
@@ -37,7 +52,9 @@ namespace TerraMir
             if (sound != null)   // step U628
             {
                 if (Switch(Next(), "sound", "Звук", sound.On)) { sound.On = !sound.On; sound.Sounds.Tap(); }
-                if (Switch(Next(), "music", "Музыка", sound.On && sound.Music, sound.On)) sound.Music = !sound.Music;
+                void Level(SoundView.Part part, string glyph, string name) { int to = LevelBars(Next(), glyph, name, sound.Step(part), sound.On); if (to >= 0) { sound.Step(part, to); sound.Sounds.Tap(); } }
+                if (sound.Mixes) { Level(SoundView.Part.Music, "music", "Музыка"); Level(SoundView.Part.Nature, "leaf", "Природа"); Level(SoundView.Part.Effects, "build", "Эффекты"); }
+                else if (Switch(Next(), "music", "Музыка", sound.On && sound.Music, sound.On)) sound.Music = !sound.Music;
             }
             if (Switch(Next(), "sun", "Цвет и свет", light && Look.IsEnhanced, light)) Look.Toggle();
             if (campaign && Switch(Next(), "pin", "Значки", BadgesOn)) BadgesOn = !BadgesOn;                    // step U711

@@ -8,7 +8,7 @@ namespace TerraMir
     [RequireComponent(typeof(AudioSource))]
     public sealed class SoundView : MonoBehaviour
     {
-        const string SOUND = "TerraMir.Sound", MUSIC = "TerraMir.Music", FEEL = "TerraMir.Feel";
+        const string SOUND = "TerraMir.Sound", MUSIC = "TerraMir.Music", FEEL = "TerraMir.Feel", STEP = "TerraMir.Loud.";
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
@@ -19,8 +19,19 @@ namespace TerraMir
         public bool Music { get => musicOn; set { musicOn = value; PlayerPrefs.SetInt(MUSIC, value ? 1 : 0); PlayerPrefs.Save(); if (Sounds != null) Sounds.NextBar = 0; } }
         public bool Feels { get => feels; set { feels = value; PlayerPrefs.SetInt(FEEL, value ? 1 : 0); PlayerPrefs.Save(); } }      // step U844: the phone answers the finger
 
+        // Step U929: the music, the valley's own voices (with its animals) and what answers the finger and the work, each as loud as the player likes it: 0 … Sound.LEVELS
+        public enum Part { Music, Nature, Effects }
+        readonly int[] steps = { Core.Sound.LEVELS, Core.Sound.LEVELS, Core.Sound.LEVELS };
+        public bool Mixes => band != null;
+        public int Step(Part p) => p == Part.Music && !musicOn ? 0 : steps[(int)p];
+        public void Step(Part p, int to)
+        {
+            to = Mathf.Clamp(to, 0, Core.Sound.LEVELS); if (p == Part.Music) { if (to > 0 != musicOn) Music = to > 0; if (to == 0) return; } steps[(int)p] = to; PlayerPrefs.SetInt(STEP + p, to); PlayerPrefs.Save();
+        }
+
         void Start()
         {
+            for (int k = 0; k < steps.Length; k++) steps[k] = Mathf.Clamp(PlayerPrefs.GetInt(STEP + (Part)k, Core.Sound.LEVELS), 0, Core.Sound.LEVELS);
             on = PlayerPrefs.GetInt(SOUND, 1) != 0; musicOn = PlayerPrefs.GetInt(MUSIC, 1) != 0; feels = PlayerPrefs.GetInt(FEEL, 1) != 0;
             if (FindAnyObjectByType<AudioListener>() == null && Camera.main != null) Camera.main.gameObject.AddComponent<AudioListener>();
             var made = new Synth(AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000);
@@ -36,7 +47,7 @@ namespace TerraMir
         }
 
         // step U925: the players come when the campaign's look is there. The page's sounds were so soft that a phone hardly gave them: with the players all of them are louder
-        const float LOUDER = 2.4f;
+        const float LOUDER = 2.4f, SIGNS = 1.7f;
         void Players()
         {
             if (band != null || View.Land.ArtRevision < 455) return; var made = new Ensemble(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); synth.Gain = LOUDER;
@@ -45,7 +56,7 @@ namespace TerraMir
                 Now = () => made.Now, Send = p => made.Send(p), Hush = made.Hush,
                 For = () => View.Folk.FestT > 0 ? SongFor.Feast : View.Weather.IsRain && View.Weather.K > .4 ? SongFor.Rain : EveningView.Eve > .45 ? SongFor.Evening : SongFor.Day
             };
-            var signs = new Ensemble(synth.Rate, 927) { Level = 1.7f }; Sounds.Ring = p => { p.At += signs.Now; if (on) signs.Send(p); }; bells = signs; band = made;      // step U927: what the game says to the finger, on the same instruments but not with the switch of the music
+            var signs = new Ensemble(synth.Rate, 927) { Level = SIGNS }; Sounds.Ring = p => { p.At += signs.Now; if (on) signs.Send(p); }; bells = signs; band = made;      // step U927: what the game says to the finger, on the same instruments but not with the switch of the music
             // step U926: and the valley has its own voice
             Sounds.Nature = new Ambience(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); Sounds.Side = (x, z) => { var c = Camera.main; return c == null ? 0 : Vector3.Dot(c.transform.right, (LandView.ToWorld(x, 0, z) - LandView.ToWorld(0, 0, 0)).normalized); }; wild = Sounds.Nature; throats = new Throats(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff));
         }
@@ -178,7 +189,10 @@ namespace TerraMir
         {
             if (synth == null) return;
             Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); if (wild == null) { synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; } else synth.Wind = synth.Rain = synth.Sea = 0; synth.Music = musicOn ? .8f : 0;
-            if (band != null) band.Level = !musicOn ? 0 : Time.time - tuneAt < 4 ? 1 - tuneK : 1;
+            if (band != null)
+            {
+                float nature = Core.Sound.Share(Step(Part.Nature)), effects = Core.Sound.Share(Step(Part.Effects)); band.Level = Core.Sound.Share(Step(Part.Music)) * (Time.time - tuneAt < 4 ? 1 - tuneK : 1); wild.Level = throats.Level = nature; bells.Level = SIGNS * effects; synth.Gain = LOUDER * effects;
+            }
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
             if (Time.unscaledTime > heardAt + 2) { heardAt = Time.unscaledTime; if (source != null && !source.isPlaying) source.Play(); }      // step U925: headphones pulled out, or a call, may have stopped it
             Around();

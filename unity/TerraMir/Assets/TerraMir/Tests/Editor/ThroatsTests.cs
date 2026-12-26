@@ -41,6 +41,13 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void ThePlayerMaySilenceThem()
+        {
+            var w = new Throats(RATE) { Level = 0 }; Run(w, .5); w.Say("Moo"); Assert.Less(Loud(Run(w, 2)), 1e-4); w.Level = 1; Run(w, .5); w.Say("Moo"); Assert.Greater(Loud(Run(w, 2)), .01);
+            Assert.AreEqual(0, Sound.Share(0)); Assert.AreEqual(1, Sound.Share(Sound.LEVELS), 1e-6); for (int k = 1; k <= Sound.LEVELS; k++) Assert.Greater(Sound.Share(k), Sound.Share(k - 1) * 1.3 + .01); Assert.AreEqual(1, Sound.Share(99), 1e-6);
+        }
+
+        [Test]
         public void ACrowdIsStillBearable()
         {
             var w = new Throats(RATE); for (int k = 0; k < 40; k++) w.Say(Throats.Names.ElementAt(k % Throats.Names.Count())); var s = Run(w, 3); Assert.IsFalse(s.Any(float.IsNaN)); Assert.LessOrEqual(s.Max(x => Math.Abs(x)), 1); Assert.Less(Loud(Run(w, 1.5)) + Loud(Run(w, 3), 2), 1);

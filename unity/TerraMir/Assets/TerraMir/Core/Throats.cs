@@ -69,7 +69,7 @@ namespace TerraMir.Core
         struct Mouth { public double Low, Band, F, Q; public double Run(double x) { Low += F * Band; double high = x - Low - Q * Band; Band += F * high; return Band * Q; } public void Set(double f, double q, double rate) { F = 2 * Math.Sin(Math.PI * Math.Min(f, rate * .22) / rate); Q = 1 / q; } }
         sealed class Voice { public bool On; public Call Of; public double High, Size, T, Phase, Jit = 1, Shake = 1, Dull, Out, Dc; public int At; public float L, R; public Mouth A, B, C; }
 
-        public readonly double Rate; readonly Voice[] voices = new Voice[VOICES]; readonly Said[] waiting = new Said[WAITING]; int nWaiting; readonly object gate = new object(); readonly Ensemble.Hall air; ulong seed; double still = 9;
+        public readonly double Rate; readonly Voice[] voices = new Voice[VOICES]; readonly Said[] waiting = new Said[WAITING]; int nWaiting; readonly object gate = new object(); float level = 1; public volatile float Level = 1; readonly Ensemble.Hall air; ulong seed; double still = 9;
         readonly float[] outL = new float[STEP], outR = new float[STEP], roomL = new float[STEP], roomR = new float[STEP];
         public Throats(double rate, int seed = 928) { Rate = rate; this.seed = (ulong)seed * 2654435761UL + 88172645463325252UL; air = new Ensemble.Hall(rate, .9); for (int k = 0; k < VOICES; k++) voices[k] = new Voice(); }
         double White() { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return (seed >> 11) * (2.0 / (1UL << 53)) - 1; }
@@ -123,9 +123,9 @@ namespace TerraMir.Core
             channels = Math.Max(1, channels); int all = data.Length / channels; Take();
             for (int at = 0; at < all; at += STEP)
             {
-                int n = Math.Min(STEP, all - at); bool some = false; foreach (var v in voices) some |= v.On; if (some) still = 0; else if ((still += n / Rate) > 3) return;
+                int n = Math.Min(STEP, all - at); bool some = false; foreach (var v in voices) some |= v.On; if (some) still = 0; else if ((still += n / Rate) > 3) { level = Level; return; }
                 Array.Clear(outL, 0, n); Array.Clear(outR, 0, n); Array.Clear(roomL, 0, n); Array.Clear(roomR, 0, n); foreach (var v in voices) if (v.On) Speak(v, n); air.Run(roomL, roomR, outL, outR, n);
-                for (int i = 0; i < n; i++) { int o = (at + i) * channels; if (channels == 1) data[o] = Clip(data[o] + (outL[i] + outR[i]) * .7f); else { data[o] = Clip(data[o] + outL[i]); data[o + 1] = Clip(data[o + 1] + outR[i]); } }
+                for (int i = 0; i < n; i++) { level += (Level - level) * .002f; outL[i] *= level; outR[i] *= level; int o = (at + i) * channels; if (channels == 1) data[o] = Clip(data[o] + (outL[i] + outR[i]) * .7f); else { data[o] = Clip(data[o] + outL[i]); data[o + 1] = Clip(data[o + 1] + outR[i]); } }
             }
         }
         static float Clip(float x) => x > 1 ? 1 : x < -1 ? -1 : x;

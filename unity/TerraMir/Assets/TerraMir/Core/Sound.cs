@@ -25,6 +25,7 @@ namespace TerraMir.Core
         public Ambience Nature;                        // the campaign's sea, leaves, rain, birds and crickets instead of the page's (step U926)
         public Func<double, double, double> Side = (x, z) => 0;     // how far to the right of the view that way lies, −1 … 1
         public Action<Played> Ring;                    // the campaign's own signs: kalimba, marimba, celesta and drum in the key of the song (step U927)
+        public const int LEVELS = 5; public static float Share(int step) => (float)Math.Pow(Math.Max(0, Math.Min(LEVELS, step)) / (double)LEVELS, 1.7);      // the steps of the menu's levels as the ear counts them (step U929)
         double shoreT, cellAt = -1, coinAt = -1, leafy, green, seaX, seaZ;
         readonly LandShape land; readonly Lands lands;
 
