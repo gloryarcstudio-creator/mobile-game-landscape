@@ -26,6 +26,7 @@ Shader "TerraMir/Foliage"
         sampler2D _TwigTex, _LeafTex;
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
         float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
+        float4 _LeafSight; // step U909, CameraRig: whom a walk goes with (world) and how far round them no leaf hides them; w 0: no walk
 
         sampler2D _Bough, _Canopy;
         struct Input
@@ -36,6 +37,7 @@ Shader "TerraMir/Foliage"
             float3 leafNorm;
             float canopyTone;
             float deep;        // how far from the camera, along its view
+            float3 worldPos;
             float face : VFACE;
         };
 
@@ -60,9 +62,21 @@ Shader "TerraMir/Foliage"
             #endif
         }
 
+        // step U909: 0 on the way from the camera to whoever a walk goes with, 1 beside it, by dots between (their order as in PersonPassing)
+        float Beside(float3 at)
+        {
+            float3 way = _LeafSight.xyz - _WorldSpaceCameraPos, to = at - _WorldSpaceCameraPos; float part = dot(to, way) / max(.01, dot(way, way)), off = length(to - way * part) / _LeafSight.w;
+            float kept = max(smoothstep(.75, 1.25, off / max(.3, min(1, part))), smoothstep(.86, 1, part));
+            float4 c = UnityWorldToClipPos(at); float2 dot4 = fmod(floor((c.xy / c.w * .5 + .5) * _ScreenParams.xy), 4.), two = fmod(dot4, 2.), one = floor(dot4 * .5);
+            return kept - (4. * (two.x * 2. + two.y * 3. - 4. * two.x * two.y) + (one.x * 2. + one.y * 3. - 4. * one.x * one.y) + 1.) / 17.;
+        }
+
         void surf(Input IN, inout SurfaceOutput o)
         {
             clip(IN.deep - _LeafLens);
+            #ifndef UNITY_PASS_SHADOWCASTER
+            if (_LeafSight.w > 0 && IN.sprig.z + IN.sprig.w > .45) clip(Beside(IN.worldPos));
+            #endif
             float3 c = IN.color.rgb;
             if (IN.sprig.z > 2.5)
             {

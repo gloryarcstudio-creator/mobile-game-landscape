@@ -137,5 +137,14 @@ namespace TerraMir.Tests
             Assert.AreEqual(0, all.Hide(0, 1.7, -.6, 0, WAIST, 0), "whoever stands behind the camera hides nothing");
             Begin(); s.Hidden = all.Hide; Go(6, 0); Assert.AreEqual(0, s.Hidden(eye[0], eye[1], eye[2], s.X, s.Y - .14, s.Z), 1e-9); Assert.Greater(s.Dist, 2.9);
         }
+
+        // step U909: a post stands beside the camera, not in its way: it fills half of the picture all the same
+        [Test]
+        public void NothingLargeStandsRightBesideTheLens()
+        {
+            double Post(double px, double py, double pz, double ux, double uy, double uz, double far) { for (double t = 0; t <= far; t += .02) { double qx = px + ux * t - .46, qz = pz + uz * t + 2.9; if (qx * qx + qz * qz < .16) return t; } return far; }
+            Begin(); Go(2, 0); s.Pose(eye, at); Assert.AreEqual(0, eye[0], .05, "without it the camera stands right behind");
+            Begin(); s.Open = Post; Go(2.4, 0); s.Pose(eye, at); Assert.Less(eye[0], -.4, "it goes to the free side"); Assert.Greater(s.Dist, 3, "and no nearer");
+        }
     }
 }

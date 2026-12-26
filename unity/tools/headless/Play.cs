@@ -450,6 +450,8 @@ static class Play
             if (word.StartsWith("#old:")) { typeof(EarthTool).GetMethod("ToPlace", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), new object[] { int.Parse(word.Substring(5)) }); for (float t = 0; t < 2; t += dt) Step(dt); return; }   // the card of an old place
             if (word == "#told") { typeof(EarthTool).GetMethod("ShowTiding", ALL).Invoke(UnityEngine.Object.FindFirstObjectByType<EarthTool>(), null); for (float t = 0; t < 2.5f; t += dt) Step(dt); return; }   // a touch on the message that is on the screen
             if (word.StartsWith("#see")) { See(word.Substring(4), dt); return; }
+            // #strolls:SECONDS,K,T (step U909): the same walks as strolls=SECONDS, up to the time T of the K-th
+            if (word.StartsWith("#strolls:")) { var says = word.Substring(9).Split(','); Strolls(UnityEngine.Object.FindFirstObjectByType<LandView>(), UnityEngine.Object.FindFirstObjectByType<CameraRig>(), (float)Num(says[0]), int.Parse(says[1]), Num(says[2])); return; }
             if (word.StartsWith("#go:")) { var valley = UnityEngine.Object.FindFirstObjectByType<LandView>(); var by = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); bool got = false; valley.Touch.Answer = hit => got = hit; valley.Touch.Another(k => valley.Notebook.List[k].k == word.Substring(4)); Step(dt); Step(dt); if (!got) Console.WriteLine("no " + word); typeof(EarthTool).GetMethod("BeginStrollSight", ALL).Invoke(by, null); Step(dt); return; }      // #go:KEY (step U877): beside the nearest of an entry of the notebook
             if (word == "#ready")      // while a building is placed or moved: the outline goes to the nearest place that the residents could make ready, with trees and with uneven ground (step U898)
             {
@@ -510,20 +512,24 @@ static class Play
         static string Kind(string n) { int at = n.IndexOf(' '); if (at < 0) return n; string rest = n.Substring(at + 1); int u = rest.IndexOf('_'); return n.Substring(0, at) + (rest.StartsWith("dec_") ? " dec" : ""); }
     }
 
-    static void Strolls(LandView v, CameraRig rig, float seconds)
+    static void Strolls(LandView v, CameraRig rig, float seconds, int stay = -1, double until = 0)
     {
-        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var begin = typeof(EarthTool).GetMethod("BeginStroll", ALL); var all = new List<double>(); const float dt = 1 / 30f; int bad = 0, frames = 0;
+        var tool = UnityEngine.Object.FindFirstObjectByType<EarthTool>(); var begin = typeof(EarthTool).GetMethod("BeginStroll", ALL); var all = new List<double>(); const float dt = 1 / 30f; int bad = 0, frames = 0, shuts = 0, hids = 0, nears = 0, behinds = 0;
         for (int k = 0; k < Math.Min(20, v.Folk.People.Count); k++)
         {
-            var f = v.Folk.People[k]; begin.Invoke(tool, new object[] { f, null }); for (int q = 0; q < 45; q++) Step(dt); var was = rig.transform.position; var turned = rig.transform.rotation; double fast = 0, spin = 0, dist = 0, pitch = 0; int n = 0, inside = 0, near = 0; var fasts = new List<double>();
+            var f = v.Folk.People[k]; begin.Invoke(tool, new object[] { f, null }); for (int q = 0; q < 45; q++) Step(dt); var was = rig.transform.position; var turned = rig.transform.rotation; double fast = 0, spin = 0, dist = 0, pitch = 0; int n = 0, inside = 0, near = 0, shut = 0, hid = 0, behind = 0; double worst = 0, when = 0; var fasts = new List<double>();
             for (float t = 0; t < seconds; t += dt)
             {
-                Step(dt); if (rig.Walk == null) break; var at = rig.transform.position; var r = rig.transform.rotation; double go = (at - was).magnitude / dt, turn = 2 * Math.Acos(Math.Min(1, Math.Abs(r.x * turned.x + r.y * turned.y + r.z * turned.z + r.w * turned.w))) * 180 / Math.PI / dt; was = at; turned = r; fast = Math.Max(fast, go); spin = Math.Max(spin, turn); fasts.Add(turn);
+                Step(dt); if (rig.Walk == null || k == stay && t >= until) break; var at = rig.transform.position; var r = rig.transform.rotation; double go = (at - was).magnitude / dt, turn = 2 * Math.Acos(Math.Min(1, Math.Abs(r.x * turned.x + r.y * turned.y + r.z * turned.z + r.w * turned.w))) * 180 / Math.PI / dt; was = at; turned = r; fast = Math.Max(fast, go); spin = Math.Max(spin, turn); fasts.Add(turn);
                 n++; dist += rig.Walk.Dist; pitch += rig.Walk.Pitch; if (rig.Walk.Dist < 1.2) near++; if (v.Open(at.x, at.y, -at.z, 0, 1, 0, .2) < .1) inside++;
+                // step U909: how much of the picture is something close before the lens, and whether whoever is walked with can be seen
+                double full = 0; for (int gx = -2; gx <= 2; gx++) for (int gy = -1; gy <= 1; gy++) { var u = (rig.transform.forward + rig.transform.right * (gx * .4f * .943f) + rig.transform.up * (gy * .6f * .4245f)).normalized; if (v.Open(at.x, at.y, -at.z, u.x, u.y, -u.z, 1.1) < 1.0) full += 1 / 15.0; }
+                if (full > .3) shut++; if (full > worst) { worst = full; when = t; } Folk.Drawn(f, out double hx, out double hy, out double hz); var to = LandView.ToWorld(hx, hy + .3, hz) - at; double tl = to.magnitude; if (v.Open(at.x, at.y, -at.z, to.x / tl, to.y / tl, -to.z / tl, tl) < tl - .35) hid++; else if (v.Land.Around != null && v.Land.Around.Hide(at.x, at.y, -at.z, hx, hy + .3, hz) > .5) behind++;
             }
-            if (n == 0) continue; fasts.Sort(); bad += inside; frames += n; Console.WriteLine($"{Folk.Name(k),-12} {f.State,-5} {v.Doings.Now(f),-36} {dist / n:0.0} away, {pitch / n:0.00} high; at most {fast:0.0} a second, turns {spin:0} (mostly under {fasts[n * 95 / 100]:0}) degrees; too near {near * 100 / n}%, among something {inside * 100 / n}%");
+            if (k == stay) return; shuts += shut; hids += hid; nears += near; behinds += behind;
+            if (n == 0) continue; fasts.Sort(); bad += inside; frames += n; Console.WriteLine($"{Folk.Name(k),-12} {f.State,-5} {v.Doings.Now(f),-36} {dist / n:0.0} away, {pitch / n:0.00} high; at most {fast:0.0} a second, turns {spin:0} (mostly under {fasts[n * 95 / 100]:0}) degrees; too near {near * 100 / n}%, among something {inside * 100 / n}%, shut in {shut * 100 / n}% (worst {worst * 100:0}% at {when:0.0}), not seen {hid * 100 / n}%, behind somebody {behind * 100 / n}%");
         }
-        rig.WalkEnd(); Console.WriteLine($"walks: among something {bad * 100.0 / Math.Max(1, frames):0.0}% of {frames} pictures");
+        rig.WalkEnd(); double of = 100.0 / Math.Max(1, frames); Console.WriteLine($"walks: among something {bad * of:0.0}%, too near {nears * of:0.0}%, shut in {shuts * of:0.0}%, not seen {hids * of:0.0}%, behind somebody {behinds * of:0.0}% of {frames} pictures");
     }
     static void Beasts(LandView v, CameraRig rig, float seconds, int many, bool stay, string only)
     {

@@ -34,7 +34,7 @@ Shader "TerraMir/Spark"
                 UNITY_SETUP_INSTANCE_ID(v);
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.color = v.color * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
+                o.color = v.color * UNITY_ACCESS_INSTANCED_PROP(Props, _Color) * smoothstep(.4, 2., -UnityObjectToViewPos(v.vertex).z);      // step U909: on a walk a firefly right before the lens is not a lamp
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }

@@ -7,7 +7,7 @@ namespace TerraMir.Core
     public sealed class Stroll
     {
         public const double HEAD = .40, OVER = .38, DIST = 3.3, NEAREST = 1.5, FARTHEST = 7, PITCH = .20, LOWEST = .04, HIGHEST = 1.25, ROOM = .22;
-        const double FREE = 4, STANDS = 2.5, EACH = .2, FASTEST = .8, LEASH = 1.1, WAIST = .14, GRASS = .2; internal const double ASIDE = .75;            // so long after the finger it does not turn by itself; after so long at one place it comes round, so far from the face; how often it looks for a better place
+        const double FREE = 4, STANDS = 2.5, EACH = .2, FASTEST = .8, LEASH = 1.1, GRASS = .2; public const double WAIST = .14; internal const double ASIDE = .75;            // so long after the finger it does not turn by itself; after so long at one place it comes round, so far from the face; how often it looks for a better place
         static readonly double[] SIDE = { 0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4 }, UP = { 0, -.13, .12, .26, .45, .7, 1.05 };
         public double X, Y, Z, Yaw, Pitch, Dist;                     // where the head is taken to be, how the camera stands now
         double wantPitch = PITCH, wantDist = DIST, hand, px, pz, stood, next, goalYaw, goalPitch, aim, turns, lifts, head = HEAD, waist = WAIST, leash = LEASH, nearest = NEAREST, farthest = FARTHEST, quick = 7, low = .7; bool begun;
@@ -67,7 +67,16 @@ namespace TerraMir.Core
             double c = Math.Cos(pitch), d = Math.Max(low, Math.Min(wantDist, Way(yaw, pitch))), ex = d * c * Math.Sin(yaw), ey = d * Math.Sin(pitch), ez = d * c * Math.Cos(yaw), up = ey + waist, l = Math.Sqrt(ex * ex + up * up + ez * ez), far = Math.Max(.1, l - ROOM);
             // an animal may lie close behind a stone, or inside what is taken for its bounds: the eye should have as little of that before it as can be
             double hid = 0; if (head <= 0) { double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez); hid = Math.Max(0, Math.Min(1.2, dist - Open(X + ex, Y + ey, Z + ez, -ex / dist, -ey / dist, -ez / dist, dist) - .15)); }
-            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .4 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z);
+            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .8 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z) + (head > 0 ? Shut(X + ex, Y + ey, Z + ez, -ex, -ez) : 0);
+        }
+
+        // step U909: what stands close before the lens at one side of the picture, a roof, a tent or a crown, is as much in the way as what stands behind the camera: four looks from the eye to the left and the right
+        const double SHUT = 1.4, BESIDE = 1.3; static readonly double[] LOOKS = { .34, -.34, .66, -.66 };
+        double Shut(double x, double y, double z, double fx, double fz)
+        {
+            double l = Math.Sqrt(fx * fx + fz * fz), sum = 0; if (l < 1e-6) return 0; fx /= l; fz /= l;
+            foreach (double a in LOOKS) { double s = Math.Sin(a), c = Math.Cos(a); sum += 1 - Open(x, y, z, fx * c + fz * s, 0, fz * c - fx * s, BESIDE) / BESIDE; }
+            return SHUT * sum / LOOKS.Length;
         }
 
         // where to go: as near to the wanted side and as low as there is room for; where it stands already is a little better than anywhere else, so that it does not waver
