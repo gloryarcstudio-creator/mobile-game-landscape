@@ -112,7 +112,7 @@ namespace TerraMir
                 ["kitefest81"] = see => { if (fest != null && fest.On && v.Kids.KiteNk >= 4) At(see, v.Kids.KiteAt[0]); },
                 ["storm76"] = see => { if (v.Thunderstorm.Fk > .2) At(see, v.Thunderstorm.At); },
                 ["heatflash"] = see => { if (v.HeatLightning.Fk * v.HeatLightning.K > .2) see(v.Tables.CamX, 2, v.Tables.CamZ); },
-                ["rainbow"] = see => { var r = v.Rainbow; if (r.On && Rainbow.Fade(r.T, EveningView.Eve) * .85 > .3) { r.Place(v.Tables.CamYaw, out double x, out double y, out double z); see(x, y + 4, z); } },
+                ["rainbow"] = see => { var r = v.Rainbow; if (r.On && Rainbow.Fade(r.T, EveningView.Eve) * .85 > .3) { if (r.Top != null) { At(see, r.Top); return; } r.Place(v.Tables.CamYaw, out double x, out double y, out double z); see(x, y + 4, z); } },
                 ["murmur"] = see => { var m = v.Murmur; if (m.K > .5 && m.Shown) Sky(see, Ahead(m.ScreenX, Murmur.SCREEN_Y, m.D)); },
                 ["mist"] = see => { if (mist != null && mist.Thick > .5) for (int k = 0; k < mist.List.Count && k < 6; k++) see(mist.List[k].X, water + .22, mist.List[k].Z); },
                 ["firework"] = see => { var l = v.Salute.Lights; for (int k = 0; k < l.Count && k < 6; k++) see(l[k].X, l[k].Y, l[k].Z); },

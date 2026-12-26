@@ -17,6 +17,7 @@ namespace TerraMir.Core
 
         public double T, X, Z;   // rbT: seconds left; rbX, rbZ: the point the camera looked at when it came
         public bool Ready;       // rbReady: it has rained hard enough
+        public double[] Top;     // step U902: the top of the campaign's bow (Core/Bow) as last drawn; null: the page's ring
         public event Action<string, float> Toast;
 
         // updateRainbow(dt)

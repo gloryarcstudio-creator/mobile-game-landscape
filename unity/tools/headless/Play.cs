@@ -440,6 +440,7 @@ static class Play
                 }
                 Console.WriteLine("nothing of that kind can be walled in"); return;
             }
+            if (word == "#bow") { var sky = UnityEngine.Object.FindFirstObjectByType<LandView>().Rainbow; var eye = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); sky.T = Rainbow.LEN - 6; sky.X = eye.tx; sky.Z = eye.tz; return; }      // the rainbow stands over the place (step U902)
             if (word == "#short") { Application.Short(); return; }      // the phone runs short of memory (step U864)
             if (word.StartsWith("#clock:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var was = town.NowSeconds; var ms = town.Folk.Bay.NowMs; long by = long.Parse(word.Substring(7)); town.NowSeconds = () => was() + by; town.Folk.Bay.NowMs = () => ms() + by * 1000.0; for (int k = 0; k < 8; k++) Step(dt); return; }   // step U860: the phone's clock is put on or back by so many seconds
             if (word.StartsWith("#done:")) { var town = UnityEngine.Object.FindFirstObjectByType<LandView>().Sites; var what = town.List.Find(b => b.T == word.Substring(6)); if (what.Ruin) { what.Ruin = what.Done = false; what.Prog = 1; } town.Finish(what); for (int k = 0; k < 4; k++) Step(dt); return; }   // a building of a kind is finished now
