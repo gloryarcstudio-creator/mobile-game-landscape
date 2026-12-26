@@ -211,7 +211,7 @@ namespace TerraMir.Core
         }
 
         // the room: what comes in is scattered twice, then runs round eight lines of different lengths that feed one another, duller at every turn
-        sealed class Hall
+        internal sealed class Hall
         {
             static readonly double[] LONG = { .0297, .0347, .0393, .0441, .0503, .0557, .0613, .0679 }; static readonly double[] FIRST = { .0047, .0083, .0052, .0091 };
             readonly float[][] line = new float[ROOM][], scatter = new float[4][]; readonly int[] at = new int[ROOM], where = new int[4]; readonly double[] keep = new double[ROOM], low = new double[ROOM], v = new double[ROOM]; readonly double dull;

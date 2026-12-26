@@ -129,11 +129,12 @@ namespace TerraMir.Core
         // adds to data, the same in every channel
         public void Render(float[] data, int channels)
         {
-            Take(); int n = data.Length / Math.Max(1, channels); double now = done / Rate, one = 1 / Rate, ease = Math.Min(1, 1 / (.03 * Rate));
+            Take(); int used = VOICES; while (used > 0 && !voices[used - 1].On) used--;      // step U926: mostly few or none sound
+            int n = data.Length / Math.Max(1, channels); double now = done / Rate, one = 1 / Rate, ease = Math.Min(1, 1 / (.03 * Rate));
             for (int i = 0; i < n; i++)
             {
                 double at = now + i * one, dry = 0, song = 0;
-                for (int k = 0; k < VOICES; k++)
+                for (int k = 0; k < used; k++)
                 {
                     if (!voices[k].On) continue;
                     double t = at - voices[k].Start; if (t < 0) continue;

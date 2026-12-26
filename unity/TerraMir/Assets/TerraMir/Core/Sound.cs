@@ -22,7 +22,9 @@ namespace TerraMir.Core
         public double Shore, BirdT = 6, CrickT = 3, NextBar;   // seaK, birdT, crickT, musNext
         public int Bar, Degree = 5;                    // musBar, musDeg
         public Minstrel Songs;                         // the campaign's tunes instead of the page's five tones (step U925)
-        double shoreT, cellAt = -1, coinAt = -1;
+        public Ambience Nature;                        // the campaign's sea, leaves, rain, birds and crickets instead of the page's (step U926)
+        public Func<double, double, double> Side = (x, z) => 0;     // how far to the right of the view that way lies, −1 … 1
+        double shoreT, cellAt = -1, coinAt = -1, leafy, green, seaX, seaZ;
         readonly LandShape land; readonly Lands lands;
 
         public Sound(LandShape land, Lands lands, int seed = 630) { this.land = land; this.lands = lands; var r = new Random(seed); Rand = r.NextDouble; }
@@ -77,6 +79,26 @@ namespace TerraMir.Core
             return Math.Max(0, Math.Min(1, ((double)w / n - .12) / .45)) * Math.Max(.2, Math.Min(1, (30 - CamDist()) / 16));
         }
 
+        // what grows and where the sea lies round the point the camera looks at
+        void Look()
+        {
+            const int R = 6; int ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()), trees = 0, grass = 0, wet = 0; double sx = 0, sz = 0;
+            for (int j = cj - R; j <= cj + R; j++) for (int i = ci - R; i <= ci + R; i++)
+                {
+                    int c = land.Inb(i, j) ? land.Idx(i, j) : -1; if (c < 0 || land.Heights[c] <= 1 || lands.Hidden(c)) { wet++; sx += i - ci; sz += j - cj; continue; }
+                    if (land.Green(c)) grass++; if (land.Obj[c] == Flora.T_TREE || land.Obj[c] == Flora.T_ORCHARD) trees++;
+                }
+            const double ALL = (2 * R + 1) * (2 * R + 1); leafy = Math.Min(1, trees / ALL / .14); green = Math.Min(1, grass / ALL / .4); seaX = wet > 0 ? sx / wet : 0; seaZ = wet > 0 ? sz / wet : 0;
+        }
+
+        // how much of everything is heard: near the ground its own sounds, from high above the wind and the sea all round
+        void Listen(bool rain, double k, double eve)
+        {
+            double near = Math.Max(.2, Math.Min(1, (34 - CamDist()) / 18)), far = Math.Max(0, Math.Min(1, (CamDist() - 22) / 50)), dark = Math.Max(0, Math.Min(1, (eve - .3) / .35)), dry = rain ? Math.Max(0, 1 - 1.6 * k) : 1, r = Math.Sqrt(seaX * seaX + seaZ * seaZ);
+            Nature.Surf = (float)Math.Max(Shore, .15 + .2 * far); Nature.SurfSide = (float)(r > .5 ? Side(seaX / r, seaZ / r) * Math.Min(1, r / 3) : 0); Nature.Leaves = (float)(leafy * near); Nature.Wind = (float)Math.Min(1, .25 + .6 * far + (rain ? .3 * k : 0)); Nature.Rain = (float)(rain ? k : 0);
+            Nature.Birds = (float)((1 - dark) * dry * (.35 + .65 * leafy) * (.45 + .55 * near)); Nature.Crickets = (float)(dark * dry * (.3 + .7 * green) * (.4 + .6 * near));
+        }
+
         public void Update(double dt)
         {
             bool rain = Raining(); double k = WeatherK(), eve = Eve(), now = Now(); Rain = rain ? k * .085 : 0; Wind = .03 + (rain ? k * .02 : 0);
@@ -86,6 +108,7 @@ namespace TerraMir.Core
                 if (NextBar < now - .5) NextBar = now + .6;
                 if (now > NextBar - .35) { Compose(Math.Max(NextBar, now + .05), Bar++, eve > .4 || rain); NextBar += BAR; }
             }
+            if (Nature != null) { if ((shoreT -= dt) <= 0) { shoreT = .5; Shore = Near(); Look(); } Listen(rain, k, eve); return; }
             if ((BirdT -= dt) <= 0) { BirdT = 5 + Rand() * 10; if (k < .3 && eve < .6) Bird(); }
             if (eve > .35 && !rain && (CrickT -= dt) <= 0) { CrickT = .7 + Rand() * 2.4; Cricket(); }
             if ((shoreT -= dt) <= 0) { shoreT = .5; Shore = Near(); }

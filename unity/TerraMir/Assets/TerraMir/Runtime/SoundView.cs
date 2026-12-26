@@ -12,7 +12,7 @@ namespace TerraMir
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
-        volatile Synth synth; volatile Ensemble band; volatile bool on; float tuneAt = -99, heardAt; AudioSource source;
+        volatile Synth synth; volatile Ensemble band; volatile Ambience wild; volatile bool on; float tuneAt = -99, heardAt; AudioSource source;
         int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -35,7 +35,7 @@ namespace TerraMir
             source = GetComponent<AudioSource>(); source.playOnAwake = false; source.spatialBlend = 0; source.loop = true; source.clip = silence; source.Play();
         }
 
-        // step U925: the players come when the campaign's look is there. The page's sounds were so soft that a phone hardly gave them: with the players all of them are louder, the rain less so
+        // step U925: the players come when the campaign's look is there. The page's sounds were so soft that a phone hardly gave them: with the players all of them are louder
         const float LOUDER = 2.4f, BEHIND = .22f;
         void Players()
         {
@@ -46,7 +46,19 @@ namespace TerraMir
                 For = () => View.Folk.FestT > 0 ? SongFor.Feast : View.Weather.IsRain && View.Weather.K > .4 ? SongFor.Rain : EveningView.Eve > .45 ? SongFor.Evening : SongFor.Day
             };
             band = made;
+            // step U926: and the valley has its own voice
+            Sounds.Nature = new Ambience(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); Sounds.Side = (x, z) => { var c = Camera.main; return c == null ? 0 : Vector3.Dot(c.transform.right, (LandView.ToWorld(x, 0, z) - LandView.ToWorld(0, 0, 0)).normalized); }; wild = Sounds.Nature;
         }
+        // for the rehearsal, where nobody listens: what the audio thread has played by now, and what ten seconds of the liveliest song with all the valley's voices cost here
+        public string Heard()
+        {
+            int rate = AudioSettings.outputSampleRate; var e = new Ensemble(rate > 0 ? rate : 48000, 1); var w = new Ambience(e.Rate, 1) { Surf = 1, Leaves = 1, Wind = 1, Rain = 1, Crickets = 1, Birds = 1 };
+            foreach (var p in Minstrel.Arrange(Songbook.ALL[6], new System.Random(1)).Notes) if (p.At >= 20 && p.At < 30) { var q = p; q.At -= 20; e.Send(q); }
+            var part = new float[2048]; float top = 0; bool whole = true; var watch = System.Diagnostics.Stopwatch.StartNew(); while (e.Now < 10) { System.Array.Clear(part, 0, part.Length); e.Render(part, 2); w.Render(part, 2); foreach (float x in part) { if (float.IsNaN(x)) whole = false; else if (x > top) top = x; else if (-x > top) top = -x; } }
+            string told = "sound: " + rate + " samples a second, " + (band != null ? band.Now.ToString("0") : "no") + " s of music played, song " + (Sounds?.Songs?.Song?.Name ?? "none") + "; ten seconds took " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms, the loudest " + top.ToString("0.00");
+            if (!whole || top < .05f || top >= 1) Debug.LogError(told); return told;
+        }
+
         // a resident plays near the view: the players step back
         void Tune(double f, double dur, double vol, string type, double to, double delay) { tuneAt = Time.time; Play(f, dur, vol, type, to, delay); }
 
@@ -154,7 +166,7 @@ namespace TerraMir
         void Update()
         {
             if (synth == null) return;
-            Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain * (band != null ? .5f : 1); synth.Sea = (float)Sounds.Sea * (band != null ? 1.6f : 1); synth.Music = musicOn ? .8f : 0;
+            Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); if (wild == null) { synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; } else synth.Wind = synth.Rain = synth.Sea = 0; synth.Music = musicOn ? .8f : 0;
             if (band != null) band.Level = !musicOn ? 0 : Time.time - tuneAt < 2.5f ? BEHIND : 1;
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
             if (Time.unscaledTime > heardAt + 2) { heardAt = Time.unscaledTime; if (source != null && !source.isPlaying) source.Play(); }      // step U925: headphones pulled out, or a call, may have stopped it
@@ -162,6 +174,6 @@ namespace TerraMir
         }
 
         // the audio thread asks for the next samples
-        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); }
+        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); }
     }
 }

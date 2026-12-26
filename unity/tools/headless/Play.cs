@@ -136,7 +136,7 @@ static class Play
         if (Opt(a, "rehearse", "") != "")   // rehearse=1: the steps with which the real game tries itself out (Runtime/RehearsalPanel)
         {
             int steps = 0; var names = new List<string>(); foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; names.Add(t.Name); try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) { Step(.1f); if (t.Until != null && fr > 10 && t.Until()) break; } int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); if (t.Name == Opt(a, "rehearse", "")) break; }
-            Console.WriteLine("rehearsed: " + steps + " steps"); if (Opt(a, "rehearse", "") == "2") Console.WriteLine("steps: " + string.Join(" ", names));
+            if (SoundView.Now != null) Console.WriteLine(SoundView.Now.Heard()); Console.WriteLine("rehearsed: " + steps + " steps"); if (Opt(a, "rehearse", "") == "2") Console.WriteLine("steps: " + string.Join(" ", names));
         }
         if (Opt(a, "sheet", "") is string sh && sh != "")   // a sheet opened as its building does: trade (the market), ship (with a cargo)
         {

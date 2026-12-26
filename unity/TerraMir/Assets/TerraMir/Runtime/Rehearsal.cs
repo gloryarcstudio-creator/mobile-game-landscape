@@ -113,7 +113,7 @@ namespace TerraMir
                 if (t.Name == "valley") { step = "shadows"; yield return Shadowed(cam); }
             }
             if (late.Count > 0) Say("no time left for " + late.Count + ": " + string.Join(", ", late));
-            Memory("at the end"); foreach (var kv in said.OrderByDescending(q => q.Value)) Say("said " + kv.Value + " times: " + kv.Key);
+            if (SoundView.Now != null) Say(SoundView.Now.Heard()); Memory("at the end"); foreach (var kv in said.OrderByDescending(q => q.Value)) Say("said " + kv.Value + " times: " + kv.Key);
             Say(steps + " steps, " + shots + " pictures, " + (Time.realtimeSinceStartup - began).ToString("0") + " s, mistakes: " + bad); step = "the end"; Application.Quit(bad > 0 ? 1 : 0);
         }
     }
