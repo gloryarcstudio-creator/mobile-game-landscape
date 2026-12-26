@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(946, "@paw", "Тушканчики", "В тёплых песках у норки живут пять тушканчиков: скачут зигзагом, а заметив прохожего, прячутся.", Go.Beast, "К зверям"),
             New(945, "@paw", "Фламинго", "На мелководье у тёплых песков бродит розовая стая: спит на одной ноге, раскрывает крылья и летает над заливом.", Go.Beast, "К зверям"),
             New(944, "@paw", "Караван верблюдов", "По тёплым пескам идут за погонщиком двугорбые верблюды с поклажей, а на привале ложатся.", Go.Beast, "К зверям"),
             New(943, "@path", "Собачья упряжка", "Шесть лаек с бубенцами мчат сани по снежной долине Большого острова, и за ними тянется след.", Go.Beast, "К зверям"),

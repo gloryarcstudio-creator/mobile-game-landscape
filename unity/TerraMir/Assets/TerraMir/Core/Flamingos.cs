@@ -70,7 +70,7 @@ namespace TerraMir.Core
             Hide(); bool on = Here(dt, 20, 44, .8); Fade += ((on ? 1 : 0) - Fade) * Math.Min(1, dt * .8); if (Fade < .02) { if (!on && Flock.Count > 0) Gone(); return; }
             if (Flock.Count == 0) { if (!on) return; Mx = Hx; Mz = Hz; act = 14 + Rand() * 8; for (int k = 0; k < N; k++) if (Near(null, 1.4, false, out double x, out double z)) Flock.Add(new Bird { X = x, Z = z, Tx = x, Tz = z, A = Rand() * 2 * Math.PI, T = Rand() * 3, Ph = Rand() * 2 * Math.PI, Leg = Rand() < .5 ? 0 : 1, Tint = TINTS[k] }); if (Flock.Count == 0) return; }
             bool air = Flock.Exists(b => b.Does == Does.Flies); if (!air && to >= 0) { Moved(to); to = -1; }
-            if (!air && Comes != null && Flock.Exists(b => Comes(b.X, b.Z, 1.2))) { foreach (var b in Flock) if (b.Does == Does.Walks) Rests(b); march = 0; Rise(); air = true; }
+            if (!air && Comes != null && Flock.Exists(b => Comes(b.X, b.Z, 2.2))) { foreach (var b in Flock) if (b.Does == Does.Walks) Rests(b); march = 0; Rise(); air = true; }
             if (!air && march <= 0 && dt > 0 && (act -= dt) <= 0) { int what = next % 3; if (what == 0 ? Together() : what == 1 ? Greet() : Rise()) { act = 20 + Rand() * 14; next++; tried = 0; } else { act = 1; if (++tried > 12) { next++; tried = 0; } } }
             if (march > 0 && ((march -= dt) <= 0 || !Flock.Exists(b => b.Does == Does.Walks) && march < 20)) { march = 0; foreach (var b in Flock) if (b.Way == Way.Marches) { b.Way = Way.Looks; b.T = .5 + Rand() * 3; } }
             foreach (var b in Flock) { if (b.Does == Does.Flies) Fly(b, dt, t); else Go(b, dt, t); Draw(b, dt, t); }
