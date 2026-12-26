@@ -28,8 +28,11 @@ With `on=1` it plays on after the feast, by the card and the journal's goals, un
 `careless=SEED[,TIMES[,EACH]]` (RobotCareless.cs, step U885): in the first TIMES times (one) it also does something thoughtless every EACH seconds (2): builds, digs, fells and pulls down anywhere. What it cannot get out of any more shows as «no place for», «NO WAY» or a deed that stays `left`.
 each time, `FROM=N KEEP=FOLDER` goes on after the N-th: the deeds alone can be tried again without the first hour.
 In one run the game stays in memory between the times; `./robot.sh 6 skip=1` closes it for real and opens it again from its save each time (that is
-- `monkey.sh SEED [TIMES] [presses=N] [cuts=1] [size=WxH] [large=1]` (U899): игрок, который нажимает всё подряд (`Monkey.cs`): кнопки, землю, списки, «Назад», прячет телефон на часы. После каждого нажатия проверяются склады, места зданий, жители и камера; `STUCK` = «Назад» не выводит в долину. С `FROM=папка` начинает с готового сохранения. `monkey=SEED presses=N shot=ПАПКА` снимает то, куда привели нажатия.
 `robot=6 session=n save=1` for one time after another).
+
+`monkey.sh SEED [TIMES] [presses=N] [cuts=1] [size=WxH] [large=1]` (step U899) is a player who presses everything (Monkey.cs): buttons, the land, lists, two fingers, «Back», the phone put away for hours. After every press
+the stores, the places of the buildings, the residents and the camera are looked over; `STUCK` = «Back» does not lead to the bare valley. `FROM=FOLDER` begins with a save; `monkey=SEED presses=N shot=FOLDER` photographs where the
+presses led, the same ones every time.
 With `shot=` the picture is of the moment the robot stops playing: what a player sees after so many minutes. A tap `=x0,y0,x1,y1` puts a finger on the
 scene, draws it along and leaves it there: a bridge or a stair being laid.
 
