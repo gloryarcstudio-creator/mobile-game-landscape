@@ -11,21 +11,21 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
         // step U860: what the line shows: a building, "@" a sign, "&" an old place, "@wonder" a monument, as on the next-step card
-        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
+        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
-        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Deed, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
         public Func<int> Keep = () => 0;        // coins the next expedition will ask for: they are not offered to be spent
         public Groundwork Ground; public Notebook Book; public Wishes Wishes; public Journal Journal;
-        readonly Construction town; int turn = TURNS.Length - 1; double till; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
+        readonly Construction town; int turn = TURNS.Length - 1; double till, clock; readonly Dictionary<string, (long, bool)> room = new Dictionary<string, (long, bool)>();
         public Meanwhile(Construction town) { this.town = town; }
 
         // whether the card's own step only waits; key is the chapter's (Guide.Phase)
@@ -40,7 +40,7 @@ namespace TerraMir.Core
         // t: seconds of any clock that only goes forward
         public void Update(double t, string key)
         {
-            var before = Now; int k = K; Now = What.None; Line = Kind = ""; K = -1; At = null;
+            clock = t; var before = Now; int k = K; Now = What.None; Line = Kind = ""; K = -1; At = null;
             if (Bare(key) || !Waits(town, key) || Earned() || Next()) return;
             if (Array.IndexOf(TURNS, before) >= 0 && t < till && Turn(before, k)) return;
             for (int n = 1; n <= TURNS.Length; n++)
@@ -54,7 +54,7 @@ namespace TerraMir.Core
 
         // step U887: not a log in the store, and none will come: the lodge gets a worker, or a few trees by the hall are felled for one
         const int TREES = 4;
-        public string Label => Now == What.Fell || bare ? "НЕТ ДЕРЕВА" : "ПОКА ЖДЁТЕ";
+        public string Label => Now == What.Fell || bare ? "НЕТ ДЕРЕВА" : Now == What.Deed ? "ПОКА ЖДЁТЕ · " + Math.Min(Journal.DeedVals[K], Journal.Deeds[K].N) + " ИЗ " + Journal.Deeds[K].N : "ПОКА ЖДЁТЕ";
         bool bare;
         bool Bare(string key)
         {
@@ -98,15 +98,45 @@ namespace TerraMir.Core
 
         bool Offer(string kind, string line, What what = What.Build)
         {
-            if (town.LockReason(kind) != "" || town.Lack(kind) != "" && !(what == What.Build && Affordable(kind))) return false;
+            if (what != What.Build && town.Lack(kind) != "" || !Roomy(kind)) return false; Kind = kind; return Say(what, line);
+        }
+
+        // open, paid for (or to be bought) and with a place
+        bool Roomy(string kind)
+        {
+            if (town.LockReason(kind) != "" || town.Lack(kind) != "" && !Affordable(kind)) return false;
             if (!room.TryGetValue(kind, out var r) || r.Item1 != town.Version) room[kind] = r = (town.Version, town.SuggestSpot(kind, out _, out _) || Ground != null && Ground.Suggest(kind) != null);
-            if (!r.Item2) return false; Kind = kind; return Say(what, line);
+            return r.Item2;
         }
 
         bool Needed(Building b)
         {
             if (town.Folk.WorkersOf(b) > 0 || b.T == "explorer" && town.Lands.FoundC) return false; if (town.Folk.Seeks(b.T)) return true; string res = Supplies.From(b.T);
             return res == "" || town.Stock.Get(res) < (res == "furn" || res == "cloth" ? town.GoodsCap() : res == "planks" ? Math.Min(town.StoreCap(), Supplies.PLANKS_REST) : town.StoreCap());
+        }
+
+        // the deeds something can be done for at once: it is open, paid for and has a place. What only takes its time (a site, an expedition, the ship) is left out
+        public Func<bool> Docked = () => false; public DeedWays.Way Way;       // Docked: the trade ship lies at the pier and what it offers can be paid for
+        int deed = -1; double deedsAt = double.NegativeInfinity; long deedsSeen = -1; readonly List<(int k, DeedWays.Way way)> deeds = new List<(int, DeedWays.Way)>();
+        void Deeds()
+        {
+            long now = town.Version * 100003L + Journal.Version; if (now == deedsSeen && clock < deedsAt + 2) return; deedsSeen = now; deedsAt = clock; deeds.Clear(); byte[] reach = null;
+            foreach (int k in Journal.DeedOrder()) if (!Journal.DDone[k]) { var way = DeedWays.Of(k, town, town.Lands, town.Land, false, Docked(), reach ??= town.Reach()); if (Doable(way)) deeds.Add((k, way)); }
+        }
+
+        bool Doable(DeedWays.Way way)
+        {
+            switch (way.What)
+            {
+                case DeedWays.Do.Place: return way.Land > 0 ? town.LockReason(way.Kind) == "" && (town.Lack(way.Kind) == "" || Affordable(way.Kind)) : Roomy(way.Kind);
+                case DeedWays.Do.Restore: { var c = Construction.Kinds[way.At.T].Restore; return town.Lack(c[0], c[1], c[2]) == ""; }
+                case DeedWays.Do.Improve: { var c = Construction.UpCost(way.At); return town.Lack(c[0], c[1], c[2]) == ""; }
+                case DeedWays.Do.Bridge: return town.Stock.Wood >= 8;
+                case DeedWays.Do.Raise: case DeedWays.Do.Extend: return town.Stock.Stone >= 8;
+                case DeedWays.Do.Decorate: return town.Stock.Wood >= 2;
+                case DeedWays.Do.Path: case DeedWays.Do.Lower: case DeedWays.Do.Ship: return true;
+                default: return false;
+            }
         }
 
         // k: the entry offered so far, or −1
@@ -152,6 +182,11 @@ namespace TerraMir.Core
             {
                 if (Journal == null || Journal.GoalIdx() < 4) return false; int g = k >= 4 && !Journal.GoalDone(k) && Journal.Why(k) == "" ? k : Journal.GoalAfter(goal);   // step U708: any goal that can be worked at, by turns
                 if (g < 0) return false; K = goal = g; string s = Journal.Goals[g].T; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s);
+            }
+            if (what == What.Deed)       // step U895: whoever keeps up with the goals had nothing in this line for the days of the expeditions, though the journal was full of deeds
+            {
+                if (Journal == null || town.Campaign.Stage < IslandCampaign.Chapters.Length - 1 && Journal.GoalAfter(goal) >= 0) return false; Deeds(); if (deeds.Count == 0) return false;
+                int at = k >= 0 ? deeds.FindIndex(d => d.k == k) : -1; if (at < 0) at = k >= 0 ? 0 : (deeds.FindIndex(d => d.k == deed) + 1) % deeds.Count; K = deed = deeds[at].k; Way = deeds[at].way; At = Way.At; return Say(what, Journal.Deeds[K].T);
             }
             if (what == What.Wish) { if (Wishes?.Now == null) return false; string s = Wishes.Now.t; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s); }
             if (Book == null) return false;

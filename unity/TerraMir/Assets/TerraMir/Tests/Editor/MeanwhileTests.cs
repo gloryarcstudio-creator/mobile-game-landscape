@@ -69,6 +69,18 @@ namespace TerraMir.Tests
             keep = 10; m.Update(2 * Meanwhile.TURN + 1, "campaign"); Assert.AreEqual(Meanwhile.What.Goal, m.Now, "the coins are for the expedition");
         }
 
+        // step U895: when no goal of the journal can be worked at, the settlement's deeds: only those that are open and paid for
+        [Test]
+        public void TheSettlementsDeedsWhenTheGoalsAreDone()
+        {
+            for (int n = 0; n < 3; n++) Done("house"); foreach (string t in new[] { "lumber", "gather", "songcourt", "ringyard" }) Done(t); var J = town.Folk.Journal ??= new Journal(town.Land, lands, town.Works, town, town.Folk);
+            m.Journal = J; for (int k = 0; k < J.GDone.Length; k++) J.GDone[k] = true; Poor(); var seen = new HashSet<int>();
+            for (int n = 0; n < 40; n++) { m.Update(n * (Meanwhile.TURN + 1), "campaign"); if (m.Now != Meanwhile.What.Deed) continue; seen.Add(m.K); Assert.IsFalse(J.DDone[m.K]); Assert.AreEqual(J.Deeds[m.K].T, m.Line); StringAssert.EndsWith("ИЗ " + J.Deeds[m.K].N, m.Label); Assert.AreEqual(Journal.DEED_PIC[m.K], m.Picture); }
+            Assert.Greater(seen.Count, 2, "by turns"); Assert.IsFalse(seen.Contains(0), "a house cannot be paid for"); Assert.IsFalse(seen.Contains(15), "time passes by itself");
+            Rich(); town.Stock.Coins = 0; for (int n = 41; n < 90; n++) { m.Update(n * (Meanwhile.TURN + 1), "campaign"); if (m.Now == Meanwhile.What.Deed) seen.Add(m.K); } Assert.IsTrue(seen.Contains(0), "now it can");
+            int had = -1; for (int n = 90; had < 0 && n < 99; n++) { m.Update(n * (Meanwhile.TURN + 1), "campaign"); if (m.Now == Meanwhile.What.Deed) had = m.K; } Assert.AreNotEqual(-1, had); J.DDone[had] = true; J.Version++; m.Update(99 * (Meanwhile.TURN + 1) - 60, "campaign"); Assert.IsFalse(m.Now == Meanwhile.What.Deed && m.K == had, "one that is done goes");
+        }
+
         // the till on a venue's card (step U705)
         [Test]
         public void TheTillFillsAsTheClockGoes()

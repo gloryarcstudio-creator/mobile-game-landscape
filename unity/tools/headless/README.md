@@ -24,6 +24,7 @@ campaign's goals ask for, the game closed in between: it writes down when each t
 no further. `skip=1` spends spare coins on the building clocks, `ads=1` takes the daily ads, `timber=0` never buys goods for coins (step U859: whatever is short is bought). Six days take a minute.
 With `on=1` it plays on after the feast, by the card and the journal's goals, until the finale (step U853).
 `on=2` goes on with the 37 deeds and with what the residents ask for (RobotDeeds.cs, step U858); at the end of each time it says which are left and what they wait for. `KEEP=FOLDER ./robot.sh …` keeps a copy of the save after
+`eager=1` (RobotEager.cs, step U895): while the campaign's step only takes its time it does everything the line «Пока ждёте» and the journal offer; `CANNOT work at` = an offer that led nowhere.
 `careless=SEED[,TIMES[,EACH]]` (RobotCareless.cs, step U885): in the first TIMES times (one) it also does something thoughtless every EACH seconds (2): builds, digs, fells and pulls down anywhere. What it cannot get out of any more shows as «no place for», «NO WAY» or a deed that stays `left`.
 each time, `FROM=N KEEP=FOLDER` goes on after the N-th: the deeds alone can be tried again without the first hour.
 In one run the game stays in memory between the times; `./robot.sh 6 skip=1` closes it for real and opens it again from its save each time (that is
