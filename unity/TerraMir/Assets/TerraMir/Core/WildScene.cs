@@ -31,7 +31,7 @@ namespace TerraMir.Core
                 && !(land.Acre != null && land.Acre.Contains(c))   // nor through the rye of a ploughed field (step U921)
                 && !lands.Hidden(c);
         }
-        protected bool Step(int a, int b) => Math.Abs(land.Heights[a] - land.Heights[b]) <= 1;
+        protected virtual bool Step(int a, int b) => Math.Abs(land.Heights[a] - land.Heights[b]) <= 1;
 
         // walk68
         protected bool Walk(double x0, double z0, double x1, double z1, bool trees = false)

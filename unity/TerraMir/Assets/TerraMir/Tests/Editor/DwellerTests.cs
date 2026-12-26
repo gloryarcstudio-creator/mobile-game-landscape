@@ -72,11 +72,31 @@ namespace TerraMir.Tests
             Assert.That(s.Flights, Is.InRange(4, 10)); Assert.Greater(beats, 300); Assert.Greater(down, 20000); Assert.Greater(near, .10); Assert.Greater(high, land.StandY(s.Covey[0].X, s.Covey[0].Z) + .25); Assert.IsTrue(told.Contains("ptarmigan1"));
         }
 
-        [TestCase("own_rdr_body")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
+        [Test]
+        public void TheTeamRunsOverTheOpenSnow()
+        {
+            var s = Wire(new DogTeam(land, lands, town, folk)); var deer = Wire(new Reindeer(land, lands, town, folk) { Beside = new Dweller[] { s } }); s.Round = new Dweller[] { deer }; cx = 15; cz = 61; Run(s, 6); Assert.Greater(s.Homes.Count, 0, "a field wide enough"); foreach (int a in s.Homes) foreach (int b in deer.Homes) Assert.GreaterOrEqual(TerraMath.JsHypot(a % land.W - b % land.W, a / land.W - b / land.W), 7);
+            double px = s.X, pz = s.Z, went = 0, fast = 0, still = 0, longest = 0; int marks = 0;
+            Run(s, 240, () =>
+            {
+                int c = land.Idx((int)Math.Floor(s.X), (int)Math.Floor(s.Z)); Assert.AreEqual(Dweller.SNOW, land.Climate[c]); Assert.AreEqual(0, land.Obj[c] + land.Bld[c]); Assert.AreEqual(0, land.Rock[c]); double on = TerraMath.JsHypot(s.X - px, s.Z - pz); Assert.LessOrEqual(on, .075, "no leaps"); went += on; px = s.X; pz = s.Z; fast = Math.Max(fast, s.V); marks = Math.Max(marks, s.Tracks.Count);
+                still = on > 1e-6 ? 0 : still + .05; longest = Math.Max(longest, still); Assert.AreEqual(DogTeam.DOGS, s.Grey.N + s.Red.N); Assert.AreEqual(DogTeam.DOGS, s.Tails.N + s.RedTails.N); Assert.AreEqual(2 * DogTeam.DOGS, s.Fore.N); Assert.AreEqual(2 * DogTeam.DOGS, s.Hind.N); Assert.AreEqual(1, s.Sled.N); Assert.AreEqual(1, s.Man.N);
+            });
+            Assert.Greater(went, 60); Assert.Greater(fast, 1.1); Assert.Less(longest, 22, "they rest but do not stay for good"); Assert.Greater(marks, 60); Assert.LessOrEqual(marks, DogTeam.TRACKS); Assert.IsTrue(told.Contains("dogsled1"));
+        }
+
+        [Test]
+        public void TheTeamWaitsForWhoeverStandsInItsWay()
+        {
+            var s = Wire(new DogTeam(land, lands, town, folk)); cx = 15; cz = 61; Run(s, 6); for (int n = 0; n < 1200 && s.V < 1; n++) Run(s, .05); Assert.GreaterOrEqual(s.V, 1);
+            double x = s.X + Math.Sin(s.A) * .9, z = s.Z + Math.Cos(s.A) * .9; land.Around.Tell(null, x + TerraMath.Wdx(x, z), land.StandY(x, z), z + TerraMath.Wdz(x, z), 0, 1, .1, .2); land.Around.Next(); Run(s, 3); Assert.AreEqual(0, s.V, 1e-9); Assert.Greater(TerraMath.JsHypot(s.X - x, s.Z - z), .25); double px = s.X, pz = s.Z; land.Around.Next(); Run(s, 20); Assert.Greater(TerraMath.JsHypot(s.X - px, s.Z - pz), 1, "and runs on");
+        }
+
+        [TestCase("own_rdr_body")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
         public void EachModelIsWhole(string type)
         {
             var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, tri)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(tri.Count / 3, 6000);
-            Assert.IsTrue(p.Concat(n).All(v => !double.IsNaN(v) && !double.IsInfinity(v)) && c.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < all)); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6); Assert.Less(p.Max(Math.Abs), .75);
+            Assert.IsTrue(p.Concat(n).All(v => !double.IsNaN(v) && !double.IsInfinity(v)) && c.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < all)); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6); Assert.Less(p.Max(Math.Abs), type == "own_dsg_line" ? 1.01 : .75);     // the line is one long and is drawn as long as it has to be
         }
     }
 }

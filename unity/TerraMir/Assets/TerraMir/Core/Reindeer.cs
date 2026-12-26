@@ -16,13 +16,13 @@ namespace TerraMir.Core
         static readonly double[] LARGE = { 1.12, 1, .97, 1.02, .66 };
         public enum Does { Stands, Grazes, Digs }
         public sealed class Deer : Walker { public Does Does; public double Nod, Kick; }
-        public readonly List<Deer> Herd = new List<Deer>(); double fx, fz, moveIn, grunt = 8; Berths room;
+        public readonly List<Deer> Herd = new List<Deer>(); double moveIn, grunt = 8; Berths room;
         public readonly Part Bodies, Bull, Cows, Calf, Fore, Hind, Snow; public readonly List<Stable.Puff> Flakes = new List<Stable.Puff>(); public int Digs;
 
         public Reindeer(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 942) : base(land, lands, sites, folk, seed, SNOW, 5, 13)
         {
             Bodies = NewTinted(MADE[0], N, true); Bull = NewTinted(MADE[1], 1, true); Cows = NewTinted(MADE[2], N, true); Calf = NewTinted(MADE[3], 1, true); Fore = NewTinted(MADE[4], 2 * N, true); Hind = NewTinted(MADE[5], 2 * N, true);
-            Snow = NewPart("rs_pol_puff", 24, false, 0xf1f5fb, .6);
+            Snow = NewPart("own_snow_puff", 24, false, 0xf4f7fc, .38);
         }
         protected override void Gone() { Herd.Clear(); Flakes.Clear(); }
 
@@ -37,10 +37,10 @@ namespace TerraMir.Core
         }
         void Gather()
         {
-            fx = Hx; fz = Hz; moveIn = 14 + Rand() * 12;
+            Mx = Hx; Mz = Hz; moveIn = 14 + Rand() * 12;
             for (int k = 0; k < N; k++)
             {
-                double x, z; if (k == CALF) { var mom = Herd[1]; if (!Place(mom.X, mom.Z, .45, .8, ROUND, (a, b) => Hyp(a - mom.X, b - mom.Z) > .4, out x, out z)) return; } else if (!Place(fx, fz, .2, 2.1, ROUND, (a, b) => Room(null, a, b), out x, out z)) continue;
+                double x, z; if (k == CALF) { var mom = Herd[1]; if (!Place(mom.X, mom.Z, .45, .8, ROUND, (a, b) => Hyp(a - mom.X, b - mom.Z) > .4, out x, out z)) return; } else if (!Place(Mx, Mz, .2, 2.1, ROUND, (a, b) => Room(null, a, b), out x, out z)) continue;
                 Herd.Add(new Deer { X = x, Z = z, Tx = x, Tz = z, A = Rand() * 2 * Math.PI, T = Rand() * 4, Ph = Rand() * 2 * Math.PI, Size = LARGE[k] });
             }
         }
@@ -71,13 +71,13 @@ namespace TerraMir.Core
         // the herd goes on: each to a place of its own round the new middle, one after another
         void On()
         {
-            moveIn = 20 + Rand() * 16; if (!Place(fx, fz, 1.8, 3.8, ROUND - 1.5, null, out double x, out double z)) return; fx = x; fz = z;
+            moveIn = 20 + Rand() * 16; if (!Place(Mx, Mz, 1.8, 3.8, ROUND - 1.5, null, out double x, out double z)) return; Mx = x; Mz = z;
             for (int k = 0; k < Herd.Count; k++) { var d = Herd[k]; if (Near(d, k == CALF, out double px, out double pz)) { d.To(px, pz); d.Does = Does.Stands; d.T = .1 + Rand() * 2; } }
         }
         bool Near(Deer d, bool calf, out double px, out double pz)
         {
-            double cx = calf ? Herd[1].Tx : fx, cz = calf ? Herd[1].Tz : fz, r = calf ? .75 : 2.1;
-            for (int q = 0; q < 12; q++) { double a = Rand() * 2 * Math.PI, l = Math.Sqrt(Rand()) * r + (calf ? .3 : 0); px = cx + Math.Sin(a) * l; pz = cz + Math.Cos(a) * l; if (land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && (calf ? Hyp(px - cx, pz - cz) > .45 : Room(d, px, pz)) && Free(d, px, pz) && Walk(d.X, d.Z, px, pz)) return true; }
+            double cx = calf ? Herd[1].Tx : Mx, cz = calf ? Herd[1].Tz : Mz, r = calf ? .75 : 2.1;
+            for (int q = 0; q < 12; q++) { double a = Rand() * 2 * Math.PI, l = Math.Sqrt(Rand()) * r + (calf ? .3 : 0); px = cx + Math.Sin(a) * l; pz = cz + Math.Cos(a) * l; if (land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && (calf ? Hyp(px - cx, pz - cz) > .45 : Room(d, px, pz)) && Free(d, px, pz) && Straight(d.X, d.Z, px, pz)) return true; }
             px = d.X; pz = d.Z; return false;
         }
         void Choose(Deer d, bool calf)

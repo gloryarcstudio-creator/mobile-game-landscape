@@ -141,6 +141,7 @@ namespace TerraMir.Core
             // step U910 (Core/Larder)
             ["own_rdr_body"] = ReindeerBody, ["own_rdr_bull"] = ReindeerBull, ["own_rdr_cow"] = ReindeerCow, ["own_rdr_calf"] = ReindeerCalf, ["own_rdr_fore"] = ReindeerFore, ["own_rdr_hind"] = ReindeerHind,
             ["own_pta_bird"] = PtarmiganBird, ["own_pta_fly"] = PtarmiganFly, ["own_pta_wing"] = PtarmiganWing,      // step U942 (Core/Reindeer, Core/Ptarmigans)
+            ["own_dsg_grey"] = HuskyGrey, ["own_dsg_red"] = HuskyRed, ["own_dsg_tail"] = HuskyTail, ["own_dsg_redtail"] = HuskyRedTail, ["own_snow_puff"] = SnowPuff, ["own_dsg_fore"] = HuskyFore, ["own_dsg_hind"] = HuskyHind, ["own_dsg_sled"] = DogSled, ["own_dsg_man"] = Musher, ["own_dsg_line"] = TugLine,      // step U943 (Core/DogTeam)
             ["rs_cab_head"] = CabbageHead, ["rs_cab_cut"] = CutCabbage, ["rs_cab_tub"] = TubCabbage, ["rs_cab_knife"] = CabbageKnife, ["rs_ski_red"] = RedSki, ["rs_ski_blue"] = BlueSki, ["rs_ski_pole"] = SkiPole, ["rs_ski_track"] = SkiTrack, ["own_buoy_red"] = RedBuoy, ["own_buoy_green"] = GreenBuoy, ["rs_pmk_green"] = GreenGourd, ["rs_pmk_ripe"] = RipeGourd,
             ["rs_bsk_flowers"] = BasketFlowers, ["rs_bsk_berries"] = BasketBerries, ["rs_bsk_apples"] = BasketApples,
             // step U882 (Core/ShipCompany)

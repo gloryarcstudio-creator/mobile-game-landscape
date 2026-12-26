@@ -12,7 +12,7 @@ namespace TerraMir.Core
 
         static readonly string[] TABLE =
         {
-            "Bark 1 dog kps293 ezh295 mgd302", "Bark .9 lcn540", "Bark 1.5 fox", "Bark 1.9 foxcub200", "Bark 1.7 otc505", "Bark .6 gsl358 mns527", "Howl 1 wolf86",
+            "Bark 1 dog kps293 ezh295 mgd302", "Bark .9 lcn540", "Bark 1.5 fox", "Bark 1.9 foxcub200", "Bark 1.15 dogsled", "Bark 1.7 otc505", "Bark .6 gsl358 mns527", "Howl 1 wolf86",
             "Meow 1 cat ktn306 kvr299 kdr292 catfly167", "Meow .7 lynx151 krk497", "Meow .8 srv483", "Meow .6 cht485", "Meow 1.2 pvl330",
             "Roar 1 bear84 brf368 jgr402", "Roar 1.15 leo461", "Roar 1.5 lns437", "Roar 1.25 hwl405",
             "Moo 1 cow106", "Moo 1.5 calf219", "Moo .75 bison", "Moo .8 moose mooseswim237", "Moo 1.35 deer deer347 drk356 rut202",

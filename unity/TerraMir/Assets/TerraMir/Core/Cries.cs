@@ -15,7 +15,7 @@ namespace TerraMir.Core
             "RedDeer 250 320 sawtooth Bark .6", "Roe 240 400 * Bark .7", "Kudu 200 300 sawtooth Bark .55", "Impalas 280 360 sawtooth Snort 1",
             "Boar 850 1100 sawtooth Squeal 1, 120 170 square Grunt 1", "FarmPigs 70 140 sawtooth Grunt 1.1, 1000 1900 * Squeal 1.3", "Warthogs 130 260 square Grunt .95", "Hippo 60 100 * Grunt .55, 200 260 sawtooth Snort .6",
             "Lambs 650 720 triangle Baa 1.6", "GoatKids 600 720 sawtooth Baa 1.9", "Pens 400 440 sawtooth Baa 1.25", "SheepShearing 360 400 sawtooth Baa 1",
-            "Reindeer 100 140 sawtooth Grunt .85", "Ptarmigans 340 440 square Cluck .9", "HorseHerd 800 1000 sawtooth Neigh 1", "Stable 740 920 sawtooth Neigh 1", "HorseBath 740 1000 sawtooth Neigh 1, 140 190 sawtooth Snort .9", "HorseRider 140 160 sawtooth Snort .9", "Ploughing 140 160 sawtooth Snort .9, 500 700 sawtooth Caw 1",
+            "DogTeam 500 570 square Bark 1.15", "Reindeer 100 140 sawtooth Grunt .85", "Ptarmigans 340 440 square Cluck .9", "HorseHerd 800 1000 sawtooth Neigh 1", "Stable 740 920 sawtooth Neigh 1", "HorseBath 740 1000 sawtooth Neigh 1, 140 190 sawtooth Snort .9", "HorseRider 140 160 sawtooth Snort .9", "Ploughing 140 160 sawtooth Snort .9, 500 700 sawtooth Caw 1",
             "Kids 700 1300 sawtooth Neigh 1.3", "StubbornDonkey 140 730 * Bray 1", "Zebras 470 530 square Neigh 1.35", "Elephants 230 330 sawtooth Trumpet 1",
             "CatUpTree 490 530 square Bark 1", "StickFetch 490 530 square Bark 1", "DogHedgehog 870 960 triangle Bark 1.6", "CatKittens 1000 1800 sine Meow 1.8, 40 50 sawtooth Purr 1",
             "Howlers 60 130 * Roar 1.25", "Leopard 170 190 sawtooth Roar 1.25", "Lioness 70 80 sawtooth Roar 1.1", "Hyenas 50 60 sawtooth Roar 1.1, 600 860 triangle Chitter .6",

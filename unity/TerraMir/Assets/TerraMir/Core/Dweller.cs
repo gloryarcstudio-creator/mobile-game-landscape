@@ -14,6 +14,8 @@ namespace TerraMir.Core
         public readonly List<int> Homes = new List<int>(); double age = 1e9;
         public int Home = -1; protected double Hx, Hz;                    // the cell of the home it is at, and its middle
         public Dweller[] Beside = new Dweller[0];                         // whose homes it keeps away from
+        public double Mx, Mz;                                             // the middle of the herd now
+        protected virtual bool Fits(int c) => true;                       // is it a home for them, though there is room enough
 
         // so many homes at most, so far from each other; open: of the 25 cells round one so many are free
         protected Dweller(LandShape land, Lands lands, Construction sites, Folk folk, int seed, byte look, int most, double apart, int open = 19) : base(land, lands, sites, folk, seed, 0)
@@ -33,7 +35,7 @@ namespace TerraMir.Core
                 if (free >= open) all.Add((Math.Min(free, 23) + .5 * even + 5 * Sculpt.Dice(c, key), c));
             }
             all.Sort((a, b) => a.good != b.good ? b.good.CompareTo(a.good) : a.cell.CompareTo(b.cell));
-            foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= 9))) Homes.Add(c); }
+            foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= (d is DogTeam ? 7 : 9))) && Fits(c)) Homes.Add(c); }
         }
         double Away(int a, int b) => Hyp(a % land.W - b % land.W, a / land.W - b / land.W);
 
@@ -45,7 +47,7 @@ namespace TerraMir.Core
             int best = -1; double near = far; foreach (int h in Homes) { double d = Hyp(h % land.W + .5 - CamX(), h / land.W + .5 - CamZ()) - (h == Home ? 8 : 0); if (d < near) { near = d; best = h; } }
             if (best == Home) return best >= 0; if (Fade < .02 || Home < 0) { Move(best); return best >= 0; } return false;
         }
-        void Move(int home) { Home = home; if (home >= 0) { Hx = home % land.W + .5; Hz = home / land.W + .5; } Gone(); }
+        void Move(int home) { Home = home; if (home >= 0) { Mx = Hx = home % land.W + .5; Mz = Hz = home / land.W + .5; } Gone(); }
         protected abstract void Gone();                                   // whoever was there is let go: they come anew
 
         // a place to stand that far from x, z, within `round` of the home, with a clear way from there, and so far from those who stand already
@@ -54,7 +56,7 @@ namespace TerraMir.Core
             for (int n = 0; n < 16; n++)
             {
                 double a = Rand() * 2 * Math.PI, r = least + Rand() * (far - least); px = x + Math.Sin(a) * r; pz = z + Math.Cos(a) * r;
-                if (Hyp(px - Hx, pz - Hz) <= round && land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && Life(CellAt(px, pz)) && (free == null || free(px, pz)) && Walk(x, z, px, pz)) return true;
+                if (Hyp(px - Hx, pz - Hz) <= round && land.Inb((int)Math.Floor(px), (int)Math.Floor(pz)) && Life(CellAt(px, pz)) && (free == null || free(px, pz)) && Straight(x, z, px, pz)) return true;
             }
             px = x; pz = z; return false;
         }

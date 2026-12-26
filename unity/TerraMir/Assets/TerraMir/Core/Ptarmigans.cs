@@ -11,7 +11,7 @@ namespace TerraMir.Core
         public const int N = 7; const double SIZE = 1.6, ROUND = 5; public static readonly double[] WING = { .020, .075, .012 };   // where a wing turns on the body
         public enum Does { Stands, Walks, Flies }
         public sealed class Bird { public Does Does; public double X, Z, A, X0, Z0, X1, Z1, E, Far, T, Ph, Peck, Nod, High; }
-        public readonly List<Bird> Covey = new List<Bird>(); double fx, fz, up, call = 12; public int Flights;
+        public readonly List<Bird> Covey = new List<Bird>(); double up, call = 12; public int Flights;
         public readonly Part Down, Up, Wings;
 
         public Ptarmigans(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 943) : base(land, lands, sites, folk, seed, SNOW, 6, 12, 18) { Down = NewPart(MADE[0], N, true); Up = NewPart(MADE[1], N, true); Wings = NewPart(MADE[2], 2 * N, true); }
@@ -20,25 +20,25 @@ namespace TerraMir.Core
         bool Room(Bird me, double x, double z) => Covey.TrueForAll(o => o == me || Hyp(o.X - x, o.Z - z) > .24 && Hyp(o.X1 - x, o.Z1 - z) > .24);
         bool Near(Bird me, out double x, out double z)
         {
-            for (int q = 0; q < 14; q++) { double a = Rand() * 2 * Math.PI, r = Math.Sqrt(Rand()) * 1.0; x = fx + Math.Sin(a) * r; z = fz + Math.Cos(a) * r; if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Life(CellAt(x, z)) && Room(me, x, z) && Walk(fx, fz, x, z)) return true; }
-            x = fx; z = fz; return false;
+            for (int q = 0; q < 14; q++) { double a = Rand() * 2 * Math.PI, r = Math.Sqrt(Rand()) * 1.0; x = Mx + Math.Sin(a) * r; z = Mz + Math.Cos(a) * r; if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Life(CellAt(x, z)) && Room(me, x, z) && Straight(Mx, Mz, x, z)) return true; }
+            x = Mx; z = Mz; return false;
         }
 
         public override void Update(double dt, double t)
         {
             Hide(); bool on = Here(dt, 18, 38, .8); Fade += ((on ? 1 : 0) - Fade) * Math.Min(1, dt * .8); if (Fade < .02) { if (!on && Covey.Count > 0) Gone(); return; }
-            if (Covey.Count == 0) { if (!on) return; fx = Hx; fz = Hz; up = 16 + Rand() * 12; for (int k = 0; k < N; k++) if (Near(null, out double x, out double z)) Covey.Add(new Bird { X = x, Z = z, X1 = x, Z1 = z, A = Rand() * 2 * Math.PI, T = Rand() * 3, Ph = Rand() * 2 * Math.PI }); }
+            if (Covey.Count == 0) { if (!on) return; Mx = Hx; Mz = Hz; up = 16 + Rand() * 12; for (int k = 0; k < N; k++) if (Near(null, out double x, out double z)) Covey.Add(new Bird { X = x, Z = z, X1 = x, Z1 = z, A = Rand() * 2 * Math.PI, T = Rand() * 3, Ph = Rand() * 2 * Math.PI }); }
             if ((up -= dt) <= 0) Rise();
             foreach (var b in Covey) if (b.Does == Does.Flies) Fly(b, dt, t); else Go(b, dt, t);
             if (Fade < .7) return; Tell("ptarmigan1", "По снежной долине бродят белые куропатки");
-            if ((call -= dt) <= 0) { call = 9 + Rand() * 12; if (NearBy(fx, fz, 12)) for (int q = 0; q < 4; q++) Beep(430 - 25 * q, .07, .008, "square", 360, q * .11); }
+            if ((call -= dt) <= 0) { call = 9 + Rand() * 12; if (NearBy(Mx, Mz, 12)) for (int q = 0; q < 4; q++) Beep(430 - 25 * q, .07, .008, "square", 360, q * .11); }
         }
 
         // the whole covey: another place is found first, then each has a spot of its own there
         void Rise()
         {
-            up = 1; if (Covey.Exists(b => b.Does == Does.Flies)) return; double ox = fx, oz = fz; bool found = false;
-            for (int q = 0; q < 14 && !found; q++) { double a = Rand() * 2 * Math.PI, r = 2 + Rand() * 2.4, x = ox + Math.Sin(a) * r, z = oz + Math.Cos(a) * r; if (Hyp(x - Hx, z - Hz) < ROUND && land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Life(CellAt(x, z))) { fx = x; fz = z; found = true; } }
+            up = 1; if (Covey.Exists(b => b.Does == Does.Flies)) return; double ox = Mx, oz = Mz; bool found = false;
+            for (int q = 0; q < 14 && !found; q++) { double a = Rand() * 2 * Math.PI, r = 2 + Rand() * 2.4, x = ox + Math.Sin(a) * r, z = oz + Math.Cos(a) * r; if (Hyp(x - Hx, z - Hz) < ROUND && land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Life(CellAt(x, z))) { Mx = x; Mz = z; found = true; } }
             if (!found) return; up = 24 + Rand() * 14; Flights++; double wait = 0;
             foreach (var b in Covey) { Near(b, out double x, out double z); b.X0 = b.X; b.Z0 = b.Z; b.X1 = x; b.Z1 = z; b.Does = Does.Flies; b.E = -wait; wait += .06 + Rand() * .12; b.Far = Hyp(x - b.X, z - b.Z); b.High = Math.Max(land.StandY(b.X, b.Z), land.StandY(x, z)); }
             if (NearBy(ox, oz, 14)) for (int q = 0; q < 5; q++) Beep(250 + Rand() * 70, .06, .006, "triangle", 210, q * .06);
@@ -65,8 +65,8 @@ namespace TerraMir.Core
                 if (Rand() < .55) { b.Peck = .5 + Rand() * 1.4; b.T = b.Peck + .5 + Rand(); }
                 else
                 {
-                    double a = b.A + (Rand() - .5) * 2.2, r = .16 + Rand() * .26, x = b.X + Math.Sin(a) * r, z = b.Z + Math.Cos(a) * r; bool far = Hyp(x - fx, z - fz) > 1.3; if (far) { a = Math.Atan2(fx - b.X, fz - b.Z); x = b.X + Math.Sin(a) * r; z = b.Z + Math.Cos(a) * r; }
-                    if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Room(b, x, z) && Walk(b.X, b.Z, x, z)) { b.Does = Does.Walks; b.E = 0; b.X0 = b.X; b.Z0 = b.Z; b.X1 = x; b.Z1 = z; b.Far = r / .20; } else { b.A += 1.3; b.T = .5; }
+                    double a = b.A + (Rand() - .5) * 2.2, r = .16 + Rand() * .26, x = b.X + Math.Sin(a) * r, z = b.Z + Math.Cos(a) * r; bool far = Hyp(x - Mx, z - Mz) > 1.3; if (far) { a = Math.Atan2(Mx - b.X, Mz - b.Z); x = b.X + Math.Sin(a) * r; z = b.Z + Math.Cos(a) * r; }
+                    if (land.Inb((int)Math.Floor(x), (int)Math.Floor(z)) && Room(b, x, z) && Straight(b.X, b.Z, x, z)) { b.Does = Does.Walks; b.E = 0; b.X0 = b.X; b.Z0 = b.Z; b.X1 = x; b.Z1 = z; b.Far = r / .20; } else { b.A += 1.3; b.T = .5; }
                 }
             }
             if (b.Peck > 0) b.Peck -= dt; double nod = b.Peck > 0 ? .42 + .30 * Math.Max(0, Math.Sin(t * 11 + b.Ph)) : 0; b.Nod += (nod - b.Nod) * Math.Min(1, dt * 14);
