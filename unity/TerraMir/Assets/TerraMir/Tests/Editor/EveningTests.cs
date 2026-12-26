@@ -132,5 +132,13 @@ namespace TerraMir.Tests
             var m = Evening.Origin(land, o.I, o.J); Near(new[] { m[0], m[1] + 1.84, m[2] + .6 }, Evening.Lens(sites, land, .5), 1e-9, "at the end of the telescope");
             Assert.AreEqual(.375, Evening.LensOpacity(.5, 0), 1e-12); Assert.AreEqual(.5, Evening.LensOpacity(.5, System.Math.PI / 2 / 1.7), 1e-12);
         }
+
+        // step U920: the shipyard and the boat station look at the water, and so do their lit panes
+        [Test]
+        public void TheWindowsOfTheBoatStationTurnWithIt([Values("boats", "shipyard", "house")] string kind)
+        {
+            var b = new Building { T = kind, I = 15, J = 13, Done = true, Prog = 1, Rot = System.Math.PI / 2 }; sites.List.Clear(); sites.List.Add(b); sites.IndexBuildings(); eve.Own = null; eve.More = q => new System.Collections.Generic.List<double[]> { new[] { .9, .5, .2, 0, .3, .3 } }; eve.Refresh(sites, land, lands);
+            var m = Evening.Origin(land, 15, 13); Assert.AreEqual(1, eve.Windows.Count); var w = eve.Windows[0]; bool turns = kind != "house"; Assert.AreEqual(m[0] + (turns ? .2 : .9), w[0], 1e-9); Assert.AreEqual(m[2] + (turns ? -.9 : .2), w[2], 1e-9); Assert.AreEqual(turns ? System.Math.PI / 2 : 0, eve.WinTurn[0], 1e-9);
+        }
     }
 }

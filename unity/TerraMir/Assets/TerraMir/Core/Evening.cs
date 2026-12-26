@@ -129,12 +129,13 @@ namespace TerraMir.Core
         }
 
         // bldMeshes[k].m: where a building's mesh stands and its turn; a stilt house stands on the water at least and turns
-        // to the shore (step U101), the other houses stand unturned
-        public static double[] Origin(LandShape land, Building b, out double ry)
+        // to the shore (step U101), the shipyard and the boat station to the side with the most water (step U920: their lit windows hung in the air beside them), the other houses stand unturned
+        public static double[] Origin(LandShape land, Building b, out double ry, Construction sites = null)
         {
             var m = Origin(land, b.I, b.J);
             ry = 0;
             if (Construction.Stilt(b)) { m[1] = Math.Max(m[1], LandShape.WATER); ry = double.IsNaN(b.Rot) ? 0 : b.Rot; }
+            else if (sites != null && (b.T == "shipyard" || b.T == "boats")) ry = double.IsNaN(b.Rot) ? sites.YardRot(b.I, b.J) : b.Rot;
             return m;
         }
 
@@ -148,11 +149,11 @@ namespace TerraMir.Core
                 string key = Key(b); var more = More?.Invoke(b);
                 if (more != null && more.Count > 0 && Windows.Count + more.Count <= WIN_MAX)
                 {
-                    var at = Origin(land, b, out double turn); double tc = Math.Cos(turn), ts = Math.Sin(turn);
+                    var at = Origin(land, b, out double turn, sites); double tc = Math.Cos(turn), ts = Math.Sin(turn);
                     foreach (var q in more) { Windows.Add(new[] { at[0] + q[0] * tc + q[2] * ts, at[1] + q[1], at[2] - q[0] * ts + q[2] * tc, q[4], q[5] }); WinTurn.Add(turn + q[3]); }
                 }
                 if (!win.TryGetValue(key, out var w) || w.Length < 3) continue;
-                var m = Origin(land, b, out double ry);
+                var m = Origin(land, b, out double ry, sites);
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
                 for (int q = 0; q + 2 < w.Length && !(Own != null && Own(b)) && more == null; q += 3)
                 {

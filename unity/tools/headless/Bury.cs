@@ -23,4 +23,23 @@ static class Bury
         Console.WriteLine($"decorations: {by.Count}, partly under the ground {by.Count(k => k.Value.under > .1 * k.Value.area)}, with the foot in the air {by.Count(k => k.Value.foot > .08)}");
         foreach (var k in by.Where(k => k.Value.under > .1 * k.Value.area || k.Value.foot > .08).OrderByDescending(k => k.Value.under / k.Value.area)) Console.WriteLine($"  {k.Key.Item1,-7} at {k.Value.x:0.0},{k.Value.z:0.0}: {100 * k.Value.under / k.Value.area,3:0} % under, {k.Value.deep:0.00} deep, foot {k.Value.foot:0.00} up, {k.Value.wide:0.00} wide");
     }
+
+    // bury=panes (with eve=1): how far every lit pane that is laid over a building hangs from the walls that are drawn (step U920: those of the boat station were beside it)
+    public static void Panes(LandView v, Action<float> step)
+    {
+        Rec.Keep = true; step(.05f); Rec.Keep = false; var wall = new List<(string name, Vector3 a, Vector3 b, Vector3 c)>(); var lit = new List<Vector3>();
+        foreach (var d in Rec.Draws)
+        {
+            if (d.mesh.name == "Window") { for (int q = 0; q < d.n; q++) lit.Add(d.at[q].MultiplyPoint3x4(Vector3.zero)); continue; }
+            string s = d.mesh.name; if (!d.mesh.isReadable || s.IndexOf("Land") >= 0 || s.IndexOf("Cloud") >= 0 || s.IndexOf("Mist") >= 0 || s.IndexOf("rs_") >= 0 || d.n > 60) continue; var c = d.mesh.vertices; var tri = d.mesh.triangles;
+            for (int q = 0; q < d.n; q++) for (int i = 0; i + 2 < tri.Length; i += 3) wall.Add((d.mesh.name, d.at[q].MultiplyPoint3x4(c[tri[i]]), d.at[q].MultiplyPoint3x4(c[tri[i + 1]]), d.at[q].MultiplyPoint3x4(c[tri[i + 2]])));
+        }
+        int off = 0; var ms = new[] { 0f, .25f, .5f, .75f, 1 };
+        foreach (var p in lit)
+        {
+            float best = 9; string who = "-"; foreach (var w in wall) if (Mathf.Abs(w.a.x - p.x) < 2 && Mathf.Abs(w.a.z - p.z) < 2) foreach (float s in ms) foreach (float t in ms) if (s + t <= 1) { float far = Vector3.Distance(p, w.a + (w.b - w.a) * s + (w.c - w.a) * t); if (far < best) { best = far; who = w.name; } }
+            if (best > .16f) { off++; Console.WriteLine($"  a pane at {p.x:0.00},{p.y:0.00},{-p.z:0.00} is {best:0.00} from {who}"); }
+        }
+        Console.WriteLine($"panes: {lit.Count}, in the air {off}");
+    }
 }

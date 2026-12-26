@@ -40,7 +40,7 @@ namespace TerraMir.Core
             {
                 if (!b.Done || b.Ruin || lands.Hidden(land.Idx(b.I, b.J))) continue;
                 var O = Offset(b); if (O == null) continue;
-                var m = Evening.Origin(land, b, out double ry);   // a stilt house's chimney turns with it (step U101)
+                var m = Evening.Origin(land, b, out double ry, sites);   // a stilt house's chimney turns with it (step U101), and the shipyard's (step U920)
                 double rc = Math.Cos(ry), rs = Math.Sin(ry);
                 src.Add(new[] { m[0] + O[0] * rc + O[2] * rs, m[1] + O[1], m[2] + O[2] * rc - O[0] * rs });
             }
