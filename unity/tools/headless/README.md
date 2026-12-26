@@ -33,6 +33,8 @@ In one run the game stays in memory between the times; `./robot.sh 6 skip=1` clo
 `monkey.sh SEED [TIMES] [presses=N] [cuts=1] [size=WxH] [large=1]` (step U899) is a player who presses everything (Monkey.cs): buttons, the land, lists, two fingers, «Back», the phone put away for hours. After every press
 the stores, the places of the buildings, the residents and the camera are looked over; `STUCK` = «Back» does not lead to the bare valley. `FROM=FOLDER` begins with a save; `monkey=SEED presses=N shot=FOLDER` photographs where the
 presses led, the same ones every time.
+
+`field=SECONDS[,X,Z[,DIST]]` (step U900, Acre.cs) shows the ploughed field near a place so long after it was sown (shoots at 60, green rye at 140, ripe at 300, then the reapers come); under 0: ploughing begins there now. Each change is said.
 With `shot=` the picture is of the moment the robot stops playing: what a player sees after so many minutes. A tap `=x0,y0,x1,y1` puts a finger on the
 scene, draws it along and leaves it there: a bridge or a stair being laid.
 

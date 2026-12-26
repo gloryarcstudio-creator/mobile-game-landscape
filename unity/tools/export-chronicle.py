@@ -20,6 +20,7 @@ out = {}
 for m in re.finditer(r"chronOnce\('([^']+)','((?:[^'\\]|\\.)*)'\)", page):
     if m[1] in here: out.setdefault(m[1], TEXT.get(m[1], m[2].replace("\\'", "'")).rstrip('.'))
 for k, t in TEXT.items(): out.setdefault(k, t)
+out['reap1'] = 'На вспаханной полосе впервые сжали рожь и поставили снопы'   # step U900: this game's own (Core/Reaping)
 m = re.search(r'const LANDS=\[null.*?\n\s*(\{name:.*?)\];', page, re.S)
 for k, n in enumerate(re.findall(r"\{name:'([^']+)'", m[1])): out['land%d' % (k + 1)] = 'Корабль с верфи открыл новую землю: ' + n
 m = re.search(r'const CHRON_B=\{(.*?)\};', page, re.S)

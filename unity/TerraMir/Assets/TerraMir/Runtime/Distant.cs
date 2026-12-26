@@ -22,7 +22,7 @@ namespace TerraMir
         }
         sealed class Work { public Copies Of; public int Corners; public Vector3[] V, N; public Color[] C; public List<Vector4> U0 = new List<Vector4>(), U1 = new List<Vector4>(); public int[][] Tri; public float Long; public Coarse.Copy[] Made; public Exception Fault; }
         static readonly Dictionary<Mesh, Copies> known = new Dictionary<Mesh, Copies>(); static readonly Queue<Work> done = new Queue<Work>(); static readonly object gate = new object(); static int frame = -1, begun; static Task last;
-        static readonly string[] NOT = { "Meadow ", "Land ", "Sea ", "Lap", "Drop", "Decoration picture" };
+        static readonly string[] NOT = { "Meadow ", "Land ", "Sea ", "Lap", "Drop", "Decoration picture", "Field " };
 
         public static void Forget() { foreach (var c in known.Values) Drop(c); known.Clear(); lock (gate) done.Clear(); }
         public static void Forget(Mesh m) { if (known.TryGetValue(m, out var c)) { Drop(c); known.Remove(m); } }      // step U856: it is about to be destroyed

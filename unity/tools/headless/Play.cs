@@ -74,9 +74,10 @@ static class Play
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
         // moves=N: every N seconds of the game some building goes to another place near it (step U847)
         int every = (int)(Num(Opt(a, "moves", "0")) / dt), moved = 0, begun = 0, off = 0; var dice = new System.Random(7);
+        if (Opt(a, "field", "") is var fd && fd != "") Acre.Begin(view, rig, fd);
         for (int k = 0; k < n; k++)
         {
-            if (every > 0 && k % every == every - 1)
+            if (k % 5 == 0) Acre.Look(); if (every > 0 && k % every == every - 1)
             {
                 // and every third time a site is begun or one is called off (step U850)
                 if (k / every % 3 == 2) { var site = view.Sites.List.Find(Construction.CanCancel); if (site != null && dice.Next(2) == 0) { if (view.Sites.Cancel(site)) off++; } else { var st = view.Sites.Stock; st.Wood = Math.Max(st.Wood, 60); st.Stone = Math.Max(st.Stone, 60); st.Planks = Math.Max(st.Planks, 60); var kinds = Construction.Kinds.Keys.Where(q => view.Sites.LockReason(q) == "").ToList(); if (kinds.Count > 0) { string q = kinds[dice.Next(kinds.Count)]; if (view.Sites.SuggestSpot(q, out int si, out int sj) && view.Sites.Place(si, sj, q) != null) begun++; } } }
@@ -132,7 +133,7 @@ static class Play
         if (Opt(a, "kids", "") != "") Console.WriteLine($"children's games: {plays.Values.Sum()} times, {plays.Count} kinds: " + string.Join("; ", plays.OrderByDescending(p => p.Value).Select(p => $"{(Doings.PLAY.TryGetValue(p.Key, out var pw) ? pw : "")} ({p.Key}) {p.Value}")));
         if (Opt(a, "rehearse", "") != "")   // rehearse=1: the steps with which the real game tries itself out (Runtime/RehearsalPanel)
         {
-            int steps = 0; var names = new List<string>(); foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; names.Add(t.Name); try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) Step(.1f); int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); }
+            int steps = 0; var names = new List<string>(); foreach (var t in UnityEngine.Object.FindFirstObjectByType<EarthTool>().Rehearsal()) { steps++; names.Add(t.Name); try { t.Do(); } catch (Exception e) { Console.WriteLine("EXCEPTION in " + t.Name + ": " + e); } int was = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; for (int fr = 0; fr < t.Frames; fr++) { Step(.1f); if (t.Until != null && fr > 10 && t.Until()) break; } int now = Engine.Errors.Count + UnityEngine.Debug.Bad.Count; if (now > was) Console.WriteLine("mistakes in " + t.Name + ": " + (now - was)); }
             Console.WriteLine("rehearsed: " + steps + " steps"); if (Opt(a, "rehearse", "") == "2") Console.WriteLine("steps: " + string.Join(" ", names));
         }
         if (Opt(a, "sheet", "") is string sh && sh != "")   // a sheet opened as its building does: trade (the market), ship (with a cargo)

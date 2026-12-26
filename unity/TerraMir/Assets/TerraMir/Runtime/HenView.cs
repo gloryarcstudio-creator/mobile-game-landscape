@@ -1600,6 +1600,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
+            if (View.Land.ArtRevision >= 455) foreach (string made in Reaping.MADE) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // step U900: not among the page's models
             BuildingView.Living = false;
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -3459,11 +3460,12 @@ namespace TerraMir
         }
 
         // the resident scenes from step U556 on: each moves its resident and gives three.js matrices for its props by mesh name
+        FieldView fields;
         void ResidentScenes()
         {
             foreach (var scene in View.Scenes)
             {
-                scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
+                scene.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); if (scene is Ploughing field && field.Tilled) (fields ??= new FieldView()).Draw(View, field, mat);   // step U900
                 foreach (var p in scene.Parts)
                 {
                     if (p.N == 0 || !sceneMesh.TryGetValue(p.Mesh, out var mesh) || View.Land.ArtRevision >= 455 && Grips.Sleeve(p.Mesh)) continue;   // step U726: the figures' own arms

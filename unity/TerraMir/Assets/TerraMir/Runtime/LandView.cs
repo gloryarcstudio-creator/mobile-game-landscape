@@ -1095,7 +1095,7 @@ namespace TerraMir
             bool meadow(int c) => LandSurface.BayRegion(c % Land.W, c / Land.W, Land.ArtRevision) == "meadow";
             Scenes.Add(new Whitewash(Land, Lands, Sites, Folk) { Suits = c => meadow(c) && (Land.Obj[c] != Flora.T_TREE || Flora.TreeZone(c, Land.W, Land.ArtRevision) == "meadow") });   // step U663: a birch is white already
             Scenes.Add(new Moles(Land, Lands, Sites, Folk) { Meadow = meadow });   // step U664
-            var field = new Ploughing(Land, Lands, Sites, Folk) { BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r }; Scenes.Add(field);   // step U665
+            var field = new Ploughing(Land, Lands, Sites, Folk) { Tilled = Land.ArtRevision >= 455, BearNear = (x, z, r) => Bear.St != "off" && TerraMath.JsHypot(Bear.X - x, Bear.Z - z) < r }; Scenes.Add(field);   // step U665
             Scenes.Add(new Sower(Land, Lands, Sites, Folk, field));   // step U666
             Scenes.Add(new Brushwood(Land, Lands, Sites, Folk) { Edge = edge });   // step U667
             Scenes.Add(new WindDecor(Land, Lands, Sites, Folk));   // step U624
@@ -1116,6 +1116,7 @@ namespace TerraMir
             if (Land.ArtRevision >= 455) Chimneys.Own = b => { var h = own(b); return h == null ? null : h.Flue ?? new double[0]; };   // step U680: the island's houses have chimneys of their own
             Scenes.Add(new ChimneySweep(Land, Lands, Sites, Folk) { Flue = key => Chimneys?.Offset(key), Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // steps U657 and U680
             Scenes.Add(new SwallowNest(Land, Lands, Sites, Folk) { Walls = b => houses() != null && houses().Plain(b) ? houses().Walls(b) : null, Own = Land.ArtRevision >= 455 ? own : null });   // step U651
+            if (field.Tilled) Scenes.Add(new Reaping(Land, Lands, Sites, Folk, field));   // step U900
             var nestBox = new NestBox(Land, Lands, Sites, Folk);   // step U653
             nestBox.TreeTaken = c => Owl != null && Owl.C == c || Woodpecker != null && Woodpecker.On && Woodpecker.C == c || Cuckoo != null && Cuckoo.On && Cuckoo.C == c || TreeHammock.Holds(c) || TightRope.Holds(c) || SquirrelTag.St != "off" && SquirrelTag.C == c || Fieldfares.Taken != null && Fieldfares.Taken(c);
             var othersSkip = Squirrels.Skip; Squirrels.Skip = SquirrelTag.Skip = c => othersSkip != null && othersSkip(c) || nestBox.Has(c); Woodpecker.Skip = nestBox.Has; Scenes.Add(nestBox);

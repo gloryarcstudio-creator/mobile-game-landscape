@@ -3,6 +3,7 @@
 // in 10 s, six in all. The sower walks the five furrows one after another, .3 a second, crossing to the next in 1.2 s, and every .75 s sways and throws
 // seven grains in a fan, which fall .2 to .6 ahead; three rooks follow. On what is sown two rows of shoots grow from 8 to 48 s after the furrow was begun;
 // they go with the field. The first time goes in the chronicle, with a message. Looks only.
+// Step U900: on a field of ArtRevision 455 (Ploughing.Tilled) rye comes up instead (Core/Tilth).
 using System;
 using System.Collections.Generic;
 
@@ -56,6 +57,7 @@ namespace TerraMir.Core
 
         void Grow(double t)
         {
+            if (field.Tilled) return;
             foreach (var q in field.Furrows)
             {
                 double g = q.Sown ? Math.Max(0, Math.Min(1, (t - q.Ts - 8) / 40)) : 0, end = Math.Max(q.S0, q.S1); if (g <= 0) continue;

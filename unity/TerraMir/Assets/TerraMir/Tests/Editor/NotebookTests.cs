@@ -9,8 +9,8 @@ namespace TerraMir.Tests
     public class NotebookTests
     {
         static readonly string[] FILES = { "critters", "netmesh", "creammesh", "firemesh", "craftmesh", "ovenmesh", "smithmesh", "penmesh" };
-        // meshes the views give a name of their own, as two files have one of that name; and the windmill's sails (world.json)
-        static readonly string[] OWN = { "toy_kite", "wm_sails" };
+        // meshes the views give a name of their own, as two files have one of that name; and the windmill's sails (world.json); a model of this game's own (Core/Herds)
+        static readonly string[] OWN = { "toy_kite", "wm_sails", "rs_rp_stook" };
 
         static SightSet List() => JsonUtility.FromJson<SightSet>(Resources.Load<TextAsset>("TerraMir/sights").text);
 
@@ -46,7 +46,7 @@ namespace TerraMir.Tests
         {
             var set = List(); var keys = new HashSet<string>(); var names = new HashSet<string>(OWN);
             foreach (var f in FILES) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + f).bytes)) names.Add(b.Type);
-            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(512, set.list.Length);
+            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(513, set.list.Length);   // the page's 512 and the reaping of step U900
             var man = new Folk.Person { Rest = true }; var sizes = new int[8];
             foreach (var s in set.list)
             {

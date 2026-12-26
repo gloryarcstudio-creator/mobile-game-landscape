@@ -107,6 +107,7 @@ for l in rows[a + 1:b + 1]:
     e['h'] = cove(e['h'])   # the reef's place on this island; its entries stay in the atoll's group
     if k in seen: sys.exit('twice: ' + k)
     seen.add(k); out.append(e)
+    if k == 'sow160': out.append({'k': 'reap900', 'n': 'Жатва', 'h': 'Когда рожь на вспаханной полосе пожелтеет, один житель косит её, а другой вяжет снопы', 'm': ['rs_rp_stook'], 'g': 1})   # step U900: this game's own
 for k in list(MESH) + list(KID) + list(MAN) + list(HINT):
     if k not in seen: print('no such entry:', k)
 json.dump({'groups': GROUPS, 'list': out}, open(OUT, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(out), 'entries,', os.path.getsize(OUT), 'bytes')

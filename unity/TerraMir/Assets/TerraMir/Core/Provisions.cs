@@ -111,6 +111,17 @@ namespace TerraMir.Core
             double[] c = C(.80, .60, .180), ripe = C(.72, .46, .085); for (int k = 0; k < 24; k++) { double a = k * 2.39996, u = Math.Sqrt((k + .5) / 24), x = u * Math.Cos(a), y = u * Math.Sin(a), z1 = .0920 + .0220 * Sculpt.Dice(k, 121); m.Stick(new[] { C(x * .0240, .0230 + y * .0200, -.1280 + .010 * Sculpt.Dice(k, 122)), C(x * .0170, .0240 + y * .0160, -.0200), C(x * .0230, .0250 + y * .0180, z1 - .0350) }, new[] { .0032, .0028, .0024 }, c, t => .8 + .3 * Sculpt.Dice(k, 123), 4); var tip = C(x * .0310, .0255 + y * .0215, z1 + .0250); var root = C(x * .0230, .0250 + y * .0180, z1 - .0380); m.Stick(new[] { root, Mix2(root, tip, .22), Mix2(root, tip, .45), Mix2(root, tip, .70), tip }, new[] { .0022, .0056, .0062, .0052, .0008 }, ripe, t => (int)(t * 8) % 2 == 0 ? 1.1 : .86, 5); }
             for (int k = -1; k <= 1; k++) { var ring = new List<double[]>(); for (int i = 0; i <= 18; i++) { double a = 2 * Math.PI * (i % 18) / 18; ring.Add(C(.0205 * Math.Cos(a), .0240 + .0185 * Math.Sin(a), -.0200 + .0048 * k)); } Rope(m, ring, .0027, C(.60, .400, .110), 12); }
         }
+        // step U900: four sheaves on their feet, leaning together (Core/Reaping)
+        static void Stook(Sculpt m)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                double turn = k * Math.PI / 2 + .5 + .3 * Sculpt.Dice(k, 171), lean = .27 + .06 * Sculpt.Dice(k, 172), big = 1.16 + .12 * Sculpt.Dice(k, 173), fat = 1.85, ct = Math.Cos(turn), st = Math.Sin(turn), cl = Math.Cos(lean), sl = Math.Sin(lean); int from = m.Count; WheatSheaf(m);
+                double[] Set(double x, double y, double z, double foot) { double up = z * cl - y * sl, out_ = foot - z * sl - y * cl; return C(x * ct + out_ * st, up, out_ * ct - x * st); }      // on its butts (z up), its head toward the middle
+                for (int q = from; q < m.Count; q++) { var p = Set(m.Pos[q * 3] * big * fat, (m.Pos[q * 3 + 1] - .0240) * big * fat, (m.Pos[q * 3 + 2] + .1280) * big, .098); var n = Set(m.Nor[q * 3], m.Nor[q * 3 + 1], m.Nor[q * 3 + 2], 0); for (int i = 0; i < 3; i++) { m.Pos[q * 3 + i] = p[i]; m.Nor[q * 3 + i] = n[i]; } }
+            }
+        }
+        static void CutStraw(Sculpt m) => m.Stick(new[] { C(-.022, 0, 0), C(0, .003, .002), C(.024, 0, 0) }, new[] { .0022, .0024, .0018 }, C(.80, .58, .160), t => 1, 4);
         static double[] Mix2(double[] a, double[] b, double t) => C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
         static void MilkSaucer(Sculpt m) => Platter(m, .0590, .0140, C(.42, .56, .72), C(.90, .92, .93), C(.22, .38, .62));
         static void GrainBowl(Sculpt m)

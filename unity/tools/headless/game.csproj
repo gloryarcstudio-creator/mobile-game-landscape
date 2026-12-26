@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>Game</AssemblyName><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>11.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0169;CS0414;CS0219;CS0661;CS0660;CS8632</NoWarn><DefineConstants>UNITY_ANDROID;TERRAMIR_STAND;UNITY_6000_0_OR_NEWER</DefineConstants><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Optimize>true</Optimize><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><TieredPGO>true</TieredPGO>
   <R>../../TerraMir/Assets/TerraMir</R></PropertyGroup>
-  <ItemGroup><Compile Include="Fake.cs;Busy.cs;Look.cs;Shot.cs;Play.cs;Grip.cs;Feet.cs;Hid.cs;Zoo.cs;Board.cs;HenProf.cs;Prof.cs;Robot.cs;RobotDeeds.cs;RobotEager.cs;RobotCareless.cs;Monkey.cs;Heap.cs;Huddle.cs" /><Compile Include="$(R)/Runtime/**/*.cs" Exclude="$(R)/Runtime/IslandLook.cs;$(R)/Runtime/HenView.cs" />
+  <ItemGroup><Compile Include="Fake.cs;Busy.cs;Look.cs;Shot.cs;Play.cs;Grip.cs;Feet.cs;Hid.cs;Zoo.cs;Board.cs;HenProf.cs;Prof.cs;Robot.cs;RobotDeeds.cs;RobotEager.cs;RobotCareless.cs;Monkey.cs;Acre.cs;Heap.cs;Huddle.cs" /><Compile Include="$(R)/Runtime/**/*.cs" Exclude="$(R)/Runtime/IslandLook.cs;$(R)/Runtime/HenView.cs" />
     <ProjectReference Include="core/core.csproj" /></ItemGroup>
 </Project>

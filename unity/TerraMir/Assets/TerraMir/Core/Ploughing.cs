@@ -7,6 +7,7 @@
 // hop and walk behind the plough, caw and fly off at the end. The page keeps the field until the spring ends or it ploughs anew; here one field stays until
 // the second half of the summer or for 420 s, and goes when the view is over 22 away or something is built on it. The first time goes in the chronicle,
 // with a message. Looks only.
+// Step U900: from ArtRevision 455 (Tilled) the furrows are trenches with sods beside them (Core/Tilth), what was sown grows into rye and stays until it is reaped (Core/Reaping); no other field is ploughed meanwhile.
 using System;
 using System.Collections.Generic;
 
@@ -18,7 +19,7 @@ namespace TerraMir.Core
         public const int PASSES = 5; const double EDGE = .85;   // PG_PASS; the headland where the team turns
         protected override string Hook => "plough159";
         protected override double Patience => 70;
-        public sealed class Furrow { public double O, A0, A1, S0, S1, Ts; public bool Sown; }   // across, from, to; what of it is sown and since when (Core/Sower)
+        public sealed class Furrow { public double O, A0, A1, S0, S1, Ts, Cut; public bool Sown; }   // across, from, to; what of it is sown and since when (Core/Sower); how far it is reaped (Core/Reaping)
         public readonly List<Furrow> Furrows = new List<Furrow>();
         public sealed class Rook { public int K; public string St = "in"; public double U, X, Y, Z, P, Ry; public double[] From, To; }
         public readonly List<Rook> Rooks = new List<Rook>();
@@ -26,6 +27,7 @@ namespace TerraMir.Core
         public Func<bool> Sowing, Taken;               // the sower walks a furrow: the rooks hop after it; the sower has the field (null: no)
         public readonly List<int> Cells = new List<int>();
         public double X0, Z0, Ax = 1, Az, Cx, Cz = 1, Px, Pz, Yaw, A, Vis, Ph, Age; public int L = 4, H, Pass;   // the corner, along and across; the share, its heading; how far along, how large, the step; PG.k
+        public bool Tilled; bool begun; public double Fallow;     // step U900: a field that lives on; how far it has gone back to grass, 0..1
         double y0, turn, clod, snort = 3;
         public readonly Part Strip, Ridge, Plough, Horse, Leg, Bird, Wing;
 
@@ -45,8 +47,16 @@ namespace TerraMir.Core
 
         public bool Start(bool any)
         {
-            if (!Idle || Taken != null && Taken() || !any && !Ok()) return false;
-            double tx = CamX(), tz = CamZ(); int ci = (int)Math.Floor(tx), cj = (int)Math.Floor(tz); var u = ToCam(); var farms = sites.List.FindAll(b => b.T == "farm" && b.Done && !b.Ruin && !lands.Hidden(land.Idx(b.I, b.J)));
+            if (!Idle || Taken != null && Taken() || Tilled && Furrows.Count > 0 || !any && !Ok()) return false; if (!Find(CamX(), CamZ(), true)) return false;
+            var p = On(EDGE, Across(0)); int c = CellAt(p[0], p[1]); Gy = land.StandY(p[0], p[1]);
+            if (!Caller(p, c, out var f, out var way)) return false;
+            Furrows.Clear(); Pass = 0; A = EDGE; Vis = Age = Fallow = 0; Px = X = p[0]; Pz = Z = p[1]; Yaw = Math.Atan2(Ax, Az); Call(f, way, c); return true;
+        }
+
+        // the place of the field nearest to a point; view: in the middle of the picture, with nothing tall before it and no bear by it
+        bool Find(double tx, double tz, bool view)
+        {
+            int ci = (int)Math.Floor(tx), cj = (int)Math.Floor(tz); var u = ToCam(); var farms = sites.List.FindAll(b => b.T == "farm" && b.Done && !b.Ruin && !lands.Hidden(land.Idx(b.I, b.J)));
             for (int len = 5; len >= 3; len--)
             {
                 double least = 1e9; bool found = false; var cells = new List<int>();
@@ -61,20 +71,24 @@ namespace TerraMir.Core
                             bool ok = true; cells.Clear();
                             for (int a = 0; a < len && ok; a++) for (int o = 0; o < 2; o++) { int i = i0 + a * ax + o * az, j = j0 + a * az + o * ax; if (!land.Inb(i, j) || !Soft(land.Idx(i, j), h)) { ok = false; break; } cells.Add(land.Idx(i, j)); }
                             if (!ok) continue;
-                            double mx = i0 + ax * len / 2.0 + az, mz = j0 + az * len / 2.0 + ax; if (!Seen(CellAt(mx, mz), u[0], u[1])) continue;
-                            if (Project != null) { var v = Project(mx, land.StandY(mx, mz), mz); if (Math.Abs(v[0]) > .8 || Math.Abs(v[1]) > .8) continue; }
-                            if (BearNear != null && BearNear(mx, mz, 8)) continue;
+                            double mx = i0 + ax * len / 2.0 + az, mz = j0 + az * len / 2.0 + ax; if (view && !Seen(CellAt(mx, mz), u[0], u[1])) continue;
+                            if (view && Project != null) { var v = Project(mx, land.StandY(mx, mz), mz); if (Math.Abs(v[0]) > .8 || Math.Abs(v[1]) > .8) continue; }
+                            if (view && BearNear != null && BearNear(mx, mz, 8)) continue;
                             double df = 12; foreach (var b in farms) df = Math.Min(df, Hyp(mx - b.I - 1, mz - b.J - 1));
                             double k = Hyp(mx - tx, mz - tz) + .4 * df; if (k >= least) continue;
                             least = k; found = true; X0 = i0; Z0 = j0; Ax = ax; Az = az; Cx = az; Cz = ax; L = len; H = h; Cells.Clear(); Cells.AddRange(cells);
                         }
                 }
-                if (!found) continue;
-                var p = On(EDGE, Across(0)); int c = CellAt(p[0], p[1]); Gy = land.StandY(p[0], p[1]);
-                if (!Caller(p, c, out var f, out var way)) return false;
-                Furrows.Clear(); Pass = 0; A = EDGE; Vis = Age = 0; Px = X = p[0]; Pz = Z = p[1]; Yaw = Math.Atan2(Ax, Az); Call(f, way, c); return true;
+                if (found) return true;
             }
             return false;
+        }
+
+        // step U900: a field near a point that was ploughed and sown while nobody looked, the first row `ago` seconds before the time t
+        public bool Sown(double x, double z, double ago, double t)
+        {
+            if (!Tilled || !Idle || Furrows.Count > 0 || !Find(x, z, false)) return false; var m = On(L / 2.0, 1); Gy = land.StandY(m[0], m[1]); X = Px = m[0]; Z = Pz = m[1]; Pass = PASSES - 1; Vis = Age = Fallow = 0; St = "left"; C = CellAt(m[0], m[1]);
+            for (int k = 0; k < PASSES; k++) Furrows.Add(new Furrow { O = Across(k), A0 = From(k), A1 = To(k), S0 = From(k), S1 = To(k), Ts = t - ago + k * 12.5, Sown = true }); return true;
         }
         // the nearest of four free residents within 25 with a way of at most 40 steps
         public bool Caller(double[] p, int c, out Folk.Person who, out List<int> way)
@@ -138,7 +152,7 @@ namespace TerraMir.Core
 
         void Draw()                                    // pgDrawFur
         {
-            double yaw = Math.Atan2(Ax, Az);
+            if (Tilled) return; double yaw = Math.Atan2(Ax, Az);
             foreach (var q in Furrows)
             {
                 double len = Math.Abs(q.A1 - q.A0), mid = (q.A0 + q.A1) / 2; if (len < .02) continue;
@@ -150,13 +164,17 @@ namespace TerraMir.Core
         bool Spoilt()                                  // something is built or laid on the field, or its time is out and nobody looks
         {
             if (Cells.Exists(c => land.Bld[c] != 0 || land.Obj[c] != 0 || sites.WaterAt(c) || land.Heights[c] != H)) return true;
-            if (St != "left" || Taken != null && Taken() || Summer < .5 && Age < 420) return false;
+            if (St != "left" || Taken != null && Taken() || (Tilled ? Age < (Furrows.Exists(q => q.Sown) ? 1800 : 420) : Summer < .5 && Age < 420)) return false;
             var m = On(L / 2.0, 1); return Hyp(m[0] - CamX(), m[1] - CamZ()) > 22;
         }
 
         public override void Update(double dt, double t)
         {
-            Hide(); if (St == "left") Age += dt;
+            Hide(); if (Tilled && !begun)              // by the farm rye grows already when the game begins, each time at another point of its life
+            {
+                begun = true; var farm = sites.List.Find(b => b.T == "farm" && b.Done && !b.Ruin && !lands.Hidden(land.Idx(b.I, b.J))); if (farm != null) Sown(farm.I + 1, farm.J + 1, 70 + Rand() * 170, t);
+            }
+            if (St == "left") Age += dt; if (Tilled) { if (Furrows.Count == 0) land.Acre = null; else if (land.Acre == null) land.Acre = new HashSet<int>(Cells); }
             if (Furrows.Count > 0 && Spoilt()) { Furrows.Clear(); if (St == "left") St = "off"; else End(); }
             Follow(dt, t);
             if (Idle) { if (Ok() && (Cool -= dt) <= 0) Cool = St == "off" && Start(false) ? 220 + Rand() * 120 : 20; }
@@ -164,6 +182,9 @@ namespace TerraMir.Core
             else { if (St == "go" && Arr) Next("hitch", 1.2); if (St != "go") Work(F, dt); }
             Draw();
         }
+
+        // step U900: the field has been reaped and is grass again
+        public void Leave() { Furrows.Clear(); Fallow = 0; if (St == "left") St = "off"; Cool = Math.Max(Cool, 90 + Rand() * 60); }
 
         void Work(Folk.Person f, double dt)
         {
