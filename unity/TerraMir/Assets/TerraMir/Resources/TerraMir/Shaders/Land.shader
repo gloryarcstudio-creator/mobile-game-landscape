@@ -41,6 +41,8 @@ Shader "TerraMir/Land"
    float keep=min(1.,.03/max(max(length(dx),length(dy)),1e-5));
    return tex2Dgrad(_Lanes,at,dx*keep,dy*keep).rgb;
   }
+  // Step U893: where one ground gives way to another over a cell the two were mixed like mist. Here they meet in patches and tufts: rough lies about nought; a place that is all one or all the other stays so.
+  float Fray(float w,float rough) { return smoothstep(0.,1.,saturate((w-.5)*2.6+.5+rough*4.*w*(1.-w))); }
   void surf(Input IN,inout SurfaceOutput o)
   {
    float3 p=IN.worldPos, n=normalize(IN.worldNormal);
@@ -92,6 +94,8 @@ Shader "TerraMir/Land"
    stone*=1.-step_*(.34*smoothstep(.70,.86,across+macro*.10)*(1.-snow)+.20*(1.-smoothstep(.0,.30,across)));
    float tips = smoothstep(.18,.70,upright)*(1.-smoothstep(.76,.97,upright));
    float bare=saturate(face-tips*(.083+.083*macro));
+   float tufts=((turf.g-.30)*1.9+(noise452(uv*3.1+float2(11.,3.))-.5)*1.15+(noise452(uv*8.3)-.5)*.75)*detail;
+   bare=lerp(Fray(bare,-tufts*.55),bare,rock);
    bare=lerp(bare,smoothstep(0.,1.,(bare-.5)*2.6+.5+(1.-fine.x)*1.6),near);      // the turf ends in blades, not in a mist
    float3 ground=lerp(turf,stone,bare);
    float3 powder=tex2D(_Snow,uv*.34).rgb*fine.w;
@@ -104,6 +108,8 @@ Shader "TerraMir/Land"
    float3 sand=tex2D(_Seabed,uv*.26).rgb*fine.z;
    sand=lerp(sand,mineral*float3(1.02,.92,.73),face*.4);
    float shore=1.-smoothstep(1.09,1.77+macro*.32,p.y);
+   // the grass goes out into the sand in tufts; on a wall sand and stone lie over each other as before
+   shore=lerp(Fray(shore,-tufts),shore,saturate(face*1.6));
    shore=max(shore,drySand*(1.-face*.45));
    // Snow reaches the cold coast; only submerged snow is replaced by seabed.
    shore*=1.-snow*smoothstep(.95,1.35,p.y);
