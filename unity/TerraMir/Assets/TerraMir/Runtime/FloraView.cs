@@ -45,8 +45,9 @@ namespace TerraMir
                 if (d.name.EndsWith("__lod") && kinds.TryGetValue(d.name.Substring(0,d.name.Length-5),out var kind))
                     kind.LowMesh=ToMesh(d,gamma);
             var groves = Resources.Load<TextAsset>("TerraMir/groves454");
-            if (groves != null)
-                foreach (var d in MeshSet.Read(groves.bytes).meshes)
+            var grove = groves != null ? MeshSet.Read(groves.bytes).meshes : null; if (grove != null && Orchard.Bears(View.Land)) Ripe(grove, foliage, gamma);
+            if (grove != null)
+                foreach (var d in grove)
                 {
                     bool distant = d.name.EndsWith("__lod");
                     string key = distant ? d.name.Substring(0, d.name.Length - 5) : d.name;
@@ -75,6 +76,13 @@ namespace TerraMir
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
+        }
+
+        // step U937: the old apple trees with their apples (Core/Orchard)
+        void Ripe(MeshData[] grove, Material foliage, bool gamma)
+        {
+            MeshData bloom = null, distant = null; foreach (var d in grove) { if (d.name == "blossom") bloom = d; else if (d.name == "blossom__lod") distant = d; } if (bloom == null) return;
+            var at = Orchard.Places(bloom); kinds[Orchard.RIPE] = new Kind { Mesh = ToMesh(Orchard.Ripe(bloom, at, false), gamma), LowMesh = distant != null ? ToMesh(Orchard.Ripe(distant, at, true), gamma) : null, Mat = foliage };
         }
 
         // step U770: how high the drawn crowns reach (Core/Canopy)

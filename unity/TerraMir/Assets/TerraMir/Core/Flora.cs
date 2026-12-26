@@ -53,7 +53,7 @@ namespace TerraMir.Core
         // step U874: where that stands, on the drawn map: trees, bushes and stones stand a little beside the middle of their cell, everything else in it. The ring of a touch lies there
         public static (double X, double Z) Foot(LandShape land, int c)
         {
-            double x = c % land.W + .5, z = c / land.W + .5; int k = land.Obj[c]; if (land.ArtRevision >= 455 && (k == T_TREE || k == T_ORCHARD || k == T_BOULDER || k == T_BUSH || k == T_BUSH_EMPTY)) { var at = Place(land, c, 1); return (at.X, at.Z); }
+            double x = c % land.W + .5, z = c / land.W + .5; int k = land.Obj[c]; if (land.ArtRevision >= 455 && (k == T_TREE || Orchard.Old(k) || k == T_BOULDER || k == T_BUSH || k == T_BUSH_EMPTY)) { var at = Place(land, c, 1); return (at.X, at.Z); }
             return (x + Wdx(x, z), z + Wdz(x, z));
         }
 
@@ -66,7 +66,7 @@ namespace TerraMir.Core
         {
             var o = new Dictionary<string, List<Inst>>();
             foreach (var k in Kinds) o[k] = new List<Inst>();
-            if (land.ArtRevision>=449) o["graniteBoulder"]=new List<Inst>();
+            if (land.ArtRevision>=449) o["graniteBoulder"]=new List<Inst>(); if (Orchard.Bears(land)) o[Orchard.RIPE] = new List<Inst>();   // step U937
             for (int c = 0; c < land.N; c++)
             {
                 int k = land.Obj[c];
@@ -77,6 +77,7 @@ namespace TerraMir.Core
                     o[TreeZone(c, land.W, land.ArtRevision)].Add(Place(land, c, (growS != null ? growS[c] : 1) * land.Young(c)));   // placeInst(treeMesh, t, c, growS[c])
                 }
                 else if (k == T_ORCHARD) o["blossom"].Add(Place(land, c, 1.05));
+                else if (k == T_FRUIT && Orchard.Bears(land)) o[Orchard.RIPE].Add(Place(land, c, 1.05));
                 else if (k == T_BOULDER) o[StoneKind(land,c)].Add(Place(land, c, 1));
                 else if (k == T_BUSH) o[land.ArtRevision >= 445 && LandSurface.BayRegion(c % land.W, c / land.W, land.ArtRevision) == "snow" ? "winterBush" : "bush"].Add(Place(land, c, 1.15));
                 else if (k == T_BUSH_EMPTY) o["bushEmpty"].Add(Place(land, c, 1.15));

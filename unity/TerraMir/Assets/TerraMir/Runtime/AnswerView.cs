@@ -23,10 +23,10 @@ namespace TerraMir
         public void Place(int c)
         {
             var land = View.Land; if (land.ArtRevision < 455) return; var (x, z) = Flora.Foot(land, c); double y = System.Math.Max(land.Underfoot(x, z), LandShape.WATER); int t = land.Obj[c]; follows = false;
-            bool tree = t == Flora.T_TREE || t == Flora.T_ORCHARD, bush = t == Flora.T_BUSH || t == Flora.T_BUSH_EMPTY || t == Flora.T_FRUIT;
+            bool tree = t == Flora.T_TREE || Orchard.Old(t), bush = t == Flora.T_BUSH || t == Flora.T_BUSH_EMPTY;
             if (t == Flora.T_BOULDER) { Heard?.Voice("Stone"); return; }
             answer.Begin(tree ? Answer.How.Sway : bush ? Answer.How.Shiver : Answer.How.Give, x, y, z, tree ? 1.1 : .9); if (!tree && !bush) return;
-            string kind = t == Flora.T_ORCHARD ? "blossom" : Flora.TreeZone(c, land.W, land.ArtRevision); if (tree && View.Folk.GrowS[c] < .6) return; leaves.Shed(kind, x, z, y, tree ? 1.45 : .45, tree ? 9 : 4); Heard?.Voice("Tree", tree ? 1 : 1.25);
+            string kind = t == Flora.T_FRUIT ? "meadow" : t == Flora.T_ORCHARD ? "blossom" : Flora.TreeZone(c, land.W, land.ArtRevision); if (tree && View.Folk.GrowS[c] < .6) return; leaves.Shed(kind, x, z, y, tree ? 1.45 : .45, tree ? 9 : 4); Heard?.Voice("Tree", tree ? 1 : 1.25);
         }
 
         // an animal, or whatever else the notebook knows: only animals have a voice, and only they hop
