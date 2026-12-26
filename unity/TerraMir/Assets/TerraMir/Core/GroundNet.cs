@@ -59,9 +59,15 @@ namespace TerraMir.Core
             {
                 if (Big(a, b) && a / BIG * BIG >= a0 && b / BIG * BIG >= b0 && a / BIG * BIG + BIG <= a1 && b / BIG * BIG + BIG <= b1) { if (a % BIG == 0 && b % BIG == 0) Around(a, b, BIG, At); continue; }
                 if (a + SMALL <= a1 && b + SMALL <= b1 && Small(a, b)) { Around(a, b, SMALL, At); continue; }
-                for (int j = b; j < Math.Min(b1, b + SMALL); j++) for (int i = a; i < Math.Min(a1, a + SMALL); i++) { int v = At(i, j); tri.Add(v); tri.Add(v + 1); tri.Add(v + na); tri.Add(v + 1); tri.Add(v + na + 1); tri.Add(v + na); }
+                for (int j = b; j < Math.Min(b1, b + SMALL); j++) for (int i = a; i < Math.Min(a1, a + SMALL); i++) Two(tri, At(i, j), na, s.CutAcross(j * s.NX + i));
             }
             return tri.ToArray();
+        }
+        // one square of the net: its first corner, the length of a row
+        public static void Two(List<int> tri, int v, int na, bool across)
+        {
+            if (across) { tri.Add(v); tri.Add(v + 1); tri.Add(v + na + 1); tri.Add(v); tri.Add(v + na + 1); tri.Add(v + na); }
+            else { tri.Add(v); tri.Add(v + 1); tri.Add(v + na); tri.Add(v + 1); tri.Add(v + na + 1); tri.Add(v + na); }
         }
         void Around(int a, int b, int size, Func<int, int, int> at)
         {

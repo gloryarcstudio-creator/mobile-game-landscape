@@ -498,21 +498,27 @@ namespace TerraMir
         int chunksX, chunksZ;
 
         // step U864: what the pieces of the ground are written with; pieces of one size share it, for each has a copy of its own in its mesh
-        sealed class Net { public Vector3[] V, Nrm; public Color32[] Col; public Vector2[] Uv; public int[] All; }      // All: every triangle
+        sealed class Net { public Vector3[] V, Nrm; public Color32[] Col; public Vector2[] Uv; }
         readonly Dictionary<(int, int), Net> nets = new Dictionary<(int, int), Net>();
         Net NetOf(int na, int nb)
         {
             if (nets.TryGetValue((na, nb), out var net)) return net;
-            var tris = new int[(na - 1) * (nb - 1) * 6]; int t = 0;
-            for (int b = 0; b < nb - 1; b++)
-                for (int a = 0; a < na - 1; a++)
-                {
-                    int v = b * na + a;
-                    // prototype order (v, v+NX, v+1), reversed because z is mirrored
-                    tris[t++] = v; tris[t++] = v + 1; tris[t++] = v + na;
-                    tris[t++] = v + 1; tris[t++] = v + na + 1; tris[t++] = v + na;
-                }
-            return nets[(na, nb)] = new Net { V = new Vector3[na * nb], Nrm = new Vector3[na * nb], Col = new Color32[na * nb], Uv = new Vector2[na * nb], All = tris };
+            return nets[(na, nb)] = new Net { V = new Vector3[na * nb], Nrm = new Vector3[na * nb], Col = new Color32[na * nb], Uv = new Vector2[na * nb] };
+        }
+
+        // step U892: every triangle of a piece; how its squares are cut follows the slopes (LandSurface.CutAcross)
+        readonly List<int> whole = new List<int>();
+        int CutsOf(Chunk ch)
+        {
+            int S = LandSurface.S, h = 17;
+            for (int b = ch.J0 * S; b < ch.J1 * S; b++) for (int a = ch.I0 * S; a < ch.I1 * S; a++) h = unchecked(h * 31 + (Surface.CutAcross(b * Surface.NX + a) ? 7 : 1));
+            return h;
+        }
+        void Whole(Chunk ch)
+        {
+            int S = LandSurface.S, na = (ch.I1 - ch.I0) * S + 1; whole.Clear();
+            for (int b = ch.J0 * S; b < ch.J1 * S; b++) for (int a = ch.I0 * S; a < ch.I1 * S; a++) GroundNet.Two(whole, (b - ch.J0 * S) * na + a - ch.I0 * S, na, Surface.CutAcross(b * Surface.NX + a));
+            ch.Mesh.SetTriangles(whole, 0, false);
         }
 
         sealed class Chunk
@@ -520,6 +526,7 @@ namespace TerraMir
             public int I0, J0, I1, J1;          // cells (I1, J1 exclusive)
             public Mesh Mesh;
             public Net Net;
+            public int Cuts;                    // how the squares were cut when the triangles were given over
         }
 
         public static Vector3 ToWorld(double x, double y, double z) => new Vector3((float)x, (float)y, (float)-z);
@@ -1549,7 +1556,7 @@ namespace TerraMir
             landMat = new Material(landShader != null ? landShader : Shader.Find("Standard"));
             waterMat = new Material(waterShader != null ? waterShader : Shader.Find("Standard"));
 
-            BindBiomeMap();
+            BindBiomeMap(); landMat.SetFloat("_Terraces", Land.ArtRevision >= 452 ? (float)LandShape.STEP : 0);   // step U892
             if (Land.ArtRevision >= 455) DrawSeaFloor();
             waterMat.SetTexture("_Ripples", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandWater"));
             landMat.SetTexture("_Snow", Resources.Load<Texture2D>("TerraMir/Textures/LivingSnow"));
@@ -1573,7 +1580,7 @@ namespace TerraMir
             ch.Mesh.indexFormat = IndexFormat.UInt16;
             ch.Mesh.MarkDynamic();
             Fill(ch);
-            ch.Mesh.triangles = ch.Net.All;
+            ch.Cuts = CutsOf(ch); Whole(ch);
             ch.Mesh.RecalculateBounds();
             var go = new GameObject(ch.Mesh.name);
             go.transform.SetParent(transform, false);
@@ -1592,8 +1599,8 @@ namespace TerraMir
                     int v = b * na + a, g = (ch.J0 * S + b) * NX + ch.I0 * S + a;
                     net.V[v] = new Vector3(Surface.PosX[g], Surface.Hgt[g], -Surface.PosZ[g]);
                     net.Nrm[v] = new Vector3(Surface.Nor[g * 3], Surface.Nor[g * 3 + 1], -Surface.Nor[g * 3 + 2]);
-                    // The textured land shader reads the vertex colour as the brush marks: r = preview, g = bad cells, b = refusal flash.
-                    net.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], 1);
+                    // The textured land shader reads the vertex colour as the brush marks: r = preview, g = bad cells, b = refusal flash; a = how fast the terraces climb (step U892).
+                    net.Col[v] = new Color(Surface.Mark[g * 3], Surface.Mark[g * 3 + 1], Surface.Mark[g * 3 + 2], Mathf.Min(1, Surface.Rise[g] * .25f));
                     net.Uv[v] = new Vector2(Surface.Layer[g], Surface.Paving[g]);
                 }
             ch.Mesh.vertices = net.V; ch.Mesh.normals = net.Nrm; ch.Mesh.colors32 = net.Col; ch.Mesh.uv = net.Uv;
@@ -1609,7 +1616,7 @@ namespace TerraMir
             foreach (var ch in chunks)
             {
                 if (!all && (ch.I1 * S + BY < oldA0 || ch.I0 * S - BY > oldA1 || ch.J1 * S + BY < oldB0 || ch.J0 * S - BY > oldB1)) continue;
-                var b = ch.Mesh.bounds; ch.Mesh.triangles = now ? net.Piece(ch.I0 * S, ch.J0 * S, (ch.I1 - ch.I0) * S + 1, (ch.J1 - ch.J0) * S + 1) : ch.Net.All; ch.Mesh.bounds = b;
+                var b = ch.Mesh.bounds; if (now) ch.Mesh.triangles = net.Piece(ch.I0 * S, ch.J0 * S, (ch.I1 - ch.I0) * S + 1, (ch.J1 - ch.J0) * S + 1); else { ch.Cuts = CutsOf(ch); Whole(ch); } ch.Mesh.bounds = b;
             }
             if (now) { oldA0 = oldB0 = int.MaxValue / 2; oldA1 = oldB1 = -1; }
         }
@@ -1659,7 +1666,7 @@ namespace TerraMir
             foreach (var ch in chunks)
             {
                 if (ch.I1 * S < Surface.ChangedA0 || ch.I0 * S > Surface.ChangedA1 || ch.J1 * S < Surface.ChangedB0 || ch.J0 * S > Surface.ChangedB1) continue;
-                Fill(ch);
+                Fill(ch); int cuts = sparse ? ch.Cuts : CutsOf(ch); if (cuts != ch.Cuts) { ch.Cuts = cuts; Whole(ch); }      // seen from afar Thin() gives the triangles
                 ch.Mesh.RecalculateBounds();
             }
         }

@@ -20,6 +20,7 @@ namespace TerraMir.Core
         readonly float[] heightVelocity;
         public readonly float[] Paving;
         public readonly float[] Layer;        // height in levels (layerCoord121)
+        public readonly float[] Rise;         // how many levels the ground climbs over one cell (step U892): with Layer the land shader knows a terrace's edge between the vertices too
         public readonly float[] Nor;          // normal, 3 per vertex
         public readonly float[] Col;          // colour, 3 per vertex, linear RGB; null: nobody wants it (step U864: the land shader has its own pictures of grass, sand and stone)
         public readonly float[] SelOK, SelBad, Flash; // per cell: brush preview and the red flash
@@ -33,7 +34,7 @@ namespace TerraMir.Core
             Land = land;
             heightVelocity = new float[land.N];
             NX = land.W * S + 1; NZ = land.H * S + 1; NV = NX * NZ;
-            PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV]; Paving = new float[NV];
+            PosX = new float[NV]; PosZ = new float[NV]; Hgt = new float[NV]; Layer = new float[NV]; Rise = new float[NV]; Paving = new float[NV];
             Nor = new float[NV * 3]; Col = coloured ? new float[NV * 3] : null; Mark = new float[NV * 3];
             SelOK = new float[land.N]; SelBad = new float[land.N]; Flash = new float[land.N];
             for (int b = 0; b < NZ; b++)
@@ -111,8 +112,8 @@ namespace TerraMir.Core
         sealed class Hand
         {
             readonly LandShape Land; readonly int NX, NZ;
-            readonly float[] PosX, PosZ, Hgt, Nor, Col, Mark, Paving, SelOK, SelBad, Flash;
-            public Hand(LandSurface s) { Land = s.Land; NX = s.NX; NZ = s.NZ; PosX = s.PosX; PosZ = s.PosZ; Hgt = s.Hgt; Nor = s.Nor; Col = s.Col; Mark = s.Mark; Paving = s.Paving; SelOK = s.SelOK; SelBad = s.SelBad; Flash = s.Flash; }
+            readonly float[] PosX, PosZ, Hgt, Layer, Rise, Nor, Col, Mark, Paving, SelOK, SelBad, Flash;
+            public Hand(LandSurface s) { Land = s.Land; NX = s.NX; NZ = s.NZ; PosX = s.PosX; PosZ = s.PosZ; Hgt = s.Hgt; Layer = s.Layer; Rise = s.Rise; Nor = s.Nor; Col = s.Col; Mark = s.Mark; Paving = s.Paving; SelOK = s.SelOK; SelBad = s.SelBad; Flash = s.Flash; }
 
             readonly double[] bayW = new double[4];
 
@@ -162,6 +163,8 @@ namespace TerraMir.Core
                     double inv = 1 / Math.Max(1e-12, Math.Sqrt(nx * nx + ny * ny + nz * nz));
                     nx *= inv; ny *= inv; nz *= inv;
                     Nor[v * 3] = (float)nx; Nor[v * 3 + 1] = (float)ny; Nor[v * 3 + 2] = (float)nz;
+                    double la = Layer[vr] - Layer[vl], lb = Layer[vd] - Layer[vu], turn = 1 / Math.Max(1e-9, Math.Abs(ax * bz - az * bx));
+                    Rise[v] = (float)(Hypot(la * bz - lb * az, lb * ax - la * bx) * turn);
                     // per-cell quantities, sampled with the same soft edge as the height
                     double x = (double)a / S, z = (double)b / S, u = x - .5, w = z - .5;
                     int ci = (int)Math.Floor(u), cj = (int)Math.Floor(w); double tx = u - ci, tz = w - cj;
@@ -227,6 +230,10 @@ namespace TerraMir.Core
                 Layer[b * NX + a] = (float)layer; Hgt[b * NX + a] = (float)y;
             }
         }
+
+        // Step U892: a square of the net is drawn as two triangles; which way is it cut? True: from this corner to the opposite one, false: between the other two. The cut goes along the slope, not up and down it:
+        // cut one way everywhere, a terrace that runs from corner to corner had an edge of teeth.
+        public bool CutAcross(int v) => Land.ArtRevision >= 455 && Math.Abs(Layer[v] - Layer[v + NX + 1]) + .004 < Math.Abs(Layer[v + 1] - Layer[v + NX]);
 
         // A few rows are done by the one who asks, the whole land by every core: no row looks at what another one writes.
         const int MANY = 60000;
