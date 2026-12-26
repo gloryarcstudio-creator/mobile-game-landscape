@@ -19,7 +19,7 @@ namespace TerraMir
         // step U797: what of it is a flame or a pane that the sea can mirror (GlimmerView), and the lanterns of the harbour (EveningView draws their shine)
         public readonly List<GlimmerView.Flame> Flames = new List<GlimmerView.Flame>(); public static readonly List<Quayside.Light> Quay = new List<Quayside.Light>(); readonly List<Quayside.Light> panes = new List<Quayside.Light>(); BuildingView harbour; SiteView sites;
         void Add(int kind, long k, double x, double y, double z, double far, double power) => want.Add((kind * 1000000L + k, new Lamplight.Source(x, y, z, far, power)));
-        void Mirror(long name, double x, double y, double z, double power, double nx = 0, double nz = 0) => Flames.Add(new GlimmerView.Flame { Name = name, X = (float)x, Y = (float)y, Z = (float)z, Power = (float)power, Nx = (float)nx, Nz = (float)nz });
+        void Mirror(long name, double x, double y, double z, double power, double nx = 0, double nz = 0, int own = 0) => Flames.Add(new GlimmerView.Flame { Own = own, Name = name, X = (float)x, Y = (float)y, Z = (float)z, Power = (float)power, Nx = (float)nx, Nz = (float)nz });
         void Harbour()
         {
             Quay.Clear(); panes.Clear(); if (harbour == null) harbour = View.GetComponent<BuildingView>(); if (sites == null) sites = View.GetComponent<SiteView>(); if (harbour != null) harbour.Lights(panes); if (sites != null) sites.Lanterns(panes); double eve = EveningView.Eve;
@@ -56,7 +56,7 @@ namespace TerraMir
             }
             for (int n = 0; n < View.Scenes.Count; n++)
             {
-                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (!l.On || l.Power <= 0) continue; if (!l.Walks) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); if (!l.Flat) Mirror(8 * 1000000L + n * 1000 + k, l.X, l.Y, l.Z, l.Power); }
+                var all = View.Scenes[n].Lights; for (int k = 0; k < all.Count; k++) { var l = all[k]; if (!l.On || l.Power <= 0) continue; if (!l.Walks && l.Far > 0) Add(8, n * 1000 + k, l.X, l.Y + (l.Flat ? .45 : .05), l.Z, l.Far, l.Power); if (!l.Flat) Mirror(8 * 1000000L + n * 1000 + k, l.X, l.Y, l.Z, l.Power, 0, 0, l.Own ? l.Colour : 0); }
             }
             if (garden == null) garden = View.GetComponent<HeadlandGarden>(); if (garden == null) return; garden.Lights(more); foreach (var (x, y, z, far, power) in more) Add(7, (long)(x * 4) * 2000 + (long)(z * 4), x, y, z, far, power);
         }

@@ -1095,7 +1095,7 @@ namespace TerraMir
             Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             Scenes.Add(new AppleTrees(Land, Lands, Sites, Folk));   // step U654
-            if (Land.ArtRevision >= 455) { Scenes.Add(new CabbageTub(Land, Lands, Sites, Folk)); Scenes.Add(new SkiRack(Land, Lands, Sites, Folk)); Scenes.Add(new PumpkinPatch(Land, Lands, Sites, Folk)); }   // step U910: the page keeps them for the other seasons
+            if (Land.ArtRevision >= 455) { Scenes.Add(new CabbageTub(Land, Lands, Sites, Folk)); Scenes.Add(new SkiRack(Land, Lands, Sites, Folk)); Scenes.Add(new PumpkinPatch(Land, Lands, Sites, Folk)); Scenes.Add(new Fairway(Land, Lands, Sites, Folk) { Way = () => Ship?.Route(), Sea = c => Sites.Navigable(c) }); }   // step U910: the page keeps them for the other seasons; step U935: the buoys
             Scenes.Add(new SheepShearing(Land, Lands, Sites, Folk, Flock));   // step U655
             Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk));   // step U656
             Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk));   // step U658
