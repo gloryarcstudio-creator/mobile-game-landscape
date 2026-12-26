@@ -91,6 +91,21 @@ namespace TerraMir.Tests
             m.Update(false); Assert.IsTrue(hushed); Assert.IsNull(m.Song); n = L.Count; for (int k = 0; k < 100; k++, now += .05) m.Update(false); Assert.AreEqual(n, L.Count);
         }
 
+        // step U927: what the game says to the finger is played on the same instruments, in the key of the song
+        [Test]
+        public void TheSignsAreInTheKeyOfTheSong()
+        {
+            var rig = new SceneRig(); double now = 0; var got = new List<Played>(); int five = 0; var keys = new HashSet<int>();
+            for (int seed = 0; seed < 12; seed++)
+            {
+                var m = new Minstrel(seed) { Now = () => now, For = () => (SongFor)(seed % 4) }; for (now = 0; m.Song == null; now += .1) m.Update(true); var s = new Sound(rig.land, rig.lands, seed) { Songs = m, Ring = got.Add, Now = () => now, Tone = (f, d, v, t, to, w) => Assert.Fail("a sign of the page") };
+                var whole = Minstrel.Arrange(m.Song, new Random(seed)); int low = Class(whole.Notes.Last(p => p.By == Instrument.Bass)); Assert.IsTrue(low == whole.Tonic || (low + 3) % 12 == whole.Tonic, m.Song.Name); keys.Add(m.Tonic);
+                foreach (var sign in new Action[] { s.Tap, s.Pop, s.Cell, s.Ok, s.Bad, s.Coin, s.Done, s.Hello, s.Found, s.Fanfare, s.Wish }) { got.Clear(); now += 1; sign(); Assert.Greater(got.Count, 0); foreach (var p in got) { Assert.That(p.Loud, Is.InRange(.1f, 1.1f)); Assert.That(p.At, Is.InRange(0, 1.3)); if (p.By == Instrument.Drum) continue; int q = (Class(p) - m.Tonic + 12) % 12; Assert.Contains(q, new[] { 0, 2, 4, 7, 9 }); five++; } }
+            }
+            Assert.Greater(five, 200); Assert.Greater(keys.Count, 4);
+            int Class(Played p) => ((int)Math.Round(69 + 12 * Math.Log(p.F / 440, 2)) + 120) % 12;
+        }
+
         [Test]
         public void TheWholeIsLouderButNeverRough()
         {

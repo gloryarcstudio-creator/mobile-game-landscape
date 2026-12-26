@@ -179,7 +179,7 @@ namespace TerraMir.Core
                     for (int i = from; i < n; i++) { float x = one[i], a = x * l, b = x * r; toL[i] += a; toR[i] += b; roomL[i] += a * w; roomR[i] += b * w; }
                 }
                 if (some) still = 0; else if ((still += n / Rate) > 5) { System.Threading.Interlocked.Add(ref done, n); continue; }      // the last echo is gone: nothing to work out
-                box.Run(boxL, boxR, left, right, n); hall.Run(roomL, roomR, left, right, n); double want = Level, ease = 1 / (.35 * Rate);
+                box.Run(boxL, boxR, left, right, n); hall.Run(roomL, roomR, left, right, n); double want = Level, ease = 1 / (.9 * Rate);
                 for (int i = 0; i < n; i++)
                 {
                     level += Math.Max(-ease, Math.Min(ease, want - level)); float k = (float)(level * MASTER), l = left[i] * k, r = right[i] * k; int o = (at + i) * channels;

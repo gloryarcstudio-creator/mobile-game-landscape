@@ -24,6 +24,7 @@ namespace TerraMir.Core
         public Minstrel Songs;                         // the campaign's tunes instead of the page's five tones (step U925)
         public Ambience Nature;                        // the campaign's sea, leaves, rain, birds and crickets instead of the page's (step U926)
         public Func<double, double, double> Side = (x, z) => 0;     // how far to the right of the view that way lies, −1 … 1
+        public Action<Played> Ring;                    // the campaign's own signs: kalimba, marimba, celesta and drum in the key of the song (step U927)
         double shoreT, cellAt = -1, coinAt = -1, leafy, green, seaX, seaZ;
         readonly LandShape land; readonly Lands lands;
 
@@ -36,20 +37,28 @@ namespace TerraMir.Core
         public Action<Feel> Felt; public int Pressed { get; private set; }      // Pressed: how many answers the finger has had
         void Push(Feel f) { if (f != Feel.Cell) Pressed++; Felt?.Invoke(f); }
 
+        // the n-th of five tones up from the key's own, so that a sign never rubs against the song
+        void R(Instrument by, int step, double loud, double after = 0, double lasts = .5)
+        {
+            int key = 67 + ((Songs != null ? Songs.Tonic : 0) + 5) % 12, five = (int)Math.Floor(step / 5.0); Ring(new Played { By = by, F = Songbook.Hertz(key + SCALE[step - 5 * five] + 12 * five), At = after, Long = lasts, Loud = (float)loud, Side = (float)(Rand() * .3 - .15) });
+        }
+        void Run(Instrument by, int[] steps, double loud, double apart, double after = 0) { for (int k = 0; k < steps.Length; k++) R(by, steps[k], loud * (k == steps.Length - 1 ? 1.1 : .9), after + k * apart); }
+        void Thud(double f, double loud) => Ring(new Played { By = Instrument.Drum, F = f, Long = .3, Loud = (float)loud });
+
         // SFX
-        public void Tap() { T(620, .05, .05, "triangle"); Push(Feel.Tap); }
+        public void Tap() { if (Ring != null) R(Instrument.Marimba, 2 + (int)(Rand() * 2), .30, 0, .1); else T(620, .05, .05, "triangle"); Push(Feel.Tap); }
         public void Set() { Ok(); Push(Feel.Firm); }      // the player has put something in its place or begun a work
         public void Shutter() { Push(Feel.Firm); T(2300, .02, .05, "square"); T(1250, .03, .06, "square", 0, .075); }      // step U842
-        public void Pop() => T(420, .09, .09, "sine", 640);
-        public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; T(170 + Rand() * 50, .08, .1, "sine", 110); Push(Feel.Cell); }
-        public void Ok() { T(120, .2, .28, "sine", 52); T(240, .1, .06, "triangle", 160, .02); }
-        public void Bad() { T(190, .13, .09, "triangle", 130); Push(Feel.Bad); }
-        public void Coin() { double n = Now(); if (coinAt >= 0 && n - coinAt < .14) return; coinAt = n; T(880, .09, .035, "sine", 1250); }
-        public void Done() { T(523, .2, .1, "triangle"); T(659, .2, .1, "triangle", 0, .11); T(784, .34, .1, "triangle", 0, .22); }
-        public void Hello() { T(587, .14, .07, "sine"); T(880, .2, .07, "sine", 0, .12); }
-        public void Found() { double[] f = { 523, 659, 784, 1047, 1319 }; for (int i = 0; i < f.Length; i++) T(f[i], .45, .09, "triangle", 0, i * .13); }
-        public void Fanfare() { double[] f = { 784, 988, 1175, 1568 }; for (int i = 0; i < f.Length; i++) T(f[i], .5, .05, "sine", 0, .55 + i * .16); }   // startFest (step U636)
-        public void Wish() { double[] f = { 1175, 1568, 2093 }; for (int i = 0; i < f.Length; i++) T(f[i], .6, .045, "sine", 0, i * .12); }   // starTap
+        public void Pop() { if (Ring != null) { R(Instrument.Kalimba, 2, .4); R(Instrument.Kalimba, 4, .45, .06); } else T(420, .09, .09, "sine", 640); }
+        public void Cell() { double n = Now(); if (cellAt >= 0 && n - cellAt < .055) return; cellAt = n; if (Ring != null) Thud(120 + Rand() * 40, .45); else T(170 + Rand() * 50, .08, .1, "sine", 110); Push(Feel.Cell); }
+        public void Ok() { if (Ring != null) { Thud(82, 1); R(Instrument.Marimba, -5, .6, .01); return; } T(120, .2, .28, "sine", 52); T(240, .1, .06, "triangle", 160, .02); }
+        public void Bad() { if (Ring != null) { R(Instrument.Marimba, -4, .55); R(Instrument.Marimba, -6, .6, .12); } else T(190, .13, .09, "triangle", 130); Push(Feel.Bad); }
+        public void Coin() { double n = Now(); if (coinAt >= 0 && n - coinAt < .14) return; coinAt = n; if (Ring != null) { R(Instrument.Celesta, 5, .16); R(Instrument.Celesta, 7, .2, .055); } else T(880, .09, .035, "sine", 1250); }
+        public void Done() { if (Ring != null) { Run(Instrument.Kalimba, new[] { 0, 2, 3 }, .75, .11); R(Instrument.Celesta, 5, .45, .33); return; } T(523, .2, .1, "triangle"); T(659, .2, .1, "triangle", 0, .11); T(784, .34, .1, "triangle", 0, .22); }
+        public void Hello() { if (Ring != null) { R(Instrument.Kalimba, 3, .5); R(Instrument.Kalimba, 5, .6, .12); return; } T(587, .14, .07, "sine"); T(880, .2, .07, "sine", 0, .12); }
+        public void Found() { if (Ring != null) { Run(Instrument.Celesta, new[] { 0, 2, 3, 5, 7 }, .6, .11); R(Instrument.Kalimba, -5, .7); R(Instrument.Kalimba, 5, .5, .33); return; } double[] f = { 523, 659, 784, 1047, 1319 }; for (int i = 0; i < f.Length; i++) T(f[i], .45, .09, "triangle", 0, i * .13); }
+        public void Fanfare() { if (Ring != null) { Run(Instrument.Reed, new[] { 0, 2, 3, 5 }, .9, .16, .5); Run(Instrument.Marimba, new[] { 0, 2, 3, 5 }, .8, .16, .5); R(Instrument.Celesta, 7, .5, 1.14); return; } double[] f = { 784, 988, 1175, 1568 }; for (int i = 0; i < f.Length; i++) T(f[i], .5, .05, "sine", 0, .55 + i * .16); }   // startFest (step U636)
+        public void Wish() { if (Ring != null) { Run(Instrument.Celesta, new[] { 5, 8, 10 }, .5, .12); return; } double[] f = { 1175, 1568, 2093 }; for (int i = 0; i < f.Length; i++) T(f[i], .6, .045, "sine", 0, i * .12); }   // starTap
         public void Cricket() { double b = 4000 + Rand() * 600; int n = 3 + (int)(Rand() * 4); for (int i = 0; i < n; i++) T(b, .03, .009, "sine", b * 1.015, i * .052); }
         public void Bird() { double b = 2300 + Rand() * 900; for (int i = 0; i < 2 + (int)(Rand() * 3); i++) T(b, .07, .018, "sine", b * 1.25, i * .11); }   // the page draws anew each time round
 

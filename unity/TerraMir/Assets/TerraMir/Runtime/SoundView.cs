@@ -12,7 +12,7 @@ namespace TerraMir
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
-        volatile Synth synth; volatile Ensemble band; volatile Ambience wild; volatile bool on; float tuneAt = -99, heardAt; AudioSource source;
+        volatile Synth synth; volatile Ensemble band, bells; volatile Ambience wild; volatile bool on; float tuneAt = -99, tuneK, heardAt; AudioSource source;
         int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -36,7 +36,7 @@ namespace TerraMir
         }
 
         // step U925: the players come when the campaign's look is there. The page's sounds were so soft that a phone hardly gave them: with the players all of them are louder
-        const float LOUDER = 2.4f, BEHIND = .22f;
+        const float LOUDER = 2.4f;
         void Players()
         {
             if (band != null || View.Land.ArtRevision < 455) return; var made = new Ensemble(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); synth.Gain = LOUDER;
@@ -45,7 +45,7 @@ namespace TerraMir
                 Now = () => made.Now, Send = p => made.Send(p), Hush = made.Hush,
                 For = () => View.Folk.FestT > 0 ? SongFor.Feast : View.Weather.IsRain && View.Weather.K > .4 ? SongFor.Rain : EveningView.Eve > .45 ? SongFor.Evening : SongFor.Day
             };
-            band = made;
+            var signs = new Ensemble(synth.Rate, 927) { Level = 1.7f }; Sounds.Ring = p => { p.At += signs.Now; if (on) signs.Send(p); }; bells = signs; band = made;      // step U927: what the game says to the finger, on the same instruments but not with the switch of the music
             // step U926: and the valley has its own voice
             Sounds.Nature = new Ambience(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); Sounds.Side = (x, z) => { var c = Camera.main; return c == null ? 0 : Vector3.Dot(c.transform.right, (LandView.ToWorld(x, 0, z) - LandView.ToWorld(0, 0, 0)).normalized); }; wild = Sounds.Nature;
         }
@@ -59,8 +59,12 @@ namespace TerraMir
             if (!whole || top < .05f || top >= 1) Debug.LogError(told); return told;
         }
 
-        // a resident plays near the view: the players step back
-        void Tune(double f, double dur, double vol, string type, double to, double delay) { tuneAt = Time.time; Play(f, dur, vol, type, to, delay); }
+        // Step U927: a resident who plays near the view does so on an instrument of their own, the louder the nearer one looks, and the players fall silent for as long. From afar it is the other way round.
+        System.Action<double, double, double, string, double, double> Tune(Instrument by, float up, Instrument low = Instrument.Bass) => (f, dur, vol, type, to, delay) =>
+        {
+            var b = bells; if (b == null || to > 0 && to != f) { Play(f, dur, vol, type, to, delay); return; } float near = Mathf.Clamp01((26 - (float)View.Tables.CamDist) / 10); if (near <= 0) return; tuneAt = Time.time; tuneK = near;
+            if (on) b.Send(new Played { By = f < 160 ? low : by, F = f, At = b.Now + .02 + delay, Long = System.Math.Max(.12, dur), Loud = Mathf.Clamp((float)vol * up * near, .02f, 1) });
+        };
 
         // step U846: the work and the things near the view (Core/Bustle)
         Bustle bustle; FolkView people;
@@ -95,7 +99,7 @@ namespace TerraMir
         void Voices(LandView v)
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
-            foreach (var s in v.Scenes) { s.Tone = s is BrassBand || s is OrganGrinder || s is ShepherdHorn || s is Kupala || s is Wedding ? Tune : Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
+            foreach (var s in v.Scenes) { s.Tone = s is BrassBand ? Tune(Instrument.Reed, 34) : s is OrganGrinder ? Tune(Instrument.Reed, 38, Instrument.Reed) : s is ShepherdHorn ? Tune(Instrument.Flute, 45) : s is Kupala ? Tune(Instrument.Flute, 50) : s is Wedding ? Tune(Instrument.Celesta, 22) : Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
             if (v.HillWolf != null) v.HillWolf.Howl = vol => { if (on) synth?.Howl(vol); };
             if (v.Thunderstorm != null) v.Thunderstorm.Thunder = vol => { if (on) synth?.Rumble(vol); };
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
@@ -117,7 +121,7 @@ namespace TerraMir
             })
             {
                 if (a == null) continue;
-                a.Tone = a is Stage || a is FirePits ? Tune : t;
+                a.Tone = a is Stage ? Tune(Instrument.Guitar, 42) : a is FirePits || a is NHall ? Tune(Instrument.Reed, 36, Instrument.Reed) : t;
                 if (a is IHeard h) { h.Far = (x, z) => TerraMath.JsHypot(x - v.Tables.CamX, z - v.Tables.CamZ); h.Zoom = () => v.Tables.CamDist; }
                 if (a is IRustling r) r.Rustle = Hiss;
             }
@@ -167,13 +171,13 @@ namespace TerraMir
         {
             if (synth == null) return;
             Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); if (wild == null) { synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; } else synth.Wind = synth.Rain = synth.Sea = 0; synth.Music = musicOn ? .8f : 0;
-            if (band != null) band.Level = !musicOn ? 0 : Time.time - tuneAt < 2.5f ? BEHIND : 1;
+            if (band != null) band.Level = !musicOn ? 0 : Time.time - tuneAt < 4 ? 1 - tuneK : 1;
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
             if (Time.unscaledTime > heardAt + 2) { heardAt = Time.unscaledTime; if (source != null && !source.isPlaying) source.Play(); }      // step U925: headphones pulled out, or a call, may have stopped it
             Around();
         }
 
         // the audio thread asks for the next samples
-        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); }
+        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); b = bells; if (b != null && on) b.Render(data, channels); var w = wild; if (w != null && on) w.Render(data, channels); }
     }
 }

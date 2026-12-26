@@ -15,6 +15,7 @@ namespace TerraMir.Core
         public Func<double> Now = () => 0; public Func<SongFor> For = () => SongFor.Day; public Action<Played> Send; public Action Hush;
         public Song Song { get; private set; }         // what is being played, or null
         public double Next { get; private set; } = 2;  // when the next song begins
+        public int Tonic { get; private set; }         // the key of the song that is played or was the last one: 0 is C, 2 is D …, always a major one
         readonly Random dice; Score score; int at; double from; Song last;
 
         public Minstrel(int seed = 925) { dice = new Random(seed); }
@@ -34,10 +35,10 @@ namespace TerraMir.Core
         }
 
         Song Choose(SongFor what) { var L = new List<Song>(); foreach (var s in Songbook.ALL) if (s.For == what && s != last) L.Add(s); return L.Count > 0 ? L[dice.Next(L.Count)] : last; }
-        void Begin(Song s, double when) { Song = last = s; score = Arrange(s, dice); at = 0; from = when; }
+        void Begin(Song s, double when) { Song = last = s; score = Arrange(s, dice); Tonic = score.Tonic; at = 0; from = when; }
 
         // the notes of a song in the order they are played, where each part begins, and when the last one has died away
-        public sealed class Score { public readonly List<Played> Notes = new List<Played>(); public readonly List<int> Starts = new List<int>(); public double Ends; }
+        public sealed class Score { public readonly List<Played> Notes = new List<Played>(); public readonly List<int> Starts = new List<int>(); public double Ends; public int Tonic; }
 
         public static Score Arrange(Song s, Random dice)
         {
@@ -84,7 +85,7 @@ namespace TerraMir.Core
                 turn++;
             }
             // the close: the first chord once more, broken from below, each time slower
-            o.Starts.Add(o.Notes.Count); var last = s.Parts[s.Form[s.Form.Length - 1]]; var home = last.Chords[last.Chords.Count - 1]; var end = Voicing(home, was); Play(Instrument.Bass, Low(home.Root, 33), 0, 4, .8, 0);
+            o.Starts.Add(o.Notes.Count); var last = s.Parts[s.Form[s.Form.Length - 1]]; var home = last.Chords[last.Chords.Count - 1]; var end = Voicing(home, was); o.Tonic = (home.Root + (home.Has(home.Root + 3) ? 3 : 0) + shift + 12) % 12; Play(Instrument.Bass, Low(home.Root, 33), 0, 4, .8, 0);
             Play(Instrument.Guitar, Low(home.Root, 40), 0, 5, .72, -.28); for (int q = 0; q < 4; q++) Play(Instrument.Guitar, end[q], .5 + q * .55, 5, .6 - .05 * q, -.34 + .05 * q); Play(Instrument.Guitar, end[1] + 12, 2.9, 5, .5, -.2);
             for (int q = 0; q < 3; q++) Play(lead == Instrument.Flute || lead == Instrument.Reed ? Instrument.Celesta : lead, end[q] + 12, 3 + q * .03, 3, .5, .2); if (!s.Beat || s.Beats == 3) for (int q = 0; q < 3; q++) Play(Instrument.Strings, end[q], 0, 4, .7, -.5 + .5 * q);
             Close(); o.Ends = t + 6 * beat + 2; return o;
