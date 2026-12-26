@@ -6852,7 +6852,7 @@ namespace TerraMir
             if (sp == null || br == null || rdnWoodMesh == null || rdnStoneMesh == null || rdnBubMesh == null) return;
             sp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (sp.C == null) return;
-            if (rdnPoolMesh != null && rdnPoolMat != null)
+            if (rdnPoolMesh != null && rdnPoolMat != null && brookBed == null)      // step U891: the pool is the brook's own beginning
             {
                 rdnPoolMat.mainTextureOffset = new Vector2(0, (float)br.TexV);
                 Draws.One(rdnPoolMesh, Matrix4x4.Translate(LandView.ToWorld(sp.C[0], sp.Y + .03, sp.C[1])), rdnPoolMat, 0, null, 0, null, ShadowCastingMode.Off, false);
@@ -8010,12 +8010,15 @@ namespace TerraMir
 
         // updateBrk353's drawing (z mirrored, so each triangle is wound the other way): the ribbon, laid out again when the brook is,
         // its streaks scrolling down (brkTex.offset.y); the foam puffs turned about x, then y, the other way. No shadows cast
+        BrookView brookBed;
         void BrookFlow()
         {
             var br = View.Brook;
             if (br == null || brookMat == null || brookFoamMesh == null || brookFoamMat == null) return;
             br.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!br.Shown) return;
+            if (brookBed == null && View.Land.ArtRevision >= 455 && Shader.Find("TerraMir/Stream") is Shader stream) brookBed = new BrookView(stream);
+            if (brookBed != null) { brookBed.Draw(View, mat); return; }   // step U891
             if (brookMeshV != br.MeshV)
             {
                 brookMeshV = br.MeshV;

@@ -116,7 +116,7 @@ namespace TerraMir.Core
                 double g = 0;
                 if (g0 != null && m != 0) { double u = (p.X - C[0]) * ux + (p.Z - C[1]) * uz, e = (u - g0.F) / .6; g = Math.Exp(-e * e); }
                 p.G += (g - p.G) * Math.Min(1, d * 8);
-                mg = Math.Max(mg, p.G);
+                mg = Math.Max(mg, p.G); if (land.Stream != null && land.Stream.Wet(p.X, p.Z)) continue;   // step U891: none in the brook
                 double rx = (bse + .9 * p.G + .05 * Math.Sin(t * 2.1 + p.Ph) * m) * m + (m != 0 ? 0 : .15), sc = p.S * k;
                 var o = At[n]; o[0] = p.X + TerraMath.Wdx(p.X, p.Z); o[1] = p.Y; o[2] = p.Z + TerraMath.Wdz(p.X, p.Z); o[3] = wa + p.Jy; o[4] = rx; o[5] = sc;
                 var c = Col[n]; for (int q = 0; q < 3; q++) c[q] = A[q] + (B[q] - A[q]) * p.G;

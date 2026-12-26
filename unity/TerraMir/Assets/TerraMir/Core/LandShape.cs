@@ -16,6 +16,7 @@ namespace TerraMir.Core
 
         public readonly int W, H, N;
         public int ArtRevision;
+        public BrookBed.Wets Stream;                   // step U891: where the mountain brook runs, or null
         public readonly Bystanders Around = new Bystanders();   // step U890: where every animal and resident is drawn
         public int[] PreviousCells = Array.Empty<int>(), CoastObjects = Array.Empty<int>();
         public NeighbourSite[] Neighbours = Array.Empty<NeighbourSite>();

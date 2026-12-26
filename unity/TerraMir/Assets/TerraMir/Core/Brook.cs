@@ -28,6 +28,7 @@ namespace TerraMir.Core
         public double Pend, Chk, Len, Plink = 1, Near = 9;
         public List<int> Cells;                     // the way, source first, or null
         public List<double[]> Pts;                  // the samples [x, y, z] (warped), or null
+        public List<double[]> Way;                  // step U891: the same on the grid [x, z] (Core/BrookBed)
         public readonly List<double[]> Foam = new List<double[]>();   // [x, y, z, size]
         // the ribbon while Shown: Pos [x, y, z] (warped) two per sample (left, right), Uv [u, v] the same, Ind three per triangle
         // (the prototype's order); MeshV goes up each time it is laid out; TexV the streaks' offset (the texture's v)
@@ -48,6 +49,10 @@ namespace TerraMir.Core
             for (int k = 0; k < FN; k++) FoamAt[k] = new double[6];
         }
 
+        bool Housed(int x, int y) { for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) if (land.Inb(x + di, y + dj) && land.Bld[land.Idx(x + di, y + dj)] != 0) return true; return false; }
+
+        double Shaded(int x, int y) { double sum = 0; for (int dj = -2; dj <= 2; dj++) for (int di = -2; di <= 2; di++) if (land.Inb(x + di, y + dj) && land.Obj[land.Idx(x + di, y + dj)] == Flora.T_TREE) sum += di * di + dj * dj < 3 ? 1.5 : .6; return sum; }
+
         // brkPath(lake)
         public List<int> Path(bool lake)
         {
@@ -57,7 +62,7 @@ namespace TerraMir.Core
             {
                 if (land.Region[c] != 5 || land.Heights[c] < 4 || land.Bld[c] != 0 || land.BridgeAt[c] != 0 || land.StairCell[c] != 0 || lands.Hidden(c)) continue;
                 int i = c % w, j = (c - i) / w;
-                double d = TerraMath.JsHypot(i + .5 - PX, j + .5 - PZ);
+                double d = TerraMath.JsHypot(i + .5 - PX, j + .5 - PZ); if (land.ArtRevision >= 455) d += Shaded(i, j);   // step U891: the spring lies in the open
                 if (land.Heights[c] > sh || (land.Heights[c] == sh && d < sd)) { sh = land.Heights[c]; sd = d; src = c; }
             }
             if (src < 0) return null;
@@ -94,7 +99,7 @@ namespace TerraMir.Core
                             int a = land.Idx(i + dx, j), b = land.Idx(i, j + dz);
                             if (land.Heights[a] > land.Heights[c] || land.Heights[b] > land.Heights[c] || land.Bld[a] != 0 || land.Bld[b] != 0) continue;
                         }
-                        double nd = dist[c] + (dx != 0 && dz != 0 ? 1.41 : 1) + (land.Obj[e] == Flora.T_TREE ? 1.5 : 0) + (land.Heights[e] == land.Heights[c] ? .15 : 0);
+                        double nd = dist[c] + (dx != 0 && dz != 0 ? 1.41 : 1) + (land.Obj[e] == Flora.T_TREE ? 1.5 : 0) + (land.Heights[e] == land.Heights[c] ? .15 : 0); if (land.ArtRevision >= 455 && land.Heights[e] > 1) nd += (land.Path[e] != 0 ? 1.2 : 0) + (Housed(x, y) ? .9 : 0) + (land.Obj[e] == Flora.T_TREE ? 2 : 0) + Shaded(x, y) * .1;   // step U891: round the paths and the trees and not under the porches
                         if (nd < (dist.TryGetValue(e, out double de) ? de : 1e9)) { dist[e] = nd; prev[e] = c; q.Add(e); }
                     }
             }
@@ -158,7 +163,7 @@ namespace TerraMir.Core
             }
             for (int u = 0; u < 4; u++) Rand();   // new THREE.BufferGeometry() draws four for its uuid
             Pos = pos; Uv = uv; Ind = ind.ToArray(); Len = len; Shown = true; MeshV++;
-            Pts = new List<double[]>();
+            Pts = new List<double[]>(); Way = s;
             for (int k = 0; k < n; k++) Pts.Add(new[] { s[k][0] + TerraMath.Wdx(s[k][0], s[k][1]), ys[k], s[k][1] + TerraMath.Wdz(s[k][0], s[k][1]) });
             for (int k = 1; k < n - 1 && Foam.Count < 8; k++)
                 if (ys[k - 1] - ys[k] > .06 && !(ys[k] - ys[k + 1] > .06)) Foam.Add(new[] { Pts[k][0], Pts[k][1], Pts[k][2], .7 });

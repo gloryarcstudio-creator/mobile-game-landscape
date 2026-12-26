@@ -41,6 +41,7 @@ namespace TerraMir.Core
             for (int k = 0; k < SIDE * SIDE; k++)
             {
                 int i = i0 + k % SIDE, j = j0 + k / SIDE, s = 0; if (i < land.W && j < land.H && (Grows(land.Idx(i, j)) || Bare != null && Bare.Lies(land.Idx(i, j)))) unchecked { s = 17 + land.Obj[land.Idx(i, j)]; for (int q = 0; q < 9; q++) { int a = i + q % 3 - 1, b = j + q / 3 - 1; s = s * 31 + (land.Inb(a, b) ? land.Heights[land.Idx(a, b)] : -9); } if (s == 0) s = 1; }
+                if (s != 0 && land.Stream != null) unchecked { s = s * 31 + land.Stream.Key(land.Idx(i, j)); }   // step U891
                 if (was[k] != s) { was[k] = s; changed = true; }
             }
             return changed;
@@ -55,7 +56,7 @@ namespace TerraMir.Core
                 int tufts = 4 + (int)Math.Round((1 - sun) * 7 + Own(c, 1) * 2), flowers = family > .46 && wood < .5 ? (int)(Own(c, 2) * 3 + sun * 4) : 0, kind = DAISY + (int)(Noise(i * .11 + 5, j * .11 + 88) * 15.99) % 4;
                 for (int q = 0; q < tufts + flowers; q++)
                 {
-                    double x = i + Own(c, q * 5 + 11), z = j + Own(c, q * 5 + 12); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; double y = land.SampleY(x, z); if (y < Turf.BEACH + .04) continue;
+                    double x = i + Own(c, q * 5 + 11), z = j + Own(c, q * 5 + 12); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < Turf.BEACH + .04) continue;
                     if (Math.Abs(land.SampleY(x + REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x - REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x, z + REACH) - y) > LEVEL || Math.Abs(land.SampleY(x, z - REACH) - y) > LEVEL) continue;
                     into.Add(new Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .72 + .56 * Own(c, q * 5 + 13), Turn = Math.PI * 2 * Own(c, q * 5 + 14), Wood = wood, Kind = q < tufts ? GRASS : Own(c, q * 5 + 15) < .82 ? kind : DAISY, Cell = (j - j0) * SIDE + i - i0 });
                 }
