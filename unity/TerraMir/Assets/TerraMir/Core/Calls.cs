@@ -16,7 +16,7 @@ namespace TerraMir.Core
             "Meow 1 cat ktn306 kvr299 kdr292 catfly167", "Meow .7 lynx151 krk497", "Meow .8 srv483", "Meow .6 cht485", "Meow 1.2 pvl330",
             "Roar 1 bear84 brf368 jgr402", "Roar 1.15 leo461", "Roar 1.5 lns437", "Roar 1.25 hwl405",
             "Moo 1 cow106", "Moo 1.5 calf219", "Moo .75 bison", "Moo .8 moose mooseswim237", "Moo 1.35 deer deer347 drk356 rut202",
-            "Baa 1 sheep", "Baa 1.6 lamb184 kzt301", "Baa 1.25 goat", "Baa 1.1 mfl370", "Neigh 1 horse hrl334 horsebath187 stable ride95", "Neigh 1.35 zbr425",
+            "Baa 1 sheep", "Baa 1.6 lamb184 kzt301", "Baa 1.25 goat", "Baa 1.1 mfl370", "Baa .8 ibex", "Neigh 1 horse hrl334 horsebath187 stable ride95", "Neigh 1.35 zbr425",
             "Grunt 1 pigs211 boar91 wtg432", "Grunt .6 bgm422 rhn430", "Grunt 1.5 badger140 dkb457", "Grunt 1.8 pgl459 arm394", "Grunt 1.1 ost511 rha390", "Grunt 1.3 puffin267", "Grunt .85 reindeer", "Trumpet 1 ele424",
             "Snort 1 kdu538 gzl487 imp439 okp469 atr395 ory481", "Snort 1.3 dkd515 klp475", "Snort .8 grf426", "Snort 1.2 roe262 fwn366",
             "Squeak 1 squirrel bgd307 bsg290 mng479 glg465 xrs530", "Squeak 1.2 chip253 sng534 glider222", "Squeak 1.6 bat fbt448 jerboa", "Squeak .8 hog mole kln369 otter118 hare harebox133 nsh400", "Squeak .6 beaver78 cpb389 dgn431", "Squeak .9 dmn467 srk428 sus298", "Squeak 1.1 pka374",
