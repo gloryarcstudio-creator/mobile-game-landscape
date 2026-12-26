@@ -28,6 +28,7 @@ Shader "TerraMir/Cloud"
             sampler2D _MainTex;
             float _Opacity, _Light;
             float3 _Night;   // the evening (step U678)
+            float4 _CloudLit, _CloudDim;   // step U908: a puff where the light falls on it and where it does not (Core/Heaven); w: how much of that there is, by a fine day nothing
 
             struct appdata
             {
@@ -62,8 +63,9 @@ Shader "TerraMir/Cloud"
                 fixed4 c = tex2D(_MainTex, i.uv);
                 c.a *= _Opacity * i.seen;
                 clip(c.a - .015);
+                float lit = .3 + .7 * smoothstep(.40, .78, dot(c.rgb, float3(.3, .5, .2)));   // the picture has its own light and shade
                 c.rgb = lerp(c.rgb, 1, _Light);
-                c.rgb *= .996 * (1 - _Night);   // outgoingLight = diffuse * (.995 + .018 * emissive) in the prototype
+                c.rgb = lerp(c.rgb * (1 - _Night), lerp(_CloudDim.rgb, _CloudLit.rgb, lit), _CloudLit.w) * .996;   // outgoingLight = diffuse * (.995 + .018 * emissive) in the prototype
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
             }

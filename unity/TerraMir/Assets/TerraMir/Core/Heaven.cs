@@ -20,6 +20,8 @@ namespace TerraMir.Core
         // the clouds where the light falls on them and where it does not
         public static double[] Lit(double e, double wet) { var c = Hour(e, Of(1, 1, 1), Of(1, .83, .68), Of(.40, .47, .70)); return Mix(c, Of(c[0] * .66, c[1] * .70, c[2] * .74), wet); }
         public static double[] Dim(double e, double wet) { var c = Hour(e, Of(.70, .82, .94), Of(.72, .56, .68), Of(.13, .17, .36)); return Mix(c, Of(c[0] * .56, c[1] * .56, c[2] * .56), wet); }
+        // step U908: how much the low clouds over the land take of these two: none by a fine day, when they are white
+        public static double LowK(double e, double wet) => 1 - (1 - Math.Min(1, 1.15 * Gold(e))) * (1 - Night(e)) * (1 - .85 * wet);
         // the light round a low sun, and how strong it is
         public static double[] Glow(double e) => Mix(Of(1, .95, .80), Of(1, .60, .32), Math.Min(1, Gold(e) * 1.6));
         public static double GlowK(double e, double wet, double fog) => (.14 + .72 * Gold(e)) * (1 - Night(e)) * (1 - .8 * wet) * (1 - fog);

@@ -10,6 +10,14 @@ namespace TerraMir.Tests
         static byte[] sky; static byte[] Sky => sky ??= Heaven.Clouds();
         static int Depth(int i, int j) => Sky[(j * Heaven.W + i) * 4];
 
+        // step U908: the low clouds over the land
+        [Test]
+        public void LowCloudsAreWhiteByAFineDayOnly()
+        {
+            Assert.AreEqual(0, Heaven.LowK(0, 0), 1e-9); Assert.Greater(Heaven.LowK(SunPath.SUNSET, 0), .95); Assert.AreEqual(1, Heaven.LowK(1, 0), 1e-9); Assert.Greater(Heaven.LowK(0, 1), .8);
+            double was = 0; for (double e = 0; e <= 1; e += .01) { double k = Heaven.LowK(e, 0); Assert.LessOrEqual(k, 1); Assert.Less(System.Math.Abs(k - was), .06, "at " + e); was = k; }
+        }
+
         [Test]
         public void TheClouds()
         {

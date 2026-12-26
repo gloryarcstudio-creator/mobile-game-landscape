@@ -59,7 +59,7 @@ namespace TerraMir
             for (int k = 0; k < Heaven.GROUPS; k++) { stars[k] = Lights(all, k); starMat[k] = new Material(lit) { renderQueue = 2481 }; starMat[k].SetFloat(PaintId, 0); starMat[k].SetFloat(DepthId, 4); }
         }
 
-        static Vector4 Of(double[] c, double w = 0) { var l = new Color((float)c[0], (float)c[1], (float)c[2], 1).linear; return new Vector4(l.r, l.g, l.b, (float)w); }
+        internal static Vector4 Of(double[] c, double w = 0) { var l = new Color((float)c[0], (float)c[1], (float)c[2], 1).linear; return new Vector4(l.r, l.g, l.b, (float)w); }
 
         // from above the sea gives back no sky
         public static void Leave() { Shader.SetGlobalVector(SeaSkyId, Vector4.zero); Shader.SetGlobalVector(SeaSunId, Vector4.zero); }
