@@ -75,14 +75,14 @@ namespace TerraMir.Core
             readonly Dictionary<int, List<double[]>> cells = new Dictionary<int, List<double[]>>(); readonly LandShape land;
             public Wets(LandShape land, List<Row> rows)
             {
-                this.land = land;
+                this.land = land; if (rows.Count > 0) { X = rows[rows.Count / 2].X; Z = rows[rows.Count / 2].Z; }
                 foreach (var r in rows) for (int j = (int)Math.Floor(r.Z - 1); j <= r.Z + 1; j++) for (int i = (int)Math.Floor(r.X - 1); i <= r.X + 1; i++)
                 {
                     double nx = Math.Max(i, Math.Min(i + 1, r.X)) - r.X, nz = Math.Max(j, Math.Min(j + 1, r.Z)) - r.Z, far = r.Half + MARGIN; if (!land.Inb(i, j) || nx * nx + nz * nz > far * far) continue;
                     int c = land.Idx(i, j); if (!cells.TryGetValue(c, out var l)) cells[c] = l = new List<double[]>(); l.Add(new[] { r.X, r.Z, far });
                 }
             }
-            const double MARGIN = .05;
+            const double MARGIN = .05; public readonly double X, Z;      // a place in the middle of its way
             public bool Wet(double x, double z)
             {
                 int i = (int)Math.Floor(x), j = (int)Math.Floor(z); if (!land.Inb(i, j) || !cells.TryGetValue(land.Idx(i, j), out var l)) return false; foreach (var q in l) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < q[2] * q[2]) return true; return false;

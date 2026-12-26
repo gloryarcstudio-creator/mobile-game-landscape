@@ -39,7 +39,13 @@ namespace TerraMir
             for (int k = 0; k < Math.Min(12, View.Folk.People.Count); k++) { int who = k; yield return T("resident-" + k, () => View.Picked = View.Folk.People[who], 3, k == 0); }
             if (View.Folk.People.Count > 0) yield return T("wardrobe", () => OpenWardrobe(0, null), 6); yield return T("pet", () => OpenPet(PetNames.CAT, 0));
             var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
-            if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
+            if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
+            {
+                int Near(Folk.Person f) { int n = 0; foreach (var g in View.Folk.People) if ((g.X - f.X) * (g.X - f.X) + (g.Z - f.Z) * (g.Z - f.Z) < 6) n++; return n; }
+                yield return T("stroll-crowd", () => { var most = View.Folk.People[0]; foreach (var f in View.Folk.People) if (Near(f) > Near(most)) most = f; BeginStroll(most, null); }, 400);
+            }
+            if (View.Land.Stream != null) yield return T("look-brook", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 9)(), 8);      // step U891
+            yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
             yield return new Trial { Name = "day", Do = Shut, Frames = 1500, Blind = true }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 1500, Blind = true }; yield return T("later", () => { }, 5);
