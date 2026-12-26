@@ -37,7 +37,7 @@ namespace TerraMir
             bool hit = GUI.Button(new Rect(r.x, r.y, right - r.x + (o.Jobs != null && o.Jobs.Count > 0 ? 0 : 8 * u), r.height), GUIContent.none, btn); var face = folkView == null ? null : o.Kid != null ? folkView.Face(o.Kid) : folkView.Face(o.K);
             if (face != null) GUI.DrawTexture(new Rect(r.x + 6 * u, r.y + 5 * u, 46 * u, 46 * u), face);
             if (o.Work != null) { var at = AnyPicture(o.Work.T); right -= 44 * u; if (at != null) GUI.DrawTexture(new Rect(right, r.y + 7 * u, 42 * u, 42 * u), at); }
-            float x = r.x + 58 * u, tw = right - x - 4 * u; string now = o.Asks ? "Просит о помощи" : o.Now; float h = Mathf.Min(34 * u, rowSub.CalcHeight(new GUIContent(now), tw)), y = r.y + (r.height - 3 * u - 19 * u - h) / 2;
+            float x = r.x + 58 * u, tw = right - x - 4 * u; string now = o.Asks ? "Просит о помощи" : o.Now; float h = Mathf.Min(Lettering.High(rowSub, 34 * u), rowSub.CalcHeight(new GUIContent(now), tw)), y = r.y + (r.height - 3 * u - 19 * u - h) / 2;
             GUI.Label(new Rect(x, y, tw, 20 * u), o.Name, aimName); GUI.Label(new Rect(x, y + 19 * u, tw, h), now, rowSub);
             if (sent != null) { Employ(o.K, sent); return true; } if (!hit) return false;
             campaignOpen = false; SetEarth(false); clearMode = false; SetBuild(false); selB = o.Kid?.B; Visit(o.K, o.Kid); return true;

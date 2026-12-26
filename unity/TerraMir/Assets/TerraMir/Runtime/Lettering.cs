@@ -19,6 +19,10 @@ namespace TerraMir
         }
         static Font Load(string name) => Resources.Load<Font>("TerraMir/Fonts/" + name);
 
+        // step U888: how high the place of a line must be for whole letters: Unity shows nothing below it, nor in the padding of its style, and in the
+        // names of the cards «Дом управления» had lost its feet on a small screen
+        public static float High(GUIStyle style, float line) => Mathf.Max(line, style.fontSize * 1.15f) + style.padding.vertical;
+
         // a line that has to stand in `wide`: a word longer than its place is set a little smaller. Returns the size to give back afterwards
         public static int Fit(GUIStyle style, string text, float wide)
         {

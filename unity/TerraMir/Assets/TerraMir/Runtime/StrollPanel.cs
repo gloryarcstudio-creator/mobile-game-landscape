@@ -85,7 +85,7 @@ namespace TerraMir
             string name = beast != null ? beastName : walker != null ? Folk.Name(k) : Doings.NameOf(walkerKid); var face = beast != null ? AlbumView.Now != null ? AlbumView.Now.Photo(t.K) : null : folkView == null ? null : walker != null ? folkView.Face(k) : folkView.Face(walkerKid); float pic = beast != null && face == null ? 0 : 52 * u, pad = 7 * u, most = right - w - 24 * u - 2 * s - left - pic - 3 * pad - 6 * u, tw = Mathf.Min(most, Mathf.Max(titleStyle.CalcSize(new GUIContent(name)).x, bcardLine.CalcSize(new GUIContent(walkerDoes)).x + 2 * u));
             float lh = bcardLine.CalcHeight(new GUIContent(walkerDoes), tw), h = Mathf.Max(52 * u, 22 * u + lh) + 2 * pad; var bar = new Rect(left, bottom - h, pic + tw + (pic > 0 ? 3 : 2) * pad + 6 * u, h); drawn.Add(bar); GUI.Box(bar, GUIContent.none, box);
             if (face != null) GUI.DrawTexture(new Rect(left + pad, bar.y + (h - pic) * .5f, pic, pic), face);
-            float x = left + pic + (pic > 0 ? 2 * pad : pad) + 2 * u, y = bar.y + (h - 22 * u - lh) * .5f - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(x, y, tw, 22 * u), name, titleStyle); GUI.Label(new Rect(x, y + 22 * u, tw, lh), walkerDoes, bcardLine);
+            float x = left + pic + (pic > 0 ? 2 * pad : pad) + 2 * u, y = bar.y + (h - 22 * u - lh) * .5f - 1 * u; labelBold.normal.textColor = IslandUI.Ink; GUI.Label(new Rect(x, y, tw, Lettering.High(titleStyle, 22 * u)), name, titleStyle); GUI.Label(new Rect(x, y + 22 * u, tw, lh), walkerDoes, bcardLine);
         }
     }
 }

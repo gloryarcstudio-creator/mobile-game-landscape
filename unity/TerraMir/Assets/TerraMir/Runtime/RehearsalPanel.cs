@@ -20,6 +20,11 @@ namespace TerraMir
             yield return T("valley", () => Rig.Here(), 5);
             yield return T("menu", () => settingsOpen = true); yield return T("how", () => { howOpen = true; howNew = false; }); yield return T("news", () => OpenUpdates(0, Updates.MOST)); yield return T("move-world", OpenMove); yield return T("stocks", () => stocksOpen = true);
             yield return T("shop", () => shopOpen = true);
+            Action Look(double x, double z, float d) => () => { Rig.tx = (float)x; Rig.tz = (float)z; Rig.dist = d; Rig.Apply(); };
+            yield return T("look-ground", Look(13, 18, 9), 6);
+            if (View.Ship != null && View.Ship.PierSpot(out double px, out double pz))      // step U882: the trade ship is let in at once
+                yield return T("look-ship", () => { for (int k = 0; k < 4000 && View.Ship.St != "dock"; k++) View.Ship.Update(k == 0 ? 600 : .1); Look(px, pz, 11)(); }, 12);
+            if (View.Sites.Hall != null) { var hall = View.Sites.Hall; yield return new Trial { Name = "feast", Do = () => { Shut(); View.Folk.StartFest(60); }, Frames = 250, Blind = true }; yield return T("look-feast", Look(hall.I + 1, hall.J + 2, 12), 5); }      // step U883
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("settlement-" + k, () => OpenCampaign(tab)); }
             for (int k = 0; k < 3; k++) { int tab = k; yield return T("journal-" + k, () => { OpenJournal(); jTab = tab; }); }
             if (View.Chronicle != null) yield return T("chronicle", () => { OpenJournal(); chronOpen = true; });
@@ -36,11 +41,6 @@ namespace TerraMir
             var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
             if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
-            Action Look(double x, double z, float d) => () => { Rig.tx = (float)x; Rig.tz = (float)z; Rig.dist = d; Rig.Apply(); };
-            yield return T("look-ground", Look(13, 18, 9), 6);
-            if (View.Ship != null && View.Ship.PierSpot(out double px, out double pz))      // step U882: the trade ship is let in at once
-                yield return T("look-ship", () => { for (int k = 0; k < 4000 && View.Ship.St != "dock"; k++) View.Ship.Update(k == 0 ? 600 : .1); Look(px, pz, 11)(); }, 12);
-            if (View.Sites.Hall != null) { var hall = View.Sites.Hall; yield return new Trial { Name = "feast", Do = () => { Shut(); View.Folk.StartFest(60); }, Frames = 250, Blind = true }; yield return T("look-feast", Look(hall.I + 1, hall.J + 2, 12), 5); }      // step U883
             yield return new Trial { Name = "day", Do = Shut, Frames = 1500, Blind = true }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 1500, Blind = true }; yield return T("later", () => { }, 5);
         }

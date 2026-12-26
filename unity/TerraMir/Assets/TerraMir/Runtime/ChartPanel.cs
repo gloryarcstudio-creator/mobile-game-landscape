@@ -186,7 +186,7 @@ namespace TerraMir
             GUI.Label(new Rect(x, y, wide, 22 * u), "Изучено памятников: " + View.Sites.Campaign.KnownCount + " из " + IslandCampaign.Wonders.Length, rowText); y += 24 * u;
             for (int id = 0; id < IslandCampaign.Wonders.Length; id++)
             {
-                var at = new Rect(x + id * third, y, third, 92 * u); WonderPicture(id, new Rect(at.center.x - 28 * u, at.y, 56 * u, 56 * u)); GUI.Label(new Rect(at.x + 4 * u, at.y + 56 * u, at.width - 8 * u, 34 * u), IslandCampaign.Wonders[id].Name, chartNote ??= new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }); if (GUI.Button(at, GUIContent.none, GUIStyle.none)) Choose(IslandCampaign.Wonders[id].Region);
+                var at = new Rect(x + id * third, y, third, 92 * u); WonderPicture(id, new Rect(at.center.x - 28 * u, at.y, 56 * u, 56 * u)); GUI.Label(new Rect(at.x + 4 * u, at.y + 56 * u, at.width - 8 * u, Lettering.High(rowSub, 34 * u)), IslandCampaign.Wonders[id].Name, chartNote ??= new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }); if (GUI.Button(at, GUIContent.none, GUIStyle.none)) Choose(IslandCampaign.Wonders[id].Region);
             }
             if (Old != null) OldRow(new Rect(x, y + 94 * u, wide - 2 * EDGE * u, OLD_ROW * u), u, Choose);
         }

@@ -56,8 +56,10 @@ namespace TerraMir
         {
             var town = View.Sites; var st = View.Stock; bool active = town.Campaign.Active; long now = town.NowSeconds(); int till = active ? town.Campaign.Waiting(now) : 0, seals = town.ReadySeals(now); float y = 0;   // steps U469, U480
             int cells = active ? 3 : 2; float gap = 6 * u, cw = (w - gap * (cells - 1)) / cells;
-            bool Purse(int k, string text, bool on) { var r = new Rect(k * (cw + gap), 0, cw, 40 * u); if (!Pictured) return GUI.Button(r, text, on ? btnOn : btn); GlyphStyles(u); bool hit = GUI.Button(r, text, on ? wideBtnOn : wideBtn); if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.x + 9 * u, r.y + 8 * u, SIDE * u, SIDE * u), k == 0 ? "coin" : k == 1 ? "seal" : "amber"); return hit; }
-            if (Purse(0, "Монеты " + st.Coins + (till > 0 ? " · +" + till : ""), till > 0) && active) { stocksOpen = false; OpenCampaign(1); return; }
+            string coins = "Монеты " + st.Coins + (till > 0 ? " · +" + till : ""); float first = cw; if (Pictured) { GlyphStyles(u); first = Mathf.Clamp(wideBtnOn.CalcSize(new GUIContent(coins)).x + 2 * u, cw, w * .5f); }      // step U888: the coins have as much room as they need, and the others what is left
+            float rest = (w - first - gap * (cells - 1)) / Mathf.Max(1, cells - 1);
+            bool Purse(int k, string text, bool on) { var r = new Rect(k == 0 ? 0 : first + gap + (k - 1) * (rest + gap), 0, k == 0 ? first : rest, 40 * u); if (!Pictured) return GUI.Button(r, text, on ? btnOn : btn); GlyphStyles(u); bool hit = GUI.Button(r, text, on ? wideBtnOn : wideBtn); if (Event.current.type == EventType.Repaint) Glyph(new Rect(r.x + 9 * u, r.y + 8 * u, SIDE * u, SIDE * u), k == 0 ? "coin" : k == 1 ? "seal" : "amber"); return hit; }
+            if (Purse(0, coins, till > 0) && active) { stocksOpen = false; OpenCampaign(1); return; }
             if (Purse(1, "Марки " + st.Seals + (seals > 0 ? " · +" + seals : ""), seals > 0)) { var bank = town.List.Find(b => b.T == "portbank" && b.Done); if (bank != null) { stocksOpen = false; selB = bank; Rig.FlyTo(bank.I + 1, bank.J + 1, 18); return; } Toast("Марки даёт портовый банк и памятники", false, 3f); }
             if (active && Purse(2, "Янтарь " + st.Amber, false)) { stocksOpen = false; shopOpen = true; return; }
             y = 46 * u; bool sold = Pictured && active; if (sold) y = ForCoins(y, w, gap, u);

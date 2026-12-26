@@ -66,6 +66,7 @@ static class Play
         for (double t = 0; t < warm; t += dt) Step(dt);
         foreach (var l in Engine.Lives) { l.ms = l.lateMs = l.guiMs = l.max = 0; l.bytes = 0; l.heavy = 0; } Engine.Clock = Opt(a, "clock", "1") == "1"; Prof.On = Engine.Clock && Opt(a, "prof", "1") == "1"; double sum = 0, max = 0; int slow = 0, n = (int)(secs / dt), g0 = GC.CollectionCount(0); long calls = 0, tris = 0; var worst = new List<(double, float)>();
         if (Opt(a, "guimem", "") != "") GUI.Mem = new Dictionary<string, long>();
+        if (Opt(a, "cuts", "") != "") GUI.Cuts = new SortedDictionary<string, string>();      // which texts Unity would cut off (step U888)
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
         if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
         if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
@@ -178,6 +179,7 @@ static class Play
         if (every > 0) Console.WriteLine("moved: " + moved + ", begun: " + begun + ", called off: " + off);
         if (Opt(a, "heap", "") is string hp && hp != "") Heap.Tell((int)Num(hp));      // step U864
         if (Opt(a, "used", "") != "") Used();      // used=1 (step U876): how many of the models have been drawn at all
+        if (GUI.Cuts != null) { Console.WriteLine("texts cut off: " + GUI.Cuts.Count); foreach (var q in GUI.Cuts) Console.WriteLine("cut: " + q.Key + " | " + q.Value); }
         Console.WriteLine("errors: " + Engine.Errors.Count + ", bad logs: " + UnityEngine.Debug.Bad.Count); Console.WriteLine($"thirty pictures a second for {slowly:0} s of {Time.unscaledTime:0}");
     }
     // tidings=1: of every message whether the game knew what it is about, found it, and how far that is from the middle of the picture
