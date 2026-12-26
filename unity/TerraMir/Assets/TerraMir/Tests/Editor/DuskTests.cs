@@ -19,7 +19,7 @@ namespace TerraMir.Tests
         {
             var g = Dusk.Sun(.4); var b = Dusk.Sun(1);
             Assert.Greater(g[0], g[2] + .3, "golden halfway"); Assert.Greater(b[2], b[0] + .3, "blue when it has come");
-            Assert.Greater(Dusk.SunK(.4), .8, "the gold is still bright"); Assert.Less(Dusk.SunK(1), .5, "the dusk is not");
+            Assert.Greater(Dusk.SunK(.4), .8, "the gold is still bright"); Assert.Less(Dusk.SunK(1), .6, "the dusk is not");
         }
 
         [Test] public void ClearEnoughAndSmooth()

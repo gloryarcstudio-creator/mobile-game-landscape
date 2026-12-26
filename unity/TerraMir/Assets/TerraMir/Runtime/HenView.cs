@@ -3478,7 +3478,7 @@ namespace TerraMir
                     Draws.Instanced(mesh, 0, SceneMat(p), sceneM, n, null, shadow, p.Unlit < 0);
                 }
                 foreach (var l in scene.Lights) if (l.On && !(l.Flat && l.Y > LandShape.WATER + .05 && LamplightView.On)) SceneLight(l);      // a disc on the ground: step U792 lights the ground itself
-                foreach (var c in scene.Clouds) if (c.N > 0) SceneCloud(c);
+                foreach (var c in scene.Clouds) if (c.N > 0 && !c.Off) SceneCloud(c);
             }
         }
         // a glow of a scene (step U565): glowTex as a disc one unit across; a three.js point of size 1 is .2867 across under the 32° view

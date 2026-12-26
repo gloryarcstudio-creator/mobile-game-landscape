@@ -14,6 +14,7 @@ namespace TerraMir.Core
         public readonly List<Cloud> List = new List<Cloud>();   // mistP
         public double Thick, Till;                     // mistK, mistT
         public readonly Points Haze;
+        public double Blows => Wind;                   // step U919: the sheet drifts with it (Runtime/MistView)
 
         public PondMist(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 628) : base(land, lands, sites, folk, seed)
         {

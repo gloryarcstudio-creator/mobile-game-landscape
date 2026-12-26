@@ -41,7 +41,7 @@ namespace TerraMir.Core
         // so many of the prototype's pixels at any distance
         public sealed class Points
         {
-            public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels;
+            public double[][] P; public int N; public double Size, Alpha = 1; public bool Pixels, Off;      // Off: a view draws something else in their place (step U919)
             public void Add(double x, double y, double z, double r, double g, double b) { if (N >= P.Length) return; var p = P[N++] ??= new double[6]; p[0] = x; p[1] = y; p[2] = z; p[3] = r; p[4] = g; p[5] = b; }
         }
         public readonly List<Points> Clouds = new List<Points>();
