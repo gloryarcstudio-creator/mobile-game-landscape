@@ -6,7 +6,7 @@ namespace TerraMir.Core
     // slopes, and the finger looks round. In the world's coordinates as drawn, y up; the camera stands at the head of the one it goes with + Dist · (sin Yaw · cos Pitch, sin Pitch, cos Yaw · cos Pitch).
     public sealed class Stroll
     {
-        public const double HEAD = .40, OVER = .16, DIST = 3.3, NEAREST = 1.5, FARTHEST = 7, PITCH = .20, LOWEST = .04, HIGHEST = 1.25, ROOM = .22;
+        public const double HEAD = .40, OVER = .38, DIST = 3.3, NEAREST = 1.5, FARTHEST = 7, PITCH = .20, LOWEST = .04, HIGHEST = 1.25, ROOM = .22;
         const double FREE = 4, STANDS = 2.5, EACH = .2, FASTEST = .8, LEASH = 1.1, WAIST = .14, GRASS = .2; internal const double ASIDE = .75;            // so long after the finger it does not turn by itself; after so long at one place it comes round, so far from the face; how often it looks for a better place
         static readonly double[] SIDE = { 0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4 }, UP = { 0, -.13, .12, .26, .45, .7, 1.05 };
         public double X, Y, Z, Yaw, Pitch, Dist;                     // where the head is taken to be, how the camera stands now
