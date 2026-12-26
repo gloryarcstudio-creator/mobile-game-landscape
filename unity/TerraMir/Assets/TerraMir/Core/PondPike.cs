@@ -3,6 +3,7 @@
 // sixteen fry circle in a school. The pike rises 1.1 from them across the view (1.5 s), lurks (3.5 s), creeps to .5 (2.5 s), dashes up (.45 s), comes out
 // of the water with a fry crosswise in its jaws (.9 s), goes on and down (2 s); every other fry leaps away once and they gather again and fade (3 s). The
 // first strike near the view goes in the chronicle, with a message. The sounds are not ported. Looks only.
+// Step U901: no pond of Glory's island is 1.7 wide all round, so the pike never came and the notebook's entry could not be had. In a pond with .9 of open water round the middle the whole hunt is two thirds as large.
 using System;
 using System.Collections.Generic;
 
@@ -20,7 +21,8 @@ namespace TerraMir.Core
         sealed class Look { public double X, Y, Z, Yaw, Pitch, Tail, Size = 1; public bool Prey; }
         public readonly List<Fish> Fry = new List<Fish>();
         public readonly List<Drop> Sp = new List<Drop>();
-        public double Ax = 1, Az, Dp = .11, Clk, Rip;  // the way it swims, how deep, the school's clock, till the next ring
+        public double Ax = 1, Az, Dp = .11, Clk, Rip;  // the way it swims (as long as the hunt is large), how deep, the school's clock, till the next ring
+        const double SMALL = .68; public double Large = 1;
         public Action<double, double> Ripple;          // ripple(x, z): a ring on the water
         public Func<int, bool> Pond = c => false;      // the ponds' cells (Lilies.Enclosed)
         public Func<double, double, bool> Crowded;     // the osprey, the loon or the terns within 3.5, a swan within 3 (null: none)
@@ -38,19 +40,20 @@ namespace TerraMir.Core
         bool Open(int c) => c >= 0 && sites.Navigable(c);   // duckWater
         bool Deep(double x, double z) { int c = CellAt(x, z); return Pond(c) && Open(c); }   // pikWet
 
-        double[] Site(bool any)   // pikSite: the place, the way across the view, how deep
+        double[] Site(bool any) => Site(any, 1) ?? (land.ArtRevision >= 455 ? Site(any, SMALL) : null);
+        double[] Site(bool any, double large)   // pikSite: the place, the way across the view, how deep, how large
         {
             var u = ToCam(); double[] best = null; double least = 1e9; int ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ());
             for (int j = cj - 10; j <= cj + 10; j++)
                 for (int i = ci - 10; i <= ci + 10; i++)
                 {
-                    if (!land.Inb(i, j) || !Deep(i + .5, j + .5)) continue;
+                    if (!land.Inb(i, j) || !Deep(i + .5, j + .5) || large < 1 && land.Region[land.Idx(i, j)] >= 7) continue;      // no pike among the hippos
                     double x = i + .5, z = j + .5, d = Hyp(x - CamX(), z - CamZ()); if (d > 10) continue;
-                    bool wide = true; foreach (double r in new[] { .6, 1.2, 1.7 }) for (int a = 0; a < 12 && wide; a++) wide = Deep(x + Math.Cos(a * .524) * r, z + Math.Sin(a * .524) * r);
+                    bool wide = true; foreach (double r in large < 1 ? new[] { .5, .9 } : new[] { .6, 1.2, 1.7 }) for (int a = 0; a < 12 && wide; a++) wide = Deep(x + Math.Cos(a * .524) * r, z + Math.Sin(a * .524) * r);
                     if (!wide || !InSight(x, z, u[0], u[1]) || Crowded != null && Crowded(x, z) || !any && !OnView(x, WaterY(), z, .7, .65)) continue;
-                    double side = TerraMath.Hash(i + 5, j + 77) < .5 ? 1 : -1, ax = u[1] * side, az = -u[0] * side, dp = 9; foreach (double k in new[] { -1.1, -.5, 0, .5, 1.05 }) dp = Math.Min(dp, WaterY() - land.SampleY(x + ax * k, z + az * k));
+                    double side = TerraMath.Hash(i + 5, j + 77) < .5 ? 1 : -1, ax = u[1] * side * large, az = -u[0] * side * large, dp = 9; foreach (double k in new[] { -1.1, -.5, 0, .5, 1.05 }) dp = Math.Min(dp, WaterY() - land.SampleY(x + ax * k, z + az * k));
                     if (dp < .1) continue;
-                    double cost = d + TerraMath.Hash(i + 13, j + 29) * 1.5 - Math.Min(dp, .3) * 3; if (cost < least) { least = cost; best = new[] { x, z, ax, az, dp }; }
+                    double cost = d + TerraMath.Hash(i + 13, j + 29) * 1.5 - Math.Min(dp, .3) * 3; if (cost < least) { least = cost; best = new[] { x, z, ax, az, dp, large }; }
                 }
             return best;
         }
@@ -59,12 +62,12 @@ namespace TerraMir.Core
         {
             if (St != "off" || !any && !Ok()) return false;
             var s = Site(any); if (s == null) return false;
-            X = s[0]; Z = s[1]; Ax = s[2]; Az = s[3]; Dp = Math.Min(.11, Math.Max(.05, s[4] - .05)); C = CellAt(X, Z); Clk = Rand() * 20; Said = whisk = splash = false; Rip = .5; K++; Fry.Clear();
+            X = s[0]; Z = s[1]; Ax = s[2]; Az = s[3]; Large = s[5]; Dp = Math.Min(.11, Math.Max(.05, s[4] - .05)); C = CellAt(X, Z); Clk = Rand() * 20; Said = whisk = splash = false; Rip = .5; K++; Fry.Clear();
             for (int k = 0; k < FRY; k++)
             {
                 double r = Rand();
-                Fry.Add(new Fish { A0 = Rand() * 6.283, R0 = .08 + .24 * Math.Sqrt(r), W = (.5 + .35 * Rand()) * (k % 2 != 0 ? 1 : -1) * (r < .5 ? 1 : .85), Ph = Rand() * 6.283,
-                    D = .25 + .35 * Rand(), Hj = .08 + .14 * Rand(), Tj = .35 + .25 * Rand(), Del = Rand() * .3, Jit = (Rand() - .5) * 1.2, X0 = X, Z0 = Z, Dz = 1 });
+                Fry.Add(new Fish { A0 = Rand() * 6.283, R0 = (.08 + .24 * Math.Sqrt(r)) * Large, W = (.5 + .35 * Rand()) * (k % 2 != 0 ? 1 : -1) * (r < .5 ? 1 : .85), Ph = Rand() * 6.283,
+                    D = (.25 + .35 * Rand()) * Large, Hj = .08 + .14 * Rand(), Tj = .35 + .25 * Rand(), Del = Rand() * .3, Jit = (Rand() - .5) * 1.2, X0 = X, Z0 = Z, Dz = 1 });
             }
             Next("in", DURS[1]); return true;
         }
@@ -155,7 +158,7 @@ namespace TerraMir.Core
             U += dt; Clk += dt;
             if (U >= Dur) { if (St == "calm") { End(); return; } if (St == "stalk") Scatter(); int n = Array.IndexOf(STATES, St) + 1; Next(STATES[n], DURS[n]); }
             string st = St; double u = U; var o = At(st, u, t); Splashes(st, u, t, o);
-            double size = SCALE * o.Size; double[] body = null;
+            double size = SCALE * o.Size * Large; double[] body = null;
             if (size >= .01)
             {
                 body = M4.Mul(M4.T(o.X + TerraMath.Wdx(o.X, o.Z), o.Y, o.Z + TerraMath.Wdz(o.X, o.Z)), M4.RY(o.Yaw), M4.RX(o.Pitch), M4.S(size, size, size)); Trunk.Add(body);
@@ -166,7 +169,7 @@ namespace TerraMir.Core
                 double f = FRY_SCALE / SCALE;
                 if (k == 0 && o.Prey && body != null) { School.Add(M4.Mul(body, M4.T(0, -.004, .2), M4.RY(Math.PI / 2 + (Reduced ? 0 : .3 * Math.Sin(t * 20))), M4.S(f, f, f))); continue; }
                 var q = FryAt(k, st, u, t); if (q[5] < .01) { School.Add(M4.S(0, 0, 0)); continue; }
-                f = FRY_SCALE * q[5]; School.Add(M4.Mul(M4.T(q[0] + TerraMath.Wdx(q[0], q[2]), q[1], q[2] + TerraMath.Wdz(q[0], q[2])), M4.RY(q[3]), M4.RX(q[4]), M4.S(f, f, f)));
+                f = FRY_SCALE * q[5] * Math.Sqrt(Large); School.Add(M4.Mul(M4.T(q[0] + TerraMath.Wdx(q[0], q[2]), q[1], q[2] + TerraMath.Wdz(q[0], q[2])), M4.RY(q[3]), M4.RX(q[4]), M4.S(f, f, f)));
             }
         }
     }

@@ -71,7 +71,34 @@ namespace TerraMir.Core
         static long JsRound(double v) => (long)Math.Floor(v + .5);   // Math.round
 
         // nplSite()
-        public bool Site()
+        public bool Site() => Site(false) || land.ArtRevision >= 455 && Site(true);
+
+        // Step U901: under the smooth bottom of the sea (U897) the reef's band is wide in one place and broken in the next, and the page's rule (a point for every bit of the angle round the lagoon) found no path
+        // there at all: no wrasse on the whole atoll. When the rule finds nothing, the path is the longest way through the reef's points about a place, from neighbour to neighbour.
+        static List<double[]> Channel(List<double[]> reef, double x, double z)
+        {
+            const int R = 9, W = 2 * R + 1; var at = new int[W * W]; for (int k = 0; k < reef.Count; k++) at[Spot(reef[k], x, z, R, W)] = k + 1;
+            var from = new int[W * W]; var line = new List<int>(); var best = new List<double[]>(); var done = new bool[reef.Count];
+            int Far(int start)   // the point farthest from start on foot; from: the way back
+            {
+                Array.Clear(from, 0, from.Length); line.Clear(); line.Add(start); from[start] = -1;
+                for (int q = 0; q < line.Count; q++)
+                    for (int v = -1; v <= 1; v++)
+                        for (int u = -1; u <= 1; u++) { int c = line[q] + v * W + u; if (at[c] > 0 && from[c] == 0) { from[c] = line[q]; line.Add(c); } }
+                return line[line.Count - 1];
+            }
+            for (int k = 0; k < reef.Count; k++)
+            {
+                if (done[k]) continue; int a = Far(Spot(reef[k], x, z, R, W)); foreach (int c in line) done[at[c] - 1] = true;
+                int b = Far(a); var way = new List<double[]>();
+                for (int c = b; c != -1; c = from[c]) { var p = reef[at[c] - 1]; if (way.Count == 0 || c == a || TerraMath.JsHypot(way[way.Count - 1][0] - p[0], way[way.Count - 1][1] - p[1]) >= .35) way.Add(new[] { p[0], p[1] }); }
+                if (way.Count > best.Count) best = way;
+            }
+            return best;
+        }
+        static int Spot(double[] p, double x, double z, int r, int w) => ((int)Math.Round((p[1] - z) / .25) + r) * w + (int)Math.Round((p[0] - x) / .25) + r;
+
+        bool Site(bool loose)
         {
             Sites++;
             double bs = 1e9; double[] best = null; List<double[]> bestL = null; int bestN = 0;
@@ -125,6 +152,7 @@ namespace TerraMir.Core
                     var L2 = new List<double[]>();
                     foreach (var p in Ls) if (L2.Count == 0 || TerraMath.JsHypot(p[0] - L2[L2.Count - 1][0], p[1] - L2[L2.Count - 1][1]) >= .35) L2.Add(p);
                     var Lp = L2.Select(p => new[] { p[0], p[1] }).ToList();
+                    if (loose) Lp = Channel(Nn, x, z);
                     if (Lp.Count < 4) continue;
                     bool okL = true;
                     for (int q = 0; q + 1 < Lp.Count && okL; q++)

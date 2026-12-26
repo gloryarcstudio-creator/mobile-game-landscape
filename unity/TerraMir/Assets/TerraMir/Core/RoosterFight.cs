@@ -96,7 +96,7 @@ namespace TerraMir.Core
         // ptbSeen(x, z, u): nothing tall 2.5 toward the camera
         bool Seen(double x, double z, double ux, double uz)
         {
-            for (double q = .5; q <= 2.51; q += .5)
+            for (double q = .5; q <= (Eager ? 1.51 : 2.51); q += .5)
             {
                 int c = CellAt(x + ux * q, z + uz * q), o = land.Obj[c];
                 if (land.Bld[c] != 0 || o == Flora.T_TREE || o == Flora.T_BOULDER || o == Flora.T_ORCHARD || o == Flora.T_FRUIT || o == Flora.T_ARCH) return false;
@@ -104,6 +104,8 @@ namespace TerraMir.Core
             return true;
         }
 
+        // step U901: on the campaign's island the farm stands close among houses, with people and other animals about, and in an hour of play there was not one fight; so it asks for less room there
+        public bool Eager;
         sealed class Site { public double D0x, D0z, Mx, Mz, Dex, Dez, Off, Mv, Cw, Fw, D; }
 
         // ptbStart(any)
@@ -127,7 +129,7 @@ namespace TerraMir.Core
                 var b = h.B;
                 Func<double, double, bool> L = (lx, lz) => Dry(lx, lz, y0);
                 Func<double, double, bool> HL = (lx, lz) => hens.Land(hens.CellAt(lx, lz), b);
-                Func<double, double, bool> F = (lx, lz) => L(lx, lz) && Math.Abs(land.StandY(lx, lz) - y0) < .05;
+                Func<double, double, bool> F = (lx, lz) => L(lx, lz) && Math.Abs(land.StandY(lx, lz) - y0) < (Eager ? .14 : .05);
                 Func<double, double, bool> L2 = (lx, lz) => F(lx, lz) && F(lx + .15, lz) && F(lx - .15, lz) && F(lx, lz + .15) && F(lx, lz - .15);
                 Func<double, double, double, double, double, double> run = (rx, rz, rdx, rdz, rmx) =>
                 {
@@ -136,12 +138,13 @@ namespace TerraMir.Core
                     return rl;
                 };
                 var C = new List<double[]> { new[] { h.X, h.Z, 0, 1 } };
-                for (int i = b.I - 1; i <= b.I + 2; i++)
-                    for (int j = b.J - 1; j <= b.J + 2; j++)
+                int over = Eager ? 1 : 0;      // a step out of the yard too
+                for (int i = b.I - 1 - over; i <= b.I + 2 + over; i++)
+                    for (int j = b.J - 1 - over; j <= b.J + 2 + over; j++)
                     {
                         if (!land.Inb(i, j) || !hens.Land(land.Idx(i, j), b)) continue;
                         double x = i + .5, z = j + .5, dd = Hyp(x - h.X, z - h.Z);
-                        if (dd > .3 && dd < 1.8) C.Add(new[] { x, z, dd, 0 });
+                        if (dd > .3 && dd < (Eager ? 3 : 1.8)) C.Add(new[] { x, z, dd, 0 });
                     }
                 Site got = null; double gk = 1e9;
                 foreach (var c in C)
@@ -152,7 +155,7 @@ namespace TerraMir.Core
                     if (!any && Project != null)
                     {
                         var v = Project(cx, y0 + .2, cz);
-                        if (v[2] >= 1 || Math.Abs(v[0]) > .6 || Math.Abs(v[1]) > .55) continue;
+                        if (v[2] >= 1 || Math.Abs(v[0]) > (Eager ? .85 : .6) || Math.Abs(v[1]) > (Eager ? .75 : .55)) continue;
                     }
                     if (!Seen(cx, cz, ux, uz)) continue;
                     Site one = null;

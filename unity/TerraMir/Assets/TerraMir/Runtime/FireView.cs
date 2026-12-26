@@ -102,6 +102,7 @@ namespace TerraMir
                     s++;
                 }
             }
+            if (blaze != null) Draws.Seen(flame, flameM, n);      // step U901: since U841 the notebook's «Костёр» could not be noted: the page's flame was no longer drawn
             var old = View.Sites?.Campaign?.Places;      // step U841: the bowl of the settlers' circle and the basket of the beacon
             for (int k = 0; old != null && k < Mysteries.LIST.Length && n < FPG_N; k++)
             {

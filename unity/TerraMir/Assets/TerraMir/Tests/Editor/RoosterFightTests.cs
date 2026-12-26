@@ -84,6 +84,16 @@ namespace TerraMir.Tests
             return new[] { c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, x, y, z, 1 };
         }
 
+        // step U901: near the edge of the picture the page looks for no fight, the campaign's tight farm does
+        [Test]
+        public void ATightFarmAsksForLessRoom([Values(false, true)] bool eager)
+        {
+            pt.Eager = eager; pt.Project = (x, y, z) => new[] { .7, .6, .5 };
+            double t = 20;
+            for (int q = 0; q < 600 && pt.N == 0; q++) { t += .05; roos.Update(.05, t, .4, 17.45, 13.95, 35.0); pt.Update(.05, t); }
+            Assert.AreEqual(eager ? 1 : 0, pt.N);
+        }
+
         [Test]
         public void TheFight()
         {

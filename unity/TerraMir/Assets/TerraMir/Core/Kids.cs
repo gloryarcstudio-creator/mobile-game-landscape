@@ -994,9 +994,11 @@ namespace TerraMir.Core
         // wintry), soap bubbles three times in ten (step U102; the winter games between never start), then a playground
         // decoration with room (the other named games come in the next steps)
         // kidSchool (step U648)
+        // step U901: on the campaign's islands the school often stands across a bridge or two, farther than the page's sixty cells, and then it stayed empty: no lesson, no bell, no break
+        int SchoolWay => folk.Climbs ? 120 : 60;
         bool GoSchool(Kid h)
         {
-            var S = School.House(); if (S == null) return false; var gates = School.Gates(S); if (!Go(h, gates.Contains, "play", 60)) return false;
+            var S = School.House(); if (S == null) return false; var gates = School.Gates(S); if (!Go(h, gates.Contains, "play", SchoolWay)) return false;
             h.Play = h.Path.Count > 0 ? h.Path[h.Path.Count - 1] : CellAt(h.X, h.Z); h.Pk = PK_SCHOOL; h.SchIn = h.SchE = h.SchX = false; return true;
         }
 
@@ -1405,7 +1407,7 @@ namespace TerraMir.Core
                 if ((h.Think -= dt) <= 0)
                 {
                     h.Think = .8 + R() * .6;
-                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in") && !(h.St == "play" && h.Pk == PK_SCHOOL && EveNow() < .7)) { h.Play = -1; if (!Go(h, Door(h), "in", h.Pk == PK_SCHOOL ? 64 : 40)) h.St = "in"; }
+                    if (wantIn && h.St != "in" && !(h.St == "walk" && h.Next == "in") && !(h.St == "play" && h.Pk == PK_SCHOOL && EveNow() < .7)) { h.Play = -1; if (!Go(h, Door(h), "in", h.Pk == PK_SCHOOL ? SchoolWay + 4 : 40)) h.St = "in"; }
                     else if (!wantIn && h.St == "in" && h.Grow <= .01 && R() < .35)
                     {
                         var p = Land(CellAt(b.I + 1, b.J + 2.15), b) ? new double[] { b.I + 1, b.J + 2.15 } : Spot(b);
@@ -1515,7 +1517,7 @@ namespace TerraMir.Core
                     if (!ok || h.Pt <= 0)
                     {
                         if (h.Pk == PK_SCHOOL && h.Play >= 0) LeaveSchool(h);   // step U648
-                        h.Play = -1; if (!Go(h, Near(h), "home", h.Pk == PK_SCHOOL ? 64 : 40)) { h.Ok = false; h.St = "home"; continue; }   // step U831: no longer at play, or the games below would look for it at cell −1
+                        h.Play = -1; if (!Go(h, Near(h), "home", h.Pk == PK_SCHOOL ? SchoolWay + 4 : 40)) { h.Ok = false; h.St = "home"; continue; }   // step U831: no longer at play, or the games below would look for it at cell −1
                     }
                     else { pdt = dt; Pose(h, t, out lift, out hop); pdt = .05; }
                 }

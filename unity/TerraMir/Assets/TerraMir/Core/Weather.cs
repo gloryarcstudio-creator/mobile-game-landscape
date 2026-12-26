@@ -34,6 +34,9 @@ namespace TerraMir.Core
         double R() => rnd.NextDouble();
 
         public bool IsRain => Cur == "rain";
+        // step U901: a clear sky. Cur keeps the name of the last rain or fog when it is long over, so whoever asked Cur for "clear" got it only before the first rain of a visit: no sun shower and no
+        // small cloud ever came after that
+        public bool Fine => Kind == "clear" && (Cur == "clear" || K < .02);
         public bool Rain(double over) => Cur == "rain" && K > over;   // weather.cur === 'rain' && weather.k > over
         public bool Murk(double over) => (Cur == "rain" || Cur == "storm" || Cur == "fog") && K > over;   // zayOk's weather (step U132)
         public bool RainNow() => Rain(.5);                            // rainNow(): seasonK.winter < .5 until the seasons come

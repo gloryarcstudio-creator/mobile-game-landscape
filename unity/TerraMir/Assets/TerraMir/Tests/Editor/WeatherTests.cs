@@ -103,6 +103,17 @@ namespace TerraMir.Tests
             w.Cur = "fog"; Assert.IsFalse(w.RainShown);
         }
 
+        // step U901: Cur keeps the name of the last rain; the sky is clear all the same once that rain is over
+        [Test]
+        public void AfterARainItIsFineAgain()
+        {
+            var w = new Weather();
+            Assert.IsTrue(w.Fine, "at the start");
+            w.Cur = "rain"; w.K = 1; Assert.IsFalse(w.Fine, "it rains");
+            w.K = .5; Assert.IsFalse(w.Fine, "the last drops");
+            w.K = .01; Assert.AreEqual("clear", w.Kind); Assert.IsTrue(w.Fine, "over");
+        }
+
         [Test]
         public void TheWind()
         {

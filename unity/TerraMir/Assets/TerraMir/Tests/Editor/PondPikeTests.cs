@@ -22,6 +22,20 @@ namespace TerraMir.Tests
             Assert.AreEqual(1, rig.says, "told once, near the view");
         }
 
+        // step U901: in a pond of the campaign's island, .9 wide all round, the hunt is smaller and stays in the water; the page's worlds have no such hunt
+        [Test]
+        public void InASmallPondTheHuntIsSmaller()
+        {
+            foreach (int art in new[] { 0, 455 })
+            {
+                var rig = new SceneRig(); var land = rig.land; land.ArtRevision = art; bool pond(int c) => System.Math.Abs(c % land.W - 9) + System.Math.Abs(c / land.W - 16) <= 1 || System.Math.Abs(c % land.W - 9) <= 1 && System.Math.Abs(c / land.W - 16) <= 1;
+                for (int j = 14; j <= 18; j++) for (int i = 7; i <= 11; i++) { int c = land.Idx(i, j); if (pond(c)) { land.Heights[c] = 0; land.CurY[c] = land.TgtY[c] = (float)LandShape.LevelY(0); } }
+                var s = new PondPike(rig.land, rig.lands, rig.sites, rig.folk); rig.Wire(s, 285); s.WaterY = () => .93; s.Pond = pond; Assert.AreEqual(art >= 455, s.Start(true), art + ""); if (art < 455) continue;
+                Assert.Less(s.Large, 1); double far = 0; int hunted = 0; for (int q = 0; q < 300 && s.St != "off"; q++) { s.Update(.05, 20 + q * .05); if (s.St == "gulp") hunted++; for (int k = 0; k < s.Trunk.N; k++) far = System.Math.Max(far, System.Math.Max(System.Math.Abs(s.Trunk.M[k][12] - 9.5 - TerraMath.Wdx(9.5, 16.5)), System.Math.Abs(s.Trunk.M[k][14] - 16.5 - TerraMath.Wdz(9.5, 16.5)))); }
+                Assert.Greater(hunted, 0); Assert.AreEqual("off", s.St); Assert.Greater(far, .3); Assert.Less(far, 1.1);
+            }
+        }
+
         static readonly double[][] Rows =
         {
             new[] { 0.0, 285.0, 0.0, 0.95, 0.0, 0.0, 0.0, 0.11, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 },

@@ -65,7 +65,7 @@ namespace TerraMir.Core
             int i = x % land.W, j = x / land.W;
             for (int dj = -1; dj <= 1; dj++)
                 for (int di = -1; di <= 1; di++)
-                    if (land.Inb(i + di, j + dj) && land.Bld[land.Idx(i + di, j + dj)] != 0) return false;
+                    if (land.Inb(i + di, j + dj) && land.Bld[land.Idx(i + di, j + dj)] != 0 && !(folk.Climbs && di != 0 && dj != 0)) return false;      // step U901: in the campaign's close streets a house at the corner is no hindrance
             if (folk.People.Exists(f => Math.Abs(f.X - i - .5) < .7 && Math.Abs(f.Z - j - .5) < .7)) return false;
             foreach (var S in MEL)
             {

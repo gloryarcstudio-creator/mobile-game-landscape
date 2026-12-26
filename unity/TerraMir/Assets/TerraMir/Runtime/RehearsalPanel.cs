@@ -47,10 +47,18 @@ namespace TerraMir
             if (View.Land.Stream != null) yield return T("look-brook", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 9)(), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);
             foreach (var (name, x, z, d) in new[] { ("far", 24f, 18f, 60f), ("near-1", 13f, 15f, 12f), ("near-2", 20f, 9f, 10f), ("shore", 22f, 21f, 12f), ("north", 20f, 4f, 22f), ("sea", 40f, 30f, 45f) }) yield return T("look-" + name, () => { Rig.tx = x; Rig.tz = z; Rig.dist = d; Rig.Apply(); }, 6);
-            foreach (var s in View.Scenes) if (s is Ploughing field) yield return T("look-field", () => { if (field.Furrows.Count == 0) field.Sown(View.Sites.Hall != null ? View.Sites.Hall.I + 1 : 20, View.Sites.Hall != null ? View.Sites.Hall.J + 1 : 16, 165, Time.time); var m = field.On(field.L / 2.0, 1); Look(m[0], m[1], 9)(); }, 60);      // step U900: the furrows and the rye
+            foreach (var s in View.Scenes) if (s is Ploughing field) yield return T("look-field", () => ToField(field), 60);      // step U900: the furrows and the rye
             yield return T("look-lagoon", () => { if (View.CloudShadows != null) View.CloudShadows.Force = true; Look(33, 109, 9)(); }, 150); if (View.CloudShadows != null) View.CloudShadows.Force = false;      // step U897: the bottom without steps, the shadow of a cloud
             yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve < .02 }; yield return T("later", () => { }, 5);
+        }
+
+        // the field that is there, or one sown nearly three minutes ago as near to the hall as there is room; in a grown village that is on the next island (step U901)
+        void ToField(Ploughing field)
+        {
+            var hall = View.Sites.Hall; double x0 = hall != null ? hall.I + 1 : 14, z0 = hall != null ? hall.J + 1 : 14; bool sown = field.Furrows.Count > 0;
+            for (int ring = 0; ring < 8 && !sown; ring++) for (int j = -ring; j <= ring && !sown; j++) for (int i = -ring; i <= ring && !sown; i++) if (Mathf.Max(Mathf.Abs(i), Mathf.Abs(j)) == ring) sown = field.Sown(x0 + i * 7, z0 + j * 7, 165, Time.time);
+            if (!sown) { Debug.LogWarning("rehearsal: no room for a field"); return; } var m = field.On(field.L / 2.0, 1); Rig.tx = (float)m[0]; Rig.tz = (float)m[1]; Rig.dist = 9; Rig.Apply(); Debug.Log($"rehearsal: a field at {m[0]:0},{m[1]:0}");
         }
 
         void Shut() { for (int k = 0; k < 12 && Back(); k++) ; finaleOpen = finaleShown = false; Rig.Stay(); }

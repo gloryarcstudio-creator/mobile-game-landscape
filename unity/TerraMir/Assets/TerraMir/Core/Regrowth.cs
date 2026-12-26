@@ -22,7 +22,7 @@ namespace TerraMir.Core
         bool Sprouts(int c, int i, int j)
         {
             if (land.NeighbourAt(c) || land.Heights[c] < 2 || land.Obj[c] != 0 || land.Bld[c] != 0 || land.Rock[c] != 0 || lands.Hidden(c)) return false;
-            if (EarthBusy != null && EarthBusy(c) || land.ArtRevision >= 455 && Kept(c)) return false;
+            if (EarthBusy != null && EarthBusy(c) || land.ArtRevision >= 455 && Kept(c) || Soaked(c)) return false;
             if (Sites != null) foreach (var b in Sites.List) if (Math.Max(Math.Abs(i - b.I - .5), Math.Abs(j - b.J - .5)) < 3.6) return false;
             return true;
         }

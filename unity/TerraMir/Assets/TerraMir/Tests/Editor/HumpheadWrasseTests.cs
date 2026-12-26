@@ -23,10 +23,12 @@ namespace TerraMir.Tests
         const double CAM_X = 66, CAM_Z = 122, CAM_D = 15;   // cam.tx, cam.tz, cam.dist
         const int CRUNCH_Q = 60, FAR_Q = 480, BACK_Q = 540;
         [SetUp]
-        public void SetUp()
+        public void SetUp() => Make("world");
+
+        void Make(string world)
         {
-            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/world").text);
-            land = LandShape.FromWorld(w);
+            var w = JsonUtility.FromJson<WorldData>(Resources.Load<TextAsset>("TerraMir/" + world).text);
+            land = LandShape.FromWorld(w); if (land.ArtRevision >= 455) new LandSurface(land).RebuildAll();
             lands = Lands.FromWorld(w, land);
             lands.Open[8] = true;   // foundX |= 256
             var works = new Earthworks(land, lands, new LandSurface(land));
@@ -249,6 +251,21 @@ namespace TerraMir.Tests
             CollectionAssert.AreEqual(new[] { CoralReef.SEEN_T + " 3.2", HumpheadWrasse.SEEN_T + " 3.2", SpinnerDolphins.SEEN_T + " 3.2", FlyingFoxes.SEEN_T + " 3.2", ManOWars.SEEN_T + " 3.2", YellowTangs.SEEN_T + " 3.2", GhostCrabs.SEEN_T + " 3.2" }, toasts);
             Assert.AreEqual(TONES.Length, tones.Count);
             for (int k = 0; k < TONES.Length; k++) CollectionAssert.AreEqual(TONES[k], tones[k], "sound " + k);
+        }
+
+        // step U901: the bottom of the sea without steps (U897) left the page's rule no path
+        [Test]
+        public void ItFindsItsPathOverTheSmoothBottomToo()
+        {
+            Make("world-u455"); kr.Bay = c => CoralReef.Cove(land, c); for (int q = 0; q < 40; q++) Step(q * .05);
+            Assert.IsTrue(kr.Cells.Count > 0, "the reef"); Assert.IsTrue(nw.Init, "the wrasse: " + string.Join(" ", nw.Why)); Assert.GreaterOrEqual(nw.L.Count, 4);
+            for (int k = 0; k < nw.L.Count; k++)
+            {
+                Assert.IsTrue(nw.Reef(nw.L[k][0], nw.L[k][1]), "over the reef, point " + k); if (k == 0) continue;
+                Assert.LessOrEqual(TerraMath.JsHypot(nw.L[k][0] - nw.L[k - 1][0], nw.L[k][1] - nw.L[k - 1][1]), .9);
+                Assert.IsTrue(yt.Reef((nw.L[k][0] + nw.L[k - 1][0]) / 2, (nw.L[k][1] + nw.L[k - 1][1]) / 2), "and between, point " + k);
+            }
+            Assert.GreaterOrEqual(TerraMath.JsHypot(nw.L[0][0] - nw.L[nw.L.Count - 1][0], nw.L[0][1] - nw.L[nw.L.Count - 1][1]), 1.5);
         }
 
         [Test]

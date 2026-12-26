@@ -1753,7 +1753,7 @@ namespace TerraMir.Core
             {
                 if (RegrowT[c] > 0)
                 {
-                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2 || land.BridgeEnd[c] != 0 || land.StairCell[c] != 0 || (EarthBusy != null && EarthBusy(c))) RegrowT[c] = 0;
+                    if (land.Obj[c] != 0 || land.Bld[c] != 0 || land.Path[c] != 0 || land.Heights[c] < 2 || land.BridgeEnd[c] != 0 || land.StairCell[c] != 0 || (EarthBusy != null && EarthBusy(c)) || Soaked(c)) RegrowT[c] = 0;
                     else if ((RegrowT[c] -= st) <= 0) { RegrowT[c] = 0; land.Obj[c] = Flora.T_TREE; GrowS[c] = .12f; ch = true; }
                 }
                 if (land.Obj[c] == Flora.T_BUSH_EMPTY) { if ((BushT[c] -= st) <= 0) { land.Obj[c] = Flora.T_BUSH; ch = true; } }
