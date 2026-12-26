@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(912, "house", "Зачем нужен уют", "Над украшениями видно, что даст уют дальше: новосёлу хватит меньше еды, а потом в домах прибавится места.", Go.Decor, "Украсить"),
             New(911, "@eye", "Когда искать", "Блокнот говорит, какое сейчас время лета и дня, и что из незамеченного можно встретить прямо сейчас.", Go.Book, "Блокнот"),
             New(910, "skirack", "Лыжи, капуста, тыквы", "Поставьте стойку с лыжами на снегу Горного острова. Капусту рубят в кадку, на грядке зреют тыквы.", Go.Decor, "Украсить"),
             New(909, "@path", "Прогулка без преград", "Камера обходит крыши и палатки, а ветки перед жителем расступаются: спутника видно и в лесу.", Go.Stroll, "Гулять"),

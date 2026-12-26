@@ -62,7 +62,7 @@ namespace TerraMir.Core
             else if (b.T == "hall")
             {
                 int folk = town.Folk != null ? town.Folk.People.Count : 0; c.Line = "Этап «" + IslandCampaign.Chapters[Math.Min(4, town.Campaign.Stage)] + "», " + town.Campaign.Stage + " из 4";
-                c.Note = "Жителей " + folk + " из " + town.PopCap() + ", уют " + town.Comfort() + " из " + town.ComfortNeed() + ". Новосёл стоит " + town.FolkPrice() + " еды"; c.Add(Do.Aims, "Цели этапа", true, true);
+                c.Note = "Жителей " + folk + " из " + town.PopCap() + ", " + Cosiness.Count(town.Comfort(), town.ComfortNeed()).ToLowerInvariant() + ". Новосёл стоит " + town.FolkPrice() + " еды"; c.Add(Do.Aims, "Цели этапа", true, true);
             }
             else if (b.T == "store") { c.Line = "Вместимость " + town.StoreCap() + " каждого ресурса"; int most = Math.Max(Math.Max(st.Wood, st.Stone), Math.Max(st.Food, st.Planks)); c.Part = Math.Min(1, most / (double)Math.Max(1, town.StoreCap())); c.Note = Full(town); }
             else if (b.T == "portbank")

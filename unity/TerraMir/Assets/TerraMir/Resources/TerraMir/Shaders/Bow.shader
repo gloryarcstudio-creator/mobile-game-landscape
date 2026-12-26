@@ -1,5 +1,6 @@
 // The campaign's rainbow (step U902, Core/Bow): light added to what lies behind it, not paint over it. The vertex colours (linear) are the light itself, times _Opacity; _Paint: how much of what is
 // behind it takes away, so that it can be seen before a bright sky as well. _ZTest 8 (Always): it stands in the air before the whole view; 4 on a walk, where hills and houses stand before it.
+// The stars of a walk are drawn with it too: none of them shines through the moon's dark part (step U912, _Behind: the way to the moon and the cosine of its edge).
 Shader "TerraMir/Bow"
 {
     Properties
@@ -22,7 +23,7 @@ Shader "TerraMir/Bow"
             #pragma fragment frag
             #include "UnityCG.cginc"
 
-            float _Opacity, _Paint;
+            float _Opacity, _Paint; float4 _Behind;
 
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; };
             struct v2f { float4 pos : SV_POSITION; float4 color : COLOR; };
@@ -31,7 +32,8 @@ Shader "TerraMir/Bow"
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.color = v.color;
+                float3 way = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz - _WorldSpaceCameraPos;
+                o.color = v.color * (_Behind.w > 0 && dot(normalize(way), _Behind.xyz) > _Behind.w ? 0 : 1);
                 return o;
             }
 

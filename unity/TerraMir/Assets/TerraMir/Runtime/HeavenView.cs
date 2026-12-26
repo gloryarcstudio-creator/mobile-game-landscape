@@ -11,7 +11,7 @@ namespace TerraMir
     {
         const int COLS = 48, ROWS = 14;
         static readonly int LowId = Shader.PropertyToID("_Low"), HighId = Shader.PropertyToID("_High"), GlowId = Shader.PropertyToID("_Glow"), LitId = Shader.PropertyToID("_Lit"), DimId = Shader.PropertyToID("_Dim"),
-            DiscId = Shader.PropertyToID("_Disc"), WayId = Shader.PropertyToID("_Way"), BiteId = Shader.PropertyToID("_Bite"), CoverId = Shader.PropertyToID("_Cover"), OpacityId = Shader.PropertyToID("_Opacity"), PaintId = Shader.PropertyToID("_Paint"), SeaSkyId = Shader.PropertyToID("_SeaSky"), SeaSunId = Shader.PropertyToID("_SeaSun"), SeaTintId = Shader.PropertyToID("_SeaTint"), DepthId = Shader.PropertyToID("_ZTest");
+            DiscId = Shader.PropertyToID("_Disc"), WayId = Shader.PropertyToID("_Way"), BiteId = Shader.PropertyToID("_Bite"), CoverId = Shader.PropertyToID("_Cover"), OpacityId = Shader.PropertyToID("_Opacity"), PaintId = Shader.PropertyToID("_Paint"), BehindId = Shader.PropertyToID("_Behind"), SeaSkyId = Shader.PropertyToID("_SeaSky"), SeaSunId = Shader.PropertyToID("_SeaSun"), SeaTintId = Shader.PropertyToID("_SeaTint"), DepthId = Shader.PropertyToID("_ZTest");
         Material mat; readonly Material[] starMat = new Material[Heaven.GROUPS]; readonly Mesh[] stars = new Mesh[Heaven.GROUPS]; Mesh dome; Texture2D picture; Task<byte[]> painting; bool none; float shown;
 
         // half a ball and a little below the horizon; the third number of the second set: how much cloud there may be
@@ -78,7 +78,8 @@ namespace TerraMir
             float far = cam.farClipPlane * .94f; var eye = cam.transform.position; Draws.One(dome, Matrix4x4.TRS(eye, Quaternion.identity, Vector3.one * far), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             double k = Heaven.StarsK(e, wet, fog) * shown; if (k < .01 || stars[0] == null) return;
             var turn = Matrix4x4.TRS(eye, Quaternion.AngleAxis(-(float)round * 360, Vector3.up), Vector3.one * far * .995f);
-            for (int g = 0; g < Heaven.GROUPS; g++) { starMat[g].SetFloat(OpacityId, (float)(k * (.8 + .2 * System.Math.Sin(now * (1.1 + .37 * g) + g * 2.1)))); Draws.One(stars[g], turn, starMat[g], 0, null, 0, null, ShadowCastingMode.Off, false); }
+            var behind = Heaven.Moon(e) ? new Vector4((float)way[0], (float)way[1], (float)way[2], .9986f) : Vector4.zero;   // step U912: three degrees round the moon
+            for (int g = 0; g < Heaven.GROUPS; g++) { starMat[g].SetFloat(OpacityId, (float)(k * (.8 + .2 * System.Math.Sin(now * (1.1 + .37 * g) + g * 2.1)))); starMat[g].SetVector(BehindId, behind); Draws.One(stars[g], turn, starMat[g], 0, null, 0, null, ShadowCastingMode.Off, false); }
         }
     }
 }

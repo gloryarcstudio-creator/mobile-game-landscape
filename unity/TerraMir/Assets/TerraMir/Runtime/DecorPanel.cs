@@ -38,8 +38,8 @@ namespace TerraMir
             if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { SoundView.Now?.Sounds.Tap(); decorOpen = false; }
             // the comfort: how much of it there is, and what it is good for
             int has = View.Sites.Comfort(), need = View.Sites.ComfortNeed(); float bx = x + 128 * u, bw = panel.xMax - 112 * u - bx;
-            GUI.Label(new Rect(bx, y - 2 * u, bw, 20 * u), "Уют " + has + " из " + need, cozyName); Bar(new Rect(bx + 104 * u, y + 5 * u, bw - 112 * u, 7 * u), Mathf.Min(1, has / (float)Mathf.Max(1, need)));
-            GUI.Label(new Rect(bx, y + 17 * u, bw, 20 * u), has >= need ? "Уюта хватает: новому жителю нужно меньше еды." : "Украшения у домов добавляют уют: тогда новому жителю нужно меньше еды.", cozySays);
+            GUI.Label(new Rect(bx, y - 2 * u, bw, 20 * u), Cosiness.Count(has, need), cozyName); Bar(new Rect(bx + 104 * u, y + 5 * u, bw - 112 * u, 7 * u), Cosiness.Part(has, need));
+            GUI.Label(new Rect(bx, y + 17 * u, bw, 20 * u), Cosiness.Words(has, need), cozySays);
             y += 44 * u;
             if (shelves.Count == 0) return;
             // the tabs, each as wide as its words ask
