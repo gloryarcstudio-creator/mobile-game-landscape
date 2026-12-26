@@ -20,7 +20,7 @@ namespace TerraMir
         float foundT, foundCT, foundDT;
         Matrix4x4[] mats;
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        const float NEAR = 10, FAR = 20; bool clear;   // how far from the camera a cloud is gone and is whole
+        CameraRig rig; const float NEAR = 10, FAR = 20; bool clear;   // how far from the camera a cloud is gone and is whole
         Mesh quad;
         Material mat;
 
@@ -65,7 +65,7 @@ namespace TerraMir
             if (L.FoundC && foundCT < 10) foundCT += dt;
             if (L.FoundD && foundDT < 10) foundDT += dt;
             var lc = View.World.landC;
-            Quaternion rot = Cam.transform.rotation; var eye = Cam.transform.position;
+            Quaternion rot = Cam.transform.rotation; var eye = Cam.transform.position; if (rig == null) rig = Cam.GetComponent<CameraRig>(); float walk = rig != null ? rig.WalkK : 0;      // step U903: seen from the ground these low clouds would lie on the sea; the sky of a walk has its own
             int n = 0;
             foreach (var p in puffs)
             {
@@ -91,7 +91,7 @@ namespace TerraMir
                 var at = LandView.ToWorld(x, y, z); float melt = 0;
                 if (clear && p.b == 0)   // step U733: a cloud between the camera and the land melts away, it does not turn into a murky blot; what hides a closed land stays
                 {
-                    melt = 1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - NEAR) / (FAR - NEAR)); if (melt > .98f) continue;
+                    melt = Mathf.Max(walk, 1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - NEAR) / (FAR - NEAR))); if (melt > .98f) continue;
                 }
                 mats[n++] = Matrix4x4.TRS(at, rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile + melt * .4f));
             }

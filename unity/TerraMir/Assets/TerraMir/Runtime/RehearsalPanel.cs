@@ -50,7 +50,8 @@ namespace TerraMir
             foreach (var s in View.Scenes) if (s is Ploughing field) yield return T("look-field", () => ToField(field), 60);      // step U900: the furrows and the rye
             yield return T("look-rainbow", () => { Look(14, 16, 35)(); View.Rainbow.T = Rainbow.LEN - 6; View.Rainbow.X = 14; View.Rainbow.Z = 16; }, 6);      // step U902
             yield return T("look-lagoon", () => { if (View.CloudShadows != null) View.CloudShadows.Force = true; Look(33, 109, 9)(); }, 150); if (View.CloudShadows != null) View.CloudShadows.Force = false;      // step U897: the bottom without steps, the shadow of a cloud
-            yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
+            yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Folk.People.Count > 0) yield return T("stroll-evening", () => BeginStroll(View.Folk.People[0], null), 400);      // step U903: the sky
+            if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve < .02 }; yield return T("later", () => { }, 5);
         }
 

@@ -32,7 +32,7 @@ namespace TerraMir
         Mesh cmGlow, cmTail; Material cmMat; MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
         Mesh moonDisc, moonHalo, moonGlint; Material moonMat, moonGlowMat, moonGlintMat; MaterialPropertyBlock moonProps;   // step U545: the moon path
         readonly Matrix4x4[] moonM = new Matrix4x4[MoonPath.N]; readonly Vector4[] moonC = new Vector4[MoonPath.N];
-        float winT;
+        float winT; HeavenView heaven;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
@@ -322,11 +322,14 @@ namespace TerraMir
             if (stm != null) skyLin = stm.Tint(skyLin);
             var sky = C(skyLin).gamma; bool dusk = View.Land.ArtRevision >= 455;   // step U678: a dusk of its own
             if (dusk) { var a = Dusk.Sky(new double[] { sky.r, sky.g, sky.b }, e); sky = new Color((float)a[0], (float)a[1], (float)a[2], 1); }
+            double rain = cur == "rain" || cur == "storm" ? k : 0, murk = cur == "fog" ? k : 0; bool walk = dusk && Rig != null && Rig.WalkK > 0;      // step U903: a walk has a sky, and its evening mist is warm
+            if (walk) { var a = Heaven.Haze(new double[] { sky.r, sky.g, sky.b }, e, rain, murk); sky = Color.Lerp(sky, new Color((float)a[0], (float)a[1], (float)a[2], 1), Rig.WalkK); }
             if (Cam != null) Cam.backgroundColor = sky;
             RenderSettings.fogColor = sky;
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)(dusk ? Weather.MistNear(dist, cur, k) : Weather.FogNear(dist, cur, k)) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)(dusk ? Weather.MistFar(dist, cur, k) : Weather.FogFar(dist, cur, k)) + 45f * (1f - (float)k);
             if (Rig != null && Rig.WalkK > 0) { float a = Rig.WalkK, wet = 1 - .45f * (float)k; RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, 14 * wet, a); RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, 88 * wet, a); }      // step U875: on a walk the far shores and the sea melt into the sky
+            if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t);
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));
