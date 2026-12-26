@@ -42,6 +42,12 @@ static class Program
                 Write(outDir + "/cry-" + name + ".f32", o); double q = 0; int n = 0; foreach (float x in o) if (Math.Abs(x) > .001) { q += x * x; n++; } Console.WriteLine(name + " peak " + o.Max(x => Math.Abs(x)).ToString("0.000") + " strength " + Math.Sqrt(q / Math.Max(1, n)).ToString("0.000"));
             }
             var all = new Throats(rate, seed); int who = 0; var many = new float[(int)(rate * 14.0) * 2 / 1024 * 1024]; var bit = new float[1024]; for (int i = 0; i + 1024 <= many.Length; i += 1024) { if (who < 12 && i >= rate * 2.2 * who) { string call = Throats.Greeting(who < 8 ? who : who - 8, who >= 8, out double tall); all.Say(call, tall, .8); who++; } Array.Clear(bit, 0, 1024); all.Render(bit, 2); Array.Copy(bit, 0, many, i, 1024); } Write(outDir + "/hellos.f32", many);      // eight residents and four children
+            var talk = new Throats(rate, seed); int turns = 0; var said = new float[(int)(rate * 17.5) * 2 / 1024 * 1024]; for (int i = 0; i + 1024 <= said.Length; i += 1024)      // three pairs who talk (Core/Babble)
+            {
+                if (turns < 6 && i >= rate * 2 * 2.8 * turns) { int speaker = turns; Throats.Greeting(speaker, false, out double own); foreach (var (sound, at, high) in Babble.Phrase(speaker, turns + 11, out _, out _)) talk.Say(sound, own * high, .8, 0, at); turns++; }
+                Array.Clear(bit, 0, 1024); talk.Render(bit, 2); Array.Copy(bit, 0, said, i, 1024);
+            }
+            Write(outDir + "/talk.f32", said);
             return;
         }
         if (args.Length > 2 && args[2] == "solo")

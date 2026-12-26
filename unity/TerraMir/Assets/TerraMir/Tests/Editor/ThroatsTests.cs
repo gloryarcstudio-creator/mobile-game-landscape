@@ -18,7 +18,7 @@ namespace TerraMir.Tests
         [TestCaseSource(nameof(Names))]
         public void ACallIsHeardAndEnds(string name)
         {
-            double lasts = Throats.Lasts(name); Assert.That(lasts, Is.InRange(.2, 2.8)); var w = new Throats(RATE); Assert.IsTrue(w.Say(name)); var s = Run(w, lasts + 4.5);
+            double lasts = Throats.Lasts(name); Assert.That(lasts, Is.InRange(Babble.SOUNDS.Contains(name) ? .15 : .2, 2.8)); var w = new Throats(RATE); Assert.IsTrue(w.Say(name)); var s = Run(w, lasts + 4.5);
             Assert.IsFalse(s.Any(float.IsNaN)); Assert.That(s.Max(x => Math.Abs(x)), Is.InRange(.05, .6)); Assert.That(Loud(s, 0, lasts), Is.InRange(.01, .2)); Assert.Less(Loud(s, lasts + 3.2), 1e-3, "it goes away again");
         }
 

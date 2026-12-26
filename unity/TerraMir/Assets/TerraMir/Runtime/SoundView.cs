@@ -66,7 +66,7 @@ namespace TerraMir
             int rate = AudioSettings.outputSampleRate; var e = new Ensemble(rate > 0 ? rate : 48000, 1); var w = new Ambience(e.Rate, 1) { Surf = 1, Leaves = 1, Wind = 1, Rain = 1, Crickets = 1, Birds = 1 };
             foreach (var p in Minstrel.Arrange(Songbook.ALL[6], new System.Random(1)).Notes) if (p.At >= 20 && p.At < 30) { var q = p; q.At -= 20; e.Send(q); }
             var cow = new Throats(e.Rate, 1); foreach (string call in Throats.Names) cow.Say(call, 1, .5); var part = new float[2048]; float top = 0; bool whole = true; var watch = System.Diagnostics.Stopwatch.StartNew(); while (e.Now < 10) { System.Array.Clear(part, 0, part.Length); e.Render(part, 2); w.Render(part, 2); cow.Render(part, 2); foreach (float x in part) { if (float.IsNaN(x)) whole = false; else if (x > top) top = x; else if (-x > top) top = -x; } }
-            string told = "sound: " + rate + " samples a second, " + (band != null ? band.Now.ToString("0") : "no") + " s of music played, song " + (Sounds?.Songs?.Song?.Name ?? "none") + "; ten seconds took " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms, the loudest " + top.ToString("0.00") + "; " + called + " calls of animals, " + (feet?.Steps ?? 0) + " footsteps: " + string.Join(", ", callers);
+            string told = "sound: " + rate + " samples a second, " + (band != null ? band.Now.ToString("0") : "no") + " s of music played, song " + (Sounds?.Songs?.Song?.Name ?? "none") + "; ten seconds took " + watch.Elapsed.TotalMilliseconds.ToString("0") + " ms, the loudest " + top.ToString("0.00") + "; " + called + " calls of animals, " + (feet?.Steps ?? 0) + " footsteps, " + (talk?.Said ?? 0) + " words between neighbours: " + string.Join(", ", callers);
             if (!whole || top < .05f || top >= 1) Debug.LogError(told); return told;
         }
 
@@ -85,7 +85,7 @@ namespace TerraMir
         };
 
         // step U846: the work and the things near the view (Core/Bustle)
-        Bustle bustle; Footfalls feet; CameraRig rig; FolkView people;
+        Bustle bustle; Footfalls feet; SmallTalk talk; CameraRig rig; FolkView people;
         void Around()
         {
             if (bustle == null)
@@ -97,7 +97,11 @@ namespace TerraMir
             {
                 rig = FindFirstObjectByType<CameraRig>(); feet = new Footfalls(View.Land, () => View.Folk.People, () => View.Kids?.List) { Tone = Play, Rustle = Hiss, CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = () => rig != null && rig.Walk != null ? rig.Walk.Dist : View.Tables.CamDist };
             }
-            if (on) { bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
+            if (talk == null && people != null)      // step U936: what they say to each other
+            {
+                talk = new SmallTalk(() => View.Folk.People) { Say = (voice, high, loud, after) => { var w = throats; if (w != null && on) w.Say(voice, high, loud, 0, after); }, Speaks = k => people.Manners.Speaks(k), With = k => people.Manners.With(k), CamX = () => View.Tables.CamX, CamZ = () => View.Tables.CamZ, CamDist = feet.CamDist };
+            }
+            if (on) { talk?.Update(Time.time); bustle.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); feet.Update(Mathf.Min(Time.deltaTime, .1f), Time.time); }
         }
 
         void OnDestroy() { if (Now == this) Now = null; }
