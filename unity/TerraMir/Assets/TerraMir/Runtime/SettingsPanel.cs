@@ -49,7 +49,7 @@ namespace TerraMir
             GUI.Label(new Rect(39 * u, y, 76 * u, high), "Графика", settingsName); int now = IslandQuality.High ? 2 : IslandQuality.Auto ? 1 : 0, many = Application.isMobilePlatform ? 3 : 2; float from = 112 * u, each = (w - from) / many;
             for (int k = 0, at = 0; k < 3; k++)
             {
-                if (k == 1 && many == 2) continue; var style = now == k ? btnOn : btn; int size = Lettering.Fit(style, GRAPHICS[k], each - 5 * u);
+                if (k == 1 && many == 2) continue; var style = now == k ? btnOn : btn; int size = Lettering.Fit(style, GRAPHICS[k], each - 5 * u, .7f);
                 bool hit = GUI.Button(new Rect(from + at++ * each, y + 4 * u, each - 5 * u, 29 * u), GRAPHICS[k], style); style.fontSize = size; if (hit && now != k) IslandQuality.Choose(k);
             }
             y += row; Head("Игра");

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U898";
+        public const string Cycle = "U899";
 
         public LandView View;
         public CameraRig Rig;
@@ -1774,7 +1774,7 @@ namespace TerraMir
             else if (sheet == Sheet.Right) to -= sheetWide + 8 * u;
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
-            float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u);
+            float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u); if (Pictured) tw = Lettering.Even(st, toastMsg, tw);
             var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
             if (eye)                                           // step U829: a touch shows what it tells of
             {

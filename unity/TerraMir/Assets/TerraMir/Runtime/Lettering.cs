@@ -24,9 +24,18 @@ namespace TerraMir
         public static float High(GUIStyle style, float line) => Mathf.Max(line, style.fontSize * 1.15f) + style.padding.vertical;
 
         // a line that has to stand in `wide`: a word longer than its place is set a little smaller. Returns the size to give back afterwards
-        public static int Fit(GUIStyle style, string text, float wide)
+        public static int Fit(GUIStyle style, string text, float wide, float smallest = .8f)
         {
-            int was = style.fontSize, least = Mathf.CeilToInt(was * .8f); while (style.fontSize > least && style.CalcSize(new GUIContent(text)).x > wide) style.fontSize--; return was;
+            int was = style.fontSize, least = Mathf.CeilToInt(was * smallest); while (style.fontSize > least && style.CalcSize(new GUIContent(text)).x > wide) style.fontSize--; return was;
+        }
+
+        // step U899: words that take several lines in `wide` stand in the narrowest place with as many: no last word alone on its line
+        static string evenOf; static GUIStyle evenIn; static float evenFrom, evenWide; static int evenSize;
+        public static float Even(GUIStyle style, string text, float wide)
+        {
+            if (evenOf == text && evenIn == style && evenFrom == wide && evenSize == style.fontSize) return evenWide; var words = new GUIContent(text); float high = style.CalcHeight(words, wide), least = wide * .5f, most = wide;
+            if (style.CalcSize(words).x > wide) for (int k = 0; k < 8; k++) { float mid = (least + most) / 2; if (style.CalcHeight(words, mid) > high + .5f) least = mid; else most = mid; }
+            evenOf = text; evenIn = style; evenFrom = wide; evenSize = style.fontSize; return evenWide = Mathf.Ceil(most);
         }
 
         // the title of a panel: `size` points high

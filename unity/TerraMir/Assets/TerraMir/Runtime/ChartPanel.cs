@@ -180,7 +180,7 @@ namespace TerraMir
         {
             var voyage = View.Voyage; int lands = 0; for (int q = 1; q < View.Lands.Open.Length; q++) if (View.Lands.LandOpen(q)) lands++; bool away = voyage.TripLine() != "" && voyage.Goal != chosen;
             float cell = (wide - 2 * EDGE * u) / 8, flag = Mathf.Min(cell, 40 * u), third = (wide - 2 * EDGE * u) / 3, high = (34 + (away ? 22 : 0) + 34 + 56 + 38 + (Old != null ? OLD_ROW : 0)) * u + flag; var r = Paper(high, wide, u); float x = r.x + EDGE * u, y = r.y + 9 * u;
-            GUI.Label(new Rect(x, y, wide, 22 * u), "Открыто берегов: " + lands + " из 8", rowText); y += 25 * u; if (away) { GUI.Label(new Rect(x, y - 3 * u, wide - 2 * EDGE * u, 20 * u), "Лодка в пути: " + voyage.TripLine(), rowSub); y += 22 * u; }
+            GUI.Label(new Rect(x, y, wide, 22 * u), "Открыто берегов: " + lands + " из 8", rowText); y += 25 * u; if (away) { GUI.Label(new Rect(x, y - 3 * u, wide - 2 * EDGE * u, Lettering.High(rowSub, 20 * u)), "Лодка в пути: " + voyage.TripLine(), rowSub); y += 22 * u; }
             void Choose(int k) { chartLand = k; campaignScroll = Vector2.zero; SoundView.Now?.Sounds.Tap(); }
             for (int k = 1; k <= 8; k++) { var at = new Rect(x + (k - 1) * cell + (cell - flag) * .5f, y, flag, flag); Glyph(at, FLAG[k], false, View.Lands.LandOpen(k) ? 1 : .4f); if (GUI.Button(new Rect(x + (k - 1) * cell, y - 3 * u, cell, flag + 6 * u), new GUIContent("", LandName(k)), GUIStyle.none)) Choose(k); } y += flag + 10 * u;
             GUI.Label(new Rect(x, y, wide, 22 * u), "Изучено памятников: " + View.Sites.Campaign.KnownCount + " из " + IslandCampaign.Wonders.Length, rowText); y += 24 * u;

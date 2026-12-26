@@ -47,7 +47,7 @@ namespace TerraMir
             for (int k = 0; k < shelves.Count; k++)
             {
                 float tw = W(shelves[k].Name) * more; var at = new Rect(tx, y, tw, 38 * u); tx += tw + 6 * u;
-                if (GUI.Button(at, shelves[k].Name, k == open ? btnOn : btn) && k != open) { SoundView.Now?.Sounds.Tap(); decorShelf = shelves[k].Name; dScroll = Vector2.zero; }
+                var tab = k == open ? btnOn : btn; int size = Lettering.Fit(tab, shelves[k].Name, tw - 2 * u, .7f); bool hit = GUI.Button(at, shelves[k].Name, tab); tab.fontSize = size; if (hit && k != open) { SoundView.Now?.Sounds.Tap(); decorShelf = shelves[k].Name; dScroll = Vector2.zero; }
                 if (shelves[k].Fresh && k != open) GUI.Box(new Rect(at.xMax - 15 * u, at.y + 4 * u, 11 * u, 11 * u), GUIContent.none, decorNew);
             }
             y += 46 * u;

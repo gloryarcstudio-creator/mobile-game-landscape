@@ -17,12 +17,13 @@ namespace TerraMir
         Lawn lawn; Patch[] patches; Material mat; MaterialPropertyBlock growing; int next;
         readonly List<Lawn.Sprig> sprigs = new List<Lawn.Sprig>();
         readonly List<Vector3> pos = new List<Vector3>(), nor = new List<Vector3>(); readonly List<Color> col = new List<Color>(); readonly List<Vector4> root = new List<Vector4>(); readonly List<int> tri = new List<int>();
+        static readonly int SpreadsId = Shader.PropertyToID("_Spreads"), SpreadAtId = Shader.PropertyToID("_SpreadAt"), SpreadById = Shader.PropertyToID("_SpreadBy"); readonly Vector4[] spreadAt = new Vector4[Spreads.MOST], spreadBy = new Vector4[Spreads.MOST]; Spreads spreads;      // step U899
         static readonly int GrowId = Shader.PropertyToID("_Grow"), NearId = Shader.PropertyToID("_Near");
 
         void Start()
         {
             var land = View != null ? View.Land : null; var shader = land != null && land.ArtRevision >= 455 && land.Turf != null ? Shader.Find("TerraMir/Lawn") : null; if (shader == null) { enabled = false; return; }
-            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden) }; patches = new Patch[lawn.Wide * lawn.Deep];
+            mat = new Material(shader); growing = new MaterialPropertyBlock(); lawn = new Lawn(land, land.Turf, View.Lands.Hidden) { Bare = new Strewn(land, land.Turf, View.Lands.Hidden) }; patches = new Patch[lawn.Wide * lawn.Deep]; spreads = Draws.Spread = new Spreads(); lie = Lie; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
             for (int k = 0; k < patches.Length; k++) patches[k] = new Patch { Box = new Bounds(LandView.ToWorld((k % lawn.Wide + .5) * Lawn.SIDE, 4, (k / lawn.Wide + .5) * Lawn.SIDE), new Vector3(Lawn.SIDE + 1, 8, Lawn.SIDE + 1)) };
         }
 
@@ -32,7 +33,7 @@ namespace TerraMir
         void LateUpdate()
         {
             foreach (var m in gone) Destroy(m); gone.Clear();
-            var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; mat.SetVector(NearId, new Vector4(far * .62f, far, 0, 0)); Patch first = null; int which = -1;
+            var cam = Camera.main; if (patches == null || cam == null) return; float far = Far, dt = Time.deltaTime, now = Time.time, nearest = far * far; Vector3 eye = cam.transform.position; mat.SetVector(NearId, new Vector4(far * .62f, far, 0, 0)); Lie(eye, far, dt); Patch first = null; int which = -1;
             for (int k = 0; k < patches.Length; k++)
             {
                 var p = patches[k]; float d = p.Box.SqrDistance(eye); p.Near = d < far * far; if (!p.Near) continue;
@@ -47,6 +48,15 @@ namespace TerraMir
                 next = (next + 1) % patches.Length; var p = patches[next]; if (!p.Near || !p.Made) continue; n++;
                 if (lawn.State(next, p.Now)) { Make(p, next, false, false); p.Calm = now + SETTLES; }
             }
+        }
+
+        // step U899: no blade comes up through a cloth or a ploughed strip
+        System.Action<int, Spreads.Place> lie;
+        void Lie(int k, Spreads.Place p) { spreadAt[k] = new Vector4((float)p.X, -(float)p.Z, (float)p.Cos, -(float)p.Sin); spreadBy[k] = new Vector4((float)p.Long, (float)p.Wide, p.Round ? 1 : 0, (float)p.Part); }
+        void Lie(Vector3 eye, float far, float dt)
+        {
+            spreads.Step(dt); int n = spreads.Nearest(eye.x, -eye.z, far, lie);
+            Shader.SetGlobalFloat(SpreadsId, n); if (n == 0) return; Shader.SetGlobalVectorArray(SpreadAtId, spreadAt); Shader.SetGlobalVectorArray(SpreadById, spreadBy);
         }
 
         // all: also the cells that have changed since the mesh was made (they grow up), else these are left bare
@@ -101,6 +111,6 @@ namespace TerraMir
             for (int k = 0; k < m.Tri.Count; k += 3) { tri.Add(t + m.Tri[k]); tri.Add(t + m.Tri[k + 2]); tri.Add(t + m.Tri[k + 1]); }
         }
 
-        void OnDestroy() { if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
+        void OnDestroy() { if (spreads != null && Draws.Spread == spreads) { Draws.Spread = null; Shader.SetGlobalFloat(SpreadsId, 0); } if (mat != null) Destroy(mat); if (patches != null) foreach (var p in patches) if (p.Mesh != null) Destroy(p.Mesh); }
     }
 }

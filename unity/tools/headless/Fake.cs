@@ -288,6 +288,7 @@ namespace UnityEngine
         }
         public static int PropertyToID(string n) { if (!ids.TryGetValue(n, out int k)) { ids[n] = k = Names.Count; Names.Add(n); } return k; }
         public static readonly Dictionary<string, Texture> Pictures = new Dictionary<string, Texture>(); public static void SetGlobalTexture(int k, Texture t) => Pictures[Names[k]] = t; public static void SetGlobalTexture(string k, Texture t) => Pictures[k] = t;
+        public static readonly Dictionary<string, Vector4[]> Lists = new Dictionary<string, Vector4[]>(); public static void SetGlobalVectorArray(int k, Vector4[] v) { string n = Names[k]; if (Lists.TryGetValue(n, out var had) && had.Length != v.Length) throw new ArgumentException("Property (" + n + ") exceeds previous array size"); Lists[n] = (Vector4[])v.Clone(); }
         public static void SetGlobalFloat(int k, float v) => Globals[Names[k]] = new Vector4(v, 0, 0, 0); public static void SetGlobalFloat(string k, float v) => Globals[k] = new Vector4(v, 0, 0, 0); public static void SetGlobalVector(int k, Vector4 v) => Globals[Names[k]] = v; public static void SetGlobalVector(string k, Vector4 v) => Globals[k] = v; public static void SetGlobalColor(int k, Color v) => Globals[Names[k]] = v; public static void SetGlobalColor(string k, Color v) => Globals[k] = v;
     }
     public class Material : Object

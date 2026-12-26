@@ -60,6 +60,7 @@ static class Play
         }
         if (Opt(a, "stage", "") is string sg && sg != "") { view.Sites.Campaign.Stage = int.Parse(sg); view.Stock.Coins = 200; view.Stock.Food = 50; }
         if (Opt(a, "robot", "") is string rb && rb != "") { Robot.Carelessness = Opt(a, "careless", ""); Robot.Eager = Opt(a, "eager", "") != ""; Robot.Run(view, rb, Opt(a, "timber", "1") != "0", Opt(a, "skip", "") != "", Opt(a, "ads", "") != "", (int)Num(Opt(a, "session", "-1")), dt, Opt(a, "shot", "") != "", (int)Num(Opt(a, "on", "0"))); if (Opt(a, "shot", "") is string rs && rs != "") { foreach (var word in Opt(a, "tap", "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Tap(word, dt); for (int k = 0; k < 12; k++) Step(.1f); Rec.Keep = true; Step(dt); Shot.Write(rs); } return; }
+        if (Opt(a, "monkey", "") is string mk && mk != "") { if (Opt(a, "cuts", "") != "") GUI.Cuts = new SortedDictionary<string, string>(); Monkey.Anew = Opt(a, "anew", "") != ""; Monkey.Run(view, int.Parse(mk), (int)Num(Opt(a, "presses", "600")), dt, Opt(a, "all", "") != "" || Opt(a, "shot", "") != "", Opt(a, "shot", "") != ""); if (GUI.Cuts != null) foreach (var q in GUI.Cuts) Console.WriteLine("cut off: " + q.Key + " " + q.Value); Console.WriteLine("errors: " + Engine.Errors.Count); if (Opt(a, "shot", "") == "") return; }      // step U899: Monkey.cs
         if (Opt(a, "stock", "") is var sk && sk != "") { var q = view.Stock; q.Wood = q.Stone = q.Planks = q.Food = int.Parse(sk); }   // stock=N: so much of everything in the store
         if (Opt(a, "sail", "") != "") { var c = view.Sites.Campaign; c.Stage = Math.Max(2, c.Stage); view.Stock.Coins += 60; view.Stock.Food += 8; int to2 = view.Voyage.NextLand(); Console.WriteLine($"sail to {to2}: {view.Voyage.SendCharter(to2)}"); }   // sail=1: an expedition leaves for the next shore
         if (Opt(a, "weather", "") is var we && we != "" && view.Weather != null) { view.Weather.Kind = view.Weather.Cur = we; view.Weather.K = we == "clear" ? 0 : 1; view.Weather.Left = 1e9; }   // weather=fog|rain|clear: such weather all the time
@@ -374,7 +375,7 @@ static class Play
         }
     }
     static double slowly;                                                       // seconds nobody touched the game and the view stood (step U879)
-    static double Step(float dt)
+    internal static double Step(float dt)
     {
         if (Application.targetFrameRate == 30) slowly += dt;
         if (poke && Time.frameCount % 20 == 7) Poke(); if (photos != "" && Time.time > after) Rec.Keep = true; double ms = Engine.Frame(dt); Engine.Gui(EventType.Layout); Engine.Gui(EventType.Repaint);

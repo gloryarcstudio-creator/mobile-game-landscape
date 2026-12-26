@@ -33,7 +33,7 @@ namespace TerraMir
         {
             if (!Pictured) return Button(r, text, on, enabled);
             float u = U; GlyphStyles(u); bool tall = text != "" && r.height > 50 * u; drawn.Add(r); bool was = GUI.enabled; GUI.enabled = was && enabled; var style = tall ? on ? tallBtnOn : tallBtn : middle ? on ? wideBtnOn : wideBtn : on ? sideBtnOn : sideBtn;
-            bool hit = tip != null ? GUI.Button(r, new GUIContent(text, tip), style) : GUI.Button(r, text, style);
+            int size = !tall && text.Length > 16 ? Lettering.Fit(style, text, r.width) : style.fontSize; bool hit = tip != null ? GUI.Button(r, new GUIContent(text, tip), style) : GUI.Button(r, text, style); style.fontSize = size;      // step U899: the long names of the works at an old place on a tablet
             if (Event.current.type == EventType.Repaint)
             {
                 float s = (tall ? 28 : text == "" ? 26 : SIDE) * u; var at = tall ? new Rect(r.x + (r.width - s) * .5f, r.y + 5 * u, s, s) : text == "" ? new Rect(r.x + (r.width - s) * .5f, r.y + (r.height - s) * .5f, s, s) : new Rect(r.x + 9 * u, r.y + (r.height - s) * .5f, s, s);

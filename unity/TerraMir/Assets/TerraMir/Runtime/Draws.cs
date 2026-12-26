@@ -78,12 +78,14 @@ namespace TerraMir
 
         // step U890 (Core/Bystanders): the animals drawn this frame stand where they are drawn, and those that can go round them. A body is as long and as thick as the model, along its longer side
         public static Bystanders Around;                        // set with the notebook, which knows which models are animals; null in the world of the page's tests
-        struct Shape { public Vector3 Mid, Along; public float Half, Thick; }
+        public static Spreads Spread;                          // step U899: what lies on the grass; set by Runtime/LawnView
+        struct Shape { public Vector3 Mid, Along; public float Half, Thick; public bool Flat, Round; }
         static readonly Dictionary<Mesh, Shape?> shapes = new Dictionary<Mesh, Shape?>();
         static bool Stands(Mesh mesh, out Shape shape)
         {
             shape = default; if (mesh == null || Forge.Sleeps(mesh)) return false; if (shapes.TryGetValue(mesh, out var known)) { if (known == null) return false; shape = known.Value; return true; }
             string n = mesh.name; foreach (var f in FROM) if (n.StartsWith(f, System.StringComparison.Ordinal)) { n = n.Substring(f.Length); break; }
+            if (Spreads.Is(n, out bool round)) { var f = mesh.bounds; bool along = f.size.x > f.size.z; shape = new Shape { Flat = true, Round = round, Mid = f.center, Along = along ? Vector3.right : Vector3.forward, Half = Mathf.Max(f.extents.x, f.extents.z), Thick = Mathf.Min(f.extents.x, f.extents.z) }; shapes[mesh] = shape; return true; }
             bool animal = n.EndsWith("_body", System.StringComparison.Ordinal); if (!animal) { var l = Book.Of(n); if (l != null) foreach (int k in l) animal |= Calls.Has(Book.List[k].k); }
             if (!animal || Bystanders.Told(n)) { shapes[mesh] = null; return false; } var b = mesh.bounds; bool wide = b.size.x > b.size.z; float thick = Mathf.Min(b.size.x, b.size.z);
             shape = new Shape { Mid = b.center, Along = wide ? Vector3.right : Vector3.forward, Half = (Mathf.Max(b.size.x, b.size.z) - thick) / 2, Thick = thick }; shapes[mesh] = shape; return true;
@@ -91,6 +93,11 @@ namespace TerraMir
         const float LOW = .25f, SMALL = .05f;                   // higher over the ground it flies, sits in a tree or on a roof; thinner than SMALL nobody goes round it
         static void Stand(in Shape s, in Matrix4x4 m)
         {
+            if (s.Flat)
+            {
+                if (Spread == null) return; Vector3 a = m.MultiplyVector(s.Along), b = m.MultiplyVector(new Vector3(s.Along.z, 0, s.Along.x)), o = m.MultiplyPoint3x4(s.Mid); float l = a.magnitude; if (l < 1e-4f || Ground != null && System.Math.Abs(o.y - Ground(o.x, -o.z)) > LOW) return;
+                Spread.Tell(o.x, o.y, -o.z, a.x / l, -a.z / l, s.Half * l, s.Thick * b.magnitude, s.Round); return;
+            }
             var way = m.MultiplyVector(s.Along); float size = way.magnitude, flat = Mathf.Sqrt(way.x * way.x + way.z * way.z); if (s.Thick * size < SMALL || flat < size * .7f) return;
             var at = m.MultiplyPoint3x4(s.Mid); double y = m.m13; if (Ground != null && System.Math.Abs(y - System.Math.Max(LandShape.WATER, Ground(at.x, -at.z))) > LOW) return;
             Around.Tell(null, at.x, y, -at.z, way.x / flat, -way.z / flat, s.Half * size, s.Thick * size);
