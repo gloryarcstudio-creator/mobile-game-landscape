@@ -37,6 +37,7 @@ namespace TerraMir.Core
         readonly Construction town;
         public int Stage, Discoveries;
         public bool FestivalHeld;
+        public Neighbours Letters;     // the letters of the neighbouring islands (step U896), null as well
         public Mysteries Places;       // the old places of the archipelago (step U841), null: there are none in this world
         public bool Active => town.Land.ArtRevision >= 455;
         public int Slots => 2*Stage;

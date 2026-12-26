@@ -20,6 +20,7 @@ namespace TerraMir.Core
             town.BankSince = Since(town.BankSince); town.OutputBoostUntil = Until(town.OutputBoostUntil, Construction.OutputBoostMax);
             if (voyage != null) voyage.Due = Until(voyage.Due, Pace.Trip(voyage.Goal, voyage.Charter));
             var old = town.Campaign.Places; if (old != null) for (int k = 0; k < old.Ends.Length; k++) if (old.Stage[k] == Mysteries.WORK) old.Ends[k] = Until(old.Ends[k], old.Seconds(k));
+            town.Campaign.Letters?.Shift(Until);
             var bay = town.Folk?.Bay; if (bay != null && bay.HasProject && !bay.ProjectDone) bay.ProjectEnds = Math.Min(bay.NowMs() + Bay.OFFICE_MS, bay.ProjectEnds - by * 1000.0);
             if (town.AdsDay > day) town.AdsDay = (int)day; if (town.Stock.GiftDay > day) town.Stock.GiftDay = (int)day;      // today's advertisements and present are not given twice
             town.Version++;

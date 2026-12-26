@@ -33,6 +33,7 @@ namespace TerraMir
                 case Updates.Go.Build: SetBuild(true); break;
                 case Updates.Go.Journal: OpenJournal(); break;
                 case Updates.Go.Book: OpenBook(); break;
+                case Updates.Go.Letters: if (Post) OpenLetters(); else OpenJournal(); break;      // step U896
                 case Updates.Go.Stroll: StrollNear(); break;
                 case Updates.Go.Beast: NextBeast(); break;
                 case Updates.Go.Finds: OpenJournal(); jFinds = true; break;

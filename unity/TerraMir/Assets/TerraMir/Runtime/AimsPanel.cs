@@ -47,7 +47,7 @@ namespace TerraMir
         // step U853: the next-step card after the feast leads to a goal, an old place, a deed or the notebook
         void DoOnward()
         {
-            var o = View.Onward; if (o.Now == Onward.What.Goal) ShowGoal(o.K); else if (o.Now == Onward.What.Place) ToPlace(o.K); else if (o.Now == Onward.What.Deed) ShowDeed(o.Way); else if (o.Now == Onward.What.Book) OpenBook(); else OpenJournal();
+            var o = View.Onward; if (o.Now == Onward.What.Goal) ShowGoal(o.K); else if (o.Now == Onward.What.Place) ToPlace(o.K); else if (o.Now == Onward.What.Deed) ShowDeed(o.Way); else if (o.Now == Onward.What.Book) OpenBook(); else if (o.Now == Onward.What.Letter) OpenLetters(); else OpenJournal();
         }
 
         void AimRow(CampaignAim a, Rect r, float u)

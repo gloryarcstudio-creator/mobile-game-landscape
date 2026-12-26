@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class Onward
     {
-        public enum What { None, Goal, Place, Deed, Book }
+        public enum What { None, Goal, Place, Deed, Book, Letter }
         public What Now; public int K = -1; public string Label = "", Line = "", Picture = ""; public DeedWays.Way Way;      // Way: where a deed's touch leads
 
         public const double STAY = 300, AGAIN = 2; public const int DEEDS = 4;      // how long one stays on the card, how often it is looked at anew (seconds), how many deeds are offered by turns
@@ -23,14 +23,15 @@ namespace TerraMir.Core
         {
             if (!Over(town) || Journal == null) { Now = What.None; return; } long now = town.Version * 100003L + Journal.Version; if (t < next && now == seen) return; next = t + AGAIN; seen = now; Collect();
             if (can.Count == 0) { Now = What.None; K = -1; return; }
-            int at = can.FindIndex(c => c.what == Now && c.k == K); bool present = can[0].what == What.Place && town.Campaign.Places.Stage[can[0].k] == Mysteries.READY;
+            int at = can.FindIndex(c => c.what == Now && c.k == K); bool present = can[0].what == What.Place && town.Campaign.Places.Stage[can[0].k] == Mysteries.READY || can[0].what == What.Letter && town.Campaign.Letters.State[can[0].k] == Neighbours.BACK;
             if (at < 0 || present) at = 0; else if (t >= till) { at = (at + 1) % can.Count; till = t + STAY; } if (can[at].what != Now || can[at].k != K) till = t + STAY; Show(can[at]);
         }
 
         void Collect()
         {
             can.Clear(); var p = town.Campaign.Places; void Places(int stage) { if (p != null) for (int k = 0; k < Mysteries.LIST.Length; k++) if (p.Open(k) && p.Stage[k] == stage && (stage != Mysteries.KNOWN || p.CanWork(k))) can.Add((What.Place, k, default)); }
-            Places(Mysteries.READY); foreach (int k in Journal.GoalOrder()) if (!Journal.GoalDone(k) && Journal.Why(k) == "") can.Add((What.Goal, k, default)); Places(Mysteries.UNSEEN); Places(Mysteries.KNOWN);
+            Places(Mysteries.READY); var mail = town.Campaign.Letters; void Letters(int state) { if (mail != null && mail.Open) for (int k = 0; k < Neighbours.LIST.Length; k++) if (mail.State[k] == state && (state == Neighbours.BACK || mail.Lack(k) == "")) can.Add((What.Letter, k, default)); }
+            Letters(Neighbours.BACK); foreach (int k in Journal.GoalOrder()) if (!Journal.GoalDone(k) && Journal.Why(k) == "") can.Add((What.Goal, k, default)); Places(Mysteries.UNSEEN); Letters(Neighbours.ASKS); Places(Mysteries.KNOWN);
             int deeds = 0; byte[] reach = null; foreach (int k in Journal.DeedOrder()) { if (Journal.DDone[k]) continue; if (deeds >= DEEDS) break; var way = DeedWays.Of(k, town, lands, land, Wish(), Docked(), reach ??= town.Reach()); if (way.What == DeedWays.Do.None || way.What == DeedWays.Do.Finds) continue; can.Add((What.Deed, k, way)); deeds++; }
             if (Book != null && Book.Count < Book.List.Length) can.Add((What.Book, 0, default));
         }
@@ -41,6 +42,7 @@ namespace TerraMir.Core
             if (Now == What.Goal) { string s = Journal.Goals[K].T; int cut = s.IndexOf(':'); Label = "ЦЕЛЬ · СДЕЛАНО " + Journal.GoalsDone() + " ИЗ " + Journal.Goals.Length; Line = cut > 0 ? s.Substring(0, cut) : s; Picture = Journal.GOAL_PIC[K]; }
             else if (Now == What.Place) { int stage = town.Campaign.Places.Stage[K]; Label = "ТАЙНЫ АРХИПЕЛАГА"; Line = (stage == Mysteries.READY ? "Забрать подарок: " : stage == Mysteries.UNSEEN ? "Осмотреть: " : "Восстановить: ") + Mysteries.LIST[K].Name; Picture = "&" + K; }
             else if (Now == What.Deed) { Label = "ДЕЛО ПОСЕЛЕНИЯ · " + Math.Min(Journal.DeedVals[K], Journal.Deeds[K].N) + " ИЗ " + Journal.Deeds[K].N; Line = Journal.Deeds[K].T; Picture = Journal.DEED_PIC[K]; }
+            else if (Now == What.Letter) { var mail = town.Campaign.Letters; Label = "ПИСЬМА СОСЕДЕЙ"; Line = mail.State[K] == Neighbours.BACK ? "Лодка вернулась из " + Neighbours.LIST[K].From : mail.Wants(K); Picture = Neighbours.LIST[K].Pic; }      // step U896
             else { Label = "БЛОКНОТ НАБЛЮДЕНИЙ"; Line = Book.Summary(); Picture = "@paw"; }
         }
     }

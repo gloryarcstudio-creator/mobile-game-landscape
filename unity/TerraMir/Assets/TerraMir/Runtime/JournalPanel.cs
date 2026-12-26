@@ -26,14 +26,15 @@ namespace TerraMir
             float x = panel.x + 15 * u, y = panel.y + 10 * u, iw = w - 30 * u; labelBold.normal.textColor = IslandUI.Ink;
             GUI.Label(new Rect(x, y, iw - 98 * u, 34 * u), "Журнал поселения", titleBeside); if (GUI.Button(new Rect(panel.xMax - 102 * u, y, 87 * u, 36 * u), "Закрыть", btn)) { journalOpen = false; return; } y += 46 * u;
             if (jFinds) { jTab = 2; jFinds = false; jScroll = Vector2.zero; }
-            bool b = book != null && book.Open, c = ch != null && ch.List.Count > 0; int tabs = 3 + (c ? 1 : 0) + (b ? 1 : 0); float gap = 6 * u, tw = (iw - gap * (tabs - 1)) / tabs; int at = 0;
-            bool Tabs(string text, bool on) { var r = new Rect(x + at++ * (tw + gap), y, tw, 38 * u); return GUI.Button(r, text, on ? tabOn : tabStyle); }
+            bool b = book != null && book.Open, c = ch != null && ch.List.Count > 0; int tabs = 3 + (Post ? 1 : 0) + (c ? 1 : 0) + (b ? 1 : 0); float gap = 6 * u, tw = (iw - gap * (tabs - 1)) / tabs; int at = 0;
+            bool Tabs(string text, bool on) { var r = new Rect(x + at++ * (tw + gap), y, tw, 38 * u); var s = on ? tabOn : tabStyle; int size = Lettering.Fit(s, text, r.width - 4 * u); bool hit = GUI.Button(r, text, s); s.fontSize = size; return hit; }
             string[] names = { "Цели " + jr.GoalsDone() + "/" + jr.Goals.Length, "Дела " + jr.DeedsDone() + "/" + jr.Deeds.Length, "Находки " + jr.FindsN() + "/20" };
             for (int k = 0; k < 3; k++) if (Tabs(names[k], jTab == k) && jTab != k) { jTab = k; jScroll = Vector2.zero; }
+            if (Post && Tabs("Письма" + (Mail.Waiting() > 0 ? " " + Mail.Waiting() : ""), jTab == 3) && jTab != 3) { jTab = 3; jScroll = Vector2.zero; }      // step U896
             if (c && Tabs("Летопись " + ch.List.Count, false)) { chronOpen = true; naming = histFirsts = false; chronScroll = jScroll = Vector2.zero; return; }
             if (b && Tabs("Блокнот " + book.Count, false)) { bookOpen = true; book.Offer(true); bookGroup = -1; bookScroll = Vector2.zero; return; }
             y += 46 * u; var view = new Rect(x, y, iw, panel.yMax - y - 12 * u); float wide = Inner(view, jHigh, u); Draw(view, ref jScroll, 0, jHigh);
-            jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, wide, jHigh)); float low = 0; if (jTab == 0) GoalCards(jr, wide, view.height, u, ref low); else if (jTab == 1) DeedCards(jr, wide, view.height, u, ref low); else FindCards(jr, wide, view.height, u, ref low);
+            jScroll = GUI.BeginScrollView(view, jScroll, new Rect(0, 0, wide, jHigh)); float low = 0; if (jTab == 0) GoalCards(jr, wide, view.height, u, ref low); else if (jTab == 1) DeedCards(jr, wide, view.height, u, ref low); else if (jTab == 3 && Post) LetterCards(wide, view.height, u, ref low); else FindCards(jr, wide, view.height, u, ref low);
             jHigh = low; GUI.EndScrollView();
         }
         float jHigh = 1;   // the height of the list as it was drawn last

@@ -57,7 +57,7 @@ namespace TerraMir
         {
             if (!kinds.TryGetValue(t, out k))
             {
-                if (!Statues.Is(t)) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Mesh { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m; } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
+                bool kept = Souvenirs.Is(t); if (!Statues.Is(t) && !kept) return false; Mesh Cast(double under) { var b = new SiteView.Bushes(); if (kept) Souvenirs.Model(t - Souvenirs.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); else Statues.Model(t - Statues.FIRST, b.Pos, b.Nor, b.Col, b.Tri, under); var m = new Mesh { name = "Building dec_" + t }; SiteView.Leaf(m, b); return m; } kinds[t] = k = new Kind { Mesh = Cast(Statues.DEEP_IN), Whole = Cast(.06) }; return true;      // step U865
             }
             if (!k.Raw) return true;
             k.Raw = false; Dress(k.Mesh, t != SLIDE); if (k.Whole != k.Mesh) Dress(k.Whole, t != SLIDE); return true;

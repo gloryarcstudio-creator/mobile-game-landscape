@@ -100,6 +100,7 @@ namespace TerraMir.Core
         public PetName[] pn;       // the names given to dogs, cats, cows and sheep (step U866), set by LandView
         public Suit[] wd;          // the names and clothes given to residents and children (step U854), set by LandView
         public int[] ms, mc; public long[] me;   // the old places (step U841): how far each is, its middle cell, when the work there ends
+        public int[] nbS, nbW, nbF; public long[] nbU;           // the letters of the neighbours (step U896): how each stands, which letter it is, how many were answered, until when
         public string[] ob; public int[] obT;   // the notebook of sightings (step U642): the keys noted and when (seconds in the valley), set by LandView
     }
 
@@ -150,7 +151,7 @@ namespace TerraMir.Core
                 br = land.Bridges.ConvertAll(e => new SavedBridge { ai = e.Ai, aj = e.Aj, di = e.Di, dj = e.Dj, n = e.N, ha = e.Ha, hb = e.Hb }).ToArray(),
                 st = land.Stairs.ConvertAll(e => new SavedStair { a = e.A, b = e.B }).ToArray(),
             };
-            sites.Campaign.Places?.Save(data); return data;
+            sites.Campaign.Places?.Save(data); sites.Campaign.Letters?.Save(data); return data;
         }
 
         static int[] Flags(bool[] a)
@@ -259,7 +260,7 @@ namespace TerraMir.Core
             st.Wood = Math.Max(0, s.wood); st.Stone = Math.Max(0, s.stone); st.Food = Math.Max(0, s.food); st.Planks = Math.Max(0, s.planks);
             st.Coins=s.campaignRevision>=455 ? Math.Max(0,s.coins) : 18;
             st.Amber=s.amberSet ? Math.Max(0,s.amber) : AmberShop.StartAmber; st.StarterBought=s.starter; st.GiftDay=s.giftDay;   // step U509: older saves start with the new-game amount
-            sites.Campaign.FestivalHeld=s.festivalHeld; sites.Campaign.Places?.Load(s);
+            sites.Campaign.FestivalHeld=s.festivalHeld; sites.Campaign.Places?.Load(s); sites.Campaign.Letters?.Load(s);
             sites.Campaign.Stage=Math.Max(0,Math.Min(4,s.chapter)); sites.Campaign.Discoveries=s.wonders&7;
             if(land.ArtRevision>=455 && s.campaignRevision<455)
             {

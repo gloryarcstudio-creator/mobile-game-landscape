@@ -15,16 +15,17 @@ namespace TerraMir.Core
         // land: the shore being explored and due: when it is, 0: none; offset: the seconds that the phone's clock is ahead of UTC
         public static List<Reminder> Of(Construction town, int land, long due, long now, long offset)
         {
-            var ends = new List<(long at, string land, Building b, string place)>(); var told = new List<Reminder>(); if (!town.Campaign.Active) return told;
-            if (land > 0 && due > now) ends.Add((due, Voyage.LANDS[land].Name, null, null));
-            foreach (var b in town.List) if (!b.Done && !b.Ruin && b.BuildSince > 0) ends.Add((now + town.LeftSeconds(b), null, b, null));
-            var old = town.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Stage[k] == Mysteries.WORK) ends.Add((now + old.Left(k), null, null, Mysteries.LIST[k].Name));      // step U841
-            ends.RemoveAll(e => e.at < now + SOON); for (int k = 0; k < ends.Count; k++) ends[k] = (Day(ends[k].at, offset), ends[k].land, ends[k].b, ends[k].place);
+            var ends = new List<(long at, string land, Building b, string place, string boat)>(); var told = new List<Reminder>(); if (!town.Campaign.Active) return told;
+            if (land > 0 && due > now) ends.Add((due, Voyage.LANDS[land].Name, null, null, null));
+            foreach (var b in town.List) if (!b.Done && !b.Ruin && b.BuildSince > 0) ends.Add((now + town.LeftSeconds(b), null, b, null, null));
+            var old = town.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Stage[k] == Mysteries.WORK) ends.Add((now + old.Left(k), null, null, Mysteries.LIST[k].Name, null));      // step U841
+            var mail = town.Campaign.Letters; for (int k = 0; mail != null && mail.Open && k < Neighbours.LIST.Length; k++) if (mail.State[k] == Neighbours.AWAY) ends.Add((now + mail.Left(k), null, null, null, Neighbours.LIST[k].From));      // step U896
+            ends.RemoveAll(e => e.at < now + SOON); for (int k = 0; k < ends.Count; k++) ends[k] = (Day(ends[k].at, offset), ends[k].land, ends[k].b, ends[k].place, ends[k].boat);
             ends.Sort((p, q) => p.at != q.at ? p.at.CompareTo(q.at) : (q.land != null).CompareTo(p.land != null));
             for (int k = 0; k < ends.Count && told.Count < MOST;)
             {
-                int n = k; string shore = null, place = null; var built = new List<Building>(); while (n < ends.Count && ends[n].at - ends[k].at < NEAR) { if (ends[n].land != null) shore = ends[n].land; else if (ends[n].place != null) place = ends[n].place; else built.Add(ends[n].b); n++; }
-                told.Add(new Reminder { At = ends[n - 1].at, Text = Say(shore, place, built) }); k = n;
+                int n = k; string shore = null, place = null, boat = null; var built = new List<Building>(); while (n < ends.Count && ends[n].at - ends[k].at < NEAR) { if (ends[n].land != null) shore = ends[n].land; else if (ends[n].place != null) place = ends[n].place; else if (ends[n].boat != null) boat = ends[n].boat; else built.Add(ends[n].b); n++; }
+                told.Add(new Reminder { At = ends[n - 1].at, Text = Say(shore, place, boat, built) }); k = n;
             }
             return told;
         }
@@ -36,9 +37,9 @@ namespace TerraMir.Core
             return sec >= from ? at + day - sec + to : sec < to ? at + to - sec : at;
         }
 
-        static string Say(string land, string place, List<Building> built)
+        static string Say(string land, string place, string boat, List<Building> built)
         {
-            string s = land != null ? "Экспедиция завершена: " + land + ". Можно осмотреть новый берег." : ""; if (place != null) s += (s != "" ? " " : "") + "Восстановлено: " + place + ". Там ждёт подарок."; if (built.Count == 0) return s; if (s != "") s += " ";
+            string s = land != null ? "Экспедиция завершена: " + land + ". Можно осмотреть новый берег." : ""; if (place != null) s += (s != "" ? " " : "") + "Восстановлено: " + place + ". Там ждёт подарок."; if (boat != null) s += (s != "" ? " " : "") + "Лодка вернулась из " + boat + " с ответом."; if (built.Count == 0) return s; if (s != "") s += " ";
             if (built.Count > 2) return s + "Закончено строек: " + built.Count + ". Жители ждут вас.";
             var names = built.ConvertAll(b => Low(Construction.DisplayName(b))); bool better = built.TrueForAll(b => b.Lvl >= 2);
             return s + (better ? "Улучшено: " : "Достроено: ") + string.Join(" и ", names) + ".";
@@ -50,7 +51,8 @@ namespace TerraMir.Core
         {
             if (!town.Campaign.Active) return false; if (land > 0 && due - now >= WORTH) return true;
             foreach (var b in town.List) if (!b.Done && !b.Ruin && b.BuildSince > 0 && town.LeftSeconds(b) >= WORTH) return true;
-            var old = town.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Left(k) >= WORTH) return true; return false;
+            var old = town.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Left(k) >= WORTH) return true;
+            var mail = town.Campaign.Letters; for (int k = 0; mail != null && mail.Open && k < Neighbours.LIST.Length; k++) if (mail.State[k] == Neighbours.AWAY && mail.Left(k) >= WORTH) return true; return false;
         }
     }
 }

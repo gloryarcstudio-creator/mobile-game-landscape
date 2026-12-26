@@ -31,6 +31,11 @@ namespace TerraMir.Core
                 if (shelf.Things.Count > 0) all.Add(shelf);
             }
             if (statues) { var shelf = new Shelf { Name = Statues.SHELF }; foreach (var s in Statues.LIST) if (decor.Kinds.TryGetValue(s.Key, out var d)) { shelf.Things.Add(d); shelf.Fresh |= decor.Rare(s.Key) > 0; } if (shelf.Things.Count > 0) all.Add(shelf); }
+            var kept = new Shelf { Name = Souvenirs.SHELF }; HashSet<int> mine = null; foreach (var s in Souvenirs.LIST)      // step U896: only those that were given
+            {
+                if (!decor.Kinds.TryGetValue(s.Key, out var d)) break; bool lies = decor.Rare(s.Key) > 0; if (!lies) { mine ??= new HashSet<int>(Standing(decor.Land).Keys); if (!mine.Contains(s.T)) continue; } kept.Things.Add(d); kept.Fresh |= lies;
+            }
+            if (kept.Things.Count > 0) all.Insert(kept.Fresh ? 0 : all.Count, kept);
             return all;
         }
 

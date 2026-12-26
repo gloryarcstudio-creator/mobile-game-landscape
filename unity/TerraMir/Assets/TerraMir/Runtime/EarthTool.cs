@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U895";
+        public const string Cycle = "U896";
 
         public LandView View;
         public CameraRig Rig;
@@ -735,6 +735,7 @@ namespace TerraMir
             else if (what == Meanwhile.What.Goal) ShowGoal(m.K);
             else if (what == Meanwhile.What.Wish) ShowWish();
             else if (what == Meanwhile.What.Deed) ShowDeed(m.Way);
+            else if (what == Meanwhile.What.Letter) OpenLetters();      // step U896
             else if (what == Meanwhile.What.Sight) GoSee(View.Notebook, m.K);
             else if (what == Meanwhile.What.Fell) { if (m.Fell()) { Toast("Жители рубят деревья у ратуши", false); SoundView.Now?.Sounds.Set(); } }      // step U887
             else if (m.At != null) { if (what == Meanwhile.What.Staff) View.Folk.AddWorker(m.At, Construction.MaxW(m.At)); selB = m.At; Rig.FlyTo(selB.I + 1, selB.J + 1, Mathf.Min(Rig.dist, 18)); }

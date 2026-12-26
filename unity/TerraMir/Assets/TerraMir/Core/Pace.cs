@@ -25,6 +25,9 @@ namespace TerraMir.Core
         // The work at the old places of the archipelago (Core/Mysteries, step U841), in seconds, in the order of its list
         public static int[] Mystery = { 600, 1800, 3600, 7200, 7200, 14400, 14400 };
 
+        // The letters of the neighbours (Core/Neighbours, step U896), in seconds, in the order of its list: when the first one comes, how long the boat is away, how long they are quiet afterwards
+        public static int[] LetterFirst = { 0, 1800, 7200 }, LetterTrip = { 7200, 10800, 14400 }; public static int LetterRest = 10800;
+
         // What a coin buys, in seconds: at a building site and of an expedition. The leisure places of a grown settlement bring some fifteen coins a
         // minute, so at the site's price eight hours at sea would cost three minutes of play
         public static int SiteCoin = 600, TripCoin = 30;

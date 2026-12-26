@@ -10,7 +10,7 @@ namespace TerraMir
     {
         Mysteries Old => View.Sites?.Campaign.Places;
         Texture OldPicture(int k) => sites != null ? sites.Place(k, Old != null && Old.Stage[k] >= Mysteries.READY) : null;
-        void OldPlaces() { if (Old != null) Old.Finished = k => Toast(OldNews(k), false, 5f); }
+        void OldPlaces() { if (Mail != null) Mail.Came += k => View.Folk.Journal.Note(MailNews(k), Openings.SHOWN, 0, true); if (Old != null) Old.Finished = k => Toast(OldNews(k), false, 5f); }
         static string OldNews(int k) => "Восстановлено: " + Mysteries.LIST[k].Name + ". Там ждёт подарок";
 
         // the camera goes there and its card is opened

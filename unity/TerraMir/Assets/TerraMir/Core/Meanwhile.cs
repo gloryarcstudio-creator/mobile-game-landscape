@@ -11,15 +11,15 @@ namespace TerraMir.Core
 {
     public sealed class Meanwhile
     {
-        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed }
+        public enum What { None, Seals, Wonder, Build, Improve, Goal, Sight, Trade, Store, Wish, Place, Staff, Way, Fell, Deed, Letter }
         public What Now; public string Line = "";
         public string Kind = ""; public int K = -1; public Building At;     // what to build; the wonder, the old place, the goal or the notebook's entry; the building it is about
 
         // step U860: what the line shows: a building, "@" a sign, "&" an old place, "@wonder" a monument, as on the next-step card
-        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
+        public string Picture => Now == What.Wonder ? "@wonder" + K : Now == What.Place ? "&" + K : Now == What.Fell ? "lumber" : Now == What.Sight ? "@paw" : Now == What.Wish ? "@people" : Now == What.Goal ? Journal.GOAL_PIC[K] : Now == What.Deed ? Journal.DEED_PIC[K] : Now == What.Letter ? Neighbours.LIST[K].Pic : Now == What.Build || Now == What.Trade ? Kind : At != null ? At.T : "";
 
         public const double TURN = 75;          // seconds each of those is offered before the next
-        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Deed, What.Sight, What.Trade, What.Store, What.Wish };
+        static readonly What[] TURNS = { What.Way, What.Staff, What.Improve, What.Goal, What.Deed, What.Letter, What.Sight, What.Trade, What.Store, What.Wish };
         static readonly int[] HOUSES = { 1, 3, 5, 7, 9 };                   // the houses of each stage, two more than the next asks for at the end
         static readonly string[] TRADES = { "store", "quarry", "fisher", "sawmill", "farm" };
 
@@ -71,6 +71,7 @@ namespace TerraMir.Core
             var c = town.Campaign; int seals = town.ReadySeals(town.NowSeconds());
             if (seals > 0) { At = town.List.Find(b => b.T == "portbank" && b.Done); if (At != null) return Say(What.Seals, seals == 1 ? "Забрать марку в банке" : "Забрать марки в банке"); }
             for (int w = 0; w < IslandCampaign.Wonders.Length; w++) if (c.CanStudy(w)) { K = w; return Say(What.Wonder, "Исследовать: " + IslandCampaign.Wonders[w].Name); }
+            var mail = c.Letters; if (mail != null && mail.Open) for (int k = 0; k < Neighbours.LIST.Length; k++) if (mail.State[k] == Neighbours.BACK) { K = k; return Say(What.Letter, "Лодка вернулась из " + Neighbours.LIST[k].From); }      // step U896
             var p = c.Places; if (p == null) return false;                   // step U841: a present that waits, a place nobody has looked at, one that the store can pay for
             for (int stage = 0; stage < 3; stage++) for (int k = 0; k < Mysteries.LIST.Length; k++)
                 if (p.Open(k) && p.Stage[k] == (stage == 0 ? Mysteries.READY : stage == 1 ? Mysteries.UNSEEN : Mysteries.KNOWN) && (stage < 2 || p.CanWork(k))) { K = k; return Say(What.Place, (stage == 0 ? "Забрать подарок: " : stage == 1 ? "Осмотреть: " : "Восстановить: ") + Mysteries.LIST[k].Name); }
@@ -187,6 +188,11 @@ namespace TerraMir.Core
             {
                 if (Journal == null || town.Campaign.Stage < IslandCampaign.Chapters.Length - 1 && Journal.GoalAfter(goal) >= 0) return false; Deeds(); if (deeds.Count == 0) return false;
                 int at = k >= 0 ? deeds.FindIndex(d => d.k == k) : -1; if (at < 0) at = k >= 0 ? 0 : (deeds.FindIndex(d => d.k == deed) + 1) % deeds.Count; K = deed = deeds[at].k; Way = deeds[at].way; At = Way.At; return Say(what, Journal.Deeds[K].T);
+            }
+            if (what == What.Letter)     // step U896: a letter whose goods lie in the store
+            {
+                var mail = town.Campaign.Letters; if (mail == null || !mail.Open) return false; bool Can(int q) => mail.State[q] == Neighbours.ASKS && mail.Lack(q) == ""; int at = k >= 0 && k < Neighbours.LIST.Length && Can(k) ? k : -1;
+                for (int q = 0; q < Neighbours.LIST.Length && at < 0; q++) if (Can(q)) at = q; if (at < 0) return false; K = at; return Say(what, mail.Wants(at));
             }
             if (what == What.Wish) { if (Wishes?.Now == null) return false; string s = Wishes.Now.t; int cut = s.IndexOf(':'); return Say(what, cut > 0 ? s.Substring(0, cut) : s); }
             if (Book == null) return false;

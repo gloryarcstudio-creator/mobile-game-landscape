@@ -31,7 +31,7 @@ namespace TerraMir
         void WelcomeRows(float u, float left, float right, float top, float bottom)
         {
             var town = View.Sites; var campaign = town.Campaign; var a = welcome; long now = town.NowSeconds(); int coins = campaign.Waiting(now), seals = town.ReadySeals(now); string trip = View.Voyage.Goal != a.Land ? View.Voyage.TripLine() : ""; a.Going.RemoveAll(b => b.Done || !town.List.Contains(b));
-            int shown = Mathf.Min(a.Built.Count, 5), rows = shown + a.Places.Count + (a.Built.Count > shown ? 1 : 0) + (a.Land > 0 ? 1 : 0) + (seals > 0 ? 1 : 0) + (a.Going.Count > 0 ? 1 : 0) + (trip != "" ? 1 : 0); float step = 56 * u, total = rows * step + (coins > 0 ? 100 * u : 0) + 4 * u;
+            int shown = Mathf.Min(a.Built.Count, 5), rows = shown + a.Places.Count + a.Boats.Count + (a.Built.Count > shown ? 1 : 0) + (a.Land > 0 ? 1 : 0) + (seals > 0 ? 1 : 0) + (a.Going.Count > 0 ? 1 : 0) + (trip != "" ? 1 : 0); float step = 56 * u, total = rows * step + (coins > 0 ? 100 * u : 0) + 4 * u;
             if (!(SheetOf("С возвращением! " + Away.Text(a.Gone), 600 * u, total, left, right, top, bottom, u, ref welcomeOpen) is Rect view)) return; float wide = Inner(view, total, u), y = 0; Draw(view, ref welcomeScroll, 0, total); welcomeScroll = GUI.BeginScrollView(view, welcomeScroll, new Rect(0, 0, wide, total));
             bool Row(Texture pic, string name, string more, string act, bool tick) { bool hit = SheetRow(new Rect(0, y, wide, 50 * u), pic, name, more, -1, act, true, tick, u); y += step; return hit; }
             void See(Building b) { welcomeOpen = false; selB = b; Rig.FlyTo(b.I + 1, b.J + 1, 18); }
@@ -44,6 +44,7 @@ namespace TerraMir
             }
             if (a.Land > 0 && Row(AnyPicture("boat"), Voyage.LANDS[a.Land].Name, "берег разведан", "Показать", false)) { welcomeOpen = false; Rig.FlyTo((float)Voyage.LANDS[a.Land].Cx, (float)Voyage.LANDS[a.Land].Cz, 34); }
             foreach (int p in a.Places) if (Row(OldPicture(p), Mysteries.LIST[p].Name, "место восстановлено, там ждёт подарок", "Показать", false)) { welcomeOpen = false; ToPlace(p); }
+            foreach (int p in a.Boats) if (Row(AnyPicture(Neighbours.LIST[p].Pic), Neighbours.LIST[p].Name, "лодка вернулась с ответом", "Прочесть", false)) { welcomeOpen = false; OpenLetters(); }      // step U896
             for (int k = 0; k < shown; k++) { var b = a.Built[k]; if (Row(AnyPicture(b.T), Construction.DisplayName(b), b.Lvl >= 2 ? "улучшено" : "достроено", "Показать", false)) See(b); }
             if (a.Built.Count > shown) Row(AnyPicture("hall"), "И ещё построек: " + (a.Built.Count - shown), "", "", true);
             if (seals > 0 && Row(AnyPicture("portbank"), "Портовый банк", "готово марок: " + seals, "Забрать", false)) { int got = town.CollectSeals(); if (got > 0) { View.SaveNow(); Toast("Получено марок: " + got, false); } }

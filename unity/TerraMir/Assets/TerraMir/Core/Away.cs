@@ -11,6 +11,7 @@ namespace TerraMir.Core
         public readonly List<Building> Built = new List<Building>();   // finished meanwhile: new ones and those made better
         public readonly List<Building> Going = new List<Building>();   // still being built, the soonest first
         public readonly List<int> Places = new List<int>();             // the old places restored meanwhile, whose presents wait (step U841)
+        public readonly List<int> Boats = new List<int>();              // the neighbours whose answer came meanwhile (step U896)
         public int Land;                        // the shore explored meanwhile, 0: none
 
         // land: the shore whose time is up; null when it was too short or there is nothing to tell
@@ -20,7 +21,8 @@ namespace TerraMir.Core
             foreach (var b in town.List) if (!b.Done && !b.Ruin && b.BuildSince > 0) (town.LeftSeconds(b) <= 0 ? a.Built : a.Going).Add(b);
             a.Going.Sort((p, q) => town.LeftSeconds(p) - town.LeftSeconds(q)); long now = town.NowSeconds();
             var old = town.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Stage[k] == Mysteries.WORK && old.Left(k) <= 0) a.Places.Add(k);
-            return a.Built.Count > 0 || a.Places.Count > 0 || land > 0 || town.Campaign.Waiting(now) > 0 || town.ReadySeals(now) > 0 ? a : null;
+            var mail = town.Campaign.Letters; for (int k = 0; mail != null && mail.Open && k < Neighbours.LIST.Length; k++) if (mail.State[k] == Neighbours.AWAY && mail.Left(k) <= 0) a.Boats.Add(k);
+            return a.Built.Count > 0 || a.Places.Count > 0 || a.Boats.Count > 0 || land > 0 || town.Campaign.Waiting(now) > 0 || town.ReadySeals(now) > 0 ? a : null;
         }
 
         // «Прошло 3 ч 45 мин», «Прошло 2 дня»

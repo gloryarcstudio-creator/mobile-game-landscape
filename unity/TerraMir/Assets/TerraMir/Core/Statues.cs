@@ -115,7 +115,7 @@ namespace TerraMir.Core
             double y0 = low + (s.Up - .035 - low) * .22, y1 = low + (s.Up - .035 - low) * .80, w = Math.Min(.12, s.Wide * .55); Plate(m, w, y0, y1, s.Deep + .006, gold ? GOLD : BRONZE, .9); Plate(m, w - .012, y0 + .010, y1 - .010, s.Deep + .010, gold ? GOLDDARK : DEEP, 1); Plate(m, w * .62, (y0 + y1) / 2 + .008, (y0 + y1) / 2 + .015, s.Deep + .013, gold ? GOLD : BRONZE, 1.1); Plate(m, w * .42, (y0 + y1) / 2 - .015, (y0 + y1) / 2 - .008, s.Deep + .013, gold ? GOLD : BRONZE, 1.1);
         }
         static void Plate(Sculpt m, double w, double y0, double y1, double z, double[] c, double light) { var n = C(0, 0, 1); int q = m.Corner(C(-w, y0, z), n, c, light); m.Corner(C(w, y0, z), n, c, light); m.Corner(C(w, y1, z), n, c, light); m.Corner(C(-w, y1, z), n, c, light); m.Face(q, q + 1, q + 2); m.Face(q, q + 2, q + 3); }
-        static void Block(Sculpt m, double x, double z, double y0, double y1, double cut, double[] c, int seed)
+        internal static void Block(Sculpt m, double x, double z, double y0, double y1, double cut, double[] c, int seed)
         {
             void Quad(double[] a, double[] b, double[] d, double[] e, double light) { var n = Sculpt.Unit(Rounding.Cross(Sculpt.Less(b, a), Sculpt.Less(e, a))); var mid = C((a[0] + d[0]) / 2, 0, (a[2] + d[2]) / 2); if (n[0] * mid[0] + n[2] * mid[2] + n[1] < 0) n = C(-n[0], -n[1], -n[2]); int q = m.Corner(a, n, c, light * .90); m.Corner(b, n, c, light * .90); m.Corner(d, n, c, light); m.Corner(e, n, c, light); m.Face(q, q + 1, q + 2); m.Face(q, q + 2, q + 3); }
             double[] P(int k, double y, double inn) => C((k == 0 || k == 3 ? -1 : 1) * (x - inn), y, (k < 2 ? -1 : 1) * (z - inn));

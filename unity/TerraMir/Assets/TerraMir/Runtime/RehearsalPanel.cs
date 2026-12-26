@@ -26,7 +26,7 @@ namespace TerraMir
                 yield return T("look-ship", () => { for (int k = 0; k < 4000 && View.Ship.St != "dock"; k++) View.Ship.Update(k == 0 ? 600 : .1); Look(px, pz, 11)(); }, 12);
             if (View.Sites.Hall != null) { var hall = View.Sites.Hall; yield return new Trial { Name = "feast", Do = () => { Shut(); View.Folk.StartFest(60); }, Frames = 250, Blind = true }; yield return T("look-feast", Look(hall.I + 1, hall.J + 2, 12), 5); }      // step U883
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("settlement-" + k, () => OpenCampaign(tab)); }
-            for (int k = 0; k < 3; k++) { int tab = k; yield return T("journal-" + k, () => { OpenJournal(); jTab = tab; }); }
+            for (int k = 0; k < (Post ? 4 : 3); k++) { int tab = k; yield return T("journal-" + k, () => { OpenJournal(); jTab = tab; }); }
             if (View.Chronicle != null) yield return T("chronicle", () => { OpenJournal(); chronOpen = true; });
             if (View.Notebook != null && View.Notebook.Open) { yield return T("notebook", OpenBook); for (int g = 0; g < View.Notebook.Groups.Length; g++) { int group = g; yield return T("notebook-" + g, () => { OpenBook(); bookGroup = group; }, 3, g == 0); } }
             for (int k = 0; k < 4; k++) { int tab = k; yield return T("build-" + k, () => { SetBuild(true); buildTab = (BuildTab)tab; }); }

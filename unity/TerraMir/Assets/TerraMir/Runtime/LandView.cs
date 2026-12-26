@@ -1485,7 +1485,7 @@ namespace TerraMir
             var tidings = Touch == null ? null : Resources.Load<TextAsset>("TerraMir/tidings");
             if (Touch != null && tidings == null) Debug.LogError("TerraMir: Resources/TerraMir/tidings.json is missing");
             Tidings = tidings == null ? null : new Tidings(JsonUtility.FromJson<TidingSet>(tidings.text), Notebook);   // step U829: a message is touched, and the camera shows what it tells of
-            Sites.Campaign.Places = Land.ArtRevision >= 455 ? new Mysteries(Sites) { Decor = Decor } : null;   // step U841
+            Sites.Campaign.Places = Land.ArtRevision >= 455 ? new Mysteries(Sites) { Decor = Decor } : null; Sites.Campaign.Letters = Land.ArtRevision >= 455 ? new Neighbours(Sites) { Decor = Decor } : null;   // steps U841, U896
             Sites.YardInfo = Voyage.Info;
             Sites.PierInfo = Voyage.BoatLine;   // step U514
             Sites.TripInfo = Voyage.TripLine;   // step U700
@@ -1724,7 +1724,7 @@ namespace TerraMir
             if (!artPreview && Notebook != null && Notebook.Count != statuesAt && Folk.Journal.Heard && Notebook.Open) { statuesAt = Notebook.Count; if (Statues.Give(Decor, Land, Notebook.Count, Notebook.List.Length) is List<int> came) { StatuesNew = came; StatuesSaid = Statues.Said(came); Folk.Journal.Note(StatuesSaid, Openings.SHOWN, Openings.DELAY, true); SaveSoon(); } }      // step U865
             if(!artPreview && Sites!=null)
             {
-                Sites.Campaign.TickCrews(Time.deltaTime); Sites.Campaign.Places?.Update();
+                Sites.Campaign.TickCrews(Time.deltaTime); Sites.Campaign.Places?.Update(); Sites.Campaign.Letters?.Update();
                 chapterCheck+=Time.deltaTime;
                 if(chapterCheck>=.5){chapterCheck=0;Sites.Campaign.Advance();}
             }
@@ -1740,6 +1740,7 @@ namespace TerraMir
             var ks = new List<string>(); var ns = new List<int>();
             foreach (var k in TradeShip.RARE) if (Decor.Rare(k) > 0) { ks.Add(k); ns.Add(Decor.Rare(k)); }
             foreach (var s in Statues.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U865
+            foreach (var s in Souvenirs.LIST) if (Decor.Rare(s.Key) > 0) { ks.Add(s.Key); ns.Add(1); }      // step U896
             data.raK = ks.ToArray(); data.raN = ns.ToArray();
             var o = Ship != null && (Ship.St == "in" || Ship.St == "dock") ? Ship.Off : null;
             data.soK = o != null ? o.K : null; data.soR = o != null ? o.R : null; data.soN = o != null ? o.N : null;
@@ -1751,7 +1752,7 @@ namespace TerraMir
             Decor.RareN.Clear();
             if (save.raK != null && save.raN != null)
                 for (int q = 0; q < save.raK.Length && q < save.raN.Length; q++)
-                    if (save.raN[q] > 0 && Statues.Of(save.raK[q]) >= 0) Decor.RareN[save.raK[q]] = 1; else if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
+                    if (save.raN[q] > 0 && (Statues.Of(save.raK[q]) >= 0 || Souvenirs.Of(save.raK[q]) >= 0)) Decor.RareN[save.raK[q]] = 1; else if (System.Array.IndexOf(TradeShip.RARE, save.raK[q]) >= 0 && save.raN[q] > 0) Decor.RareN[save.raK[q]] = Mathf.Min(save.raN[q], 30);
             var o = new TradeShip.Offer { K = save.soK, R = save.soR, N = save.soN };
             Ship.Off = TradeShip.OfferOk(o) ? o : null;
             Ship.St = "away"; Ship.Path = null; Ship.T = Ship.Off != null ? 5 : 90;

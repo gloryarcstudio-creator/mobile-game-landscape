@@ -10,7 +10,19 @@ static partial class Robot
         if (M.Now == Meanwhile.What.Improve && C.Improve(M.At)) Say("improves " + M.At.T);
         if (M.Now == Meanwhile.What.Store && S.Upgrade(M.At)) Say("makes the store better");
         if (M.Now == Meanwhile.What.Trade) Want(M.Kind, timber);
+        if (M.Now == Meanwhile.What.Letter) Letters();
         if (M.Now == Meanwhile.What.Deed) { wait = ""; string line = M.Line; int k = M.K; if (Work(k, M.Way, timber)) Once("works at the deed «" + line + "»"); else Once("CANNOT work at the deed offered «" + line + "»: " + wait); }
         v.Wishes.Busy = () => v.Works.Op != null; Fulfil(timber); Further(timber, skip); wait = left;
+    }
+
+    // the letters of the neighbours (step U896): reads the answers and sends what lies in the store
+    static void Letters()
+    {
+        var m = C.Letters; if (m == null || !m.Open) return;
+        for (int k = 0; k < Neighbours.LIST.Length; k++)
+        {
+            string who = Neighbours.LIST[k].Name; if (m.State[k] == Neighbours.BACK) { m.Take(k, out var came); Say("reads the answer of " + who + (came != null ? " with " + string.Join(", ", came.ConvertAll(q => Souvenirs.LIST[q].Key)) : "")); }
+            else if (m.State[k] == Neighbours.ASKS) { string goods = m.Goods(k); if (m.Send(k)) Say("sends " + who + ": " + goods); else Once(who + " waits for " + m.Lack(k)); }
+        }
     }
 }
