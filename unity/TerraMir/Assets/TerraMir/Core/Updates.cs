@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(939, "@land", "Арка старого сада", "Между старыми яблонями у садового дома снова видна каменная арка: её обвили плющ и розы."),
             New(938, "@move", "Плавнее картинка", "Убраны короткие замирания: когда мимо проплывает первая дождевая тучка, загорается костёр или собирают ягоды."),
             New(937, "@land", "Старые яблони", "Яблони у садового дома больше не пропадают, когда созревают плоды: ветви усыпаны яблоками, пока их не соберут."),
             New(936, "@people", "Разговоры у дома", "Когда жители стоят вместе, слышно, как они переговариваются: каждый своим голосом. На прогулке подойдите ближе.", Go.Stroll, "Гулять"),
@@ -117,7 +118,7 @@ namespace TerraMir.Core
         // «U844» is 844
         public static int Number(string cycle) { int n = 0; foreach (char c in cycle ?? "") if (c >= '0' && c <= '9') n = n * 10 + c - '0'; return n; }
         // what has come after that version, the newest first
-        public static List<Row> After(int seen, bool phone, int most = 99)
+        public static List<Row> After(int seen, bool phone, int most = int.MaxValue)
         {
             var r = new List<Row>(); foreach (var row in Rows) if (row.Since > seen && (phone || !row.Phone) && r.Count < most) r.Add(row); return r;
         }

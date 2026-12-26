@@ -77,6 +77,7 @@ namespace TerraMir
             int at = place * PARTS + (int)part; if (relics[at] != null || Carved == null || madeAt == Time.frameCount) return relics[at]; madeAt = Time.frameCount; string key = Mysteries.LIST[place].Key; return relics[at] = Shape(key, faded, (p, n, c, t) => Monuments.Make(key, part, p, n, c, t));
         }
         readonly Dictionary<string, Mesh> tools = new Dictionary<string, Mesh>(); public Mesh Tool(string key) { if (!tools.TryGetValue(key, out var m)) tools[key] = m = Shape(key, faded, (p, n, c, t) => Monuments.Tool(key, p, n, c, t)); return m; }      // step U843
+        Mesh arch, roses; public Mesh Arch(bool stone) { ref Mesh m = ref stone ? ref arch : ref roses; if (m == null && Carved != null && madeAt != Time.frameCount) { madeAt = Time.frameCount; m = Shape(Monuments.ARCH, faded, (p, n, c, t) => Monuments.Make(Monuments.ARCH, stone ? Monuments.Of.Stone : Monuments.Of.Wild, p, n, c, t)); } return m; }      // step U939
         public Mesh Camp() { if (camp != null || madeAt == Time.frameCount) return camp; madeAt = Time.frameCount; return camp = Shape("camp", faded, Monuments.Camp); }
         // in one piece for its picture, as it is and as it will be
         public Mesh Sight(int place, bool restored)

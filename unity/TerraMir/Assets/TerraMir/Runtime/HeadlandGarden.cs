@@ -12,6 +12,7 @@ namespace TerraMir
         // step U841: the old places of the archipelago that can be seen; how high each is, and where it shines in the evening, how far and how bright
         readonly List<(int k, Matrix4x4 m)> places = new List<(int k, Matrix4x4 m)>(); static readonly float[] HIGH = { 1.1f, 1.8f, 2.0f, 2.6f, 1.9f, .9f, 1.6f }; static readonly double[,] SHINE = { { .55, 3.0, 1.0 }, { .75, 2.4, .7 }, { .7, 2.4, .8 }, { .8, 2.8, .9 }, { 1.45, 4.6, 1.15 }, { .5, 2.4, .7 }, { .9, 2.4, .7 } };
         int visibility=-1, ground=-1, sites=-1, props=-1, taken=-1, bridges=-1, stairs=-1, brook=-1; float next; bool replant;
+        readonly List<Matrix4x4> arches = new List<Matrix4x4>();      // step U939: the arch of the old garden
         // step U683: the plants and rocks as drawn, for ViewLine
         public int Placed { get; private set; }
         public void Into(ViewLine sight)
@@ -28,6 +29,7 @@ namespace TerraMir
                 }
             }
             foreach (var (k, m) in places) { Vector3 at = m.GetColumn(3); sight.Add(at.x, -at.z, .9f, at.y, at.y + HIGH[k]); sight.Plant(at.x, -at.z, 1.2f); }
+            foreach (var m in arches) { Vector3 at = m.GetColumn(3); sight.Add(at.x, -at.z, .45f, at.y, at.y + 1.1f); sight.Plant(at.x, -at.z, .5f); }
         }
 
         // step U686: the cells nobody walks through when there is a way round
@@ -44,7 +46,7 @@ namespace TerraMir
                     ViewLine.Cells(land, at.x, -at.z, r * ((Vector3)m.GetColumn(1)).magnitude, solid);
                 }
             }
-            foreach (var (_, m) in places) { Vector3 at = m.GetColumn(3); ViewLine.Cells(land, at.x, -at.z, 1.15f, solid); }
+            foreach (var (_, m) in places) { Vector3 at = m.GetColumn(3); ViewLine.Cells(land, at.x, -at.z, 1.15f, solid); } foreach (var m in arches) { Vector3 at = m.GetColumn(3); ViewLine.Cells(land, at.x, -at.z, .2f, solid); }
         }
 
         // step U792: what shines here in the evening (Core/Lamplight): the lanterns between the banners, the lamps of a monument that was studied
@@ -78,6 +80,7 @@ namespace TerraMir
                     batch.Add(Matrix4x4.TRS(LandView.ToWorld(item.X,item.Y,item.Z),
                         Quaternion.Euler(0,-(float)item.Turn*Mathf.Rad2Deg,0),Vector3.one*(float)item.Size));
                 }
+                arches.Clear(); foreach (int c in Monuments.Arches(land)) if (!view.Lands.Hidden(c)) { double x = c % land.W + .5, z = c / land.W + .5; arches.Add(Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.Euler(0, -(float)Monuments.ARCH_TURN * Mathf.Rad2Deg, 0), Vector3.one)); }
                 places.Clear(); var old = view.Sites.Campaign.Places; for (int k = 0; old != null && k < Mysteries.LIST.Length; k++) if (old.Open(k)) { double x = old.Cell[k] % land.W + .5, z = old.Cell[k] / land.W + .5; places.Add((k, Matrix4x4.TRS(LandView.ToWorld(x + Core.TerraMath.Wdx(x, z), land.SampleY(x, z) - .012, z + Core.TerraMath.Wdz(x, z)), Quaternion.identity, Vector3.one))); }
                 if(view.Sites.Campaign.FestivalHeld && view.Sites.Hall!=null)
                 {
@@ -91,6 +94,7 @@ namespace TerraMir
                 int stage = view.Sites.Campaign.Places.Stage[k]; bool again = stage >= Mysteries.READY; void Draw(Mesh mesh, Material of) { if (mesh != null) Draws.One(mesh, m, of, 0); }
                 Draw(art.Relic(k, Monuments.Of.Stone), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Raised : Monuments.Of.Fallen), art.Carved); Draw(art.Relic(k, again ? Monuments.Of.Restored : Monuments.Of.Wild), art.Surface); if (stage == Mysteries.WORK) Draw(art.Camp(), art.Surface);
             }
+            foreach (var m in arches) { var stone = art.Arch(true); if (stone != null) Draws.One(stone, m, art.Carved, 0); var roses = art.Arch(false); if (roses != null) Draws.One(roses, m, art.Surface, 0); }
             foreach(var pair in batches)
             {
                 if(pair.Value.Count==0 || !art.Meshes.TryGetValue(pair.Key,out Mesh mesh)) continue;
