@@ -196,8 +196,11 @@ namespace TerraMir.Core
 
         public double SampleY(double x, double z) => SampleY(x, z, out _);
 
+        public Pads Pads;                              // step U918: the level ground under the decorations, or null
+        public double SampleY(double x, double z, out double layer) { double y = Natural(x, z, out layer); return Pads == null ? y : Pads.Level(x, z, y, ref layer); }
+
         // function sampleY(x,z,reading): layer is the height in levels used for the contour lines.
-        public double SampleY(double x, double z, out double layer)
+        double Natural(double x, double z, out double layer)
         {
             double u = x - .5, v = z - .5;
             int iu = (int)Math.Floor(u), jv = (int)Math.Floor(v);

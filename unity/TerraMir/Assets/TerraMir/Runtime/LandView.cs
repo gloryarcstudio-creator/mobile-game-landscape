@@ -576,7 +576,7 @@ namespace TerraMir
             World = JsonUtility.FromJson<WorldData>(json.text);
             Land = LandShape.FromWorld(World);
             BuildingView.Soft = Land.ArtRevision >= 455;   // step U696
-            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; }   // step U682: the beach is not a meadow
+            if (Land.ArtRevision >= 455) { turf = new Turf(Land); Land.Turf = turf.Green; Land.Pads = new Pads(Land); }   // step U682: the beach is not a meadow
             Surface = new LandSurface(Land, false);
             Surface.RebuildAll();
             Lands = Lands.FromWorld(World, Land);
@@ -1726,6 +1726,7 @@ namespace TerraMir
                 if (garden != null && garden.Placed != solidAs) { solidAs = garden.Placed; garden.Fill(Folk.Ways.Solid, Land); }
             }
             Thin(); DrawLanes(); ClearReef(); Walks?.Update(Mathf.Min(Time.deltaTime, .1f)); Meets?.Update(Mathf.Min(Time.deltaTime, .1f));
+            if (Surface != null && Land.Pads != null && Land.Pads.Look()) foreach (int c in Land.Pads.Changed) Surface.Activate(c);      // step U918
             if (Surface != null && Surface.Step(Mathf.Min(Time.deltaTime, .05f))) RefreshChanged();
             if (seaOld && (Time.time > seaAt + .1f || !Surface.Moving)) DrawSeaFloor();
             if (Surface != null && Folk != null && soakedAt != GroundVersion && !Surface.Moving) { Folk.Drown(soakedAt < 0); soakedAt = GroundVersion; }   // step U901: no trees in the sea
