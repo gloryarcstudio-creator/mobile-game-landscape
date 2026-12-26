@@ -15,7 +15,7 @@ namespace TerraMir
     {
         public LandView View;
 
-        Mesh beater, shuttle, strip, roll, stakes, row, rod, basket;
+        Mesh beater, shuttle, strip, roll, stakes, row, rod, basket; readonly Mesh[] fills = new Mesh[Larder.FILLS.Length]; readonly Matrix4x4[][] fillM = { new Matrix4x4[80], new Matrix4x4[80], new Matrix4x4[80] }; readonly int[] fillN = new int[3];   // step U910: what a basket is filled with
         Material mat, stripMat, rollMat, rowMat;
         Vector4[][] pal; Vector4[] rowCol;
         readonly Matrix4x4[] beatM = new Matrix4x4[60], shutM = new Matrix4x4[60], stripM = new Matrix4x4[240], rollM = new Matrix4x4[120],
@@ -46,6 +46,7 @@ namespace TerraMir
             }
             if (beater == null || shuttle == null || strip == null || roll == null || stakes == null || row == null || rod == null || basket == null)
             { Debug.LogError("TerraMir: weavemesh.bytes lacks a part of the loom or the basket"); enabled = false; return; }
+            if (View.Land.ArtRevision >= 455) for (int k = 0; k < fills.Length; k++) fills[k] = BuildingView.Figure(Larder.FILLS[k], gamma);
             mat = new Material(smooth) { enableInstancing = true };
             stripMat = new Material(tinted) { enableInstancing = true };
             rollMat = new Material(tinted) { enableInstancing = true };
@@ -110,7 +111,7 @@ namespace TerraMir
             if (ns > 0) { stripProps.Clear(); stripProps.SetVectorArray(ColorId, stripC); Draws.Instanced(strip, 0, stripMat, stripM, ns, stripProps, ShadowCastingMode.Off, true); }
             if (nr > 0) { rollProps.Clear(); rollProps.SetVectorArray(ColorId, rollC); Draws.Instanced(roll, 0, rollMat, rollM, nr, rollProps, ShadowCastingMode.On, true); }
 
-            int nk = 0, nw = 0, nd = 0, nrod = 0;
+            int nk = 0, nw = 0, nd = 0, nrod = 0; for (int k = 0; k < fillN.Length; k++) fillN[k] = 0;
             foreach (int c in folk.CellsOf(Folk.T_BASKET))
             {
                 if (View.Lands.Hidden(c) || !wv.BskS.TryGetValue(c, out var S)) continue;
@@ -134,13 +135,14 @@ namespace TerraMir
                 for (int q = 0; q < S.Made.Count && nd < doneM.Length; q++)
                 {
                     var P = Weaving.BSK_SPOT[q];
-                    doneM[nd++] = Put(decor, c, rot, P[0], 0, P[1], Turn(S.Made[q].Yw), Vector3.one);
+                    doneM[nd++] = Put(decor, c, rot, P[0], 0, P[1], Turn(S.Made[q].Yw), Vector3.one); int fill = S.Made[q].F; if (fill >= 0 && fill < fills.Length && fills[fill] != null && fillN[fill] < fillM[fill].Length) fillM[fill][fillN[fill]++] = doneM[nd - 1];
                 }
             }
             if (nk > 0) Draws.Instanced(stakes, 0, mat, stakeM, nk, null, ShadowCastingMode.Off, true);
             if (nw > 0) { rowProps.Clear(); rowProps.SetVectorArray(ColorId, rowC); Draws.Instanced(row, 0, rowMat, rowM, nw, rowProps, ShadowCastingMode.On, true); }
             if (nrod > 0) Draws.Instanced(rod, 0, mat, rodM, nrod, null, ShadowCastingMode.Off, true);
             if (nd > 0) Draws.Instanced(basket, 0, mat, doneM, nd, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < fills.Length; k++) if (fillN[k] > 0) Draws.Instanced(fills[k], 0, mat, fillM[k], fillN[k], null, ShadowCastingMode.On, true);
         }
     }
 }

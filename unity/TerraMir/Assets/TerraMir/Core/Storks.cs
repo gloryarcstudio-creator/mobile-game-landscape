@@ -13,7 +13,7 @@ namespace TerraMir.Core
     {
         public const int N = 16, NEST = 42;    // STK_N, the stork nest's decor
         public const string CHRON = "stork1";  // «На гнездо прилетели аисты»
-        public const string ARRIVED = "На гнездо прилетели аисты. Осенью они улетят на юг, а весной вернутся";
+        public const string ARRIVED = "На гнездо прилетели аисты";
         public Func<double> Eve;               // eve
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;

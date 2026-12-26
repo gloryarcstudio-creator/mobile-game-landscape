@@ -32,7 +32,7 @@ namespace TerraMir.Core
             { Folk.T_TELESCOPE, "смотрит в телескоп на звёзды" }, { Folk.T_ANVIL, "куёт подкову у наковальни" }, { Folk.T_SPIN, "прядёт пряжу" }, { Folk.T_BARREL, "поливает из лейки дождевой водой" },
             { Folk.T_SAMOVAR, "пьёт чай из самовара" }, { Folk.T_RACK, "развешивает рыбу сушиться" }, { Folk.T_BENCHWORK, "строгает доску на верстаке" }, { Folk.T_SWEEP, "набирает воду колодцем-журавлём" },
             { Folk.T_GORODKI, "играет в городки" }, { Folk.T_LOOM, "ткёт половик на станке" }, { Folk.T_GRIND, "точит топор на точильном круге" }, { Folk.T_WATERWHEEL, "смотрит, как крутится водяное колесо" },
-            { Folk.T_BASKET, "плетёт корзину из ивовых прутьев" }, { Folk.T_ARCHERY, "стреляет из лука по мишени" }, { JamPot.T_JAM, "варит варенье" }, { AppleTrees.T_APPLE, "собирает яблоки с лестницы" }, { Folk.T_JETTY, "отдыхает на мостках" },
+            { Folk.T_BASKET, "плетёт корзину из ивовых прутьев" }, { Folk.T_ARCHERY, "стреляет из лука по мишени" }, { JamPot.T_JAM, "варит варенье" }, { CabbageTub.T_CABBAGE, "рубит капусту для кадки" }, { SkiRack.T_SKIS, "катается на лыжах" }, { AppleTrees.T_APPLE, "собирает яблоки с лестницы" }, { Folk.T_JETTY, "отдыхает на мостках" },
         };
 
         // each scene: what they go to do (null: they do it on the way as well), what they do there

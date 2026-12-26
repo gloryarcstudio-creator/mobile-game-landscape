@@ -202,6 +202,8 @@ namespace TerraMir.Core
                 case "Spin": return f.Spin;
                 case "Chk": return f.Chk;
                 case "Tele": return f.Tele;
+                case "Cab": return f.Cab;                  // step U910
+                case "Ski": return f.Ski != null && f.Ski.U > .1;
                 default: throw new ArgumentException("sights.json: " + what);
             }
         }

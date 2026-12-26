@@ -16,7 +16,7 @@ namespace TerraMir.Core
         public static bool Still(int kind, out int corners) => STILL.TryGetValue(kind, out corners);
         public static IEnumerable<int> Parted => STILL.Keys;
 
-        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "tube", "rs_wnd_bell", "rockhorse" };
+        static readonly HashSet<string> TYPES = new HashSet<string> { "dec_13", "dec_15", "dec_17", "dec_18", "dec_23", "dec_25", "dec_26", "dec_45", "dec_51", "dec_58", "dec_72", "dec_93", "tube", "rs_wnd_bell", "rockhorse" };
         public static bool Is(string type) => TYPES.Contains(type);
 
         // rest: the corners that stay; false: nothing here is made anew
@@ -33,6 +33,7 @@ namespace TerraMir.Core
                 case "dec_26": Bath(m); break;
                 case "dec_45": Meal(m); break;
                 case "dec_72": Samovar(m, C(0, .273, -.05)); break;
+                case "dec_93": Herds.CabbageTools(m); break;
                 case "tube": Tube(m); break;
                 case "rs_wnd_bell": Bell(m); break;
                 case "rockhorse": Horse(m); break;
@@ -56,6 +57,7 @@ namespace TerraMir.Core
                 case "dec_51": return q.Faces != 48;
                 case "dec_58": return q.Col[2] > .75 && q.Col[0] < .6;                                    // its panes, which only the picture of the catalogue has: they hid what grows in there
                 case "dec_72": return q.Mid(1) > .28 && Math.Abs(q.Mid(2) + .05) < .09 && (q.Faces == 32 || q.Faces == 112 || q.Faces == 12 && q.Mid(1) < .45);
+                case "dec_93": return !(q.Faces == 12 && q.Hi[1] < .075);                                 // step U910: the trough's feet and the stool stay
                 case "tube": case "rs_wnd_bell": return true;
                 case "rockhorse": return q.Faces != 128 && q.Mid(1) > .07;
             }

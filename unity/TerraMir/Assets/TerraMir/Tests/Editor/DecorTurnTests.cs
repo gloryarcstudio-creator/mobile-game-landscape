@@ -28,6 +28,7 @@ namespace TerraMir.Tests
             int turning = 0, n = 0;
             foreach (var d in decor.Set.kinds)
             {
+                if (d.t == SkiRack.T_SKIS) for (int o = 0; o < lands.Open.Length; o++) lands.Open[o] = true;   // step U910: it stands on the snow of the mountain only
                 int c = free[n++ % free.Count]; if (decor.Spot(c, d.t) != "") c = Enumerable.Range(0, land.N).FirstOrDefault(q => decor.Spot(q, d.t) == ""); decor.RareN[d.k] = 1; Assert.IsTrue(decor.Place(c, d.k), d.k); Assert.AreEqual(0, land.Turned[c]); double first = decor.Rot(c); int version = land.ObjVersion;
                 if (!Decor.CanTurn(d.t)) { Assert.IsFalse(decor.Turn(c), d.k); Assert.AreEqual(version, land.ObjVersion); }
                 else

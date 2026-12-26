@@ -167,7 +167,7 @@ namespace TerraMir.Tests
             Assert.AreEqual(6, rw.Trips);
             Assert.IsTrue(folk.ChronKeys.Contains("row73"));
             CollectionAssert.IsSubsetOf(new[] { "moor", "out", "idle", "back" }, seen);
-            Assert.AreEqual(". Лодки ждут у мостков: на них катаются весной и летом днём", rw.Info());
+            Assert.AreEqual(". Лодки ждут у мостков: на них катаются днём", rw.Info());
             eve = 0;
             Assert.AreEqual(". Лодки ждут у мостков", rw.Info());
             rw.Rain = () => true;

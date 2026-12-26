@@ -86,6 +86,7 @@ static class Play
             }
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
+            if (Sit(view, rig, Opt(a, "sit", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
             if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || k * dt >= Num(Opt(a, "from", "0")) && Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
@@ -315,6 +316,17 @@ static class Play
         foreach (var r in pond.Rings) if (r.Age <= dt * 1.5) rings[names[r.Kind]] = rings.GetValueOrDefault(names[r.Kind]) + 1;
         if (what == "all") return false; var q = what.Split(','); ringed ??= pond.Rings.Find(r => names[r.Kind] == q[0]); if (ringed == null) return false; rig.tx = (float)ringed.X; rig.tz = -(float)ringed.Z; rig.dist = q.Length > 1 ? (float)Num(q[1]) : 5; rig.Apply();
         if (ringed.Age < .3 && ringed.Gone == 0) return false; Console.WriteLine($"a ring of {q[0]} at {ringed.X:0.0}, {-ringed.Z:0.0}, radius {ringed.R:0.00}, {pond.Rings.Count} on the water"); return true;
+    }
+    // sit=T,SECONDS[,HOWMANY]: residents with nothing to do go to the first decoration of type T at once, and SECONDS later the run ends with the camera on it (step U910)
+    static double satAt = -1;
+    static bool Sit(LandView v, CameraRig rig, string what, int k)
+    {
+        if (what == "" || k < 20) return false; var q = what.Split(',').Select(Num).ToArray(); int t = (int)q[0], many = q.Length > 2 ? (int)q[2] : 1; var at = v.Folk.CellsOf(t); if (at.Count == 0) { if (k == 20) Console.WriteLine("no decoration " + t); return false; } int c = at[0], w = v.Land.W;
+        if (satAt < 0)
+        {
+            satAt = Time.time; foreach (var f in v.Folk.People) { if (many == 0) break; if (f.State != "idle" || f.Role != null || f.CarryR != null || f.RestC >= 0) continue; f.X = c % w + .5; f.Z = c / w + .5; f.RestC = c; v.Folk.Resting[c] = (v.Folk.Resting.TryGetValue(c, out int r) ? r : 0) + 1; v.Folk.Sit(f); Console.WriteLine($"sat: {f.Rest}, {f.Wait:0.0} s"); many--; }
+        }
+        return Time.time - satAt >= q[1] && Who(v, rig, "dec" + t);
     }
     static bool Catch(LandView v, CameraRig rig, string what, int k)
     {
@@ -649,6 +661,7 @@ static class Play
             var men = F.People.Where(f => z[F.CellOf(f)] == g.Key).ToList();
             Console.WriteLine($"zone {g.Key}: {g.Count()} cells, i {g.Min(c => c % L.W)}..{g.Max(c => c % L.W)}, j {g.Min(c => c / L.W)}..{g.Max(c => c / L.W)}, heights {g.Min(c => L.Heights[c])}..{g.Max(c => L.Heights[c])}; residents {men.Count}, free {men.Count(F.SceneFree)}; houses {v.Sites.List.Count(b => b.T == "house" && b.Done && g.Any(c => v.Sites.InRing(c, b)))}");
         }
+        foreach (var g in Enumerable.Range(0, L.N).Where(c => L.Heights[c] >= 2).GroupBy(c => LandSurface.BayRegion(c % L.W + .5, c / L.W + .5, L.ArtRevision))) Console.WriteLine($"region {g.Key}: {g.Count()} cells, of them {g.Count(c => z[c] == 1)} where residents go, i {g.Min(c => c % L.W)}..{g.Max(c => c % L.W)}, j {g.Min(c => c / L.W)}..{g.Max(c => c / L.W)}, free ones " + string.Join(" ", g.Where(c => z[c] == 1 && L.Obj[c] == 0 && L.Bld[c] == 0).Where((c, k) => k % 12 == 0).Take(14).Select(c => c % L.W + "," + c / L.W + "h" + L.Heights[c])));      // step U910
         Console.WriteLine("zones " + z.Max() + "; residents in none " + F.People.Count(f => z[F.CellOf(f)] == 0) + "; roles: " + string.Join(" ", F.People.GroupBy(f => f.Role?.T ?? "-").Select(g => g.Key + " " + g.Count())) + "; states: " + string.Join(" ", F.People.GroupBy(f => f.State + "/" + (f.JobKind ?? f.Next ?? "") + (f.Rest ? "/rest" : "")).OrderByDescending(g => g.Count()).Select(g => g.Key + " " + g.Count())));
     }
     static void Late(LandView v)

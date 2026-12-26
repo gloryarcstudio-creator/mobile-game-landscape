@@ -200,7 +200,7 @@ namespace TerraMir.Core
             if (n > 0) return ". Сейчас на воде лодок: " + n;
             if (Spots.Count == 0 && T > 0) return ". У мостков нет открытой воды для лодок";
             bool day = (Eve != null ? Eve() : 0) < .3, rain = Rain != null && Rain();
-            return ". Лодки ждут у мостков" + (Want() ? "" : day && rain ? ": в дождь на лодках не катаются" : ": на них катаются весной и летом днём");
+            return ". Лодки ждут у мостков" + (Want() ? "" : day && rain ? ": в дождь на лодках не катаются" : ": на них катаются днём");
         }
 
         // updateRow73 without the drawing: returns the station when there is one

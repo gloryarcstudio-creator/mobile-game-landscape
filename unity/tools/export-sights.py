@@ -14,7 +14,7 @@ GROUPS = ['Звери, птицы и погода долины', 'Жители �
 
 NOT_HERE = set('''geese floe snowdrop srl318 lnk287 kls276 hock255 pozem251 valenok249 flake244 diamond238 iceyacht235 tits223 fir221 sap217
 eggs197 roof195 firstsnow192 icecut143 leafsmoke135 glide134 umbrella127 ermine123
-frost112 rake109 epiph107 breath105 roofsnow101 rug99 blizzard88 croc83 tumble80 turtle79 cabbage pile fair cobweb ski sleigh maslen snowman sled icefish
+frost112 rake109 epiph107 breath105 roofsnow101 rug99 blizzard88 croc83 tumble80 turtle79 pile fair cobweb sleigh maslen snowman sled icefish
 banya aurora carol icicle angel shovel parrot lizard eagle ptarmigan camel ibex monkey reindeer flamingo marmot climber morpho jerboa seal sloth dogsled glk304 lvw312 tsg314
 sfort203 bullfinch'''.split())
 FAR = set('eclipse243 comet178 balloon96 moon90 kitefest81 storm76 heatflash kite rainbow murmur firework star ship'.split())
@@ -28,8 +28,13 @@ KID = {'ropeswing': 89, 'whb340': 1035, 'hut328': 1033, 'mel320': 1032, 'grl273'
        'ruc252': 1021, 'kar250': 1020, 'rez248': 1019, 'more246': 1018, 'zay242': 1030, 'sack207': 1017, 'leap125': 1007, 'hopscotch': 1003, 'bubbles': 1002, 'rockhorse': 82, 'swingboat': 83,
        'ringtoss': 92, 'hide': 1015, 'stilts': 90, 'giantsteps': 87}
 MAN = {'swim': 'Swim', 'painter': 'Paint', 'workbench': 'Wb', 'shadoof': 'Shd', 'gorodki': 'Gor', 'puppet': 'Pup', 'loom': 'Loom', 'archery': 'Arch', 'gazebo': 'Gz', 'basket': 'Bask', 'balalaika': 'Bal',
-       'grind': 'Grind', 'story': 'Story', 'tea': 'Tea', 'rainbarrel': 'Pour', 'fishrack': 'Rack', 'spinner': 'Spin', 'checkers': 'Chk', 'house89': 'Hw', 'stargazer': 'Tele'}
+       'grind': 'Grind', 'story': 'Story', 'tea': 'Tea', 'rainbarrel': 'Pour', 'fishrack': 'Rack', 'spinner': 'Spin', 'checkers': 'Chk', 'house89': 'Hw', 'stargazer': 'Tele',
+       'cabbage': 'Cab', 'ski': 'Ski'}   # step U910
 HINT = {
+ # step U910: always summer here, the snow lies on the mountain only
+ 'cabbage': 'Житель рубит капусту сечкой в корыте и складывает её в кадку. Кадка есть в списке украшений',
+ 'ski': 'Жители катаются на лыжах по снежной горе, если поставить на снегу стойку с лыжами. Стойка есть в списке украшений',
+ 'woodcock162': 'В начале лета, когда стемнеет, над деревьями медленно летит вальдшнеп и хоркает: «хорр-хорр, цвиссь»',
  # step U673: the waters of this island (IslandWaters), not the page's lakes
  'bto406': 'В заливе Дальней земли живут розовые речные дельфины: мама с детёнышем плавают рядом и то и дело выныривают подышать, выпуская облачко брызг',
  'jcn451': 'На мелководье северной бухты Тёплой земли среди листьев кувшинок живёт семья якан. На длинных-предлинных пальцах они ходят прямо по листьям, будто по воде. О птенцах заботится отец: стоит появиться опасности, птенцы бегут к нему, он опускает крылья шатром, и из-под них торчат только их тонкие ножки',

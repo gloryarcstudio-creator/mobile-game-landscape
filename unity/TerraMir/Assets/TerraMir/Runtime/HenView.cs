@@ -1600,7 +1600,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
-            if (View.Land.ArtRevision >= 455) foreach (string made in Reaping.MADE) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // step U900: not among the page's models
+            if (View.Land.ArtRevision >= 455) foreach (var own in new[] { Reaping.MADE, Larder.MADE }) foreach (string made in own) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // steps U900 and U910: not among the page's models
             BuildingView.Living = false;
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };

@@ -50,7 +50,7 @@ namespace TerraMir.Core
             if (f.Rest)
             {
                 bool craft = f.Acc || f.Chk || f.Tea || f.Potter || f.Spin || f.Grind || f.Loom || f.Bask || f.Bal || f.Story;
-                if (f.App || f.Fishing || f.Gh || f.Chop || f.Smith || f.Rack || f.Wb || f.Shd || f.Arch || f.Paint || f.Water || f.Gor || f.Pup == 1 || f.Oven || f.Jam || f.Icv > 0) h = Hands.Hold;
+                if (f.App || f.Fishing || f.Gh || f.Chop || f.Smith || f.Rack || f.Wb || f.Shd || f.Arch || f.Paint || f.Water || f.Gor || f.Pup == 1 || f.Oven || f.Jam || f.Cab || f.Ski != null || f.Icv > 0) h = Hands.Hold;
                 else if (craft || f.SitY > .08 && f.SitY < .24 && !f.Ban && !f.Swim) { s = Stance.Sit; h = craft ? Hands.Hold : Hands.Knees; }
                 return;
             }

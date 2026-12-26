@@ -6,13 +6,14 @@ namespace TerraMir.Core
 {
     public static class Updates
     {
-        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters }
+        public enum Go { None, Menu, Photo, Chart, How, Build, Journal, Finds, Book, Stroll, Beast, Letters, Decor }
         public struct Row { public int Since; public string Pic, Name, Words, Act; public Go To; public bool Phone; }      // Since: the version that brought it; Phone: only where the phone can do it
         public const int MOST = 6;                              // so many at once after an update
 
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(910, "skirack", "Лыжи, капуста, тыквы", "Поставьте стойку с лыжами на снегу Горного острова. Капусту рубят в кадку, на грядке зреют тыквы.", Go.Decor, "Украсить"),
             New(909, "@path", "Прогулка без преград", "Камера обходит крыши и палатки, а ветки перед жителем расступаются: спутника видно и в лесу.", Go.Stroll, "Гулять"),
             New(908, "@sun", "Облака и час дня", "Облака над островами розовеют на закате, синеют ночью и сереют под дождём."),
             New(907, "@horizon", "Наклон карты", "Ведите двумя пальцами вверх, и карта ляжет: холмы встанут над морем. Или нажмите кнопку под стрелками."),

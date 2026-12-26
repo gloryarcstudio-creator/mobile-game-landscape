@@ -131,6 +131,8 @@ namespace TerraMir.Core
             public bool WwW;             // f.wwW: watching the water wheel (step U68)
             public bool Fishing;         // f.fishing: fishing from the jetty (step U70)
             public bool Jam, JarDone;    // f.jam: stirring the jam (step U623); f.jarDone: this visit's jar is on the shelf
+            public bool Cab, CabDone; public double CabA;   // f.cab: chopping cabbage (step U910, Core/CabbageTub); f.cabDone: it is in the tub; f.cabA: where the chopper is in its stroke, 0..1
+            public SkiRack.Run Ski;      // f.ski: on skis from the rack (step U910, Core/SkiRack)
             public bool App, AppDone;    // f.app: on the ladder at an apple tree (step U654); f.appDone: this basket is counted
             public double Pk;            // f.pk: how full the basket is
             public bool Swim; public int SwP; public double SwT, SwR, SwA, SwD;   // f.swim, swP, swT, swR, swA: swimming from the jetty, how far it is (step U619); where the jetty points
@@ -229,10 +231,17 @@ namespace TerraMir.Core
         public Action<Person, double, double> SwimFolk;  // swimFolk(f, dt, t)
         public Func<bool> JamFine;                       // the weather for cooking jam outside (step U623, Core/JamPot; null: nobody does)
         public Action<Person, double, double> JamFolk;   // jamFolk(f, dt, t)
+        public Func<bool> CabFine;                       // the weather for chopping cabbage outside (step U910, Core/CabbageTub; null: nobody does)
+        public Action<Person, double, double> CabFolk;   // cabFolk(f, dt, t)
+        public Func<int, bool> SkiFine;                  // from the rack on cell c one can ski now (step U910, Core/SkiRack; null: nobody does)
+        public Func<int, int> SkiRoom;                   // how many can ski from there at once
+        public Func<int, SkiRack.Run> SkiRun;            // the line to ski on from there; null: none
+        public Func<bool> SkiWish;                       // now and then somebody free walks to the snow to ski, however far (null: never)
+        public Action<Person, double, double> SkiFolk;   // skiFolk(f, dt, t)
         public Func<int, bool> AppleRipe;                // the apple tree on cell c has ripe apples to pick (step U654, Core/AppleTrees; null: none)
         public Action<Person, double, double> AppleFolk; // appFolk(f, dt, t)
         public readonly Dictionary<int, double> RockA = new Dictionary<int, double>();   // rockA: each rocking chair's tilt
-        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART, RopeSwings.T_SWING, Postman.T_BOX, JamPot.T_JAM, AppleTrees.T_APPLE, T_FOUNTAIN, WindDecor.T_VANE, WindDecor.T_SUNFLOWERS, WindDecor.T_PINWHEEL, WindDecor.T_BELL };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
+        static readonly int[] CELL_KINDS = { T_ROCKER, T_FIREPIT, T_CHOP, T_TELESCOPE, T_CHECKERS, T_SAMOVAR, T_CHIMES, T_RACK, T_POTTER, T_SPIN, T_ANVIL, T_GRIND, T_BENCHWORK, T_LOOM, T_BASKET, T_SWEEP, T_ARCHERY, T_EASEL, T_GREENHOUSE, T_GAZEBO, T_STAGE, T_GORODKI, T_PUPPETS, T_OVEN, T_BANYA, T_STORY, T_WATERWHEEL, T_JETTY, T_BARREL, Kids.T_CAROUSEL, Kids.T_SEESAW, Pens.T_HUTCH, Pens.T_GOAT, Rides.T_HORSE, Rides.T_SWINGBOAT, Strides.T_GIANT, RingToss.T_RINGTOSS, T_ICECART, RopeSwings.T_SWING, Postman.T_BOX, JamPot.T_JAM, AppleTrees.T_APPLE, CabbageTub.T_CABBAGE, SkiRack.T_SKIS, PumpkinPatch.T_PUMPKINS, T_FOUNTAIN, WindDecor.T_VANE, WindDecor.T_SUNFLOWERS, WindDecor.T_PINWHEEL, WindDecor.T_BELL };   // rockCells, fpCells, chopCells, telCells, chkCells, samCells, chmCells, rackCells, potCells, spinCells, anvCells, grCells, wbCells, loomCells, bskCells, shCells, arcCells, easCells, ghCells
         readonly Dictionary<int, List<int>> cells = new Dictionary<int, List<int>>();
         int restV = -1, restN;
         public readonly List<Dying> DyingList = new List<Dying>();
@@ -1078,6 +1087,7 @@ namespace TerraMir.Core
             if (FestT > 3 && f.Role == null && f.CarryR == null && SeekFest(f)) return;   // the festival first
             if (f.Role == null && f.CarryR == null && SeekGaz(f)) return;                  // in the rain, to the gazebo (step U80)
             if (f.Role == null && f.CarryR == null && SceneWander != null && SceneWander(f)) return;   // to a scene that takes those who have nothing to do (step U605)
+            if (SkiWish != null && f.Role == null && f.CarryR == null && SkiWish() && SeekSki(f)) return;   // to the snow (step U910)
             if ((RestN() > 0 || MusB() != null) && f.Role == null && f.CarryR == null && R() < .3 && SeekRest(f)) return;   // now and then a rest (step U48), or the museum (U88)
             if (f.Role == null && f.CarryR == null && Strolls != null && Strolls(f)) return;   // home, to the neighbours (step U677)
             int c = CellOf(f), i = c % land.W, j = c / land.W;
@@ -1108,7 +1118,7 @@ namespace TerraMir.Core
                                              || k == T_PICNIC || k == T_CHOP || k == T_TELESCOPE || k == T_CHECKERS || k == T_SAMOVAR || k == T_RACK
                                              || k == T_POTTER || k == T_SPIN || k == T_ANVIL || k == T_GRIND || k == T_BENCHWORK
                                              || k == T_LOOM || k == T_BASKET || k == T_SWEEP || k == T_ARCHERY
-                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA || k == T_STORY || k == T_WATERWHEEL || k == T_JETTY || k == T_BARREL || k == T_ICECART || k == JamPot.T_JAM || k == AppleTrees.T_APPLE;
+                                             || k == T_EASEL || k == T_GREENHOUSE || k == T_GAZEBO || k == T_STAGE || k == T_GORODKI || k == T_PUPPETS || k == T_OVEN || k == T_BANYA || k == T_STORY || k == T_WATERWHEEL || k == T_JETTY || k == T_BARREL || k == T_ICECART || k == JamPot.T_JAM || k == AppleTrees.T_APPLE || k == CabbageTub.T_CABBAGE || k == SkiRack.T_SKIS;
 
         // refreshObjects' restN and its lists of cells: the decorations residents rest at; the rocking chairs, fire pits,
         // chopping blocks and telescopes (the one being moved is left out)
@@ -1190,6 +1200,14 @@ namespace TerraMir.Core
             return true;
         }
 
+        // The snow lies on one island, farther away than anybody looks for a rest: to a ski rack there, however long the way (step U910)
+        public bool SeekSki(Person f)
+        {
+            int c0 = CellOf(f); if (SkiFine == null) return false; bool Goal(int x) => land.Obj[x] == SkiRack.T_SKIS && !lands.Hidden(x) && SkiFine(x) && (Resting.TryGetValue(x, out int n) ? n : 0) < SkiRoom(x);
+            if (!CellsOf(SkiRack.T_SKIS).Exists(x => Reaches(c0, x) && Goal(x))) return false; var p = Search(c0, Goal, -1, 0, Steps(SkiRack.FAR)); if (p == null || p.Count == 0 || p.Count > SkiRack.FAR) return false;
+            int g = p[p.Count - 1]; Resting.TryGetValue(g, out int m); Resting[g] = m + 1; f.RestC = g; Go(f, p, "rest"); return true;
+        }
+
         // seekRest(f): by the cheapest route to the nearest one within 10 cells each way that has room (one on a bench
         // or a swing, two at a well or a fountain); it is held for the resident at once
         public bool SeekRest(Person f)
@@ -1230,6 +1248,8 @@ namespace TerraMir.Core
                 if (k == T_ICECART) return CreamOk() && n < 3;
                 if (k == T_OVEN) return n == 0 && !Wet(.5);
                 if (k == JamPot.T_JAM) return n == 0 && JamFine != null && JamFine();
+                if (k == CabbageTub.T_CABBAGE) return n == 0 && CabFine != null && CabFine();
+                if (k == SkiRack.T_SKIS) return SkiFine != null && SkiFine(x) && n < SkiRoom(x);
                 if (k == AppleTrees.T_APPLE) return n == 0 && AppleRipe != null && AppleRipe(x);
                 if (k == T_BARREL) return n == 0 && BarrelLv != null && BarrelLv(x) > .35 && EveNow() < .8 && !Wet(.2);   // and not in winter (the seasons)
                 if (k == T_BANYA) return n < 2;
@@ -1408,6 +1428,18 @@ namespace TerraMir.Core
                 BanLocal(c, 0, -.36, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Jam = true; f.JarDone = false; f.Wait = 16 + R() * 8; f.Rest = true;
                 return;
             }
+            if (k == CabbageTub.T_CABBAGE)   // one at a time, before the trough (14..19 s)
+            {
+                if (CabFine == null || !CabFine() || People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
+                BanLocal(c, -.1, -.12, out f.X, out f.Z); f.Rot = a; f.SitY = 0; f.Cab = true; f.CabDone = false; f.CabA = 0; f.Wait = 14 + R() * 5; f.Rest = true;
+                return;
+            }
+            if (k == SkiRack.T_SKIS)   // two at most, each on a line of its own (20..28 s)
+            {
+                var run = SkiRun == null || SkiFine == null || !SkiFine(c) || People.FindAll(o => o != f && o.Rest && o.RestC == c).Count > 1 ? null : SkiRun(c); if (run == null) { EndRest(f); f.Wait = .3; return; }
+                f.Ski = run; f.X = run.Ax; f.Z = run.Az; f.Rot = run.A; f.SitY = 0; f.Wait = 20 + R() * 8; f.Rest = true;
+                return;
+            }
             if (k == AppleTrees.T_APPLE)   // one at a time, up a ladder facing the tree (12..18 s)
             {
                 if (AppleRipe == null || !AppleRipe(c) || People.Exists(o => o != f && o.Rest && o.RestC == c)) { EndRest(f); f.Wait = .3; return; }
@@ -1548,7 +1580,7 @@ namespace TerraMir.Core
         public void EndRest(Person f)
         {
             if (f.Swim && f.RestC >= 0) { f.X = f.RestC % land.W + .5; f.Z = f.RestC / land.W + .5; }   // f.wet: back on the jetty
-            f.Swim = false; f.SwP = 0; f.Jam = false; f.App = false;
+            f.Swim = false; f.SwP = 0; f.Jam = false; f.App = false; f.Cab = false; f.Ski = null;
             if (f.RestC >= 0)
             {
                 int n = (Resting.TryGetValue(f.RestC, out int m) ? m : 1) - 1;
@@ -1660,6 +1692,8 @@ namespace TerraMir.Core
                 else if (f.Rest && f.Story) StoryFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.Jam) JamFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.App) AppleFolk?.Invoke(f, dt, t);
+                else if (f.Rest && f.Cab) CabFolk?.Invoke(f, dt, t);
+                else if (f.Rest && f.Ski != null) SkiFolk?.Invoke(f, dt, t);
                 else if (f.Rest && f.WwW) f.RotZ = Math.Sin(t * .8 + f.Ph) * .03;
                 if (f.Rest && f.Fishing) FishFolk?.Invoke(f, dt, t); else if (f.Rest && f.Swim) SwimFolk?.Invoke(f, dt, t);   // the prototype's second chain (skating comes with the seasons)
                 double hop = f.State == "walk" ? Math.Abs(Math.Sin(t * 11 + f.Ph)) * .035 : f.State == "work" ? Math.Abs(Math.Sin(t * 9 + f.Ph)) * .06

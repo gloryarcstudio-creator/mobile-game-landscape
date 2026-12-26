@@ -45,7 +45,7 @@ namespace TerraMir.Core
         {
             Set = set; this.land = land; this.lands = lands; this.sites = sites;
             foreach (var d in set.kinds) { Kinds[d.k] = d; ByT[d.t] = d; }
-            if (land.ArtRevision >= 455) { Statues.Join(this); Souvenirs.Join(this); }   // steps U865, U896
+            if (land.ArtRevision >= 455) { Statues.Join(this); Souvenirs.Join(this); SummerWords.Join(this); }   // steps U865, U896, U910
         }
 
         // the four that stand on the low shore and face the water: jetty, boat, water wheel, rope swing
@@ -114,6 +114,7 @@ namespace TerraMir.Core
             string gw = sites.GateLast(new List<int> { c });   // step U92: the inn's last gate stays free
             if (gw.Length > 0) return gw;
             if (Shore(t) && !LowShore(c)) return SHORE_WHY;
+            if (t == SkiRack.T_SKIS && land.ArtRevision >= 455 && !SkiRack.Snowy(land, c)) return SkiRack.WHY;   // step U910
             return "";
         }
 

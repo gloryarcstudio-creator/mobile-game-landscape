@@ -621,12 +621,14 @@ namespace TerraMir
             Crafts = new Crafts(Folk, Lands) { NearCam = Tables.NearCam };                                   // step U54
             Smithy = new Smithy(Folk, Lands, Decor) { NearCam = Tables.NearCam };                            // step U55
             Workbench = new Workbench(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam };                // step U56
-            Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam };                                 // step U57
+            Weaving = new Weaving(Folk, Lands) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Weaving.Season = () => UnityEngine.Random.Range(0, 3);   // step U910: flowers, berries, apples
+                                                                                                                                   // step U57
             Drops = new Drops();                                                                             // step U58
             Sweep = new Sweep(Folk, Land, Lands, Decor) { NearCam = Tables.NearCam, Drops = Drops };         // step U58
             RainBarrel = new RainBarrel(Folk, Land, Lands, Decor) { RainK = () => Weather.IsRain ? Weather.K : 0, NearBy = Tables.NearBy, NearCam = Tables.NearCam, Drops = Drops };   // step U81
             Archery = new Archery(Folk, Land, Lands) { NearCam = Tables.NearCam };                           // step U59
-            Easel = new Easel(Folk) { NearCam = Tables.NearCam };                                            // step U61
+            Easel = new Easel(Folk) { NearCam = Tables.NearCam }; if (Land.ArtRevision >= 455) Easel.Season = () => UnityEngine.Random.Range(0, 4);   // step U910: each picture of another season
+                                                                                                             // step U61
             Greenhouse = new Greenhouse(Folk);                                                               // step U61
             Gazebo = new Gazebo(Folk);                                                                       // step U62
             Stage = new Stage(Folk, Lands) { NearCam = Tables.NearCam };                                     // step U62
@@ -1093,6 +1095,7 @@ namespace TerraMir
             Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             Scenes.Add(new AppleTrees(Land, Lands, Sites, Folk));   // step U654
+            if (Land.ArtRevision >= 455) { Scenes.Add(new CabbageTub(Land, Lands, Sites, Folk)); Scenes.Add(new SkiRack(Land, Lands, Sites, Folk)); Scenes.Add(new PumpkinPatch(Land, Lands, Sites, Folk)); }   // step U910: the page keeps them for the other seasons
             Scenes.Add(new SheepShearing(Land, Lands, Sites, Folk, Flock));   // step U655
             Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk));   // step U656
             Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk));   // step U658

@@ -46,7 +46,7 @@ namespace TerraMir.Tests
         {
             var set = List(); var keys = new HashSet<string>(); var names = new HashSet<string>(OWN);
             foreach (var f in FILES) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + f).bytes)) names.Add(b.Type);
-            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(513, set.list.Length);   // the page's 512 and the reaping of step U900
+            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(515, set.list.Length);   // the page's 514 (the cabbage and the skiers since step U910) and the reaping of step U900
             var man = new Folk.Person { Rest = true }; var sizes = new int[8];
             foreach (var s in set.list)
             {

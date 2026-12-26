@@ -31,6 +31,7 @@ namespace TerraMir
                 case Updates.Go.Chart: OpenCampaign(2); break;
                 case Updates.Go.How: howOpen = true; howNew = false; jScroll = Vector2.zero; break;
                 case Updates.Go.Build: SetBuild(true); break;
+                case Updates.Go.Decor: SetBuild(true); buildTab = BuildTab.Paths; dScroll = Vector2.zero; decorOpen = true; break;   // step U910
                 case Updates.Go.Journal: OpenJournal(); break;
                 case Updates.Go.Book: OpenBook(); break;
                 case Updates.Go.Letters: if (Post) OpenLetters(); else OpenJournal(); break;      // step U896
