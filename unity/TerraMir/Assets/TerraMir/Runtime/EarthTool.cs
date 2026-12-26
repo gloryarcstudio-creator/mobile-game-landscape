@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U922";
+        public const string Cycle = "U923";
 
         public LandView View;
         public CameraRig Rig;
@@ -1771,7 +1771,7 @@ namespace TerraMir
             if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
             bool eye = sheet == Sheet.None && Shows(); var st = toastBad ? toastBadStyle : eye ? toastWithEye : toastStyle; var text = new GUIContent(toastMsg);
             float from = left, to = right, y = top + 50 * u, most = 560 * u;
-            if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; }
+            if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; if (Rig.Walk != null) { from += 136 * u; to -= 136 * u; } }      // on a walk beside «Закончить» (step U923)
             else if (sheet == Sheet.Left) from += sheetWide + 8 * u;
             else if (sheet == Sheet.Right) to -= sheetWide + 8 * u;
             else if (sheet == Sheet.Beside) { to = left + sheetWide; y = top + 46 * u; }

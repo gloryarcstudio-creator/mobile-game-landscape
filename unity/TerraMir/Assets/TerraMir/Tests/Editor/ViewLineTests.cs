@@ -35,6 +35,15 @@ namespace TerraMir.Tests
             v.Clear(); Assert.IsFalse(South(v, 17.5, 14.5), "a wall of three metres south of it"); Assert.IsTrue(South(v, 17.5, 8.5), "far enough from it");
         }
 
+        // step U923: a sheep that leans on a wall has its feet on the house's cells, and the camera went into the house
+        [TestCase(17.08, true, false)] [TestCase(17.08, false, true)] [TestCase(17.6, true, true)]
+        public void ACameraStaysOutOfTheHouseBesideIt(double x, bool walls, bool goesIn)
+        {
+            var land = new SceneRig().land; var v = new ViewLine(land); v.Clear(); foreach (int c in new[] { land.Idx(17, 14), land.Idx(18, 14), land.Idx(17, 15), land.Idx(18, 15) }) land.Bld[c] = 1; double z = 15.02, y = land.StandY(x, z) + .3;
+            double Open(double ux) => v.Open(Wx(x, z), y, Wz(x, z), ux, 0, 0, 1.6, .2, c => land.Bld[c] > 0 ? 1.4 : 0, c => walls && land.Bld[c] > 0);
+            if (goesIn) Assert.Greater(Open(1), 1.2); else Assert.Less(Open(1), .3); if (x < 17.2) Assert.Greater(Open(-1), 1.2, "away from the wall");
+        }
+
         [Test]
         public void ThePlantsOfTheGarden()
         {

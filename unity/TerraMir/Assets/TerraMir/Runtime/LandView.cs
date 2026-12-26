@@ -546,10 +546,10 @@ namespace TerraMir
         // step U683: what hides a place from the camera, put together again when something was asked after the land's things had changed
         ViewLine sight; int sightAs = -1; FloraView floraView; HeadlandGarden garden;
         // step U875: how far a camera can go from a point as drawn in a direction before it meets something
-        SiteView siteView; DecorView decorView; double[] tallOf = new double[0]; float tallNext; System.Func<int, double> tall;
+        SiteView siteView; DecorView decorView; double[] tallOf = new double[0]; float tallNext; System.Func<int, double> tall; System.Func<int, bool> walled;
         public double Open(double x, double y, double z, double ux, double uy, double uz, double far)
         {
-            var s = SightNow(); return s == null ? far : s.Open(x, y, z, ux, uy, uz, far, .2, Tallness());
+            var s = SightNow(); return s == null ? far : s.Open(x, y, z, ux, uy, uz, far, .2, Tallness(), walled ??= c => Land.Bld[c] > 0 && Land.Bld[c] <= Sites.List.Count && System.Array.IndexOf(ViewLine.AIRY, Sites.List[Land.Bld[c] - 1].T) < 0);
         }
         public double Over(double x, double z, double r) { var s = SightNow(); return s == null ? LandShape.WATER : s.Over(x, z, r, Tallness()); }      // step U907
         System.Func<int, double> Tallness()
@@ -677,7 +677,7 @@ namespace TerraMir
             Ducks = new Ducks(Land, Lands, hallI, hallJ) { Busy = c => Works.Op != null && Works.Op.Cells.ContainsKey(c) };   // step U148
             Pigeons = new Pigeons(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, Rot = Decor.Rot, ChronOnce = Folk.ChronOnce };   // step U149
             Squirrels = new Squirrels(Land, Lands, Folk) { Eve = () => EveningView.Eve, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, ChronOnce = Folk.ChronOnce };   // step U150
-            Swallows = new Swallows(Land) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Ok = Hares.Ok, ChronOnce = Folk.ChronOnce };   // step U151
+            Swallows = new Swallows(Land) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Ok = Hares.Ok, ChronOnce = Folk.ChronOnce }; if (Land.ArtRevision >= 455) Swallows.Over = Over;   // steps U151, U923
             Heron = new Heron(Land, Lands, Folk) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, LowShore = Decor.LowShore, WaterRot = Decor.WaterRot, ChronOnce = Folk.ChronOnce };   // step U152
             Dragonflies = new Dragonflies(Land, Lands) { Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, Water = Sites.WaterAt, ChronOnce = Folk.ChronOnce };   // step U153
             Woodpecker = new Woodpecker(Land, Lands, Folk, Squirrels) { CamDist = () => Tables.CamDist, Eve = () => EveningView.Eve, RainK = () => Weather.IsRain ? Weather.K : 0, CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamYaw = () => Tables.CamYaw, ChronOnce = Folk.ChronOnce };   // step U154

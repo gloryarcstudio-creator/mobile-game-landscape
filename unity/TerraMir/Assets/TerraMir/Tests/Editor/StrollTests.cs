@@ -116,6 +116,14 @@ namespace TerraMir.Tests
             s = new Stroll(); s.Fit(0, 2, .2); s.Begin(0, 1, 0, 0, .75); Assert.AreEqual(.75, s.Yaw, 1e-9);
         }
 
+        // step U923: one that flies stays in the middle of the picture; when it has sat down the ground ahead is seen again, softly
+        [Test]
+        public void TheEyeLooksAtTheBirdItself()
+        {
+            x = z = rot = 0; s = new Stroll { Ahead = 0 }; s.Fit(0, 1.6, .12, -.5, 12); s.Begin(0, 1, 0, 0); s.Pose(eye, at); Assert.AreEqual(s.Y, at[1], 1e-9); Go(3, 3); s.Pose(eye, at); Assert.AreEqual(s.Y, at[1], 1e-9);
+            s.Ahead = 1; double was = 0; for (int k = 0; k < 40; k++) { Go(.1, 0); s.Pose(eye, at); double up = at[1] - s.Y; Assert.That(up - was, Is.InRange(-.01, .04), "softly"); was = up; } Assert.Greater(was, .12);
+        }
+
         [Test]
         public void TheEyeGoesRoundTheStoneAnAnimalLiesAt()
         {

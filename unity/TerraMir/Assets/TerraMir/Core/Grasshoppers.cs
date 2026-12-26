@@ -73,7 +73,8 @@ namespace TerraMir.Core
             foreach (var g in List)
             {
                 double ox = g.X - cx, oz = g.Z - cz;
-                if (!g.Ok || Math.Sqrt(ox * ox + oz * oz) > 8.5) { g.Ok = Spot(g, cx, cz); if (!g.Ok) continue; }
+                if (!g.Ok || Math.Sqrt(ox * ox + oz * oz) > 8.5 || land.ArtRevision >= 455 && !Free(Guide.CellAt(land, g.X, g.Z))) {      // step U923: nor inside a house that was built where it sat
+                    g.Ok = Spot(g, cx, cz); if (!g.Ok) continue; }
                 if (g.St == 0)
                 {
                     if ((g.T -= dt) <= 0)

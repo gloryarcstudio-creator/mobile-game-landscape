@@ -11,6 +11,7 @@ namespace TerraMir.Core
         static readonly double[] SIDE = { 0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8, 2.4, -2.4 }, UP = { 0, -.13, .12, .26, .45, .7, 1.05 };
         public double X, Y, Z, Yaw, Pitch, Dist;                     // where the head is taken to be, how the camera stands now
         double wantPitch = PITCH, wantDist = DIST, hand, px, pz, stood, next, goalYaw, goalPitch, aim, turns, lifts, head = HEAD, waist = WAIST, leash = LEASH, nearest = NEAREST, farthest = FARTHEST, quick = 7, low = .7; bool begun;
+        public double Ahead = 1; double ahead = 1;                    // step U923: how much more than the companion is to be seen before them, 0 to 1: one that flies is looked at itself, or it is low in the picture under a great sky
         public double Lowest = LOWEST;                               // the lowest the camera may go; below 0 it looks up at a bird (Core/Company)
         // how far the camera may go from a point in a direction (a unit vector), at most so far
         public Func<double, double, double, double, double, double, double, double> Open = (x, y, z, ux, uy, uz, far) => far;
@@ -27,7 +28,7 @@ namespace TerraMir.Core
         // feet at x, y, z; rot: which way they face; from: on which side the camera begins, where it is not behind them
         public void Begin(double x, double y, double z, double rot, double from = double.NaN)
         {
-            X = x; Y = y + head; Z = z; Leash(x, z, rot); hand = stood = turns = lifts = 0; begun = true; Yaw = aim = goalYaw = Wrap(double.IsNaN(from) ? rot + Math.PI : from); goalPitch = Pitch = wantPitch; Look(Yaw, true); Yaw = goalYaw; Pitch = goalPitch; Dist = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch)));
+            X = x; Y = y + head; Z = z; Leash(x, z, rot); hand = stood = turns = lifts = 0; begun = true; ahead = Ahead; Yaw = aim = goalYaw = Wrap(double.IsNaN(from) ? rot + Math.PI : from); goalPitch = Pitch = wantPitch; Look(Yaw, true); Yaw = goalYaw; Pitch = goalPitch; Dist = Math.Max(low, Math.Min(wantDist, Way(Yaw, Pitch)));
         }
         // someone else: the camera goes over to them
         public void Over(double x, double z, double rot, double from = double.NaN) { Leash(x, z, rot); aim = Wrap(double.IsNaN(from) ? rot + Math.PI : from); hand = stood = next = 0; }
@@ -38,7 +39,7 @@ namespace TerraMir.Core
 
         public void Update(double dt, double x, double y, double z, double rot)
         {
-            if (!begun || dt <= 0) return; double k = 1 - Math.Exp(-quick * dt); if (wantPitch < Lowest) wantPitch = Lowest; X += (x - X) * k; Y += (y + head - Y) * k * .7; Z += (z - Z) * k;
+            if (!begun || dt <= 0) return; double k = 1 - Math.Exp(-quick * dt); if (wantPitch < Lowest) wantPitch = Lowest; ahead += (Ahead - ahead) * (1 - Math.Exp(-1.6 * dt)); X += (x - X) * k; Y += (y + head - Y) * k * .7; Z += (z - Z) * k;
             double lx = px - x, lz = pz - z, l = Math.Sqrt(lx * lx + lz * lz); bool goes = l > leash + 1e-6, stops = stood <= STANDS; if (goes) { px = x + lx / l * leash; pz = z + lz / l * leash; }      // as on a leash: steps to and fro at one place turn nothing
             stood = goes ? 0 : stood + dt; if (hand > 0) hand -= dt;
             if (hand <= 0) { if (goes) aim = Math.Atan2(lx, lz); else if (stops && stood > STANDS) { double face = Wrap(rot + ASIDE), other = Wrap(rot - ASIDE); if (Math.Abs(Wrap(other - Yaw)) < Math.Abs(Wrap(face - Yaw))) face = other; aim = Round(face) ? face : Yaw; } }
@@ -67,15 +68,16 @@ namespace TerraMir.Core
             double c = Math.Cos(pitch), d = Math.Max(low, Math.Min(wantDist, Way(yaw, pitch))), ex = d * c * Math.Sin(yaw), ey = d * Math.Sin(pitch), ez = d * c * Math.Cos(yaw), up = ey + waist, l = Math.Sqrt(ex * ex + up * up + ez * ez), far = Math.Max(.1, l - ROOM);
             // an animal may lie close behind a stone, or inside what is taken for its bounds: the eye should have as little of that before it as can be
             double hid = 0; if (head <= 0) { double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez); hid = Math.Max(0, Math.Min(1.2, dist - Open(X + ex, Y + ey, Z + ez, -ex / dist, -ey / dist, -ez / dist, dist) - .15)); }
-            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .8 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z) + (head > 0 ? Shut(X + ex, Y + ey, Z + ez, -ex, -ez) : 0);
+            return 1.6 * hid + (Open(X, Y - waist, Z, ex / l, up / l, ez / l, far) < far - .15 ? .8 : 0) + (Open(X + ex, Y + ey, Z + ez, 0, -1, 0, GRASS) < GRASS ? .25 : 0) + .6 * Hidden(X + ex, Y + ey, Z + ez, X, Y - waist, Z) + Shut(X + ex, Y + ey, Z + ez, -ex, -ez, head > 0 ? BESIDE : Math.Min(BESIDE, d * .6));
         }
 
         // step U909: what stands close before the lens at one side of the picture, a roof, a tent or a crown, is as much in the way as what stands behind the camera: four looks from the eye to the left and the right
+        // step U923: beside an animal too, as far as the way to it is long: a wall or the blade of the sawmill filled half the picture of a grasshopper
         const double SHUT = 1.4, BESIDE = 1.3; static readonly double[] LOOKS = { .34, -.34, .66, -.66 };
-        double Shut(double x, double y, double z, double fx, double fz)
+        double Shut(double x, double y, double z, double fx, double fz, double beside)
         {
             double l = Math.Sqrt(fx * fx + fz * fz), sum = 0; if (l < 1e-6) return 0; fx /= l; fz /= l;
-            foreach (double a in LOOKS) { double s = Math.Sin(a), c = Math.Cos(a); sum += 1 - Open(x, y, z, fx * c + fz * s, 0, fz * c - fx * s, BESIDE) / BESIDE; }
+            foreach (double a in LOOKS) { double s = Math.Sin(a), c = Math.Cos(a); sum += 1 - Open(x, y, z, fx * c + fz * s, 0, fz * c - fx * s, beside) / beside; }
             return SHUT * sum / LOOKS.Length;
         }
 
@@ -95,7 +97,7 @@ namespace TerraMir.Core
         public void Pose(double[] eye, double[] at)
         {
             double c = Math.Cos(Pitch); eye[0] = X + Dist * c * Math.Sin(Yaw); eye[1] = Y + Dist * Math.Sin(Pitch); eye[2] = Z + Dist * c * Math.Cos(Yaw);
-            at[0] = X; at[1] = Y + OVER * Math.Max(0, 1 - Pitch / .9) * Math.Min(1, Dist / DIST); at[2] = Z;
+            at[0] = X; at[1] = Y + ahead * OVER * Math.Max(0, 1 - Pitch / .9) * Math.Min(1, Dist / DIST); at[2] = Z;
         }
         public static double Wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
     }

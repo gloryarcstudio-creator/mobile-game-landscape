@@ -45,6 +45,23 @@ namespace TerraMir.Tests
             }
         }
 
+        // step U923: with houses all about them they are over every roof they come to, they rise and sink softly, and between the houses they are low over the grass again
+        [Test]
+        public void TheyFlyOverTheRoofs()
+        {
+            double Roof(double x, double z, double r) { double low = System.Math.Max(LandShape.WATER, land.StandY(TerraMath.Clamp(x, 0, 60), TerraMath.Clamp(z, 0, 60))); return System.Math.Abs(x - 11) < 1 + r && System.Math.Abs(z - 18) < 1 + r ? 4.4 : low; }
+            sws.Over = Roof; int over = 0, grass = 0, hit = 0; var was = new double[Swallows.N]; double most = 0;
+            for (int q = 0; q < 1600; q++)
+            {
+                sws.Update(.05, 40 + q * .05); if (sws.Shown == 0) continue; for (int k = 0; k < Swallows.N; k++)
+                {
+                    var A = sws.At[k]; if (Roof(A[0], A[2], 0) > 4) { over++; if (A[1] < 4.4) hit++; } else if (A[1] < 3.6) grass++;
+                    if (q > 5) most = System.Math.Max(most, System.Math.Abs(A[1] - was[k]) / .05); was[k] = A[1]; Assert.LessOrEqual(System.Math.Abs(sws.Climb[k]), .8);
+                }
+            }
+            Assert.Greater(over, 1000); Assert.LessOrEqual(hit, over / 100, "through the house"); Assert.Greater(grass, 500); Assert.Less(most, 3.3);
+        }
+
         // the prototype, the first frame and every tenth: the frame, t, the generator's state, swK, swT, the centre and where
         // it drifts, swallows drawn; their matrices' elements 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14 summed (the i-th times
         // i + 1); the chronicle

@@ -9924,7 +9924,7 @@ namespace TerraMir
             for (int i = 0; i < sws.Shown; i++)
             {
                 var A = sws.At[i];
-                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
+                var q = Quaternion.AngleAxis(-(float)A[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)sws.Climb[i] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)A[4] * Mathf.Rad2Deg, Vector3.forward);
                 swM[i] = Matrix4x4.TRS(LandView.ToWorld(A[0], A[1], A[2]), q, new Vector3(s * (float)A[5], s, s));
             }
             if (sws.Shown > 0) Draws.Instanced(swMesh, 0, mat, swM, sws.Shown, null, ShadowCastingMode.Off, true);

@@ -59,16 +59,19 @@ namespace TerraMir.Core
         }
 
         // step U875: how far a camera can go from a point as drawn in a direction (a unit vector) before the ground, the water, a building, a plant or what stands on the land is nearer to it than side;
-        // high: how high over the ground a cell is taken up, 0 where it is free. The building or the decoration the way begins in does not count
-        public double Open(double x, double y, double z, double ux, double uy, double uz, double far, double side, Func<int, double> high)
+        // high: how high over the ground a cell is taken up, 0 where it is free. The decoration the way begins in does not count, nor does the building, unless
+        // it has walls and the beginning is only a little over its edge (step U923): a sheep at a wall has its feet on the house's cells, and the camera went through the wall and looked out of the house
+        public double Open(double x, double y, double z, double ux, double uy, double uz, double far, double side, Func<int, double> high, Func<int, bool> walls = null)
         {
             int first = Cell(x, z, out double fx, out double fz), own = first >= 0 ? land.Bld[first] : 0; const double step = .12;
+            int i0 = 0, i1 = 0, j0 = 0, j1 = 0; if (own > 0) { i0 = i1 = (int)Math.Floor(fx); j0 = j1 = (int)Math.Floor(fz); while (Of(i0 - 1, j0) == own) i0--; while (Of(i1 + 1, j0) == own) i1++; while (Of(i1, j0 - 1) == own) j0--; while (Of(i1, j1 + 1) == own) j1++; }
+            double Deep(double gx, double gz) => Math.Min(Math.Min(gx - i0, i1 + 1 - gx), Math.Min(gz - j0, j1 + 1 - gz)); double deep = own > 0 ? Deep(fx, fz) : 0; deep = own > 0 && deep < EDGE && walls != null && walls(first) ? deep + INSIDE : 99;
             double low = Math.Max(.02, (y - Math.Max(LandShape.WATER, first >= 0 ? land.SampleY(fx, fz) : LandShape.WATER)) * .9);      // step U877: from a hen or a duck the way begins lower than side over the ground, and rises to it
             for (double s = step; s <= far; s += step)
             {
                 double px = x + ux * s, py = y + uy * s, pz = z + uz * s; int c = Cell(px, pz, out double gx, out double gz); double floor = LandShape.WATER; if (c >= 0) floor = Math.Max(floor, land.SampleY(gx, gz));
                 if (py < floor + Math.Min(side, low + .12 * s)) return s - step; if (py > top + 3) return far; if (c < 0) continue;
-                if (c != first && (land.Bld[c] == 0 || land.Bld[c] != own)) { double h = high(c); if (h > 0 && py < land.CurY[c] + h + side * .5) return s - step; }
+                if (own > 0 && land.Bld[c] == own ? Deep(gx, gz) > deep : c != first) { double h = high(c); if (h > 0 && py < land.CurY[c] + h + side * .5) return s - step; }
                 for (int j = (int)Math.Floor(pz - side); j <= (int)Math.Floor(pz + side); j++) for (int i = (int)Math.Floor(px - side); i <= (int)Math.Floor(px + side); i++)
                 {
                     var l = land.Inb(i, j) ? at[land.Idx(i, j)] : null; if (l == null) continue;
@@ -81,6 +84,9 @@ namespace TerraMir.Core
             }
             return far;
         }
+        // what one looks through anyway: posts under an awning, beds, a jetty
+        public static readonly string[] AIRY = { "songcourt", "ringyard", "feastgrove", "dyefair", "farm", "pier", "market", "quarry", "pavil", "boats", "shipyard", "fort", "stable" };
+        const double EDGE = .2, INSIDE = .1; int Of(int i, int j) => land.Inb(i, j) ? land.Bld[land.Idx(i, j)] : 0;
         // step U907: how high what stands within r of a point as drawn reaches: ground, water, buildings, plants
         public double Over(double x, double z, double r, Func<int, double> high)
         {

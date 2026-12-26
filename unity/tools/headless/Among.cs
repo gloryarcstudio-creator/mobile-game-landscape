@@ -5,6 +5,8 @@ static class Among
     const float CELL = .06f, LEAST = .05f, MOST = .42f; static readonly Dictionary<long, List<(float y, string of)>> tops = new Dictionary<long, List<(float, string)>>();
     static long Key(float x, float z) => ((long)Math.Floor(x / CELL) << 32) ^ (uint)(int)Math.Floor(z / CELL);
     sealed class Kind { public double Times; public float Deep; public string At = ""; }
+    // walls=1 (step U923): whose feet are on the cells of a finished building instead, below its roof
+    public static bool Walls;
     public static void Watch(LandView v, float seconds, Action<float> step)
     {
         Rec.Keep = true; step(.05f); Rec.Keep = false; var seen = new HashSet<string>(); foreach (var d in Rec.Draws)
@@ -23,7 +25,8 @@ static class Among
         var all = new Dictionary<string, Kind>(); int frames = 0; var times = new Dictionary<string, int>();
         void One(string who, float x, float y, float z)
         {
-            times[who] = times.GetValueOrDefault(who) + 1; if (!tops.TryGetValue(Key(x, z), out var l)) return; float top = -99; string of = ""; foreach (var (h, s) in l) if (h > y + LEAST && h < y + MOST && h > top) { top = h; of = s; } if (of == "") return;
+            times[who] = times.GetValueOrDefault(who) + 1; if (Walls) { TerraMath.Unwarp(x, -z, out double gx, out double gz); int i = (int)Math.Floor(gx), j = (int)Math.Floor(gz); if (!v.Land.Inb(i, j)) return; int c = v.Land.Idx(i, j), b = v.Land.Bld[c]; if (b <= 0 || !v.Sites.List[b - 1].Done || y > v.Land.CurY[c] + .7f) return; string w = who + " in " + v.Sites.List[b - 1].T; if (!all.TryGetValue(w, out var kw)) all[w] = kw = new Kind(); kw.Times++; double inx = Math.Min(Math.Abs(gx - v.Sites.List[b - 1].I), Math.Abs(v.Sites.List[b - 1].I + 2 - gx)), inz = Math.Min(Math.Abs(gz - v.Sites.List[b - 1].J), Math.Abs(v.Sites.List[b - 1].J + 2 - gz)); if (Math.Min(inx, inz) > kw.Deep) { kw.Deep = (float)Math.Min(inx, inz); kw.At = $"{x:0.00},{-z:0.00} at {Time.time:0}"; } return; }
+            if (!tops.TryGetValue(Key(x, z), out var l)) return; float top = -99; string of = ""; foreach (var (h, s) in l) if (h > y + LEAST && h < y + MOST && h > top) { top = h; of = s; } if (of == "") return;
             string key = who + " in " + of; if (!all.TryGetValue(key, out var k)) all[key] = k = new Kind(); k.Times++; if (top - y > k.Deep) { k.Deep = top - y; k.At = $"{x:0.00},{-z:0.00} at {Time.time:0}"; }
         }
         Rec.Watch += (m, at, n) => { string s = m.name; foreach (var f in new[] { "Building ", "Site " }) if (s.StartsWith(f)) s = s.Substring(f.Length); s = s.Split(' ')[0]; if (!(Draws.Book?.Of(s) is List<int> e) || e.Count == 0 || s.StartsWith("dec_") || s.StartsWith("bld_")) return; float low = m.bounds.min.y; if (m.bounds.size.magnitude < .15f) return; for (int k = 0; k < n; k++) { var p = at[k].MultiplyPoint3x4(new Vector3(m.bounds.center.x, low, m.bounds.center.z)); One(s, p.x, p.y, p.z); } };
