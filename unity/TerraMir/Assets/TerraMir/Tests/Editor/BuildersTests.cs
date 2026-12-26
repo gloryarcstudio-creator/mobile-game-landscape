@@ -60,6 +60,19 @@ namespace TerraMir.Tests
             town.Finish(site); for (int k = 0; k < 200; k++) Frame(); Assert.IsTrue(folk.People.All(q => q.Builds == 0 && Math.Abs(q.DY) < .3), "down they come");
         }
 
+        // two at one house: a post and a place for each, and one at a time on the scaffold
+        [Test]
+        public void TwoDoNotStandInOneAnother([Values(.16, .4, .6)] double at)
+        {
+            part = at; var f = Worker(); var two = folk.People.Where(q => q != f).Take(1).Append(f).ToList(); foreach (var q in two) { q.Role = null; q.X = f.X; q.Z = f.Z; q.Path = null; q.State = "work"; q.JobKind = "build"; q.JobB = site; }
+            int close = 0, both = 0, knocks = 0; const int FRAMES = 2400; for (int k = 0; k < FRAMES; k++)
+            {
+                t += .05; builders.Update(.05, t, two); Folk.Drawn(two[0], out double x, out double y, out double z); Folk.Drawn(two[1], out double px, out double py, out double pz); if (k < 60) continue;
+                if (Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) < .2 && Math.Abs(y - py) < .4) close++; if (two.All(builders.Aloft)) both++; if (two.All(q => q.Builds == 2)) knocks++;
+            }
+            Assert.AreEqual(0, both); Assert.Less(close, FRAMES * .06); Assert.Greater(knocks, 100);
+        }
+
         [Test]
         public void WhereTheWayIsTakenOneWorksFromTheGrass()
         {

@@ -21,7 +21,7 @@ namespace TerraMir.Core
         internal struct Leg { public double X, Y, Z, Stay, Fx, Fz; public bool High, Rungs; public string Tool, Does; }      // High: Y is given, else it is the ground's; Tool: on the way there; Does: what is in the hand while staying
         public sealed class Hand
         {
-            internal Building At; internal readonly List<Leg> Way = new List<Leg>(); internal int Next; internal double Wait = -1, X, Y, Z, Turn; internal bool Climbs; internal int Round;
+            internal Building At; internal readonly List<Leg> Way = new List<Leg>(); internal int Next; internal double Wait = -1, X, Y, Z, Turn; internal bool Climbs; internal int Round, Nth;
             public string Tool = ""; public Figure.Hands Hands; public double Beat; public bool Aloft => Climbs && Next > 0 && Next < Way.Count;
         }
 
@@ -35,7 +35,7 @@ namespace TerraMir.Core
             foreach (var f in people)
             {
                 hands.TryGetValue(f, out var h); Place p = default; bool works = f.State == "work" && f.JobKind == "build" && f.JobB != null && !f.JobB.Done && finds(f.JobB, out p); if (!works && h == null) continue;
-                if (h == null || works && h.At != f.JobB) { if (h == null) hands[f] = h = new Hand(); Folk.Drawn(f, out h.X, out h.Y, out h.Z); h.Turn = f.Rot; h.At = f.JobB; h.Way.Clear(); h.Next = 0; h.Wait = -1; h.Climbs = false; }
+                if (h == null || works && h.At != f.JobB) { if (h == null) hands[f] = h = new Hand(); Folk.Drawn(f, out h.X, out h.Y, out h.Z); h.Turn = f.Rot; h.At = f.JobB; h.Nth = h.Round = Free(h); h.Way.Clear(); h.Next = 0; h.Wait = -1; h.Climbs = false; }
                 double hx = f.X + TerraMath.Wdx(f.X, f.Z), hz = f.Z + TerraMath.Wdz(f.X, f.Z);
                 if (works) { if (h.Next >= h.Way.Count) Plan(h, f, p, hx, hz); Step(h, f, p, dt, t); }
                 else
@@ -48,6 +48,13 @@ namespace TerraMir.Core
             }
             foreach (var kv in hands) if (!people.Contains(kv.Key)) gone.Add(kv.Key); foreach (var f in gone) hands.Remove(f); gone.Clear();
         }
+
+        // several work at one house: each has a number, begins at a post of their own, and one at a time is on the scaffold
+        int Free(Hand h)
+        {
+            for (int n = 0; ; n++) { bool taken = false; foreach (var o in hands.Values) taken |= o != h && o.At == h.At && o.Nth == n; if (!taken) return n; }
+        }
+        bool Clear(Hand h) { foreach (var o in hands.Values) if (o != h && o.At == h.At && o.Climbs) return false; return true; }
 
         void Step(Hand h, Folk.Person f, in Place p, double dt, double t)
         {
@@ -76,7 +83,7 @@ namespace TerraMir.Core
         // ---- what to do next
         void Plan(Hand h, Folk.Person f, in Place p, double hx, double hz)
         {
-            h.Way.Clear(); h.Next = 0; h.Wait = -1; h.Climbs = false; h.Round++; if (f.Role == null && p.Now.Decks > 0 && Up(h, p, Sculpt.Dice(h.Round, f.Ph))) { h.Climbs = true; return; }
+            h.Way.Clear(); h.Next = 0; h.Wait = -1; h.Climbs = false; h.Round++; if (f.Role == null && p.Now.Decks > 0 && Clear(h) && Up(h, p, Sculpt.Dice(h.Round, f.Ph))) { h.Climbs = true; return; }
             if (p.Now.Course * Worksite.COURSE < .22 && !p.Now.Old && !p.Now.Whole) Within(h, p); else Outside(h, p, hx, hz);
         }
         static Leg To(in Place p, double x, double z, double stay = 0, double fx = 0, double fz = 0, string does = null, string tool = null) { p.Out(x, z, out double px, out double pz); return new Leg { X = px, Z = pz, Stay = stay, Fx = fx * p.Cos - fz * p.Sin, Fz = fz * p.Cos + fx * p.Sin, Does = does, Tool = tool }; }
@@ -138,7 +145,7 @@ namespace TerraMir.Core
         // at the walls from outside, near where one has come to; no room there: from the grass, as before
         void Outside(Hand h, in Place p, double hx, double hz)
         {
-            p.In(hx, hz, out double x, out double z); double s = Nearest(p, x, z, out double all); bool any = false; for (int k = 0; k < 3; k++)
+            p.In(hx, hz, out double x, out double z); double s = Nearest(p, x, z, out double all) + h.Nth * .8; bool any = false; for (int k = 0; k < 3; k++)
             {
                 double o = s + (k == 0 ? 0 : (k == 1 ? .55 : -.55) * (h.Round % 2 == 0 ? 1 : -1)); if (!Free(p, o) || !Free(p, (s + o) / 2)) continue; On(p, o, out double px, out double pz); Line(p, out double a, out double b, out double c, out double d); bool lies = pz <= c + 1e-6 || pz >= d - 1e-6; any = true;
                 h.Way.Add(To(p, px, pz, 6 + 2 * Sculpt.Dice(h.Round, k), lies ? 0 : px <= a + 1e-6 ? 1 : -1, lies ? pz <= c + 1e-6 ? 1 : -1 : 0, "hammer", k == 1 ? "board" : null));
