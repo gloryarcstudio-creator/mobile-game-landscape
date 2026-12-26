@@ -21,9 +21,13 @@ namespace TerraMir
             var town = View.Sites; var campaign = town.Campaign; long now = town.NowSeconds(); int ready = campaign.Ready(now), coins = campaign.Waiting(now), free = campaign.Slots - campaign.Used;
             // step U879: before the first house «0 из 0» and an empty sheet said nothing: what will stand here is shown at once
             bool any = campaign.Slots > 0; line(any ? "Места досуга: " + campaign.Used + " из " + campaign.Slots : "Что здесь появится", true);
-            line(any ? "Касса копит три праздника, даже когда игра закрыта." : "Здесь отдыхают и платят монетами. Начните с первого дома.", false);
-            if (ready >= 2 && action("Забрать всё · " + coins + " " + IslandCampaign.CoinWord(coins) + " из " + ready + " касс", true)) { int got = campaign.CollectAll(); View.SaveNow(); Toast("Выручка собрана: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); }   // step U465
-            if (coins > 0 && action("Забрать ×2 за рекламу · +" + 2 * coins + " · " + town.AdsLeft + " из " + Construction.AdsPerDay, town.AdsLeft > 0)) { int got = campaign.CollectAllDoubled(); if (got > 0) { View.SaveNow(); Toast("Выручка удвоена: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); } }
+            line(any ? "Касса копит три праздника, даже когда игра закрыта." + (coins > 0 ? " Роликов на сегодня: " + town.AdsLeft + "." : "") : "Здесь отдыхают и платят монетами. Начните с первого дома.", false);
+            if (coins > 0)      // step U932: side by side, the one that is always there in the colour of what is to be pressed
+            {
+                GUILayout.Space(5 * u); var row = GUILayoutUtility.GetRect(wide, 42 * u, GUILayout.Width(wide)); bool every = ready >= 2; float half = (wide - 8 * u) / 2, x = row.x;
+                if (every) { bool all = Key(new Rect(x, row.y, half, row.height), "coin", "Забрать всё · " + coins, true, true, true); x += half + 8 * u; if (all) { int got = campaign.CollectAll(); View.SaveNow(); Toast("Выручка собрана: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); } }   // step U465
+                if (Key(new Rect(x, row.y, every ? half : wide, row.height), "news", "×2 за рекламу · " + 2 * coins, false, town.AdsLeft > 0, true)) { int got = campaign.CollectAllDoubled(); if (got > 0) { View.SaveNow(); Toast("Выручка удвоена: +" + got + " " + IslandCampaign.CoinWord(got), false, 2.6f); } }
+            }
             GUILayout.Space(8 * u);
             var built = town.List.FindAll(b => IslandCampaign.Venue(b.T) != null && !b.Ruin); Cards(built.Count, wide, u, (k, r) => VenueCard(built[k], r, u, now));
             if (free > 0 || !any)
@@ -49,7 +53,7 @@ namespace TerraMir
         {
             GUI.Box(r, GUIContent.none, hintStyle); var was = GUI.color; if (faint) GUI.color = Pale(.45f);
             var pic = sites != null ? sites.Preview(kind) : null; if (pic != null) GUI.DrawTexture(new Rect(r.center.x - 41 * u, r.y - 5 * u, 82 * u, 82 * u), pic);       // the picture has air around the model
-            GUI.Label(new Rect(r.x, r.y + 68 * u, r.width, 20 * u), name, venueName); GUI.color = was;
+            int size = Lettering.Fit(venueName, name, r.width - 10 * u, .8f); GUI.Label(new Rect(r.x, r.y + 68 * u, r.width, 20 * u), name, venueName); venueName.fontSize = size; GUI.color = was;
             return GUI.Button(new Rect(r.x, r.y, r.width, 88 * u), GUIContent.none, GUIStyle.none);
         }
 

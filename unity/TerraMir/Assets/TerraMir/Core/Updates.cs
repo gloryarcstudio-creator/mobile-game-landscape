@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(932, "@coin", "Вся выручка сразу", "В «Досуге» кнопка «Забрать всё» теперь на виду: одно касание собирает монеты со всех касс.", Go.None),
             New(931, "@path", "Шаги на прогулке", "Идёте рядом с жителем, и слышно, по чему: трава, песок, снег, доски моста, плиты дорожки или мелкая вода.", Go.Stroll, "Гулять"),
             New(930, "@paw", "Как зовут козу", "Теперь имена есть у коз, свиньи с поросятами, петухов и лошади с телегой. Коснитесь зверя и дайте ему своё.", Go.Beast, "К зверям"),
             New(929, "@sound", "Громкость по частям", "В меню у музыки, природы и эффектов свои столбики: проведите по ним пальцем. Значок слева убирает звук совсем.", Go.Menu, "Меню"),
