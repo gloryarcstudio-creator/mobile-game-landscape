@@ -145,6 +145,9 @@ namespace TerraMir.Core
             return new[] { H.X + TerraMath.Wdx(cx, cz), land.StandY(Pl[0][0], Pl[0][1]) + H.Y, H.Z + TerraMath.Wdz(cx, cz) };
         }
 
+        const double APART = .16;                    // step U889: two of them sit no nearer to each other
+        static double Off(Head a, Head b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
+
         // gfStart(any)
         public bool Start(bool any)
         {
@@ -161,6 +164,7 @@ namespace TerraMir.Core
             TerraMath.CoinSort(free, Rand);
             Birds.Clear();
             foreach (var H in Heads) H.B = -1;
+            if (land.ArtRevision >= 455) { var apart = new List<int>(); foreach (int h in free) if (apart.TrueForAll(o => Off(Heads[h], Heads[o]) >= APART)) apart.Add(h); free = apart; }   // step U889: as many as have room
             for (int q = 0; q < n && q < free.Count; q++)
             {
                 int h = free[q]; var P = HeadPos(Heads[h]); double a = Rand() * 6.283;
@@ -272,7 +276,7 @@ namespace TerraMir.Core
                     {
                         B.Nh = 4 + Rand() * 4;
                         var fr = new List<int>();
-                        for (int k = 0; k < Heads.Count; k++) if (Heads[k].B < 0) fr.Add(k);
+                        for (int k = 0; k < Heads.Count; k++) if (Heads[k].B < 0 && (land.ArtRevision < 455 || !Heads.Exists(o => o.B >= 0 && o.B != bi && Off(o, Heads[k]) < APART))) fr.Add(k);
                         if (fr.Count > 0)
                         {
                             int nh2 = fr[(int)Math.Floor(Rand() * fr.Count)];

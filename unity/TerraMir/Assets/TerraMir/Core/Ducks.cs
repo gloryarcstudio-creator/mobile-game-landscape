@@ -12,6 +12,7 @@ namespace TerraMir.Core
     {
         public double X, Z, Tx, Tz, Wait, Rot, Ph, Retry;
         public bool Ok;
+        public double Dx, Dz;                // step U889: how far beside its place it is drawn
     }
 
     public sealed class Ducks
@@ -107,12 +108,21 @@ namespace TerraMir.Core
                     d.Rot += da * Math.Min(1, dt * 3.5);
                 }
             }
+            Room(dt);
+        }
+
+        Berths room;
+        void Room(double dt)
+        {
+            room ??= new Berths(land, N, .38, .20, true); if (!room.On) return;
+            for (int k = 0; k < N; k++) { var d = List[k]; if (!d.Ok || Skip != null && Skip(k)) { d.Dx = d.Dz = 0; continue; } double x = d.X, z = d.Z; room.At(k, ref x, ref z, d.Rot, true, Math.Abs(d.Tx - d.X) + Math.Abs(d.Tz - d.Z) > .06); d.Dx = x - d.X; d.Dz = z - d.Z; }
+            room.Part(dt);
         }
 
         // where the prototype places a duck: on the water, bobbing, rocking (rotation.x) as it turns
         public static void Pose(Duck d, double t, out double x, out double y, out double z, out double rock)
         {
-            x = d.X + TerraMath.Wdx(d.X, d.Z); y = LandShape.WATER + .01 + Math.Sin(t * 2.3 + d.Ph) * .012; z = d.Z + TerraMath.Wdz(d.X, d.Z);
+            x = d.X + d.Dx + TerraMath.Wdx(d.X, d.Z); y = LandShape.WATER + .01 + Math.Sin(t * 2.3 + d.Ph) * .012; z = d.Z + d.Dz + TerraMath.Wdz(d.X, d.Z);
             rock = Math.Sin(t * 1.7 + d.Ph) * .05;
         }
     }

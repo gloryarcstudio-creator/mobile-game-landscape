@@ -14,7 +14,7 @@ namespace TerraMir.Core
 {
     public sealed class FarmPig
     {
-        public double X, Z, Rot, U, Dur, Tx, Tz, Mud, Roll, Pitch, Lift, Grow, Ph, Side = 1, Sc, Sp, Sn;
+        public double X, Z, Rot, U, Dur, Tx, Tz, Mud, Roll, Pitch, Lift, Grow, Ph, Side = 1, Sc, Sp, Sn, Dx, Dz;      // Dx, Dz (step U889): how far beside its place it is drawn
         public string St;
         public int K = -1;                       // the piglet's place in the line (-1: the sow)
         public bool Said;
@@ -264,6 +264,7 @@ namespace TerraMir.Core
 
         void Hide() { List.Clear(); Drawn = PuddleShown = false; }
 
+        Berths room;
         // updatePigs211(dt, t)
         public void Update(double dt, double t)
         {
@@ -398,6 +399,9 @@ namespace TerraMir.Core
                 bool first = ChronOnce != null && ChronOnce(CHRON);
                 if (first || ToastT == 0 || now - ToastT > 300) { ToastT = now; Toast?.Invoke(SAY, 3.2f); }
             }
+            room ??= new Berths(land, N + 1, .21, .085);
+            foreach (var h in List) { double gx = h.X, gz = h.Z; bool calm = h.K >= 0 ? h.St != "nurse" : S.St != "nurse" && S.St != "wallow"; room.At(h.K + 1, ref gx, ref gz, h.Rot, calm, h.K >= 0, h.Sc / PIGLET); h.Dx = gx - h.X; h.Dz = gz - h.Z; }
+            room.Part(dt);
             foreach (var h in List) h.Grow = Out != 0 ? Math.Max(0, Out / .8) : Math.Min(1, h.Grow + dt * 1.2);
             Drawn = true; PuddleShown = Pud > 0; PuddleRy = TerraMath.Hash(Pc % land.W, Pc / land.W) * 6.283;
             UpdateDrops(dt);

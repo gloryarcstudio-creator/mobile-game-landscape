@@ -28,6 +28,7 @@ namespace TerraMir.Core
             public string St = "gone";
             public double X, Z, Y, Rot, U, Dur = 1, Sx, Sy, Sz, Tx, Ty, Tz, Pt;
             public bool Shown, Wing;
+            public double Dx, Dz;                // step U889: how far beside its place it is drawn
             public double Pitch, Roll, WingX;
         }
 
@@ -203,6 +204,7 @@ namespace TerraMir.Core
         // vbPatchDraw(k)
         void PatchAt(double k) { Patch = k > .01; PatchK = k; }
 
+        Berths room;                             // step U889
         // updateSparrow183(dt, t)
         public void Update(double dt, double t)
         {
@@ -220,6 +222,7 @@ namespace TerraMir.Core
             double m = ReducedMotion ? 0 : 1;
             if (Array.Exists(List, Settled) && (T > Life || !Want() || lands.Hidden(C) || Scared())) Out();
             if (near && Array.Exists(List, Settled) && Rand() < dt * 1.4) this.Beep(2700 + Rand() * 900, .035, .005, "square", 2200 + Rand() * 500);   // a chirp
+            room ??= new Berths(land, COUNT, .19, .085);
             foreach (var b in List)
             {
                 b.Shown = b.Wing = false;
@@ -275,9 +278,10 @@ namespace TerraMir.Core
                     if (e >= 1) Next(b);
                 }
                 if (b.St != "in" && b.St != "out" && b.St != "gone") b.Y = land.StandY(b.X, b.Z) + lift;
-                b.Shown = true; b.Pitch = pitch; b.Roll = roll; b.Wing = wing;
+                b.Shown = true; b.Pitch = pitch; b.Roll = roll; b.Wing = wing; double sx = b.X, sz = b.Z; b.Y += room.At(Array.IndexOf(List, b), ref sx, ref sz, b.Rot, b.St != "in" && b.St != "out", b.St == "hop"); b.Dx = sx - b.X; b.Dz = sz - b.Z;
                 if (wing) b.WingX = ws * (.3 + .7 * Math.Abs(Math.Sin(t * (b.St == "bath" ? 30 : 17) + b.Rot)));
             }
+            room.Part(dt);
             for (int k = Puffs.Count - 1; k >= 0; k--) if ((Puffs[k].T += dt) > .8) Puffs.RemoveAt(k);
             foreach (var p in Puffs) { p.X += p.Vx * dt; p.Z += p.Vz * dt; }
             Pz = Math.Min(1, Pz + dt * (Array.Exists(List, o => o.St == "bath") ? .12 : 0));

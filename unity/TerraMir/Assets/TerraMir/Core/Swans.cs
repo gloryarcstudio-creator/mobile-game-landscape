@@ -193,6 +193,7 @@ namespace TerraMir.Core
             Swim(dt, t, wl);
         }
 
+        Berths room;
         void Swim(double dt, double t, double wl)
         {
             if (!set.Contains(Cur) || land.Heights[Cur] > 1 || land.BridgeAt[Cur] != 0)
@@ -235,10 +236,12 @@ namespace TerraMir.Core
             if (ReducedMotion) { A.P = (Who == 0 ? fp : 0) + hp; B.P = (Who == 1 ? fp : 0) + hp; }
             if (Act == "feed" && ActT < 3.15 && ActT > 3.1) { var o = Who != 0 ? B : A; Ripple?.Invoke(o.X, o.Z); }
             double bob = ReducedMotion ? 0 : Math.Sin(t * 1.3) * .006, y = wl - .045 + bob;
-            Put(SwanAt[0], A.X, y - Math.Max(0, A.P - .4) * .05, A.Z, A.Ry, 1.5, A.P);
-            Put(SwanAt[1], B.X, y - Math.Max(0, B.P - .4) * .05, B.Z, B.Ry, 1.5, B.P);
+            room ??= new Berths(land, 5, .62, .24, true); double ax = A.X, az = A.Z, ex = B.X, ez = B.Z; room.At(0, ref ax, ref az, A.Ry); room.At(1, ref ex, ref ez, B.Ry, true, Act != "heart");   // step U889: each has its own water
+            Put(SwanAt[0], ax, y - Math.Max(0, A.P - .4) * .05, az, A.Ry, 1.5, A.P);
+            Put(SwanAt[1], ex, y - Math.Max(0, B.P - .4) * .05, ez, B.Ry, 1.5, B.P);
             SwanN = 2;
-            for (int k = 0; k < Cyg; k++) { var q = Trail(27 + k * 9); Put(CygAt[k], q[0] + (k % 2 != 0 ? .08 : -.08), y + .01, q[1], q[2], .75, 0); }
+            for (int k = 0; k < Cyg; k++) { var q = Trail(27 + k * 9); double cx = q[0] + (k % 2 != 0 ? .08 : -.08), cz = q[1]; room.At(2 + k, ref cx, ref cz, q[2], true, true, .5); Put(CygAt[k], cx, y + .01, cz, q[2], .75, 0); }
+            room.Part(dt);
             CygN = Cyg; FlyN = 0;
         }
     }

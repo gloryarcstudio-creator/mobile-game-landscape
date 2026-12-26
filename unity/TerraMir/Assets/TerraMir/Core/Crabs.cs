@@ -29,6 +29,7 @@ namespace TerraMir.Core
             public int Mate = -1;
             public double X, Z, Y, Rot, U, Dur = 1, Sx, Sz, Tx, Tz, Y0, Raise;
             public bool Shown;
+            public double Dx, Dz;                // step U889: how far beside its place it is drawn
             public double Rz;
         }
 
@@ -204,6 +205,7 @@ namespace TerraMir.Core
 
         void Hide() { foreach (var b in List) b.Shown = false; }
 
+        Berths room;                             // step U889
         // updateCrab182(dt, t), wy the water's height
         public void Update(double dt, double t, double wy)
         {
@@ -218,6 +220,7 @@ namespace TerraMir.Core
             bool near = TerraMath.JsHypot(Hx - CamX(), Hz - CamZ()) < 12 && CamDist() < 36;
             double m = ReducedMotion ? 0 : 1;
             if (T > Life || !Want() || lands.Hidden(C) || Array.Exists(List, Busy)) Flee();
+            room ??= new Berths(land, COUNT, .16, .10);
             foreach (var b in List)
             {
                 b.Shown = false;
@@ -268,8 +271,9 @@ namespace TerraMir.Core
                     if (e >= 1) { b.St = "gone"; continue; }
                 }
                 if (b.St != "emerge" && b.St != "sink") b.Y = land.StandY(b.X, b.Z) + lift;
-                b.Shown = true; b.Rz = rz;
+                b.Shown = true; b.Rz = rz; double sx = b.X, sz = b.Z; b.Y += room.At(Array.IndexOf(List, b), ref sx, ref sz, b.Rot + Math.PI / 2, b.St != "sink", b.St == "scuttle" || b.St == "flee"); b.Dx = sx - b.X; b.Dz = sz - b.Z;
             }
+            room.Part(dt);
             if (Array.TrueForAll(List, o => o.St == "gone")) { On = false; Hide(); }
         }
     }

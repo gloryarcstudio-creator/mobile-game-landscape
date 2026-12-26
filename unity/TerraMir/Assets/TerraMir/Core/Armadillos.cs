@@ -172,6 +172,7 @@ namespace TerraMir.Core
         }
 
         // updateArm394(dt, t)
+        Berths room;
         public void Update(double dt, double t)
         {
             double d = Math.Max(0, dt);
@@ -191,6 +192,7 @@ namespace TerraMir.Core
             bool near = CamDist() < 30 && TerraMath.JsHypot(CamX() - Cx, CamZ() - Cz) < 12;
             int h = Ch;
             if (!Calm && (Rnd -= d) <= 0) { Rnd = 35 + Rand() * 15; Curl(Rand() < .7 ? 0 : 1); }
+            room ??= new Berths(land, A.Count, .80, .20);
             for (int i = 0; i < A.Count; i++)
             {
                 var q = A[i]; q.T += d;
@@ -226,12 +228,14 @@ namespace TerraMir.Core
                 }
                 if (q.T >= q.Dur) Next(q);
                 if (!Cell(q.X, q.Z, h)) Bad++;
-                double s = q.S * K, wx = q.X + TerraMath.Wdx(q.X, q.Z), wz = q.Z + TerraMath.Wdz(q.X, q.Z), gy = land.StandY(q.X, q.Z);
+                double gx = q.X, gz = q.Z; room.At(i, ref gx, ref gz, q.Ry, true, q.St == "walk" || q.St == "flee", q.S);   // step U889
+                double s = q.S * K, wx = gx + TerraMath.Wdx(gx, gz), wz = gz + TerraMath.Wdz(gx, gz), gy = land.StandY(gx, gz);
                 BodyOn[i] = q.C < 1;
                 if (BodyOn[i]) { var b = BodyAt[i]; b[0] = wx; b[1] = gy + bob; b[2] = wz; b[3] = q.Ry; b[4] = pitch; b[5] = s * (1 - .6 * q.C); }
                 BallOn[i] = q.C > 0;
                 if (BallOn[i]) { var b = BallAt[i]; b[0] = wx; b[1] = gy + .1 * s * q.C; b[2] = wz; b[3] = q.Ry; b[4] = q.St == "ball" ? .05 * Math.Sin(t * 1.3 + q.Ph) * m : 0; b[5] = s * q.C; }
             }
+            room.Part(d);
             Holes.RemoveAll(o => (o.T += d) >= 20);
             int n = 0;
             foreach (var o in Holes)

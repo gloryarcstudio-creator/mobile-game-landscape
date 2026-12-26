@@ -223,6 +223,7 @@ namespace TerraMir.Core
         double GroundY(double x, double z, bool wet) => wet ? Math.Max(land.StandY(x, z), WaterY() - .06) : land.StandY(x, z);
 
         // updateIbs396(dt, t)
+        Berths room;
         public void Update(double dt, double t)
         {
             double d = Math.Max(0, dt);
@@ -245,6 +246,7 @@ namespace TerraMir.Core
                 Air += d;
                 if (B.TrueForAll(o => o.St == "probe" || o.St == "walk")) { St = "ground"; C = new[] { P.Cx, P.Cz }; R = P.R; }
             }
+            room ??= new Berths(land, B.Count, .42, .17);
             foreach (var b in B)
             {
                 b.T += d;
@@ -314,7 +316,8 @@ namespace TerraMir.Core
                     foreach (var o in B)
                         if (o != b && o.St != "up" && o.St != "circle" && o.St != "down") MinSep = Math.Min(MinSep, TerraMath.JsHypot(o.X - b.X, o.Z - b.Z));
                 }
-                double bx = b.X + (fly ? 0 : TerraMath.Wdx(b.X, b.Z)), bz = b.Z + (fly ? 0 : TerraMath.Wdz(b.X, b.Z)), sk = SZ * kk, cr = Math.Cos(b.Ry), sr = Math.Sin(b.Ry);
+                double ax = b.X, az = b.Z; b.Y += room.At(b.N, ref ax, ref az, b.Ry, !fly, b.St == "walk");   // step U889
+                double bx = ax + (fly ? 0 : TerraMath.Wdx(ax, az)), bz = az + (fly ? 0 : TerraMath.Wdz(ax, az)), sk = SZ * kk, cr = Math.Cos(b.Ry), sr = Math.Sin(b.Ry);
                 int n = b.N;
                 Fly[n] = fly;
                 var u = BodyAt[n]; u[0] = bx; u[1] = b.Y; u[2] = bz; u[3] = b.Ry; u[4] = fly ? pitch : bp; u[5] = sk;
@@ -329,7 +332,7 @@ namespace TerraMir.Core
                 var nk = NeckAt[n]; nk[0] = bx + sr * hz * sk; nk[1] = b.Y + hy * sk; nk[2] = bz + cr * hz * sk; nk[3] = b.Ry; nk[4] = neck; nk[5] = sk;
                 var hd = HeadAt[n]; hd[0] = bx + sr * tz * sk; hd[1] = b.Y + ty * sk; hd[2] = bz + cr * tz * sk; hd[3] = b.Ry; hd[4] = head; hd[5] = sk;
             }
-            Shown = true;
+            room.Part(d); Shown = true;
         }
     }
 }

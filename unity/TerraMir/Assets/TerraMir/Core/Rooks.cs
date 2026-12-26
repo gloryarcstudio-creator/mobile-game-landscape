@@ -70,6 +70,10 @@ namespace TerraMir.Core
             return new[] { x + TerraMath.Wdx(x, z), land.Treetop(c, sc), z + TerraMath.Wdz(x, z) };
         }
 
+        double Large(int c) => (.85 + TerraMath.Hash(c % land.W + 13, c / land.W + 29) * .4) * Grown(c);
+        // step U889: a fir ends in a point, which stuck out through the nest: there it lies on the boughs by the trunk
+        bool Fir(int c) => land.Canopy != null && Firs.Is(Flora.TreeZone(c, land.W, land.ArtRevision));
+
         // grSeat(c, k)
         public double[] Seat(int c, int k)
         {
@@ -185,7 +189,8 @@ namespace TerraMir.Core
                 if (lands.Hidden(c) || nn >= NESTS || Winter != null && Winter()) continue;
                 var p = TreeTop(c);
                 double s = .75 + .8 * Nests[c];
-                Compose(NestM[nn++], p[0] + .06, p[1] - .03, p[2] - .04, c * .9, 0, s, s, s);
+                double nx = p[0] + .06, ny = p[1] - .03, nz = p[2] - .04; if (Fir(c)) { nx = p[0] + Math.Cos(c * 2.4) * .17; nz = p[2] + Math.Sin(c * 2.4) * .17; ny = land.Perch(c, Large(c), nx, nz, .005, p[1] - .4); }
+                Compose(NestM[nn++], nx, ny, nz, c * .9, 0, s, s, s);
             }
             NNest = nn;
             if (St == "off")

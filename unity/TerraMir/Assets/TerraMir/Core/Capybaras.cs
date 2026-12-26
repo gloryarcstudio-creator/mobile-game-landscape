@@ -188,6 +188,7 @@ namespace TerraMir.Core
         }
 
         // updateCpb389(dt, t)
+        Berths room;
         public void Update(double dt, double t)
         {
             double d = Math.Max(0, dt);
@@ -205,7 +206,7 @@ namespace TerraMir.Core
             }
             if (!near && NDrawn != 0) return;
             double wl = WaterY(), m = ReducedMotion ? 0 : 1;
-            int wetN = 0, busy = 0;
+            int wetN = 0, busy = 0; room ??= new Berths(land, A.Count, .54, .19);
             for (int i = 0; i < A.Count; i++)
             {
                 var a = A[i];
@@ -238,12 +239,13 @@ namespace TerraMir.Core
                 double ty = Math.Max(land.SampleY(a.X, a.Z), wl - .2 * a.S) - (rest ? .07 * a.S : 0) + (walking ? .012 * Math.Abs(Math.Sin(t * 9 + a.Ph)) * m : 0) + (wet ? .008 * Math.Sin(t * 2 + a.Ph) * m : 0);
                 a.Y += (ty - a.Y) * Math.Min(1, d * 6);
                 var o = BodyAt[i];
-                o[0] = a.X + TerraMath.Wdx(a.X, a.Z); o[1] = a.Y; o[2] = a.Z + TerraMath.Wdz(a.X, a.Z); o[3] = a.Ry; o[4] = a.S;
+                double gx = a.X, gz = a.Z, up = room.At(i, ref gx, ref gz, a.Ry, true, a.Go && a.D <= 0, a.S);   // step U889
+                o[0] = gx + TerraMath.Wdx(gx, gz); o[1] = a.Y + (wet ? 0 : up); o[2] = gz + TerraMath.Wdz(gx, gz); o[3] = a.Ry; o[4] = a.S;
                 var hd = HeadAt[i];
                 hd[0] = rest ? .35 * Math.Sin(t * .3 + a.Ph) * m : 0;
                 hd[1] = wet ? -.2 : rest ? .12 + .1 * Math.Sin(t * .21 + a.Ph) * m + .03 * Math.Sin(t * 9 + a.Ph) * m : .05 * Math.Sin(t * 9 + a.Ph) * m;
             }
-            MaxWet = Math.Max(MaxWet, wetN);
+            MaxWet = Math.Max(MaxWet, wetN); room.Part(d);
             if (St == "trip" && busy == 0) St = "rest";
             if (!Said && wetN > 0 && CamDist() < 26 && TerraMath.JsHypot(CamX() - Site.Rx, CamZ() - Site.Rz) < 16)
             {

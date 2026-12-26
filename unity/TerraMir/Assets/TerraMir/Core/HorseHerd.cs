@@ -78,6 +78,7 @@ namespace TerraMir.Core
                 if (idle.Count > 0) { var h = idle[(int)(Rand() * idle.Count)]; h.Rl = .001; h.Rs = Rand() < .5 ? 1 : -1; }
             }
             for (int k = 0; k < Herd.Count; k++) { var h = Herd[k]; Move(h, ld, gal, dt); Draw(h, k, gal, dt, t); }
+            room.Part(dt);
             if (Fade > .7) Tell("horse68", "На лугах Южной земли пасётся табун диких лошадей");
             if (Hoofs > 0) { Hoofs -= dt; if ((HoofIn -= dt) <= 0) { HoofIn = .1 + Rand() * .05; Beep(80 + Rand() * 40, .05, .012, "triangle", 55); } }
             if (Fade > .7 && (Neigh -= dt) <= 0)
@@ -129,18 +130,19 @@ namespace TerraMir.Core
             h.Hd += ((h.Gz && d <= .04 ? 1.05 : gal ? -.15 : .1) - h.Hd) * Math.Min(1, dt * 2.2);
         }
 
+        Berths room;
         void Draw(Horse h, int k, bool gal, double dt, double t)
         {
-            double size = 1.25 * h.Sc * Fade; double[] body, col = cols[k];
+            double size = 1.25 * h.Sc * Fade; double[] body, col = cols[k]; double hx = h.X, hz = h.Z; room ??= new Berths(land, N, .64, .20); room.At(k, ref hx, ref hz, h.A, true, h.Sp > .1, h.Sc);   // step U889
             if (h.Rl > 0)
             {
                 // it turns about its feet: moved so that the middle of the body (.36 up) stays over the spot
-                var p = Stable.Pose(h.Rl, h.Rs != 0 ? h.Rs : 1, Reduced); double ox = .36 * Math.Sin(p[1]) * size, oy = (p[0] - .36 * Math.Cos(p[1])) * size, x = h.X + TerraMath.Wdx(h.X, h.Z), y = land.StandY(h.X, h.Z), z = h.Z + TerraMath.Wdz(h.X, h.Z);
+                var p = Stable.Pose(h.Rl, h.Rs != 0 ? h.Rs : 1, Reduced); double ox = .36 * Math.Sin(p[1]) * size, oy = (p[0] - .36 * Math.Cos(p[1])) * size, x = hx + TerraMath.Wdx(hx, hz), y = land.StandY(hx, hz), z = hz + TerraMath.Wdz(hx, hz);
                 body = M4.Yxz(x + ox * Math.Cos(h.A), y + oy, z - ox * Math.Sin(h.A), p[2], h.A, p[1], size); Rolling(h, x, y, z, size, dt);
                 Bodies.Add(body, col); Heads.Add(Joint(body, 0, .42, .17, h.Hd), col); return;
             }
             bool run = h.Sp > 1; double bob = run ? Math.Abs(Math.Sin(t * 9 + h.Ph)) * .05 : h.Sp > .1 ? Math.Abs(Math.Sin(t * 5 + h.Ph)) * .012 : 0;
-            body = Stand(h.X, h.Z, bob * h.Sc, h.A, run ? Math.Sin(t * 9 + h.Ph) * .06 : 0, 0, size);
+            body = Stand(hx, hz, bob * h.Sc, h.A, run ? Math.Sin(t * 9 + h.Ph) * .06 : 0, 0, size);
             Bodies.Add(body, col); Heads.Add(Joint(body, 0, .42, .17, h.Hd + (run ? Math.Sin(t * 9 + h.Ph + 1) * .08 : 0)), col);
         }
 

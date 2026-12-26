@@ -99,7 +99,7 @@ namespace TerraMir.Core
         bool Free(Jackdaw B, double a)
         {
             foreach (var o in Birds)
-                if (o != B && o.St != "fly" && !(Math.Abs(Math.Atan2(Math.Sin(o.A - a), Math.Cos(o.A - a))) > .9)) return false;
+                if (o != B && (o.St != "fly" || land.ArtRevision >= 455) && !(Math.Abs(Math.Atan2(Math.Sin(o.A - a), Math.Cos(o.A - a))) > (land.ArtRevision >= 455 ? 1.8 : .9))) return false;   // step U889: nobody takes the seat of one that is only on a round flight
             return true;
         }
 
@@ -126,6 +126,9 @@ namespace TerraMir.Core
             Calls++;
             if (Hyp(Cx - CamX(), Cz - CamZ()) < 12 && CamDist() < 36) { this.Beep(880 + Rand() * 80, .05, .004, "square", 700); this.Beep(960 + Rand() * 80, .05, .004, "square", 760, .13); }
         }
+
+        // where one that sits there looks: out over the roofs; step U889: along the chimney's edge, or their tails lie in each other over the flue
+        double Seated(double a) => land.ArtRevision >= 455 ? Math.Atan2(-Math.Sin(a), Math.Cos(a)) : Math.Atan2(Math.Cos(a), Math.Sin(a));
 
         double[] Seat(double a)
         {
@@ -191,7 +194,7 @@ namespace TerraMir.Core
                 }
                 else if (B.St == "sit")
                 {
-                    var S = Seat(B.A); x = S[0]; y = S[1]; z = S[2]; ry = Math.Atan2(Math.Cos(B.A), Math.Sin(B.A)) + Math.Sin(t * .7 + B.Ph) * .5;
+                    var S = Seat(B.A); x = S[0]; y = S[1]; z = S[2]; ry = Seated(B.A) + Math.Sin(t * .7 + B.Ph) * (land.ArtRevision >= 455 ? .2 : .5);
                     if ((B.Hop -= dt) <= 0)
                     {
                         B.Hop = 3 + Rand() * 3;
@@ -202,7 +205,7 @@ namespace TerraMir.Core
                 else if (B.St == "hop")
                 {
                     double k = Math.Min(1, B.T / .4), a = B.A0 + (B.A1 - B.A0) * k; var S = Seat(a);
-                    x = S[0]; y = S[1] + Math.Sin(Math.PI * k) * .05; z = S[2]; ry = Math.Atan2(Math.Cos(a), Math.Sin(a));
+                    x = S[0]; y = S[1] + Math.Sin(Math.PI * k) * .05; z = S[2]; ry = Seated(a);
                     if (k >= 1) { B.St = "sit"; B.A = B.A1; }
                 }
                 else if (B.St == "fly")

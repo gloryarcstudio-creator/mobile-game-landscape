@@ -155,6 +155,7 @@ namespace TerraMir.Core
         public void Show() { if (B.Count > 0 && B[0].St != DISP) B[0].Next = 0; }
 
         // updateDrf378(dt, t)
+        Berths room;
         public void Update(double dt, double t)
         {
             double d = Math.Max(0, dt), cx = CamX(), cz = CamZ();
@@ -172,6 +173,7 @@ namespace TerraMir.Core
             if (!(K > 0)) { Shown = PuffShown = false; return; }
             double m = ReducedMotion ? 0 : 1;
             bool near = CamDist() < 30 && TerraMath.JsHypot(cx - Cx, cz - Cz) < 12;
+            room ??= new Berths(land, B.Count, .36, .19);
             foreach (var q in B)
             {
                 q.T += d;
@@ -196,7 +198,8 @@ namespace TerraMir.Core
                 double tk = q.St == DISP ? Math.Min(Math.Min(1, q.T / .6), Math.Max(0, (q.Dur - q.T) / .6)) : 0;
                 q.Dk = tk;
                 if (q.T >= q.Dur) Next(q);
-                double s = 1.8 * (q.N != 0 ? 1 : 1.25) * K, x = q.X + TerraMath.Wdx(q.X, q.Z), z = q.Z + TerraMath.Wdz(q.X, q.Z), y = land.StandY(q.X, q.Z) + bob;
+                double gx = q.X, gz = q.Z; room.At(q.N, ref gx, ref gz, q.Ry, true, q.St == WALK, q.N != 0 ? 1 : 1.25);   // step U889
+                double s = 1.8 * (q.N != 0 ? 1 : 1.25) * K, x = gx + TerraMath.Wdx(gx, gz), z = gz + TerraMath.Wdz(gx, gz), y = land.StandY(gx, gz) + bob;
                 var o = At[q.N];
                 o[0] = x; o[1] = y; o[2] = z; o[3] = q.Ry; o[4] = pitch; o[5] = s;
                 if (q.N == 0)
@@ -205,7 +208,7 @@ namespace TerraMir.Core
                     if (PuffShown) { PuffAt[0] = x; PuffAt[1] = y; PuffAt[2] = z; PuffAt[3] = q.Ry; PuffAt[4] = pitch; PuffAt[5] = s * (.2 + .8 * tk); }
                 }
             }
-            Shown = true;
+            room.Part(d); Shown = true;
         }
     }
 }

@@ -3842,7 +3842,7 @@ namespace TerraMir
             foreach (var h in pg.List)
             {
                 if (n >= pgfBM.Length) break;
-                double hx = h.X + TerraMath.Wdx(h.X, h.Z), hz = h.Z + TerraMath.Wdz(h.X, h.Z), hy = View.Land.StandY(h.X, h.Z) + h.Lift;
+                double gx = h.X + h.Dx, gz = h.Z + h.Dz, hx = gx + TerraMath.Wdx(gx, gz), hz = gz + TerraMath.Wdz(gx, gz), hy = View.Land.StandY(gx, gz) + h.Lift;
                 var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Pitch * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)h.Roll * Mathf.Rad2Deg, Vector3.forward);
                 pgfBM[n] = Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), q, Vector3.one * (float)System.Math.Max(.01, h.Sc * h.Grow));
                 FarmPigs.Tint(h, out double cr, out double cg, out double cb);
@@ -9004,7 +9004,7 @@ namespace TerraMir
             foreach (var b in vb.List)
             {
                 if (!b.Shown) continue;
-                var pos = LandView.ToWorld(b.X + TerraMath.Wdx(b.X, b.Z), b.Y, b.Z + TerraMath.Wdz(b.X, b.Z));
+                var pos = LandView.ToWorld(b.X + b.Dx + TerraMath.Wdx(b.X, b.Z), b.Y, b.Z + b.Dz + TerraMath.Wdz(b.X, b.Z));
                 var q = Quaternion.AngleAxis(-(float)b.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b.Pitch * Mathf.Rad2Deg, Vector3.right)
                         * Quaternion.AngleAxis((float)b.Roll * Mathf.Rad2Deg, Vector3.forward);
                 Draws.One(vbMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -9073,7 +9073,7 @@ namespace TerraMir
             foreach (var c in kr.List)
             {
                 if (!c.Shown) continue;
-                var pos = LandView.ToWorld(c.X + TerraMath.Wdx(c.X, c.Z), c.Y, c.Z + TerraMath.Wdz(c.X, c.Z));
+                var pos = LandView.ToWorld(c.X + c.Dx + TerraMath.Wdx(c.X, c.Z), c.Y, c.Z + c.Dz + TerraMath.Wdz(c.X, c.Z));
                 var body = Matrix4x4.TRS(pos, Quaternion.AngleAxis(-(float)c.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)c.Rz * Mathf.Rad2Deg, Vector3.forward), Vector3.one * s);
                 Draws.One(krMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 var raise = Quaternion.AngleAxis((float)c.Raise * Mathf.Rad2Deg, Vector3.right);
@@ -9981,7 +9981,7 @@ namespace TerraMir
             foreach (var h in flock.List)
             {
                 own++; if (h.B == null || !h.Ok) continue;
-                flock.Pose(h, out double x, out double y, out double z); room?.Of(own, ref x, ref y, ref z, .06 + .1 * Flock.Size(h), shearing?.Ewe == h);
+                flock.Pose(h, out double x, out double y, out double z); room?.Of(own, ref x, ref y, ref z, .06 + .13 * Flock.Size(h), shearing?.Ewe == h);
                 var q = Quaternion.AngleAxis(-(float)h.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)h.Tl * Mathf.Rad2Deg, Vector3.right);
                 var at = Matrix4x4.TRS(LandView.ToWorld(x, y, z), q, Vector3.one * (float)Flock.Size(h));
                 if (h.Shorn > 0 && shorn != null) shornM[bare++] = at; else sheepM[n++] = at;   // without its wool (step U655)

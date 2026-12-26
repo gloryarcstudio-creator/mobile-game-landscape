@@ -61,6 +61,7 @@ namespace TerraMir.Core
         }
 
         // updateGrasshop(dt, t): seasonNow is summer here
+        Berths room;
         public void Update(double dt, double t)
         {
             double cx = CamX != null ? CamX() : 0, cz = CamZ != null ? CamZ() : 0, dist = CamDist != null ? CamDist() : 99;
@@ -68,7 +69,7 @@ namespace TerraMir.Core
             K += ((on ? 1 : 0) - K) * Math.Min(1, dt * .6);
             if (K < .02) { Shown = 0; if (!on) List.Clear(); return; }
             while (List.Count < N) List.Add(new Grasshopper());
-            int n = 0;
+            int n = 0; room ??= new Berths(land, N, .11, .045);
             foreach (var g in List)
             {
                 double ox = g.X - cx, oz = g.Z - cz;
@@ -92,10 +93,11 @@ namespace TerraMir.Core
                     else { g.X = g.X0 + (g.X1 - g.X0) * g.T; g.Z = g.Z0 + (g.Z1 - g.Z0) * g.T; }
                 }
                 var A = At[n++];
-                A[0] = g.X + TerraMath.Wdx(g.X, g.Z); A[1] = land.StandY(g.X, g.Z) + (g.St == 1 ? Math.Sin(Math.PI * g.T) * .2 : 0); A[2] = g.Z + TerraMath.Wdz(g.X, g.Z);
+                double hx = g.X, hz = g.Z; room.At(n - 1, ref hx, ref hz, Math.Atan2(Math.Cos(g.A), -Math.Sin(g.A)), g.St == 0);   // step U889
+                A[0] = hx + TerraMath.Wdx(hx, hz); A[1] = land.StandY(hx, hz) + (g.St == 1 ? Math.Sin(Math.PI * g.T) * .2 : 0); A[2] = hz + TerraMath.Wdz(hx, hz);
                 A[3] = g.A; A[4] = g.St == 1 ? .5 - g.T : 0; A[5] = 1.15 * K;
             }
-            Shown = n;
+            Shown = n; room.Part(dt);
             if (K > .6 && dist < 26 && (Chirp -= dt) <= 0)
             {
                 Chirp = 2.5 + Rand() * 4;

@@ -87,6 +87,7 @@ namespace TerraMir.Core
             ld.Path = Way(near[(int)(Rand() * near.Count)]); Go(ld, Shift(ld.Path), false); ld.Gz = false; ld.T = 2; Moves++;
         }
 
+        Berths room;
         public override void Update(double dt, double t)
         {
             Hide(); bool on = lands.LandOpen(Isle) && EveNow < .85 && Wet <= .6 && CamDist() < 52 && NearIsle(1.35) && (Off -= dt) <= 0;
@@ -96,6 +97,7 @@ namespace TerraMir.Core
             if (Herd.Count == 0 && (!on || !Gather())) return;
             var ld = Herd[0]; bool far = Herd.Exists(m => m != ld && Hyp(m.X - ld.X, m.Z - ld.Z) > 3); FarT = far ? FarT + dt : 0; if (FarT > 90 && !(Off > 0)) { Off = 10; FarT = 0; }
             if (!far && (MoveIn -= dt) <= 0) Lead(ld);
+            room ??= new Berths(land, N, .54, .27);
             for (int k = 0; k < Herd.Count; k++)
             {
                 var m = Herd[k]; if (Going(m) && Hyp(m.Tx - m.X, m.Tz - m.Z) < .12) { int c = Shift(m.Path); Go(m, c, m.Path.Count == 0); }
@@ -108,8 +110,10 @@ namespace TerraMir.Core
                 }
                 else if ((m.T -= dt) <= 0) Choose(m, k, ld, far);
                 double hd = m.Gz && d <= .03 ? .95 + Math.Sin(t * 1.7 + m.Ph) * .06 : .2; m.Hd += (hd - m.Hd) * Math.Min(1, dt * 1.5);
-                var body = Stand(m.X, m.Z, d > .03 ? Math.Abs(Math.Sin(t * 3.6 + m.Ph)) * .012 : 0, m.A, 0, 0, .95 * m.Sc * Fade); Bodies.Add(body, COLS[k]); Heads.Add(Joint(body, 0, .38, .25, m.Hd), COLS[k]);
+                double gx = m.X, gz = m.Z; room.At(k, ref gx, ref gz, m.A, true, d > .03, m.Sc);   // step U889
+                var body = Stand(gx, gz, d > .03 ? Math.Abs(Math.Sin(t * 3.6 + m.Ph)) * .012 : 0, m.A, 0, 0, .95 * m.Sc * Fade); Bodies.Add(body, COLS[k]); Heads.Add(Joint(body, 0, .38, .25, m.Hd), COLS[k]);
             }
+            room.Part(dt);
             if (Fade > .7) Tell("bison71", "На лугах Большого острова пасутся зубры");
             if (Fade > .7 && (Grunt -= dt) <= 0) { Grunt = 14 + Rand() * 20; if (NearBy(ld.X, ld.Z, 13)) { Beep(95, .5, .012, "sawtooth", 70); Beep(80, .4, .008, "sawtooth", 60, .45); } }
         }

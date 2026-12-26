@@ -215,6 +215,7 @@ namespace TerraMir.Core
         }
 
         // updateMfl370(dt, t)
+        Berths room;
         public void Update(double dt, double t)
         {
             bool bas = lands.LandOpen(LAND) && Eve() < .85 && CamDist() < 50 && NearLand(1.4);
@@ -303,6 +304,7 @@ namespace TerraMir.Core
                 Gap = TerraMath.JsHypot(M[0].X - M[1].X, M[0].Z - M[1].Z);
             }
             var Dn = Duel; int n = 0;
+            room ??= new Berths(land, M.Count, .40, .13);
             for (int k = 0; k < M.Count; k++)
             {
                 var m = M[k]; bool fix = Dn != null && k < 2 && Dn.Ph != "go";
@@ -353,12 +355,13 @@ namespace TerraMir.Core
                     m.Pitch += (pT - m.Pitch) * Math.Min(1, h * 2); m.Rz = 0;
                 }
                 double sc = 1.25 * m.Sc * K; bool walking = !fix && d > .03;
-                double yy = land.StandY(m.X, m.Z) + (walking ? Math.Abs(Math.Sin(m.Hop)) * .008 : 0) + .11 * sc * Math.Sin(Math.Max(0, -m.Pitch));
-                Put(BodyM[n], m.X + TerraMath.Wdx(m.X, m.Z), yy, m.Z + TerraMath.Wdz(m.X, m.Z), m.A, m.Pitch, 0, sc);
+                double gx = m.X, gz = m.Z; room.At(k, ref gx, ref gz, m.A, !fix, walking, m.Sc);   // step U889
+                double yy = land.StandY(gx, gz) + (walking ? Math.Abs(Math.Sin(m.Hop)) * .008 : 0) + .11 * sc * Math.Sin(Math.Max(0, -m.Pitch));
+                Put(BodyM[n], gx + TerraMath.Wdx(gx, gz), yy, gz + TerraMath.Wdz(gx, gz), m.A, m.Pitch, 0, sc);
                 Kid(HeadM[n], BodyM[n], m.Hd, m.Rz);
                 n++;
             }
-            NB = n;
+            NB = n; room.Part(h);
             for (int q = Dust.Count - 1; q >= 0; q--)
             {
                 var p = Dust[q]; p.T += h; p.X += p.Vx * h; p.Z += p.Vz * h; p.Y += p.Vy * h;

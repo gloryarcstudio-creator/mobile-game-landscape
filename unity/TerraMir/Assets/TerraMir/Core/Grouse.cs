@@ -58,6 +58,7 @@ namespace TerraMir.Core
         // ttOk()
         public bool Ok() => (Season == null || Season()) && (Eve != null ? Eve() : 0) < .4 && !((RainK != null ? RainK() : 0) > .3);
 
+        Berths room;                                // step U889: the cocks go round each other
         bool NearCam(int c) => TerraMath.JsHypot(c % land.W + .5 - CamX(), c / land.W + .5 - CamZ()) < 12 && CamDist() < 40;
 
         // ttFlat(c, h) (the seasonal piece by the hall, decC, is not ported)
@@ -286,15 +287,17 @@ namespace TerraMir.Core
                 if (ChronOnce == null || ChronOnce(CHRON)) Toast?.Invoke(SAY, 3.2f);
             }
             if (St == "out" && done) { St = "off"; Cool = Math.Max(Cool, 150 + Rand() * 90); Hide(); return; }
+            room ??= new Berths(land, NM + NF, .34, .16);   // step U889
             foreach (var b in B)
             {
                 double sc = b.M ? 1 : .92;
                 BodyOn[b.K] = b.Vis; WingOn[b.K] = b.Vis && b.Fl;
                 if (!b.Vis) continue;
-                double x = b.X + TerraMath.Wdx(b.X, b.Z), z = b.Z + TerraMath.Wdz(b.X, b.Z);
-                Compose(BodyM[b.K], x, b.Y, z, b.Ry, b.P, sc, sc * (b.M && b.S == "coo" ? 1 + Math.Sin(t * 15 + b.K) * .035 : 1), sc);
-                if (b.Fl) Compose(WingM[b.K], x, b.Y, z, b.Ry, b.P, sc * (.25 + .75 * Math.Abs(Math.Sin(t * 22 + b.K))), sc, sc);
+                double gx = b.X, gz = b.Z, gy = b.Y + room.At(b.K, ref gx, ref gz, b.Ry, b.S != "in" && b.S != "out", b.S == "walk"), x = gx + TerraMath.Wdx(gx, gz), z = gz + TerraMath.Wdz(gx, gz);
+                Compose(BodyM[b.K], x, gy, z, b.Ry, b.P, sc, sc * (b.M && b.S == "coo" ? 1 + Math.Sin(t * 15 + b.K) * .035 : 1), sc);
+                if (b.Fl) Compose(WingM[b.K], x, gy, z, b.Ry, b.P, sc * (.25 + .75 * Math.Abs(Math.Sin(t * 22 + b.K))), sc, sc);
             }
+            room.Part(dt);
         }
     }
 }

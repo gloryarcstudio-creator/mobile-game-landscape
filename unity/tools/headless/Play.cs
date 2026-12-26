@@ -68,7 +68,7 @@ static class Play
         if (Opt(a, "guimem", "") != "") GUI.Mem = new Dictionary<string, long>();
         if (Opt(a, "cuts", "") != "") GUI.Cuts = new SortedDictionary<string, string>();      // which texts Unity would cut off (step U888)
         var allocs = Opt(a, "alloc", "") != "" ? new Allocs { On = true } : null;
-        if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view);
+        if (Opt(a, "feet", "") != "") Feet.Begin(view.Land); if (Opt(a, "hid", "") != "") Hid.Begin(view); if (Opt(a, "huddle", "") != "") Huddle.Begin();
         if (Opt(a, "close", "") != "") Close(); if (Opt(a, "busy", "") is var bz && bz != "") Busy.Begin(view, bz);
         bool told = Opt(a, "tidings", "") != "";   // tidings=1: the messages, and whether a touch on them shows something and where
         // moves=N: every N seconds of the game some building goes to another place near it (step U847)
@@ -84,7 +84,7 @@ static class Play
             if (tour.Count > 0 && !(Wanted(view, Opt(a, "catch", ""))?.St != "off" && Opt(a, "catch", "") != "")) { var q = tour[k / stay % tour.Count]; rig.tx = q.i; rig.tz = q.j; }
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
-            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
+            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || k * dt >= Num(Opt(a, "from", "0")) && Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); if (told) Told(view, rig); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
@@ -144,6 +144,7 @@ static class Play
         Console.WriteLine($"{n} frames: mean {sum / n:f2} ms, max {max:f1}, over 8 ms: {slow}; a frame {calls / (double)n:f0} calls, {tris / n} triangles; last: {Rec.Calls} calls, {Rec.Instances} instances; {view.Folk.People.Count} residents, {view.Sites.List.Count} buildings, collections {GC.CollectionCount(0) - g0}");
         foreach (var l in Engine.Lives.OrderByDescending(l => l.ms + l.lateMs + l.guiMs).Take(12)) Console.WriteLine($"{l.b.GetType().Name,-16} update {l.ms / n:f3} late {l.lateMs / n:f3} gui {l.guiMs / n:f3} max {l.max:f1} ms, {l.bytes / (double)n / 1024:f1} KB a frame{(l.heavy > 0 ? $", over 16 KB in {l.heavy} of {n}" : "")}");
         if (Opt(a, "strolls", "") != "") Strolls(view, rig, (float)Num(Opt(a, "strolls", "20")));      // strolls=SECONDS (step U875): a walk of so long beside each of twenty residents: how far, how high the camera is, how fast it goes and turns, how often something is in its way
+        if (Huddle.On) Huddle.Tell();
         if (Opt(a, "crowds", "") != "")      // crowds=1 (step U861): how many idle residents share a cell, and stand among the flowers of a decoration
         {
             var idle = view.Folk.People.Where(f => f.State == "idle" && !f.Rest && f.SitY == 0).ToList(); var cells = idle.GroupBy(f => view.Folk.CellOf(f)).ToList();
