@@ -32,7 +32,7 @@ namespace TerraMir
         Mesh cmGlow, cmTail; Material cmMat; MaterialPropertyBlock cmHeadP, cmCoreP; readonly Vector3[] cmV = new Vector3[12]; readonly Color[] cmC = new Color[12];   // step U551: the comet
         Mesh moonDisc, moonHalo, moonGlint; Material moonMat, moonGlowMat, moonGlintMat; MaterialPropertyBlock moonProps;   // step U545: the moon path
         readonly Matrix4x4[] moonM = new Matrix4x4[MoonPath.N]; readonly Vector4[] moonC = new Vector4[MoonPath.N];
-        float winT; HeavenView heaven;
+        float winT; HeavenView heaven; bool walked;
         readonly List<Matrix4x4> winM = new List<Matrix4x4>(), doorM = new List<Matrix4x4>();
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
@@ -337,7 +337,7 @@ namespace TerraMir
             double dist = Rig != null ? Rig.dist : 35;
             RenderSettings.fogStartDistance = (float)(dusk ? Weather.MistNear(dist, cur, k) : Weather.FogNear(dist, cur, k)) + 22f * (1f - (float)k); RenderSettings.fogEndDistance = (float)(dusk ? Weather.MistFar(dist, cur, k) : Weather.FogFar(dist, cur, k)) + 45f * (1f - (float)k);
             if (Rig != null && Rig.WalkK > 0) { float a = Rig.WalkK, wet = 1 - .45f * (float)k; RenderSettings.fogStartDistance = Mathf.Lerp(RenderSettings.fogStartDistance, 14 * wet, a); RenderSettings.fogEndDistance = Mathf.Lerp(RenderSettings.fogEndDistance, 88 * wet, a); }      // step U875: on a walk the far shores and the sea melt into the sky
-            var way = Toward(t); if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t, way);
+            var way = Toward(t); if (walk) (heaven ??= new HeavenView()).Draw(Cam, e, sky, rain, murk, t, way, Rig.WalkK); else if (walked) HeavenView.Leave(); walked = walk;
             if (Sun != null) { Sun.color = Color.Lerp(new Color(1f,.96f,.86f), C(Evening.Sun(e)).gamma, (float)e); Sun.intensity = (float)(Weather.SunK(e, cur, k) / System.Math.PI) * 1.08f * (stm != null ? (float)stm.SunK : 1f); }
             float hk = (float)(Weather.HemiK(e, cur, k) / System.Math.PI) * (float)(1 + heat * HeatLightning.SKY_K) * (stm != null ? (float)stm.HemiK : 1f);
             Shader.SetGlobalVector(HemiSkyId, (Vector4)(C(Evening.Hemi(e)) * hk * 1.04f));

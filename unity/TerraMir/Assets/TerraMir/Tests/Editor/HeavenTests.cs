@@ -51,9 +51,19 @@ namespace TerraMir.Tests
             {
                 double e = Evening.At(t); var way = Heaven.Way(SunPath.At(t), e); Assert.AreEqual(1, way[0] * way[0] + way[1] * way[1] + way[2] * way[2], 1e-9);
                 if (e < .2) Assert.Greater(way[1], .1, "the sun is up at " + t); if (Heaven.Disc(e, 0, 0) > .01 && Heaven.Moon(e)) Assert.Greater(way[1], .2, "the moon is up at " + t);
-                if (e > .68 && e < .7) Assert.Less(way[1], .02, "the sun has set at " + t);
+                if (e > .68 && e < .7) Assert.Less(way[1], -.12, "the sun has set at " + t);
             }
             Assert.AreEqual(0, Heaven.Disc(0, 1, 0), 1e-9, "behind the rain's clouds");
+        }
+
+        // step U905
+        [Test]
+        public void ThePathOnTheSea()
+        {
+            double Of(double t) { double e = Evening.At(t); return Heaven.PathK(e, Heaven.Way(SunPath.At(t), e)[1], 0, 0); }
+            double was = Of(0), noon = Of(Evening.DAY_LEN * .3), sunset = 0, night = Of(SunPath.When(1));
+            for (double t = 0; t < Evening.DAY_LEN; t += .05) { double k = Of(t); Assert.That(k, Is.InRange(0.0, 1.0)); Assert.Less(System.Math.Abs(k - was), .05, "no jump at " + t); was = k; if (Evening.At(t) < .6) sunset = System.Math.Max(sunset, k); }
+            Assert.Greater(sunset, .9); Assert.Less(noon, .4); Assert.That(night, Is.InRange(.4, .6)); Assert.AreEqual(0, Heaven.PathK(.4, .05, 1, 0), 1e-9, "not in the rain");
         }
 
         [Test]

@@ -11,7 +11,7 @@ namespace TerraMir
     {
         const int COLS = 48, ROWS = 14;
         static readonly int LowId = Shader.PropertyToID("_Low"), HighId = Shader.PropertyToID("_High"), GlowId = Shader.PropertyToID("_Glow"), LitId = Shader.PropertyToID("_Lit"), DimId = Shader.PropertyToID("_Dim"),
-            DiscId = Shader.PropertyToID("_Disc"), WayId = Shader.PropertyToID("_Way"), BiteId = Shader.PropertyToID("_Bite"), CoverId = Shader.PropertyToID("_Cover"), OpacityId = Shader.PropertyToID("_Opacity"), PaintId = Shader.PropertyToID("_Paint"), DepthId = Shader.PropertyToID("_ZTest");
+            DiscId = Shader.PropertyToID("_Disc"), WayId = Shader.PropertyToID("_Way"), BiteId = Shader.PropertyToID("_Bite"), CoverId = Shader.PropertyToID("_Cover"), OpacityId = Shader.PropertyToID("_Opacity"), PaintId = Shader.PropertyToID("_Paint"), SeaSkyId = Shader.PropertyToID("_SeaSky"), SeaSunId = Shader.PropertyToID("_SeaSun"), SeaTintId = Shader.PropertyToID("_SeaTint"), DepthId = Shader.PropertyToID("_ZTest");
         Material mat; readonly Material[] starMat = new Material[Heaven.GROUPS]; readonly Mesh[] stars = new Mesh[Heaven.GROUPS]; Mesh dome; Texture2D picture; Task<byte[]> painting; bool none; float shown;
 
         // half a ball and a little below the horizon; the third number of the second set: how much cloud there may be
@@ -61,14 +61,20 @@ namespace TerraMir
 
         static Vector4 Of(double[] c, double w = 0) { var l = new Color((float)c[0], (float)c[1], (float)c[2], 1).linear; return new Vector4(l.r, l.g, l.b, (float)w); }
 
-        // e: how far the evening has come; mist: the colour of the mist as the screen has it; wet, fog: how much of a rain and of a fog there is; light: the way to the sun or the moon
-        public void Draw(Camera cam, double e, Color mist, double wet, double fog, double now, Vector3 light)
+        // from above the sea gives back no sky
+        public static void Leave() { Shader.SetGlobalVector(SeaSkyId, Vector4.zero); Shader.SetGlobalVector(SeaSunId, Vector4.zero); }
+
+        // e: how far the evening has come; mist: the colour of the mist as the screen has it; wet, fog: how much of a rain and of a fog there is; light: the way to the sun or the moon; walk: how far the view is that of a walk
+        public void Draw(Camera cam, double e, Color mist, double wet, double fog, double now, Vector3 light, float walk)
         {
             if (none || cam == null) return; if (mat == null) { Begin(); if (none) return; } if (picture == null) Painted(); else shown = Mathf.Min(1, shown + Mathf.Min(Time.deltaTime, .1f));
             var low = new double[] { mist.r, mist.g, mist.b }; var way = Heaven.Way(new double[] { light.x, light.y, light.z }, e); var cover = Heaven.Cover(wet, fog); double round = now * Heaven.DRIFT % 1;
             mat.SetVector(LowId, Of(low)); mat.SetVector(HighId, Of(Heaven.High(e, low, wet, fog))); mat.SetVector(GlowId, Of(Heaven.Glow(e), Heaven.GlowK(e, wet, fog))); mat.SetVector(LitId, Of(Heaven.Lit(e, wet))); mat.SetVector(DimId, Of(Heaven.Dim(e, wet)));
             mat.SetVector(DiscId, Of(Heaven.DiscColour(e), Heaven.Disc(e, wet, fog))); mat.SetVector(WayId, new Vector4((float)way[0], (float)way[1], (float)way[2], Heaven.Moon(e) ? 1 : 0)); var side = new Vector3(-(float)way[2], 0, (float)way[0]).normalized; mat.SetVector(BiteId, new Vector4(side.x * .021f, .013f, side.z * .021f, 0));
             mat.SetVector(CoverId, new Vector4((float)(cover[0] + (1 - shown) * .6), (float)cover[1], (float)cover[2] * shown, (float)round));
+            // step U905: the sea under it (Shaders/Water)
+            var over = Of(Heaven.Mix(Heaven.High(e, low, wet, fog), low, .55)); over.w = walk; Shader.SetGlobalVector(SeaSkyId, over); Shader.SetGlobalVector(SeaTintId, Of(Heaven.DiscColour(e)));
+            Shader.SetGlobalVector(SeaSunId, new Vector4((float)way[0], (float)way[1], (float)way[2], (float)(Heaven.PathK(e, way[1], wet, fog) * walk)));
             float far = cam.farClipPlane * .94f; var eye = cam.transform.position; Draws.One(dome, Matrix4x4.TRS(eye, Quaternion.identity, Vector3.one * far), mat, 0, null, 0, null, ShadowCastingMode.Off, false);
             double k = Heaven.StarsK(e, wet, fog) * shown; if (k < .01 || stars[0] == null) return;
             var turn = Matrix4x4.TRS(eye, Quaternion.AngleAxis(-(float)round * 360, Vector3.up), Vector3.one * far * .995f);

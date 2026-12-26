@@ -12,7 +12,7 @@ namespace TerraMir.Core
         static double Gold(double e) => 4 * e * (1 - e);
         static double Night(double e) => Evening.Sstep(.42, 1, e);
         static double[] Of(double r, double g, double b) => new[] { r, g, b };
-        static double[] Mix(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
+        public static double[] Mix(double[] a, double[] b, double k) => new[] { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
         static double[] Hour(double e, double[] day, double[] gold, double[] night) => Mix(Mix(day, gold, Gold(e)), night, Night(e));
 
         // the sky overhead; low: the mist's colour, wet and fog: how much of a rain and of a fog there is, 0 to 1
@@ -32,9 +32,11 @@ namespace TerraMir.Core
         // where it stands: over the same side as the light of the land comes from (Core/SunPath, way), but the sun as low as an evening's is, and then it goes down
         public static double[] Way(double[] way, double e)
         {
-            double high = Math.Asin(TerraMath.Clamp(way[1], -1, 1)) * 180 / Math.PI, to = (Moon(e) ? 17 + (high - 30) * .3 : 9 + (high - 30) * 1.3 - 15 * Evening.Sstep(.25, .68, e)) * Math.PI / 180, l = Math.Sqrt(way[0] * way[0] + way[2] * way[2]);
+            double high = Math.Asin(TerraMath.Clamp(way[1], -1, 1)) * 180 / Math.PI, down = Evening.Sstep(.25, .68, e), to = (Moon(e) ? 17 + (high - 30) * .3 : 9 + (high - 30) * 1.3 * (1 - down) - 18 * down) * Math.PI / 180, l = Math.Sqrt(way[0] * way[0] + way[2] * way[2]);
             return new[] { way[0] / l * Math.Cos(to), Math.Sin(to), way[2] / l * Math.Cos(to) };
         }
+        // step U905: how strong the light's path on the sea is: a low sun's, less of a high one's; the moon's
+        public static double PathK(double e, double up, double wet, double fog) => Disc(e, wet, fog) * (Moon(e) ? .5 : (.25 + .75 * (1 - Evening.Sstep(.12, .6, up))) * Evening.Sstep(-.15, -.05, up));
         // from which depth on a point is cloud, over how much more it grows dense, the thin clouds
         public static double[] Cover(double wet, double fog) => new[] { .40 - .30 * wet + .5 * fog, .10 + .25 * wet, .75 * (1 - wet) * (1 - fog) };
         public static double StarsK(double e, double wet, double fog) => Evening.Sstep(.62, .98, e) * (1 - wet) * (1 - fog);

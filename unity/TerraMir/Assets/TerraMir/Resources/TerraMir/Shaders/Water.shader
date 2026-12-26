@@ -39,6 +39,8 @@ Shader "TerraMir/Water"
             sampler2D _SeaFloor;
             float4 _SeaMap;
             float3 _Night;   // what the evening takes away of red, green and blue (0: nothing)
+            // Step U905, on a walk only (Runtime/HeavenView): the sky over the horizon and how much of it the sea gives back (0 from above); the way to the sun or the moon and how strong its path on the sea is; its colour.
+            float4 _SeaSky, _SeaSun, _SeaTint;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -101,11 +103,22 @@ Shader "TerraMir/Water"
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;
                 c.rgb*=1.-_Night;
+                float shine = 0.;
+                if (_SeaSky.w > 0.)
+                {
+                    float graze = 1.-saturate(view.y);
+                    c.rgb = lerp(c.rgb, _SeaSky.rgb, _SeaSky.w*.62*graze*graze*graze*graze*(.72+.56*swell.x));
+                    // The path of a low light: glints on the slopes that face it, close together under it and scarce at the sides, on to the one who looks.
+                    float below = saturate(dot(normalize(-view.xz+1e-5), normalize(_SeaSun.xz+1e-5)));
+                    float path = exp((below-1.)*46.)*exp(-max(0.,view.y-_SeaSun.y)*3.4);
+                    float wave = .5*swell.y+.3*chop.x+.2*chop.y, glint = smoothstep(.60-.22*path, .74-.16*path, wave);
+                    shine = saturate(_SeaSun.w*path*(.16+.95*glint)); c.rgb = lerp(c.rgb, _SeaTint.rgb, shine); c.a = lerp(c.a, 1., shine);
+                }
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
                 // quad's corners behind the camera would push the fog onto the near water.
                 #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
                 UNITY_CALC_FOG_FACTOR_RAW(i.eye);
-                c.rgb = lerp(unity_FogColor.rgb, c.rgb, saturate(unityFogFactor));
+                c.rgb = lerp(unity_FogColor.rgb, c.rgb, saturate(unityFogFactor + .6*shine));      // the path of the light is seen through the mist, up to the horizon
                 #endif
                 return c;
             }
