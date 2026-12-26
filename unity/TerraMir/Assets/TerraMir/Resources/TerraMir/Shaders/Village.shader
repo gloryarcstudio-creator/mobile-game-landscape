@@ -9,11 +9,12 @@ Shader "TerraMir/Village"
         #pragma multi_compile_instancing
         #pragma target 3.0
         #include "ThreeLambert.cginc"
+        #include "Beside.cginc"
         sampler2D _MainTex;
         // The lit windows (step U679). HeadlandArt gives the panes of glass the vertex alpha 0; _Lamps is the evening, 0..1. Each building has
         // its own moment to put the light on and its own warmth; one that is still going up (scaled down in y) stays dark.
         float _Lamps;
-        struct Input { float2 uv_MainTex; float4 color : COLOR; float lamp; float warm; };
+        struct Input { float2 uv_MainTex; float4 color : COLOR; float lamp; float warm; float3 worldPos; };
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
@@ -23,6 +24,9 @@ Shader "TerraMir/Village"
         }
         void surf(Input i, inout SurfaceOutput o)
         {
+            #ifndef UNITY_PASS_SHADOWCASTER
+            if (_LeafSight.w > 0) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
+            #endif
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb;
             float lit = (1 - i.color.a) * i.lamp;
             o.Albedo *= 1 - lit;
