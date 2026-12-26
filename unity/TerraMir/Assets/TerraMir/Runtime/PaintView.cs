@@ -27,7 +27,7 @@ namespace TerraMir
         }
 
         // what can be painted on this building, or null
-        public Paintwork.Plan Paint(Building b) => Paintwork.Can(b) && Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && PlanOf(m) is Paintwork.Plan p && (p.Wall >= 0 || p.Roof >= 0) ? p : null;
+        public Paintwork.Plan Paint(Building b) => Paintwork.Can(b) && Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && PlanOf(m) is Paintwork.Plan p && (p.Wall >= 0 || p.Roof >= 0) ? p : null;
         Paintwork.Plan PlanOf(Mesh mesh)
         {
             if (plans.TryGetValue(mesh, out var plan)) return plan; var c = mesh.colors; if (!mesh.isReadable || c.Length != mesh.vertexCount) return plans[mesh] = null; bool own = painted.Contains(mesh);
@@ -43,7 +43,7 @@ namespace TerraMir
 
         void Thin()
         {
-            var worn = new HashSet<(Mesh, int, int)>(); foreach (var b in View.Sites.List) if (Paintwork.Painted(b) && (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m))) worn.Add((m, b.Wall, b.Roof));
+            var worn = new HashSet<(Mesh, int, int)>(); foreach (var b in View.Sites.List) if (Paintwork.Painted(b) && (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m))) worn.Add((m, b.Wall, b.Roof));
             var gone = new List<(Mesh, int, int)>(); foreach (var k in coats.Keys) if (!worn.Contains(k)) gone.Add(k); foreach (var k in gone) { Off(coats[k]); coats.Remove(k); }
         }
         void Off(Mesh coat) { if (entire.TryGetValue(coat, out var whole)) { entire.Remove(coat); if (whole != null && whole != coat) Destroy(whole); } Distant.Forget(coat); Destroy(coat); }

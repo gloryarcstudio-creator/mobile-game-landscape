@@ -24,7 +24,7 @@ namespace TerraMir
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         // the place being chosen; Kind is null when there is none
-        public string GhostKind; public int GhostI, GhostJ; public bool GhostOk;
+        public string GhostKind; public int GhostI, GhostJ; public bool GhostOk; public Building GhostOf;      // GhostOf: the building that is being moved (step U898)
         // the bridge being drawn (ghostBridge); null when there is none
         public Bridge GhostBridge; public bool GhostBridgeOk;
 
@@ -198,7 +198,7 @@ namespace TerraMir
 
         // step U775 (Core/Joinery): the planks, frames and sills of its doors and windows
         readonly Dictionary<Mesh, List<double[]>> panes = new Dictionary<Mesh, List<double[]>>();   // the windows as they are lit in the evening
-        public List<double[]> Panes(Building b) => (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && panes.TryGetValue(m, out var lit) ? lit : null;
+        public List<double[]> Panes(Building b) => (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && panes.TryGetValue(m, out var lit) ? lit : null;
         Bushes Fit(Mesh m)
         {
             var v = m.vertices; var col = m.colors; if (m.triangles.Length != v.Length) return null; var p = new float[v.Length * 3]; var c = new float[v.Length * 3]; for (int k = 0; k < v.Length; k++) { p[k * 3] = v[k].x; p[k * 3 + 1] = v[k].y; p[k * 3 + 2] = -v[k].z; c[k * 3] = col[k].r; c[k * 3 + 1] = col[k].g; c[k * 3 + 2] = col[k].b; }
@@ -280,7 +280,7 @@ namespace TerraMir
         }
 
         readonly Dictionary<int,string> houseBiomes = new Dictionary<int,string>();
-        string MeshName(string t, int i, int j, int lvl = 1, string style = null)
+        string MeshName(string t, int i, int j, int lvl = 1, string style = null, int look = 0)
         {
             if (t == "house" && (string.IsNullOrEmpty(style) || style == "cottage") && View.Land.Inb(i,j) && (i >= 25 || j >= 30))
             {
@@ -294,14 +294,14 @@ namespace TerraMir
                 if (prefix.Length>0) return prefix=="palm_" ? (lvl>=2 ? "bld_palm_large" : "bld_palm_small") : prefix=="pass_" ? (lvl>=2 ? "bld_pass_large" : "bld_pass_small")
                     : lvl>=2 ? "bld_snow_large" : "bld_snow_small";
             }
-            return Construction.MeshName(t, i, j, lvl, style);
+            return Construction.MeshName(t, i, j, lvl, style, look);
         }
 
         // a house's mesh round its origin in the prototype's coordinates, three vertices a triangle, for the scenes that lean on its walls (step U651)
         readonly Dictionary<string, float[]> walls = new Dictionary<string, float[]>();
         public float[] Walls(Building b)
         {
-            string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (walls.TryGetValue(n, out var w)) return w;
+            string n = MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (walls.TryGetValue(n, out var w)) return w;
             if (!Model(n, out var m) || !m.isReadable) return null;
             var v = m.vertices; var t = m.triangles; w = new float[t.Length * 3];
             for (int k = 0; k < t.Length; k++) { var p = v[t[k % 3 == 0 ? k : k % 3 == 1 ? k + 1 : k - 1]]; w[k * 3] = p.x; w[k * 3 + 1] = p.y; w[k * 3 + 2] = -p.z; }   // z mirrored, each triangle turned back
@@ -309,23 +309,23 @@ namespace TerraMir
         }
         // drawn with the island's own mesh, whose windows light up themselves (step U679); the hall is BuildingView's
         public bool Lamps(Building b) => b.T == "hall" ? art != null && art.Meshes.ContainsKey("hall")
-            : (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
+            : (Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || Model(MeshName(b.T, b.I, b.J), out m)) && painted.Contains(m);
         // a house drawn with the island's own model, as the scenes need to know it (step U680); null: one of the page's houses
         readonly Dictionary<Mesh, OwnHouse> own = new Dictionary<Mesh, OwnHouse>();
         public OwnHouse Own(Building b)
         {
-            if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
+            if (b.T != "house" || !Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || !painted.Contains(m)) return null; if (own.TryGetValue(m, out var h)) return h;
             var w = Walls(b); if (w == null) return null; var c = m.colors; var t = m.triangles; var glass = new List<float>();
             for (int k = 0; k < t.Length; k += 3) if (c[t[k]].a < .5f) for (int q = 0; q < 9; q++) glass.Add(w[k * 3 + q]);
             return own[m] = new OwnHouse(m.name, w, glass.ToArray());
         }
         // drawn as the prototype draws a Terra Mir house, not as one of the houses of the hot, rocky or snowy land (step U649)
-        public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style).StartsWith("bld_house");
+        public bool Plain(Building b) => MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look).StartsWith("bld_house");
 
         // the point over a building's roof, for the sign it carries (step U711); a building site is as high as it has grown, its scaffold at least
         public bool Above(Building b, out Vector3 top)
         {
-            top = default; if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var m) && !Model(MeshName(b.T, b.I, b.J), out m)) return false;
+            top = default; if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) && !Model(MeshName(b.T, b.I, b.J), out m)) return false;
             top = Corner(b.I, b.J, View.Land.Heights[View.Land.Idx(b.I, b.J)]); if (Construction.Stilt(b)) top.y = Mathf.Max(top.y, (float)LandShape.WATER);
             float high = m.bounds.max.y; if (!b.Done) high = Mathf.Max(high * (float)(.1 + .9 * System.Math.Min(1, b.Prog)), Mathf.Min(high, 1.1f)); top.y += high + .12f; return true;
         }
@@ -353,7 +353,7 @@ namespace TerraMir
                 if (b.T == "mill" && b.Done) mill = b;
                 if (b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone) continue;   // the office stands there
                 if (haven && b.T == "pier" && b.Done && b.Pop < 0 && dock != null) continue;          // step U784: the whole pier is made for its place (Core/Haven)
-                if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) continue;
+                if (!Model(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var mesh) && !Model(MeshName(b.T, b.I, b.J), out mesh)) continue;
                 var at = Corner(b.I, b.J, land.Heights[land.Idx(b.I, b.J)]);
                 bool onStilts = Construction.Stilt(b);   // addBuildingMesh: a stilt house stands on the water at least, turned to the shore (step U101)
                 if (onStilts) at.y = Mathf.Max(at.y, (float)LandShape.WATER);
@@ -416,7 +416,7 @@ namespace TerraMir
 
             // setHouse: the outline stands at the highest of its four cells, at least 1.6 levels up
             DrawRoom(); if (Chosen != null) Mark(Chosen); if (clads && View.Groundwork != null) foreach (var p in View.Groundwork.Orders) Plot(p);
-            if (GhostKind != null && Model(MeshName(GhostKind, GhostI, GhostJ), out var gm))
+            if (GhostKind != null && (Model(GhostName(), out var gm) || Model(MeshName(GhostKind, GhostI, GhostJ), out gm)))
             {
                 int i = GhostI, j = GhostJ;
                 double h = System.Math.Max(System.Math.Max(land.Heights[land.Idx(i, j)], land.Heights[land.Idx(i + 1, j)]),
@@ -471,7 +471,7 @@ namespace TerraMir
             if (frameMat == null) { frameMat = new Material(ghostMat); floorMat = new Material(ghostMat); }
             float beat = .5f + .5f * Mathf.Sin(Time.time * 3.4f); Lay(at, half, frameMat, floorMat, ok ? 0xd8ff9a : 0xff5a3c, ok ? .2f : .34f);
             Through(frames[half], Matrix4x4.TRS(at + new Vector3(0, .07f, 0), Quaternion.identity, Vector3.one), ok, true);
-            var coat = Chosen != null ? Coat(Chosen, m) : m; m = painted.Contains(m) ? coat : Entire(m, coat); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
+            var who = GhostOf ?? Chosen; var coat = who != null ? Coat(who, m) : m; m = painted.Contains(m) ? coat : Entire(m, coat); var stand = Matrix4x4.TRS(at + new Vector3(0, .16f + .05f * beat, 0), turn, Vector3.one); Fit(m, stand, ok); Through(m, stand, ok);
         }
 
         // the thing in its own colours, with a breath of green or a coat of red
@@ -653,13 +653,26 @@ namespace TerraMir
 
         // ---------- step U482: a small picture of each building for the build menu (Runtime/Pictures) ----------
         Pictures pictures; Material previewMat, previewPaint, previewPlain;
-        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(kind == "hall" ? "@hall" : kind);
+        public Texture Preview(string kind) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get(kind == "hall" ? "@hall" : Next(kind));
+        // step U898: the house that will be built, in its own colours: in the menu and under the finger
+        readonly Dictionary<string, (int look, string key)> nexts = new Dictionary<string, (int, string)>();
+        string Next(string kind)
+        {
+            int look = View.Sites.NextLook(kind); if (look == 0) return kind; if (nexts.TryGetValue(kind, out var had) && had.look == look) return had.key;
+            string name = Built(kind, 0, 0, look), key = meshes.ContainsKey(name) ? "@" + name : kind; nexts[kind] = (look, key); return key;
+        }
+        string Built(string kind, int i, int j, int look) => Construction.Designs.TryGetValue(kind, out var d) ? MeshName("house", i, j, d.Level, d.Style, look) : MeshName(kind, i, j, 1, null, look);
+        string GhostName()
+        {
+            var b = GhostOf; if (b != null) return MeshName(b.T, GhostI, GhostJ, b.Lvl, b.Style, b.T == "house" ? 1 + Construction.LookOf(b) : 0);
+            int look = View.Sites.NextLook(GhostKind); return look == 0 ? MeshName(GhostKind, GhostI, GhostJ) : Built(GhostKind, GhostI, GhostJ, look);
+        }
         public Texture Wonder(int id) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@wonder" + id);      // step U793: a monument of the voyages
         public Texture Place(int id, bool restored) => (pictures ??= new Pictures(Picture, 330, side: 192)).Get("@place" + id + (restored ? "+" : ""));      // step U841: an old place of the archipelago
         // step U712: this very building, with its own style, level and land; the hall is BuildingView's
         public Texture Portrait(Building b)
         {
-            string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
+            string name = b.T == "hall" ? "@hall" : b.T == "pier" && b.Done && View.Folk.Bay != null && View.Folk.Bay.ProjectDone ? "@bld_office" : MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); if (name != portraitOf) { portraitOf = name; portraitKey = name[0] == '@' ? name : "@" + name; }
             bool drawn = name[0] == '@' || meshes.ContainsKey(name); return (pictures ??= new Pictures(Picture, 330, side: 192)).Get(!drawn ? b.T : Paintwork.Painted(b) ? portraitKey + CoatKey(b) : portraitKey);
         }
         string portraitOf, portraitKey;

@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U897";
+        public const string Cycle = "U898";
 
         public LandView View;
         public CameraRig Rig;
@@ -91,7 +91,7 @@ namespace TerraMir
             Works.Toast += (msg, bad) => Toast(msg, bad, msg.StartsWith("Под землёй") ? 4f : 2.3f);
             View.Folk.Toast += (msg, bad) => Toast(msg, bad, msg == "Отметка снята" ? 1f : msg.StartsWith("Новоселье") ? 3.8f : msg == Folk.FoundCText ? 5.2f : bad ? 2.6f : 2.3f);
             sites = View.GetComponent<SiteView>(); View.Folk.Gained += Brought;   // step U732
-            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
+            View.Sites.Toast += (msg, bad) => { SiteSays(msg); Toast(msg, bad, SiteToastTime(msg, bad)); }; View.Sites.Moved += (was, now) => { movedNow = now; if (selB == was) selB = now; }; View.Sites.Finished += SiteDone; if (View.Groundwork != null) View.Groundwork.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad)); if (View.Sites.Access != null) View.Sites.Access.Toast = (msg, bad) => Toast(msg, bad, SiteToastTime(msg, bad));   // step U829: a touch on the message shows the building
             View.Folk.Bay.Toast += (msg, bad) => Toast(msg, bad, bad ? 2.6f : 3.2f);
             View.Folk.Journal.Toast += msg => Toast(msg, false, 5.2f);
             View.Discovery.Toast += msg => Toast(msg, false, msg == Discovery.FoundText ? 4.2f : msg == Discovery.IsleText ? 6.4f : 4.8f);
@@ -636,7 +636,7 @@ namespace TerraMir
         void CancelPlace()
         {
             placeKind = null; placeMove = null; placeWork = null;
-            if (sites != null) sites.GhostKind = null;
+            if (sites != null) { sites.GhostKind = null; sites.GhostOf = null; }
         }
 
         // baySuggest(kind): choose a building, put its outline on a free place near the hall and look there
@@ -879,7 +879,7 @@ namespace TerraMir
         // step U885: no free level place is left near the hall; the outline goes where the residents have the least to do for one
         bool Ready(string kind, float near)
         {
-            var p = View.Groundwork?.Suggest(kind); if (p == null) return false; SetHouse(p.I + 1, p.J + 1); Lay(p.I + 1, p.J + 1, Mathf.Min(Rig.dist, near));
+            var p = View.Groundwork?.Suggest(kind, placeMove); if (p == null) return false; SetHouse(p.I + 1, p.J + 1); Lay(p.I + 1, p.J + 1, Mathf.Min(Rig.dist, near));
             Toast("Свободной площадки рядом нет. Здесь её подготовят жители", false, 5); return true;
         }
 
@@ -898,8 +898,8 @@ namespace TerraMir
             placeI = Mathf.Clamp((int)System.Math.Round(x - 1, System.MidpointRounding.AwayFromZero), 1, land.W - 3);
             placeJ = Mathf.Clamp((int)System.Math.Round(z - 1, System.MidpointRounding.AwayFromZero), 1, land.H - 3);
             placeWhy = placeMove != null ? View.Sites.MoveCheck(placeMove, placeI, placeJ) : View.Sites.PlaceCheck(placeI, placeJ, placeKind);
-            placeWork = placeMove == null && placeWhy.Length > 0 ? View.Groundwork?.Of(placeKind, placeI, placeJ) : null;
-            if (sites != null) { sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0 || placeWork != null; }
+            placeWork = placeWhy.Length > 0 ? View.Groundwork?.Of(placeKind, placeI, placeJ, placeMove) : null;
+            if (sites != null) { sites.GhostOf = placeMove; sites.GhostKind = placeKind; sites.GhostI = placeI; sites.GhostJ = placeJ; sites.GhostOk = placeWhy.Length == 0 || placeWork != null; }
         }
 
         bool Placing => buildMode && placeKind != null;
@@ -911,7 +911,11 @@ namespace TerraMir
 
         void ConfirmPlace()
         {
-            if (placeWork != null) { if (View.Groundwork.Order(placeWork)) { CancelPlace(); SoundView.Now?.Sounds.Set(); } return; }
+            if (placeWork != null)
+            {
+                bool move = placeMove != null; movedNow = null; if (!View.Groundwork.Order(placeWork)) return;
+                CancelPlace(); SoundView.Now?.Sounds.Set(); if (move) { SetBuild(false); selB = movedNow; if (movedNow != null) { View.Discovery.AfterChange(); View.SaveNow(); } } return;
+            }
             if (placeWhy.Length > 0) { Toast(placeWhy, true); return; }
             if (placeMove != null) { MoveThere(); return; }      // step U847
             if (View.Sites.Place(placeI, placeJ, placeKind) != null) { CancelPlace(); SoundView.Now?.Sounds.Set(); View.Discovery.AfterChange(); }

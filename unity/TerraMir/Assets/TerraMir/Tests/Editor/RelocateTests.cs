@@ -136,5 +136,18 @@ namespace TerraMir.Tests
         {
             Assert.IsFalse(Construction.CanCancel(town.Hall)); Assert.IsFalse(Construction.CanCancel(Build("house"))); var old = town.List.First(b => Construction.Kinds[b.T].Restore != null); Assert.IsFalse(Construction.CanCancel(old)); old.Ruin = false; old.Done = false; Assert.IsFalse(Construction.CanCancel(old), "an old place being restored"); Assert.IsFalse(town.Cancel(old));
         }
+
+        // step U898
+        [Test]
+        public void AHouseKeepsItsLookAndIsTheOneInTheMenu()
+        {
+            var seen = new HashSet<string>(); for (int n = 0; n < 3; n++)
+            {
+                int look = town.NextLook("house"); var b = Build("house"); Assert.AreEqual(look, b.Look); string name = Construction.MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look); Assert.AreEqual(Construction.HouseMesh("cottage", 1, look - 1), name); Assert.IsTrue(seen.Add(name), "three houses, three looks");
+                for (int k = 0; k < 3; k++) { var (i, j) = Other(b); b = town.Move(b, i, j); Assert.IsNotNull(b, said); Assert.AreEqual(name, Construction.MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look)); }
+            }
+            var old = Build("house"); old.Look = 0; string was = Construction.MeshName(old.T, old.I, old.J, old.Lvl, old.Style, old.Look); Assert.AreEqual(Construction.MeshName("house", old.I, old.J), was, "a house of an old save looks as it did");
+            var (x, y) = Other(old); old = town.Move(old, x, y); Assert.AreEqual(was, Construction.MeshName(old.T, old.I, old.J, old.Lvl, old.Style, old.Look)); Assert.AreEqual(0, town.NextLook("sawmill")); Assert.AreEqual(0, Build("lumber").Look);
+        }
     }
 }

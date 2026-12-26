@@ -30,6 +30,7 @@ namespace TerraMir.Core
         public int Nb;               // b.nb: residents on their way to build it or building it
         public int KeepW;            // b.keepW: workers to take back after an upgrade (upgrades come later)
         public double Pop = -1;      // seconds left of the little jump when it is finished (pops, .55 s), -1 when none
+        public int Look;             // step U898: which of the three houses of its style it is, plus one; 0: by its place, as on the page (HouseVariant). A house that moves keeps its own
         public int Wall, Roof;       // step U856: the colours it was painted with (Core/Paintwork), 0: its own
         public double Rot = double.NaN;   // b.rot: where the shipyard's slipway looks (yardRot, step U85); NaN works it out
     }
@@ -454,10 +455,12 @@ namespace TerraMir.Core
         public string Lack(int wood, int planks, int stone)
         {
             if (wood > Stock.Wood) return "Не хватает дерева: нужно " + wood + ", есть " + Stock.Wood;
-            if (planks > Stock.Planks) return "Не хватает досок: нужно " + planks + ", есть " + Stock.Planks;
-            if (stone > Stock.Stone) return "Не хватает камня: нужно " + stone + ", есть " + Stock.Stone;
+            if (planks > Stock.Planks) return "Не хватает досок: нужно " + planks + ", есть " + Stock.Planks + Whence("planks", ". Их делают на лесопилке");
+            if (stone > Stock.Stone) return "Не хватает камня: нужно " + stone + ", есть " + Stock.Stone + Whence("stone", ". Его добывают в каменоломне");
             return "";
         }
+        // step U898: who brings such a good, said as long as the settlement has nobody who does
+        string Whence(string res, string words) => Campaign.Active && !Purchase.Sold(this, res) ? words : "";
 
         // step U463: the build menu's short note on what a kind still lacks, "" when it can be paid
         public string ShortText(string kind)
@@ -734,7 +737,7 @@ namespace TerraMir.Core
             var d = Kinds[kind];
             Stock.Wood -= d.Wood; Stock.Planks -= d.Planks; Stock.Stone -= d.Stone;
             Designs.TryGetValue(kind, out var dz);   // a house design builds a house of its style and level (step U100)
-            var b = new Building { T = dz != null ? "house" : kind, I = i, J = j, Style = dz?.Style, Lvl = dz != null ? dz.Level : 1, NewTier = dz != null && dz.Level > 1 };
+            var b = new Building { T = dz != null ? "house" : kind, I = i, J = j, Style = dz?.Style, Lvl = dz != null ? dz.Level : 1, NewTier = dz != null && dz.Level > 1, Look = NextLook(kind) };
             if(Campaign.Regional(kind,i,j))
             {
                 var access=Reach();
@@ -1079,7 +1082,7 @@ namespace TerraMir.Core
         {
             string why = MoveRefusal(b); if (why == "") why = MoveCheck(b, i, j); if (why != "") { Toast?.Invoke(why, true); return null; }
             var crew = new List<Folk.Person>(); if (Folk != null) foreach (var f in Folk.People) if (f.Role == b) crew.Add(f); string from = b.I + "," + b.J, to = i + "," + j, kind = KindOf(b); int k = List.IndexOf(b); Folk?.Forget(b);
-            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = b.Done, NewTier = b.NewTier, BuildSince = b.BuildSince, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Wall = b.Wall, Roof = b.Roof, Pop = b.Done ? .55 : -1 }; List.RemoveAt(k); IndexBuildings(); if (!b.Done && Campaign.Regional(kind, i, j)) { var access = Reach(); n.LocalCrew = !Ring(kind, i, j, c => access[c] != 0); } if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
+            var n = new Building { T = b.T, Style = b.Style, I = i, J = j, Lvl = b.Lvl, Done = b.Done, NewTier = b.NewTier, BuildSince = b.BuildSince, Prog = b.Prog, KeepW = b.KeepW, VenueSince = b.VenueSince, Wall = b.Wall, Roof = b.Roof, Look = b.T == "house" ? 1 + LookOf(b) : 0, Pop = b.Done ? .55 : -1 }; List.RemoveAt(k); IndexBuildings(); if (!b.Done && Campaign.Regional(kind, i, j)) { var access = Reach(); n.LocalCrew = !Ring(kind, i, j, c => access[c] != 0); } if (Stilt(n)) n.Rot = StiltRot(i, j, Reach());
             List.Insert(k, n); ClearFor(kind, i, j); Founded(kind, i, j, false); IndexBuildings(); foreach (int c in Cells(kind, i, j)) Land.Path[c] = 0;
             if (Folk != null) { foreach (var f in crew) Folk.Employ(f, n, Math.Max(crew.Count, MaxW(n))); foreach (int f in new List<int>(Folk.Homes.Keys)) if (Folk.Homes[f] == from) Folk.Homes[f] = to; Folk.Wake(); }
             Moved?.Invoke(b, n); Toast?.Invoke(DisplayName(n) + (n.Done ? ": теперь на новом месте" : ": стройка теперь на новом месте"), false); return n;
@@ -1317,16 +1320,16 @@ namespace TerraMir.Core
 
         // geoFor(b), as a name in meshes.bytes: GEO.bay_cottage<lvl>_v<n> for a house, GEO[t + '2'] for an upgraded
         // workplace (step U16)
-        public static string MeshName(string t, int i, int j, int lvl = 1, string style = null)
+        public static string MeshName(string t, int i, int j, int lvl = 1, string style = null, int look = 0)
         {
-            var key = (t, style, lvl >= 2, t == "house" ? HouseVariant(i, j) : 0);   // step U675: asked for every building in every frame, so each name is put together once
-            return meshNames.TryGetValue(key, out string n) ? n : meshNames[key] = NewMeshName(t, i, j, lvl, style);
+            var key = (t, style, lvl >= 2, t != "house" ? 0 : look > 0 ? look - 1 : HouseVariant(i, j));   // step U675: asked for every building in every frame, so each name is put together once
+            return meshNames.TryGetValue(key, out string n) ? n : meshNames[key] = NewMeshName(t, key.Item4, lvl, style);
         }
         static readonly Dictionary<(string, string, bool, int), string> meshNames = new Dictionary<(string, string, bool, int), string>();
-        static string NewMeshName(string t, int i, int j, int lvl, string style)
+        static string NewMeshName(string t, int v, int lvl, string style)
         {
             if (t != "house" && Designs.TryGetValue(t, out var d)) return HouseMesh(d.Style, d.Level, 0);   // a design's outline: GEO[k] = GEO['bay_' + style + level] (v0)
-            return t == "house" ? HouseMesh(style, lvl, HouseVariant(i, j)) : "bld_" + t + (lvl >= 2 ? "2" : "");
+            return t == "house" ? HouseMesh(style, lvl, v) : "bld_" + t + (lvl >= 2 ? "2" : "");
         }
 
         // the cottage as before (meshes.bytes), the other styles from housemesh.bytes (step U100)
@@ -1334,6 +1337,14 @@ namespace TerraMir.Core
             style == null || style == "cottage" ? "bld_house" + (lvl >= 2 ? "2" : "") + "_v" + v : "bld_house_" + style + (lvl >= 2 ? 2 : 1) + "_v" + v;
 
         // the house variant the prototype draws: GEO['bay_cottage1_v' + floor(hash(i+283, j+71) * 3)]
+        // step U898: on the page a house gets its colours by its place, so that the picture in the menu and the outline showed another one than was built. In the campaign the three
+        // looks of a style come by turns: this is the next one's, plus one; 0: by its place, or no house
+        public int NextLook(string kind)
+        {
+            if (!Campaign.Active) return 0; string style = kind == "house" ? "cottage" : Designs.TryGetValue(kind, out var d) ? d.Style : ""; if (style == "") return 0;
+            int n = 0; foreach (var b in List) if (b.T == "house" && !b.Ruin && (string.IsNullOrEmpty(b.Style) ? "cottage" : b.Style) == style) n++; return 1 + n % 3;
+        }
+        public static int LookOf(Building b) => b.Look > 0 ? b.Look - 1 : HouseVariant(b.I, b.J);
         public static int HouseVariant(int i, int j) => (int)Math.Floor(TerraMath.Hash(i + 283, j + 71) * 3);
     }
 }

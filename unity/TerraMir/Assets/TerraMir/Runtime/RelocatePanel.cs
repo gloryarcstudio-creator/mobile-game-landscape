@@ -10,8 +10,8 @@ namespace TerraMir
         {
             string why = Construction.MoveRefusal(b); if (why != "") { Toast(why, true); return; } string kind = Construction.KindOf(b);
             SetEarth(false); clearMode = false; selB = null; SetBuild(true); CancelPlace(); SetPath(false); SetBridge(false); SetStair(false); decorKind = null; SetMove(false); buildTab = TabFor(kind); placeKind = kind; placeMove = b; placeWhy = "";
-            if (View.Sites.SuggestMove(b, out int i, out int j)) { SetHouse(i + 1, j + 1); Lay((b.I + i) / 2f + 1, (b.J + j) / 2f + 1, Mathf.Clamp(Rig.dist, 20, 28)); return; }
-            if (sites != null) sites.GhostKind = null; Lay(b.I + 1, b.J + 1, Mathf.Min(Rig.dist, 24)); Toast("Рядом нет свободного места " + Side(kind) + ": расчистите деревья или выровняйте землю", false, 5.5f);
+            if (View.Sites.SuggestMove(b, out int i, out int j)) { SetHouse(i + 1, j + 1); float part = Mathf.Max(Mathf.Abs(i - b.I), Mathf.Abs(j - b.J)) > 6 ? 1 : .5f; Lay(Mathf.Lerp(b.I, i, part) + 1, Mathf.Lerp(b.J, j, part) + 1, Mathf.Clamp(Rig.dist, 20, 28)); return; }
+            if (Ready(kind, Mathf.Clamp(Rig.dist, 20, 28))) return; if (sites != null) sites.GhostKind = null; Lay(b.I + 1, b.J + 1, Mathf.Min(Rig.dist, 24)); Toast("Рядом нет свободного места " + Side(kind) + ": расчистите деревья или выровняйте землю", false, 5.5f);
         }
 
         // step U849: a finger on the outline takes it along; anywhere else it moves the map, and a touch puts the outline there
@@ -38,6 +38,7 @@ namespace TerraMir
             cancelB = null; if (!View.Sites.Cancel(b)) return; if (!View.Sites.List.Contains(b)) selB = null; bcardNext = 0; View.Discovery.AfterChange(); View.SaveNow();
         }
 
+        Building movedNow;      // step U898: the building as it stands since the last move; one whose place the residents made ready moves by itself
         // back to the building where it stands
         void StopMoving() { var b = placeMove; CancelPlace(); SetBuild(false); selB = b; }
 
@@ -48,9 +49,9 @@ namespace TerraMir
 
         void DrawMoving(float u, float left, float right, float gap, ref float above)
         {
-            bool put = sites.GhostKind != null, fits = put && placeWhy.Length == 0; string name = Construction.DisplayName(placeMove);
-            int a = OpBar(ref above, left, right, "Перенос бесплатный", false, !put ? name + ": нажмите на новое место, нужна площадка\u00A0" + Side(placeKind) : fits ? name + ": место подходит" : placeWhy, fits, null, Pictured ? sites.Portrait(placeMove) : null);
-            if (a == 1) StopMoving(); else if (a == 2) ConfirmPlace(); if (placeMove != null) Hint(placeMove.Done ? "Здание встанет сразу. Уровень, жильцы и работники останутся с ним" : "Стройка не прервётся, время пойдёт дальше", left, right, gap, ref above);
+            bool put = sites.GhostKind != null, fits = put && (placeWhy.Length == 0 || placeWork != null); string name = Construction.DisplayName(placeMove); int stone = placeWork?.Stone ?? 0; string lack = placeWork != null ? View.Groundwork.Lack(placeWork) : "";      // step U898: the place is made ready first
+            int a = OpBar(ref above, left, right, stone > 0 ? "Камень: " + stone : "Перенос бесплатный", lack != "", !put ? name + ": нажмите на новое место, нужна площадка\u00A0" + Side(placeKind) : !fits ? placeWhy : lack != "" ? lack : placeWork != null ? View.Groundwork.Words(placeWork) : name + ": место подходит", fits && lack == "", Pictured && stone > 0 ? Ask(0, 0, stone) : null, Pictured ? sites.Portrait(placeMove) : null, stone > 0 ? Buying(0, 0, stone) : 0);
+            if (a == 1) StopMoving(); else if (a == 2) ConfirmPlace(); else if (a == 3) Bought(0, 0, stone); if (placeMove != null) Hint(placeWork != null && placeWork.Clear.Count > 0 ? "Пока место готовят, здание работает как обычно" : placeMove.Done ? "Здание встанет сразу. Уровень, жильцы и работники останутся с ним" : "Стройка не прервётся, время пойдёт дальше", left, right, gap, ref above);
         }
     }
 }
