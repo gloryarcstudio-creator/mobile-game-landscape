@@ -20,7 +20,7 @@ namespace TerraMir
         float foundT, foundCT, foundDT;
         Matrix4x4[] mats;
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        CameraRig rig; const float NEAR = 10, FAR = 20; bool clear;   // how far from the camera a cloud is gone and is whole
+        CameraRig rig; const float CLOSE = 3.5f, NEAR = 10, FAR = 20; bool clear;   // how far from the camera a cloud is gone and is whole
         Mesh quad;
         Material mat;
 
@@ -93,6 +93,7 @@ namespace TerraMir
                 {
                     melt = Mathf.Max(walk, 1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - NEAR) / (FAR - NEAR))); if (melt > .98f) continue;
                 }
+                else if (clear) melt = .78f * (1 - Mathf.SmoothStep(0, 1, (Vector3.Distance(at, eye) - CLOSE) / (NEAR - CLOSE)));   // step U934: right before the lens such a cloud filled the whole picture; there it is a thin haze
                 mats[n++] = Matrix4x4.TRS(at, rot, new Vector3(s * (2.62f + .22f * Mathf.Sin(p.ph)), s * 1.64f, tile + melt * .4f));
             }
             for (int a = 0; a < n; a += batch.Length)

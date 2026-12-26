@@ -57,6 +57,14 @@ Shader "TerraMir/Water"
                 o.eye = -UnityObjectToViewPos(v.vertex).z;
                 return o;
             }
+            // Step U934: how much a wave leans to the light, about 0 on the whole: two pictures of other sizes that move against one another, so that it never repeats and twinkles.
+            float Glitter(float2 p, float2 dx, float2 dy, float size, float t)
+            {
+                float2x2 one = .97*size*float2x2(.86,.51,-.51,.86), two = 1.38*size*float2x2(.31,-.95,.95,.31);
+                float a = tex2Dgrad(_Ripples, mul(one,p)+t*float2(.021,.034), mul(one,dx), mul(one,dy)).r;
+                float b = tex2Dgrad(_Ripples, mul(two,p)+t*float2(-.037,.018), mul(two,dx), mul(two,dy)).r;
+                return a+b-1.;
+            }
             fixed4 frag(v2f i) : SV_Target
             {
                 float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screen)));
@@ -90,8 +98,11 @@ Shader "TerraMir/Water"
                 zones *= 1.-charted*smoothstep(0.,18.,length(max(abs(chart-.5)-.5,0.)/max(_MapScale.xy,1e-6)));
                 float detail=1.-smoothstep(.105,.66,length(fwidth(wp)));
                 float t=_Time.y;
-                float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)).rgb;
-                float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)).rgb;
+                // Step U934: the wind strokes the sea in broad patches, stronger here and weaker there, and bends the swell: its picture no longer repeats in rows.
+                float2 wind=tex2D(_Ripples,float2(.0131*wp.x+.0047*wp.y,.0118*wp.y-.0052*wp.x)+float2(.0013,-.0009)*t).xy-.5;
+                float3 swell=tex2D(_Ripples,CoastSwellUV(wp,t)+.42*wind).rgb;
+                float3 chop=tex2D(_Ripples,CoastChopUV(wp,t)-.36*wind.yx).rgb;
+                detail*=saturate(.80+1.1*wind.x);
                 float4 c=ShadeCoast(wp,t,depth,saturate(view.y),detail,zones.r,zones.b,
                                     swell,chop,_Shallow.rgb,_Deep.rgb,float2(_Shallow.a,_Deep.a),_DepthRange*(1.+1.3*reef));
                 // A whale, a pile, a hull: a dark shape in the blue of the place, fainter the deeper it is; it used to shine like the shallows.
@@ -104,6 +115,7 @@ Shader "TerraMir/Water"
                 c.a*=1.-.44*reef;
                 c.rgb*=1.-_Night;
                 float shine = 0.;
+                float2 along = ddx(wp), across = ddy(wp);
                 if (_SeaSky.w > 0.)
                 {
                     float graze = 1.-saturate(view.y);
@@ -111,7 +123,11 @@ Shader "TerraMir/Water"
                     // The path of a low light: glints on the slopes that face it, close together under it and scarce at the sides, on to the one who looks.
                     float below = saturate(dot(normalize(-view.xz+1e-5), normalize(_SeaSun.xz+1e-5)));
                     float path = exp((below-1.)*46.)*exp(-max(0.,view.y-_SeaSun.y)*3.4);
-                    float wave = .5*swell.y+.3*chop.x+.2*chop.y, glint = smoothstep(.60-.22*path, .74-.16*path, wave);
+                    // Step U934: the swell's own picture repeats every few metres, and from a hill its glints lay in the sea like a knitted pattern. These keep their size in the picture, whatever the distance.
+                    float far = log2(max(length(toCamera),6.)/6.), near = floor(far), part = far-near;
+                    float wave = Glitter(wp,along,across,exp2(-near),t)*(1.-part)+Glitter(wp,along,across,exp2(-near-1.),t)*part;
+                    wave = wave/sqrt(part*part+(1.-part)*(1.-part));      // two sizes at once are flatter than one
+                    float glint = smoothstep(.28-.29*path, .46-.27*path, wave);
                     shine = saturate(_SeaSun.w*path*(.16+.95*glint)); c.rgb = lerp(c.rgb, _SeaTint.rgb, shine); c.a = lerp(c.a, 1., shine);
                 }
                 // Fog per pixel from the eye depth: on Vulkan and Metal phones Unity fogs per vertex, and the sea
