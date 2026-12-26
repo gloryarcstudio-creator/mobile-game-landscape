@@ -35,7 +35,7 @@ namespace TerraMir.Core
                 if (free >= open) all.Add((Math.Min(free, 23) + .5 * even + 5 * Sculpt.Dice(c, key), c));
             }
             all.Sort((a, b) => a.good != b.good ? b.good.CompareTo(a.good) : a.cell.CompareTo(b.cell));
-            foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= (d is DogTeam ? 7 : 9))) && Fits(c)) Homes.Add(c); }
+            foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= (d is Convoy ? 7 : 9))) && Fits(c)) Homes.Add(c); }
         }
         double Away(int a, int b) => Hyp(a % land.W - b % land.W, a / land.W - b / land.W);
 

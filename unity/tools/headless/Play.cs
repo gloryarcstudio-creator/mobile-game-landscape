@@ -88,7 +88,7 @@ static class Play
             if (Catch(view, rig, Opt(a, "catch", ""), k)) { n = k + 1; break; }
             if (Sit(view, rig, Opt(a, "sit", ""), k)) { n = k + 1; break; }
             if (Who(view, rig, Opt(a, "who", ""))) { n = k + 1; break; }
-            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || k * dt >= Num(Opt(a, "from", "0")) && Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
+            if (Ringed(rig, Opt(a, "ring", ""), dt) || Seen(view, rig, Opt(a, "see", ""), dt) || k * dt >= Num(Opt(a, "from", "0")) && When(view, Opt(a, "when", ""), dt) && Drawn(rig, Opt(a, "mesh", ""), dt)) { n = k + 1; break; }
             if (Opt(a, "until", "") is var un && un != "" && GUI.Out.Any(q => q.text != null && q.text.Contains(un))) { for (int e = 0; e < 8; e++) Step(dt); n = k + 1; break; }   // until=WORDS: stops when the interface says them
             if (row) Row(view, rig); Rec.Keep = k == n - 1; double ms = Step(dt); if (told) Told(view, rig); sum += ms; if (ms > max) max = ms; if (ms > 8) { slow++; worst.Add((ms, Time.time)); } if (k % 50 == 0) Oks(view); if (seen) Starts(view); if (Grip.On && k % 2 == 0) Grip.Look(view); if (ways) Walks(view); if (crowd != "") { Crowd(view); if (k % 10 == 0) Groups(view, k % (int)(60 / dt) == 0); } foreach (var q in view.Scenes) if (q.St != "off") { string qn = q.GetType().Name; ran.Add(qn); busy.TryGetValue(qn + ":" + q.St, out int bn); busy[qn + ":" + q.St] = bn + 1; } calls += Rec.Calls; tris += Rec.Tris; foreach (var h in view.Kids.List) if (h.St == "play" && (!kidT0.TryGetValue(h, out double h0) || h0 != h.T0)) { kidT0[h] = h.T0; plays.TryGetValue(h.Pk, out int hn); plays[h.Pk] = hn + 1; }
         }
@@ -315,6 +315,13 @@ static class Play
     }
     // mesh=NAME,dist: the run ends with the camera on the first mesh of this name that is drawn (with `tour`: wherever that is)
     static float[] drawnAt; static float drawnFor = -1;
+    // when=Class.Field,VALUE[,SECONDS]: with mesh=, so many seconds after a number of that scene (or the first of a row of them) has come to the value
+    static float since = -1;
+    static bool When(LandView v, string what, float dt)
+    {
+        if (what == "") return true; var q = what.Split(','); var p = q[0].Split('.'); var s = Wanted(v, p[0]); var o = s?.GetType().GetField(p[1], ALL)?.GetValue(s); double x = o is double[] row ? row[0] : o is bool b ? b ? 1 : 0 : o == null ? 0 : Convert.ToDouble(o);
+        if (since < 0 && x >= Num(q[1])) since = 0; if (since < 0) return false; since += dt; return since >= (q.Length > 2 ? Num(q[2]) : 0);
+    }
     static bool Drawn(CameraRig rig, string what, float dt)
     {
         if (what == "") return false; var q = what.Split(','); if (drawnFor < 0) { drawnFor = 0; Rec.Watch += (m, at, n) => { if (n == 0 || drawnFor > 0 || !m.name.Split(' ').Contains(q[0])) return; var c = at[0].MultiplyPoint3x4(m.bounds.center); if (at[0].MultiplyPoint3x4(m.bounds.max) - at[0].MultiplyPoint3x4(m.bounds.min) is Vector3 e && e.magnitude > .01f) drawnAt = new[] { c.x, c.y, c.z }; }; }

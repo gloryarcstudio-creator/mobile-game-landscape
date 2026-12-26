@@ -43,6 +43,7 @@ tells how much garbage each menu button and label leaves in a frame; `save=1` st
 to the other islands as a player would. The report's «5th worst» leaves out most of what only happens once (the first run of a method is slow here, not
 in the built game).
 
+`when=Class.Field,VALUE[,SECONDS]` with `mesh=` waits until a number of that scene has come to the value (`when=CamelTrain.Kneel,1,2 mesh=own_cml_rug,3`: the camels lie).
 `catch=Class:state,dist` starts that scene (a class of LandView's Scenes) as soon as it can be, and ends the run with the camera on it once it is in that
 state: `shot/shoot.sh wash.png "late cam=16,16,12 seconds=170 dt=.1 catch=WindowWasher:soap,9" nogui` is a picture of the scene at work.
 The state may be left out (any but the walk there), `tour` or `round` looks for a place, `natural=1` waits until the scene starts by itself, `folk=3` lists

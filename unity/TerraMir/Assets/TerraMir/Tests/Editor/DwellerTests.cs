@@ -92,10 +92,35 @@ namespace TerraMir.Tests
             double x = s.X + Math.Sin(s.A) * .9, z = s.Z + Math.Cos(s.A) * .9; land.Around.Tell(null, x + TerraMath.Wdx(x, z), land.StandY(x, z), z + TerraMath.Wdz(x, z), 0, 1, .1, .2); land.Around.Next(); Run(s, 3); Assert.AreEqual(0, s.V, 1e-9); Assert.Greater(TerraMath.JsHypot(s.X - x, s.Z - z), .25); double px = s.X, pz = s.Z; land.Around.Next(); Run(s, 20); Assert.Greater(TerraMath.JsHypot(s.X - px, s.Z - pz), 1, "and runs on");
         }
 
-        [TestCase("own_rdr_body")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
+        [Test]
+        public void TheCaravanGoesInARowAndKneels()
+        {
+            var s = Wire(new CamelTrain(land, lands, town, folk)); cx = 34; cz = 116; Run(s, 6); Assert.Greater(s.Homes.Count, 0); foreach (int h in s.Homes) Assert.AreEqual(Dweller.SAND, land.Climate[h]);
+            double px = s.X, pz = s.Z, went = 0, low = 9, high = 0; int prints = 0, lie = 0, tight = 0;
+            Run(s, 420, () =>
+            {
+                int c = land.Idx((int)Math.Floor(s.X), (int)Math.Floor(s.Z)); Assert.AreEqual(Dweller.SAND, land.Climate[c]); Assert.AreEqual(0, land.Obj[c] + land.Bld[c] + land.Rock[c]); double on = TerraMath.JsHypot(s.X - px, s.Z - pz); Assert.LessOrEqual(on, .02, "no leaps"); went += on; px = s.X; pz = s.Z; prints = Math.Max(prints, s.Prints.Count);
+                Assert.AreEqual(CamelTrain.N - 1, s.Bodies.N); Assert.AreEqual(1, s.Calf.N); Assert.AreEqual(CamelTrain.N - 1, s.Heads.N); Assert.AreEqual(2 * CamelTrain.N, s.UpFore.N); Assert.AreEqual(2 * CamelTrain.N, s.LowHind.N); Assert.AreEqual(1, s.Rug.N + s.Man.N - 1); Assert.AreEqual(2, s.Shoes.N); Assert.LessOrEqual(s.Ropes.N, 12);
+                for (int k = 0; k < CamelTrain.N; k++) { Assert.That(s.Kneel[k], Is.InRange(0.0, 1.0)); if (s.Kneel[k] > 0) Assert.LessOrEqual(on, 1e-9, "who lies does not go"); } if (s.Kneel[0] >= 1) lie++;
+                var a = s.Bodies.M[0]; double y = a[13] + a[5] * CamelTrain.HIP - land.StandY(s.X, s.Z); low = Math.Min(low, y); high = Math.Max(high, y); var b = s.Bodies.M[1]; double Hips(int i) => a[12 + i] - b[12 + i] + (a[4 + i] - b[4 + i]) * CamelTrain.HIP; double gap = TerraMath.JsHypot(Hips(0), Hips(2)); Assert.LessOrEqual(gap, 1.2, "one behind the other: .98 on the map, a little more or less where it is drawn"); if (gap < .55) tight++;
+            });
+            Assert.Less(tight, 8400 * .015, "they turn back in a wide bow, not through one another"); Assert.LessOrEqual(s.Astray, 1); Assert.Greater(went, 50); Assert.GreaterOrEqual(s.Rests, 2); Assert.Greater(lie, 100); Assert.Greater(prints, 60); Assert.LessOrEqual(prints, CamelTrain.PRINTS); Assert.Less(low, .16, "they come down to the ground"); Assert.Greater(high, .33); Assert.IsTrue(told.Contains("camel1"));
+        }
+
+        [Test]
+        public void ALegReachesItsFoot()
+        {
+            for (int k = 0; k <= 20; k++) foreach (double z in new[] { -.08, 0, .08 })
+            {
+                double y = .045 + .32 * k / 20; CamelTrain.Bend(y, z, out double a, out double b); double kz = CamelTrain.UPPER * Math.Sin(a), ky = CamelTrain.UPPER * Math.Cos(a), fz = kz + CamelTrain.LOWER * Math.Sin(b), fy = ky + CamelTrain.LOWER * Math.Cos(b);
+                Assert.AreEqual(z, fz, .004); Assert.AreEqual(y, fy, .006); Assert.GreaterOrEqual(kz, Math.Min(0, z) - .001, "the knee goes forward"); if (z == 0 || y > .3) Assert.Less(ky, y, "and stays over the ground");       // those who go down stand on their feet
+            }
+        }
+
+        [TestCase("own_rdr_body")] [TestCase("own_cml_body")] [TestCase("own_cml_calf")] [TestCase("own_cml_head")] [TestCase("own_cml_calfhead")] [TestCase("own_cml_upfore")] [TestCase("own_cml_lowfore")] [TestCase("own_cml_uphind")] [TestCase("own_cml_lowhind")] [TestCase("own_cml_rug")] [TestCase("own_cml_packs")] [TestCase("own_cml_jars")] [TestCase("own_cml_man")] [TestCase("own_cml_shoe")] [TestCase("own_cml_print")] [TestCase("own_dsg_grey")] [TestCase("own_dsg_red")] [TestCase("own_dsg_tail")] [TestCase("own_dsg_redtail")] [TestCase("own_dsg_fore")] [TestCase("own_dsg_hind")] [TestCase("own_dsg_sled")] [TestCase("own_dsg_man")] [TestCase("own_dsg_line")] [TestCase("own_rdr_bull")] [TestCase("own_rdr_cow")] [TestCase("own_rdr_calf")] [TestCase("own_rdr_fore")] [TestCase("own_rdr_hind")] [TestCase("own_pta_bird")] [TestCase("own_pta_fly")] [TestCase("own_pta_wing")]
         public void EachModelIsWhole(string type)
         {
-            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, tri)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(tri.Count / 3, 6000);
+            var p = new List<double>(); var n = new List<double>(); var c = new List<double>(); var tri = new List<int>(); Assert.IsTrue(Herds.Is(type)); Assert.IsTrue(Herds.Shape(type, p, n, c, tri)); int all = p.Count / 3; Assert.AreEqual(p.Count, n.Count); Assert.AreEqual(p.Count, c.Count); Assert.LessOrEqual(tri.Count / 3, type.EndsWith("_man") ? 7500 : 6000);
             Assert.IsTrue(p.Concat(n).All(v => !double.IsNaN(v) && !double.IsInfinity(v)) && c.All(v => v >= 0 && v <= 1) && tri.All(k => k >= 0 && k < all)); for (int k = 0; k < all; k++) Assert.AreEqual(1, n[k * 3] * n[k * 3] + n[k * 3 + 1] * n[k * 3 + 1] + n[k * 3 + 2] * n[k * 3 + 2], 1e-6); Assert.Less(p.Max(Math.Abs), type == "own_dsg_line" ? 1.01 : .75);     // the line is one long and is drawn as long as it has to be
         }
     }

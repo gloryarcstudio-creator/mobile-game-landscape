@@ -1,4 +1,4 @@
-// Step U943: the dog sled of the snowy valley, the page's updateDogSled (v64) that never came to this game (Core/Dweller). Six huskies in three pairs draw a sled with its load and a musher on the runners
+// Step U943: the dog sled of the snowy valley, the page's updateDogSled (v64) that never came to this game (Core/Convoy). Six huskies in three pairs draw a sled with its load and a musher on the runners
 // behind. They run from one end of the open snow to the other, stop, get their breath with wagging tails and are off again, barking, with little bells on their harness; behind the sled lie its two tracks
 // until the snow has covered them. The leaders look for the way: over level snow only, round trees, houses and boulders and round where the reindeer graze; everybody else runs where they ran. Where somebody
 // stands in the way the team waits. The models are this game's own.
@@ -7,109 +7,28 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class DogTeam : Dweller
+    public sealed class DogTeam : Convoy
     {
         public static readonly string[] MADE = { "own_dsg_grey", "own_dsg_red", "own_dsg_tail", "own_dsg_redtail", "own_dsg_fore", "own_dsg_hind", "own_dsg_sled", "own_dsg_man", "own_dsg_line", "own_snow_puff" };
-        public const int PAIRS = 3, DOGS = 2 * PAIRS, TRACKS = 200; const double SIZE = 1.22, ROUND = 9.5, FAST = 1.30, APART = .50, SIDE = .086, BACK = 1.95, LASTS = 40, WIDE = .20;     // BACK: how far the middle of the sled is behind the leaders
+        public const int PAIRS = 3, DOGS = 2 * PAIRS, TRACKS = 200; const double SIZE = 1.22, APART = .50, SIDE = .086, BACK = 1.95, LASTS = 40;     // BACK: how far the middle of the sled is behind the leaders
         static readonly double[][] HIP = { new[] { -.034, .125, .072 }, new[] { .034, .125, .072 }, new[] { -.034, .128, -.074 }, new[] { .034, .128, -.074 } };
         public struct Mark { public double X, Y, Z, A, L, T; }
         public readonly Part Grey, Red, Tails, RedTails, Fore, Hind, Sled, Man, Lines, Trail, Snow; public readonly List<Mark> Tracks = new List<Mark>(); public readonly List<Stable.Puff> Spray = new List<Stable.Puff>();
-        readonly List<double[]> trail = new List<double[]>(), way = new List<double[]>(); readonly double[][] at = new double[PAIRS + 2][]; readonly double[] low = { -1, -1, -1, -1, -1 };
-        public double X, Z, A, V, Run; public int Trips, Legs; double rest, stuck, bark, bell, puff, markX, markZ, phase; int left; bool routing, there;
-        public bool Runs => way.Count > 0; public Dweller[] Round = new Dweller[0];       // whom it goes round
+        readonly double[][] at = new double[PAIRS + 2][]; double bark, bell, puff, markX, markZ; double phase => Run / .085;
 
-        public DogTeam(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 944) : base(land, lands, sites, folk, seed, SNOW, 3, 22, 24)
+        public DogTeam(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 944) : base(land, lands, sites, folk, seed, SNOW, 3, 22, PAIRS + 2, new Habit { Fast = 1.30, Gain = 1.1, Brake = 2.4, Bend = 2.6, Wide = .20, Round = 9.5, Long = 2.6, Ahead = .45, Field = 110, Ways = 2, Cut = .75 })
         {
             Grey = NewPart(MADE[0], DOGS, true); Red = NewPart(MADE[1], DOGS, true); Tails = NewPart(MADE[2], DOGS, true); RedTails = NewPart(MADE[3], DOGS, true); Fore = NewPart(MADE[4], 2 * DOGS, true); Hind = NewPart(MADE[5], 2 * DOGS, true); Sled = NewPart(MADE[6], 1, true); Man = NewPart(MADE[7], 1, true); Lines = NewPart(MADE[8], PAIRS + 2 * DOGS, false);
             Trail = NewPart("rs_ski_track", TRACKS, false); Snow = NewPart(MADE[9], 24, false, 0xf4f7fc, .38); for (int k = 0; k < at.Length; k++) at[k] = new double[4];
         }
-        protected override void Gone() { there = false; way.Clear(); trail.Clear(); Tracks.Clear(); Spray.Clear(); V = 0; }
+        protected override void Gone() { base.Gone(); Tracks.Clear(); Spray.Clear(); }
+        protected override void Begin() { markX = markZ = double.NaN; }
+        protected override void Off() { if (NearBy(X, Z, 15)) Bark(3); }
 
-        // level snow only; when it looks for its way, none where the others of this land graze
-        protected override bool Step(int a, int b) => land.Heights[a] == land.Heights[b];
-        protected override bool Mine(int c)
-        {
-            if (!base.Mine(c)) return false; if (!routing) return true; double x = c % land.W + .5, z = c / land.W + .5; if (Hyp(x - Hx, z - Hz) > ROUND) return false; foreach (var d in Round) if (d.Fade > .05 && Hyp(x - d.Mx, z - d.Mz) < 3) return false; return true;
-        }
-        // there must be a wide field to run on
-        protected override bool Fits(int c) { int n = 0; double hx = c % land.W, hz = c / land.W; foreach (int e in Around(c, 14)) if (Hyp(e % land.W - hx, e / land.W - hz) < ROUND) n++; return n >= 110; }
-        // is there room for the team along this line
-        bool Broad(double x0, double z0, double x1, double z1)
-        {
-            double dx = x1 - x0, dz = z1 - z0, l = Hyp(dx, dz); if (l < 1e-6) return true; double sx = dz / l * WIDE, sz = -dx / l * WIDE; return Straight(x0, z0, x1, z1) && Straight(x0 + sx, z0 + sz, x1 + sx, z1 + sz) && Straight(x0 - sx, z0 - sz, x1 - sx, z1 - sz);
-        }
-
-        void Start()
-        {
-            for (int n = 0; n < 40 && !there; n++)
-            {
-                double a = Rand() * 2 * Math.PI, b = Rand() * 2 * Math.PI, r = Rand() * 4; X = Hx + Math.Sin(a) * r; Z = Hz + Math.Cos(a) * r; double bx = X - Math.Sin(b) * 2.6, bz = Z - Math.Cos(b) * 2.6; if (!land.Inb((int)Math.Floor(X), (int)Math.Floor(Z)) || !land.Inb((int)Math.Floor(bx), (int)Math.Floor(bz)) || !Life(CellAt(bx, bz)) || !Broad(bx, bz, X, Z)) continue;
-                there = true; A = b; V = 0; rest = 1.5 + Rand() * 3; left = 0; markX = markZ = double.NaN; trail.Clear(); for (int k = 86; k >= 0; k--) trail.Add(new[] { X - Math.Sin(b) * k * .03, Z - Math.Cos(b) * k * .03 }); for (int k = 0; k < low.Length; k++) low[k] = -1;
-            }
-        }
-        // a way of eight steps or more over the open snow, straight on rather than back, its corners cut where there is room
-        bool Route()
-        {
-            routing = true; try
-            {
-                int c0 = CellAt(X, Z); if (!base.Mine(c0)) return false; var all = Around(c0, 18); int goal = -1; double best = -1e9;
-                for (int q = 0; q < 14; q++) { int c = all[(int)(Rand() * all.Count)]; int n = Steps(c); if (n < 7) continue; double x = c % land.W + .5, z = c / land.W + .5, off = Math.Abs(Swing(Math.Atan2(x - X, z - Z) - A)), good = Math.Min(n, 14) * .25 - off * 1.4; if (good > best) { best = good; goal = c; } }
-                if (goal < 0) return false; var cells = Way(goal); way.Clear(); double px = X, pz = Z; int at0 = 0;
-                // close beside a tree: to the middle of its own cell first
-                if (!Broad(X, Z, cells[0] % land.W + .5, cells[0] / land.W + .5)) { px = c0 % land.W + .5; pz = c0 / land.W + .5; way.Add(new[] { px, pz }); }
-                while (at0 < cells.Count)
-                {
-                    int to = at0; for (int k = at0; k < cells.Count; k++) { double x = cells[k] % land.W + .5, z = cells[k] / land.W + .5; if (Broad(px, pz, x, z)) to = k; } px = cells[to] % land.W + .5; pz = cells[to] / land.W + .5; way.Add(new[] { px, pz }); at0 = to + 1;
-                }
-                Legs++; return way.Count > 0;
-            }
-            finally { routing = false; }
-        }
-
-        // somebody stands so near before the leaders
-        bool Held()
-        {
-            double x = X + Math.Sin(A) * .45, z = Z + Math.Cos(A) * .45, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z), y = land.StandY(X, Z); var round = land.Around;
-            for (int k = 0; k < round.Count; k++) { ref readonly var b = ref round[k]; if (ReferenceEquals(b.Whose, this) || Math.Abs(b.Y - y) > .3 || b.Thick < .06 || Ours(b.X, b.Z)) continue; if (Hyp(b.X - wx, b.Z - wz) < .30 + b.Half) return true; }
-            return false;
-        }
         // Runtime/Draws tells of the dogs themselves as of all animals
-        bool Ours(double wx, double wz) { for (int k = 0; k < PAIRS; k++) if (Hyp(at[k][0] + TerraMath.Wdx(at[k][0], at[k][1]) - wx, at[k][1] + TerraMath.Wdz(at[k][0], at[k][1]) - wz) < .22) return true; return false; }
+        protected override bool Ours(double wx, double wz) { for (int k = 0; k < PAIRS; k++) if (Hyp(at[k][0] + TerraMath.Wdx(at[k][0], at[k][1]) - wx, at[k][1] + TerraMath.Wdz(at[k][0], at[k][1]) - wz) < .22) return true; return false; }
 
-        void Go(double dt)
-        {
-            double far = 0, want = 0;
-            if (way.Count == 0)
-            {
-                if ((rest -= dt) <= 0)
-                {
-                    if (left <= 0) { left = 2 + (int)(Rand() * 3); Trips++; } if (Route()) { stuck = 0; left--; if (V < .1 && NearBy(X, Z, 15)) Bark(3); } else { rest = 1.5; left = 0; if (++fails > 5) { fails = 0; Gone(); return; } return; }
-                }
-            }
-            if (way.Count > 0)
-            {
-                double px = X, pz = Z; foreach (var w in way) { far += Hyp(w[0] - px, w[1] - pz); px = w[0]; pz = w[1]; }
-                double dx = way[0][0] - X, dz = way[0][1] - Z, d = Hyp(dx, dz); if (d < (way.Count > 1 ? Broad(X, Z, way[1][0], way[1][1]) ? .75 : .18 : .16)) { way.RemoveAt(0); fails = 0; if (way.Count == 0) { rest = left > 0 ? 0 : 6 + Rand() * 7; if (left > 0) { Go(0); return; } } }
-                double da = Swing(Math.Atan2(dx, dz) - A); A += Math.Max(-2.6 * dt, Math.Min(2.6 * dt, da)); want = FAST * Math.Max(.30, 1 - Math.Abs(da) * .5); if (left <= 0) want = Math.Min(want, .25 + far * .8); if (Held()) want = 0;
-            }
-            V += Math.Max(-2.4 * dt, Math.Min(1.1 * dt, want - V)); double s = V * dt; if (s <= 0) { if (way.Count > 0 && (stuck += dt) > 6) { way.Clear(); rest = 1; left = 0; } return; }
-            double nx = X + Math.Sin(A) * s, nz = Z + Math.Cos(A) * s; if (!land.Inb((int)Math.Floor(nx), (int)Math.Floor(nz))) { way.Clear(); return; } int c = CellAt(nx, nz), was = CellAt(X, Z);
-            if (c != was && (!Life(c) || !Step(c, was))) { V = Math.Min(V, .15); if ((stuck += dt) > 1.5) { way.Clear(); rest = .5; left = 0; } if (way.Count > 0) A += Math.Max(-5 * dt, Math.Min(5 * dt, Swing(Math.Atan2(way[0][0] - X, way[0][1] - Z) - A))); return; }
-            stuck = 0; X = nx; Z = nz; Run += s; phase += s / .085; var last = trail[trail.Count - 1]; if (Hyp(X - last[0], Z - last[1]) >= .03) { trail.Add(new[] { X, Z }); if (trail.Count > 110) trail.RemoveAt(0); }
-        }
-        int fails;
         void Bark(int n) { for (int q = 0; q < n; q++) Beep(520 + 40 * (q % 2), .07, .010, "square", 410, q * .22 + Rand() * .05); }
-
-        // so far behind the leaders on the way they have run, and where it leads there
-        void Behind(double far, double[] r)
-        {
-            double sum = 0; double[] a = null; for (int k = trail.Count - 1; k >= 0; k--)
-            {
-                double ax = a == null ? X : a[0], az = a == null ? Z : a[1]; var b = trail[k]; double d = Hyp(ax - b[0], az - b[1]); if (d > 1e-6 && sum + d >= far) { double e = (far - sum) / d; r[0] = ax + (b[0] - ax) * e; r[1] = az + (b[1] - az) * e; r[2] = Math.Atan2(ax - b[0], az - b[1]); return; } sum += d; a = b;
-            }
-            r[0] = trail[0][0]; r[1] = trail[0][1]; r[2] = Math.Atan2(trail[1][0] - trail[0][0], trail[1][1] - trail[0][1]);
-        }
-        double Level(int k, double x, double z, double dt) { double y = land.StandY(x, z); return low[k] = low[k] < 0 || dt <= 0 ? y : low[k] + (y - low[k]) * Math.Min(1, dt * 9); }
 
         public override void Update(double dt, double t)
         {

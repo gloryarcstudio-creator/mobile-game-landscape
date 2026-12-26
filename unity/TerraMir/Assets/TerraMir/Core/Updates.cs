@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(944, "@paw", "Караван верблюдов", "По тёплым пескам идут за погонщиком двугорбые верблюды с поклажей, а на привале ложатся.", Go.Beast, "К зверям"),
             New(943, "@path", "Собачья упряжка", "Шесть лаек с бубенцами мчат сани по снежной долине Большого острова, и за ними тянется след.", Go.Beast, "К зверям"),
             New(942, "@paw", "Олени и куропатки", "По снежной долине Большого острова бродят северные олени с оленёнком и стайка белых куропаток.", Go.Beast, "К зверям"),
             New(941, "@eye", "Никто не прячет жителя", "Если на прогулке между вами и жителем оказался ствол дерева, он становится прозрачным, как раньше листья.", Go.Stroll, "Гулять"),
