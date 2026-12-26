@@ -64,8 +64,9 @@ namespace TerraMir.Tests
             var set = JsonUtility.FromJson<SightSet>(Resources.Load<TextAsset>("TerraMir/sights").text);
             foreach (var s in set.list)
             {
-                string t = SightTouch.Brief(s.h); Assert.That(t.Length, Is.InRange(12, SightTouch.LONG + 1), s.k + ": " + t); Assert.IsTrue(t.EndsWith(".") || t.EndsWith("…"), t); Assert.IsFalse(t.EndsWith("..") || t.EndsWith(",…") || t.EndsWith(" …"), t);
+                string t = SightTouch.Brief(s.h); Assert.That(t.Length, Is.InRange(12, SightTouch.LONG + 1), s.k + ": " + t); Assert.IsTrue(t.EndsWith("."), "it breaks off: " + t); Assert.IsFalse(t.EndsWith("..") || t.EndsWith(",.") || t.EndsWith(" ."), t);
             }
+            Assert.AreEqual("На берегу озера на Дальней земле живёт семья капибар.", SightTouch.Brief(System.Array.Find(set.list, s => s.k == "cpb389").h));
             Assert.AreEqual("Живут на гнезде аиста.", SightTouch.Brief("Живут на гнезде аиста. Гнездо есть в списке украшений"));
         }
 

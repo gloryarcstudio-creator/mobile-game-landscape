@@ -135,13 +135,13 @@ namespace TerraMir.Core
             under.End(dt); if (under.K >= 0 && (held += dt) > HELD) under.K = -1;
         }
 
-        // what the card says of an entry: the first sentence of its hint, cut where it grows long
+        // what the card says of an entry: the first sentence of its hint; one that grows long ends where its first thought does, as a sentence of its own (step U922: some broke off with three dots)
         public const int LONG = 150;
         public static string Brief(string hint)
         {
             int n = hint.IndexOf(". ", StringComparison.Ordinal); if (n > 0) hint = hint.Substring(0, n); hint = hint.TrimEnd('.'); if (hint.Length <= LONG) return hint + ".";
-            for (n = LONG; n > LONG / 3 && !(hint[n] == ',' || hint[n] == ':' || hint[n] == ';' || hint[n] == '—'); n--) { }
-            if (n > LONG / 3) return hint.Substring(0, n).TrimEnd() + "…"; n = hint.LastIndexOf(' ', LONG); return hint.Substring(0, n) + "…";
+            n = hint.LastIndexOfAny(new[] { ':', ';' }, LONG); if (n < LONG / 5) { n = hint.IndexOf('—', LONG / 4); if (n > LONG) n = -1; } if (n < 0) n = hint.LastIndexOf(',', LONG);
+            if (n >= LONG / 5) return hint.Substring(0, n).TrimEnd() + "."; n = hint.LastIndexOf(' ', LONG); return hint.Substring(0, n) + "…";
         }
     }
 }

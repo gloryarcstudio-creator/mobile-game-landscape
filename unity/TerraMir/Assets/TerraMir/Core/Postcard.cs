@@ -24,10 +24,10 @@ namespace TerraMir.Core
         static int Even(double v) => (int)Math.Round(v / 2) * 2;
 
         // the part of the screen that will be on it, about the screen's middle: as high as the screen, or as wide where that is less. A postcard leaves room for its paper all round
-        public static (double X, double Y, double W, double H) Window(Of k, double screenW, double screenH, double edge)
+        public static (double X, double Y, double W, double H) Window(Of k, double screenW, double screenH, double edge, double side = 0)      // side: the strip at the left and the right that the buttons need (step U922)
         {
-            if (k == Of.Screen) return (0, 0, screenW, screenH); var (w, h) = Size(k, screenW, screenH);
-            double s = k == Of.Card ? Math.Min((screenH / 2 - edge) / (HIGH - TOP - TALL / 2.0), (screenW - 2 * edge) / WIDE) : Math.Min((screenH - 2 * edge) / h, (screenW - 2 * edge) / w); return ((screenW - w * s) / 2, (screenH - h * s) / 2, w * s, h * s);
+            if (k == Of.Screen) return (0, 0, screenW, screenH); var (w, h) = Size(k, screenW, screenH); side = Math.Max(edge, side);
+            double s = k == Of.Card ? Math.Min((screenH / 2 - edge) / (HIGH - TOP - TALL / 2.0), (screenW - 2 * side) / WIDE) : Math.Min((screenH - 2 * edge) / h, (screenW - 2 * side) / w); return ((screenW - w * s) / 2, (screenH - h * s) / 2, w * s, h * s);
         }
         // the camera's angle for a window that is only a part of the screen's height
         public static double Angle(double angle, double window, double screenH) => 2 * 180 / Math.PI * Math.Atan(Math.Tan(angle * Math.PI / 360) * window / screenH);

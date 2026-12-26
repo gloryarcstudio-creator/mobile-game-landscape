@@ -26,7 +26,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool : MonoBehaviour
     {
-        public const string Cycle = "U921";
+        public const string Cycle = "U922";
 
         public LandView View;
         public CameraRig Rig;
@@ -495,6 +495,7 @@ namespace TerraMir
             var item = new News.Item { Text = msg, Bad = bad, Scene = scene, Seconds = seconds, At = Time.unscaledTime };
             if (stageOpen || helloOpen || remindOpen) { news.Add(item); return; }   // step U713
             if (welcomeOpen && !welcomeSays) { if (!msg.StartsWith("Достроено: ")) news.Add(item); return; }   // step U710: the sheet itself tells what has been built; the rest after it
+            if (!pressing && !bad && Still) { if (!scene) news.Add(item); return; }   // step U922
             if (!pressing && (Later || scene && news.OwnWaits)) { news.Add(item); return; }   // step U718
             Say(item);
         }
@@ -1298,7 +1299,7 @@ namespace TerraMir
             var sa = IslandQuality.Safe;
             float left = sa.xMin + pad, right = sa.xMax - pad, bottom = Screen.height - sa.yMin - pad, top = Screen.height - sa.yMax + pad;
 
-            if (View.Photo) { if (snapBar) DrawSnap(u, left, right, top, bottom); DrawToast(u, left, right, top); Finish(); return; }   // step U646; step U842
+            if (View.Photo) { snapRoom = 0; if (snapBar) DrawSnap(u, left, right, top, bottom); if (snapRoom > 0) DrawToast(u, left, right, top, Sheet.Beside, snapRoom); else DrawToast(u, left, right, top); Finish(); return; }   // step U646; step U842
             if (Rig.Walk != null) { DrawStroll(u, left, right, top, bottom); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }   // step U875
             if (finaleOpen) { In(Slot.Sheet, "finale", 0, 0, RISE * u); DrawFinale(u, left, right, top, bottom); Out(); DrawToast(u, left, right, top, Sheet.Middle); Finish(); return; }
             if(View.IsArtPreview) GUI.Label(new Rect(left+280*u,top+8*u,330*u,30*u),"U455 · Осмотр без сохранения",labelBold);
@@ -1764,7 +1765,7 @@ namespace TerraMir
 
         // Step U671: the message never covers a button or a sheet's heading. Over the map it stands under the top row, between the
         // next-step card and its mirror; over a sheet in the middle, in the strip above it; beside a sheet at a side.
-        enum Sheet { None, Middle, Left, Right }
+        enum Sheet { None, Middle, Left, Right, Beside }   // Beside: in the narrow strip at the left of a photograph's frame (step U922)
         void DrawToast(float u, float left, float right, float top, Sheet sheet = Sheet.None, float sheetWide = 0)
         {
             if (toastMsg == null || Time.unscaledTime >= toastUntil) { Unheard(); return; }
@@ -1773,9 +1774,10 @@ namespace TerraMir
             if (sheet == Sheet.Middle) { y = top - 4 * u; most = right - left; }
             else if (sheet == Sheet.Left) from += sheetWide + 8 * u;
             else if (sheet == Sheet.Right) to -= sheetWide + 8 * u;
+            else if (sheet == Sheet.Beside) { to = left + sheetWide; y = top + 46 * u; }
             else if (right - left > 900 * u) from = Mathf.Max(left + 220 * u, cardRight) + 8 * u;   // step U702: beside the card, however wide it is
             else y = Mathf.Max(y + 56 * u, cardLow + 6 * u);              // a narrow screen: under the card
-            float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u); if (Pictured) tw = Lettering.Even(st, toastMsg, tw);
+            float tw = Mathf.Min(Mathf.Min(to - from, most), Mathf.Ceil(st.CalcSize(text).x) + 2 * u); if (Pictured && sheet != Sheet.Beside) tw = Lettering.Even(st, toastMsg, tw);
             var plate = new Rect(Mathf.Max(from, ((sheet == Sheet.None ? left : from) + to - tw) * .5f), y, tw, eye ? Mathf.Max(st.CalcHeight(text, tw), 44 * u) : st.CalcHeight(text, tw)); In(Slot.Say, toastMsg, toastFrom, 0, -LIFT * u); Fades(toastUntil - Time.unscaledTime); GUI.Box(plate, toastMsg, st);
             if (eye)                                           // step U829: a touch shows what it tells of
             {

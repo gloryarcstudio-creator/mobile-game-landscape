@@ -24,6 +24,17 @@ namespace TerraMir.Tests
             Assert.AreEqual(32, Postcard.Angle(32, 1080, 1080), 1e-9); Assert.AreEqual(Math.Tan(Postcard.Angle(32, 540, 1080) * Math.PI / 360) * 2, Math.Tan(32 * Math.PI / 360), 1e-9);
         }
 
+        // step U922: with the buttons at both sides the frame is as much smaller as they need, and on a wide phone not at all
+        [Test]
+        public void TheFrameLeavesRoomForTheButtons([Values(1600, 1920, 2340)] int w)
+        {
+            int h = w == 1600 ? 1200 : 1080; double side = 300; foreach (var k in Postcard.ALL)
+            {
+                var a = Postcard.Window(k, w, h, 18); var b = Postcard.Window(k, w, h, 18, side); if (k == Postcard.Of.Screen) { Assert.AreEqual(a, b); continue; } double paper = k == Postcard.Of.Card ? Postcard.LEFT * b.W / Postcard.SEEN : 0;
+                Assert.GreaterOrEqual(b.X - paper, side - 1, k + " at the left"); Assert.LessOrEqual(b.X + b.W + paper, w - side + 1, k + " at the right"); Assert.AreEqual(a.W / a.H, b.W / b.H, 1e-9); Assert.AreEqual(h / 2.0, b.Y + b.H / 2, 1e-6); if (w == 2340) Assert.AreEqual(a.W, b.W, 1e-9, k + ": as large as before");
+            }
+        }
+
         [Test]
         public void TheWordsBelow()
         {

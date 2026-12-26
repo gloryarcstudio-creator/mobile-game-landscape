@@ -12,7 +12,9 @@ namespace TerraMir
         Postcard.Of SnapKind { get => snapKind ??= (Postcard.Of)Mathf.Clamp(PlayerPrefs.GetInt(SNAP, (int)Postcard.Of.Card), 0, 3); set { snapKind = value; PlayerPrefs.SetInt(SNAP, (int)value); PlayerPrefs.Save(); } }
         string Town => View.Chronicle?.Town ?? "";
 
-        void OpenSnap() { SetPhoto(true); SnapBar(true); Toast("Двигайте карту и выберите рамку. Круглая кнопка делает снимок", false, 4.2f); }
+        void OpenSnap() { SetPhoto(true); SnapBar(true); bool was = pressing; pressing = true; Toast("Двигайте карту. Круглая кнопка делает снимок", false, 4.2f); pressing = was; }
+        // step U922: while a photograph is chosen nothing lies on it: what happens in the valley is not told, what concerns the player is told afterwards, and a hint stands beside the frame
+        bool Still => View.Photo && View.Land.ArtRevision >= 455; float snapRoom;
         void SnapBar(bool on) { snapBar = on; snapHid = !on; photoIdle = 0; }
         void LeaveSnap() { snapBar = snapHid = snapOpen = snapWhole = false; SnapView.Now?.Leave(); }
         void HearSnap(SnapView snap)
@@ -26,11 +28,11 @@ namespace TerraMir
         {
             var snap = SnapView.Now; if (snap == null) return; HearSnap(snap);
             if (snapOpen && snap.Print != null) { DrawPrint(snap, u, left, right, top, bottom); return; }
-            float sw = Screen.width, sh = Screen.height; var kind = SnapKind; var q = Postcard.Window(kind, sw, sh, 9 * u); var window = new Rect((float)q.X, (float)q.Y, (float)q.W, (float)q.H); bool paint = Event.current.type == EventType.Repaint;
+            float sw = Screen.width, sh = Screen.height; var kind = SnapKind; var q = Postcard.Window(kind, sw, sh, 9 * u, left + 152 * u); var window = new Rect((float)q.X, (float)q.Y, (float)q.W, (float)q.H); bool paint = Event.current.type == EventType.Repaint;
             if (kind == Postcard.Of.Card) snap.Lay(Town, View.Folk.People.Count, DateTime.Now);
-            if (paint && !snap.Busy)
+            var whole = window; if (kind == Postcard.Of.Card) { float k = window.width / Postcard.SEEN; whole = new Rect(window.x - Postcard.LEFT * k, window.y - Postcard.TOP * k, Postcard.WIDE * k, Postcard.HIGH * k); }
+            snapRoom = kind == Postcard.Of.Screen ? 190 * u : Mathf.Clamp(whole.x - left - 10 * u, 128 * u, 240 * u); if (paint && !snap.Busy)
             {
-                var whole = window; if (kind == Postcard.Of.Card) { float k = window.width / Postcard.SEEN; whole = new Rect(window.x - Postcard.LEFT * k, window.y - Postcard.TOP * k, Postcard.WIDE * k, Postcard.HIGH * k); }
                 var was = GUI.color; GUI.color = new Color(.05f, .10f, .11f, .55f); void Dim(float x, float y, float w, float h) { if (w > 0 && h > 0) GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); }
                 if (kind != Postcard.Of.Screen) { Dim(0, 0, sw, whole.y); Dim(0, whole.yMax, sw, sh - whole.yMax); Dim(0, whole.y, whole.x, whole.height); Dim(whole.xMax, whole.y, sw - whole.xMax, whole.height); }
                 GUI.color = was; if (kind == Postcard.Of.Card && snap.Frame != null) GUI.DrawTexture(whole, snap.Frame);
