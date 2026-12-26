@@ -21,6 +21,7 @@ namespace TerraMir.Core
         public double Rain, Wind, Sea;                 // rainGain, windGain, seaGain
         public double Shore, BirdT = 6, CrickT = 3, NextBar;   // seaK, birdT, crickT, musNext
         public int Bar, Degree = 5;                    // musBar, musDeg
+        public Minstrel Songs;                         // the campaign's tunes instead of the page's five tones (step U925)
         double shoreT, cellAt = -1, coinAt = -1;
         readonly LandShape land; readonly Lands lands;
 
@@ -79,7 +80,8 @@ namespace TerraMir.Core
         public void Update(double dt)
         {
             bool rain = Raining(); double k = WeatherK(), eve = Eve(), now = Now(); Rain = rain ? k * .085 : 0; Wind = .03 + (rain ? k * .02 : 0);
-            if (MusicOn())
+            if (Songs != null) Songs.Update(MusicOn());
+            else if (MusicOn())
             {
                 if (NextBar < now - .5) NextBar = now + .6;
                 if (now > NextBar - .35) { Compose(Math.Max(NextBar, now + .05), Bar++, eve > .4 || rain); NextBar += BAR; }

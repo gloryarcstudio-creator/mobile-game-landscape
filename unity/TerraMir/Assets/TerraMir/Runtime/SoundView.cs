@@ -1,5 +1,5 @@
 // The game's sounds (step U628): Core/Sound decides, Core/Synth makes the waves, this plays them. The animals of the earlier steps, whose tones were kept
-// but went nowhere, are given their voice here. The menu has a switch for all sound and one for the music (kept in PlayerPrefs, both on at first).
+// but went nowhere, are given their voice here. In the campaign the tunes of Core/Songbook are played by Core/Ensemble (step U925). The menu has a switch for all sound and one for the music (kept in PlayerPrefs, both on at first).
 using TerraMir.Core;
 using UnityEngine;
 
@@ -12,7 +12,7 @@ namespace TerraMir
         public LandView View;
         public Sound Sounds { get; private set; }
         public static SoundView Now { get; private set; }   // the one that plays; null before the start
-        volatile Synth synth; volatile bool on;
+        volatile Synth synth; volatile Ensemble band; volatile bool on; float tuneAt = -99, heardAt; AudioSource source;
         int cells; bool musicOn, feels;
 
         public bool On { get => on; set { on = value; PlayerPrefs.SetInt(SOUND, value ? 1 : 0); PlayerPrefs.Save(); } }
@@ -32,8 +32,23 @@ namespace TerraMir
             };
             synth = made; Voices(View); Events(); Now = this;
             int rate = (int)made.Rate; var silence = AudioClip.Create("Silence", rate, 1, rate, false); silence.SetData(new float[rate], 0);   // something to play under the filter below
-            var source = GetComponent<AudioSource>(); source.playOnAwake = false; source.spatialBlend = 0; source.loop = true; source.clip = silence; source.Play();
+            source = GetComponent<AudioSource>(); source.playOnAwake = false; source.spatialBlend = 0; source.loop = true; source.clip = silence; source.Play();
         }
+
+        // step U925: the players come when the campaign's look is there. The page's sounds were so soft that a phone hardly gave them: with the players all of them are louder, the rain less so
+        const float LOUDER = 2.4f, BEHIND = .22f;
+        void Players()
+        {
+            if (band != null || View.Land.ArtRevision < 455) return; var made = new Ensemble(synth.Rate, (int)(System.DateTime.Now.Ticks & 0xffffff)); synth.Gain = LOUDER;
+            Sounds.Songs = new Minstrel((int)(System.DateTime.Now.Ticks & 0xffffff))
+            {
+                Now = () => made.Now, Send = p => made.Send(p), Hush = made.Hush,
+                For = () => View.Folk.FestT > 0 ? SongFor.Feast : View.Weather.IsRain && View.Weather.K > .4 ? SongFor.Rain : EveningView.Eve > .45 ? SongFor.Evening : SongFor.Day
+            };
+            band = made;
+        }
+        // a resident plays near the view: the players step back
+        void Tune(double f, double dur, double vol, string type, double to, double delay) { tuneAt = Time.time; Play(f, dur, vol, type, to, delay); }
 
         // step U846: the work and the things near the view (Core/Bustle)
         Bustle bustle; FolkView people;
@@ -68,7 +83,7 @@ namespace TerraMir
         void Voices(LandView v)
         {
             System.Action<double, double, double, string, double, double> t = Play; System.Action<double, double, double, string, double> five = (f, dur, vol, type, to) => Play(f, dur, vol, type, to, 0);
-            foreach (var s in v.Scenes) { s.Tone = Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
+            foreach (var s in v.Scenes) { s.Tone = s is BrassBand || s is OrganGrinder || s is ShepherdHorn || s is Kupala || s is Wedding ? Tune : Play; s.Rustle = Hiss; if (s is ShellSeeker shell) shell.Sea = () => { if (on) synth?.Shell(); }; }   // the residents' scenes (step U629)
             if (v.HillWolf != null) v.HillWolf.Howl = vol => { if (on) synth?.Howl(vol); };
             if (v.Thunderstorm != null) v.Thunderstorm.Thunder = vol => { if (on) synth?.Rumble(vol); };
             foreach (var a in new IVoiced[]   // the birds of the meadows, the woods and the water (step U630)
@@ -90,7 +105,7 @@ namespace TerraMir
             })
             {
                 if (a == null) continue;
-                a.Tone = t;
+                a.Tone = a is Stage || a is FirePits ? Tune : t;
                 if (a is IHeard h) { h.Far = (x, z) => TerraMath.JsHypot(x - v.Tables.CamX, z - v.Tables.CamZ); h.Zoom = () => v.Tables.CamDist; }
                 if (a is IRustling r) r.Rustle = Hiss;
             }
@@ -139,12 +154,14 @@ namespace TerraMir
         void Update()
         {
             if (synth == null) return;
-            Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain; synth.Sea = (float)Sounds.Sea; synth.Music = musicOn ? .8f : 0;
+            Players(); Sounds.Update(Mathf.Min(Time.deltaTime, .1f)); synth.Wind = (float)Sounds.Wind; synth.Rain = (float)Sounds.Rain * (band != null ? .5f : 1); synth.Sea = (float)Sounds.Sea * (band != null ? 1.6f : 1); synth.Music = musicOn ? .8f : 0;
+            if (band != null) band.Level = !musicOn ? 0 : Time.time - tuneAt < 2.5f ? BEHIND : 1;
             int now = View.Works.Op != null ? View.Works.Op.Cells.Count : 0; if (now > cells) Sounds.Cell(); cells = now;   // the ground rises or sinks under the finger
+            if (Time.unscaledTime > heardAt + 2) { heardAt = Time.unscaledTime; if (source != null && !source.isPlaying) source.Play(); }      // step U925: headphones pulled out, or a call, may have stopped it
             Around();
         }
 
         // the audio thread asks for the next samples
-        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); }
+        void OnAudioFilterRead(float[] data, int channels) { var s = synth; if (s != null && on) s.Render(data, channels); var b = band; if (b != null && on) b.Render(data, channels); }
     }
 }

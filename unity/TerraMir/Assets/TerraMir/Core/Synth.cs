@@ -22,6 +22,7 @@ namespace TerraMir.Core
         public readonly double Rate;
         public volatile float Wind, Rain, Sea, Music = .8f;   // windGain, rainGain, seaGain, musBus.gain: the levels the game wants now
         double wind, rain, sea, music = .8;            // the levels they have reached
+        public float Gain = 1;                         // step U925: the whole is that much louder, and what is loudest is held back a little
         readonly Voice[] voices = new Voice[VOICES], waiting = new Voice[WAITING]; int nWaiting;
         readonly object gate = new object();
         long done;                                     // samples rendered
@@ -146,7 +147,7 @@ namespace TerraMir.Core
                 wind += (Wind - wind) * ease; rain += (Rain - rain) * ease; sea += (Sea - sea) * ease; music += (Music - music) * ease * .12;
                 double hiss = noise[noiseAt]; if (++noiseAt == noise.Length) noiseAt = 0;
                 double bus = song * music, back = echo[echoAt]; echo[echoAt] = bus + back * .27; if (++echoAt == echo.Length) echoAt = 0;
-                double y = (dry + fWind.Run(hiss) * wind + fRain.Run(hiss) * rain + fSea.Run(hiss) * sea + fMusic.Run(bus + back * .22)) * MASTER;
+                double y = (dry + fWind.Run(hiss) * wind + fRain.Run(hiss) * rain + fSea.Run(hiss) * sea + fMusic.Run(bus + back * .22)) * MASTER; if (Gain != 1) { y *= Gain; y /= 1 + .5 * Math.Abs(y); }
                 float to = (float)Math.Max(-1, Math.Min(1, y)); for (int c = 0; c < channels; c++) data[i * channels + c] += to;
             }
             System.Threading.Interlocked.Add(ref done, n);
