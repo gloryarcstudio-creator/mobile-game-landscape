@@ -46,14 +46,14 @@ namespace TerraMir.Tests
         {
             var set = List(); var keys = new HashSet<string>(); var names = new HashSet<string>(OWN);
             foreach (var f in FILES) foreach (var b in BuildingMesh.Read(Resources.Load<TextAsset>("TerraMir/" + f).bytes)) names.Add(b.Type);
-            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(515, set.list.Length);   // the page's 514 (the cabbage and the skiers since step U910) and the reaping of step U900
+            Assert.AreEqual(8, set.groups.Length); Assert.AreEqual(517, set.list.Length);   // the page's 516 (the reindeer and the ptarmigans since step U942, the cabbage and the skiers since step U910) and the reaping of step U900
             var man = new Folk.Person { Rest = true }; var sizes = new int[8];
             foreach (var s in set.list)
             {
                 Assert.IsTrue(keys.Add(s.k), s.k + " twice"); Assert.IsNotEmpty(s.n, s.k); Assert.IsNotEmpty(s.h, s.k); sizes[s.g]++;
                 bool drawn = s.m != null && s.m.Length > 0, does = !string.IsNullOrEmpty(s.man);
                 Assert.AreEqual(1, (drawn ? 1 : 0) + (s.kid > 0 ? 1 : 0) + (does ? 1 : 0) + s.at, s.k + ": one way to find it");
-                if (drawn) foreach (var m in s.m) Assert.IsTrue(names.Contains(m), s.k + ": no mesh " + m);
+                if (drawn) foreach (var m in s.m) Assert.IsTrue(names.Contains(m) || Herds.Is(m) && m.StartsWith("own_"), s.k + ": no mesh " + m);
                 if (does) Assert.IsFalse(Notebook.Does(man, s.man), s.k);
             }
             foreach (int n in sizes) Assert.Greater(n, 9);

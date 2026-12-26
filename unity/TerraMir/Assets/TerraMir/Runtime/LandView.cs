@@ -1119,6 +1119,7 @@ namespace TerraMir
             Scenes.Add(new BisonHerd(Land, Lands, Sites, Folk));   // step U639
             Scenes.Add(new CraneDance(Land, Lands, Sites, Folk));   // step U640
             Scenes.Add(new PeakEagles(Land, Lands, Sites, Folk));   // step U641
+            if (Land.ArtRevision >= 455) { var reindeer = new Reindeer(Land, Lands, Sites, Folk); Scenes.Add(reindeer); Scenes.Add(new Ptarmigans(Land, Lands, Sites, Folk) { Beside = new Dweller[] { reindeer } }); }   // step U942: the snowy valley
             SiteView seen = null; SiteView houses() => seen != null ? seen : seen = GetComponent<SiteView>();   // it draws the houses; added after this view
             OwnHouse own(Building b) => houses()?.Own(b);   // step U680
             Scenes.Add(new Herbalist(Land, Lands, Sites, Folk) { Plain = b => houses() == null || houses().Plain(b), Own = Land.ArtRevision >= 455 ? own : null });   // step U649

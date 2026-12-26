@@ -51,6 +51,8 @@ namespace TerraMir.Core
         public readonly byte[] Secret;   // 1 where a buried cache lies (secret); the ground above it looks dug
         public readonly byte[] Obj;      // what stands on the cell (obj): Flora.T_TREE, T_BOULDER, T_BUSH... 0 when free
         public readonly byte[] Bld;      // building number + 1 on the cells a building covers (bld), 0 when free
+        byte[] climate; public byte[] Climate => ArtRevision < 455 ? null : climate ??= Climates();      // step U942: what each cell is of: 1 sands, 2 jungle, 3 rocks, 4 snow, 0 meadow; null in the world of the page's tests
+        byte[] Climates() { var c = new byte[N]; for (int k = 0; k < N; k++) c[k] = (byte)ArchipelagoMap.Biome(k % W, k / W, ArtRevision); return c; }
         public int ObjVersion;           // goes up when a tree, bush or boulder is removed, so the view redraws them
         // step U938: how many of those were only something that grows by itself: a tree felled or come up, a bush picked or ripe again. That happens every second somewhere, and whoever draws the decorations need not lay
         // them out anew for it: they watch SetVersion, which stays the same then

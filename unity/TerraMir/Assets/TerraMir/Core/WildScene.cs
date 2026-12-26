@@ -17,14 +17,16 @@ namespace TerraMir.Core
 
         protected WildScene(LandShape land, Lands lands, Construction sites, Folk folk, int seed, int isle) : base(land, lands, sites, folk, seed)
         {
-            Isle = isle; var l = LANDS[isle]; Lx = l[0]; Lz = l[1]; Rx = l[2]; Rz = l[3]; back = new int[land.N]; steps = new int[land.N];
+            Isle = isle; var l = LANDS[isle] ?? new double[4]; Lx = l[0]; Lz = l[1]; Rx = l[2]; Rz = l[3]; back = new int[land.N]; steps = new int[land.N];
         }
+
+        protected virtual bool Mine(int c) => land.Region[c] == Isle;      // is it of the land they live in
 
         // lifeGround68
         protected bool Life(int c, bool trees = false)
         {
             int o = land.Obj[c];
-            return land.Region[c] == Isle && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
+            return Mine(c) && land.Heights[c] >= 2 && land.Bld[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Rock[c] == 0 && land.Path[c] == 0
                 && (o == 0 || land.ArtRevision < 455 && (o == Flora.T_BUSH || o == Flora.T_BUSH_EMPTY) || trees && o == Flora.T_TREE)   // round the bushes, not through them (step U867)
                 && !(land.Acre != null && land.Acre.Contains(c))   // nor through the rye of a ploughed field (step U921)
                 && !lands.Hidden(c);
