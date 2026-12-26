@@ -48,6 +48,13 @@ namespace TerraMir.Tests
         }
 
         [Test]
+        public void EachGreetsInTheirOwnWay()
+        {
+            var ways = new HashSet<string>(); for (int k = 0; k < 90; k++) foreach (bool child in new[] { false, true }) { string call = Throats.Greeting(k, child, out double high); Assert.IsTrue(Throats.Has(call)); ways.Add(call); Assert.AreEqual(call, Throats.Greeting(k, child, out double again)); Assert.AreEqual(high, again); bool her = Figure.Born(k, child).Dress; Assert.That(high, child ? Is.InRange(1.4, 2.1) : her ? Is.InRange(1.1, 1.5) : Is.InRange(.6, .9)); }
+            Assert.AreEqual(4, ways.Count);
+        }
+
+        [Test]
         public void ACrowdIsStillBearable()
         {
             var w = new Throats(RATE); for (int k = 0; k < 40; k++) w.Say(Throats.Names.ElementAt(k % Throats.Names.Count())); var s = Run(w, 3); Assert.IsFalse(s.Any(float.IsNaN)); Assert.LessOrEqual(s.Max(x => Math.Abs(x)), 1); Assert.Less(Loud(Run(w, 1.5)) + Loud(Run(w, 3), 2), 1);
