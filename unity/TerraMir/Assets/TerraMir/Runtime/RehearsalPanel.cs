@@ -46,7 +46,13 @@ namespace TerraMir
             if (View.Folk.People.Count > 0) yield return T("wardrobe", () => OpenWardrobe(0, null), 6); yield return T("pet", () => OpenPet(PetNames.CAT, 0));
             var market = View.Sites.List.Find(b => b.T == "market" && b.Done); if (market != null) yield return T("market", () => { selB = market; tradeOpen = true; });
             void Sky(string kind) { var w = View.Weather; if (w == null) return; w.Kind = w.Cur = kind; w.K = kind == "clear" ? 0 : 1; w.Left = 900; }      // step U909: the walks fell into a fog, and nobody saw the clouds
-            Sky("clear"); if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
+            Sky("clear");
+            if (Site(out var site, out var builder))      // step U915: a house that is being built, and who builds it
+            {
+                int shift = 0; foreach (var (name, p, frames) in new[] { ("site-posts", .17, 90), ("site-walls", .55, 150), ("site-roof", .9, 90) }) yield return T(name, () => { Hire(site, builder, p); if (shift++ == 0) Debug.Log("rehearsal: " + site.T + " at " + site.I + "," + site.J); Rig.FlyTo(site.I + 1, site.J + 1, 7); }, frames);
+                Shut(); site.Done = true; site.Prog = 1; site.Nb = 0; builder.JobKind = null; builder.JobB = null; builder.State = "idle"; View.Sites.Version++;
+            }
+            if (View.Folk.People.Count > 0) yield return T("stroll", () => BeginStroll(View.Folk.People[0], null), 400); if (View.Folk.People.Count > 3)      // step U894: a walk in the thick of them
             {
                 int Near(Folk.Person f) { int n = 0; foreach (var g in View.Folk.People) if ((g.X - f.X) * (g.X - f.X) + (g.Z - f.Z) * (g.Z - f.Z) < 6) n++; return n; }
                 yield return T("stroll-crowd", () => { var most = View.Folk.People[0]; foreach (var f in View.Folk.People) if (Near(f) > Near(most)) most = f; BeginStroll(most, null); }, 400);
@@ -63,6 +69,22 @@ namespace TerraMir
             yield return new Trial { Name = "day", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve > .75 }; yield return T("evening", () => { Rig.tx = 20; Rig.tz = 16; Rig.dist = 34; Rig.Apply(); }, 5); yield return T("evening-near", () => { Rig.tx = 13; Rig.tz = 15; Rig.dist = 13; Rig.Apply(); }, 5); if (View.Folk.People.Count > 0) yield return T("stroll-evening", () => { Sky("clear"); BeginStroll(View.Folk.People[0], null); }, 400);      // step U903: the sky
             if (View.Land.Stream != null) yield return T("evening-huts", () => Look(View.Land.Stream.X, View.Land.Stream.Z, 11)(), 5);
             yield return new Trial { Name = "night", Do = Shut, Frames = 9000, Blind = true, Until = () => EveningView.Eve < .02 }; yield return T("later", () => { }, 5);
+        }
+
+        // the finished house nearest to the hall with a free place beside it, and somebody who has nothing to do
+        bool Site(out Building site, out Folk.Person builder)
+        {
+            site = null; builder = View.Folk.People.Find(f => f.Role == null && !f.Rest && !f.Seek && f.JobKind == null && f.State != "work"); var hall = View.Sites.Hall; if (builder == null || hall == null) return false; double near = 1e9;
+            foreach (var b in View.Sites.List) { double d = (b.I - hall.I) * (b.I - hall.I) + (b.J - hall.J) * (b.J - hall.J); if (b.T == "house" && b.Done && !b.Ruin && d < near && Beside(b) >= 0) { near = d; site = b; } }
+            return site != null;
+        }
+        int Beside(Building b)
+        {
+            var land = View.Land; int level = land.Heights[land.Idx(b.I, b.J)], at = -1; View.Sites.Ring(b.T, b.I, b.J, c => { if (land.Bld[c] != 0 || land.Obj[c] != 0 || land.Heights[c] != level) return false; at = c; return true; }); return at;
+        }
+        void Hire(Building b, Folk.Person f, double p)
+        {
+            int c = Beside(b), w = View.Land.W; b.Done = false; b.BuildSince = 0; b.Prog = p; b.Nb = 1; if (c >= 0) { f.X = c % w + .5; f.Z = c / w + .5; } f.Path = null; f.State = "work"; f.JobKind = "build"; f.JobB = b; f.Shift = 0; View.Sites.Version++;
         }
 
         // the field that is there, or one sown nearly three minutes ago as near to the hall as there is room; in a grown village that is on the next island (step U901)
