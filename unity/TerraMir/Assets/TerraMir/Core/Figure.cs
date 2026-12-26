@@ -36,7 +36,7 @@ namespace TerraMir.Core
 
         // the scenes whose residents sit on something, and those that hold their arms up
         static readonly HashSet<string> SEATS = new HashSet<string> { "BenchTalk", "SpoonCarver", "Knitter", "FarmMilking" }, FLOOR = new HashSet<string> { "Picnic", "TreeReader", "FishSoup" }, ARMS_UP = new HashSet<string> { "MorningExercise", "KiteFest" };
-        static readonly HashSet<string> BY_HAND = new HashSet<string> { "pick", "bake", "weave", "explore", "fish" };
+        static readonly HashSet<string> BY_HAND = new HashSet<string> { "pick", "seek", "bake", "weave", "explore", "fish" };
 
         // what a resident does now: scene: the name of the scene that has it (null: none); fest, party: the festival and the housewarming go on
         public static void Of(Folk.Person f, string scene, bool fest, bool party, double t, out Stance s, out Hands h, out double beat)

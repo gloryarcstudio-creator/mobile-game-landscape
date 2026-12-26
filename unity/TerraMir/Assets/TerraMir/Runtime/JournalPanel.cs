@@ -97,19 +97,23 @@ namespace TerraMir
 
         // step U837: a collection as it lies in the cabinet: four places in a row, what is not found yet only as a shadow
         FindPictures finds; GUIStyle findName; float findU; void OnDestroy() { finds?.Destroy(); }
-        void Collection(Journal jr, int s, ref float y, float wide, float view, float u)
+        DeedWays.Way[] findWays; float findWaysAt;      // step U884: where the missing pieces are to be had
+        bool Collection(Journal jr, int s, ref float y, float whole, float view, float u)
         {
+            var way = findWays[s].What; string act = way == DeedWays.Do.None ? "" : way == DeedWays.Do.Place ? "Построить" : "Показать"; float wide = whole - 112 * u;
             const float PIC = 58; var f = Journal.FINDS[s]; int n = jr.FindCount(s); float words = Mathf.Min(220 * u, wide * .36f), each = (wide - words - 18 * u) / 4;
             if (findName == null || findU != u) { findU = u; findName = new GUIStyle(rowSub) { alignment = TextAnchor.UpperCenter }; }
             string sub = n == 4 ? "Коллекция собрана" : "Их " + f.Who + "\nПодарок: " + Journal.GiftText(f.R, f.RN); float th = rowText.CalcHeight(new GUIContent(f.Name), words), sh = rowSub.CalcHeight(new GUIContent(sub), words), low = 0;
             for (int i = 0; i < 4; i++) low = Mathf.Max(low, findName.CalcHeight(new GUIContent(f.Items[i]), each - 4 * u));
-            float high = Mathf.Max(th + sh + 18 * u, (PIC + 10) * u + low + 4 * u); var r = new Rect(0, y, wide, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return;
+            float high = Mathf.Max(th + sh + 18 * u, (PIC + 10) * u + low + 4 * u); var r = new Rect(0, y, whole, high); y += high + 6 * u; if (r.yMax < jScroll.y || r.y > jScroll.y + view) return false;
             GUI.Box(r, GUIContent.none, hintStyle); float ty = r.y + (high - th - sh) / 2; GUI.Label(new Rect(12 * u, ty, words, th), f.Name, rowText); GUI.Label(new Rect(12 * u, ty + th, words, sh), sub, rowSub); if (finds == null) finds = new FindPictures();
             for (int i = 0; i < 4; i++)
             {
                 bool got = (jr.Finds[s] >> i & 1) != 0; float x = r.x + words + 14 * u + each * i; var pic = finds.Of(s, i); var at = new Rect(x + (each - PIC * u) / 2, r.y + 6 * u, PIC * u, PIC * u); var was = GUI.color;
                 if (!got) GUI.color = new Color(.13f, .25f, .26f, .17f * was.a); if (pic != null) GUI.DrawTexture(at, pic); GUI.color = was; GUI.Label(new Rect(x + 2 * u, r.y + (PIC + 8) * u, each - 4 * u, low), got ? f.Items[i] : "?", findName);
             }
+            if (n == 4) GUI.Label(new Rect(r.xMax - 80 * u, r.y, 46 * u, high), "✓", AimTick(u));
+            return act != "" && Act(new Rect(r.xMax - 108 * u, r.y + (high - 36 * u) / 2, 102 * u, 36 * u), act);
         }
 
         // under the message of a find: the thing itself
@@ -126,10 +130,12 @@ namespace TerraMir
 
         void FindCards(Journal jr, float wide, float view, float u, ref float y)
         {
-            for (int s = 0; s < Journal.FINDS.Length; s++)
+            if (findWays == null || Time.unscaledTime - findWaysAt > .5f)
             {
-                Collection(jr, s, ref y, wide, view, u);
+                findWaysAt = Time.unscaledTime; findWays ??= new DeedWays.Way[Journal.FINDS.Length]; var reach = View.Sites.Reach();
+                for (int s = 0; s < findWays.Length; s++) findWays[s] = jr.Finds[s] == 15 ? default : DeedWays.OfFinds(s, View.Sites, View.Lands, View.Land, reach);
             }
+            for (int s = 0; s < Journal.FINDS.Length; s++) if (Collection(jr, s, ref y, wide, view, u)) { ShowDeed(findWays[s]); return; }
             if (View.Sites.List.Exists(b => b.T == "museum")) return; string lr = View.Sites.LockReason("museum");   // step U88
             if (Card(ref y, wide, view, u, "museum", "Кабинет находок", lr != "" ? lr : "Здесь находки можно рассмотреть. Уют +1 за каждую собранную коллекцию", -1, lr != "" ? "" : "Построить", false)) { journalOpen = false; SetEarth(false); clearMode = false; selB = null; GoalPlace("museum"); }
         }

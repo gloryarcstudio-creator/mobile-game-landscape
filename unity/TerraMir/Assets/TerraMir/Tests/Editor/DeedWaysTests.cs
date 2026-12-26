@@ -139,5 +139,20 @@ namespace TerraMir.Tests
             int seen = -1, unseen = -1; for (int c = 0; c < land.N; c++) if (lands.Hidden(c)) unseen = c; else seen = c;
             land.Secret[unseen] = 1; Assert.AreEqual(DeedWays.Do.None, Way(k).What, "under the clouds"); land.Secret[seen] = 1; Assert.AreEqual(seen, Way(k).Cell);
         }
+
+        // step U884: a collection's button leads to whoever finds its pieces
+        [Test]
+        public void ACollectionLeadsToItsFinders()
+        {
+            DeedWays.Way Of(int s) => DeedWays.OfFinds(s, town, lands, land);
+            foreach (var b in town.List) if (b.T == "house") b.Done = true;
+            for (int s = 0; s < Journal.FINDS.Length; s++) { var way = Of(s); if (way.What == DeedWays.Do.None) Assert.IsNotEmpty(way.Why, Journal.FINDS[s].Name); else if (way.What == DeedWays.Do.Place) Assert.AreEqual("", town.LockReason(way.Kind)); }
+            foreach (var (s, kind) in new[] { (2, "fisher"), (3, "lumber"), (4, "quarry") })
+            {
+                Assert.AreEqual(s, Folk.FindsOf(kind)); var idle = Add(kind); var way = Of(s); Assert.AreSame(idle, way.At, kind); StringAssert.Contains("«+»", way.Say);
+                var busy = Add(kind); if (town.Folk.People.Count == 0) town.Folk.Spawn(3); town.Folk.People[s - 2].Role = busy; way = Of(s); Assert.AreSame(busy, way.At, kind + ": the one with people"); StringAssert.DoesNotContain("«+»", way.Say);
+            }
+            Assert.AreEqual(DeedWays.Do.Lower, Of(0).What, "coins are dug up");
+        }
     }
 }

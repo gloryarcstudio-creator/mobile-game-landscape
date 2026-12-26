@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(884, "@look", "Где искать находки", "В журнале у каждой коллекции есть кнопка: она ведёт туда, где находят. И при полном складе находки ищут.", Go.Finds, "Находки"),
             New(883, "@feel", "Праздник у ратуши", "Жители встают вокруг неё, каждый на своё место. И в разговоре никто больше не стоит вплотную к другому."),
             New(882, "@people", "Купец у причала", "Он машет с палубы торгового корабля, а рядом стоит диковина, которую он привёз. У штурвала рулевой."),
             New(881, "@land", "Земля вблизи", "На прогулке и вблизи трава, песок, снег и скалы чёткие, а край луга кончается травинками."),

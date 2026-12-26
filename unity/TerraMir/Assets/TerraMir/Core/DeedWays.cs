@@ -15,6 +15,11 @@ namespace TerraMir.Core
         static Way Chart(int land) { var w = Tool(Do.Chart); w.Land = land; return w; }
         static Way Place(string kind) { var w = Tool(Do.Place); w.Kind = kind; return w; }
 
+        // step U884: the same for a collection of finds that is not whole yet: whoever brings its pieces, or where they are dug up
+        const int FINDS = 100;
+        static readonly string[] OLD = { "mill", "garden", "oldq", "light", "pavil", "tower", "obs", "manor", "fort", "lodge", "terem", "apiary", "birdst" };
+        public static Way OfFinds(int s, Construction sites, Lands lands, LandShape land, byte[] reach = null) => Of(FINDS + s, sites, lands, land, false, false, reach);
+
         // k: the deed's place in Journal.Deeds; wish: somebody asks for something now; docked: the trade ship lies at the pier; reach: Construction.Reach() where it is known already (whoever asks for all of them)
         public static Way Of(int k, Construction sites, Lands lands, LandShape land, bool wish, bool docked, byte[] reach = null)
         {
@@ -54,6 +59,12 @@ namespace TerraMir.Core
                 if (!lands.LandOpen(region)) return Chart(region); int n = 0; Building site = null;
                 foreach (var b in sites.List) if (b.T == "house" && land.Region[land.Idx(b.I, b.J)] == region) { n++; if (!b.Done && site == null) site = b; }
                 if (n >= homes) return site != null ? At(Do.Watch, site) : None(); string why = sites.LockReason("house"); if (why.Length > 0) return None(why); var way = Place("house"); way.Land = region; return way;
+            }
+            // a workplace whose people bring finds: one that has somebody at work, else one that waits for people, else a place to build it
+            Way Crew(string kind, string say)
+            {
+                Building best = null; int most = -1; foreach (var b in sites.List) if (b.T == kind && b.Done && !b.Ruin) { int n = sites.Folk != null ? sites.Folk.WorkersOf(b) : 0; if (n > most) { most = n; best = b; } }
+                return best == null ? Build(kind) : At(Do.Watch, best, most > 0 ? say : "Здесь никто не работает: нажмите «+»");
             }
             Way Open(params int[] which) { foreach (int n in which) if (!lands.LandOpen(n)) return Chart(n); return None(); }
 
@@ -98,6 +109,15 @@ namespace TerraMir.Core
                 case 34: return Mend("apiary", "birdst");
                 case 35: return Open(7, 8);
                 case 36: return Settle(7, 2);
+                case FINDS: { var hoard = Buried(); return hoard.What != Do.None ? hoard : Tool(Do.Lower, "Опускайте землю: монеты попадаются тем, кто копает"); }
+                case FINDS + 1:
+                {
+                    var old = Mend(OLD); if (old.What == Do.Restore || old.What == Do.Watch || old.What == Do.Bridge) return old;
+                    string why = sites.LockReason("house"); return why.Length == 0 ? Place("house") : None(why);
+                }
+                case FINDS + 2: return Crew("fisher", "Ракушки попадаются рыбакам в сетях");
+                case FINDS + 3: return Crew("lumber", "Перья лесорубы находят под деревьями");
+                case FINDS + 4: return Crew("quarry", "Камни каменотёсы находят в породе");
                 default: return None();                                        // time passes by itself
             }
         }

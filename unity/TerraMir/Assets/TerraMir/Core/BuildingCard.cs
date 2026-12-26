@@ -80,9 +80,9 @@ namespace TerraMir.Core
         static void Workplace(BuildingCard c, Building b, Construction town)
         {
             c.Places = Construction.MaxW(b); c.Workers = town.Folk != null ? town.Folk.WorkersOf(b) : 0; if (town.Folk != null) for (int k = 0; k < town.Folk.People.Count; k++) if (town.Folk.People[k].Role == b) c.Who.Add(k); c.Free = town.Folk != null ? town.Folk.FreeFolk() : 0; string res = Supplies.From(b.T); if (res == "") return;
-            bool goods = res == "furn" || res == "cloth"; int have = town.Stock.Get(res), cap = goods ? town.GoodsCap() : town.StoreCap(); bool full = have >= cap, rest = res == "planks" && have >= Supplies.PLANKS_REST;
+            bool goods = res == "furn" || res == "cloth"; int have = town.Stock.Get(res), cap = goods ? town.GoodsCap() : town.StoreCap(); bool full = have >= cap, seeks = town.Folk != null && town.Folk.Seeks(b.T), rest = res == "planks" && have >= Supplies.PLANKS_REST;      // seeks: step U884
             c.Line = Supplies.NameOf(res) + ": " + have + (have > cap ? ", места на " : " из ") + cap + (town.OutputBoosted && Array.IndexOf(Construction.BoostedWork, b.T) >= 0 ? " · добыча двойная" : ""); c.Part = Math.Min(1, have / (double)Math.Max(1, cap));
-            c.Note = cap <= 0 ? "Нужен хотя бы один готовый дом" : full ? "Запас полон, работники отдыхают" : rest ? "Досок достаточно, работники отдыхают" : c.Workers == 0 ? c.Free > 0 ? "Никто не работает: нажмите «+»" : "Никто не работает: нет свободных жителей, нужен ещё дом"
+            c.Note = cap <= 0 ? "Нужен хотя бы один готовый дом" : full && seeks && c.Workers > 0 ? "Запас полон, работники ищут " + Doings.Sought(b.T) : full && !seeks ? "Запас полон, работники отдыхают" : rest ? "Досок достаточно, работники отдыхают" : c.Workers == 0 ? c.Free > 0 ? "Никто не работает: нажмите «+»" : "Никто не работает: нет свободных жителей, нужен ещё дом"
                 : b.T == "sawmill" && town.Stock.Wood < 12 ? "Ждёт 12 дерева, сейчас " + town.Stock.Wood : c.Workers < c.Places && c.Free > 0 ? "Свободных жителей: " + c.Free : c.Workers < c.Places ? "Свободных жителей нет" : "Все места заняты";
         }
 

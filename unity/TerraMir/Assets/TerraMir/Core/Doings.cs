@@ -18,6 +18,8 @@ namespace TerraMir.Core
             { "clear", "расчищает место" }, { "chop", "рубит дерево" }, { "pick", "собирает еду" }, { "fish", "ловит рыбу" }, { "mine", "добывает камень" }, { "saw", "пилит доски" },
             { "bake", "печёт хлеб" }, { "craft", "делает мебель" }, { "weave", "ткёт ткань" }, { "explore", "ищет новую землю" }, { "farm", "работает на грядках" }, { "dig", "помогает с землёй" }, { "build", "строит" },
         };
+        static readonly string[] SOUGHT = { "ракушки", "перья", "камни" };       // Folk.FindsOf, from 2
+        public static string Sought(string kind) => SOUGHT[Math.Max(0, Folk.FindsOf(kind) - 2)] + " для коллекции";
         static readonly Dictionary<string, string> RES = new Dictionary<string, string>
             { { "wood", "дерево" }, { "stone", "камень" }, { "food", "еду" }, { "planks", "доски" }, { "furn", "мебель" }, { "cloth", "ткань" } };
 
@@ -106,6 +108,7 @@ namespace TerraMir.Core
             var hb = f.Role; bool walks = f.State == "walk";
             if (f.Rest) return Resting(f);
             if (f.CarryR != null) return "несёт " + (RES.TryGetValue(f.CarryR, out string r) ? r : "груз") + " на склад";
+            if (f.Seek && f.JobKind != null) return (f.State == "work" ? "ищет " : "идёт искать ") + Sought(hb?.T);   // step U884
             if (f.State == "work" && f.JobKind != null)
                 return (JOB.TryGetValue(f.JobKind, out string j) ? j : "работает") + (f.JobKind == "build" && f.JobB != null ? ": " + Low(Construction.Kinds[f.JobB.T].Name) : "");
             if (walks && f.Next == "rest") return "идёт отдохнуть";

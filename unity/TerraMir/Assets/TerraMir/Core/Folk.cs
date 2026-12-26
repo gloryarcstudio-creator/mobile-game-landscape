@@ -76,6 +76,8 @@ namespace TerraMir.Core
             public bool FN;              // f.fN: the festival it goes to is at the people's hall (step U97)
             public int FindS = -1, FindI; // f.find: a piece of a collection carried home with the load (step U29)
             public string FindWho;
+            public bool Seek;            // out for a find alone while the store is full (step U884)
+            public double SeekAt;        // rests till then
             public int RestC = -1;       // f.restC: the decoration it rests at or walks to, -1 without (step U48)
             public bool Rest;            // f.rest: sitting there
             public double SitY;          // f.sitY: how high it sits above the ground
@@ -152,7 +154,7 @@ namespace TerraMir.Core
 
         public const int GAIN_TREE = 2, GAIN_ROCK = 3, GAIN_BUSH = 2, MaxMarks = 60;
         public const double WORK_CLEAR = 2.2;
-        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "bake", 4 }, { "craft", 6 }, { "weave", 7 }, { "explore", 12 }, { "build", 0 } };
+        public static readonly Dictionary<string, double> WORK_T = new Dictionary<string, double> { { "clear", 2.2 }, { "chop", 17 }, { "pick", 5 }, { "seek", 6 }, { "fish", 4.8 }, { "mine", 8 }, { "farm", 5 }, { "saw", 5 }, { "bake", 4 }, { "craft", 6 }, { "weave", 7 }, { "explore", 12 }, { "build", 0 } };
         public static readonly Dictionary<string, string> RES_OF = new Dictionary<string, string> { { "lumber", "wood" }, { "gather", "food" }, { "fisher", "food" }, { "farm", "food" }, { "quarry", "stone" }, { "sawmill", "planks" }, { "bakery", "food" } };
         public readonly float[] GrowS;      // growS: how grown a tree is, 1 for every tree of a new game
         public readonly float[] RegrowT;    // regrowT: seconds until a felled tree comes back as a sapling
@@ -556,6 +558,12 @@ namespace TerraMir.Core
         public int FreeFolk() { int n = 0; foreach (var f in People) if (f.Role == null) n++; return n; }   // freeFolk()
         public int WorkersOf(Building b) { int n = 0; foreach (var f in People) if (f.Role == b) n++; return n; }
         public bool FullOf(string t) => RES_OF.TryGetValue(t, out string r) && Stock.Get(r) >= StoreCap();   // fullOf(t)
+        // Step U884. On the page the gatherers rest while the store is full, and with them rest the finds: in a late settlement with a full larder the
+        // shells could never be collected (the robot player got stuck there). In the campaign those whose collection still lacks something go out all
+        // the same, now and then, and look for it alone: the tree stays, nothing goes to the store.
+        const double SEEK = 30;
+        public static int FindsOf(string t) => t == "fisher" ? 2 : t == "lumber" ? 3 : t == "quarry" ? 4 : -1;
+        public bool Seeks(string t) { int s = FindsOf(t); return Shifts && s >= 0 && Journal != null && Journal.Finds[s] != 15; }
         public int StoreCap() => Sites != null ? Sites.StoreCap() : STORE_BASE;   // storeCap() (step U37)
         public int GoodsCap() => Sites != null ? Sites.GoodsCap() : 0;           // goodsCap() (step U41)
 
@@ -815,7 +823,7 @@ namespace TerraMir.Core
         // assignWork(f) for residents without a workplace: bring home what they carry, else clear a mark
         public bool AssignWork(Person f)
         {
-            int c = CellOf(f);
+            int c = CellOf(f); f.Seek = false;
             if (f.CarryR != null)
             {
                 var p = BfsPath(c, NearStorage);
@@ -833,10 +841,10 @@ namespace TerraMir.Core
             {
                 var b = f.Role;
                 if (!b.Done) { f.Role = null; return false; }
-                if (FullOf(b.T) && !f.Load) return false;
+                if (FullOf(b.T) && !f.Load) { if (!Seeks(b.T) || clock < f.SeekAt) return false; f.Seek = true; }
                 int far = b.T == "lumber" || b.T == "gather" ? 10 : 7, w = land.W;
                 List<int> p = null; string kind = ""; bool stand = false;
-                if (b.T == "lumber") { kind = "chop"; p = Search(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }
+                if (b.T == "lumber") { kind = f.Seek ? "seek" : "chop"; p = Search(c, x => land.Obj[x] == Flora.T_TREE && GrowS[x] >= .6 && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }
                 else if (b.T == "gather") { kind = "pick"; p = Search(c, x => (land.Obj[x] == Flora.T_BUSH || land.Obj[x] == Flora.T_FRUIT) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }
                 else if (b.T == "fisher") { kind = "fish"; stand = true; p = Search(c, x => IsShore(x) && !Reserved.Contains(x) && Cheb(x, w, b.I, b.J) <= far, land.Idx(b.I, b.J), far); }   // step U35
                 else if (b.T == "farm" && Sites != null) { kind = "farm"; stand = true; p = Search(c, x => Sites.InRing(x, b) && !Reserved.Contains(x), land.Idx(b.I, b.J), RING); }   // step U36
@@ -940,9 +948,10 @@ namespace TerraMir.Core
                 f.CarryR = "wood"; f.CarryN = GAIN_TREE;
                 Fnd(f, 3, 1 / 18.0, 30, "Лесорубы нашли в лесу");
             }
-            else if (kind == "fish") { f.CarryR = "food"; f.CarryN = 2 + (Works("pier") ? 1 : 0); Fnd(f, 2, 1 / 12.0, 20, "Рыбаки нашли в сетях"); }   // step U35
+            else if (kind == "seek") Fnd(f, 3, 1 / 18.0, 30, "Лесорубы нашли в лесу");   // step U884
+            else if (kind == "fish") { if (!f.Seek) { f.CarryR = "food"; f.CarryN = 2 + (Works("pier") ? 1 : 0); } Fnd(f, 2, 1 / 12.0, 20, "Рыбаки нашли в сетях"); }   // step U35
             else if (kind == "farm") { var fb = f.Role; f.CarryR = "food"; f.CarryN = 3 + (fb != null && WellNear(fb) ? 1 : 0) + (fb != null && fb.Lvl >= 2 ? 1 : 0); }   // step U36
-            else if (kind == "mine") { f.CarryR = "stone"; f.CarryN = 2; Fnd(f, 4, 1 / 14.0, 24, "Каменотёсы нашли в породе"); }   // step U34
+            else if (kind == "mine") { if (!f.Seek) { f.CarryR = "stone"; f.CarryN = 2; } Fnd(f, 4, 1 / 14.0, 24, "Каменотёсы нашли в породе"); }   // step U34
             else if (kind == "weave") { f.CarryR = "cloth"; f.CarryN = 1; }   // step U41
             else if (k == Flora.T_FRUIT) { land.Obj[c] = Flora.T_ORCHARD; BushT[c] = (float)(34 + R() * 10); land.ObjVersion++; f.CarryR = "food"; f.CarryN = 3; }
             else
@@ -1021,7 +1030,7 @@ namespace TerraMir.Core
         void Fnd(Person f, int s, double ch, int pity, string who)
         {
             if (Journal == null) return;
-            int q = Journal.RollFind(s, ch, pity);
+            int q = Journal.RollFind(s, ch, pity); if (f.Seek) { f.SeekAt = clock + SEEK; if (q >= 0) Journal.GainFind(s, q, who); return; }      // empty-handed: told on the spot
             if (q >= 0) { f.FindS = s; f.FindI = q; f.FindWho = who; }
         }
 
