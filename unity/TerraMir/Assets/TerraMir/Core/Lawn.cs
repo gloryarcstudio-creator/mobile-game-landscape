@@ -35,6 +35,8 @@ namespace TerraMir.Core
 
         public bool Grows(int c) => c >= 0 && c < land.N && green(c) && land.Bld[c] == 0 && land.Path[c] == 0 && land.BridgeAt[c] == 0 && land.StairCell[c] == 0 && land.Obj[c] != Flora.T_BOULDER && land.Obj[c] != Flora.T_ARCH && !hidden(c);
 
+        bool Tilled(int c) => Under != null && land.Acre != null && Under.Jungle(c) && land.Acre.Contains(c);      // step U968: the ferns and heliconias of a cell that is ploughed are cleared away, and come back when it lies fallow
+
         // what the grass of a cell depends on: whether it grows there, what stands on it and the heights around; the cells of a patch by rows, 0: nothing grows. Returns whether one has changed
         public bool State(int patch, int[] was)
         {
@@ -44,6 +46,7 @@ namespace TerraMir.Core
                 int i = i0 + k % SIDE, j = j0 + k / SIDE, s = 0; if (i < land.W && j < land.H && (Grows(land.Idx(i, j)) || Bare != null && Bare.Lies(land.Idx(i, j)))) unchecked { s = 17 + land.Obj[land.Idx(i, j)]; for (int q = 0; q < 9; q++) { int a = i + q % 3 - 1, b = j + q / 3 - 1; s = s * 31 + (land.Inb(a, b) ? land.Heights[land.Idx(a, b)] : -9); } if (s == 0) s = 1; }
                 if (s != 0 && land.Stream != null) unchecked { s = s * 31 + land.Stream.Key(land.Idx(i, j)); }   // step U891
                 if (s != 0 && Under != null && Under.Thorny(land.Idx(i, j))) unchecked { s = s * 31 + 1; }          // step U956
+                if (s != 0 && Tilled(land.Idx(i, j))) unchecked { s = s * 31 + 2; }          // step U968
                 if (was[k] != s) { was[k] = s; changed = true; }
             }
             return changed;
@@ -62,7 +65,7 @@ namespace TerraMir.Core
                     if (Math.Abs(land.SampleY(x + REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x - REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x, z + REACH) - y) > LEVEL || Math.Abs(land.SampleY(x, z - REACH) - y) > LEVEL) continue;
                     into.Add(new Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .72 + .56 * Own(c, q * 5 + 13), Turn = Math.PI * 2 * Own(c, q * 5 + 14), Wood = wood, Kind = q < tufts ? GRASS : Own(c, q * 5 + 15) < .82 ? kind : DAISY, Cell = (j - j0) * SIDE + i - i0 });
                 }
-                Under?.Fill(c, (j - j0) * SIDE + i - i0, into, true);
+                if (!Tilled(c)) Under?.Fill(c, (j - j0) * SIDE + i - i0, into, true);
             }
         }
     }

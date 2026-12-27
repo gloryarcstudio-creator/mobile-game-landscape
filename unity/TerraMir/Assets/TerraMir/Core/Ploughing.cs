@@ -74,13 +74,22 @@ namespace TerraMir.Core
                             double mx = i0 + ax * len / 2.0 + az, mz = j0 + az * len / 2.0 + ax; if (view && !Seen(CellAt(mx, mz), u[0], u[1])) continue;
                             if (view && Project != null) { var v = Project(mx, land.StandY(mx, mz), mz); if (Math.Abs(v[0]) > .8 || Math.Abs(v[1]) > .8) continue; }
                             if (view && BearNear != null && BearNear(mx, mz, 8)) continue;
+                            if (Tilled && Grazed(i0, j0, i0 + ax * len + 2 * az, j0 + az * len + 2 * ax)) continue;
                             double df = 12; foreach (var b in farms) df = Math.Min(df, Hyp(mx - b.I - 1, mz - b.J - 1));
-                            double k = Hyp(mx - tx, mz - tz) + .4 * df; if (k >= least) continue;
+                            double k = Hyp(mx - tx, mz - tz) + .4 * df; if (Tilled && land.Under != null && land.Under.Jungle(CellAt(mx, mz))) k += WILD; if (k >= least) continue;
                             least = k; found = true; X0 = i0; Z0 = j0; Ax = ax; Az = az; Cx = az; Cz = ax; L = len; H = h; Cells.Clear(); Cells.AddRange(cells);
                         }
                 }
                 if (found) return true;
             }
+            return false;
+        }
+
+        // step U968: a horse or a cow that grazes on it or right beside it would stand in the rye afterwards; what is no larger than a hen flies up or runs off
+        const double WILD = 7, BEAST = .4, ROUND = 1.2;      // how much further a field may lie for not being in the jungle, where its plants would have to go
+        bool Grazed(double x0, double z0, double x1, double z1)
+        {
+            var all = land.Around; for (int k = 0; k < all.Count; k++) { ref readonly var b = ref all[k]; if (!b.Person && 2 * b.Half + b.Thick > BEAST && b.X > x0 - ROUND && b.X < x1 + ROUND && b.Z > z0 - ROUND && b.Z < z1 + ROUND) return true; }
             return false;
         }
 

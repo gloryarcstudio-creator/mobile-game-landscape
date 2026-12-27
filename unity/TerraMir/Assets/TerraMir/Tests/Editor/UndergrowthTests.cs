@@ -53,6 +53,17 @@ namespace TerraMir.Tests
             foreach (var a in heather) if (heather.Any(b => (a.X != b.X || a.Z != b.Z) && TerraMath.JsHypot(a.X - b.X, a.Z - b.Z) < 1.5)) near++; Assert.Greater(near, heather.Count * 2 / 3, "a carpet");
         }
 
+        // step U968
+        [Test]
+        public void AFieldInTheJungleIsClearedOfItsWildPlants()
+        {
+            var land = Land(); var lawn = Meadow(land); var one = new List<Lawn.Sprig>(); var before = All(lawn); int patch = -1, cell = -1; bool Wild(Lawn.Sprig s) => s.Kind >= Undergrowth.FERN && s.Kind < Undergrowth.AGAVE;
+            for (int k = 0; k < lawn.Wide * lawn.Deep && patch < 0; k++) { lawn.Fill(k, one); foreach (var s in one) if (Wild(s) && land.Obj[Cell(land, s)] == 0 && one.Any(g => g.Cell == s.Cell && g.Kind == Lawn.GRASS)) { patch = k; cell = s.Cell; break; } }
+            Assert.GreaterOrEqual(patch, 0); var now = new int[Lawn.SIDE * Lawn.SIDE]; lawn.State(patch, now); Assert.IsFalse(lawn.State(patch, now)); int c = land.Idx(patch % lawn.Wide * Lawn.SIDE + cell % Lawn.SIDE, patch / lawn.Wide * Lawn.SIDE + cell / Lawn.SIDE);
+            land.Acre = new HashSet<int> { c }; Assert.IsTrue(lawn.State(patch, now), "the meadow is planted anew"); lawn.Fill(patch, one); Assert.IsFalse(one.Any(s => s.Cell == cell && Wild(s))); Assert.IsTrue(one.Any(s => s.Cell == cell && s.Kind == Lawn.GRASS), "the grass gives way by itself, where a furrow is");
+            land.Acre = null; Assert.IsTrue(lawn.State(patch, now)); Assert.AreEqual(before.Count, All(lawn).Count, "and all of it comes back");
+        }
+
         [Test]
         public void ThePatchesStaySmall()
         {

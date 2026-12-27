@@ -55,6 +55,16 @@ namespace TerraMir.Tests
             var s = New(out var rig, out var field); Assert.IsTrue(field.Sown(17, 14, 400, 500)); double t = Run(rig, field, s, 500, 30, () => s.St == "reap"); t = Run(rig, field, s, t, 20); rig.land.Obj[field.Cells[3]] = Flora.T_TREE; t = Run(rig, field, s, t, .2); Assert.AreEqual(0, field.Furrows.Count); Assert.AreEqual("off", s.St); Assert.AreEqual(0, s.Stooks.Count); Assert.AreEqual("off", field.St);
         }
 
+        // step U968: what grazes there would stand in the rye; a sparrow or a resident is in nobody's way, nor is a horse of the page's field
+        [Test]
+        public void NoFieldWhereAHorseGrazes()
+        {
+            New(out _, out var first); Assert.IsTrue(first.Sown(17, 14, 0, 100)); var mid = first.On(first.L / 2.0, 1);
+            Ploughing With(double half, double thick, bool person, bool tilled = true) { New(out var rig, out var f, tilled); rig.land.Around.Tell(null, mid[0], rig.land.StandY(mid[0], mid[1]), mid[1], 0, 1, half, thick, person); rig.land.Around.Next(); if (tilled) Assert.IsTrue(f.Sown(17, 14, 0, 100)); else Assert.IsTrue(f.Start(true)); return f; }
+            var other = With(.3, .2, false); Assert.IsFalse(other.Cells.SequenceEqual(first.Cells)); double x0 = System.Math.Min(other.X0, other.X0 + other.Ax * other.L + other.Cx * 2), z0 = other.Z0; Assert.IsTrue(mid[0] < x0 || mid[0] > x0 + other.Ax * other.L + other.Cx * 2 || mid[1] < z0 || mid[1] > z0 + other.Az * other.L + other.Cz * 2, "beside the horse");
+            CollectionAssert.AreEqual(first.Cells, With(.05, .08, false).Cells, "a sparrow"); CollectionAssert.AreEqual(first.Cells, With(.3, .2, true).Cells, "a resident"); New(out _, out var page, false); Assert.IsTrue(page.Start(true)); CollectionAssert.AreEqual(page.Cells, With(.3, .2, false, false).Cells);
+        }
+
         [Test]
         public void ThePagesFieldIsLeftAsItIs()
         {

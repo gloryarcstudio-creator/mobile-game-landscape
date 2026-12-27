@@ -112,6 +112,34 @@ namespace TerraMir.Core
             }
         }
 
+        // step U968: a large leaf that is seen from near: a pale rib, and on each side strips from vein to vein that slant to its point, each light at one vein and darker at the next; here and there its rim is torn.
+        // slit: between the strips it is cut from the rim halfway to the rib, so wide a part of a strip, and its foot is a heart's. It leaves the root as Leaf does
+        static void Broad(Sculpt m, double w, double from, double reach, double rise, double length, double up, double droop, Func<double, double> wide, double[] foot, double[] tip, double light, double fold, int seed, double slit = 0)
+        {
+            const int FINE = 24, STRIPS = 7; const double IN = .42; double co = Math.Cos(w), si = Math.Sin(w); var us = new double[FINE + 1]; var ys = new double[FINE + 1]; us[0] = from + reach; ys[0] = rise;
+            for (int k = 1; k <= FINE; k++) { double a = up - droop * (k - .5) / FINE; us[k] = us[k - 1] + Math.Cos(a) * length / FINE; ys[k] = ys[k - 1] + Math.Sin(a) * length / FINE; }
+            // the point so far along the leaf and so far (-1 to 1) to its rim, and how it lies there
+            double[] At(double t, double s, double over = 0)
+            {
+                double e = Math.Min(FINE - 1e-6, t * FINE), a = up - droop * t, nu = -Math.Sin(a), ny = Math.Cos(a); int k = Math.Max(0, (int)e); if (ny < 0) { nu = -nu; ny = -ny; } double h = wide(t) * s, lift = Math.Abs(h) * fold + over, u = us[k] + (us[k + 1] - us[k]) * (e - k) + nu * lift, y = ys[k] + (ys[k + 1] - ys[k]) * (e - k) + ny * lift;
+                return C(co * u - si * h, y, si * u + co * h);
+            }
+            double[] Lies(double t, double s) { double a = up - droop * t, nu = -Math.Sin(a), ny = Math.Cos(a); if (ny < 0) { nu = -nu; ny = -ny; } return C(co * nu + si * s * fold * 1.6, ny + .25, si * nu - co * s * fold * 1.6); }
+            var stem = C(foot[0] * 1.5, foot[1] * 1.35, foot[2] * 1.3); m.Stick(new[] { C(co * from, -.01, si * from), C(co * (from + reach * .45), rise * .55, si * (from + reach * .45)), At(0, 0) }, new[] { .011, .009, .006 }, stem, t => light * (.75 + .25 * t), 4);
+            double Rim(double t) => t + .34 * t * (1 - t);
+            for (int side = -1; side <= 1; side += 2) for (int k = 0; k < STRIPS; k++)
+            {
+                double t0 = (double)k / STRIPS, t1 = (k + 1.0) / STRIPS, r0 = Rim(t0), r1 = Rim(t1), torn = slit == 0 && k > 1 && k < STRIPS - 1 && Sculpt.Dice(k + side * 3, seed) < .24 ? .74 : 1; double[] near = Mix(foot, tip, t0 * .8), far = Mix(foot, tip, .25 + .75 * t1); bool cut = slit > 0 && k > 0 && k < STRIPS - 1; if (cut) { double gap = (r1 - r0) * slit; r0 += gap * .4; r1 -= gap * .6; }
+                int a = m.Corner(At(t0, 0), Lies(t0, side * .4), near, light * 1.04), b = m.Corner(At(r0, side), Lies(r0, side), far, light * 1.20), c = m.Corner(At(r1, side * torn), Lies(r1, side), far, light * .90), d = m.Corner(At(t1, 0), Lies(t1, side * .4), near, light * .74); if (slit > 0 && k == 0) { int q = m.Corner(At(-.14, side * .52), Lies(0, side), near, light * 1.10); m.Face(a, q, b); }
+                if (!cut) { m.Face(a, b, c); m.Face(a, c, d); continue; }
+                double p0 = t0 + (r0 - t0) * IN, p1 = t1 + (r1 - t1) * IN; int e = m.Corner(At(p0, side * IN), Lies(p0, side * .7), far, light * 1.10), f = m.Corner(At(p1, side * IN), Lies(p1, side * .7), far, light * .80); m.Face(a, e, f); m.Face(a, f, d); m.Face(e, b, c); m.Face(e, c, f);
+            }
+            var pale = C(.42, .56, .17); int was = -1; for (int k = 0; k <= 4; k++)
+            {
+                double t = .92 * k / 4, half = .0062 * (1 - .8 * t); double[] p = At(t, 0, .004), n = Lies(t, 0); int l = m.Corner(C(p[0] - si * half, p[1], p[2] + co * half), n, pale, light * 1.05), r = m.Corner(C(p[0] + si * half, p[1], p[2] - co * half), n, pale, light * .95); if (was >= 0) { m.Face(was, was + 1, l); m.Face(was + 1, r, l); } was = l;
+            }
+        }
+
         static void Fern(Sculpt m, int which)
         {
             int n = 7 + which; for (int k = 0; k < n; k++)
@@ -125,8 +153,8 @@ namespace TerraMir.Core
         {
             int n = 6 + which; for (int k = 0; k < n; k++)
             {
-                double own = Sculpt.Dice(k, which + 11), inner = (double)k / n, w = 2.4 * k + which * 1.7, size = .92 + .2 * own; int at = 0;
-                Leaf(m, w, .01, .10 - .05 * inner, .11 + .14 * inner, .20 * size, .50, 1.35 - .3 * inner, t => { double h = .092 * size * Math.Sqrt(Math.Max(0, 1 - Math.Pow(Math.Abs(t * 1.35 - .35), 2.2) )) ; return at++ % 2 == 1 && t > .25 && t < .95 ? h * .48 : h; }, 9, C(.026, .185, .042), C(.052, .36, .062), .12, .85 + .3 * own, .16);
+                double own = Sculpt.Dice(k, which + 11), inner = (double)k / n, w = 2.4 * k + which * 1.7, size = .92 + .2 * own;
+                Broad(m, w, .01, .10 - .05 * inner, .11 + .14 * inner, .21 * size, .50, 1.35 - .3 * inner, t => .098 * size * Math.Sqrt(Math.Max(0, 1 - Math.Pow(Math.Abs(t * 1.35 - .35), 2.2))), C(.022, .16, .036), C(.070, .36, .050), .88 + .3 * own, .16, which * 7 + k, .42);
             }
         }
 
@@ -150,7 +178,7 @@ namespace TerraMir.Core
             int n = 5 + which % 2; for (int k = 0; k < n; k++)
             {
                 double own = Sculpt.Dice(k, which + 31), w = 2.4 * k + which * 1.1, size = .88 + .24 * own;
-                Leaf(m, w, .012, .035, .10 + .05 * own, .30 * size, 1.25, 1.05 + .5 * own, t => .062 * size * Math.Pow(Math.Max(0, Math.Sin(Math.PI * Math.Min(1, .10 + .90 * t))), .6), 6, C(.055, .24, .035), C(.13, .43, .06), .22, .88 + .26 * own, .22, .010);
+                Broad(m, w, .012, .035, .10 + .05 * own, .30 * size, 1.25, 1.05 + .5 * own, t => .064 * size * Math.Pow(Math.Max(0, Math.Sin(Math.PI * Math.Min(1, .08 + .92 * t))), .6), C(.035, .20, .030), C(.15, .46, .055), .90 + .26 * own, .24, which * 7 + k);
             }
             for (int k = 0; k < 1 + which % 2; k++)      // the bracts, one on this side and one on that, the lowest the largest
             {
