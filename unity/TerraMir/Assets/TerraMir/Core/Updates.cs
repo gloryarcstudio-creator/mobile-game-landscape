@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(996, "@paw", "Шерсть и шкура", "Вблизи у зверей видна шерсть, у медведя и волка она длиннее, а кожа слонов и бегемотов в складках.", Go.Beast, "К зверю"),
             New(995, "@eye", "Занавес и палатка", "У кукольного театра складчатый занавес и сундук с куклами, на сцене вышито солнце, на палатке роза ветров.", Go.Decor, "Украшения"),
             New(994, "@look", "Крепость и мельница", "Над воротами крепости арка со щитом, на башне длинные знамёна, а у мельницы мешки и расписная тележка."),
             New(993, "@horizon", "Корабль на верфи", "На стапеле строится настоящий корабль: киль, рёбра, обшивка доска за доской, а рядом топор и стружка."),

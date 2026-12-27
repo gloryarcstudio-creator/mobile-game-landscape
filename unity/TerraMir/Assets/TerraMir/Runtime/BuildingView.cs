@@ -154,7 +154,7 @@ namespace TerraMir
         internal static Mesh Made(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma) => Cast(type, pos, nor, col, tri, gamma).Build();
         static Draft Cast(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri, bool gamma)
         {
-            int n = pos.Count / 3; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], 1); cs[k] = gamma ? q.gamma : q; }
+            int n = pos.Count / 3; float coat = Soft ? (float)Pelts.Alpha(type) : 1; var v = new Vector3[n]; var nr = new Vector3[n]; var cs = new Color[n]; for (int k = 0; k < n; k++) { v[k] = LandView.ToWorld(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); nr[k] = LandView.ToWorld(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); var q = new Color((float)col[k * 3], (float)col[k * 3 + 1], (float)col[k * 3 + 2], coat); cs[k] = gamma ? q.gamma : q; }
             for (int t = 0; t + 2 < tri.Count; t += 3) (tri[t + 1], tri[t + 2]) = (tri[t + 2], tri[t + 1]);   // the space is mirrored
             return new Draft { Name = "Building " + type, V = v, N = nr, C = cs, T = tri.ToArray() };
         }
