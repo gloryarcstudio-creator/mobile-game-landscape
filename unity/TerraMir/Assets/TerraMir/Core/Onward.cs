@@ -43,7 +43,7 @@ namespace TerraMir.Core
             else if (Now == What.Place) { int stage = town.Campaign.Places.Stage[K]; Label = "ТАЙНЫ АРХИПЕЛАГА"; Line = (stage == Mysteries.READY ? "Забрать подарок: " : stage == Mysteries.UNSEEN ? "Осмотреть: " : "Восстановить: ") + Mysteries.LIST[K].Name; Picture = "&" + K; }
             else if (Now == What.Deed) { Label = "ДЕЛО ПОСЕЛЕНИЯ · " + Math.Min(Journal.DeedVals[K], Journal.Deeds[K].N) + " ИЗ " + Journal.Deeds[K].N; Line = Journal.Deeds[K].T; Picture = Journal.DEED_PIC[K]; }
             else if (Now == What.Letter) { var mail = town.Campaign.Letters; Label = "ПИСЬМА СОСЕДЕЙ"; Line = mail.State[K] == Neighbours.BACK ? "Лодка вернулась из " + Neighbours.LIST[K].From : mail.Wants(K); Picture = Neighbours.LIST[K].Pic; }      // step U896
-            else { Label = "БЛОКНОТ НАБЛЮДЕНИЙ"; Line = Book.Summary(); Picture = "@paw"; }
+            else { Label = "БЛОКНОТ"; Line = Book.Summary(); Picture = "@paw"; }
         }
     }
 }

@@ -45,6 +45,7 @@ namespace TerraMir.Core
                     int c = land.Idx(i, j); double k = Hyp(i + .5 - tx, j + .5 - tz); if (k > 7.5 || !PlCell(c) || folk.IsShore(c) || SceneNear != null && SceneNear(i + .5, j + .5, 2)) continue;
                     if (Array.Exists(DIRS, q => !land.Inb(i + q[0], j + q[1]) || land.Heights[land.Idx(i + q[0], j + q[1])] != land.Heights[c]) || !Seen(c, u[0], u[1])) continue;
                     for (int dj = -1; dj <= 1; dj++) for (int di = -1; di <= 1; di++) { if (!land.Inb(i + di, j + dj)) continue; int n = land.Idx(i + di, j + dj); if (land.Obj[n] == Flora.T_TREE || land.Bld[n] != 0) k += 3; }
+                    k -= 5 * Glades.Rich(land, c, out _);      // step U984: best among the poppies and cornflowers
                     L.Add(new[] { k, c });
                 }
             Sort(L, (a, b) => a[0] - b[0]); SeenFirst(L, 6, s => (int)s[1]);
