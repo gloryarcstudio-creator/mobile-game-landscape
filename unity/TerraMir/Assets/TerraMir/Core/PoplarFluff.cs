@@ -26,10 +26,11 @@ namespace TerraMir.Core
         public Func<double> WaterY = () => LandShape.WATER;   // water.position.y
         public bool ReducedMotion;
         public double Much = 1;                     // step U750: 1: as much of it as on the page; less: fewer tufts, and those on the water are small and soon soaked
+        public Func<int, bool> Here;                // step U976: over which cells it flies and lies (null: everywhere, as on the page)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
 
-        public sealed class Tuft { public double X, Y, Z, Ph, S = 1, A; }
+        public sealed class Tuft { public double X, Y, Z, Ph, S = 1, A, In; }
         public sealed class Lying { public double X, Z, A, Life, S; public int C; public bool Wet, Stuck; }
         // TPH
         public double K;
@@ -61,7 +62,7 @@ namespace TerraMir.Core
             if (edge) { double o = (Rand() * 2 - 1) * R; x = CamX() - ux * R + uz * o; z = CamZ() - uz * R - ux * o; }
             else { x = CamX() + (Rand() * 2 - 1) * R; z = CamZ() + (Rand() * 2 - 1) * R; }
             int c = Guide.CellAt(land, x, z); double gy = sites.WaterAt(c) ? WaterY() : land.StandY(x, z);
-            p.X = x; p.Z = z; p.Y = gy + .15 + Rand() * 1.5; p.Ph = Rand() * 6.283; p.S = .7 + Rand() * .6; p.A = 0;
+            p.X = x; p.Z = z; p.Y = gy + .15 + Rand() * 1.5; p.Ph = Rand() * 6.283; p.S = .7 + Rand() * .6; p.A = p.In = 0;
         }
 
         // updateFluff229(dt, t)
@@ -71,7 +72,7 @@ namespace TerraMir.Core
             double want = on && !rain ? TerraMath.SStep(.35, .42, sp) * (1 - TerraMath.SStep(.62, .7, sp)) : 0;
             K += (want - K) * Math.Min(1, dt * .5);
             if (K < .02 && Gr.Count == 0) { if (NAir != 0 || NGround != 0) { NAir = NGround = 0; N = 0; } return; }
-            if (!Said && K > .5 && CamDist() < 38)
+            if (!Said && K > .5 && CamDist() < 38 && (Here == null || NAir > 20))
             {
                 Said = true;
                 if (ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(FLUFF_T, 3f);
@@ -89,14 +90,15 @@ namespace TerraMir.Core
                 if (Math.Abs(p.X - CamX()) > 6.6 || Math.Abs(p.Z - CamZ()) > 6.6) { Spawn(p, true); continue; }
                 int c = Guide.CellAt(land, p.X, p.Z); bool wet = sites.WaterAt(c); double gy = wet ? WL : land.StandY(p.X, p.Z);
                 if (land.Bld[c] != 0 && p.Y < gy + 1) { Spawn(p, true); continue; }
+                bool here = Here == null || Here(c); p.In = Here == null ? 1 : Math.Max(0, Math.Min(1, p.In + (here ? dt : -dt)));
                 if (p.Y < gy + .012)
                 {
-                    if (Gr.Count < NG && !lands.Hidden(c) && (Much >= 1 || Rand() < Much * 1.4)) { Gr.Add(new Lying { X = p.X, Z = p.Z, C = c, A = 0, Life = (25 + Rand() * 20) * (wet && Much < 1 ? .4 : 1), S = p.S * (wet && Much < 1 ? .6 : 1), Wet = wet, Stuck = false }); Landed++; }
+                    if (here && Gr.Count < NG && !lands.Hidden(c) && (Much >= 1 || Rand() < Much * 1.4)) { Gr.Add(new Lying { X = p.X, Z = p.Z, C = c, A = 0, Life = (25 + Rand() * 20) * (wet && Much < 1 ? .4 : 1), S = p.S * (wet && Much < 1 ? .6 : 1), Wet = wet, Stuck = false }); Landed++; }
                     Spawn(p, true); continue;
                 }
-                if (n < NA)
+                if (n < NA && p.In > 0)
                 {
-                    double f = Math.Min(1, p.A * 2); var o = AirAt[n++];
+                    double f = Math.Min(1, p.A * 2) * p.In; var o = AirAt[n++];
                     o[0] = p.X + TerraMath.Wdx(p.X, p.Z); o[1] = p.Y; o[2] = p.Z + TerraMath.Wdz(p.X, p.Z); o[3] = t * .7 + p.Ph; o[4] = p.Ph; o[5] = p.S * f;
                 }
             }
@@ -112,7 +114,7 @@ namespace TerraMir.Core
                     if (v > 0)
                     {
                         double nx = d.X + ux * v * dt, nz = d.Z + uz * v * dt; int nc = Guide.CellAt(land, nx, nz);
-                        if (nc != d.C && (d.Wet ? !sites.WaterAt(nc) : (land.Bld[nc] != 0 || land.Obj[nc] != 0 || land.Rock[nc] != 0 || land.StairCell[nc] != 0 || sites.WaterAt(nc) || land.Heights[nc] != land.Heights[d.C])))
+                        if (nc != d.C && (Here != null && !Here(nc) || (d.Wet ? !sites.WaterAt(nc) : (land.Bld[nc] != 0 || land.Obj[nc] != 0 || land.Rock[nc] != 0 || land.StairCell[nc] != 0 || sites.WaterAt(nc) || land.Heights[nc] != land.Heights[d.C]))))
                         { d.Stuck = true; d.Life = Math.Max(d.Life, d.A + 25); Stuck++; }
                         else { d.X = nx; d.Z = nz; d.C = nc; }
                     }

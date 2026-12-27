@@ -37,7 +37,7 @@ namespace TerraMir
         readonly List<Matrix4x4> lampM = new List<Matrix4x4>(), lampP = new List<Matrix4x4>();   // glowMesh, poolMesh
         int lampSeen = -1, lampGround = -1, lampLift = -2, lampLit = 0;
         static readonly int ColorId = Shader.PropertyToID("_Color");
-        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night"), MoonlitId = Shader.PropertyToID("_Moonlit"), CloudLitId = Shader.PropertyToID("_CloudLit"), CloudDimId = Shader.PropertyToID("_CloudDim"), LampsId = Shader.PropertyToID("_Lamps");
+        static readonly int HemiSkyId = Shader.PropertyToID("_HemiSky"), HemiGroundId = Shader.PropertyToID("_HemiGround"), NightId = Shader.PropertyToID("_Night"), MoonlitId = Shader.PropertyToID("_Moonlit"), SeaDayId = Shader.PropertyToID("_SeaDay"), CloudLitId = Shader.PropertyToID("_CloudLit"), CloudDimId = Shader.PropertyToID("_CloudDim"), LampsId = Shader.PropertyToID("_Lamps");
 
         void Start()
         {
@@ -351,6 +351,7 @@ namespace TerraMir
                 Shader.SetGlobalVector(HemiSkyId, (Vector4)(h * hk * 1.04f)); Shader.SetGlobalVector(HemiGroundId, (Vector4)(new Color(.31f, .40f, .38f) * h * hk));
                 Shader.SetGlobalFloat(LampsId, (float)e);   // the windows of the island's own buildings (step U679)
                 var n = Dusk.Night(e); Shader.SetGlobalVector(NightId, new Vector4((float)n[0], (float)n[1], (float)n[2], 0)); n = Dusk.Moon(e); Shader.SetGlobalVector(MoonlitId, new Vector4((float)n[0], (float)n[1], (float)n[2], (float)n[3]));
+                Shader.SetGlobalVector(SeaDayId, new Vector4(way.x, way.y, way.z, (float)((1 - e) * (1 - rain) * (1 - murk)) * (1f - (Rig != null ? Rig.WalkK : 0))));      // step U976: the wind's lanes and the sun's glitter on the open sea; a walk has its own path of light
                 Shader.SetGlobalVector(CloudLitId, HeavenView.Of(Heaven.Lit(e, rain), Heaven.LowK(e, rain))); Shader.SetGlobalVector(CloudDimId, HeavenView.Of(Heaven.Dim(e, rain)));      // step U908
             }
 

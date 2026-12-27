@@ -42,6 +42,8 @@ Shader "TerraMir/Water"
             float3 _Night;   // what the evening takes away of red, green and blue (0: nothing)
             // Step U905, on a walk only (Runtime/HeavenView): the sky over the horizon and how much of it the sea gives back (0 from above); the way to the sun or the moon and how strong its path on the sea is; its colour.
             float4 _SeaSky, _SeaSun, _SeaTint;
+            // Step U976, from above: the way to the sun and how strong its glitter is (all 0: the page's sea).
+            float4 _SeaDay;
             struct v2f
             {
                 float4 pos : SV_POSITION;
@@ -117,6 +119,23 @@ Shader "TerraMir/Water"
                 c.rgb=Dusky(c.rgb*(1.-_Night), .45)*(1.-.30*_Moonlit.w);
                 float shine = 0.;
                 float2 along = ddx(wp), across = ddy(wp);
+                // Step U976: from above the open sea was one even blue. The wind lies on it in broad lanes, lighter where it ruffles the water and darker where it is smooth, and the sun glitters in the ruffled ones.
+                float open = charted*smoothstep(.9,2.4,under)*saturate(4.*dot(_SeaDay.xyz,_SeaDay.xyz))*(1.-thing);
+                float2 lane = tex2D(_Ripples,float2(.0061*wp.x+.0263*wp.y,.0322*wp.y-.0118*wp.x)+float2(-.0021,.0043)*t+.12*wind).xy-.5;
+                UNITY_BRANCH if (open > .01)
+                {
+                    float gust = 1.1*lane.x+.9*wind.x+.35*lane.y;
+                    c.rgb *= 1.+open*clamp(gust,-.45,.55)*float3(.90,.58,.24);
+                    float3 back = float3(-view.x,view.y,-view.z);
+                    float lit = _SeaDay.w*open*(.05+.95*pow(saturate(dot(back,_SeaDay.xyz)),6.))*smoothstep(-.12,.42,gust);
+                    UNITY_BRANCH if (lit > .01)
+                    {
+                        float far = log2(max(length(toCamera),6.)/6.), near = floor(far), part = far-near;
+                        float wave = Glitter(wp,along,across,2.*exp2(-near),t)*(1.-part)+Glitter(wp,along,across,exp2(-near),t)*part;
+                        wave /= sqrt(part*part+(1.-part)*(1.-part));
+                        c.rgb += float3(.95,.93,.82)*lit*smoothstep(.42,.66,wave);
+                    }
+                }
                 if (_SeaSky.w > 0.)
                 {
                     float graze = 1.-saturate(view.y);

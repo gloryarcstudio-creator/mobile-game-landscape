@@ -422,5 +422,18 @@ namespace TerraMir.Tests
             Assert.AreEqual(MATS.Length, mt, "matrix rows");
             CollectionAssert.AreEqual(new[] { PoplarFluff.FLUFF_T }, toasts);
         }
+
+        // step U976: only over the meadows: a line down the middle of the view, east of it none flies or lies
+        [Test] public void ItKeepsToItsOwnGround()
+        {
+            int half = 0; pf.Here = c => c % land.W < 24; double t = 30;
+            for (int k = 0; k < 1600; k++)
+            {
+                pf.Update(.05, t); t += .05;
+                foreach (var g in pf.Gr) Assert.Less(g.C % land.W, 24, "none lies beyond it"); half = System.Math.Max(half, pf.NAir);
+                for (int q = 0; q < pf.NAir; q++) Assert.Less(pf.AirAt[q][0], 25, "and what flies over it fades");
+            }
+            Assert.That(half, Is.InRange(40, 200), "those on this side fly"); Assert.Greater(pf.Landed, 3);
+        }
     }
 }
