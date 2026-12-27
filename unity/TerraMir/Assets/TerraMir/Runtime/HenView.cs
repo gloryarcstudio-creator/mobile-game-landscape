@@ -1600,7 +1600,7 @@ namespace TerraMir
                 else if (b.Type == "wish_mark") wishMark = BuildingView.ToMesh(b, gamma);   // step U644
                 else if (b.Type.StartsWith("rs_") || b.Type.StartsWith("kb_")) sceneMesh[b.Type] = BuildingView.ToMesh(b, gamma);   // step U556 and on
             }
-            if (View.Land.ArtRevision >= 455) foreach (var own in new[] { Reaping.MADE, Larder.MADE, Fairway.MADE, Reindeer.MADE, Ptarmigans.MADE, DogTeam.MADE, CamelTrain.MADE, Flamingos.MADE, Jerboas.MADE, Ibexes.MADE, Marmots.MADE, Climbers.MADE, Morphos.MADE, Volcano.MADE, StrollLantern.MADE }) foreach (string made in own) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // steps U900 and U910: not among the page's models
+            if (View.Land.ArtRevision >= 455) foreach (var own in new[] { Reaping.MADE, Larder.MADE, Fairway.MADE, Reindeer.MADE, Ptarmigans.MADE, DogTeam.MADE, CamelTrain.MADE, Flamingos.MADE, Jerboas.MADE, Ibexes.MADE, Marmots.MADE, Climbers.MADE, Morphos.MADE, Volcano.MADE, StrollLantern.MADE, Frigatebirds.MADE }) foreach (string made in own) { var m = BuildingView.Figure(made, gamma); if (m != null) sceneMesh[made] = m; }   // steps U900 and U910: not among the page's models
             BuildingView.Living = false;
             var smoothTint = Shader.Find("TerraMir/SmoothTint");   // step U144: the hares' coats
             hareMat = new Material(smoothTint != null ? smoothTint : shader) { enableInstancing = true };
@@ -3906,6 +3906,7 @@ namespace TerraMir
             if (fb == null || frgMaleMesh == null || frgFemaleMesh == null || frgPouchMesh == null || frgWingRMesh == null || frgWingLMesh == null) return;
             fb.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fb.Shown) return;
+            if (sceneMesh.ContainsKey("own_frg_he")) { FrigateHearts(fb); return; }
             for (int n = 0; n < 2 * Frigatebirds.N; n++)
             {
                 bool male = n < Frigatebirds.N;
@@ -3929,6 +3930,31 @@ namespace TerraMir
             Draws.Instanced(frgWingRMesh, 0, mat, frgRM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
             Draws.Instanced(frgWingLMesh, 0, mat, frgLM, 2 * Frigatebirds.N, null, ShadowCastingMode.Off, true);
         }
+
+        // step U997: the same birds drawn anew (Core/Pouches): a male at rest with folded wings, at its display with its head thrown back, its pouch a heart and its wings open; a female in the air without
+        // legs that hang down, on the ground with folded wings
+        readonly double[] frgHold = new double[5];
+        void FrigateHearts(Frigatebirds fb)
+        {
+            for (int n = 0; n < Frigatebirds.N && n < fb.M.Count; n++)
+            {
+                var o = fb.MaleAt[n]; var q = fb.M[n]; Frigatebirds.Hold(q.Dk, q.Inf, Time.time, q.Ph, frgHold); double e = q.Dk;
+                var bm = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)o[5]); bool open = e > .06;
+                Draws.One(sceneMesh[open ? "own_frg_show" : "own_frg_he"], bm, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sceneMesh["own_frg_head"], bm * Matrix4x4.TRS(FrgAt(Frigatebirds.NECK, 1), Quaternion.AngleAxis(-(float)frgHold[1] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)frgHold[0] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(sceneMesh["own_frg_pouch"], bm * Matrix4x4.TRS(FrgAt(Frigatebirds.THROAT, 1), Quaternion.identity, Vector3.one * (float)frgHold[4]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (open) for (int s = -1; s <= 1; s += 2) Draws.One(sceneMesh[s > 0 ? "own_frg_right" : "own_frg_left"], bm * Matrix4x4.TRS(FrgAt(Frigatebirds.SHOULDER, s), Quaternion.AngleAxis(-s * 75 * (1 - (float)e), Vector3.up) * Quaternion.AngleAxis(s * (float)frgHold[3] * Mathf.Rad2Deg, Vector3.forward), new Vector3(.4f + .6f * (float)e, .7f + .3f * (float)e, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+            for (int n = 0; n < Frigatebirds.N && n < fb.F.Count; n++)
+            {
+                var o = fb.FemaleAt[n]; bool sits = fb.F[n].St == "perch", air = o[1] - View.Land.StandY(fb.F[n].X, fb.F[n].Z) > Frigatebirds.AIRBORNE;
+                var bm = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
+                Draws.One(sits ? sceneMesh["own_frg_she"] : air ? sceneMesh["own_frg_fly"] : frgFemaleMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.On, true); if (sits) continue; float fold = (float)o[7] * Mathf.Rad2Deg, lift = (float)o[8] * Mathf.Rad2Deg;
+                Draws.One(frgWingRMesh, bm * Matrix4x4.TRS(new Vector3(.05f, .19f, -.02f), Quaternion.AngleAxis(-fold, Vector3.up) * Quaternion.AngleAxis(lift, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(frgWingLMesh, bm * Matrix4x4.TRS(new Vector3(-.05f, .19f, -.02f), Quaternion.AngleAxis(fold, Vector3.up) * Quaternion.AngleAxis(-lift, Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            }
+        }
+        static Vector3 FrgAt(double[] p, int s) => new Vector3((float)p[0] * s, (float)p[1], -(float)p[2]);
 
         // updateCnd392's drawing (z mirrored: turned about y the other way, banked about z as it is): each condor's body, and its
         // shadow, a flat disc turned about y and scaled, black at .16 over the ground or the water. No shadows cast, as in the prototype

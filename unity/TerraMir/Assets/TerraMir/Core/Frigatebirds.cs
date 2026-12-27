@@ -13,7 +13,7 @@ using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
-    public sealed class Frigatebirds
+    public sealed partial class Frigatebirds
     {
         public const string CHRON = "frg391";       // «На Птичьем острове фрегаты раздули красные мешки»
         public const string SEEN_T = "Самцы фрегатов раздувают алые горловые мешки";
@@ -82,7 +82,7 @@ namespace TerraMir.Core
                         var v = Project(i + .5, land.SampleY(i + .5, j + .5), j + .5);
                         onScr = v[2] < 1 && Math.Abs(v[0]) < .8 && Math.Abs(v[1]) < .75;
                     }
-                    double sc = -d + (onScr ? 8 : 0) + o * .3 + TerraMath.Hash(i + 391, j) * .3;
+                    double sc = -d + (onScr ? 8 : 0) + o * .3 + TerraMath.Hash(i + 391, j) * .3 - 1.1 * Uneven(i, j);
                     if (sc > bs) { bs = sc; found = true; bx = i + .5; bz = j + .5; }
                 }
             if (!found) { Why = "noground"; return false; }
@@ -92,12 +92,12 @@ namespace TerraMir.Core
                 for (int n = 0; n < N; n++)
                 {
                     bool got = false; double px = 0, pz = 0;
-                    for (int k = 0; k < 30 && !got; k++)
+                    for (int k = 0; k < (land.ArtRevision < 455 ? 30 : 160) && !got; k++)
                     {
-                        double a = Rand() * 6.283, r = .3 + Rand() * .8, x = bx + Math.Sin(a) * r, z = bz + Math.Cos(a) * r;
-                        if (igu.Land(x, z) && M.TrueForAll(q => TerraMath.JsHypot(q.X - x, q.Z - z) >= .5)) { got = true; px = x; pz = z; }
+                        double a = Rand() * 6.283, r = .3 + Rand() * (land.ArtRevision < 455 ? .8 : 1.3), x = bx + Math.Sin(a) * r, z = bz + Math.Cos(a) * r;
+                        if (igu.Land(x, z) && M.TrueForAll(q => TerraMath.JsHypot(q.X - x, q.Z - z) >= (land.ArtRevision < 455 ? .5 : APART)) && Level(x, z, .30)) { got = true; px = x; pz = z; }
                     }
-                    if (!got) { px = bx + (n - 1) * .3; pz = bz; }
+                    if (!got && land.ArtRevision >= 455 && M.Count > 0) continue; if (!got) { px = bx + (n - 1) * .3; pz = bz; }      // (where there is room for two there are two: step U997)
                     var o = new Male { N = n, X = px, Z = pz, Ry = Rand() * 6.283 };
                     o.Ph = Rand() * 6.283; o.Inf = .8; o.Next = n == 0 ? 3 : 5 + Rand() * 4;
                     M.Add(o);
@@ -130,7 +130,7 @@ namespace TerraMir.Core
             for (int k = 0; k < 12; k++)
             {
                 double a = Rand() * 6.283, x = q.X + Math.Sin(a) * .42, z = q.Z + Math.Cos(a) * .42;
-                if (igu.Land(x, z) && M.TrueForAll(o => o == q || TerraMath.JsHypot(o.X - x, o.Z - z) > .38))
+                if (igu.Land(x, z) && M.TrueForAll(o => o == q || TerraMath.JsHypot(o.X - x, o.Z - z) > .38) && Level(x, z, .04))
                 {
                     f.St = "down"; f.T = 0; f.Sx = f.X; f.Sy = f.Y; f.Sz = f.Z; f.Tx = x; f.Tz = z; f.Mate = mi; f.Cued = false; Landings++;
                     return true;
