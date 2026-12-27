@@ -67,6 +67,13 @@ namespace TerraMir.Core
             Bench(m, HIRED, -.02, .1655, .062); Bench(m, HIRED, .195, .150, .055); Bench(m, HIRED, -.245, .150, .070); foreach (int s in new[] { -1, 1 }) Lock(m, HIRED, (-.12 - HIRED.Stern) / HIRED.Long, s);
         }
 
+        // step U992: a hired boat that lies keel up on its trestles for a new coat of paint: half of it is done; a rib of wood along the keel
+        internal static void Upturned(Sculpt m)
+        {
+            double[] fresh = C(.085, .33, .15), old = C(.165, .29, .185); Planks(m, HIRED, 0, 1, 5, .005, k => k == 4 ? CREAM : k > 1 ? fresh : old); Rail(m, HIRED, CREAM, .010); Stern(m, HIRED, fresh);
+            var keel = new List<double[]>(); for (int k = 0; k <= 12; k++) { double t = .02 + .96 * k / 12; keel.Add(C(0, HIRED.Keel(t) - .006, HIRED.Z(t, 0))); } var wide = new double[13]; for (int k = 0; k < 13; k++) wide[k] = .0095; m.Stick(keel, wide, PALE, t => 1, 6);
+        }
+
         // long and low, covered fore and aft
         static void Racer(Sculpt m)
         {
@@ -97,7 +104,7 @@ namespace TerraMir.Core
         }
 
         // an oar along x: a grip, a leather collar where it lies in its lock (x = 0), a blade a little hollow, its end painted
-        static void Oar(Sculpt m, double from, double to, double blade, double r, double wide, double[] wood, double[] paint)
+        internal static void Oar(Sculpt m, double from, double to, double blade, double r, double wide, double[] wood, double[] paint)
         {
             double Along(double x) => (x - from) / (to - from); m.Stick(new[] { C(from + .045, 0, 0), C(from + .10, 0, 0), C(blade - .02, 0, 0), C(blade + (to - blade) * .7, .001, 0) }, new[] { r * .9, r, r * .95, r * .45 }, wood, t => .95 + .1 * t, 6);
             Ornaments.Bar(m, C(from, 0, 0), C(from + .055, 0, 0), r * .72, DARK, 6); if (from < -.05 && Along(0) < .5) Ornaments.Bar(m, C(-.024, 0, 0), C(.024, 0, 0), r * 1.35, DARK, 7);
@@ -150,7 +157,7 @@ namespace TerraMir.Core
         static void Bench(Sculpt m, Form f, double z, double y, double deep) { double t = Math.Max(.02, (z - f.Stern) / f.Long), x = f.Skin(t, Math.Min(1, f.At(t, y)), 1)[0] - .006; Slab(m, C(-x, y - .014, z - deep / 2), C(x, y, z + deep / 2), PALE); }
         static void Lock(Sculpt m, Form f, double t, int side) { var p = f.Skin(t, 1, side); foreach (int e in new[] { -1, 1 }) m.Stick(new[] { C(p[0], p[1], p[2] + e * .004), C(p[0], p[1] + .016, p[2] + e * .012), C(p[0], p[1] + .034, p[2] + e * .012) }, new[] { .0045, .004, .0035 }, IRON, x => 1.4, 4); }
         static void Rope(Sculpt m, double[] a, double[] b) => m.Stick(new[] { a, b }, new[] { .0022, .0022 }, DARK, t => 1.4, 3);
-        static void Coil(Sculpt m, double[] at, double r, double thick, double[] c) { const int N = 26; var line = new double[N][]; var wide = new double[N]; for (int k = 0; k < N; k++) { double q = k / (N - 1.0), w = q * 2.6 * 2 * Math.PI; line[k] = C(at[0] + Math.Cos(w) * r * (1 - .45 * q), at[1] + thick * (.8 + 1.5 * q), at[2] + Math.Sin(w) * r * (1 - .45 * q)); wide[k] = thick; } m.Stick(line, wide, c, t => .95 + .2 * t, 5); }
+        internal static void Coil(Sculpt m, double[] at, double r, double thick, double[] c) { const int N = 26; var line = new double[N][]; var wide = new double[N]; for (int k = 0; k < N; k++) { double q = k / (N - 1.0), w = q * 2.6 * 2 * Math.PI; line[k] = C(at[0] + Math.Cos(w) * r * (1 - .45 * q), at[1] + thick * (.8 + 1.5 * q), at[2] + Math.Sin(w) * r * (1 - .45 * q)); wide[k] = thick; } m.Stick(line, wide, c, t => .95 + .2 * t, 5); }
 
         static double[] Up(double[] p, double y) => C(p[0], p[1] + y, p[2]);
         static double[] Dim(double[] c, double k) => C(c[0] * k, c[1] * k, c[2] * k);
