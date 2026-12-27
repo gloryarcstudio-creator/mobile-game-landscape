@@ -100,7 +100,12 @@ namespace TerraMir.Core
         // ---- the night watch
         static void HandLantern(Sculpt m)
         {
-            double[] iron = C(.040, .038, .042), coat = C(.046, .034, .030); m.Stick(new[] { C(.0045, .0110, 0), C(.0180, .0430, 0), C(.0350, .0840, 0), C(.0500, .1200, 0) }, new[] { .0095, .0118, .0125, .0130 }, coat, t => 1 + .3 * t, 9); m.Stick(new[] { C(.0050, .0125, 0), C(.0085, .0205, 0) }, Even(2, .0122), Lit(coat, 1.9), t => 1, 9); Orb(m, C(0, .0040, 0), .0092, .0090, .0092, y => C(.80, .46, .30), 9, 6);
+            double[] coat = C(.046, .034, .030); m.Stick(new[] { C(.0045, .0110, 0), C(.0180, .0430, 0), C(.0350, .0840, 0), C(.0500, .1200, 0) }, new[] { .0095, .0118, .0125, .0130 }, coat, t => 1 + .3 * t, 9); m.Stick(new[] { C(.0050, .0125, 0), C(.0085, .0205, 0) }, Even(2, .0122), Lit(coat, 1.9), t => 1, 9); Orb(m, C(0, .0040, 0), .0092, .0090, .0092, y => C(.80, .46, .30), 9, 6); Lantern(m);
+        }
+        // the lantern alone, without the arm that holds it (step U973, Core/StrollLantern)
+        internal static void Lantern(Sculpt m)
+        {
+            double[] iron = C(.040, .038, .042);
             var ring = new List<double[]>(); for (int k = 0; k <= 16; k++) { double a = 2 * Math.PI * (k % 16) / 16; ring.Add(C(.0150 * Math.Cos(a), -.0070 + .0150 * Math.Sin(a), 0)); } m.Stick(ring, Even(17, .0021), iron, t => 1.6, 5); Turn(m, new[,] { { 0, -.0325 }, { .0290, -.0330 }, { .0305, -.0315 }, { .0290, -.0295 }, { .0120, -.0225 }, { .0075, -.0200 }, { .0045, -.0165 }, { 0, -.0160 } }, 12, (k, w) => Lit(iron, k == 2 ? 2.6 : 1.1 + .7 * Math.Pow(Math.Max(0, Math.Cos(w - .8)), 4)));
             Turn(m, new[,] { { 0, -.0890 }, { .0250, -.0890 }, { .0280, -.0860 }, { .0240, -.0810 }, { 0, -.0800 } }, 12, (k, w) => Lit(iron, k == 2 ? 2.2 : 1)); for (int k = 0; k < 4; k++) { double a = Math.PI / 4 + k * Math.PI / 2, x = .0225 * Math.Cos(a) * 1.05, z = .0225 * Math.Sin(a) * 1.05; m.Stick(new[] { C(x, -.0320, z), C(x, -.0830, z) }, Even(2, .0024), iron, t => 1.3, 5); } m.Stick(Ring(.0236, .0236, -.0570, 14), Even(15, .0011), iron, t => 1.6, 4);
         }

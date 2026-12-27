@@ -235,6 +235,7 @@ namespace TerraMir
         public BurrowingOwls BurrowingOwls { get; private set; }   // step U287: burrowing owls at their burrows on the Far land meadow
         public Harpy Harpy { get; private set; }               // step U288: a harpy eagle feeding its chick in a Far land tree
         Volcano volcano;                                      // step U972
+        public StrollLantern Lantern { get; private set; }    // step U973: of an evening walk; null in the world of the page's tests
         public SmokingHill SmokingHill { get; private set; }   // step U289: the smoking hill of the warm land
         public CoralReef CoralReef { get; private set; }       // step U290: corals and reef fish in the atoll's lagoon
         public WarmSpring WarmSpring { get; private set; }     // step U291: a warm spring at the foot of the smoking hill
@@ -1139,6 +1140,12 @@ namespace TerraMir
                 Tan = () => Camera.main != null ? System.Math.Tan(Camera.main.fieldOfView * System.Math.PI / 360) : .2867
             });
             if (Volcano.On(Land)) Scenes.Add(volcano = new Volcano(Land, Lands, Sites, Folk) { Breathes = () => SmokingHill != null && SmokingHill.Breath > 0, Brook = () => FieryBrook?.Pts });   // step U972
+            // step U973: whoever is in a scene with a light of its own that is carried (the night watch) needs no lantern
+            if (Land.ArtRevision >= 455) Scenes.Add(Lantern = new StrollLantern(Land, Lands, Sites, Folk)
+            {
+                Walks = () => Quiet, Engaged = f => Doings?.SceneOf?.Invoke(f) != null, Plays = h => h.St == "play" || h.St == "fest",
+                Lit = f => { if (Doings?.SceneOf?.Invoke(f) is ResidentScene q) foreach (var l in q.Lights) if (l.Walks && l.On) return true; return false; }
+            });
             bool Bulky(ResidentScene s) => s is RugBeating || s is ClothDyeing || s is Strongman;
             // another scene at work holds the cell or is within r of a point; asked for hundreds of cells when a scene looks for a place, so without
             // anything new in memory (step U676)

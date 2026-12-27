@@ -68,6 +68,7 @@ namespace TerraMir
             {
                 var eye = rig.transform.position; var look = rig.transform.forward; float down = look.y < -.05f ? (float)(1.5 - eye.y) / look.y : 0; Vector3 mid = eye + look * down;
                 foreach (var scene in View.Scenes) foreach (var l in scene.Lights) if (l.On && l.Walks && l.Power > 0) { double d = (l.X - mid.x) * (l.X - mid.x) + (-l.Z - mid.z) * (-l.Z - mid.z); if (d < near) { near = d; best = l; } }
+                if (View.Lantern != null && View.Lantern.Glow.On) best = View.Lantern.Glow;      // step U973: on a walk it is that of the companion
             }
             var at = best == null ? Vector3.zero : LandView.ToWorld(best.X, best.Y, best.Z); Shader.SetGlobalVector(HandId, new Vector4(at.x, at.y, at.z, best == null ? 0 : (float)best.Power)); Shader.SetGlobalVector(HandFarId, new Vector4(best == null ? 1 : 1f / (float)(best.Far * best.Far), 0, 0, 0));
         }

@@ -62,7 +62,7 @@ namespace TerraMir
                 headM[n] = Matrix4x4.TRS(LandView.ToWorld(x, h.Y - .05 * g, z), Turn(h.Rot) * AboutX(h.Tilt), Vector3.one * (float)(.76 * g));
                 blobM[n] = Matrix4x4.TRS(LandView.ToWorld(x, System.Math.Min(h.Gy, h.Y), z), Turn(h.Rot), Vector3.one * (float)(.6 * g));
                 cols[n] = Lin(h.Col);
-                if (people) { Figure.Of(h, Time.time, out var stance, out var hands, out double beat); figures[h.K].Update(Mathf.Min(Time.deltaTime, .1f), x, z, 0, beat, stance, hands); figures.Add(h.K, bodyM[n], headM[n], h.Col); }
+                if (people) { Figure.Of(h, Time.time, out var stance, out var hands, out double beat); figures[h.K].Update(Mathf.Min(Time.deltaTime, .1f), x, z, 0, beat, stance, hands); if (View.Lantern != null) figures.Hold(h.K, View.Lantern.Carries(h) ? View.Lantern.Grip : (Grips.At?)null, null, Mathf.Min(Time.deltaTime, .1f)); figures.Add(h.K, bodyM[n], headM[n], h.Col); }
                 n++;
             }
             if (n == 0) return;

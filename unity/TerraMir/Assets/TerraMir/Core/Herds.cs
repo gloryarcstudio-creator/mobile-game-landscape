@@ -149,6 +149,7 @@ namespace TerraMir.Core
             ["own_mrm_body"] = MarmotBody, ["own_mrm_head"] = MarmotHead, ["own_mrm_arm"] = MarmotArm, ["own_mrm_leg"] = MarmotLeg, ["own_mrm_tail"] = MarmotTail, ["own_mrm_hole"] = MarmotHole, ["own_mrm_stone"] = MarmotStone,      // step U948 (Core/Marmots)
             ["own_ffl_beetle"] = FireflyBeetle, ["own_ffl_wing"] = FireflyWing,      // step U969
             ["own_vlk_drop"] = Volcano.Glob,      // step U972
+            ["own_stl_lamp"] = Lantern,      // step U973
             ["own_mph_body"] = MorphoBody, ["own_mph_right"] = MorphoRight, ["own_mph_left"] = MorphoLeft, ["own_mph_fruit"] = MorphoFruit,      // step U951
             ["own_clm_lead"] = ClimberLead, ["own_clm_mate"] = ClimberMate, ["own_clm_leadhead"] = ClimberLeadHead, ["own_clm_matehead"] = ClimberMateHead, ["own_clm_uparm"] = ClimberUpArm, ["own_clm_forearm"] = ClimberForeArm, ["own_clm_hand"] = ClimberHand, ["own_clm_thigh"] = ClimberThigh, ["own_clm_shin"] = ClimberShin, ["own_clm_boot"] = ClimberBoot, ["own_clm_rope"] = ClimbingRope, ["own_clm_flag"] = SummitFlag,      // step U949 (Core/Climbers)
             ["rs_cab_head"] = CabbageHead, ["rs_cab_cut"] = CutCabbage, ["rs_cab_tub"] = TubCabbage, ["rs_cab_knife"] = CabbageKnife, ["rs_ski_red"] = RedSki, ["rs_ski_blue"] = BlueSki, ["rs_ski_pole"] = SkiPole, ["rs_ski_track"] = SkiTrack, ["own_buoy_red"] = RedBuoy, ["own_buoy_green"] = GreenBuoy, ["rs_pmk_green"] = GreenGourd, ["rs_pmk_ripe"] = RipeGourd,

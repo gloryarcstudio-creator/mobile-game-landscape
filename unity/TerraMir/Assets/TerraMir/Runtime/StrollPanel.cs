@@ -15,7 +15,7 @@ namespace TerraMir
             if (f == null && h == null) return; bool first = Rig.Walk == null; walker = f; walkerKid = f == null ? h : null; beast = null; walkerNext = 0; HushStroll();
             if (f != null) Rig.WalkWith(p => { Folk.Drawn(f, out p[0], out p[1], out p[2]); p[1] = System.Math.Max(View.Land.StandY(f.X, f.Z), f.Y - .3) + f.DY; p[3] = f.Rot; }, View.Open);
             else Rig.WalkWith(p => { p[0] = h.X + h.Wx; p[1] = System.Math.Min(h.Gy, h.Y) - .12; p[2] = h.Z + h.Wz; p[3] = h.Rot; }, View.Open);
-            AnswerView.Now?.Greet(f != null ? View.Folk.People.IndexOf(f) : h.K, f == null);
+            View.Lantern?.With(walker, walkerKid, null); AnswerView.Now?.Greet(f != null ? View.Folk.People.IndexOf(f) : h.K, f == null);
             if (first) StrollHint();
         }
         void StrollHint() { int n = PlayerPrefs.GetInt(STROLLED, 0); if (n >= 4) return; PlayerPrefs.SetInt(STROLLED, n + 1); Toast(n % 2 == 0 ? STROLL_HINT : STROLL_TOUCH, false, 5); }
@@ -24,7 +24,7 @@ namespace TerraMir
         void BeginStrollSight()
         {
             var t = View.Touch; if (t == null || t.K < 0) return; t.Answer = Touched; bool first = Rig.Walk == null; walker = null; walkerKid = null; walkerNext = 0; selB = null; View.Picked = null; View.PickedKid = null; View.PickedCell = -1;
-            if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company(), 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); AnswerView.Now?.Sight();
+            if (met.Count >= 6) met.Dequeue(); met.Enqueue(t.K); beast = Beast(new Company(), 0); var b = beast; Rig.WalkWith(p => { Beast(b, Time.deltaTime); p[0] = b.X; p[1] = b.Y; p[2] = b.Z; p[3] = double.IsNaN(b.Turn) ? 0 : b.Turn; }, View.Open, b); View.Lantern?.With(null, null, b); AnswerView.Now?.Sight();
             if (first) StrollHint();
         }
         // as the notebook sees it just now (Core/SightTouch)

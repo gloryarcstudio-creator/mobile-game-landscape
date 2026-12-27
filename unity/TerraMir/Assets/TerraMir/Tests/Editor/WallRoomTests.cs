@@ -7,7 +7,7 @@ using UnityEngine;
 namespace TerraMir.Tests
 {
     // Step U970: trees, bushes and stones beside a building leave room for its walls
-    public class ElbowroomTests
+    public class WallRoomTests
     {
         LandShape land; int i, j;
 

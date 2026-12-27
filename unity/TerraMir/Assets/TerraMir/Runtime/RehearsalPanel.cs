@@ -64,6 +64,7 @@ namespace TerraMir
                 int Near(Folk.Person f) { int n = 0; foreach (var g in View.Folk.People) if ((g.X - f.X) * (g.X - f.X) + (g.Z - f.Z) * (g.Z - f.Z) < 6) n++; return n; }
                 yield return T("stroll-crowd", () => { var most = View.Folk.People[0]; foreach (var f in View.Folk.People) if (Near(f) > Near(most)) most = f; BeginStroll(most, null); }, 400);
             }
+            foreach (var h in View.Kids.List) if (h.Shown && h.Ok && h.Grow > .9 && !ResidentCard.Inside(h)) { yield return T("stroll-child", () => BeginStroll(null, h), 300); break; }      // step U973
             Sky("rain"); yield return T("look-rain", Look(16, 18, 40), 6); Sky("clear");
             if (View.Land.Stream != null) yield return T("look-brook", () => Rig.At((float)View.Land.Stream.X, (float)View.Land.Stream.Z, 11), 8);      // step U891
             yield return T("beast", NextBeast, 400); yield return T("last-goal", () => OpenFinale(false), 25); yield return T("photograph", OpenSnap, 6);

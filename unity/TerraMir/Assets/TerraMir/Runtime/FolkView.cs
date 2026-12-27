@@ -252,6 +252,7 @@ namespace TerraMir
                 var hand = f.Builds != 0 ? builders?.Of(f) : null; if (hand != null) { hands = hand.Hands; beat = hand.Beat; }
                 figures[k].Update(dt, f.X + (hand != null ? f.DX : 0), f.Z + (hand != null ? f.DZ : 0), f.SitY, beat, stance, hands);
                 Grips.Find(inScene[k] != null && inScene[k].Holds(f) ? inScene[k] : null, f, out var right, out var left); if (hand != null && hand.Tool == "board") { right = HEAP_R; left = HEAP_L; }
+                if (View.Lantern != null && View.Lantern.Carries(f)) right = View.Lantern.Grip;      // step U973
                 figures.Hold(k, right, left, dt); figures.Add(k, mats[k], mats[k], f.Col, scenes[k] != null && Figure.HATS.Contains(scenes[k])); if (hand != null && hand.Tool != "") Hold(hand.Tool, mats[k]);
             }
             Restore(dt, t); figures.Draw();
