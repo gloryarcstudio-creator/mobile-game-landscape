@@ -49,6 +49,17 @@ namespace TerraMir.Tests
             land.Bld[land.Idx(I, J - 1)] = 1; Assert.AreEqual(was[1], land.SampleY(I + .5, J - 1 / 14.0), 1e-9, "nothing is dug away under a house");
         }
 
+        // step U954: the paving of the observatory (1.23 wide) stands on the hill all round, and the monuments of the beach leave the shore as it is
+        [Test]
+        public void TheHillReachesAsFarAsThePavingOfItsMonument()
+        {
+            var land = LandShape.FromWorld(UnityEngine.JsonUtility.FromJson<WorldData>(UnityEngine.Resources.Load<UnityEngine.TextAsset>("TerraMir/world-u455").text)); land.ArtRevision = 455; var w = Array.Find(IslandCampaign.Wonders, x => x.X == 60 && x.Z == 9); Assert.IsNotNull(w); double flat = land.CurY[land.Idx(60, 9)]; double Off(double far, int k) => Math.Abs(land.SampleY(60.5 + Math.Cos(k * .2618) * far, 9.5 + Math.Sin(k * .2618) * far) - flat);
+            double worst = 0; for (int k = 0; k < 24; k++) worst = Math.Max(worst, Off(1.23, k)); Assert.Greater(worst, .3, "it hung over the brow"); var was = new double[land.N]; for (int c = 0; c < land.N; c++) was[c] = land.SampleY(c % land.W + .1, c / land.W + .9);
+            land.Pads = new Pads(land); Assert.IsTrue(land.Pads.Look()); for (int k = 0; k < 24; k++) for (double far = 0; far < 1.25; far += .1) Assert.Less(Off(far, k), 1e-4); Assert.IsFalse(land.Pads.Look());
+            for (int c = 0; c < land.N; c++) if (Math.Abs(c % land.W - 60) > 2 || Math.Abs(c / land.W - 9) > 2) if (!land.Pads[c] && land.Obj[c] < 10) Assert.AreEqual(was[c], land.SampleY(c % land.W + .1, c / land.W + .9), .7, "far from the hill, cell " + c);
+            for (int k = 0; k < 24; k++) { double last = Off(1.2, k); for (double far = 1.2; far < 2.4; far += .02) { double now = Off(far, k); Assert.Less(Math.Abs(now - last), .30, "a wall, but no cut in it"); last = now; } }
+        }
+
         [Test]
         public void ItGoesWithTheDecoration()
         {
