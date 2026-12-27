@@ -48,7 +48,7 @@ namespace TerraMir.Core
         public int NC;
         public readonly double[] HenM = new double[16];
         public readonly double[][] ChickM = new double[N][];
-        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Hens hens; readonly Folk folk; Berths room;
+        readonly LandShape land; readonly Lands lands; readonly Construction sites; readonly Hens hens; readonly Folk folk; Berths room, own;
 
         public Brood(LandShape land, Lands lands, Construction sites, Hens hens, Folk folk, int seed = 153)
         {
@@ -206,8 +206,8 @@ namespace TerraMir.Core
                 Tone?.Invoke(f, .05, .003, "sine", 3100, 0);
             }
             if (near && CamDist() < 30 && ChronOnce != null && ChronOnce(CHRON)) Toast?.Invoke(SEEN_T, 3.2f);
-            double s = Sit;
-            Compose(HenM, X + TerraMath.Wdx(X, Z), land.Tread(X, Z) + hop - .05 * s, Z + TerraMath.Wdz(X, Z), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);
+            double s = Sit, hx = X, hz = Z; own ??= new Berths(land, 1, .30, .17); own.At(0, ref hx, ref hz, Rot, true, St == Doing.Walk && TerraMath.JsHypot(Tx - X, Tz - Z) > .03); own.Part(dt);      // step U978: she goes round the others of the farm, her chicks with her
+            Compose(HenM, hx + TerraMath.Wdx(hx, hz), land.Tread(hx, hz) + hop - .05 * s, hz + TerraMath.Wdz(hx, hz), peck * .6, Rot, 1 + .22 * s, 1 - .08 * s, 1 + .12 * s);
             int n = 0; bool sitting = St == Doing.Sit; room ??= new Berths(land, N, .12, .085, false, .20);      // step U978: a chick beside the others and beside its mother
             for (int k = 0; k < N; k++)
             {
@@ -215,14 +215,15 @@ namespace TerraMir.Core
                 double tx, tz;
                 if (sitting)
                 {
-                    if (c.Peek != 0) { double a = Rot + c.Peek * 1.25; tx = X + Math.Sin(a) * .1; tz = Z + Math.Cos(a) * .1; }
-                    else { tx = X; tz = Z; }
+                    if (c.Peek != 0) { double a = Rot + c.Peek * 1.25; tx = hx + Math.Sin(a) * .1; tz = hz + Math.Cos(a) * .1; }
+                    else { tx = hx; tz = hz; }
                 }
                 else
                 {
                     if ((c.Re -= dt) <= 0) Slot(c);
-                    tx = X + Math.Sin(Rot + c.A) * c.R; tz = Z + Math.Cos(Rot + c.A) * c.R;
-                    if (!hens.Land(CellAt(tx, tz), B)) { tx = X; tz = Z; }
+                    tx = hx + Math.Sin(Rot + c.A) * c.R; tz = hz + Math.Cos(Rot + c.A) * c.R;
+                    for (int q = 1; q < 6 && land.ArtRevision >= 455 && !hens.Land(CellAt(tx, tz), B); q++) { double a = Rot + c.A + q * Math.PI / 3; tx = hx + Math.Sin(a) * c.R; tz = hz + Math.Cos(a) * c.R; }      // to another side of her, not into her
+                    if (!hens.Land(CellAt(tx, tz), B)) { tx = hx; tz = hz; }
                 }
                 double dx = tx - c.X, dz = tz - c.Z, d = TerraMath.JsHypot(dx, dz), cp = 0, ch = 0;
                 if (d > .025)
@@ -230,9 +231,9 @@ namespace TerraMir.Core
                     double sp = Math.Min(d, (d > .2 || sitting ? 1.1 : .5) * dt); c.X += dx / d * sp; c.Z += dz / d * sp; Turn(ref c.Rot, dx, dz, dt * 10);
                     ch = Math.Abs(Math.Sin(t * 20 + c.Ph)) * .014;
                 }
-                else if (sitting && c.Peek != 0) Turn(ref c.Rot, c.X - X, c.Z - Z, dt * 6);
+                else if (sitting && c.Peek != 0) Turn(ref c.Rot, c.X - hx, c.Z - hz, dt * 6);
                 else if (!sitting) cp = Math.Max(0, Math.Sin(t * 7 + c.Ph)) * Math.Max(0, Math.Sin(t * 1.4 + c.Ph * 2));
-                if (sitting && c.Peek == 0 && TerraMath.JsHypot(c.X - X, c.Z - Z) < .08) c.Hid = Math.Min(1, c.Hid + dt * 5);
+                if (sitting && c.Peek == 0 && TerraMath.JsHypot(c.X - hx, c.Z - hz) < .08) c.Hid = Math.Min(1, c.Hid + dt * 5);
                 else if (!sitting) c.Hid = Math.Max(0, c.Hid - dt * 3);
                 double sc = 1 - c.Hid;
                 if (sc < .03) continue;

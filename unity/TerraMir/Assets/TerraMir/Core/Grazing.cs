@@ -9,20 +9,20 @@ namespace TerraMir.Core
     public sealed class Grazing
     {
         public const int FAR = 4, TRIES = 6;             // rings round a farm at most; places that are looked at
-        const double ROOM = .7;                         // more room than this is as good as any
+        const double LANE = .44, ROOM = .7, BED = 1;                // how far from the middle of its bed it stands; more room than this is as good as any; a way over a flower bed is taken only if there is no other
         readonly LandShape land; readonly int near, need; readonly Func<int, Building, bool> good; readonly List<int> free = new List<int>();
 
         // near: how many rings of cells round the farm the page has; need: how many free cells are enough; good: where these animals may stand
         Grazing(LandShape land, int near, int need, Func<int, Building, bool> good) { this.land = land; this.near = near; this.need = need; this.good = good; }
         public static Grazing Of(LandShape land, int near, int need, Func<int, Building, bool> good) => land.ArtRevision >= 455 ? new Grazing(land, near, need, good) : null;
 
-        // the free cells of the farm b: out to the ring that brings them up to `need`; flower beds only when there is nothing else
+        // the free cells of the farm b: out to the ring that brings them up to `need`. Where that is not enough the cells with flower beds come too (they stand beside the bed, see Best), and thorns only when there is nothing else
         public List<int> Cells(Building b)
         {
-            free.Clear(); for (int pass = 0; pass < 2 && free.Count == 0; pass++) for (int r = 0; r <= FAR && (r <= near || free.Count < need); r++)
+            free.Clear(); for (int pass = 0; pass < 3 && (pass < 2 ? free.Count < need : free.Count == 0); pass++) for (int r = 0; r <= FAR && (r <= near || free.Count < need); r++)
                 for (int j = b.J - r; j <= b.J + 1 + r; j++) for (int i = b.I - r; i <= b.I + 1 + r; i++)
                 {
-                    if (r > 0 && i > b.I - r && i < b.I + 1 + r && j > b.J - r && j < b.J + 1 + r || !land.Inb(i, j)) continue; int c = land.Idx(i, j); if (good(c, b) && (pass == 1 || !land.Planted(c))) free.Add(c);
+                    if (r > 0 && i > b.I - r && i < b.I + 1 + r && j > b.J - r && j < b.J + 1 + r || !land.Inb(i, j)) continue; int c = land.Idx(i, j); if (good(c, b) && pass == (Bed(c) ? 1 : land.Planted(c) ? 2 : 0)) free.Add(c);
                 }
             return free;
         }
@@ -34,11 +34,12 @@ namespace TerraMir.Core
 
         bool Best(Building b, Func<double> rand, double edge, double ax, double az, double far, out double x, out double z)
         {
-            x = z = 0; var cells = Cells(b); if (cells.Count == 0) return false; bool walks = !double.IsNaN(ax), found = false; double most = -1;
+            x = z = 0; var cells = Cells(b); if (cells.Count == 0) return false; bool walks = !double.IsNaN(ax), found = false; double most = -9;
             for (int n = 0; n < TRIES * (walks ? 2 : 1); n++)
             {
                 int c = cells[Math.Min(cells.Count - 1, (int)(rand() * cells.Count))]; double px = c % land.W + edge + rand() * (1 - 2 * edge), pz = c / land.W + edge + rand() * (1 - 2 * edge);
-                if (walks && ((px - ax) * (px - ax) + (pz - az) * (pz - az) > far * far || !Open(b, ax, az, px, pz))) continue; double room = Room(px, pz, ax, az); if (room > most) { most = room; x = px; z = pz; found = true; }
+                if (Bed(c)) Beside(c, ref px, ref pz);
+                if (walks && ((px - ax) * (px - ax) + (pz - az) * (pz - az) > far * far || !Open(b, ax, az, px, pz))) continue; double room = Room(px, pz, ax, az) - (walks && Beds(ax, az, px, pz) ? BED : 0); if (room > most) { most = room; x = px; z = pz; found = true; }
             }
             return found;
         }
@@ -47,6 +48,16 @@ namespace TerraMir.Core
         public bool Open(Building b, double ax, double az, double bx, double bz)
         {
             double l = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)); int n = Math.Max(1, (int)Math.Ceiling(l / .2)); for (int k = 1; k <= n; k++) { int i = (int)Math.Floor(ax + (bx - ax) * k / n), j = (int)Math.Floor(az + (bz - az) * k / n); if (!land.Inb(i, j) || !good(land.Idx(i, j), b)) return false; } return true;
+        }
+
+        bool Bed(int c) => land.Kerbs != null && land.Obj[c] == Kerbs.BED;
+        // a bed leaves a lane free on each side of its cell: the place moves out to the side that is nearest
+        void Beside(int c, ref double x, ref double z) { double mx = c % land.W + .5, mz = c / land.W + .5; if (Math.Abs(x - mx) > Math.Abs(z - mz)) x = mx + (x > mx ? LANE : -LANE); else z = mz + (z > mz ? LANE : -LANE); }
+
+        // whether the way leads over the earth of a bed or through thorns
+        bool Beds(double ax, double az, double bx, double bz)
+        {
+            if (land.Kerbs == null) return false; for (int k = 1; k < 12; k++) { double x = ax + (bx - ax) * k / 12, z = az + (bz - az) * k / 12; if (land.Kerbs.Up(x, z) > Kerbs.HIGH * .7 || land.Thorny(land.Idx((int)Math.Floor(x), (int)Math.Floor(z)))) return true; } return false;
         }
 
         // how far it is from there to whoever stands nearest, but for the one at ax, az that asks
