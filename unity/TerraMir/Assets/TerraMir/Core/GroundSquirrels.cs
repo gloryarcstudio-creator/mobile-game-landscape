@@ -207,6 +207,8 @@ namespace TerraMir.Core
             }
         }
 
+        Berths room;                                // step U981: they nibble beside each other
+
         // updateXrs530(dt, t)
         public void Update(double dt, double t)
         {
@@ -297,17 +299,17 @@ namespace TerraMir.Core
                 }
                 D.RemoveAll(p => !(p.L > 0));
             }
-            int n = 0;
+            int n = 0; room ??= new Berths(land, A.Count, .27, .09);
             foreach (var o in A)
             {
-                if (o.Dn >= .98) continue;
-                Compose(o.X, o.Y, o.Z, 0, -o.H, o.Pitch, S); Array.Copy(m, BodyM[n], 16);
+                if (o.Dn >= .98) continue; double gx = o.X, gz = o.Z, up = room.At(o.Q, ref gx, ref gz, Math.PI / 2 - o.H, o.St != Doing.In && o.Nx != Next.In, o.St == Doing.Walk);
+                Compose(gx, o.Y + up, gz, 0, -o.H, o.Pitch, S); Array.Copy(m, BodyM[n], 16);
                 double tk = o.Tk, t1 = -.45 + (-2.79 + .45) * tk + .06 * Math.Sin(Tt * 2 + o.Q), t2 = .35 + (-.7 - .35) * tk;
                 Move(-.034, .004, 0); TurnZ(t1); Array.Copy(m, TailM[n], 16);
                 Move(-.064, 0, 0); TurnZ(t2); Array.Copy(m, Tail2M[n], 16);
                 n++;
             }
-            NBody = n; n = 0;
+            NBody = n; n = 0; room.Part(d);
             foreach (var h in H)
             {
                 double y = land.Underfoot(h[0], h[1]);

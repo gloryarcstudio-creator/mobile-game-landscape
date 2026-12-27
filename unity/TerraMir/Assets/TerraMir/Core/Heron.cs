@@ -35,6 +35,9 @@ namespace TerraMir.Core
 
         bool Near(double x, double z, double r) => folk.People.Exists(f => Math.Abs(f.X - x) + Math.Abs(f.Z - z) < r);
 
+        // step U981: nor where ibises or ducks stand already
+        bool Alone(int c) { if (land.ArtRevision < 455) return true; double a = WaterRot != null ? WaterRot(c) : 0, u = c % land.W + .5 + Math.Sin(a) * .72, v = c / land.W + .5 + Math.Cos(a) * .72; return land.Around.Free(u + TerraMath.Wdx(u, v), v + TerraMath.Wdz(u, v), .3); }
+
         // heronSpot(): a free low shore cell round where the camera looks, the heron .72 out toward the water
         public bool Spot(out double x, out double z, out double a)
         {
@@ -45,7 +48,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (LowShore != null && LowShore(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && !lands.Hidden(c) && !Near(i + .5, j + .5, 2.5)) L.Add(c);
+                    if (LowShore != null && LowShore(c) && land.Obj[c] == 0 && land.Bld[c] == 0 && !lands.Hidden(c) && !Near(i + .5, j + .5, 2.5) && Alone(c)) L.Add(c);
                 }
             x = z = a = 0;
             if (L.Count == 0) return false;

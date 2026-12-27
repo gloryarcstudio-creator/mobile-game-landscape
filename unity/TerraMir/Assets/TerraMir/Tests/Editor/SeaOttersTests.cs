@@ -605,6 +605,16 @@ namespace TerraMir.Tests
         // the spots from other views, the shore, a siting and the places in the raft; a siting from inland, on a closed land, from
         // land 6 alone (the Far land's sea under the fog: none), and the rules
         // step U824: not where something else floats already, the turtles' log
+        // step U981: whoever is large and comes near sends the raft aside, over open water; in the page's world it stays
+        [NUnit.Framework.TestCase(455, .7, 9.0)]
+        [NUnit.Framework.TestCase(0, 0.0, .001)]
+        public void TheRaftSwimsOutOfTheWay(int art, double least, double most)
+        {
+            for (int k = 0; k < 40; k++) ko.Update(.05, 90 + k * .05); Assert.IsNotNull(ko.P); land.ArtRevision = art; double x = ko.P[0], z = ko.P[1], ox = x + TerraMath.Wdx(x, z), oz = z + TerraMath.Wdz(x, z);
+            for (int k = 0; k < 80; k++) { land.Around.Tell(null, ox, LandShape.WATER, oz, 1, 0, .6, .5); land.Around.Next(); ko.Update(.05, 92 + k * .05); Assert.IsTrue(sites.OpenWater(Guide.CellAt(land, ko.P[0], ko.P[1]))); }
+            double far = TerraMath.JsHypot(ko.P[0] - x, ko.P[1] - z); Assert.That(far, Is.InRange(least, most));
+        }
+
         [Test]
         public void TheyDoNotLieAcrossTheTurtlesLog()
         {

@@ -159,7 +159,7 @@ namespace TerraMir.Core
             var q = l[(int)Math.Floor(Rand() * l.Count)];
             double s = 2 * K;
             q.Jerk = 1; Sneezes++;
-            double hx = q.X + Math.Sin(q.Yaw) * .095 * s, hz = q.Z + Math.Cos(q.Yaw) * .095 * s, hy = land.SampleY(q.X, q.Z) + .045 * s;
+            int own = B.IndexOf(q); double hx = q.X + (room?.DX[own] ?? 0) + Math.Sin(q.Yaw) * .095 * s, hz = q.Z + (room?.DZ[own] ?? 0) + Math.Cos(q.Yaw) * .095 * s, hy = land.SampleY(q.X, q.Z) + .045 * s;
             for (int n = 0; n < 8; n++)
             {
                 if (D.Count >= ND) D.RemoveAt(0);
@@ -199,6 +199,8 @@ namespace TerraMir.Core
             return false;
         }
 
+        Berths room;                                // step U981: they bask beside each other
+
         // updateIgu383(dt, t)
         public void Update(double dt, double t)
         {
@@ -221,7 +223,7 @@ namespace TerraMir.Core
                 if ((Snz -= d) <= 0) { Snz = 6 + Rand() * 6; Sneeze(); }
                 if ((SwT -= d) <= 0) { SwT = 20 + Rand() * 15; Swim(); }
             }
-            int n = 0;
+            int n = 0; room ??= new Berths(land, N, .62, .22);
             foreach (var q in B)
             {
                 q.T += d; q.Jerk = Math.Max(0, q.Jerk - d * 3);
@@ -235,9 +237,10 @@ namespace TerraMir.Core
                 double g = land.SampleY(q.X, q.Z), y = Math.Max(g, wl - .012 * sz);
                 double yw = q.Yaw + (wet ? .25 * Math.Sin(q.Sw) : q.St == TO_E || q.St == HOME ? .08 * Math.Sin(q.Leg * .25) : 0);
                 MaxY = Math.Max(MaxY, y - g);
-                var o = At[n++]; o[0] = q.X + TerraMath.Wdx(q.X, q.Z); o[1] = y; o[2] = q.Z + TerraMath.Wdz(q.X, q.Z); o[3] = yw; o[4] = pitch; o[5] = sz;
+                double gx = q.X, gz = q.Z; y += room.At(n, ref gx, ref gz, yw, !wet, q.St == TO_E || q.St == HOME);
+                var o = At[n++]; o[0] = gx + TerraMath.Wdx(gx, gz); o[1] = y; o[2] = gz + TerraMath.Wdz(gx, gz); o[3] = yw; o[4] = pitch; o[5] = sz;
             }
-            NB = n; Shown = true;
+            NB = n; Shown = true; room.Part(d);
             for (int q = D.Count - 1; q >= 0; q--)
             {
                 var p = D[q];

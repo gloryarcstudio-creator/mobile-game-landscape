@@ -88,7 +88,7 @@ namespace TerraMir.Core
             {
                 double a = Rand() * 6.283, d = Rand() * 9, x = camX + Math.Sin(a) * d, z = camZ + Math.Cos(a) * d;
                 if (!Orcas.Wet(land, lands, sites, x, z) || !sites.OpenWater(Guide.CellAt(land, x, z))) continue;
-                if (Shore(x, z) == 0 || Taken(x, z)) continue;
+                if (Shore(x, z) == 0 || Taken(x, z) || land.ArtRevision >= 455 && !land.Around.Free(x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z), .9)) continue;
                 var v = Project(x, WaterY(), z);
                 if (v[2] < 1 && Math.Abs(v[0]) < .6 && Math.Abs(v[1]) < .5) return new[] { x, z };
                 if (fb == null) fb = new[] { x, z };
@@ -118,6 +118,21 @@ namespace TerraMir.Core
             double cg = Math.Cos(Ga), sg = Math.Sin(Ga), cx = P[0] + Math.Cos(Dr) * .25, cz = P[1] + Math.Sin(Dr) * .25, fx = q.Fx + q.Ox, fz = q.Fz + q.Oz;
             return new[] { cx + fx * cg - fz * sg, cz + fx * sg + fz * cg };
         }
+
+        // step U981: orcas and sharks came up in the middle of the raft: it swims aside from whoever is large and comes near, over open water only
+        const double LARGE = .4, WAY = 1.15, FLEE = .95; double vx, vz;
+        void Shy(double dt)
+        {
+            double cx = P[0] + Math.Cos(Dr) * .25, cz = P[1] + Math.Sin(Dr) * .25, x = cx + TerraMath.Wdx(cx, cz), z = cz + TerraMath.Wdz(cx, cz), wx = 0, wz = 0; var round = land.Around;
+            for (int k = 0; k < round.Count; k++)
+            {
+                ref readonly var b = ref round[k]; if (b.Person || b.Half + b.Thick / 2 < LARGE) continue; double ux = x - b.X, uz = z - b.Z, along = b.Half + .4, t = Math.Max(-along, Math.Min(along, ux * b.Sin + uz * b.Cos)), ex = ux - b.Sin * t, ez = uz - b.Cos * t, far = WAY + b.Thick / 2, d = Math.Sqrt(ex * ex + ez * ez);
+                if (d >= far) continue; if (d < .05) { ex = b.Cos; ez = -b.Sin; d = 1; } double s = Math.Min(1, 2 * (far - d) / far); wx += ex / d * s; wz += ez / d * s;
+            }
+            double l = Math.Sqrt(wx * wx + wz * wz), f = l > 1 ? FLEE / l : FLEE, go = Math.Min(1, dt * 3); vx += (wx * f - vx) * go; vz += (wz * f - vz) * go; if (vx * vx + vz * vz < 1e-6) return;
+            if (Sails(P[0] + vx * dt, P[1] + vz * dt)) { P[0] += vx * dt; P[1] += vz * dt; } else if (Sails(P[0] + vx * dt, P[1])) P[0] += vx * dt; else if (Sails(P[0], P[1] + vz * dt)) P[1] += vz * dt;
+        }
+        bool Sails(double x, double z) => Orcas.Wet(land, lands, sites, x, z) && sites.OpenWater(Guide.CellAt(land, x, z));
 
         // three.js Matrix4 helpers (column-major): a = a · b as Matrix4.multiply; the make* setters
         static void Mul(double[] a, double[] b)
@@ -168,7 +183,7 @@ namespace TerraMir.Core
                 return;
             }
             if (K <= 0) return;
-            Ga += dt * .03; Dr += dt * .1;
+            Ga += dt * .03; Dr += dt * .1; if (land.ArtRevision >= 455) Shy(dt);
             bool near = TerraMath.JsHypot(P[0] - CamX(), P[1] - CamZ()) < 12 && CamDist() < 32;
             var dv = O.Count > 3 ? O[3] : null;
             if (K >= 1 && dv != null && dv.St == Doing.Float && (DiveT -= dt) <= 0) { dv.St = Doing.Dive; dv.U = 0; Dives++; DiveT = 10 + Rand() * 6; }

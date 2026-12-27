@@ -124,6 +124,7 @@ namespace TerraMir.Core
             return true;
         }
 
+        Berths room;                                // step U981: they peck beside each other
         void Hide() { Shown = false; NBody = NWing = 0; }
 
         // updateCsr491(dt, t)
@@ -187,19 +188,20 @@ namespace TerraMir.Core
                 }
             }
             Shown = true;
-            int n = 0, nw = 0; double tt = Tt;
+            int n = 0, nw = 0; double tt = Tt; room ??= new Berths(land, N, .33, .2);
             foreach (var b in B)
             {
                 bool dash = b.St == BDoing.Dash;
                 double pk = b.St == BDoing.Peck ? -.5 * Math.Max(0, Math.Sin(tt * 14 + b.Q * 1.3)) : 0, bob = b.St == BDoing.Walk || dash ? .03 * Math.Sin(tt * (dash ? 22 : 12) + b.Q) : 0;
-                var o = BodyAt[n++]; o[0] = b.X; o[1] = b.Y; o[2] = b.Z; o[3] = -b.H; o[4] = pk * .6 + bob + (dash ? -.15 : 0); o[5] = 0; o[6] = S;
+                double gx = b.X, gz = b.Z, up = room.At(b.Q, ref gx, ref gz, Math.PI / 2 - b.H, !(dash && b.Fl && b.Fu < .6), b.St == BDoing.Walk || dash);
+                var o = BodyAt[n++]; o[0] = gx; o[1] = b.Y + up; o[2] = gz; o[3] = -b.H; o[4] = pk * .6 + bob + (dash ? -.15 : 0); o[5] = 0; o[6] = S;
                 if (dash && b.Fl && b.Fu < .6 && nw < 4)
                 {
                     double fa = .8 * Math.Sin(tt * 20 + b.Q);
-                    for (int sd = 0; sd < 2; sd++) { var w = WingAt[nw++]; w[0] = b.X; w[1] = b.Y + .1 * S; w[2] = b.Z; w[3] = -b.H; w[4] = 0; w[5] = sd == 1 ? Math.PI - fa : fa; w[6] = S; }
+                    for (int sd = 0; sd < 2; sd++) { var w = WingAt[nw++]; w[0] = gx; w[1] = b.Y + up + .1 * S; w[2] = gz; w[3] = -b.H; w[4] = 0; w[5] = sd == 1 ? Math.PI - fa : fa; w[6] = S; }
                 }
             }
-            NBody = n; NWing = nw;
+            NBody = n; NWing = nw; room.Part(Math.Max(0, dt));
         }
     }
 }

@@ -154,6 +154,8 @@ namespace TerraMir.Core
             return false;
         }
 
+        Berths room;
+
         // updateSrk428(dt, t)
         public void Update(double dt, double t)
         {
@@ -236,17 +238,18 @@ namespace TerraMir.Core
                 D.RemoveAll(p => !(p.Age < .8 && p.Y > land.Underfoot(p.X, p.Z) - .01));
             }
             for (int k = 0; k < 2; k++) { var o = MoundAt[k]; o[0] = M[k][0]; o[1] = land.Underfoot(M[k][0], M[k][1]); o[2] = M[k][1]; o[3] = kk; }
-            int n = 0;
+            int n = 0, own = -1; room ??= new Berths(land, NK, .24, .11);
             foreach (var m in Mk)
             {
-                if (m.Sink >= 1) { m.Y = -1; continue; }
+                own++; if (m.Sink >= 1) { m.Y = -1; continue; }
                 double S = SIZE * kk; var h = M[m.Home];
                 double onM = Math.Max(0, 1 - TerraMath.JsHypot(m.X - h[0], m.Z - h[1]) / .21), bs = land.Underfoot(m.X, m.Z) + .05 * onM * kk - m.Sink * .3 * S;
                 double lean = (1 - m.Up) * -1.2 + (m.St == Doing.Dig ? .15 * Math.Sin(Tt * 14 + n) : 0), bob = m.St == Doing.Walk || m.St == Doing.Run ? .006 * S * Math.Abs(Math.Sin(m.Wph)) : 0;
-                var o = KatAt[n++]; o[0] = m.X; o[1] = bs + bob; o[2] = m.Z; o[3] = -m.H; o[4] = 0; o[5] = lean; o[6] = S;
+                double gx = m.X, gz = m.Z, by = room.At(own, ref gx, ref gz, Math.PI / 2 - m.H, m.Sink <= 0 && m.St != Doing.Run && m.St != Doing.Pop && onM < .5, m.St == Doing.Walk);   // step U981: beside each other
+                var o = KatAt[n++]; o[0] = gx; o[1] = bs + by + bob; o[2] = gz; o[3] = -m.H; o[4] = 0; o[5] = lean; o[6] = S;
                 m.Y = bs;
             }
-            NShown = n;
+            NShown = n; room.Part(Math.Max(0, dt));
             int nd = 0;
             foreach (var p in D) { var o = DirtAt[nd++]; o[0] = p.X; o[1] = p.Y; o[2] = p.Z; o[3] = kk; }
             NDirt = nd; Shown = true;

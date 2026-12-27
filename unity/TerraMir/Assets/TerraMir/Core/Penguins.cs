@@ -162,6 +162,8 @@ namespace TerraMir.Core
             return false;
         }
 
+        Berths room;                                // step U981: they stand beside each other
+
         // updatePng385(dt, t)
         public void Update(double dt, double t)
         {
@@ -181,7 +183,7 @@ namespace TerraMir.Core
             double k = K, sz = 2 * k, m = ReducedMotion ? 0 : 1, wl = WaterY();
             bool near = CamDist() < 24 && TerraMath.JsHypot(CamX() - S[0], CamZ() - S[1]) < 10;
             if (k > .9 && (Go -= d) <= 0) { Go = 25 + Rand() * 15; StartTrip(); }
-            int n = 0;
+            int n = 0; room ??= new Berths(land, N, .14, .11);
             foreach (var q in B)
             {
                 q.T += d;
@@ -236,11 +238,11 @@ namespace TerraMir.Core
                         else { q.St = HOP; q.T = 0; q.Fx = q.X; q.Fz = q.Z; q.Tx = E[0]; q.Tz = E[1]; Splash(q.X, q.Z, 4); }
                     }
                 }
-                q.Y = y;
-                var o = At[n]; o[0] = q.X + TerraMath.Wdx(q.X, q.Z); o[1] = y; o[2] = q.Z + TerraMath.Wdz(q.X, q.Z); o[3] = q.Yaw; o[4] = pitch; o[5] = roll; o[6] = sz;
+                q.Y = y; bool goes = q.St == LINE || q.St == HOME; double gx = q.X, gz = q.Z; y += room.At(n, ref gx, ref gz, q.Yaw, goes || q.St == STAND || q.St == WAIT, goes);
+                var o = At[n]; o[0] = gx + TerraMath.Wdx(gx, gz); o[1] = y; o[2] = gz + TerraMath.Wdz(gx, gz); o[3] = q.Yaw; o[4] = pitch; o[5] = roll; o[6] = sz;
                 Fl[n] = fl; n++;
             }
-            NB = n; Shown = true;
+            NB = n; Shown = true; room.Part(d);
             for (int q = D.Count - 1; q >= 0; q--)
             {
                 var p = D[q];

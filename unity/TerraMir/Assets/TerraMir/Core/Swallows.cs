@@ -62,7 +62,7 @@ namespace TerraMir.Core
                 }
             }
             if (TX != 0 || TZ != 0) { CX += (TX - CX) * Math.Min(1, dt * .15); CZ += (TZ - CZ) * Math.Min(1, dt * .15); }
-            if (Over != null) Look(t);
+            if (Over != null) { Look(t); Part(t); }
             for (int k = 0; k < N; k++)
             {
                 double u = t * W[k] + Ph[k], x = CX + Math.Sin(u) * R[k], z = CZ + Math.Sin(2 * u + Ph2[k]) * R[k] * .6;
@@ -74,7 +74,7 @@ namespace TerraMir.Core
                 A[0] = x + TerraMath.Wdx(x, z); A[1] = Math.Max(gy, LandShape.WATER) + .4 + Math.Sin(u * 1.7) * .22; A[2] = z + TerraMath.Wdz(x, z);
                 if (Over != null)
                 {
-                    double most = 0; for (int q = 0; q <= AHEAD; q++) most = Math.Max(most, tops[k, q]); double to = Math.Max(A[1], most + ABOVE + Math.Sin(u * 1.7) * .1), was = aloft ? high[k] : to; high[k] = was + Math.Max(-FAST * dt, Math.Min(FAST * dt, (to - was) * (1 - Math.Exp(-(to > was ? 6 : 2.2) * dt)))); A[1] = high[k];
+                    double most = 0; for (int q = 0; q <= AHEAD; q++) most = Math.Max(most, tops[k, q]); double to = Math.Max(A[1], most + ABOVE + Math.Sin(u * 1.7) * .1); to += Lift(k, A[0], to, A[2]); double was = aloft ? high[k] : to; high[k] = was + Math.Max(-FAST * dt, Math.Min(FAST * dt, (to - was) * (1 - Math.Exp(-(to > was ? 6 : 2.2) * dt)))); A[1] = high[k];
                     double way = TerraMath.JsHypot(dx, dz) * W[k] * dt, up = aloft && way > 1e-6 ? Math.Atan2(high[k] - was, way) : 0; Climb[k] += (Math.Max(-.8, Math.Min(.8, up)) - Climb[k]) * (1 - Math.Exp(-7 * dt));
                 }
                 A[3] = Math.Atan2(dx, dz); A[4] = -Math.Sin(u) * .5; A[5] = fl;
@@ -82,6 +82,21 @@ namespace TerraMir.Core
             Shown = N; aloft = true;
             if (K > .9) ChronOnce?.Invoke(CHRON);
         }
+
+        // step U981: two whose ways cross came through each other. Whoever would come near one before it in the row flies over it: `near` says how near the two are now or a little later, 0 to 1
+        const double WIDE = .62, OVER = .27, SOON = .15; const int LATER = 6; readonly double[,] near = new double[N, N];
+        void Part(double t)
+        {
+            for (int k = 1; k < N; k++) for (int o = 0; o < k; o++)
+            {
+                double least = 9; for (int q = 0; q <= LATER; q++)
+                {
+                    double s = t + q * SOON, u = s * W[k] + Ph[k], v = s * W[o] + Ph[o], dx = Math.Sin(u) * R[k] - Math.Sin(v) * R[o], dz = (Math.Sin(2 * u + Ph2[k]) * R[k] - Math.Sin(2 * v + Ph2[o]) * R[o]) * .6; least = Math.Min(least, dx * dx + dz * dz);
+                }
+                double d = Math.Max(0, Math.Min(1, 1.6 * (1 - Math.Sqrt(least) / WIDE))); near[k, o] = d * d * (3 - 2 * d);
+            }
+        }
+        double Lift(int k, double x, double y, double z) { double up = 0; for (int o = 0; o < k; o++) if (near[k, o] > 0) up = Math.Max(up, near[k, o] * (At[o][1] + OVER - y)); return up; }
 
         // what is under the way of each from now to a little over a second from now, one place more every EACH; the ground itself does not count, they follow it anyway
         void Look(double t)

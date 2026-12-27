@@ -365,5 +365,18 @@ namespace TerraMir.Tests
             Assert.IsTrue(ig.Swim()); Assert.AreEqual(1, ig.Swims);
             Assert.IsFalse(ig.Swim(), "only when all bask");
         }
+
+        // step U981: in Glory's valley they bask beside each other
+        [Test]
+        public void SideBySide()
+        {
+            land.ArtRevision = 455; int deep = 0, all = 0; const double HALF = .2, THICK = .22;
+            for (int f = 0; f < 1200; f++)
+            {
+                land.Around.Next(); ig.Update(.05, 100 + f * .05); if (!ig.Shown || f < 400) continue;
+                for (int a = 0; a < ig.NB; a++) for (int b = 0; b < a; b++) { double[] p = ig.At[a], q = ig.At[b]; all++; if (Bystanders.Between(p[0] - q[0], p[2] - q[2], System.Math.Sin(p[3]), System.Math.Cos(p[3]), HALF, System.Math.Sin(q[3]), System.Math.Cos(q[3]), HALF, THICK, out _, out _) < THICK * .7) deep++; }
+            }
+            Assert.Greater(all, 1000); Assert.Less(deep, all * .05);
+        }
     }
 }

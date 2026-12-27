@@ -27,6 +27,12 @@ namespace TerraMir.Core
         static readonly HashSet<string> TOLD = new HashSet<string>(("hen sheep rs_sh_sheep yg_body rooster turkey pheasant cat duck swan cygnet sparrow crab bustard capybara arm_body ibs_body mfl_body pgf_body sdp_body rs_bis_body rs_hrs_body tt_male tt_hen rs_gs_goose nh_hen nh_chick").Split(' '));
         public static bool Told(string model) => TOLD.Contains(model);
 
+        // whether nobody stands within r of a point of the drawn map (step U981): for a bird that looks where to come down
+        public bool Free(double x, double z, double r)
+        {
+            for (int k = 0; k < Count; k++) { ref readonly var b = ref last[k]; double dx = x - b.X, dz = z - b.Z, far = r + b.Half + b.Thick / 2; if (dx * dx + dz * dz < far * far) return false; } return true;
+        }
+
         // what the body at x, z has to give way to the k-th: how far it is in it, and the direction out; 0: not at all. share: how much of the way is its own to go
         public double In(int k, object whose, double x, double y, double z, double sin, double cos, double half, double thick, out double nx, out double nz, out double share)
         {

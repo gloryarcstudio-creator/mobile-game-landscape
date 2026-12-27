@@ -65,6 +65,22 @@ namespace TerraMir.Tests
         // the prototype, the first frame and every tenth: the frame, t, the generator's state, swK, swT, the centre and where
         // it drifts, swallows drawn; their matrices' elements 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14 summed (the i-th times
         // i + 1); the chronicle
+        // step U981: where the ways of two cross, one flies over the other
+        [Test]
+        public void TheyFlyOverEachOther()
+        {
+            sws.Over = (x, z, r) => 0; int near = 0, hit = 0;
+            for (int f = 0; f < 6000; f++)
+            {
+                sws.Update(1 / 30.0, 400 + f / 30.0); if (f < 60) continue;
+                for (int k = 1; k < Swallows.N; k++) for (int o = 0; o < k; o++)
+                {
+                    double[] a = sws.At[k], b = sws.At[o]; double dx = a[0] - b[0], dz = a[2] - b[2]; if (dx * dx + dz * dz > .1 * .1) continue; near++; if (System.Math.Abs(a[1] - b[1]) < .12) hit++;
+                }
+            }
+            Assert.Greater(near, 0); Assert.LessOrEqual(hit, near / 20, "of " + near);
+        }
+
         static readonly double[][] TRACE =
         {
             new[] { 0.0, 40.05, 1178867664.0, 0.020000000000000004, 18.0, 9.5, 18.5, 9.5, 18.5, 6.0, -0.18884412084893193, 0.0018006894733757356, 0.23627299204121718, 0.02619316635393213, 0.5155997702359074, 0.00011872759357552803, -0.2848192975902333, 2.7061686225238205e-19, -0.25606908388005073, 201.60941542219885, 34.53244432485724, 398.4935219821306, 0.0 },

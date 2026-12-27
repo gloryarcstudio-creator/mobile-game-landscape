@@ -59,5 +59,12 @@ namespace TerraMir.Tests
             var land = Valley(455); var (x, z) = Level(land); var a = land.Around; a.Tell(null, x, 5, z, 0, 1, .2, .2); a.Next(); Assert.AreEqual(0, a.In(0, this, x, 5.5, z, 0, 1, 0, .1, out _, out _, out _)); Assert.Greater(a.In(0, this, x, 5.1, z, 0, 1, 0, .1, out _, out _, out double share), .1); Assert.AreEqual(1, share);
             land = Valley(0); var r = new Berths(land, 1, .4, .16); double ax = x, az = z; r.At(0, ref ax, ref az, 0); r.Part(DT); new Elbows(land).Update(DT, new List<Folk.Person> { new Folk.Person { X = x, Z = z } }, q => false); land.Around.Next(); Assert.AreEqual(0, land.Around.Count);
         }
+
+        // step U981: a bird comes down where nobody is
+        [Test]
+        public void WhereNobodyIs()
+        {
+            var a = new Bystanders(); a.Tell(null, 5, 1, 5, 1, 0, .2, .2); a.Next(); Assert.IsFalse(a.Free(5.5, 5, .3)); Assert.IsTrue(a.Free(5.7, 5, .3)); a.Next(); Assert.IsTrue(a.Free(5, 5, .3));
+        }
     }
 }
