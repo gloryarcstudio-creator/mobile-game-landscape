@@ -16,13 +16,14 @@ namespace TerraMir.Core
         public static bool Is(string key) => key == "cragA" || key == "cragB" || key == "cragC" || key == "rockGroup" || key == "bluff";
 
         // pos, tri: the exported model; first of every stone in it: Shape.Of says from which corner of pos a new corner comes (for its colour)
-        public static Shape Make(IList<double> pos, IList<int> tri, int seed)
+        // fine: how often the ball of a big stone is cut (2: 320 triangles, 1: 80)
+        public static Shape Make(IList<double> pos, IList<int> tri, int seed, int fine = 2)
         {
             var stones = Split(pos, tri); double most = 0; foreach (var s in stones) most = Math.Max(most, s.Half[0] * s.Half[1] * s.Half[2]); var r = new Shape();
             for (int k = 0; k < stones.Count; k++) Hew(stones[k], seed * 31 + k * 7);
             for (int k = 0; k < stones.Count; k++)
             {
-                var s = stones[k]; Ball(s.Half[0] * s.Half[1] * s.Half[2] > .3 * most ? 2 : 1, out var dirs, out var faces); int from = r.Pos.Count / 3; var hidden = new bool[dirs.Count]; double height = 2 * s.Half[1];
+                var s = stones[k]; Ball(s.Half[0] * s.Half[1] * s.Half[2] > .3 * most ? fine : 1, out var dirs, out var faces); int from = r.Pos.Count / 3; var hidden = new bool[dirs.Count]; double height = 2 * s.Half[1];
                 for (int v = 0; v < dirs.Count; v++)
                 {
                     var d = dirs[v]; double f = Level(s, d, out var g, out double edge); var p = new double[3]; double len = 0; for (int i = 0; i < 3; i++) { p[i] = s.Mid[i] + d[i] / f * s.Half[i]; g[i] /= s.Half[i]; len += g[i] * g[i]; } len = Math.Sqrt(len);

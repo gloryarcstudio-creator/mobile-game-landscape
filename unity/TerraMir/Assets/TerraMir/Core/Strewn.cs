@@ -8,7 +8,7 @@ namespace TerraMir.Core
 {
     public sealed class Strewn
     {
-        public const int MARRAM = 5, PEBBLES = 6, SHELL = 7, WHELK = 8, DRIFT = 9, STALKS = 10, CAPPED = 11;      // go on from the kinds of Lawn
+        public const int MARRAM = 5, PEBBLES = 6, SHELL = 7, WHELK = 8, DRIFT = 9, STALKS = 10, CAPPED = 11, LONE = 12;      // go on from the kinds of Lawn
         public const int MODELS = 3;                   // of every kind
         const double LEVEL = .11, REACH = .14, DRY = LandShape.WATER + .17, SEA = 1.6, LOW = 1.5;       // as in Lawn; above the wash of the waves; so far from the water and so low lie its gifts
 
@@ -30,32 +30,40 @@ namespace TerraMir.Core
         {
             if (!Lies(c)) return; int i = c % land.W, j = c / land.W; LandSurface.BayWeights(i + .5, j + .5, weights, land.ArtRevision); bool snow = weights[3] > .5, hill = !snow && weights[2] > .5;
             double clump = Lawn.Noise(i * .31 + 17, j * .31 + 41), heap = Lawn.Noise(i * .43 + 71, j * .43 + 9); bool shore = !snow && land.SampleY(i + .5, j + .5) < LOW && Near(i + .5, j + .5, SEA);
+            double stoneX = -9, stoneZ = -9; if (snow && (heap > .62 || Own(c, 3) < .07)) Some(land.Heights[c] > 2 ? CAPPED : LONE, 1, 60);      // first the stone: no stalk grows through it (step U953)
             if (clump > (snow ? .62 : hill ? .60 : .52) && !shore) Some(snow ? STALKS : MARRAM, 1 + (int)(Own(c, 1) * 2.8), 20); else if (Own(c, 2) < .06) Some(snow ? STALKS : MARRAM, 1, 20);
-            if (snow) { if (heap > .62 || Own(c, 3) < .07) Some(CAPPED, 1, 60); }
-            else if (heap > (hill ? .54 : .66) || Own(c, 3) < .05) Some(PEBBLES, 1 + (int)(Own(c, 4) * 1.5), 60);
+            if (!snow && (heap > (hill ? .54 : .66) || Own(c, 3) < .05)) Some(PEBBLES, 1 + (int)(Own(c, 4) * 1.5), 60);
             if (shore) { if (Own(c, 5) < .42) Some(Own(c, 6) < .62 ? SHELL : WHELK, 1 + (int)(Own(c, 7) * 1.6), 100); if (Own(c, 8) < .10) Some(DRIFT, 1, 140); }
             void Some(int kind, int n, int seed)
             {
-                for (int q = 0; q < n; q++)
+                // step U953: what is wide needs a wide level place, or it hangs over the edge of a ledge. A stone looks for one in five places of its cell
+                double reach = kind >= CAPPED ? .32 : kind == DRIFT ? .30 : kind == PEBBLES ? .20 : REACH, level = kind >= CAPPED ? .07 : LEVEL;
+                for (int q = 0; q < n; q++) for (int again = 0; again < (kind >= CAPPED ? 5 : 1); again++)
                 {
-                    int s = seed + q * 5; double x = i + .08 + .84 * Own(c, s), z = j + .08 + .84 * Own(c, s + 1); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < DRY || y < DRY + .06 && kind == MARRAM) continue;
-                    if (Math.Abs(land.SampleY(x + REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x - REACH, z) - y) > LEVEL || Math.Abs(land.SampleY(x, z + REACH) - y) > LEVEL || Math.Abs(land.SampleY(x, z - REACH) - y) > LEVEL) continue;
-                    into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .75 + .5 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Wood = 0, Kind = kind, Cell = inPatch });
+                    int s = seed + q * 5; double x = i + .08 + .84 * Own(c, s + again * 50), z = j + .08 + .84 * Own(c, s + 1 + again * 50); if (land.Obj[c] != 0 && Math.Abs(x - i - .5) + Math.Abs(z - j - .5) < .5) continue; if (land.Stream != null && land.Stream.Wet(x, z)) continue; double y = land.SampleY(x, z); if (y < DRY || y < DRY + .06 && kind == MARRAM) continue;
+                    if (kind == STALKS && Math.Abs(x - stoneX) < .27 && Math.Abs(z - stoneZ) < .27 || !Flat(x, z, y, reach, level)) continue; if (kind >= CAPPED) { stoneX = x; stoneZ = z; }
+                    into.Add(new Lawn.Sprig { X = x + TerraMath.Wdx(x, z), Y = y, Z = z + TerraMath.Wdz(x, z), Size = .75 + .5 * Own(c, s + 2), Turn = Math.PI * 2 * Own(c, s + 3), Wood = 0, Kind = kind, Cell = inPatch }); break;
                 }
             }
         }
 
-        static readonly Sculpt[] models = new Sculpt[(CAPPED - MARRAM + 1) * MODELS];
+        // the ground so far round a place is as high as the place itself
+        bool Flat(double x, double z, double y, double reach, double level)
+        {
+            for (int k = 0; k < (reach > REACH ? 8 : 4); k++) { double w = Math.PI * k / (reach > REACH ? 4 : 2); if (Math.Abs(land.SampleY(x + Math.Cos(w) * reach, z + Math.Sin(w) * reach) - y) > level) return false; } return true;
+        }
+
+        static readonly Sculpt[] models = new Sculpt[(LONE - MARRAM + 1) * MODELS];
         // one of the models of a kind (null for what grows on the lawn), made once
         public static Sculpt Model(int kind, int which)
         {
-            if (kind < MARRAM || kind > CAPPED) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - MARRAM) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
+            if (kind < MARRAM || kind > LONE) return null; which = ((which % MODELS) + MODELS) % MODELS; int at = (kind - MARRAM) * MODELS + which; if (models[at] != null) return models[at]; var m = new Sculpt(new List<double>(), new List<double>(), new List<double>(), new List<int>());
             switch (kind)
             {
                 case MARRAM: Clump(m, which, 15, .30, .020, C(.19, .27, .08), C(.56, .58, .20), 2); break;
                 case STALKS: Clump(m, which, 7, .21, .013, C(.30, .20, .09), C(.72, .50, .20), 3); break;
                 case PEBBLES: for (int k = 0; k < 3 + which % 2; k++) { double w = 2.4 * k + which, r = k == 0 ? 0 : .085 + .03 * Sculpt.Dice(k, which); Stone(m, C(Math.Cos(w) * r, 0, Math.Sin(w) * r), (k == 0 ? .068 : .030 + .024 * Sculpt.Dice(which, k)), which * 7 + k, STONES[(which + k) % STONES.Length]); } break;
-                case CAPPED: Capped(m, C(0, 0, 0), .16, which + 31, C(.33, .345, .37), 10, true); if (which != 1) Capped(m, C(.21, 0, .10 - .11 * which), .080, which + 47, C(.38, .39, .41), 7, false); else Stone(m, C(-.10, -.01, .20), .05, which + 59, C(.30, .32, .36)); break;
+                case CAPPED: case LONE: Capped(m, C(0, 0, 0), .16, which + 31, C(.40, .41, .43), 2, kind == CAPPED); if (which != 1) Capped(m, C(.215, 0, .10 - .11 * which), .085, which + 47, C(.45, .455, .47), 1, false); else Stone(m, C(-.10, -.01, .20), .05, which + 59, C(.30, .32, .36)); break;
                 case SHELL: Scallop(m, which); break;
                 case WHELK: Whelk(m, which); break;
                 default: Drift(m, which); break;
@@ -66,7 +74,7 @@ namespace TerraMir.Core
         public static double Sway(int kind, double y) => kind == MARRAM ? Math.Max(0, Math.Min(1, y / .32)) : kind == STALKS ? Math.Max(0, Math.Min(.6, y / .4)) : 0;
 
         static double[] C(params double[] c) => c;
-        static readonly double[] SNOW = { .74, .82, .90 };
+        static readonly double[] SNOW = { .73, .83, .93 };
         static readonly double[][] STONES = { C(.42, .38, .34), C(.62, .55, .45), C(.30, .31, .34), C(.50, .33, .22), C(.72, .67, .58) };
         static double[] Mix(double[] a, double[] b, double t) => C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 
@@ -101,26 +109,38 @@ namespace TerraMir.Core
             }
         }
 
-        // steps U791 and U882: a boulder worn round, low and leaning to one side, half sunk in the snow: a pillow of it hangs a little over the brow, and in the lee the wind has left a drift. sides: how many
-        static void Capped(Sculpt m, double[] at, double r, double seed, double[] col, int sides, bool drift)
+        // steps U791, U882 and U953: a boulder hewn like the big ones (Core/Boulders), leaning to one side, half sunk in the snow. A pillow of it lies on what looks up and hangs a little over the brow,
+        // and round its foot the snow has risen, highest in the lee. fine: as in Boulders.Make; no drift: it lies on the shore below the snow (LONE)
+        static void Capped(Sculpt m, double[] at, double r, int seed, double[] col, int fine, bool drift)
         {
-            double turn = Sculpt.Dice(seed, 2) * 6.28, longer = 1.18 + .34 * Sculpt.Dice(seed, 3), h = r * (.80 + .24 * Sculpt.Dice(seed, 4)), p = Sculpt.Dice(seed, 5) * 6.28, q = Sculpt.Dice(seed, 6) * 6.28, lean = .10 + .12 * Sculpt.Dice(seed, 7);
-            Rows(new[] { (1.12, -.34, .52), (1.10, .24, .84), (.80, .78, 1.10) }, col, 0); Rows(new[] { (.80, .68, .80), (.70, .90, .95), (.36, 1.03, 1.0) }, SNOW, 1);
-            if (drift) Rows(new[] { (1.80, -.16, .97), (1.02, .34, .95) }, SNOW, 2);
-            // of: 0 the stone, 1 its cap, 2 the drift, which lies on one side only
-            double[] At(double w, double y, double far, int of)
+            double turn = Sculpt.Dice(seed, 2) * 6.28, longer = 1.12 + .26 * Sculpt.Dice(seed, 3), h = r * (.86 + .26 * Sculpt.Dice(seed, 4)), lee = Sculpt.Dice(seed, 6) * 6.28, lean = .10 + .12 * Sculpt.Dice(seed, 7), co = Math.Cos(turn), si = Math.Sin(turn), p = Sculpt.Dice(seed, 5) * 6.28;
+            var box = new List<double>(); foreach (var q in new[] { C(1.1, .33, 0), C(-1.1, .33, 0), C(0, 1, 0), C(0, -.33, 0), C(0, .33, 1.1), C(0, .33, -1.1) }) { box.Add(q[0] * r * longer); box.Add(q[1] * h); box.Add(q[2] * r); }
+            var stone = Boulders.Make(box, new[] { 0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0, 3 }, seed, fine); int all = stone.Shade.Count, from = m.Count; var snow = new double[all];
+            double[] Round(double x, double y, double z) => C(x * co - z * si, y, x * si + z * co); double[] Put(double x, double y, double z) { x += lean * Math.Max(0, y) / h * r; return C(at[0] + x * co - z * si, at[1] + y, at[2] + x * si + z * co); }
+            for (int k = 0; k < all; k++)
             {
-                double own = 1 + .085 * Math.Sin(2 * w + p) + .055 * Math.Sin(3 * w + q), up = y + (of == 1 && y < .8 ? .13 * Math.Sin(2 * w + q) + .07 * Math.Sin(3 * w + p) : of == 0 && y > 0 ? .07 * (Sculpt.Dice(Math.Round(w * 10) + y * 7, seed) - .5) : 0);
-                if (of == 2) { double lee = Math.Max(0, .5 + .5 * Math.Cos(w - q)); far = .86 + (far - .86) * lee; up = -.34 + (y + .34) * Math.Sqrt(lee); }
-                double x = (Math.Cos(w) * far * own + lean * Math.Max(0, up)) * r * longer, z = Math.Sin(w) * far * r * own; return C(at[0] + x * Math.Cos(turn) - z * Math.Sin(turn), at[1] + up * h, at[2] + x * Math.Sin(turn) + z * Math.Cos(turn));
+                double x = stone.Pos[k * 3], y = stone.Pos[k * 3 + 1], z = stone.Pos[k * 3 + 2], w = Math.Atan2(z, x); snow[k] = Step(.50, .86, stone.Nor[k * 3 + 1] + .10 * Math.Sin(2 * w + p) + .07 * Math.Sin(5 * w + lee)) * Step(.25, .5, y / h);
+                m.Corner(Put(x, y, z), Round(stone.Nor[k * 3], stone.Nor[k * 3 + 1], stone.Nor[k * 3 + 2]), col, stone.Shade[k]);
             }
-            void Rows((double far, double y, double light)[] rows, double[] c, int of)
+            foreach (int k in stone.Tri) m.Tri.Add(from + k);
+            // its cap: the same skin, lifted where the snow lies and under the stone where it does not, so that the two meet in a soft edge
+            var to = new int[all]; for (int k = 0; k < all; k++) to[k] = -1; int cap = m.Count, first = m.Tri.Count;
+            for (int t = 0; t < stone.Tri.Count; t += 3)
             {
-                int from = m.Count, first = m.Tri.Count, last = from + (rows.Length - 1) * sides; foreach (var row in rows) for (int s = 0; s < sides; s++) { double w = 2 * Math.PI * s / sides; m.Corner(At(w, row.y, row.far, of), C(Math.Cos(w + turn), of == 0 ? .1 : .5, Math.Sin(w + turn)), c, row.light); }
-                for (int k = 1; k < rows.Length; k++) for (int s = 0; s < sides; s++) { int a = from + (k - 1) * sides + s, b = from + (k - 1) * sides + (s + 1) % sides; m.Face(a, b, a + sides); m.Face(b, b + sides, a + sides); }
-                if (of == 1) { int top = m.Corner(At(0, 1.07, 0, 1), C(0, 1, 0), c); for (int s = 0; s < sides; s++) m.Face(last + s, last + (s + 1) % sides, top); } m.Light(from, first);
+                if (snow[stone.Tri[t]] + snow[stone.Tri[t + 1]] + snow[stone.Tri[t + 2]] < .02) continue;
+                for (int e = 0; e < 3; e++) { int k = stone.Tri[t + e]; if (to[k] < 0) { double up = r * (.20 * snow[k] - .06), a = stone.Nor[k * 3], b = stone.Nor[k * 3 + 1], d = stone.Nor[k * 3 + 2]; to[k] = m.Corner(Put(stone.Pos[k * 3] + a * up, stone.Pos[k * 3 + 1] + (b + .3) * up, stone.Pos[k * 3 + 2] + d * up), Round(a, b, d), SNOW, .80 + .24 * snow[k]); } m.Tri.Add(to[k]); }
             }
+            m.Light(cap, first); if (!drift) return;
+            // the drift: it leans on the stone and runs out into the snow
+            const int SIDES = 18; int ring = m.Count, tris = m.Tri.Count; var rows = new[] { (.80, .30, .24, .86), (1.06, .12, .20, .96), (1.18, .01, .06, 1.02), (1.26, -.30, 0, 1.03) };
+            for (int row = 0; row < rows.Length; row++) for (int s = 0; s < SIDES; s++)
+            {
+                double w = 2 * Math.PI * s / SIDES, side = .5 + .5 * Math.Cos(w - lee), far = rows[row].Item1 + (row > 0 ? .08 * row * side : 0) + .04 * Math.Sin(3 * w + p), y = (rows[row].Item2 + rows[row].Item3 * side) * h; m.Corner(C(at[0] + (Math.Cos(w) * far * longer * co - Math.Sin(w) * far * si) * r, at[1] + y, at[2] + (Math.Cos(w) * far * longer * si + Math.Sin(w) * far * co) * r), C(0, 1, 0), SNOW, rows[row].Item4);
+            }
+            for (int row = 1; row < rows.Length; row++) for (int s = 0; s < SIDES; s++) { int a = ring + (row - 1) * SIDES + s, b = ring + (row - 1) * SIDES + (s + 1) % SIDES; m.Face(a, b, a + SIDES); m.Face(b, b + SIDES, a + SIDES); }
+            m.Light(ring, tris);
         }
+        static double Step(double a, double b, double x) { x = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
 
         // a fan of ribs, light and dark by turns, that bulges from its hinge
         static void Scallop(Sculpt m, int which)
