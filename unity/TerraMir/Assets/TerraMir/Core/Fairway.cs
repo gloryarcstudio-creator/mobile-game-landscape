@@ -11,12 +11,13 @@ namespace TerraMir.Core
         public const int GATES = 5; public const double LAMP = .505, SIZE = 1.15, PERIOD = 3.4, FLASH = .7;      // how high the lamp is over the water; one round of the lamps and how long a lamp burns in it, in seconds
         const int FIRST = 3, STEP = 7; const double ASIDE = 1.55, APART = 2.2;       // the first gate so many cells before the berth, the others so many further; how far from the ship's way
         public struct Buoy { public double X, Z; public bool Red; public int Gate; }
+        public const double RINGS = 4.5;               // so long a buoy rocks after a touch, and its bell rings (step U974)
 
         protected override string Hook => "fwy935";
         public readonly List<Buoy> Buoys = new List<Buoy>(); public readonly Part Red, Green;
         public Func<List<int>> Way = () => null;       // the ship's way over the cells, from the open sea to the berth
         public Func<int, bool> Sea = c => false;       // a boat can go there
-        double wait; long was = -1; readonly double[] at = new double[16];
+        double wait, rung = 1e9; int ringing = -1, strokes; long was = -1; readonly double[] at = new double[16];
 
         public Fairway(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 935) : base(land, lands, sites, folk, seed)
         {
@@ -50,17 +51,25 @@ namespace TerraMir.Core
         // how bright the lamps of a gate are at a moment, 0..1: the gate farthest out first
         public static double Blink(double t, int gate) { double w = t - (GATES - 1 - gate) * .32; w -= Math.Floor(w / PERIOD) * PERIOD; return w >= FLASH ? 0 : SStep(0, .10, w) * (1 - SStep(FLASH - .34, FLASH, w)); }
 
+        // step U974: a touch rocks a buoy, and its bell rings four times, each time softer. False: it is ringing already, or there is none
+        public bool Knock(int k) { if (k < 0 || k >= Buoys.Count || k == ringing && rung < 1.2) return false; ringing = k; rung = 0; strokes = 0; return true; }
+        // where the middle of a buoy is over the water
+        public double[] Middle(int k) => new[] { Buoys[k].X, WaterY() + .28 * SIZE, Buoys[k].Z };
+        // a bell of bronze: its tone, the third over it and the strike that dies at once
+        void Bell(double loud, bool red) { double f = red ? 587 : 659; Beep(f, 1.5, .030 * loud, "sine", f); Beep(f * 2.4, .8, .012 * loud, "sine", f * 2.4); Beep(f * 4.1, .22, .008 * loud, "triangle", f * 4.1); }
+
         // what the way depends on: the land and what is built on it
         long Shape() { long h = 17; for (int c = 0; c < land.N; c += 1) h = h * 31 + land.Heights[c] * 3 + (land.Bld[c] != 0 ? 1 : 0) + (land.BridgeAt[c] != 0 ? 2 : 0); return h * 31 + (sites.List.Exists(b => b.T == "pier" && b.Done) ? 1 : 0); }
 
         public override void Update(double dt, double t)
         {
             if ((wait -= dt) <= 0) { wait = Buoys.Count == 0 ? 1 : 3; long now = Shape(); if (now != was || Buoys.Count == 0) { was = now; Mark(land, Sea, Way(), Buoys); } }
-            Hide(); foreach (var l in Lights) l.On = false; double eve = EveNow, dark = SStep(.12, .45, eve), rough = 1 + .8 * Wet; int n = 0;
+            Hide(); foreach (var l in Lights) l.On = false; double eve = EveNow, dark = SStep(.12, .45, eve), rough = 1 + .8 * Wet; int n = 0, at0 = -1;
+            if (ringing >= Buoys.Count) ringing = -1; if (ringing >= 0) { rung += dt; if (strokes < 4 && rung >= strokes * .62) { Bell(1 - .22 * strokes, Buoys[ringing].Red); strokes++; } if (rung > RINGS) ringing = -1; }
             foreach (var b in Buoys)
             {
-                if (lands.Hidden(land.Idx((int)b.X, (int)b.Z))) continue; double p = b.X * 1.7 + b.Z * 2.3, y = WaterY() + .022 * rough * Math.Sin(t * 1.25 + p), rx = .075 * rough * Math.Sin(t * 1.05 + p * 1.3), rz = .06 * rough * Math.Sin(t * .83 + p * .7);
-                M4.Into(at, M4.T(b.X, y, b.Z), M4.RX(rx), M4.RZ(rz)); (b.Red ? Red : Green).Put(at, M4.RY(p), M4.S(SIZE, SIZE, SIZE)); var l = Lights[n++]; double on = dark * Blink(t, b.Gate); if (on <= .01) continue;
+                at0++; if (lands.Hidden(land.Idx((int)b.X, (int)b.Z))) continue; double p = b.X * 1.7 + b.Z * 2.3, y = WaterY() + .022 * rough * Math.Sin(t * 1.25 + p), rx = .075 * rough * Math.Sin(t * 1.05 + p * 1.3), rz = .06 * rough * Math.Sin(t * .83 + p * .7); bool rings = at0 == ringing; if (rings) { double swing = .30 * Math.Exp(-.95 * rung) * SStep(0, .3, rung); rx += swing * Math.Sin(rung * 5.07); rz += swing * .4 * Math.Sin(rung * 5.07 + .9); }
+                M4.Into(at, M4.T(b.X, y, b.Z), M4.RX(rx), M4.RZ(rz)); (b.Red ? Red : Green).Put(at, M4.RY(p), M4.S(SIZE, SIZE, SIZE)); var l = Lights[n++]; double on = rings ? Math.Max(dark, .5) * Math.Max(Blink(t, b.Gate), Math.Exp(-1.1 * rung)) : dark * Blink(t, b.Gate); if (on <= .01) continue;
                 double h = LAMP * SIZE; l.On = true; l.Colour = b.Red ? 0xff5a3c : 0x4dff9a; l.X = at[12] + at[4] * h; l.Y = at[13] + at[5] * h; l.Z = at[14] + at[6] * h; l.Alpha = on; l.Power = .9 * on;
             }
         }

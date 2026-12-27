@@ -57,9 +57,11 @@ namespace TerraMir.Core
         // the lowest height with room enough where the camera is just now, also while it goes round
         double Rise(double yaw)
         {
-            double least = 1e9, best = wantPitch; foreach (double up in UP) { double p = wantPitch + up; if (up != 0 && (p > HIGHEST || p < Lowest)) continue; double cost = 1.4 * Math.Abs(up) - (Math.Abs(p - goalPitch) < .07 ? .15 : 0); if (cost > least) continue; cost += Cost(yaw, p); if (cost < least) cost += Veiled(yaw, p); if (cost < least) { least = cost; best = p; } }
+            double least = 1e9, best = wantPitch; foreach (double up in UP) { double p = wantPitch + up; if (up != 0 && (p > HIGHEST || p < Lowest)) continue; double cost = High(up) - (Math.Abs(p - goalPitch) < .07 ? .15 : 0); if (cost > least) continue; cost += Cost(yaw, p); if (cost < least) cost += Veiled(yaw, p); if (cost < least) { least = cost; best = p; } }
             return best;
         }
+        // step U974: from high above neither the way ahead is seen nor the sky, only roofs: that is worth more trouble than to look over a hedge
+        const double STEEP = .45, LOFTY = 2.2; static double High(double up) => 1.4 * Math.Abs(up) + LOFTY * Math.Max(0, up - STEEP);
         double Cost(double yaw, double pitch) { double miss = Math.Max(0, wantDist - Way(yaw, pitch)) / wantDist; return 2 * miss + (miss > .6 ? 1 : 0); }
 
         // more than the head should be seen, not only over a ridge or a flower bed; and the eye itself is not among the grass
@@ -87,7 +89,7 @@ namespace TerraMir.Core
             double least = 1e9, wasYaw = goalYaw;
             for (int q = 0; q < (around ? SIDE.Length : 1); q++) for (int h = 0; h < UP.Length; h++)
             {
-                double a = Wrap(yaw + SIDE[q]), p = wantPitch + UP[h], cost = .5 * Math.Abs(SIDE[q]) + 1.4 * Math.Abs(UP[h]); if (h > 0 && (p > HIGHEST || p < Lowest) || cost > least) continue;
+                double a = Wrap(yaw + SIDE[q]), p = wantPitch + UP[h], cost = .5 * Math.Abs(SIDE[q]) + High(UP[h]); if (h > 0 && (p > HIGHEST || p < Lowest) || cost > least) continue;
                 cost += Cost(a, p) - (Math.Abs(Wrap(a - wasYaw)) < .16 ? .3 : 0); if (cost < least) cost += Veiled(a, p);
                 if (cost < least) { least = cost; goalYaw = a; goalPitch = p; }
             }

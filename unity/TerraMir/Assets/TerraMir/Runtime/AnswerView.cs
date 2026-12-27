@@ -32,7 +32,7 @@ namespace TerraMir
         // an animal, or whatever else the notebook knows: only animals have a voice, and only they hop
         public void Sight()
         {
-            var t = View.Touch; if (t == null || t.K < 0 || View.Land.ArtRevision < 455) return; string key = View.Notebook.List[t.K].k; if (!Calls.Has(key)) return; if (Heard != null) Heard.Call(key);
+            var t = View.Touch; if (t == null || t.K < 0 || View.Land.ArtRevision < 455) return; string key = View.Notebook.List[t.K].k; if (key == SmokingHill.CHRON) { View.SmokingHill?.Rouse(); return; } if (!Calls.Has(key)) return; if (Heard != null) Heard.Call(key);
             double size = System.Math.Max(.1, t.Size); foot = size * .4; follows = true; answer.Begin(Answer.How.Hop, t.X, t.Y - foot, t.Z, size);
         }
 

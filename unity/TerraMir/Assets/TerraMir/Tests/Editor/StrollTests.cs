@@ -53,6 +53,14 @@ namespace TerraMir.Tests
             Begin((px, py, pz, ux, uy, uz, far) => .3); Go(4, 0); Assert.AreEqual(.7, s.Dist, .05); Assert.LessOrEqual(s.Pitch, Stroll.HIGHEST);
         }
 
+        // step U974: a view of the roofs from high above only where nothing else is left
+        [Test]
+        public void RatherNearThanFromHighAbove()
+        {
+            Func<double, double, double, double, double, double, double, double> Hedge(double at) => (px, py, pz, ux, uy, uz, far) => uy < Math.Sin(.8) ? Math.Min(far, at) : far;
+            Begin(Hedge(1.65)); Go(4, 0); Assert.Less(s.Pitch, .6, "over the hedge all round there would be a way"); Assert.Greater(s.Dist, 1.2); Begin(Hedge(.5)); Go(4, 0); Assert.Greater(s.Pitch, .8, "but not right behind the head");
+        }
+
         [Test]
         public void MoreThanTheHeadIsSeen()
         {

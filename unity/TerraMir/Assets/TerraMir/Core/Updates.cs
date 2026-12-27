@@ -13,6 +13,7 @@ namespace TerraMir.Core
         static Row New(int since, string pic, string name, string words, Go to = Go.None, string act = "", bool phone = false) => new Row { Since = since, Pic = pic, Name = name, Words = words, To = to, Act = act, Phone = phone };
         public static readonly Row[] Rows =
         {
+            New(974, "@feel", "Гора и буи отвечают", "Коснитесь кратера вулкана, и гора вздохнёт и бросит искры. А буи на пути корабля качаются и звонят."),
             New(973, "@dusk", "Фонарик", "Кто гуляет с вами вечером, несёт фонарик: видно лицо, траву и дорогу. А жители больше не стоят в кустах.", Go.Stroll, "Гулять"),
             New(972, "@land", "Вулкан", "Дымящаяся гора на Тёплой земле стала вулканом: склоны из пепла, в кратере озеро лавы, а вечером он светится."),
             New(971, "@large", "Планшеты", "Окна стоят по середине экрана, списки длиннее, а карта островов на планшете видна целиком."),

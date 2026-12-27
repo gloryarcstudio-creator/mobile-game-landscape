@@ -70,6 +70,9 @@ namespace TerraMir.Core
         // vlkBreath(): the hill breathes
         public bool Breathe() { Breath = 1.6; Bt = 45 + Rand() * 30; Breaths++; return true; }
 
+        // step U974: somebody touches the crater: the hill draws its next breath now, if it is not breathing already
+        public bool Rouse() { if (!(K > .5) || Hold || Breath > 0) return false; Bt = 0; return true; }
+
         // updateVlk412(dt, t)
         public void Update(double dt, double t)
         {

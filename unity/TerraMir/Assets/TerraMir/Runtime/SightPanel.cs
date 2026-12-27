@@ -7,7 +7,7 @@ namespace TerraMir
 {
     public sealed partial class EarthTool
     {
-        Building touchedB; bool touchNew; Company nearby; int nearbyK = -1; GUIStyle faceMark;
+        Building touchedB; Vector2 touchedAt; bool touchNew; Company nearby; int nearbyK = -1; GUIStyle faceMark;
 
         // the finger is put down: what lies under it is looked for in this frame
         void PressSight(Vector2 screen)
@@ -16,7 +16,16 @@ namespace TerraMir
         }
 
         // and lifted, with no resident and no child there: an animal opens its card, or else the building beside it or what stands on the cell
-        void TapSight(Building beside, int c) { touchedB = beside; touchedC = c; View.Touch.Tap(beside != null); }
+        void TapSight(Building beside, int c, Vector2 at) { touchedAt = at; touchedB = beside; touchedC = c; View.Touch.Tap(beside != null); }
+
+        // step U974: nothing with a card was there: a buoy of the fairway rings its bell, the smoking hill draws a breath and throws up sparks
+        void TouchPlace(Vector2 screen)
+        {
+            if (View.Land.ArtRevision < 455) return; float best = 28 * U * 28 * U; int which = -1; var way = View.Fairway;
+            if (way != null) for (int k = 0; k < way.Buoys.Count; k++) { var b = way.Buoys[k]; if (View.Lands.Hidden(View.Land.Idx((int)b.X, (int)b.Z))) continue; var m = way.Middle(k); var p = cam.WorldToScreenPoint(LandView.ToWorld(m[0], m[1], m[2])); float d = (p.x - screen.x) * (p.x - screen.x) + (p.y - screen.y) * (p.y - screen.y); if (p.z > 0 && d < best) { best = d; which = k; } }
+            if (which >= 0) { way.Knock(which); return; }
+            if (Volcano.On(View.Land) && View.Lands.LandOpen(7) && PickCell(screen, out int i, out int j) && Volcano.Ash(View.Land, i + .5, j + .5) > .5) View.SmokingHill.Rouse();
+        }
 
         double[] OnGlass(double x, double y, double z)
         {
@@ -27,7 +36,7 @@ namespace TerraMir
         void Touched(bool found)
         {
             if (earthMode || clearMode || buildMode || View.Picked != null || View.PickedKid != null) { View.Touch.Close(); return; }   // something else was begun in the meantime
-            if (Rig.Walk != null || seeking) { Met(found); return; } ClosePlace(); if (!found) { View.Touch.Close(); selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Place(touchedC); } else if (touchedB != null) AnswerView.Now?.House(touchedB); return; }
+            if (Rig.Walk != null || seeking) { Met(found); return; } ClosePlace(); if (!found) { View.Touch.Close(); selB = touchedB; if (touchedB == null && touchedC >= 0) { View.PickedCell = touchedC; SoundView.Now?.Sounds.Tap(); AnswerView.Now?.Place(touchedC); } else if (touchedB != null) AnswerView.Now?.House(touchedB); else TouchPlace(touchedAt); return; }
             SoundView.Now?.Sounds.Tap(); selB = null; if (Rig.Follow != null) Rig.FollowOn(null); int k = View.Touch.K; touchNew = View.Notebook.When[k] < 0; View.Notebook.Mark(k, false); AnswerView.Now?.Sight();
         }
 

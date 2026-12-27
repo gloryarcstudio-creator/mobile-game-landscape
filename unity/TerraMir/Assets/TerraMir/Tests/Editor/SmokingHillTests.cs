@@ -454,5 +454,13 @@ namespace TerraMir.Tests
             Assert.That(vl.K, Is.GreaterThan(0)); Assert.That(vl.P.Count, Is.GreaterThan(0));
             vl.Breathe(); Assert.AreEqual(1, vl.Breaths); Assert.AreEqual(1.6, vl.Breath, 1e-12);
         }
+
+        // step U974: a touch on the crater
+        [Test]
+        public void ATouchDrawsABreath()
+        {
+            Assert.IsFalse(vl.Rouse(), "it is not shown yet"); for (int k = 0; k < 60; k++) vl.Update(.05, k * .05); int was = vl.Breaths; Assert.AreEqual(0, vl.Breath); Assert.IsTrue(vl.Rouse()); vl.Update(.05, 3); Assert.AreEqual(was + 1, vl.Breaths); Assert.Greater(vl.Breath, 1); Assert.IsTrue(tones.Count > 0, "it rumbles");
+            Assert.IsFalse(vl.Rouse(), "one breath at a time"); for (int k = 0; k < 40; k++) vl.Update(.05, 3 + k * .05); Assert.AreEqual(was + 1, vl.Breaths); Assert.IsTrue(vl.Rouse());
+        }
     }
 }

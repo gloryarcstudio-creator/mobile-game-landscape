@@ -235,6 +235,7 @@ namespace TerraMir
         public BurrowingOwls BurrowingOwls { get; private set; }   // step U287: burrowing owls at their burrows on the Far land meadow
         public Harpy Harpy { get; private set; }               // step U288: a harpy eagle feeding its chick in a Far land tree
         Volcano volcano;                                      // step U972
+        public Fairway Fairway { get; private set; }          // step U935; null in the world of the page's tests
         public StrollLantern Lantern { get; private set; }    // step U973: of an evening walk; null in the world of the page's tests
         public SmokingHill SmokingHill { get; private set; }   // step U289: the smoking hill of the warm land
         public CoralReef CoralReef { get; private set; }       // step U290: corals and reef fish in the atoll's lagoon
@@ -1097,7 +1098,7 @@ namespace TerraMir
             Scenes.Add(new Postman(Land, Lands, Sites, Folk));   // step U622
             Scenes.Add(new JamPot(Land, Lands, Sites, Folk) { Puff = (x, y, z, l) => Smoke.At(x, y, z, l) });   // step U623
             Scenes.Add(new AppleTrees(Land, Lands, Sites, Folk));   // step U654
-            if (Land.ArtRevision >= 455) { Scenes.Add(new CabbageTub(Land, Lands, Sites, Folk)); Scenes.Add(new SkiRack(Land, Lands, Sites, Folk)); Scenes.Add(new PumpkinPatch(Land, Lands, Sites, Folk)); Scenes.Add(new Fairway(Land, Lands, Sites, Folk) { Way = () => Ship?.Route(), Sea = c => Sites.Navigable(c) }); }   // step U910: the page keeps them for the other seasons; step U935: the buoys
+            if (Land.ArtRevision >= 455) { Scenes.Add(new CabbageTub(Land, Lands, Sites, Folk)); Scenes.Add(new SkiRack(Land, Lands, Sites, Folk)); Scenes.Add(new PumpkinPatch(Land, Lands, Sites, Folk)); Scenes.Add(Fairway = new Fairway(Land, Lands, Sites, Folk) { Way = () => Ship?.Route(), Sea = c => Sites.Navigable(c) }); }   // step U910: the page keeps them for the other seasons; step U935: the buoys
             Scenes.Add(new SheepShearing(Land, Lands, Sites, Folk, Flock));   // step U655
             Scenes.Add(new WoodSplitter(Land, Lands, Sites, Folk));   // step U656
             Scenes.Add(new TwoManSaw(Land, Lands, Sites, Folk));   // step U658
