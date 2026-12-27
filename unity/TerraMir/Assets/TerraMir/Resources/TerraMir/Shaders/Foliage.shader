@@ -13,6 +13,7 @@ Shader "TerraMir/Foliage"
         _LeafTex ("Leaf surface", 2D) = "gray" {}
         _Needles ("Bough of a conifer", 2D) = "white" {}
         _Whole ("Reach of a bush that goes as a whole, 0 for a tree", Float) = 0
+        _Shades ("How far each tree has a shade of its own", Float) = 0
         _Crown ("A tree that goes as a whole: its leaves from (x) up to (y), how wide (z), 0: it is cut", Vector) = (0, 0, 0, 0)
     }
     SubShader
@@ -31,6 +32,7 @@ Shader "TerraMir/Foliage"
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
         float _Whole;    // step U957: on a walk a bush so wide right before the lens is not cut but fades by dots, all of it
         float4 _Crown;   // step U969: the same for a tree when the camera is in its crown or right before it: from inside, what the lens had not cut away hung there like a green sack
+        float _Shades;   // step U1002: from blue-green to golden green, by the place where the tree stands
         float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
 
         sampler2D _Bough, _Canopy;
@@ -55,7 +57,7 @@ Shader "TerraMir/Foliage"
             o.leafNorm = float3(v.normal.x, v.normal.y, -v.normal.z);
             float tipWind = smoothstep(.32, 1.62, v.vertex.y);
             float3 at = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
-            o.canopyTone = .5 + .5 * sin(at.x * 1.71 + at.z * 2.37);
+            o.canopyTone = _Shades > 0 ? frac(at.x * .7548777 + at.z * .5698403) : .5 + .5 * sin(at.x * 1.71 + at.z * 2.37);
             float phaseWind = dot(float2(at.x, -at.z), float2(.34, .22));
             float branchPhase = phaseWind + v.vertex.x * 2.4 + v.vertex.z * 1.6;
             float flutter = sin(_Breeze * 2.15 + branchPhase) * .008 * tipWind;
@@ -97,6 +99,7 @@ Shader "TerraMir/Foliage"
                 // An opaque canopy keeps its outline as the camera moves between near and distant meshes.
                 float painted = tex2D(_Canopy, IN.sprig.xy).g;
                 c *= (.64 + .71 * painted) * lerp(.965, 1.035, IN.canopyTone);
+                c *= lerp(float3(1, 1, 1), lerp(float3(.74, .90, 1.16), float3(1.26, 1.04, .72), IN.canopyTone), _Shades);
             }
             else if (IN.sprig.z > 1.5)
             {

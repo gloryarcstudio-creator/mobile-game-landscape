@@ -54,12 +54,12 @@ namespace TerraMir.Core
             return all;
         }
 
-        // the tree with all of it; far: strips for the stems, fewer leaves, no rosette
-        public static MeshData Hung(MeshData tree, List<Line> lines, bool far)
+        // the tree with all of it; far: strips for the stems, fewer leaves, no rosette; more: what else grows on it (Core/WildTrees)
+        public static MeshData Hung(MeshData tree, List<Line> lines, bool far, Action<Sculpt> more = null)
         {
             var pos = new List<double>(); var nor = new List<double>(); var col = new List<double>(); var tri = new List<int>(); var m = new Sculpt(pos, nor, col, tri);
             foreach (var line in lines) Liana(m, line, far);
-            Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k); if (!far) Rosette(m, tree);
+            Trunk(tree, out var wood); for (int k = 0; k < ROOTS; k++) Root(m, tree, wood, k); if (!far) Rosette(m, tree); more?.Invoke(m);
             int n = tree.n + m.Count; float[] Both(float[] a, List<double> b) { var r = new float[n * 3]; Array.Copy(a, r, tree.n * 3); if (b != null) for (int k = 0; k < b.Count; k++) r[tree.n * 3 + k] = (float)b[k]; return r; }
             var idx = new int[tree.idx.Length + tri.Count]; Array.Copy(tree.idx, idx, tree.idx.Length); for (int k = 0; k < tri.Count; k++) idx[tree.idx.Length + k] = tri[k] + tree.n;
             return new MeshData { name = tree.name, n = n, pos = Both(tree.pos, pos), nor = Both(tree.nor, nor), col = Both(tree.col, col), twig = Both(tree.twig, null), own = new float[0], idx = idx, first = new float[0] };
@@ -92,7 +92,7 @@ namespace TerraMir.Core
         static double Far(double[] a, double[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
         static double[] Plus(double[] a, double[] b, double k) => C(a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k);
         // a face that looks the way n
-        static void Turned(Sculpt m, int a, int b, int c, double[] n)
+        internal static void Turned(Sculpt m, int a, int b, int c, double[] n)
         {
             double[] P(int k) => C(m.Pos[k * 3], m.Pos[k * 3 + 1], m.Pos[k * 3 + 2]); var g = Rounding.Cross(Sculpt.Less(P(b), P(a)), Sculpt.Less(P(c), P(a))); if (Rounding.Dot(g, n) < 0) m.Face(a, c, b); else m.Face(a, b, c);
         }
@@ -106,7 +106,7 @@ namespace TerraMir.Core
         }
 
         // five petals and a yellow heart
-        static void Flower(Sculpt m, double[] p, double[] o, double size, double[] hue, int seed, bool far)
+        internal static void Flower(Sculpt m, double[] p, double[] o, double size, double[] hue, int seed, bool far)
         {
             var u = Sculpt.Unit(Rounding.Cross(o, Math.Abs(o[1]) < .9 ? C(0, 1, 0) : C(1, 0, 0))); var v = Rounding.Cross(o, u); double[] At(double a, double r, double h) { double x = Math.Cos(a) * r, y = Math.Sin(a) * r; return C(p[0] + u[0] * x + v[0] * y + o[0] * h, p[1] + u[1] * x + v[1] * y + o[1] * h, p[2] + u[2] * x + v[2] * y + o[2] * h); }
             if (far) { int e = m.Count; for (int k = 0; k < 5; k++) m.Corner(At(2 * Math.PI * k / 5 + seed, size * .82, 0), o, hue, .85 + .3 * Dice(k, seed)); for (int k = 1; k < 4; k++) Turned(m, e, e + k, e + k + 1, o); return; }      // one spot of colour
