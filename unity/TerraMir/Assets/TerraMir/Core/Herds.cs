@@ -137,6 +137,8 @@ namespace TerraMir.Core
             ["lily"] = WaterLily, ["jcn_pad"] = JacanaPad, ["jcn_flower"] = JacanaFlower, ["lotus_pad"] = LotusPad, ["lotus_cup"] = LotusBowl, ["lotus_petal"] = LotusPetal, ["lotus_pod"] = LotusPod, ["reed"] = ReedClump, ["thistle"] = ThistlePlant, ["thistle_head"] = ThistleHead,
             ["kingfisher_twig"] = FisherTwig, ["lgk_twig"] = DucksTwig, ["sov_branch"] = OwlBough, ["slv_branch"] = SlothBough, ["beaver_branch"] = BeaverBranch, ["turtle_log"] = TurtleLog, ["brd_stump"] = FeedingStump, ["hpy_nest"] = EagleNest, ["gr_nest"] = RookNest,
             ["ftn_nest"] = RayNest, ["cmp_nest"] = LeafNest, ["hmk_nest"] = DomeNest, ["lct_nest"] = AntCity, ["wvr_nest"] = WeaverNest, ["beaver_lodge"] = BeaverLodge, ["gey_rim"] = GeyserBasin, ["rs_thr_straw"] = StrawHeap, ["krl_branch"] = StagCoral,
+            // step U986 (Core/Perches)
+            ["chm_branch"] = ChameleonTree, ["leo_tree"] = LeopardTree, ["nkt_shrub"] = LionsTail, ["srv_grass"] = ServalGrass, ["drg_stick"] = DrongoTwig, ["pgz_stick"] = KingfisherReed,
             ["shk_tree"] = DeadThorn, ["bao_tree"] = BottleTree, ["bao_flower"] = BaobabFlower, ["hedgehog_apple"] = SnackApple, ["kpc_anvil"] = NutAnvil,
             // step U910 (Core/Larder)
             ["own_rdr_body"] = ReindeerBody, ["own_rdr_bull"] = ReindeerBull, ["own_rdr_cow"] = ReindeerCow, ["own_rdr_calf"] = ReindeerCalf, ["own_rdr_fore"] = ReindeerFore, ["own_rdr_hind"] = ReindeerHind,

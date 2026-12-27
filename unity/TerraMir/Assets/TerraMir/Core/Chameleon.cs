@@ -21,6 +21,7 @@ namespace TerraMir.Core
         public Func<double> Rand;                   // Math.random
         public Func<double> CamX = () => 0, CamZ = () => 0, CamDist = () => 30;   // cam.tx, cam.tz, cam.dist
         public Func<double[]> RhinoPool = () => null, WarthogNest = () => null;   // RHN.P and WTG.N once they are set (RHN.init, WTG.init)
+        public Func<double, double, bool> Room;     // step U986: whether nobody and nothing else has that place already (null: not asked)
         public bool ReducedMotion, Hold;            // Hold: frozen (G.chmHold)
         public Func<string, bool> ChronOnce;
         public event Action<string, float> Toast;
@@ -85,7 +86,7 @@ namespace TerraMir.Core
                 for (int i = Math.Max(1, ci - 12); i <= Math.Min(land.W - 2, ci + 12); i++)
                 {
                     double x = i + .5, z = j + .5, dd = TerraMath.JsHypot(x - cx, z - cz);
-                    if (dd > 12 || dd >= bd || !Good(x, z)) continue;
+                    if (dd > 12 || dd >= bd || !Good(x, z) || Room != null && !Room(x, z)) continue;
                     bd = dd; best = new[] { x, z };
                 }
             Sites++; C = best; St = Doing.Wait; T = 3 + Rand() * 3; U = .15;

@@ -1,4 +1,4 @@
-// Step U751: the crowns of the small trees that belong to a scene (the chameleon's, the leopard's thorn tree, the baobab, the apple tree of the pickers). On the page each clump is a smooth green
+// Step U751: the crowns of the small trees that belong to a scene (the baobab, the apple tree of the pickers). On the page each clump is a smooth green
 // ball. Here a clump is a dark heart with leaves all over it, lighter toward the top; it is as large as the ball was, so what sits on it still sits on it.
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ namespace TerraMir.Core
 {
     public static class Crowns
     {
-        static readonly HashSet<string> TREES = new HashSet<string> { "chm_branch", "leo_tree", "bao_tree", "rs_app_crown", "kdu_shrub" };
+        static readonly HashSet<string> TREES = new HashSet<string> { "bao_tree", "rs_app_crown", "kdu_shrub" };
         public static bool Is(string type) => TREES.Contains(type);
         static bool Green(double[] c) => c[1] > 1.35 * c[0] && c[1] > 1.6 * c[2];
 

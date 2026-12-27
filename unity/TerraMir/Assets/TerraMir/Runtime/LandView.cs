@@ -1296,6 +1296,7 @@ namespace TerraMir
             Chameleon.RhinoPool = () => Rhino.Init ? Rhino.P : null;   // the chameleon keeps 1.3 from the wallow
             Dugong = new Dugong(Land, CoralReef, ReefShark, MorayEel, ClownFish) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U308
             Warthogs = new Warthogs(Land, Lands, Elephants, Zebras, Giraffes, Meerkats, Rhino, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U309
+            Chameleon.Room = (x, z) => Land.ArtRevision < 455 || !(Leopard.Init && TerraMath.JsHypot(x - Leopard.X, z - Leopard.Z) < 2.2) && !(Sunbirds.Init && TerraMath.JsHypot(x - Sunbirds.X, z - Sunbirds.Z) < 1.6) && Land.Around.Free(x + TerraMath.Wdx(x, z), z + TerraMath.Wdz(x, z), .6);      // step U986: its tree stood in the sunbirds' shrub
             Chameleon.WarthogNest = () => Warthogs.Init ? Warthogs.N : null;   // the chameleon keeps 1.3 from the burrow
             Weavers = new Weavers(Land, Lands, Folk, Elephants, Zebras, Giraffes, Meerkats, Rhino, Warthogs, WarmSpring) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U310
             Parrotfish = new Parrotfish(Land, CoralReef, ReefShark) { CamX = () => Tables.CamX, CamZ = () => Tables.CamZ, CamDist = () => Tables.CamDist, ChronOnce = Folk.ChronOnce };   // step U311
