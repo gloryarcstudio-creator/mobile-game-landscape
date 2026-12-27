@@ -24,6 +24,26 @@ static class Bury
         foreach (var k in by.Where(k => k.Value.under > .1 * k.Value.area || k.Value.foot > .08).OrderByDescending(k => k.Value.under / k.Value.area)) Console.WriteLine($"  {k.Key.Item1,-7} at {k.Value.x:0.0},{k.Value.z:0.0}: {100 * k.Value.under / k.Value.area,3:0} % under, {k.Value.deep:0.00} deep, foot {k.Value.foot:0.00} up, {k.Value.wide:0.00} wide");
     }
 
+    // bury=plants (step U955): how far the foot of every tree, bush and stone that grows or lies in the open hangs over the ground: the lowest of its corners against the ground under them
+    public static void Plants(LandView v, Action<float> step)
+    {
+        Rec.Keep = true; step(.05f); Rec.Keep = false; var land = v.Land; var all = new Dictionary<string, List<(double air, double part, double x, double z)>>();
+        foreach (var d in Rec.Draws)
+        {
+            string s = d.mesh.name; if (d.mat == null || !d.mesh.isReadable || s.StartsWith("Building ") || s.StartsWith("Site ") || s.IndexOf("Land") >= 0 || s.IndexOf("quad") >= 0 || s.IndexOf("figure") >= 0 || s.IndexOf("Blob") >= 0) continue;
+            var c = d.mesh.vertices; if (c.Length == 0 || c.Length > 60000) continue; float low = c.Min(p => p.y), high = c.Max(p => p.y); var foot = c.Where(p => p.y < low + (high - low) * .04f).ToArray();
+            for (int q = 0; q < d.n; q++)
+            {
+                double air = 0; int over = 0; foreach (var f in foot) { var p = d.at[q].MultiplyPoint3x4(f); double off = p.y - land.Below(p.x, -p.z); air = Math.Max(air, off); if (off > .04) over++; }
+                var o = d.at[q].MultiplyPoint3x4(Vector3.zero); if (!all.TryGetValue(s, out var list)) all[s] = list = new List<(double, double, double, double)>(); list.Add((air, (double)over / foot.Length, o.x, -o.z));
+            }
+        }
+        foreach (var k in all.Where(k => k.Value.Count > 1).OrderByDescending(k => k.Value.Count(q => q.air > .08 && q.air < 3)))
+        {
+            var bad = k.Value.Where(q => q.air > .08 && q.air < 3).OrderByDescending(q => q.air * q.part).ToArray(); if (bad.Length == 0) continue; Console.WriteLine($"  {k.Key,-22} {bad.Length,4} of {k.Value.Count,4} hang; the worst: " + string.Join("; ", bad.Take(4).Select(q => $"{q.air:0.00} ({100 * q.part:0}%) at {q.x:0.0},{q.z:0.0}")));
+        }
+    }
+
     // bury=panes (with eve=1): how far every lit pane that is laid over a building hangs from the walls that are drawn (step U920: those of the boat station were beside it)
     public static void Panes(LandView v, Action<float> step)
     {

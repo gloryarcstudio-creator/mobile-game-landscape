@@ -26,8 +26,9 @@ namespace TerraMir.Core
         // calls the residents to the spots (x, z on the map); mx, mz: the middle
         protected bool Gather(double mx, double mz, double[][] spots, int least, int ask)
         {
-            folk.BfsPath(CellAt(mx, mz), x => false, 200); close.Clear();
-            foreach (var f in folk.People) if (folk.SceneFree(f) && folk.Far(folk.CellOf(f)) <= 200 && Hyp(f.X - mx, f.Z - mz) < 25) close.Add(f);
+            bool Ours(Folk.Person f) => Hyp(f.X - mx, f.Z - mz) < 25 && folk.SceneFree(f);
+            folk.Measure(CellAt(mx, mz), Ours, 200); close.Clear();
+            foreach (var f in folk.People) if (Ours(f) && folk.Far(folk.CellOf(f)) <= 200) close.Add(f);
             Sort(close, (a, b) => Hyp(a.X - mx, a.Z - mz) - Hyp(b.X - mx, b.Z - mz)); if (close.Count > ask) close.RemoveRange(ask, close.Count - ask);
             if (close.Count < least) return false;
             Band.Clear(); ways.Clear();

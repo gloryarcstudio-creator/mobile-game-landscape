@@ -12,19 +12,37 @@ namespace TerraMir.Core
         public readonly double Turn;                   // how the model stands turned on its place (rotation.y)
         public readonly double[] Flue;                 // the chimney's top, or null
         public readonly List<double[]> Panes;          // the middle of each window's glass, the way out of it (x, z), half its width and height
-        List<double[]> nests; double[] porch; bool looked;
+        readonly List<double[]> nests = new List<double[]>(); int sides; double[] porch; bool looked;
 
         public OwnHouse(string model, float[] walls, float[] glass)
         {
             Walls = walls; Flue = Flues.Top(model); Turn = Flues.Turn(model); Panes = Glass(glass ?? new float[0]);
         }
 
+        // the triangles that an upright ray over a point and a level ray at a height can meet: a look at every one of thousands for each of the hundreds of
+        // rays took a whole frame (step U955)
+        const int SIDE = 24; const double CELL = .125; List<int>[] columns, levels; static readonly List<int> NONE = new List<int>();
+        static int Of(double v, double from) => (int)Math.Max(0, Math.Min(SIDE - 1, Math.Floor((v - from) / CELL)));
+        List<int> Column(double x, double z) => (columns ??= Share(0, 2))[Of(x, -1.5) * SIDE + Of(z, -1.5)] ?? NONE;
+        List<int> Level(double y) => (levels ??= Share(1, -1))[Of(y, 0)] ?? NONE;
+        List<int>[] Share(int u, int v)
+        {
+            var L = new List<int>[v < 0 ? SIDE : SIDE * SIDE];
+            for (int k = 0; k + 8 < Walls.Length; k += 9)
+            {
+                void Span(int o, double from, out int a, out int b) { float p = Walls[k + o], q = Walls[k + 3 + o], r = Walls[k + 6 + o]; a = Of(Math.Min(p, Math.Min(q, r)) - 1e-6, from); b = Of(Math.Max(p, Math.Max(q, r)) + 1e-6, from); }
+                Span(u, u == 1 ? 0 : -1.5, out int a0, out int a1); int b0 = 0, b1 = 0; if (v >= 0) Span(v, -1.5, out b0, out b1);
+                for (int a = a0; a <= a1; a++) for (int b = b0; b <= b1; b++) (L[v < 0 ? a : a * SIDE + b] ??= new List<int>()).Add(k);
+            }
+            return L;
+        }
+
         // a point of the house's own frame (u to its right, w to its front) from its origin
         public double[] At(double u, double w) { double c = Math.Cos(Turn), s = Math.Sin(Turn); return new[] { u * c + w * s, w * c - u * s }; }
         // how high the model is over a point; −1: there is nothing
-        public double Height(double x, double z) { double far = SwallowNest.Ray(Walls, x, 4, z, 0, -1, 0, 5); return far < 0 ? -1 : 4 - far; }
+        public double Height(double x, double z) { double far = SwallowNest.Ray(Walls, x, 4, z, 0, -1, 0, 5, Column(x, z)); return far < 0 ? -1 : 4 - far; }
         // the deck or the step under somebody who stands at a point by the house, or 0
-        public double Floor(double x, double z) { double far = SwallowNest.Ray(Walls, x, .35, z, 0, -1, 0, .35); return far < 0 ? 0 : .35 - far; }
+        public double Floor(double x, double z) { double far = SwallowNest.Ray(Walls, x, .35, z, 0, -1, 0, .35, Column(x, z)); return far < 0 ? 0 : .35 - far; }
         // the house itself stands between a point by it and the camera (both from its origin)
         public bool Hides(double x, double y, double z, double cx, double cy, double cz)
         {
@@ -41,22 +59,20 @@ namespace TerraMir.Core
         }
 
         // the places for a nest: on an upright wall with a roof close over it; the point on the wall and the way out
-        public List<double[]> Nests()
+        public List<double[]> Nests() { while (!Searched()) { } return nests; }
+        // looks for one of them in each of eight parts of the walls, a part a call, as it takes long (step U955); true: all are known
+        public bool Searched()
         {
-            if (nests != null) return nests; nests = new List<double[]>();
-            for (int k = 0; k < 4; k++)
-                foreach (double aside in new[] { .22, -.22 })
-                {
-                    double a = Turn + k * Math.PI / 2, nx = Math.Sin(a), nz = Math.Cos(a), bx = nz * aside, bz = -nx * aside; bool found = false;
-                    for (double y = 1.3; y > .4 && !found; y -= .05)
-                    {
-                        double far = SwallowNest.Ray(Walls, bx + nx * 1.8, y, bz + nz * 1.8, -nx, 0, -nz, 1.6); if (far < .5) continue;
-                        double low = SwallowNest.Ray(Walls, bx + nx * 1.8, y - .07, bz + nz * 1.8, -nx, 0, -nz, 1.6); if (Math.Abs(low - far) > .012) continue;
-                        double o = 1.8 - far, x = bx + nx * o, z = bz + nz * o, over = Height(x + nx * .055, z + nz * .055) - y; if (over < .05 || over > .35) continue;
-                        nests.Add(new[] { x, y, z, nx, nz }); found = true;
-                    }
-                }
-            return nests;
+            if (sides > 7) return true;
+            double aside = sides % 2 == 0 ? .22 : -.22, a = Turn + sides / 2 * Math.PI / 2, nx = Math.Sin(a), nz = Math.Cos(a), bx = nz * aside, bz = -nx * aside;
+            for (double y = 1.3; y > .4; y -= .05)
+            {
+                double far = SwallowNest.Ray(Walls, bx + nx * 1.8, y, bz + nz * 1.8, -nx, 0, -nz, 1.6, Level(y)); if (far < .5) continue;
+                double low = SwallowNest.Ray(Walls, bx + nx * 1.8, y - .07, bz + nz * 1.8, -nx, 0, -nz, 1.6, Level(y - .07)); if (Math.Abs(low - far) > .012) continue;
+                double o = 1.8 - far, x = bx + nx * o, z = bz + nz * o, over = Height(x + nx * .055, z + nz * .055) - y; if (over < .05 || over > .35) continue;
+                nests.Add(new[] { x, y, z, nx, nz }); break;
+            }
+            return ++sides > 7;
         }
 
         // the panes among the triangles of glass: each a thin upright slab, whose broad side is the way out

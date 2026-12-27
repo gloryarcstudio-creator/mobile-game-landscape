@@ -5,6 +5,7 @@
 // while the three chicks rise and gape. The first nest near the view goes in the chronicle, with a message. Houses on stilts have none. No
 // resident is called: the scene's state stays "off". Looks only.
 using System;
+using System.Collections.Generic;
 
 namespace TerraMir.Core
 {
@@ -28,11 +29,12 @@ namespace TerraMir.Core
         public bool Ok() => EveNow < .7 && !(Wet > .5);   // lsWant
 
         // Raycaster.intersectObject: how far along a ray (a unit way) a mesh's nearest face turned to it is, up to `far`; −1: none
-        public static double Ray(float[] tri, double ox, double oy, double oz, double dx, double dy, double dz, double far)
+        public static double Ray(float[] tri, double ox, double oy, double oz, double dx, double dy, double dz, double far, List<int> some = null)   // some: only the triangles that begin there (step U955)
         {
-            double best = -1;
-            for (int k = 0; k + 8 < tri.Length; k += 9)
+            double best = -1; int count = some == null ? tri.Length / 9 : some.Count;
+            for (int n = 0; n < count; n++)
             {
+                int k = some == null ? n * 9 : some[n];
                 double ax = tri[k], ay = tri[k + 1], az = tri[k + 2], ux = tri[k + 3] - ax, uy = tri[k + 4] - ay, uz = tri[k + 5] - az, vx = tri[k + 6] - ax, vy = tri[k + 7] - ay, vz = tri[k + 8] - az;
                 double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, dn = -(dx * nx + dy * ny + dz * nz); if (dn <= 0) continue;
                 double qx = ox - ax, qy = oy - ay, qz = oz - az;
@@ -55,7 +57,7 @@ namespace TerraMir.Core
                 var m = Evening.Origin(land, b.I, b.J); double d = Hyp(m[0] - tx, m[2] - tz); if (d > 12) continue;
                 if (Own != null)
                 {
-                    var h = Own(b); if (h == null || h.Flue == null) continue; double cl = Hyp(px - m[0], pz - m[2]); if (cl == 0) cl = 1;
+                    var h = Own(b); if (h == null || h.Flue == null) continue; if (!h.Searched()) { Cool = 0; return false; } double cl = Hyp(px - m[0], pz - m[2]); if (cl == 0) cl = 1;
                     foreach (var q in h.Nests())
                     {
                         double dot = (q[3] * (px - m[0]) + q[4] * (pz - m[2])) / cl, k = d + (1 - dot) * 3; if (dot < .35 || k >= least) continue;

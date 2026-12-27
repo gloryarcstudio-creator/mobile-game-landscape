@@ -729,6 +729,14 @@ namespace TerraMir.Core
             return p;
         }
 
+        // how far each of these residents is from a cell, for Far: the search ends when it has come to the last of them (step U955)
+        public void Measure(int s, Predicate<Person> who, double far)
+        {
+            wanted.Clear(); foreach (var f in People) if (who(f)) wanted.Add(CellOf(f));
+            int left = wanted.Count; BfsPath(s, c => left == 0 || wanted.Contains(c) && --left == 0, far);
+        }
+        readonly HashSet<int> wanted = new HashSet<int>();
+
         // The most a way of n steps costs: a search for no more than n may end there (step U687)
         public double Steps(int n) => n * (Ways != null ? 5 + Wayfinder.AROUND : 5);
         // BfsPath for a goal known to be within r cells of cell at, each way (at < 0: anywhere). A search that finds nothing goes over all the land one

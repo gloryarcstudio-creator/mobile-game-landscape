@@ -9,7 +9,7 @@ namespace TerraMir.Core
     public abstract class Dweller : WildScene
     {
         public const byte SAND = 1, JUNGLE = 2, ROCK = 3, SNOW = 4;      // LandShape.Climate
-        const double AGAIN = 20;                                          // seconds: how often the land is looked over anew
+        const double AGAIN = 20;                                          // seconds: how often it is asked whether the land has changed
         public readonly byte Look; readonly int most; readonly double apart, key; readonly int open;
         public readonly List<int> Homes = new List<int>(); double age = 1e9;
         public int Home = -1; protected double Hx, Hz;                    // the cell of the home it is at, and its middle
@@ -20,7 +20,7 @@ namespace TerraMir.Core
         // so many homes at most, so far from each other; open: of the 25 cells round one so many are free
         protected Dweller(LandShape land, Lands lands, Construction sites, Folk folk, int seed, byte look, int most, double apart, int open = 19) : base(land, lands, sites, folk, seed, 0)
         {
-            Look = look; this.most = most; this.apart = apart; this.open = open; key = seed;
+            Look = look; this.most = most; this.apart = apart; this.open = open; key = seed; late = 9 * Sculpt.Dice(seed, 3);
         }
 
         protected override bool Mine(int c) => land.Climate != null && land.Climate[c] == Look;
@@ -48,13 +48,18 @@ namespace TerraMir.Core
             all.Sort((a, b) => a.good != b.good ? b.good.CompareTo(a.good) : a.cell.CompareTo(b.cell));
             foreach (var (_, c) in all) { if (Homes.Count >= most) break; if (Homes.TrueForAll(h => Away(h, c) >= apart) && Array.TrueForAll(Beside, d => d.Homes.TrueForAll(h => Away(h, c) >= (d is Convoy ? 7 : 9))) && Fits(c)) Homes.Add(c); }
         }
+        // Step U955: the whole land was looked over every twenty seconds by all of these scenes in one frame, and the picture stood still for a moment. Now only when something was built, laid, dug or opened, or when one
+        // of the homes is a home no more; and each asks at a time of its own
+        readonly double late; long seen = -1;
+        long Stamp() { unchecked { long h = land.SetVersion; h = h * 31 + sites.Version; h = h * 31 + land.BridgeVersion; h = h * 31 + land.StairVersion; h = h * 31 + land.LaneVersion; h = h * 31 + (sites.Works?.Version ?? 0); return h * 31 + lands.VisibilityMask(); } }
+        bool Other() { long now = Stamp(); if (now == seen && Homes.Count > 0 && Homes.TrueForAll(Stands)) return false; seen = now; return true; }
         protected double Away(int a, int b) => Hyp(a % land.W - b % land.W, a / land.W - b / land.W);
 
         // Is it time to show them, with the view within so far of their home and the camera so near? Where another home is much nearer they leave the one they are at and come to that one
         protected bool Here(double dt, double far, double dist, double dusk)
         {
             age += dt; if (land.Climate == null || EveNow >= dusk || Wet > .4 || CamDist() >= dist) return false;
-            if (age > AGAIN && (Fade < .02 || Home < 0 || !Stands(Home))) { Settle(); if (Home >= 0 && !Homes.Contains(Home)) Move(-1); }
+            if (age > AGAIN && (Fade < .02 || Home < 0 || !Stands(Home))) { if (Other()) { Settle(); if (Home >= 0 && !Homes.Contains(Home)) Move(-1); } age = -late; }
             int best = -1; double near = far; foreach (int h in Homes) { double d = Hyp(h % land.W + .5 - CamX(), h / land.W + .5 - CamZ()) - (h == Home ? 8 : 0); if (d < near) { near = d; best = h; } }
             if (best == Home) return best >= 0; if (Fade < .02 || Home < 0) { Move(best); return best >= 0; } return false;
         }

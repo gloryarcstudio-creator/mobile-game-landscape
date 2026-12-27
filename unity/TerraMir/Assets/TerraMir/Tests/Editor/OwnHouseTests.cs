@@ -66,6 +66,30 @@ namespace TerraMir.Tests
             Assert.IsNull(Flues.Top("bld_palm_small"), "a hut has no chimney"); Assert.AreEqual(28, Flues.Names.Count);
         }
 
+        // a ray looks only at the triangles it can meet, and finds what a look at all of them finds (step U955)
+        [Test]
+        public void ShortWayToARaysTriangle()
+        {
+            var models = Read(); int hit = 0;
+            foreach (var m in models.Values)
+            {
+                var h = new OwnHouse("", m.all, m.glass);
+                for (double x = -1.7; x <= 1.7; x += .31)
+                    for (double z = -1.7; z <= 1.7; z += .29)
+                    {
+                        double far = SwallowNest.Ray(m.all, x, 4, z, 0, -1, 0, 5), low = SwallowNest.Ray(m.all, x, .35, z, 0, -1, 0, .35); if (far >= 0) hit++;
+                        Assert.AreEqual(far < 0 ? -1 : 4 - far, h.Height(x, z)); Assert.AreEqual(low < 0 ? 0 : .35 - low, h.Floor(x, z));
+                    }
+                int asked = 1; while (!h.Searched()) asked++; Assert.AreEqual(8, asked, "a part of the walls at a time"); var nests = h.Nests(); Assert.IsTrue(h.Searched()); Assert.AreSame(nests, h.Nests());
+                foreach (var q in nests)
+                {
+                    double far = SwallowNest.Ray(m.all, q[0] + q[3], q[1], q[2] + q[4], -q[3], 0, -q[4], 1.2);
+                    Assert.AreEqual(1, far, 1e-4, "on the first wall from outside");
+                }
+            }
+            Assert.Greater(hit, 1000);
+        }
+
         [Test]
         public void TheFacesOfTheChimneyLookOutwards()
         {

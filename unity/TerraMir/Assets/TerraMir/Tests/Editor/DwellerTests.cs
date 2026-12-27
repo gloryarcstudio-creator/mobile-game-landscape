@@ -59,6 +59,16 @@ namespace TerraMir.Tests
             for (int k = 0; k < lands.Open.Length; k++) lands.Open[k] = false; far = 14; var hidden = Wire(new Reindeer(land, lands, town, folk)); Run(hidden, 6); Assert.AreEqual(0, hidden.Bodies.N, "that land has not been found yet");
         }
 
+        // the whole land is looked over only when something has changed on it (step U955)
+        [Test]
+        public void HomesAreLookedForAnewOnlyWhenTheLandHasChanged()
+        {
+            var s = Wire(new Reindeer(land, lands, town, folk)); Run(s, 6); var all = s.Homes.ToArray(); int gone = all.Last(h => h != s.Home); s.Homes.Remove(gone); far = 60;
+            void Rest() { far = 60; Run(s, 6); far = 14; Run(s, 45); }                                                  // out of sight, then again in the view
+            Rest(); CollectionAssert.DoesNotContain(s.Homes, gone); land.ObjVersion++; Rest(); CollectionAssert.AreEqual(all, s.Homes);
+            int lost = all.First(h => h != s.Home); land.Rock[lost] = 1; Rest(); CollectionAssert.DoesNotContain(s.Homes, lost, "a home that is none any more");
+        }
+
         [Test]
         public void TheCoveyWhirsUpAndComesDownElsewhere()
         {

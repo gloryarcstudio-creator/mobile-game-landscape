@@ -48,7 +48,7 @@ namespace TerraMir.Core
 
         bool Plan()
         {
-            int home = folk.CellOf(F), ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()); var all = new List<int>(); folk.BfsPath(home, x => false);   // how far each cell is from home
+            int home = folk.CellOf(F), ci = (int)Math.Floor(CamX()), cj = (int)Math.Floor(CamZ()); var all = new List<int>(); folk.BfsPath(home, x => false, 110);   // how far each cell is from home
             for (int pass = 0; pass < 2; pass++)
             {
                 all.Clear();
