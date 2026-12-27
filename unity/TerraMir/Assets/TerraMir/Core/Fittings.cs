@@ -21,7 +21,7 @@ namespace TerraMir.Core
             if (type.StartsWith("bld_")) type = type.Substring(4); if (type.EndsWith("2")) type = type.Substring(0, type.Length - 1); if (Array.IndexOf(TYPES, type) < 0) return false;
             var m = new Sculpt(pos, nor, col, tri); int seed = 0; foreach (var q in Sculpt.Split(p, c)) { seed++; if (!Instead(m, type, q)) rest.AddRange(q.At); } if (type == "quarry" && c.Count > 0 && rest.Count > Stoneyard.BARE) Stoneyard.Lift(m); return tri.Count > 0;
         }
-        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats" };
+        public static readonly string[] TYPES = { "explorer", "tower", "sawmill", "farm", "light", "bakery", "blades", "wm_sails", "market", "shipyard", "rs_dec_fire", "weaver", "tools", "museum", "carpenter", "quarry", "lodge", "obs", "terem", "birdst", "apiary", "songcourt", "ringyard", "teahouse", "feastgrove", "dyefair", "fort", "mill", "stable", "inn", "boats", "windmill" };
         public static bool Own(string key) => key.StartsWith("bld_market") || key.StartsWith("bld_teahouse") || HutWindows.Is(key) || Festivities.Rise(key) > 0;      // the island's own models among them
         public static bool Is(string critter) => critter == "rs_dec_fire";          // the models of the scenes among them
 
@@ -61,6 +61,7 @@ namespace TerraMir.Core
                 case "mill": if (q.Faces == 30) Garrison.Knob(m, q.Mid(0), q.Hi[1], q.Mid(2), C(.20, .09, .035), C(.62, .36, .12)); return false;
                 case "stable": return Herds.StableYard(m, q);      // step U990 (Core/Teamster)
                 case "inn": return Herds.InnTable(m, q);           // step U991 (Core/Strangers)
+                case "windmill": return Herds.Millyard(m, q);      // step U994 (Core/Millyard)
                 case "boats": return Herds.Station(m, q);          // step U992 (Core/Boathouse)
                 case "rs_dec_fire": if (q.Faces != 20) return false; Pebble(m, C(q.Mid(0), q.Mid(1), q.Mid(2)), .062, q.Col, q.Mid(0) * 41 + q.Mid(2) * 23); return true;
                 case "weaver":                                                                              // step U780 (Core/Wares)

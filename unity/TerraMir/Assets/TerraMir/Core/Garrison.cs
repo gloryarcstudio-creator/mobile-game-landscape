@@ -13,6 +13,8 @@ namespace TerraMir.Core
         internal static bool Instead(Sculpt m, Sculpt.Part q)
         {
             double x = q.Mid(0), z = q.Mid(2), low = q.Lo[1]; if (q.Faces == 110) { Knob(m, x, q.Hi[1], z, LEAD, GILT); return false; }
+            if (q.Faces == 12 && Math.Abs(x) < .01 && Math.Abs(z - 1.68) < .01 && q.Half(0) < .6) { Herds.Gatehouse(m); return false; }      // step U994 (Core/Gatehouse)
+            if (q.Faces == 12 && q.Half(1) > .9 && Math.Abs(x + .25) < .01) { Herds.KeepBanners(m); return false; }
             if (q.Faces == 80) { Ornaments.Put(m, Trinkets.Haystack, C(x, YARD, z), .80, .7); return true; }
             if (q.Faces == 32) { if (low > 1.5) Fire(m, x, low, z); else Cask(m, x, YARD, z, q.Half(0) * 1.02, q.Half(1) * 2, x); return true; }
             return false;

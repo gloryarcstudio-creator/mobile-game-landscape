@@ -30,7 +30,7 @@ namespace TerraMir.Tests
         {
             foreach (string type in new[] { "fort", "mill" })
             {
-                var m = Fort(type).made; Assert.IsTrue(m.Pos.Concat(m.Nor).Concat(m.Col).All(v => !double.IsNaN(v) && !double.IsInfinity(v)), type); Assert.IsTrue(m.Col.All(v => v >= 0 && v <= 1), type); Assert.IsTrue(m.Tri.All(k => k >= 0 && k < m.Count), type); Assert.Less(m.Tri.Count / 3, 9000, type);
+                var m = Fort(type).made; Assert.IsTrue(m.Pos.Concat(m.Nor).Concat(m.Col).All(v => !double.IsNaN(v) && !double.IsInfinity(v)), type); Assert.IsTrue(m.Col.All(v => v >= 0 && v <= 1), type); Assert.IsTrue(m.Tri.All(k => k >= 0 && k < m.Count), type); Assert.Less(m.Tri.Count / 3, type == "fort" ? 12500 : 9000, type);
                 for (int k = 0; k < m.Count; k++) Assert.AreEqual(1, Math.Sqrt(m.Nor[k * 3] * m.Nor[k * 3] + m.Nor[k * 3 + 1] * m.Nor[k * 3 + 1] + m.Nor[k * 3 + 2] * m.Nor[k * 3 + 2]), 1e-3, type);
             }
         }
