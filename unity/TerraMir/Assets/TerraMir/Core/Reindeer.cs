@@ -40,7 +40,7 @@ namespace TerraMir.Core
             Mx = Hx; Mz = Hz; moveIn = 14 + Rand() * 12;
             for (int k = 0; k < N; k++)
             {
-                double x, z; if (k == CALF) { var mom = Herd[1]; if (!Place(mom.X, mom.Z, .45, .8, ROUND, (a, b) => Hyp(a - mom.X, b - mom.Z) > .4, out x, out z)) return; } else if (!Place(Mx, Mz, .2, 2.1, ROUND, (a, b) => Room(null, a, b), out x, out z)) continue;
+                double x, z; if (k == CALF) { if (Herd.Count < CALF) return; var mom = Herd[1]; if (!Place(mom.X, mom.Z, .45, .8, ROUND, (a, b) => Hyp(a - mom.X, b - mom.Z) > .4, out x, out z)) return; } else if (!Place(Mx, Mz, .2, 2.1, ROUND, (a, b) => Room(null, a, b), out x, out z)) continue;
                 Herd.Add(new Deer { X = x, Z = z, Tx = x, Tz = z, A = Rand() * 2 * Math.PI, T = Rand() * 4, Ph = Rand() * 2 * Math.PI, Size = LARGE[k] });
             }
         }

@@ -367,7 +367,7 @@ namespace TerraMir
                     if (b.Pop >= 1) b.Pop = -1;
                 }
                 else scale = Vector3.one;
-                Draws.One(Coat(b, mesh), Matrix4x4.TRS(at, way, scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(b.Done ? Snowed(b, Coat(b, mesh)) : Coat(b, mesh), Matrix4x4.TRS(at, way, scale), painted.Contains(mesh) ? art.Surface : mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!b.Done)
                 {
                     var sc = Construction.Big(b.T) ? new Vector3(2.1f, 1.4f, 2.6f) : Vector3.one;
@@ -392,7 +392,7 @@ namespace TerraMir
                 wv.Cap(o, out double cx, out double cy, out double cz);
                 wv.Hub(o, out double hx, out double hy, out double hz);
                 var yaw = Quaternion.AngleAxis(-(float)(wv.Yaw * Mathf.Rad2Deg), Vector3.up);   // rotation.y
-                Draws.One(capM, Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), yaw, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Snowed(wm, capM), Matrix4x4.TRS(LandView.ToWorld(cx, cy, cz), yaw, Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 Draws.One(sailM, Matrix4x4.TRS(LandView.ToWorld(hx, hy, hz), yaw * Quaternion.AngleAxis((float)(wv.Spin * Mathf.Rad2Deg), Vector3.forward), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
 

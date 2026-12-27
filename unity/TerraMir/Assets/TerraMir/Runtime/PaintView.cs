@@ -46,7 +46,7 @@ namespace TerraMir
             var worn = new HashSet<(Mesh, int, int)>(); foreach (var b in View.Sites.List) if (Paintwork.Painted(b) && (meshes.TryGetValue(MeshName(b.T, b.I, b.J, b.Lvl, b.Style, b.Look), out var m) || meshes.TryGetValue(MeshName(b.T, b.I, b.J), out m))) worn.Add((m, b.Wall, b.Roof));
             var gone = new List<(Mesh, int, int)>(); foreach (var k in coats.Keys) if (!worn.Contains(k)) gone.Add(k); foreach (var k in gone) { Off(coats[k]); coats.Remove(k); }
         }
-        void Off(Mesh coat) { if (entire.TryGetValue(coat, out var whole)) { entire.Remove(coat); if (whole != null && whole != coat) Destroy(whole); } Distant.Forget(coat); Destroy(coat); }
+        void Off(Mesh coat) { Thaw(coat); if (entire.TryGetValue(coat, out var whole)) { entire.Remove(coat); if (whole != null && whole != coat) Destroy(whole); } Distant.Forget(coat); Destroy(coat); }
         void Strip() { foreach (var c in coats.Values) if (c != null) Off(c); coats.Clear(); }
 
         // of its picture on the card

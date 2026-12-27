@@ -10,17 +10,19 @@ Shader "TerraMir/Village"
         #pragma target 3.0
         #include "ThreeLambert.cginc"
         #include "Beside.cginc"
+        #include "Snowcap.cginc"
         sampler2D _MainTex;
         // The lit windows (step U679). HeadlandArt gives the panes of glass the vertex alpha 0; _Lamps is the evening, 0..1. Each building has
         // its own moment to put the light on and its own warmth; one that is still going up (scaled down in y) stays dark.
         float _Lamps;
-        struct Input { float2 uv_MainTex; float4 color : COLOR; float lamp; float warm; float3 worldPos; };
+        struct Input { float2 uv_MainTex; float4 color : COLOR; float lamp; float warm; float3 worldPos; float3 worldNormal; float snow; };
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             float own = frac(dot(floor(float2(unity_ObjectToWorld._m03, unity_ObjectToWorld._m23) + .5), float2(.6180, .4142)));
             o.lamp = smoothstep(.12 + own * .5, .3 + own * .5, _Lamps) * step(.97, unity_ObjectToWorld._m11);
             o.warm = frac(own * 7.3);
+            o.snow = v.texcoord.z;
         }
         void surf(Input i, inout SurfaceOutput o)
         {
@@ -28,6 +30,7 @@ Shader "TerraMir/Village"
             if (_LeafSight.w > 0) clip(Beside(i.worldPos));      // step U941: an old olive before the lens hid the whole companion
             #endif
             o.Albedo = tex2D(_MainTex, i.uv_MainTex).rgb * i.color.rgb;
+            o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.snow);
             float lit = (1 - i.color.a) * i.lamp;
             o.Albedo *= 1 - lit;
             o.Emission = lerp(float3(1, .69, .25), float3(1, .47, .12), i.warm) * lit;   // 0xffd88a to 0xffb661, linear

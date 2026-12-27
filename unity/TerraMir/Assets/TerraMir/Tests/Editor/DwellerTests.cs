@@ -51,6 +51,14 @@ namespace TerraMir.Tests
             Assert.AreEqual(Reindeer.N, s.Bodies.N); Assert.AreEqual(1, s.Bull.N); Assert.AreEqual(3, s.Cows.N); Assert.AreEqual(1, s.Calf.N); Assert.AreEqual(2 * Reindeer.N, s.Fore.N); Assert.AreEqual(2 * Reindeer.N, s.Hind.N);
         }
 
+        // step U961: with room for one alone the calf looked for a mother who was not there
+        [Test]
+        public void WithoutRoomForAHerdThereIsNoneThatDay()
+        {
+            int n = 0; var s = Wire(new Reindeer(land, lands, town, folk)); s.Rand = () => .25; Assert.DoesNotThrow(() => Run(s, 6, () => { n = Math.Max(n, s.Bodies.N); })); Assert.AreEqual(0, n);
+            s.Rand = dice.NextDouble; Run(s, 6); Assert.AreEqual(Reindeer.N, s.Bodies.N, "and when there is room they come");
+        }
+
         [Test]
         public void ItIsAtTheHomeNearestToTheView()
         {

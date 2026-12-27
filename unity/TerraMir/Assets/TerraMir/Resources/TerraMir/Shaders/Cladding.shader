@@ -13,18 +13,20 @@ Shader "TerraMir/Cladding"
         #include "ThreeLambert.cginc"
         sampler2D _MainTex;
         #include "Cladding.cginc"
-        struct Input { float2 uv_MainTex; float4 color : COLOR; float3 tile; float lamp; };
+        #include "Snowcap.cginc"
+        struct Input { float2 uv_MainTex; float4 color : COLOR; float3 tile; float lamp; float3 worldPos; float3 worldNormal; float snow; };
         float _Breeze, _Lamps;
         void vert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
             o.tile = v.texcoord1.xyz; float turn = saturate(-v.texcoord1.w - 1) * .5; o.lamp = step(v.texcoord1.w, -.5) * smoothstep(.12 + turn, .3 + turn, _Lamps); float sway = max(0, v.texcoord1.w - 1);
-            float3 at = mul(unity_ObjectToWorld, v.vertex).xyz; float wave = sin(_Breeze * 1.9 - dot(at.xz, float2(1.9, -1.2))), gust = .55 + .45 * sin(_Breeze * .37 + dot(at.xz, float2(.09, .13)));
+            float3 at = mul(unity_ObjectToWorld, v.vertex).xyz; o.snow = v.texcoord.z; float wave = sin(_Breeze * 1.9 - dot(at.xz, float2(1.9, -1.2))), gust = .55 + .45 * sin(_Breeze * .37 + dot(at.xz, float2(.09, .13)));
             v.vertex.xyz += mul(float3(.044, -.005, .026), (float3x3)unity_ObjectToWorld) * sway * ((wave * .5 + .5) * gust + .14 * sin(_Breeze * 5.3 + at.x * 9 + at.z * 13));
         }
         void surf(Input i, inout SurfaceOutput o)
         {
             o.Albedo = i.color.rgb * cladLight(i.uv_MainTex, i.tile.xy, i.color.a);
+            o.Albedo = snowcap(o.Albedo, i.worldPos, i.worldNormal.y, i.snow);
             float lit = saturate(i.lamp); o.Albedo *= 1 - lit;
             o.Emission = float3(1, .60, .20) * lit;
             o.Alpha = 1; o.Gloss = 1;
