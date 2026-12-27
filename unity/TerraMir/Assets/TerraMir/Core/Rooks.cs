@@ -110,7 +110,7 @@ namespace TerraMir.Core
                 {
                     if (!land.Inb(i, j)) continue;
                     int c = land.Idx(i, j);
-                    if (land.Obj[c] == Flora.T_TREE && Grown(c) > .85 && !lands.Hidden(c) && !(Taken != null && Taken(c)) && folk.Mark[c] == 0 && !folk.Reserved.Contains(c)) L.Add(c);
+                    if (land.Obj[c] == Flora.T_TREE && Grown(c) > .85 && !lands.Hidden(c) && !(Taken != null && Taken(c)) && folk.Mark[c] == 0 && !folk.Reserved.Contains(c) && !land.Cold(c) && !land.Warm(c)) L.Add(c);      // step U999: not in the snow, the sands and the jungle
                 }
             if (L.Count == 0) return false;
             var lj = sites.List.FindAll(b => b.T == "lumber" && b.Done);

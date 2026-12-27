@@ -32,9 +32,15 @@ namespace TerraMir.Core
             double[] On(double u, double w) { double s = Math.Sin(w); var c = Mix(Mix(b.Cheek ?? b.Crown, b.Crown, Ease(.20, .45, s)), b.Throat ?? b.Cheek ?? b.Crown, Ease(.45, .75, -s)); return b.Face != null ? b.Face(u, w, c) : c; }
             h.Draw(m, 13, 2, In); Tiles(m, h, .5, b.Headless ? 4.95 : 4.4, -.35, Math.PI + .35, b.Headless ? 8 : 7, 8, In, (u, w) => Lit(In(u, w), 1.22), 1.9, .07, 1001); Tiles(m, h, .5, b.Headless ? 4.7 : 3.5, Math.PI + .35, 2 * Math.PI - .35, 5, 5, In, (u, w) => Lit(In(u, w), 1.22), 1.7, .04, 1002); if (b.Neck > 0) NeckOf(m, b, z4); if (!b.Headless) HeadOf(m, b.HeadY, b.HeadZ, r, On, b);
             if (b.Fork > 0) Forked(m, b); else if (b.TailLong > 0) Rump(m, b.Y - .40 * up + .16 * b.H, b.Back + .10 * l, b.TailLong + .10 * l, b.TailWide, b.TailSpread, 5, u => Mix(b.Tail, b.TailEnd ?? b.Tail, Ease(.62, .82, u)), b.TailLift);
+            if (aloft) { if (!double.IsNaN(b.Foot)) Tucked(m, b); return h; }
             if (b.Folded) foreach (int s in new[] { -1, 1 }) FoldedWing(m, b, s);
             if (!double.IsNaN(b.Foot)) foreach (int s in new[] { -1, 1 }) { double x = b.LegX * s, z = b.Back + .54 * l, far = Math.Min(.022, .20 * l), t = b.LegThick; m.Stick(new[] { C(x * .9, b.Y - .72 * b.H, z), C(x, b.Foot + (b.Y - b.H - b.Foot) * .55, z - .002), C(x, b.Foot + t, z) }, new[] { t * 2.4, t * 1.1, t }, b.Leg, a => 1, 5); foreach (double a in new[] { -.5, 0, .5, Math.PI }) m.Stick(new[] { C(x, b.Foot + t, z), C(x + Math.Sin(a) * far * (a > 2 ? .6 : 1), b.Foot + t * .4, z + Math.Cos(a) * far * (a > 2 ? .6 : 1)) }, new[] { t * .9, t * .3 }, b.Leg, q => 1, 4); }
             return h;
+        }
+        // step U999: the legs of a bird in the air, laid back under its tail with the toes closed
+        static void Tucked(Sculpt m, Bird b)
+        {
+            double l = b.Front - b.Back, t = b.LegThick; foreach (int s in new[] { -1, 1 }) { double x = b.LegX * s * .8, z = b.Back + .42 * l; var knee = C(x, b.Y - .86 * b.H - .36 * b.Rise, z); var heel = C(x * .9, b.Y - .62 * b.H - .50 * b.Rise, z - .30 * l); m.Stick(new[] { C(x, b.Y - .66 * b.H - .2 * b.Rise, z + .06 * l), knee, heel }, new[] { t * 2.2, t * 1.4, t }, b.Leg, a => 1, 5); foreach (double w in new[] { -.16, .16 }) m.Stick(new[] { heel, C(x * .9 + w * .10 * l, heel[1] + .004, heel[2] - .13 * l) }, new[] { t * .9, t * .3 }, b.Leg, a => 1, 4); }
         }
         // a wing laid on the side: small feathers over long ones that meet above the tail
         static void FoldedWing(Sculpt m, Bird b, int s)

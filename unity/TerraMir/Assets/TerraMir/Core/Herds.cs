@@ -164,8 +164,23 @@ namespace TerraMir.Core
             // step U882 (Core/ShipCompany)
             ["shp_merchant"] = MerchantFigure, ["shp_wave"] = MerchantArm, ["shp_helm"] = TradeHelm, ["shp_helm2"] = VoyageHelm, ["shp_goods"] = ShipGoods,
         };
-        public static bool Is(string type) => MADE.ContainsKey(type);
-        public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
+        public static bool Is(string type) => MADE.ContainsKey(type) || Airborne(type);
+        public static bool Shape(string type, List<double> pos, List<double> nor, List<double> col, List<int> tri) { if (Airborne(type)) { aloft = true; try { MADE[Grounded(type)](new Sculpt(pos, nor, col, tri)); } finally { aloft = false; } } else MADE[type](new Sculpt(pos, nor, col, tri)); return tri.Count > 0; }
+
+        // step U999: a bird in the air. The models of the page have their wings folded and stand on their legs, and in flight the open wings came on top of that; the same bird with the sign ALOFT behind its
+        // name has no folded wings and holds its legs under its tail
+        public const char ALOFT = '^';
+        [ThreadStatic] static bool aloft;
+        public static string Grounded(string type) => type.TrimEnd(ALOFT);
+        public static bool Airborne(string type) => type.Length > 1 && type[type.Length - 1] == ALOFT && Flies(Grounded(type));
+        public static bool Flies(string type) => FOLDED.Contains(type);
+        static readonly HashSet<string> FOLDED = new HashSet<string>
+        {
+            "cuckoo", "blackbird", "oriole", "nightingale", "magpie", "sparrow", "hunt_sparrow", "crow", "gr_body", "mob_crow", "kry_crow", "hoopoe", "lapwing", "goldfinch",
+            "kingfisher", "wagtail", "jy_body", "ppz_body", "kz_body", "sdp_body", "ggl_body", "bittern_body", "ff_body", "gal_body", "loon", "orl_body", "klo_body", "trk_body",
+            "lvb_body", "egr_body", "drg_body", "oxp_body", "nod_body", "pgz_body", "npg_body", "msb_body", "rbk_body", "hmk_body", "tt_male", "tt_hen", "kkn_chick", "olp_body",
+            "bcl_body", "rks_body", "lrk_body", "srp_body", "shk_bird", "wtn_body", "ftn_body", "kms_body", "capybara_bird", "jcn_body"
+        };
 
         static double[] C(double x, double y, double z) => new[] { x, y, z };
         static double[] Mix(double[] a, double[] b, double t) { t = Math.Max(0, Math.Min(1, t)); return C(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }

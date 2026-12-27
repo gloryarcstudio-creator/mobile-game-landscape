@@ -2157,7 +2157,7 @@ namespace TerraMir
             var turn = Quaternion.AngleAxis(-(float)ng.Rot * Mathf.Rad2Deg, Vector3.up);
             var q = turn * Quaternion.AngleAxis(-(float)ng.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Nightingale.SCALE;
-            Draws.One(ngMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(ngMesh, ng.Fly), Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Throat > 0) Draws.One(ngThroatMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.TRS(new Vector3(0, .024f, -.08f), Quaternion.identity, Vector3.one * s * (.8f + .7f * (float)ng.Throat)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ng.Fly) Draws.One(ngWingMesh, Matrix4x4.TRS(pos, turn, new Vector3(s * (float)ng.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
@@ -2173,7 +2173,7 @@ namespace TerraMir
             float s = (float)Oriole.SCALE;
             var pos = LandView.ToWorld(iv.X, iv.Y, iv.Z);
             var q = Quaternion.AngleAxis(-(float)iv.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)iv.Pitch * Mathf.Rad2Deg, Vector3.right);
-            Draws.One(ivMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(ivMesh, iv.Fly), Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)iv.Stretch, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (iv.Fly) Draws.One(ivWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)iv.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
         }
 
@@ -2406,7 +2406,7 @@ namespace TerraMir
             {
                 var a = gf.BirdAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right);
-                Draws.One(gfMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(gfMesh, Spread(a, gf.WingAt, gf.NWing, sc)), Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * sc), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             }
             for (int k = 0; k < gf.NWing; k++)
             {
@@ -2459,7 +2459,7 @@ namespace TerraMir
                 * Matrix4x4.Scale(new Vector3(1 + .06f * (float)a[6], 1 - .05f * (float)a[6], 1));
             var neck = body * Matrix4x4.Translate(new Vector3(0, .21f, -.06f)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)a[7] * Mathf.Rad2Deg, Vector3.right)) * Matrix4x4.Scale(new Vector3((float)a[9], (float)a[8], (float)a[9]));
             if (vp.LegsOn) Draws.One(vypLegsMesh, d, mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            Draws.One(vypBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(vypBodyMesh, vp.WingOn), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Draws.One(vypNeckMesh, neck, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (vp.WingOn) Draws.One(vypWingMesh, body * Matrix4x4.Scale(new Vector3((float)vp.WingW, 1, 1)), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (!vp.RingOn || vypRingMesh == null || vypRingMat == null) return;
@@ -2558,7 +2558,7 @@ namespace TerraMir
             if (!gg.Shown) return;
             var o = gg.DuckAt;
             var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-            Draws.One(gglMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(gglMesh, gg.WingOn), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (gg.WingOn)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(0, .06f, 0));
@@ -2588,7 +2588,7 @@ namespace TerraMir
             {
                 var a = sd.BodyAt[k];
                 var q = Quaternion.AngleAxis(-(float)a[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)a[3] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)a[5] * Mathf.Rad2Deg, Vector3.forward);
-                Draws.One(sdpMesh, Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(sdpMesh, Spread(a, sd.WingAt, sd.NWings, a[6])), Matrix4x4.TRS(LandView.ToWorld(a[0], a[1], a[2]), q, Vector3.one * (float)a[6]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sd.NWings; k++)
             {
@@ -2733,7 +2733,7 @@ namespace TerraMir
                 var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right)
                         * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[6]);
-                Draws.One(kzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(kzMesh, kz.WingOn), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (kz.ThroatOn)
                 {
                     float th = (float)kz.Throat;
@@ -2769,7 +2769,7 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)b[5] * Mathf.Rad2Deg, Vector3.forward);
             var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * s);
-            Draws.One(ppzMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(ppzMesh, nh.WingOn), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (nh.WingOn)
             {
                 var root = body * Matrix4x4.Translate(new Vector3(0, .034f, -.006f));
@@ -3414,7 +3414,7 @@ namespace TerraMir
             for (int k = 0; k < gr.NNest; k++) Draws.One(grNestMesh, ThreeM(gr.NestM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int n = 0; n < gr.Count; n++)
             {
-                Draws.One(grBodyMesh, ThreeM(gr.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(grBodyMesh, gr.WingOn[n]), ThreeM(gr.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (gr.WingOn[n]) Draws.One(grWingMesh, ThreeM(gr.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < gr.NTwig; k++) Draws.One(grTwigMesh, ThreeM(gr.TwigM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -3659,7 +3659,7 @@ namespace TerraMir
             var gal = View.Jackdaws;
             if (gal == null || galBodyMesh == null || galWingLMesh == null || galWingRMesh == null) return;
             gal.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            for (int k = 0; k < gal.NB; k++) Draws.One(galBodyMesh, ThreeM(gal.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            for (int k = 0; k < gal.NB; k++) Draws.One(Forge.Aloft(galBodyMesh, Winged(gal.BodyM[k], gal.LeftM, gal.NW)), ThreeM(gal.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             for (int k = 0; k < gal.NW; k++)
             {
                 Draws.One(galWingLMesh, ThreeM(gal.LeftM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -3727,7 +3727,7 @@ namespace TerraMir
             ff.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int n = 0; n < ff.Count; n++)
             {
-                Draws.One(ffBodyMesh, ThreeM(ff.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(ffBodyMesh, ff.WingOn[n]), ThreeM(ff.BodyM[n]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (ff.WingOn[n]) Draws.One(ffWingMesh, ThreeM(ff.WingM[n]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -3740,7 +3740,7 @@ namespace TerraMir
             jy.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < jy.NLeaf; k++) Draws.One(jyLeafMesh, ThreeM(jy.LeafM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!jy.On) return;
-            if (jy.Shown) Draws.One(jyBodyMesh, ThreeM(jy.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (jy.Shown) Draws.One(Forge.Aloft(jyBodyMesh, jy.WingOn), ThreeM(jy.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (jy.WingOn) Draws.One(jyWingMesh, ThreeM(jy.WingM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (jy.AcornOn) Draws.One(jyAcornMesh, ThreeM(jy.AcornM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
@@ -3754,7 +3754,7 @@ namespace TerraMir
             for (int k = 0; k < Grouse.NM + Grouse.NF; k++)
             {
                 bool m = k < Grouse.NM;
-                if (tt.BodyOn[k]) Draws.One(m ? ttMaleMesh : ttHenMesh, ThreeM(tt.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                if (tt.BodyOn[k]) Draws.One(Forge.Aloft(m ? ttMaleMesh : ttHenMesh, tt.WingOn[k]), ThreeM(tt.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (tt.WingOn[k]) Draws.One(m ? ttWingMMesh : ttWingFMesh, ThreeM(tt.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
         }
@@ -3798,10 +3798,10 @@ namespace TerraMir
             if (kk == null || kknChickMesh == null || kknGapeMesh == null || kknWingMesh == null || kknFoodMesh == null || kvrMesh == null || kvrWingMesh == null) return;
             if (kk.Perch.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kk.Perch.Rock = fl.BoulderTris(); }
             kk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kk.ChickShown) Draws.One(kknChickMesh, ThreeM(kk.ChickM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.ChickShown) Draws.One(Forge.Aloft(kknChickMesh, kk.ChickWings), ThreeM(kk.ChickM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kk.GapeShown) Draws.One(kknGapeMesh, ThreeM(kk.GapeM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (kk.ChickWings) for (int k = 0; k < 2; k++) Draws.One(kknWingMesh, ThreeM(kk.ChickWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
-            if (kk.BirdShown) Draws.One(kvrMesh, ThreeM(kk.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kk.BirdShown) Draws.One(Forge.Aloft(kvrMesh, kk.BirdWings), ThreeM(kk.BirdM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kk.BirdWings) for (int k = 0; k < 2; k++) Draws.One(kvrWingMesh, ThreeM(kk.BirdWingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kk.FoodShown) Draws.One(kknFoodMesh, ThreeM(kk.FoodM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
@@ -3828,7 +3828,7 @@ namespace TerraMir
             if (kf == null || kryCrowMesh == null || kryWingMesh == null || kryCheeseMesh == null || foxMesh == null) return;
             if (kf.Rock == null) { var fl = View.GetComponent<FloraView>(); if (fl != null) kf.Rock = fl.BoulderTris(); }
             kf.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
-            if (kf.CrowShown) Draws.One(kryCrowMesh, ThreeM(kf.CrowM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (kf.CrowShown) Draws.One(Forge.Aloft(kryCrowMesh, kf.WingsShown), ThreeM(kf.CrowM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kf.WingsShown)
                 for (int k = 0; k < 2; k++) Draws.One(kryWingMesh, ThreeM(kf.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kf.CheeseShown) Draws.One(kryCheeseMesh, ThreeM(kf.CheeseM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -5208,7 +5208,7 @@ namespace TerraMir
             Draws.One(kloWallMesh, wl, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (hb.BillShown) Draws.One(kloBillMesh, wl * Matrix4x4.Translate(new Vector3((float)hb.BillX, .005f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var body = YxzPose(hb.BodyAt);
-            Draws.One(kloBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(kloBodyMesh, hb.Flying), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int w = 0; w < 2; w++)
             {
                 float sg = w == 0 ? 1 : -1;
@@ -5341,7 +5341,7 @@ namespace TerraMir
                     shkWM[q * 2 + w] = wm;
                 }
             }
-            Draws.Instanced(shkBirdMesh, 0, mat, shkBM, BeeEaters.NB, null, ShadowCastingMode.Off, true);
+            for (int q = 0; q < BeeEaters.NB; q++) Draws.One(Forge.Aloft(shkBirdMesh, be.Flying[q]), shkBM[q], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.Instanced(shkWingMesh, 0, mat, shkWM, BeeEaters.NB * 2, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < be.NBee; k++)
             {
@@ -5471,7 +5471,7 @@ namespace TerraMir
             fe.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!fe.Shown) return;
             var body = YxzPose(fe.BodyAt);
-            Draws.One(orlBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(orlBodyMesh, fe.WingsShown), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             var head = body * Matrix4x4.Translate(new Vector3(.115f, .065f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-(float)fe.HeadY * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)fe.HeadZ * Mathf.Rad2Deg, Vector3.forward));
             Draws.One(orlHeadMesh, head, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (fe.WingsShown)
@@ -5559,7 +5559,7 @@ namespace TerraMir
                 var body = root * Matrix4x4.Translate(new Vector3(0, lift, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)o[6] * Mathf.Rad2Deg, Vector3.forward)) * Matrix4x4.Scale(Vector3.one * (float)o[8]);
                 if (k == 0)
                 {
-                    Draws.One(jcnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                    Draws.One(Forge.Aloft(jcnBodyMesh, jc.WingsShown), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                     if (jc.WingsShown)
                     {
                         for (int w = 0; w < 2; w++)
@@ -5647,7 +5647,7 @@ namespace TerraMir
             {
                 var o = ft.BirdAt[k];
                 var body = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)o[4] * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis((float)o[5] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[6]);
-                Draws.One(ftnBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(ftnBodyMesh, ft.Flying[k]), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Draws.One(ftnTailMesh, body * Matrix4x4.Translate(new Vector3(-.085f, .005f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((float)o[7] * Mathf.Rad2Deg, Vector3.forward)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (!ft.Flying[k]) continue;
                 var at = body * Matrix4x4.Translate(new Vector3(.01f, .02f, 0));
@@ -6133,7 +6133,7 @@ namespace TerraMir
             {
                 var o = tu.BodyAt[k];
                 trkBodies[k] = Matrix4x4.TRS(LandView.ToWorld(o[0], o[1], o[2]), Quaternion.AngleAxis(-(float)o[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis((float)o[4] * Mathf.Rad2Deg, Vector3.forward), Vector3.one * (float)o[5]);
-                Draws.One(trkBodyMesh, trkBodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                bool up = false; for (int w = 0; w < tu.NWing; w++) up |= (int)tu.WingAt[w][0] == k; Draws.One(Forge.Aloft(trkBodyMesh, up), trkBodies[k], mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < tu.NWing; k++)
             {
@@ -6399,7 +6399,7 @@ namespace TerraMir
             if (!np.Shown) return;
             for (int k = 0; k < np.NBird; k++)
             {
-                Draws.One(npgBodyMesh, ThreeM(np.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(npgBodyMesh, Winged(np.BodyM[k], np.WingM, np.NWing)), ThreeM(np.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Draws.One(npgHeadMesh, ThreeM(np.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < np.NWing; k++) Draws.One(npgWingMesh, ThreeM(np.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -6414,7 +6414,7 @@ namespace TerraMir
             if (sr == null || srpBodyMesh == null || srpTailMesh == null || srpWingMesh == null || srpPreyMesh == null || srpThornMesh == null) return;
             sr.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!sr.Shown) return;
-            Draws.One(srpBodyMesh, ThreeM(sr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(srpBodyMesh, sr.NWing > 0), ThreeM(sr.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(srpTailMesh, ThreeM(sr.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < sr.NWing; k++) Draws.One(srpWingMesh, ThreeM(sr.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < sr.NPrey; k++) Draws.One(srpPreyMesh, ThreeM(sr.PreyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -6484,7 +6484,7 @@ namespace TerraMir
             if (!mb.Shown) return;
             for (int k = 0; k < mb.NBird; k++)
             {
-                Draws.One(msbBodyMesh, ThreeM(mb.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(msbBodyMesh, Winged(mb.BodyM[k], mb.WingM, mb.NWing)), ThreeM(mb.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Draws.One(msbTailMesh, ThreeM(mb.TailM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < mb.NWing; k++) Draws.One(msbWingMesh, ThreeM(mb.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -6517,7 +6517,7 @@ namespace TerraMir
             if (!sg.Shown) return;
             for (int k = 0; k < sg.NBird; k++)
             {
-                Draws.One(rbkBodyMesh, ThreeM(sg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(rbkBodyMesh, Winged(sg.BodyM[k], sg.WingM, sg.NWing)), ThreeM(sg.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 Draws.One(rbkHeadMesh, ThreeM(sg.HeadM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             for (int k = 0; k < sg.NBand; k++) Draws.One(rbkBandMesh, ThreeM(sg.BandM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -6545,7 +6545,7 @@ namespace TerraMir
             if (rk == null || rksBodyMesh == null || rksTailMesh == null || rksWingMesh == null) return;
             rk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!rk.Shown) return;
-            Draws.One(rksBodyMesh, ThreeM(rk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(rksBodyMesh, rk.NWing > 0), ThreeM(rk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(rksTailMesh, ThreeM(rk.TailM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < rk.NWing; k++) Draws.One(rksWingMesh, ThreeM(rk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
@@ -6605,7 +6605,7 @@ namespace TerraMir
             if (hk == null || hmkBodyMesh == null || hmkWingMesh == null || hmkStickMesh == null || hmkNestMesh == null) return;
             hk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!hk.Shown) return;
-            Draws.One(hmkBodyMesh, ThreeM(hk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(hmkBodyMesh, hk.NWing > 0), ThreeM(hk.BodyM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < hk.NWing; k++) Draws.One(hmkWingMesh, ThreeM(hk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (hk.NStick > 0) Draws.One(hmkStickMesh, ThreeM(hk.StickM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(hmkNestMesh, ThreeM(hk.NestM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -6766,7 +6766,7 @@ namespace TerraMir
             bc.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!bc.Shown) return;
             for (int k = 0; k < bc.NB; k++) { bclBM[k] = ThreeM(bc.BodyM[k]); bclLM[k] = ThreeM(bc.WingLM[k]); bclRM[k] = ThreeM(bc.WingRM[k]); }
-            Draws.Instanced(bclBodyMesh, 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
+            Draws.Instanced(Forge.Aloft(bclBodyMesh, true), 0, mzvMat, bclBM, bc.NB, bclProps, ShadowCastingMode.Off, true);
             Draws.Instanced(bclWingLMesh, 0, mzvMat, bclLM, bc.NB, bclProps, ShadowCastingMode.Off, true);
             Draws.Instanced(bclWingRMesh, 0, mzvMat, bclRM, bc.NB, bclProps, ShadowCastingMode.Off, true);
         }
@@ -7068,7 +7068,7 @@ namespace TerraMir
             dp.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             for (int k = 0; k < dp.NStone; k++) odpSM[k] = ThreeM(dp.StoneM[k]);
             if (dp.NStone > 0) Draws.Instanced(odpStoneMesh, 0, mat, odpSM, dp.NStone, null, ShadowCastingMode.Off, true);
-            if (dp.NBody > 0) Draws.One(olpBodyMesh, ThreeM(dp.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            if (dp.NBody > 0) Draws.One(Forge.Aloft(olpBodyMesh, dp.NWing > 0), ThreeM(dp.BodyM), mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (dp.NLegs > 0) Draws.One(olpLegsMesh, ThreeM(dp.LegsM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dp.NWing; k++) Draws.One(olpWingMesh, ThreeM(dp.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (dp.NLarva > 0) Draws.One(olpLarvaMesh, ThreeM(dp.LarvaM), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -7388,7 +7388,7 @@ namespace TerraMir
             if (!lv.Shown) return;
             for (int k = 0; k < lv.NBody; k++) lvbBM[k] = YzxTRS(lv.BodyAt[k]);
             for (int k = 0; k < lv.NWing; k++) lvbWM[k] = YzxTRS(lv.WingAt[k]);
-            if (lv.NBody > 0) Draws.Instanced(lvbBodyMesh, 0, mat, lvbBM, lv.NBody, null, ShadowCastingMode.Off, true);
+            if (lv.NBody > 0) Flown(lvbBodyMesh, lvbBM, lv.NBody, lvbWM, lv.NWing, ShadowCastingMode.Off);
             if (lv.NWing > 0) Draws.Instanced(lvbWingMesh, 0, mat, lvbWM, lv.NWing, null, ShadowCastingMode.Off, true);
         }
 
@@ -7496,7 +7496,7 @@ namespace TerraMir
             for (int k = 0; k < ks.NWing; k++)
                 kmsWM[k] = kmsBM[ks.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .065f, -(float)ks.WingZ[k]), Quaternion.AngleAxis(-(float)ks.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             for (int k = 0; k < ks.NShell; k++) kmsSM[k] = YxzPose(ks.ShellAt[k]);
-            if (ks.NBird > 0) Draws.Instanced(kmsBodyMesh, 0, mat, kmsBM, ks.NBird, null, ShadowCastingMode.Off, true);
+            if (ks.NBird > 0) Flown(kmsBodyMesh, kmsBM, ks.NBird, kmsWM, ks.NWing, ShadowCastingMode.Off);
             if (ks.NWing > 0) Draws.Instanced(kmsWingMesh, 0, mat, kmsWM, ks.NWing, null, ShadowCastingMode.Off, true);
             if (ks.NShell > 0) Draws.Instanced(kmsShellMesh, 0, mat, kmsSM, ks.NShell, null, ShadowCastingMode.Off, true);
         }
@@ -7556,7 +7556,7 @@ namespace TerraMir
             for (int k = 0; k < wn.NBird; k++) wtnBM[k] = YzxTRS(wn.BirdAt[k]);
             for (int k = 0; k < wn.NWing; k++)
                 wtnWM[k] = wtnBM[wn.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .04f, -(float)wn.WingZ[k]), Quaternion.AngleAxis(-(float)wn.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (wn.NBird > 0) Draws.Instanced(wtnBodyMesh, 0, mat, wtnBM, wn.NBird, null, ShadowCastingMode.Off, true);
+            if (wn.NBird > 0) Flown(wtnBodyMesh, wtnBM, wn.NBird, wtnWM, wn.NWing, ShadowCastingMode.Off);
             if (wn.NWing > 0) Draws.Instanced(wtnWingMesh, 0, mat, wtnWM, wn.NWing, null, ShadowCastingMode.Off, true);
             if (wn.NFish > 0) Draws.One(wtnFishMesh, wtnBM[wn.FishOf] * Matrix4x4.Translate(new Vector3(.088f, .044f, 0)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(wtnTwigMesh, YzxTRS(wn.TwigAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -7576,7 +7576,7 @@ namespace TerraMir
             for (int k = 0; k < eg.NBird; k++) egrBM[k] = YzxTRS(eg.BirdAt[k]);
             for (int k = 0; k < eg.NWing; k++)
                 egrWM[k] = egrBM[eg.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .085f, -(float)eg.WingZ[k]), Quaternion.AngleAxis(-(float)eg.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (eg.NBird > 0) Draws.Instanced(egrBodyMesh, 0, mat, egrBM, eg.NBird, null, ShadowCastingMode.Off, true);
+            if (eg.NBird > 0) Flown(egrBodyMesh, egrBM, eg.NBird, egrWM, eg.NWing, ShadowCastingMode.Off);
             if (eg.NWing > 0) Draws.Instanced(egrWingMesh, 0, mat, egrWM, eg.NWing, null, ShadowCastingMode.Off, true);
         }
 
@@ -7591,7 +7591,7 @@ namespace TerraMir
             dg.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!dg.Shown) return;
             var b = YzxTRS(dg.BirdAt);
-            Draws.One(drgBodyMesh, b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(drgBodyMesh, dg.NWing > 0), b, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < dg.NWing; k++)
                 Draws.One(drgWingMesh, b * Matrix4x4.TRS(new Vector3(0, .042f, -(float)dg.WingZ[k]), Quaternion.AngleAxis(-(float)dg.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(drgStickMesh, YzxTRS(dg.StickAt), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -7624,7 +7624,7 @@ namespace TerraMir
             for (int k = 0; k < ox.NBird; k++) oxpBM[k] = ox.Flying[k] ? YzxTRS(ox.FlyAt[k]) : ThreeM(ox.RideM[k]);
             for (int k = 0; k < ox.NWing; k++)
                 oxpWM[k] = oxpBM[ox.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .026f, -(float)ox.WingZ[k]), Quaternion.AngleAxis(-(float)ox.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
-            if (ox.NBird > 0) Draws.Instanced(oxpBodyMesh, 0, mat, oxpBM, ox.NBird, null, ShadowCastingMode.Off, true);
+            if (ox.NBird > 0) Flown(oxpBodyMesh, oxpBM, ox.NBird, oxpWM, ox.NWing, ShadowCastingMode.Off);
             if (ox.NWing > 0) Draws.Instanced(oxpWingMesh, 0, mat, oxpWM, ox.NWing, null, ShadowCastingMode.Off, true);
         }
 
@@ -7703,7 +7703,7 @@ namespace TerraMir
             for (int k = 0; k < nd.NWing; k++)
                 nodWM[k] = nodBM[nd.WingOf[k]] * Matrix4x4.TRS(new Vector3(0, .038f, -(float)nd.WingZ[k]), Quaternion.AngleAxis(-(float)nd.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one);
             for (int k = 0; k < nd.NFish; k++) nodFM[k] = nodBM[nd.FishOf[k]] * Matrix4x4.Translate(new Vector3(.082f, .038f, 0));
-            if (nd.NBird > 0) Draws.Instanced(nodBodyMesh, 0, mat, nodBM, nd.NBird, null, ShadowCastingMode.Off, true);
+            if (nd.NBird > 0) Flown(nodBodyMesh, nodBM, nd.NBird, nodWM, nd.NWing, ShadowCastingMode.Off);
             if (nd.NWing > 0) Draws.Instanced(nodWingMesh, 0, mat, nodWM, nd.NWing, null, ShadowCastingMode.Off, true);
             if (nd.NFish > 0) Draws.Instanced(nodFishMesh, 0, mat, nodFM, nd.NFish, null, ShadowCastingMode.Off, true);
         }
@@ -7723,7 +7723,7 @@ namespace TerraMir
             if (pz.BirdShown)
             {
                 var body = YzxTRS(pz.BodyAt);
-                Draws.One(pgzBodyMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(pgzBodyMesh, pz.NWing > 0), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 for (int k = 0; k < pz.NWing; k++)
                     Draws.One(pgzWingMesh, body * Matrix4x4.TRS(new Vector3(0, .045f, -(float)pz.WingZ[k]), Quaternion.AngleAxis(-(float)pz.WingA[k] * Mathf.Rad2Deg, Vector3.right), Vector3.one),
                         mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -7884,7 +7884,7 @@ namespace TerraMir
             if (lk == null || lrkBodyMesh == null || lrkWingMesh == null) return;
             lk.Update(Mathf.Min(Time.deltaTime, .1f), Time.time);
             if (!lk.Shown) return;
-            for (int k = 0; k < lk.NBird; k++) Draws.One(lrkBodyMesh, ThreeM(lk.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            for (int k = 0; k < lk.NBird; k++) Draws.One(Forge.Aloft(lrkBodyMesh, Winged(lk.BodyM[k], lk.WingM, lk.NWing)), ThreeM(lk.BodyM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             for (int k = 0; k < lk.NWing; k++) Draws.One(lrkWingMesh, ThreeM(lk.WingM[k]), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
 
@@ -7923,6 +7923,26 @@ namespace TerraMir
 
         // three.js's matrix (16 numbers, column by column) as a Unity matrix with z mirrored on both sides: the entries with one z
         // index change sign
+        // step U999: a bird whose wings are drawn is in the air (Forge.Aloft). Its wings hang on its body: which of a flock have some is told by their places
+        const float SHOULDER = .11f;
+        static bool Winged(double[] body, double[][] wings, int n)
+        {
+            double far = SHOULDER * SHOULDER * (body[0] * body[0] + body[1] * body[1] + body[2] * body[2]); for (int k = 0; k < n; k++) { double x = wings[k][12] - body[12], y = wings[k][13] - body[13], z = wings[k][14] - body[14]; if (x * x + y * y + z * z < far) return true; } return false;
+        }
+        static bool Spread(double[] body, double[][] wings, int n, double size)
+        {
+            double far = SHOULDER * SHOULDER * size * size; for (int k = 0; k < n; k++) { double x = wings[k][0] - body[0], y = wings[k][1] - body[1], z = wings[k][2] - body[2]; if (x * x + y * y + z * z < far) return true; } return false;
+        }
+        readonly Matrix4x4[] sits = new Matrix4x4[64], flies = new Matrix4x4[64];
+        void Flown(Mesh body, Matrix4x4[] at, int n, Matrix4x4[] wings, int nw, ShadowCastingMode shadows)
+        {
+            int a = 0, b = 0; for (int k = 0; k < n && k < sits.Length; k++)
+            {
+                var m = at[k]; Vector3 p = m.GetColumn(3); float far = SHOULDER * SHOULDER * ((Vector3)m.GetColumn(0)).sqrMagnitude; bool up = false; for (int w = 0; w < nw && !up; w++) up = ((Vector3)wings[w].GetColumn(3) - p).sqrMagnitude < far; if (up) flies[b++] = m; else sits[a++] = m;
+            }
+            if (a > 0) Draws.Instanced(body, 0, mat, sits, a, null, shadows, true); if (b > 0) Draws.Instanced(Forge.Aloft(body, true), 0, mat, flies, b, null, shadows, true);
+        }
+
         static Matrix4x4 ThreeM(double[] e)
         {
             var m = Matrix4x4.identity;
@@ -8155,7 +8175,7 @@ namespace TerraMir
             if (!cb.BirdShown) return;
             var b = cb.BirdAt;
             var bm = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up), Vector3.one * (float)Capybaras.BIRD_S);
-            Draws.One(cpbBirdMesh, bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(cpbBirdMesh, cb.WingsShown), bm, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!cb.WingsShown) return;
             var wm = bm * Matrix4x4.Translate(new Vector3(0, .055f, 0));
             float fa = (float)cb.Flap * Mathf.Rad2Deg;
@@ -8624,7 +8644,7 @@ namespace TerraMir
             foreach (var b in mg.MagAt)
             {
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right), Vector3.one * (float)b[5]);
-                Draws.One(mpMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(mpMesh, !double.IsNaN(b[6])), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (!double.IsNaN(b[6]))
                 {
                     var hinge = body * Matrix4x4.Translate(new Vector3(0, .012f, 0));
@@ -8783,7 +8803,7 @@ namespace TerraMir
             {
                 var q = Quaternion.AngleAxis(-(float)b[3] * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b[4] * Mathf.Rad2Deg, Vector3.right);
                 var body = Matrix4x4.TRS(LandView.ToWorld(b[0], b[1], b[2]), q, Vector3.one * (float)b[5]);
-                Draws.One(kvrMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+                Draws.One(Forge.Aloft(kvrMesh, b[6] != 0), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
                 if (b[6] == 0) continue;
                 var hinge = body * Matrix4x4.Translate(new Vector3(0, .03f, 0));
                 var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)b[6] * Mathf.Rad2Deg, Vector3.forward));
@@ -8839,7 +8859,7 @@ namespace TerraMir
 
         void MobBird(Mesh body, Mesh wing, Matrix4x4 m, float ang)
         {
-            Draws.One(body, m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(body, true), m, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             var flap = Matrix4x4.Rotate(Quaternion.AngleAxis(ang * Mathf.Rad2Deg, Vector3.forward));
             Draws.One(wing, m * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             Draws.One(wing, m * Matrix4x4.Scale(new Vector3(-1, 1, 1)) * flap, mat, 0, null, 0, null, ShadowCastingMode.On, true);
@@ -9024,7 +9044,7 @@ namespace TerraMir
             var q = Quaternion.AngleAxis(-(float)lw.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)lw.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)lw.Roll * Mathf.Rad2Deg, Vector3.forward);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Draws.One(lwMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(lwMesh, lw.Wing), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (!lw.Wing) return;
             var root = body * Matrix4x4.Translate(new Vector3(0, .07f, -.005f));
             var flap = Matrix4x4.Rotate(Quaternion.AngleAxis((float)lw.WingA * Mathf.Rad2Deg, Vector3.forward));
@@ -9049,7 +9069,7 @@ namespace TerraMir
                 var pos = LandView.ToWorld(b.X + b.Dx + TerraMath.Wdx(b.X, b.Z), b.Y, b.Z + b.Dz + TerraMath.Wdz(b.X, b.Z));
                 var q = Quaternion.AngleAxis(-(float)b.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)b.Pitch * Mathf.Rad2Deg, Vector3.right)
                         * Quaternion.AngleAxis((float)b.Roll * Mathf.Rad2Deg, Vector3.forward);
-                Draws.One(vbMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+                Draws.One(Forge.Aloft(vbMesh, b.Wing), Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
                 if (b.Wing) Draws.One(vbWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)b.WingX, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             }
             if (vb.On)
@@ -9138,7 +9158,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(ud.X + TerraMath.Wdx(ud.X, ud.Z), ud.Y + ud.HopY, ud.Z + TerraMath.Wdz(ud.X, ud.Z));
             var turn = Quaternion.AngleAxis(-(float)ud.Rot * Mathf.Rad2Deg, Vector3.up);
             var body = Matrix4x4.TRS(pos, turn * Quaternion.AngleAxis(-(float)ud.Pitch * Mathf.Rad2Deg, Vector3.right), Vector3.one * s);
-            Draws.One(udMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(udMesh, ud.Wing), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(udCrestMesh, body * Matrix4x4.TRS(new Vector3(0, .1f, -.054f), Quaternion.AngleAxis((1 - k) * 1.05f * Mathf.Rad2Deg, Vector3.right), new Vector3(1, .45f + .55f * k, 1)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (ud.Wing)
             {
@@ -9164,7 +9184,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(wg.X + TerraMath.Wdx(wg.X, wg.Z), wg.Y, wg.Z + TerraMath.Wdz(wg.X, wg.Z));
             var q = Quaternion.AngleAxis(-(float)wg.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)wg.Pitch * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Draws.One(wgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(wgMesh, wg.Flap), body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             Draws.One(wgTailMesh, body * Matrix4x4.TRS(new Vector3(0, .062f, .05f), Quaternion.AngleAxis(-(float)wg.Wag * Mathf.Rad2Deg, Vector3.right), Vector3.one), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (wg.Flap) Draws.One(wgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)wg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (wg.Mid) Draws.One(wgMidgeMesh, Matrix4x4.Translate(LandView.ToWorld(wg.Midge[0], wg.Midge[1], wg.Midge[2])), eyeMat, 0, null, 0, null, ShadowCastingMode.Off, false);
@@ -9189,7 +9209,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(kg.X + TerraMath.Wdx(kg.X, kg.Z), kg.Y, kg.Z + TerraMath.Wdz(kg.X, kg.Z));
             var q = Quaternion.AngleAxis(-(float)kg.Ry * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)kg.P * Mathf.Rad2Deg, Vector3.right);
             var body = Matrix4x4.TRS(pos, q, Vector3.one * s);
-            Draws.One(kgMesh, body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
+            Draws.One(Forge.Aloft(kgMesh, kg.Flap), body, mat, 0, null, 0, null, ShadowCastingMode.On, true);
             if (kg.FishShown) Draws.One(kgFishMesh, body, mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (kg.Flap) Draws.One(kgWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)kg.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
         }
@@ -9207,7 +9227,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(dr.X + TerraMath.Wdx(dr.X, dr.Z), dr.Y, dr.Z + TerraMath.Wdz(dr.X, dr.Z));
             var q = Quaternion.AngleAxis(-(float)dr.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)dr.Pitch * Mathf.Rad2Deg, Vector3.right)
                     * Quaternion.AngleAxis((float)dr.Roll * Mathf.Rad2Deg, Vector3.forward);
-            Draws.One(drMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(drMesh, dr.Flap), Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (dr.Flap) Draws.One(drWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)dr.Flick, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (dr.Worm)
             {
@@ -9270,7 +9290,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(mg.X, mg.Y, mg.Z);
             var q = Quaternion.AngleAxis(-(float)mg.Yaw * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)mg.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Magpie.SCALE;
-            Draws.One(mpMesh, Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
+            Draws.One(Forge.Aloft(mpMesh, mg.Fly), Matrix4x4.TRS(pos, q, Vector3.one * s), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mg.Fly) Draws.One(mpWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)mg.Wing, s, s)), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
             if (mg.Coin == 2)
                 Draws.One(mpCoinMesh, Matrix4x4.TRS(pos, q, Vector3.one) * Matrix4x4.Translate(new Vector3(0, .027f * s, -.108f * s)) * Matrix4x4.Rotate(Quaternion.AngleAxis(-90, Vector3.right)) * Matrix4x4.Scale(Vector3.one * 1.1f), mat, 0, null, 0, null, ShadowCastingMode.Off, true);
@@ -9306,7 +9326,7 @@ namespace TerraMir
             var pos = LandView.ToWorld(ck.X, ck.Y, ck.Z);
             var q = Quaternion.AngleAxis(-(float)ck.Rot * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-(float)ck.Pitch * Mathf.Rad2Deg, Vector3.right);
             float s = (float)Cuckoo.SCALE;
-            Draws.One(ckMesh, Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)ck.Stretch, s)), mat, 0);
+            Draws.One(Forge.Aloft(ckMesh, ck.Fly), Matrix4x4.TRS(pos, q, new Vector3(s, s * (float)ck.Stretch, s)), mat, 0);
             if (ck.Fly) Draws.One(ckWingMesh, Matrix4x4.TRS(pos, q, new Vector3(s * (float)ck.Wing, s, s)), mat, 0);
         }
 
@@ -9399,7 +9419,7 @@ namespace TerraMir
                 for (int s = 0; s < 2; s++)
                     crowWM[nw++] = crowM[i] * Matrix4x4.Translate(new Vector3(s != 0 ? -.03f : .03f, .075f, 0)) * Matrix4x4.Rotate(Quaternion.AngleAxis((s != 0 ? Mathf.PI - (float)A[6] : (float)A[6]) * Mathf.Rad2Deg, Vector3.forward));
             }
-            if (cw.Shown > 0) Draws.Instanced(crowMesh, 0, mat, crowM, cw.Shown, null, ShadowCastingMode.On, true);
+            if (cw.Shown > 0) Flown(crowMesh, crowM, cw.Shown, crowWM, nw, ShadowCastingMode.On);
             if (nw > 0) Draws.Instanced(crowWingMesh, 0, mat, crowWM, nw, null, ShadowCastingMode.Off, false);
         }
 

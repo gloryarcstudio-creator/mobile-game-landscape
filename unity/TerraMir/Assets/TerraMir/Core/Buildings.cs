@@ -30,6 +30,8 @@ namespace TerraMir.Core
 
         public int N => raw != null ? many : Pos.Length / 3;
         // the numbers are not needed any more; they can be read again
+        // step U999: the same model under another name
+        public BuildingMesh As(string type) { var b = (BuildingMesh)MemberwiseClone(); b.Type = type; return b; }
         public void Rest() { if (raw != null) pos = col = null; }
 
         // the vertex k moved by the world matrix, in prototype coordinates

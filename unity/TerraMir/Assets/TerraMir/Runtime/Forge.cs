@@ -20,9 +20,20 @@ namespace TerraMir
         public static int Asleep => asleep.Count; public static int Woken { get; private set; }
 
         // a new scene: what was left of the last one goes
-        public static void Begin() { lock (gate) { todo.Clear(); done.Clear(); } asleep.Clear(); Woken = 0; }
+        public static void Begin() { lock (gate) { todo.Clear(); done.Clear(); } asleep.Clear(); aloft.Clear(); Woken = 0; }
 
-        internal static Mesh Lay(BuildingMesh b, bool gamma) { var m = new Mesh { name = "Building " + b.Type, bounds = About(b) }; asleep[m] = new Job { M = m, B = b, Gamma = gamma }; return m; }
+        internal static Mesh Lay(BuildingMesh b, bool gamma)
+        {
+            var m = new Mesh { name = "Building " + Herds.Grounded(b.Type), bounds = About(b) }; asleep[m] = new Job { M = m, B = b, Gamma = gamma }; if (BuildingView.Soft && Herds.Flies(b.Type)) aloft[m] = new Wings { B = b, Gamma = gamma }; return m;
+        }
+
+        // step U999: the same bird as it is in the air, without folded wings and with its legs drawn up. It is shaped when the bird first flies; until then the standing one is drawn on
+        sealed class Wings { public BuildingMesh B; public bool Gamma; public Mesh Up; }
+        static readonly Dictionary<Mesh, Wings> aloft = new Dictionary<Mesh, Wings>();
+        public static Mesh Aloft(Mesh m, bool flies)
+        {
+            if (!flies || m == null || !aloft.TryGetValue(m, out var w)) return m; w.Up ??= Lay(w.B.As(w.B.Type + Herds.ALOFT), w.Gamma); return Up(w.Up) ? w.Up : m;
+        }
         // it may be shaped a little larger than the page has it
         static Bounds About(BuildingMesh b)
         {

@@ -10,11 +10,11 @@ namespace TerraMir.Core
     public sealed class DogTeam : Convoy
     {
         public static readonly string[] MADE = { "own_dsg_grey", "own_dsg_red", "own_dsg_tail", "own_dsg_redtail", "own_dsg_fore", "own_dsg_hind", "own_dsg_sled", "own_dsg_man", "own_dsg_line", "own_snow_puff" };
-        public const int PAIRS = 3, DOGS = 2 * PAIRS, TRACKS = 200; const double SIZE = 1.22, APART = .50, SIDE = .086, BACK = 1.95, LASTS = 40;     // BACK: how far the middle of the sled is behind the leaders
+        public const int PAIRS = 3, DOGS = 2 * PAIRS, TRACKS = 320; const double SIZE = 1.22, APART = .50, SIDE = .086, BACK = 1.95, LASTS = 40, LONG = .60;     // BACK: how far the middle of the sled is behind the leaders
         static readonly double[][] HIP = { new[] { -.034, .125, .072 }, new[] { .034, .125, .072 }, new[] { -.034, .128, -.074 }, new[] { .034, .128, -.074 } };
         public struct Mark { public double X, Y, Z, A, L, T; }
         public readonly Part Grey, Red, Tails, RedTails, Fore, Hind, Sled, Man, Lines, Trail, Snow; public readonly List<Mark> Tracks = new List<Mark>(); public readonly List<Stable.Puff> Spray = new List<Stable.Puff>();
-        readonly double[][] at = new double[PAIRS + 2][]; double bark, bell, puff, markX, markZ; double phase => Run / .085;
+        readonly double[][] at = new double[PAIRS + 2][]; double bark, bell, puff, markX, markZ, markA, tailX = double.NaN, tailZ; readonly double[][] runner = { new double[2], new double[2] }; double phase => Run / .085;
 
         public DogTeam(LandShape land, Lands lands, Construction sites, Folk folk, int seed = 944) : base(land, lands, sites, folk, seed, SNOW, 3, 22, PAIRS + 2, new Habit { Fast = 1.30, Gain = 1.1, Brake = 2.4, Bend = 2.6, Wide = .20, Round = 9.5, Long = 2.6, Ahead = .45, Field = 110, Ways = 2, Cut = .75 })
         {
@@ -22,7 +22,7 @@ namespace TerraMir.Core
             Trail = NewPart("rs_ski_track", TRACKS, false); Snow = NewPart(MADE[9], 24, false, 0xf4f7fc, .38); for (int k = 0; k < at.Length; k++) at[k] = new double[4];
         }
         protected override void Gone() { base.Gone(); Tracks.Clear(); Spray.Clear(); }
-        protected override void Begin() { markX = markZ = double.NaN; }
+        protected override void Begin() { markX = markZ = tailX = double.NaN; }
         protected override void Off() { if (NearBy(X, Z, 15)) Bark(3); }
 
         // Runtime/Draws tells of the dogs themselves as of all animals
@@ -52,7 +52,9 @@ namespace TerraMir.Core
 
         void Pull(double dt, double t, double go)
         {
-            var p = at[PAIRS]; Behind(BACK, p); p[3] = Level(PAIRS, p[0], p[1], dt); var f = at[PAIRS + 1]; Behind(BACK - .30, f); f[3] = Level(PAIRS + 1, f[0], f[1], dt); double turn = Math.Atan2(f[0] - p[0], f[1] - p[1]), slope = -Math.Atan2(f[3] - p[3], .30), size = 1.1 * Fade, shake = Math.Sin(phase * .7) * .012 * go;
+            // step U999: the sled is drawn by its front, and its back end comes after it as a trailer does, cutting the corners; it had gone round each corner of the dogs' way like a train on rails
+            var p = at[PAIRS]; var f = at[PAIRS + 1]; Behind(BACK - .30, f); f[3] = Level(PAIRS + 1, f[0], f[1], dt); if (double.IsNaN(tailX) || Hyp(tailX - f[0], tailZ - f[1]) > 3 * LONG) { Behind(BACK + .30, p); tailX = p[0]; tailZ = p[1]; }
+            double tx = tailX - f[0], tz = tailZ - f[1], far = Math.Max(1e-6, Hyp(tx, tz)); tailX = f[0] + tx / far * LONG; tailZ = f[1] + tz / far * LONG; p[0] = (f[0] + tailX) / 2; p[1] = (f[1] + tailZ) / 2; p[3] = Level(PAIRS, p[0], p[1], dt); double turn = p[2] = Math.Atan2(f[0] - p[0], f[1] - p[1]), slope = -Math.Atan2(f[3] - p[3], .30), size = 1.1 * Fade, shake = Math.Sin(phase * .7) * .012 * go;
             var sled = M4.Yxz(p[0] + TerraMath.Wdx(p[0], p[1]), p[3] + .004, p[1] + TerraMath.Wdz(p[0], p[1]), slope, turn, shake, size); Sled.Add(sled);
             // the musher stands on the runners, leans into the turns and with a foot helps along now and then
             double lean = Math.Max(-.25, Math.Min(.25, Swing(A - turn) * .25)); Man.Put(sled, M4.T(0, .024, -.372), M4.RZ(-lean), M4.RX(.05 + .05 * go + Math.Sin(phase * .35) * .025 * go + (1 - go) * .01 * Math.Sin(t * 1.3)));
@@ -69,10 +71,15 @@ namespace TerraMir.Core
         void Leave(double dt)
         {
             for (int k = Tracks.Count - 1; k >= 0; k--) { var q = Tracks[k]; q.T += dt; if (q.T > LASTS) Tracks.RemoveAt(k); else Tracks[k] = q; }
-            var p = at[PAIRS]; double x = p[0] - Math.Sin(p[2]) * .30, z = p[1] - Math.Cos(p[2]) * .30, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); if (double.IsNaN(markX)) { markX = wx; markZ = wz; } double l = Hyp(wx - markX, wz - markZ);
-            if (l > .22)
+            var p = at[PAIRS]; double x = p[0] - Math.Sin(p[2]) * .30, z = p[1] - Math.Cos(p[2]) * .30, wx = x + TerraMath.Wdx(x, z), wz = z + TerraMath.Wdz(x, z); bool first = double.IsNaN(markX); double l = first ? 0 : Hyp(wx - markX, wz - markZ);
+            // step U999: each runner has its own line, from where it was to where it is, and in a bend its pieces are short: the tracks had corners and gaps there
+            if (first || l > .22 || l > .05 && Math.Abs(Swing(p[2] - markA)) > .09)
             {
-                double a = Math.Atan2(wx - markX, wz - markZ), mx = (wx + markX) / 2, mz = (wz + markZ) / 2; foreach (int s in new[] { -1, 1 }) Tracks.Add(new Mark { X = mx + Math.Cos(a) * .093 * s, Z = mz - Math.Sin(a) * .093 * s, Y = land.StandY(x, z) + .006, A = a, L = l + .02 }); if (Tracks.Count > TRACKS) Tracks.RemoveRange(0, Tracks.Count - TRACKS); markX = wx; markZ = wz;
+                for (int k = 0; k < 2; k++)
+                {
+                    var from = runner[k]; double s = 2 * k - 1, nx = wx + Math.Cos(p[2]) * .093 * s, nz = wz - Math.Sin(p[2]) * .093 * s, far = Hyp(nx - from[0], nz - from[1]); if (!first && far > .004) Tracks.Add(new Mark { X = (nx + from[0]) / 2, Z = (nz + from[1]) / 2, Y = land.StandY(x, z) + .006, A = Math.Atan2(nx - from[0], nz - from[1]), L = far + .006 }); from[0] = nx; from[1] = nz;
+                }
+                if (Tracks.Count > TRACKS) Tracks.RemoveRange(0, Tracks.Count - TRACKS); markX = wx; markZ = wz; markA = p[2];
             }
             foreach (var q in Tracks) Trail.Put(M4.T(q.X, q.Y, q.Z), M4.RY(q.A), M4.S(1.3 * Math.Min(1, (LASTS - q.T) / 10) * Fade, 1, q.L));
             if (V > .5 && (puff -= dt) <= 0 && NearBy(p[0], p[1], 16)) { puff = .09; if (Spray.Count >= 24) Spray.RemoveAt(0); int s = Rand() < .5 ? -1 : 1; double a = p[2] + Math.PI + s * (.4 + Rand() * .5); Spray.Add(new Stable.Puff { X = wx + Math.Cos(p[2]) * .10 * s, Y = p[3] + .015, Z = wz - Math.Sin(p[2]) * .10 * s, Vx = Math.Sin(a) * .22, Vz = Math.Cos(a) * .22, S = .030 + Rand() * .035 }); }
