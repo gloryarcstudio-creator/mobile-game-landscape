@@ -41,7 +41,7 @@ namespace TerraMir
         }
         void Aim() { if (frame == Time.frameCount) return; var cam = Camera.main; if (cam == null) return; frame = Time.frameCount; turn = cam.transform.rotation; up = turn * Vector3.up; on = turn * Vector3.forward; }
 
-        void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Ripples != null) Draws.Ripples.Draw(); if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); }
+        void LateUpdate() { Drawn = n; if (n > 0) Graphics.DrawMeshInstanced(quad, 0, fire, at, n, null, ShadowCastingMode.Off, false); n = 0; if (Draws.Ripples != null) Draws.Ripples.Draw(); if (Draws.Drops != null) Draws.Drops.Draw(); if (Draws.Puffs != null) Draws.Puffs.DrawSoft(); Draws.Rest(); }
         void OnDestroy() { if (Draws.Flames == this) Draws.Flames = null; }
     }
 }

@@ -116,8 +116,23 @@ namespace TerraMir
         static readonly InSight eye = new InSight(); static int looked = -1; static bool all; static readonly Matrix4x4[] kept = new Matrix4x4[1023];
         static void Aim()
         {
-            looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
+            looked = Time.frameCount; close = false; var cam = Camera.main; all = !Sparing || cam == null || AlbumView.Now != null && AlbumView.Now.Opens; left = 0; if (cam == null) return; var t = cam.transform; Vector3 p = t.position, f = t.forward; aimedAt = p; aimed = f; Between(p, f); if (all) return; Vector3 r = t.right, u = t.up; double up = System.Math.Tan(cam.fieldOfView * .5 * System.Math.PI / 180);
             eye.Set(p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z, u.x, u.y, u.z, up, up * cam.aspect, cam.farClipPlane); var s = Sun != null ? Sun.forward : new Vector3(-.44f, -.83f, -.33f); eye.Sun(s.x, s.y, s.z);
+        }
+        // step U964: the views draw first and the camera moves after them. When it has turned far or gone elsewhere in one step, what was left out is asked for once more, so that no house is missing in that frame
+        struct Later { public Mesh Mesh; public Matrix4x4 At; public Material Mat; public int Layer, Part; public ShadowCastingMode Cast; public bool Receive; }
+        static readonly Later[] later = new Later[1024]; static int left; static Vector3 aimedAt, aimed; public static int Late { get; private set; }
+        public static void Rest()
+        {
+            int n = left; var cam = Camera.main; if (n > 0 && looked == Time.frameCount && cam != null && (cam.transform.position != aimedAt || cam.transform.forward != aimed))
+            {
+                Aim(); for (int k = 0; k < n; k++)
+                {
+                    ref var l = ref later[k]; if (l.Mesh == null) continue; var b = l.Mesh.bounds; float round = b.extents.magnitude; if (!all && !Seen(l.At, b.center, round, l.Cast != ShadowCastingMode.Off) || Forge.Sleeps(l.Mesh) && !Forge.Up(l.Mesh)) continue;
+                    Late++; Graphics.DrawMesh(all ? l.Mesh : Distant.Of(l.Mesh, Points(l.At, b.center, round)), l.At, l.Mat, l.Layer, null, l.Part, null, l.Cast, l.Receive);
+                }
+            }
+            left = 0;
         }
         static bool Seen(in Matrix4x4 m, in Vector3 mid, float round, bool shadow)
         {
@@ -263,8 +278,13 @@ namespace TerraMir
             if (Drops != null && props == null && Drops.Takes(mesh, mat)) { Drops.Add(at); return; }
             if (Ripples != null && Ripples.Takes(mesh, mat, props)) { Ripples.Add(at); return; }
             if (looked != Time.frameCount) Aim(); if (Gaits.Of(mesh) is Gaits.Kept legs) props = legs.Step(at, props); var fit = mesh; var stone = Of(mesh, mat);
-            if (Forge.Sleeps(mesh)) { var b = mesh.bounds; if (!all && cam == null && !Seen(at, b.center, b.extents.magnitude, cast != ShadowCastingMode.Off) || !Forge.Up(mesh)) return; }
-            if (!all && mesh != null) { var b = mesh.bounds; fit = Distant.Of(mesh, Points(at, b.center, b.extents.magnitude)); }
+            if (!all && mesh != null)
+            {
+                // step U964: two hundred buildings and more went to the engine in every frame, which then left out nearly all of them; what is not in the picture is no longer sent there
+                var b = mesh.bounds; float round = b.extents.magnitude; if (cam == null && !Seen(at, b.center, round, cast != ShadowCastingMode.Off)) { if (props == null && left < later.Length) later[left++] = new Later { Mesh = mesh, At = at, Mat = stone, Layer = layer, Part = part, Cast = cast, Receive = receive }; return; }
+                if (Forge.Sleeps(mesh) && !Forge.Up(mesh)) return; fit = Distant.Of(mesh, Points(at, b.center, round));
+            }
+            else if (Forge.Sleeps(mesh) && !Forge.Up(mesh)) return;
             if (close && mesh != null && Winged(mesh)) { var b = mesh.bounds; if (Passes(at, b.center, b.extents.magnitude)) stone = Thin(stone); }
             Graphics.DrawMesh(fit, at, stone, layer, cam, part, props, cast, receive);
         }
