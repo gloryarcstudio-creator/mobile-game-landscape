@@ -38,5 +38,19 @@ namespace TerraMir.Tests
                 }
             }
         }
+
+        // step U975: Shaders/Dusk.cginc multiplies by the colour, as far as the last number says
+        [Test] public void MoonlightComesByWayOfLilac()
+        {
+            for (double e = 0; e <= .35; e += .05) Assert.AreEqual(0, Dusk.Moon(e)[3], 1e-9, "the day and the gold keep their colours");
+            var lilac = Dusk.Moon(.6); var night = Dusk.Moon(1); Assert.AreEqual(1, night[3], 1e-9);
+            Assert.Greater(lilac[0], lilac[1], "first more red than green"); Assert.Greater(lilac[2], lilac[1]); Assert.Less(night[0], night[1], "then blue"); Assert.Less(night[1], night[2]);
+            for (int k = 1; k <= 200; k++) { var a = Dusk.Moon((k - 1) / 200.0); var b = Dusk.Moon(k / 200.0); Assert.GreaterOrEqual(b[3], a[3]); for (int q = 0; q < 3; q++) Assert.Less(Math.Abs((1 + (b[q] - 1) * b[3]) - (1 + (a[q] - 1) * a[3])), .03, "nothing jumps"); }
+        }
+
+        [Test] public void MoonlightDoesNotHideTheIsland()
+        {
+            var n = Dusk.Moon(1); double left = Light(new[] { n[0], n[1], n[2] }); Assert.That(left, Is.InRange(.85, 1.1), "as light as it was, only bluer");
+        }
     }
 }

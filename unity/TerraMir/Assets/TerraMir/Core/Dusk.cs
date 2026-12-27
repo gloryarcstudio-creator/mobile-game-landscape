@@ -26,5 +26,8 @@ namespace TerraMir.Core
         public static double[] Sky(double[] page, double e) { double d = Blue(e) * .9; return new[] { page[0] + (AIR_B[0] - page[0]) * d, page[1] + (AIR_B[1] - page[1]) * d, page[2] + (AIR_B[2] - page[2]) * d }; }
         // what the sea and the clouds, which have no light of their own in their shaders, lose of red, green and blue
         public static double[] Night(double e) { double d = Blue(e), g = Gold(e); return new[] { .56 * d, .06 * g + .48 * d, .14 * g + .32 * d }; }
+        // step U975: the eye sees less colour then. The colour that the dusk's own light leaves, and how much of it: Shaders/Dusk.cginc
+        static readonly double[] ROSE = { 1.05, .78, 1.20 }, MOON = { .58, .90, 1.62 };      // on the way from the gold to the blue everything would be grey: it goes by way of lilac
+        public static double[] Moon(double e) { double d = Blue(e), a = 1 - (1 - d) * (1 - d); return new[] { ROSE[0] + (MOON[0] - ROSE[0]) * d, ROSE[1] + (MOON[1] - ROSE[1]) * d, ROSE[2] + (MOON[2] - ROSE[2]) * d, a }; }
     }
 }

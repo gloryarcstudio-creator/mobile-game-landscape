@@ -28,6 +28,7 @@ Shader "TerraMir/Water"
             #pragma target 3.0
             #include "UnityCG.cginc"
             #include "CoastalWater.cginc"
+            #include "Dusk.cginc"
             UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
             sampler2D _Biomes;
             float4 _MapScale;
@@ -113,7 +114,7 @@ Shader "TerraMir/Water"
                 // The corals and fish are seen through it: thinner and a brighter turquoise than the shelf.
                 c.rgb=lerp(c.rgb,float3(.012,.52,.60),.5*reef);
                 c.a*=1.-.44*reef;
-                c.rgb*=1.-_Night;
+                c.rgb=Dusky(c.rgb*(1.-_Night), .45)*(1.-.30*_Moonlit.w);
                 float shine = 0.;
                 float2 along = ddx(wp), across = ddy(wp);
                 if (_SeaSky.w > 0.)
