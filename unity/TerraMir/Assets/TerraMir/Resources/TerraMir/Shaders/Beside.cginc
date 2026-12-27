@@ -3,12 +3,18 @@
 #define TERRAMIR_BESIDE
 float4 _LeafSight;   // CameraRig: whom a walk goes with (world) and how far round them nothing hides them; w 0: no walk
 
-// step U909: 0 on the way from the camera to whoever a walk goes with, 1 beside it, by dots between (their order as in PersonPassing)
+// which of sixteen dots of the picture this one is, over 0 up to 1: what is kept by less than that is left out (their order as in PersonPassing)
+float Dots(float3 at)
+{
+    float4 c = UnityWorldToClipPos(at); float2 dot4 = fmod(floor((c.xy / c.w * .5 + .5) * _ScreenParams.xy), 4.), two = fmod(dot4, 2.), one = floor(dot4 * .5);
+    return (4. * (two.x * 2. + two.y * 3. - 4. * two.x * two.y) + (one.x * 2. + one.y * 3. - 4. * one.x * one.y) + 1.) / 17.;
+}
+
+// step U909: 0 on the way from the camera to whoever a walk goes with, 1 beside it, by dots between
 float Beside(float3 at)
 {
     float3 way = _LeafSight.xyz - _WorldSpaceCameraPos, to = at - _WorldSpaceCameraPos; float part = dot(to, way) / max(.01, dot(way, way)), off = length(to - way * part) / _LeafSight.w;
     float kept = max(smoothstep(.75, 1.25, off / max(.3, min(1, part))), smoothstep(-.36, -.10, (part - 1.) * length(way) / _LeafSight.w));
-    float4 c = UnityWorldToClipPos(at); float2 dot4 = fmod(floor((c.xy / c.w * .5 + .5) * _ScreenParams.xy), 4.), two = fmod(dot4, 2.), one = floor(dot4 * .5);
-    return kept - (4. * (two.x * 2. + two.y * 3. - 4. * two.x * two.y) + (one.x * 2. + one.y * 3. - 4. * one.x * one.y) + 1.) / 17.;
+    return kept - Dots(at);
 }
 #endif

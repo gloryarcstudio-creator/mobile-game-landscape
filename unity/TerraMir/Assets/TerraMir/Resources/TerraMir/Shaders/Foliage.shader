@@ -11,6 +11,7 @@ Shader "TerraMir/Foliage"
         _Bough ("Oak leaves", 2D) = "white" {}
         _TwigTex ("Twig cards", 2D) = "white" {}
         _LeafTex ("Leaf surface", 2D) = "gray" {}
+        _Whole ("Reach of a bush that goes as a whole, 0 for a tree", Float) = 0
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "TerraMir/Foliage"
 
         sampler2D _TwigTex, _LeafTex;
         float _Breeze;   // set every frame by FloraView: breeze118 = time * .9
+        float _Whole;    // step U957: on a walk a bush so wide right before the lens is not cut but fades by dots, all of it
         float _LeafLens; // step U894, CameraRig: on a walk no leaf is nearer to the camera than this; else 0
 
         sampler2D _Bough, _Canopy;
@@ -58,15 +60,18 @@ Shader "TerraMir/Foliage"
             #ifdef UNITY_PASS_SHADOWCASTER
             o.deep = 9;
             #else
-            o.deep = -UnityObjectToViewPos(v.vertex).z;
+            o.deep = _Whole > 0 ? distance(_WorldSpaceCameraPos, at + float3(0, .4, 0)) - _LeafLens - _Whole : -UnityObjectToViewPos(v.vertex).z;
             #endif
         }
 
         void surf(Input IN, inout SurfaceOutput o)
         {
-            clip(IN.deep - _LeafLens);
+            if (_Whole <= 0) clip(IN.deep - _LeafLens);
             #ifndef UNITY_PASS_SHADOWCASTER
             if (_LeafSight.w > 0) clip(Beside(IN.worldPos));      // step U941: the trunk too: one close before the lens hid the whole companion
+            if (_Whole > 0) { if (_LeafLens > 0) clip(smoothstep(-.25, .15, IN.deep) - Dots(IN.worldPos)); }
+            // step U957: a crown whose near side is cut away there was a hollow shell with sticks in it: its far side goes as well, and one looks through
+            else if (_LeafLens > 0 && IN.face < 0 && IN.deep < _LeafLens + 2.6 && (IN.sprig.z > 2.5 || IN.sprig.z < .5 && IN.sprig.w > .45)) clip(-1);
             #endif
             float3 c = IN.color.rgb;
             if (IN.sprig.z > 2.5)

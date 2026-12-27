@@ -36,6 +36,7 @@ namespace TerraMir
             foliage.SetTexture("_LeafTex", Resources.Load<Texture2D>("TerraMir/Textures/leaf"));
             foliage.SetTexture("_Bough", Resources.Load<Texture2D>("TerraMir/Textures/HeadlandBough"));
             foliage.SetTexture("_Canopy", Resources.Load<Texture2D>("TerraMir/Textures/VillageCanopy"));
+            var low = new Material(foliage); low.SetFloat("_Whole", .5f);      // step U957: the bushes
             var smooth = new Material(smoothShader) { enableInstancing = true };
             bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
             foreach (var d in set.meshes)
@@ -72,7 +73,8 @@ namespace TerraMir
                 if (kinds.TryGetValue("sand", out var palm)) { Destroy(palm.Mesh); if (palm.LowMesh != null) Destroy(palm.LowMesh); palm.Mesh = Palm(1, false, gamma); palm.LowMesh = Palm(1, true, gamma); palm.Mat = foliage; }
                 foreach (string key in new[] { "fir", "rock", "snow" }) if (kinds.TryGetValue(key, out var k)) { Destroy(k.Mesh); if (k.LowMesh != null) Destroy(k.LowMesh); k.Mesh = Fir(key, false, gamma); k.LowMesh = Fir(key, true, gamma); k.Mat = foliage; }     // step U756 (Core/Firs)
                 headland.Palms(Palm(2, false, gamma), Palm(3, false, gamma), foliage);
-                foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), foliage);   // step U774
+                foreach (string key in Shrubs.Kinds) headland.Plant(key, Shrub(key, gamma), low);   // step U774
+                foreach (string key in new[] { "bush", "bushEmpty" }) if (kinds.TryGetValue(key, out var k) && k.Mat == foliage) k.Mat = low;
             }
             if (View.Land.ArtRevision >= 455) { View.Land.Canopy = Reach(View.Land); View.Land.Kerbs = new Kerbs(View.Land); }
             foreach (var k in Flora.Kinds) if (!kinds.ContainsKey(k)) Debug.LogError("TerraMir: meshes.bytes has no mesh " + k);
