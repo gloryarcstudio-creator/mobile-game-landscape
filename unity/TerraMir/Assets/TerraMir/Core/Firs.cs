@@ -1,5 +1,5 @@
 // Step U756: the conifers of the forest, of the hills and of the snow. As exported each was a smooth drop with a pattern on it. Here they have boughs in layers: every bough droops from the trunk, wider
-// in its middle, with side twigs and a tip that turns up a little; light green at the tips, dark within; in the snow it carries snow along its back. As high and as wide as before, in the same colours.
+// in its middle, with side twigs and a tip that turns up a little; light green at the tips, dark within; in the snow it carries snow along its back. As high and as wide as before, in the same colours (those in the snow until step U960).
 using System;
 using System.Collections.Generic;
 
@@ -13,8 +13,8 @@ namespace TerraMir.Core
         public static void Make(string kind, bool far, List<double> pos, List<double> nor, List<double> col, List<int> tri)
         {
             var m = new Sculpt(pos, nor, col, tri); bool snow = kind == "snow"; double top = kind == "fir" ? 2.03 : kind == "rock" ? 1.83 : 1.92, wide = kind == "fir" ? .63 : kind == "rock" ? .69 : .67; int seed = kind[0];
-            double[] deep = kind == "fir" ? new[] { .020, .130, .085 } : kind == "rock" ? new[] { .040, .165, .080 } : new[] { .055, .21, .185 }, low = kind == "fir" ? new[] { .055, .265, .135 } : kind == "rock" ? new[] { .095, .30, .125 } : new[] { .11, .34, .29 },
-                high = kind == "fir" ? new[] { .155, .43, .165 } : kind == "rock" ? new[] { .235, .49, .145 } : new[] { .20, .44, .37 }, white = { .80, .88, .90 }, bark = { .29, .155, .06 };
+            double[] deep = kind == "fir" ? new[] { .020, .130, .085 } : kind == "rock" ? new[] { .040, .165, .080 } : new[] { .020, .100, .072 }, low = kind == "fir" ? new[] { .055, .265, .135 } : kind == "rock" ? new[] { .095, .30, .125 } : new[] { .030, .190, .105 },
+                high = kind == "fir" ? new[] { .155, .43, .165 } : kind == "rock" ? new[] { .235, .49, .145 } : new[] { .060, .300, .150 }, white = { .87, .92, .97 }, bark = { .29, .155, .06 };
             m.Stick(new[] { new double[] { 0, -.05, 0 }, new double[] { 0, .45, 0 } }, new[] { .11, .075 }, bark, t => .9 - .35 * t, far ? 4 : 6);
             // what is seen between the boughs: a dark cone
             { int n = far ? 5 : 8, from = m.Count; double rise = snow ? .06 : .2; double[] y = { .30, .46, 1.1, top - .16 }, r = { .16, wide * .5, wide * .23, .012 }; for (int k = 0; k < 4; k++) for (int s = 0; s < n; s++) { double w = 2 * Math.PI * (s + k * .5) / n; m.Corner(new[] { Math.Cos(w) * r[k], y[k], Math.Sin(w) * r[k] }, new[] { Math.Cos(w), .3, Math.Sin(w) }, new[] { deep[0] + (low[0] - deep[0]) * k * rise, deep[1] + (low[1] - deep[1]) * k * rise, deep[2] + (low[2] - deep[2]) * k * rise }, .8); } for (int k = 0; k < 3; k++) for (int s = 0; s < n; s++) { int a = from + k * n + s, b = from + k * n + (s + 1) % n; m.Face(a, b, a + n); m.Face(b, b + n, a + n); } }
@@ -35,16 +35,26 @@ namespace TerraMir.Core
                 double c = Math.Cos(w), s = Math.Sin(w); double Drop(double f) => root - fall * (1.12 * f - .1 * f * f * f * f) - .06 * fall * Math.Sin(f * 3.1); var tone = new double[3];
                 int At(double f, double side, double sink, double pale, double cover)
                 {
-                    double r = reach * f, x = c * r - s * side * half, z = s * r + c * side * half, y = Drop(f) - sink * half; for (int i = 0; i < 3; i++) { double g = deep[i] + (low[i] + (high[i] - low[i]) * t - deep[i]) * Math.Min(1, pale * 1.5); if (pale > .66) g += (high[i] - g) * (pale - .66) * 1.6; tone[i] = snow ? g + (white[i] - g) * cover * (.74 + .26 * t) : g; }
-                    return m.Corner(new[] { x, y, z }, new[] { c * .55 - s * side * .5, .75, s * .55 + c * side * .5 }, tone, light);
+                    double r = reach * f, x = c * r - s * side * half, z = s * r + c * side * half, y = Drop(f) - sink * half; for (int i = 0; i < 3; i++) { double g = deep[i] + (low[i] + (high[i] - low[i]) * t - deep[i]) * Math.Min(1, pale * 1.5); if (pale > .66) g += (high[i] - g) * (pale - .66) * 1.6; tone[i] = cover > 0 ? white[i] * cover : g; }
+                    return m.Corner(new[] { x, y, z }, new[] { c * .55 - s * side * .5, .75, s * .55 + c * side * .5 }, tone, cover > 0 ? 1 : light);
                 }
-                int o = At(.06, 0, 0, .1, 0), tip = At(1, 0, 0, 1, .6), mid = At(.62, 0, -.1, .62, 1);
-                if (far) { bool small = t > .8; for (int k = -1; k < 2; k += 2) { int b = At(.60, k, .34, .7, .35); if (small) { m.Face(o, b, tip); continue; } m.Face(o, b, mid); m.Face(b, tip, mid); } return; }
-                int near = At(.32, 0, -.06, .34, .9);
+                int o = At(.06, 0, 0, .1, 0), tip = At(1, 0, 0, 1, 0), mid = At(.62, 0, -.1, .62, 0); if (snow) Snow();
+                if (far) { bool small = t > .8; for (int k = -1; k < 2; k += 2) { int b = At(.60, k, .34, .7, 0); if (small) { m.Face(o, b, tip); continue; } m.Face(o, b, mid); m.Face(b, tip, mid); } return; }
+                int near = At(.32, 0, -.06, .34, 0);
                 for (int k = -1; k < 2; k += 2)
                 {
-                    double j = .9 + .2 * Sculpt.Dice(w * 7, k + seed); int a = At(.26, k * .42, .16, .25, .05), b = At(.60 * j, k * 1.0, .40, .8, .02), d = At(.66 * j, k * .46, .12, .55, .5), e = At(.88 * j, k * .52, .22, .95, .1), f = At(.88, k * .16, .04, .8, .75);
+                    double j = .9 + .2 * Sculpt.Dice(w * 7, k + seed); int a = At(.26, k * .42, .16, .25, 0), b = At(.60 * j, k * 1.0, .40, .8, 0), d = At(.66 * j, k * .46, .12, .55, 0), e = At(.88 * j, k * .52, .22, .95, 0), f = At(.88, k * .16, .04, .8, 0);
                     m.Face(o, a, near); m.Face(a, b, near); m.Face(near, b, mid); m.Face(b, d, mid); m.Face(d, e, mid); m.Face(e, f, mid); m.Face(f, tip, mid);
+                }
+
+                // step U960: what lies on it, with an edge of its own; white that ran out into the green made every tree mint
+                void Snow()
+                {
+                    double own = .85 + .3 * Sculpt.Dice(w * 5, seed + 1), end = .84 + .10 * Sculpt.Dice(w * 3, seed + 2); int a = At(.08, 0, -.10, 0, .92), z = At(end, 0, -.10, 0, 1), rise = far ? -1 : At(.40, 0, -.30, 0, 1), top = far ? -1 : At(.68, 0, -.30, 0, 1);
+                    for (int k = -1; k < 2; k += 2)
+                    {
+                        int e = At(.64, k * .50 * own, .06, 0, .93); if (far) { m.Face(a, e, z); continue; } int b = At(.36, k * .36 * own, -.02, 0, .93); m.Face(a, b, rise); m.Face(b, e, rise); m.Face(rise, e, top); m.Face(e, z, top);
+                    }
                 }
             }
         }
